@@ -60,6 +60,16 @@ mirror controls. **Lasso** (`S`) selects whatever you draw a loop around.
 
 Double-tap switches to the eraser and back (turn off under Options). A stylus's eraser end also erases.
 
+## Write a word
+
+**Write** (`W`): write `door`, `window`, `bed`, `sofa` and so on, then lift the pen. The item appears where
+you wrote. A room name such as `kitchen` labels the room. When unsure it asks, and remembers your writing.
+It reads a fixed list of words, on your device.
+
+## On an iPad
+
+Open the site in Safari, then Share, **Add to Home Screen**. Apple Pencil draws and fingers move the page.
+
 ## Selecting
 
 Objects that overlap or sit within 15 cm of each other are selected as one. Furniture groups with

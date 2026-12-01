@@ -236,3 +236,25 @@ test('typed words find library items', () => {
   assert.strictEqual(L.find('Kitchen'), null);
   for (const entry of L.ITEMS) assert.ok(entry.type in M.TYPE_NAMES, entry.name);
 });
+
+const H = require('../js/handwriting.js');
+
+// slanted, stretched and shifted, so the ink never equals the built-in shapes
+const scrawl = (word) => H.wordStrokes(word).map((s, i) => s.map((p) => ({
+  x: p.x * 1.3 + (10 - p.y) * 0.15 + Math.sin(i * 7) * 0.3, y: p.y * 0.9 + Math.cos(i * 5) * 0.3,
+})));
+
+test('every word is read back from untidy writing', () => {
+  for (const word of H.WORDS) {
+    assert.strictEqual(H.read(scrawl(word)).ranked[0].word, word, word);
+    assert.strictEqual(H.read(scrawl(word.toUpperCase())).ranked[0].word, word, word.toUpperCase());
+  }
+});
+
+test('a straight line is not taken for a word', () => {
+  assert.strictEqual(H.read([[{ x: 0, y: 0 }, { x: 40, y: 0 }]]), null);
+});
+
+test('every item word exists in the library', () => {
+  for (const word of H.ITEM_WORDS) assert.ok(L.find(word), word);
+});

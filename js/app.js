@@ -1,10 +1,10 @@
 (function () {
   'use strict';
   const G = window.Geo, M = window.Model, R = window.Render, { recognize } = window.Recognizer;
-  const E = window.Edit, L = window.Library;
+  const E = window.Edit, L = window.Library, H = window.Handwriting;
   const $ = (id) => document.getElementById(id);
 
-  const STORE = 'floorplan.v1', MEMORY = 'floorplan.memory.v1';
+  const STORE = 'floorplan.v1', MEMORY = 'floorplan.memory.v1', WRITING = 'floorplan.writing.v1';
   const canvas = $('board'), ctx = canvas.getContext('2d'), stage = $('stage');
   const ask = $('ask'), chip = $('chip'), labelForm = $('label-form'), labelInput = $('label-input');
   const inspector = $('inspector');
@@ -27,6 +27,9 @@
   let placing = null;   // a library item waiting to be put down
   let corner = null;    // the room corner last touched, so it can be removed
   let lastTap = null;
+  let word = [];        // strokes of a word still being written
+  let wordTimer;
+  let writing = [];     // examples of this person's handwriting
   let toolBeforeErase = 'draw';
   const pointers = new Map();
 
@@ -88,6 +91,8 @@
       }
       const m = JSON.parse(localStorage.getItem(MEMORY));
       if (Array.isArray(m)) memory = m;
+      const w = JSON.parse(localStorage.getItem(WRITING));
+      if (Array.isArray(w)) writing = w.filter((t) => H.WORDS.includes(t.word) && Array.isArray(t.columns));
     } catch { /* a damaged save starts a blank plan */ }
   }
 
@@ -123,7 +128,12 @@
     for (const id of selected) if (!byId(id)) selected.delete(id);
     changed();
   }
-  const undo = () => stepHistory(history.past, history.future);
+  const undo = () => {
+    if (!word.length) { stepHistory(history.past, history.future); return; }
+    word.pop(); // while writing, undo takes back the last pen stroke
+    waitForWord();
+    draw();
+  };
   const redo = () => stepHistory(history.future, history.past);
 
   function changed() {
@@ -228,8 +238,10 @@
     if (action && action.kind === 'stroke') ink(action.pts, R.ACCENT);
     if (action && action.kind === 'ink' && action.pts.length > 1) R.drawInk(ctx, inkElement(action.pts));
     if (action && action.kind === 'scale') ink([action.from, action.to], R.DANGER);
+    for (const stroke of word) ink(stroke, R.ACCENT);
+    if (action && action.kind === 'write') ink(action.pts, R.ACCENT);
     if (pending) {
-      ink(pending.raw, R.INK, 0.35);
+      for (const stroke of pending.result.strokes || [pending.raw]) ink(stroke, R.INK, 0.35);
       const preview = pending.result.candidates[pending.preview].elements;
       for (const e of preview) R.strokeElement(ctx, e, R.ACCENT, px * 2.5);
     }
@@ -391,7 +403,7 @@
   /* Marks DeepSeek's pick without reordering, so buttons never move under the pointer. */
   async function secondOpinion(question) {
     const note = $('ask-ai');
-    note.hidden = !window.AI.enabled();
+    note.hidden = !window.AI.enabled() || !!question.result.pick; // handwriting is read here only
     if (note.hidden) return;
     note.textContent = 'Asking DeepSeek…';
     const abort = new AbortController();
@@ -425,6 +437,7 @@
     if (!candidate) return;
     pending = null;
     ask.hidden = true;
+    if (result.pick) { result.pick(i); return; }
     remember(result.features, candidate.key);
     apply(result, raw, i);
   }
@@ -613,6 +626,72 @@
     say('Split into walls. Each one can now be erased on its own.');
   });
   $('sel-delete').addEventListener('click', deleteSelected);
+
+  /* ---------- handwriting ---------- */
+
+  const WORD_PAUSE = 1100; // ms without the pen before a word is read
+  const title = (w) => (w === 'tv' || w === 'wc' ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1));
+
+  function waitForWord() {
+    clearTimeout(wordTimer);
+    if (word.length) wordTimer = setTimeout(readWord, WORD_PAUSE);
+  }
+
+  /* Turn a read word into what it stands for, where it was written. */
+  function useWord(name, centre) {
+    if (H.ITEM_WORDS.includes(name)) {
+      const entry = L.find(name);
+      let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(centre, 0.05)) });
+      element = E.snapToWall(element, visible(), 0.8);
+      commit(state.elements.concat(element));
+      say(`${entry.name} added. Use Select to move it.`);
+      return;
+    }
+    const rooms = visible().filter((e) => e.type === 'room' && G.pointInPolygon(centre, e.pts));
+    rooms.sort((a, b) => G.polygonArea(a.pts) - G.polygonArea(b.pts));
+    if (rooms[0] && editable().includes(rooms[0])) replaceElement(rooms[0].id, { ...rooms[0], label: title(name) });
+    else commit(state.elements.concat(onActive({ id: M.uid(), type: 'text', p: centre, text: title(name) })));
+  }
+
+  function learn(name, features) {
+    writing.push({ word: name, ...features });
+    const mine = writing.filter((t) => t.word === name);
+    if (mine.length > 4) writing.splice(writing.indexOf(mine[0]), 1);
+    try { localStorage.setItem(WRITING, JSON.stringify(writing)); } catch { /* storage is full */ }
+  }
+
+  function readWord() {
+    clearTimeout(wordTimer);
+    const strokes = word;
+    word = [];
+    if (!strokes.length) return;
+    draw();
+    const box = G.bbox(strokes.flat());
+    const centre = { x: box.cx, y: box.cy };
+    const size = Math.max(box.w, box.h) * view.scale;
+    const result = size > 24 ? H.read(strokes, writing) : null;
+    if (!result) { say('Write the whole word, a little bigger.'); return; }
+    if (result.confident) { useWord(result.ranked[0].word, centre); return; }
+
+    const guesses = result.ranked.slice(0, 3).map((r) => r.word);
+    const keep = () => commit(state.elements.concat(strokes.map((pts) => onActive({
+      id: M.uid(), type: 'ink', label: '', brush: 'pen', color: '#1c2326', width: 2.5 / view.scale,
+      pts: pts.length > 1 ? pts : [pts[0], pts[0]],
+    }))));
+    openQuestion({
+      question: 'Which word did you write?',
+      strokes,
+      candidates: [
+        ...guesses.map((name) => ({ key: name, label: title(name), elements: [] })),
+        { key: 'sketch', label: 'Keep it as ink', elements: [] },
+      ],
+      pick: (i) => {
+        if (i >= guesses.length) { keep(); return; }
+        learn(guesses[i], result.features);
+        useWord(guesses[i], centre);
+      },
+    }, strokes.flat());
+  }
 
   /* ---------- drag handles ---------- */
 
@@ -880,7 +959,7 @@
     closeChip();
 
     const layer = activeLayer();
-    if (['draw', 'ink', 'label'].includes(tool) && (!layer.visible || layer.locked)) {
+    if (['draw', 'ink', 'write', 'label'].includes(tool) && (!layer.visible || layer.locked)) {
       say(`The layer "${layer.name}" is ${layer.locked ? 'locked' : 'hidden'}. Change it under Layers.`);
       return;
     }
@@ -892,6 +971,9 @@
       action = { kind: 'handle', handle, from: world, moved: false, elements: state.elements, ids: [...selected], newId: M.uid() };
     } else if (tool === 'draw') {
       action = { kind: 'stroke', pts: [world] };
+    } else if (tool === 'write') {
+      clearTimeout(wordTimer); // still writing
+      action = { kind: 'write', pts: [world] };
     } else if (tool === 'ink') {
       action = { kind: 'ink', pts: [inkPoint(e)] };
     } else if (tool === 'scale') {
@@ -933,13 +1015,13 @@
     }
 
     if (!action) {
-      const hit = ['draw', 'ink', 'scale', 'pan'].includes(tool) || placing ? null : hitAt(world, tool !== 'erase');
+      const hit = ['draw', 'ink', 'write', 'scale', 'pan'].includes(tool) || placing ? null : hitAt(world, tool !== 'erase');
       const id = hit ? hit.id : null;
       if (id !== hoverId) { hoverId = id; draw(); }
       return;
     }
 
-    if (action.kind === 'stroke') {
+    if (action.kind === 'stroke' || action.kind === 'write') {
       const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
       for (const ev of events.length ? events : [e]) action.pts.push(toWorld(local(ev)));
     } else if (action.kind === 'ink') {
@@ -1015,6 +1097,7 @@
     }
     if (e.type !== 'pointercancel') {
       if (done.kind === 'stroke') finishStroke(done.pts);
+      if (done.kind === 'write') word.push(done.pts);
       if (done.kind === 'label') openLabel(done.target, done.at, done.at);
       if (done.kind === 'ink') {
         // a tap leaves a dot
@@ -1023,6 +1106,7 @@
       }
       if (done.kind === 'scale' && G.dist(done.from, done.to) * view.scale > 20) openScale(done.from, done.to);
     }
+    if (tool === 'write') waitForWord(); // also restarts after a cancelled stroke
     if (done.kind === 'move' && done.moved) changed();
     else if (done.kind === 'move' && done.narrow && e.type === 'pointerup') {
       select([done.narrow]);
@@ -1034,6 +1118,9 @@
   canvas.addEventListener('pointercancel', endPointer);
   canvas.addEventListener('pointerleave', () => { if (!action && hoverId) { hoverId = null; draw(); } });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  for (const type of ['touchstart', 'touchmove']) {
+    canvas.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  }
 
   canvas.addEventListener('dblclick', (e) => {
     if (tool !== 'select' || handleAt(toWorld(local(e)), 'mouse')) return;
@@ -1056,12 +1143,14 @@
     label: 'Click a shape to name it. Words like bed, door or stairs change what it is.',
     pan: 'Drag to move around the page.',
     ink: 'Freehand ink. Nothing is auto-corrected.',
+    write: 'Write a word such as door, bed or kitchen, then lift the pen for a moment.',
     lasso: 'Draw a loop round things to select them. Drag a selected one to move them all.',
     scale: 'Drag along something on the image whose real length you know.',
   };
 
   function setTool(next) {
     submitLabel();
+    if (next !== 'write') readWord();
     tool = next;
     hoverId = null;
     placing = null;
@@ -1087,6 +1176,8 @@
   window.addEventListener('keydown', (e) => {
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
     if (e.key === 'Escape') {
+      clearTimeout(wordTimer);
+      word = [];
       closePopups();
       selected.clear();
       refreshInspector();
@@ -1110,7 +1201,7 @@
       spaceDown = true;
       e.preventDefault();
     }
-    const shortcut = { d: 'draw', p: 'ink', v: 'select', s: 'lasso', e: 'erase', l: 'label', h: 'pan' }[key];
+    const shortcut = { d: 'draw', p: 'ink', v: 'select', s: 'lasso', w: 'write', e: 'erase', l: 'label', h: 'pan' }[key];
     if (shortcut) { showLibrary(false); setTool(shortcut); }
     if (key === 'b') { e.preventDefault(); showLibrary($('library').hidden); if (!$('library').hidden) $('library-search').focus(); }
     if (key === 'delete' || key === 'backspace') deleteSelected();
@@ -1128,6 +1219,7 @@
   $('clear').addEventListener('click', () => {
     $('menu').open = false;
     closePopups();
+    word = [];
     if (!state.elements.length) return;
     selected.clear();
     const fresh = M.newLayer('Plan');
@@ -1139,6 +1231,8 @@
   $('forget').addEventListener('click', () => {
     $('menu').open = false;
     memory = [];
+    writing = [];
+    localStorage.removeItem(WRITING);
     save();
     say('Forgotten. I will ask again when unsure.');
   });
