@@ -48,10 +48,24 @@ Labelling a shape `bed`, `sofa`, `table`, `desk`, `toilet`, `sink`, `bath`, `sta
 
 ## Library
 
-**Library** (`B`) has about 350 items in 20 groups: doors, windows, furniture for each room, kitchen,
-bathroom, heating, lighting, electrical, stairs, garden, gym, vehicles, shop fittings and plan symbols.
-Choose a group or search, then tap the drawing. Things you used lately are listed first. You can
-also print a word such as `door` where you want it.
+**Library** (`B`) has about 440 items: doors, windows, furniture for each room, window seats and
+built-ins, kitchen, bathroom, heating, lighting, electrical, stairs, indoor plants, trees and garden,
+outdoor furniture and play equipment, pools, decks and ground surfaces, gym, vehicles, shop fittings
+and plan symbols. Choose a group or search, then tap the drawing. Things you used lately are listed
+first. You can also print a word such as `door` where you want it.
+
+**Ready-made rooms** (bedrooms, bathrooms, kitchens, living, dining, office, laundry, closet, mudroom,
+garages) arrive with walls, doors, windows and furniture. **Ready-made yards** (deck, patio, pool area,
+garden, play yard) arrive on their own surface. Both land selected, so one drag moves everything. After
+that, each piece changes on its own.
+
+Decks, paving, lawns, driveways and rugs are drawn underneath everything else. An eraser passing over
+their middle leaves them alone; touch an edge to erase one.
+
+## Doors
+
+Select a door and set **How far open** with the slider or its buttons: 0 to 180 degrees for hinged doors,
+0 to 100 percent for sliding, pocket, barn, bifold and accordion doors. Several selected doors change together.
 
 ## Furniture
 
@@ -116,6 +130,7 @@ Tap the + on a wall to add a corner. Corner angles can be shown or hidden on the
 - Walls are 6 inches (15 cm) thick to begin with. Change that for a whole project under Options, "Scale, grid and walls".
 - To change one wall, tap it with the Select tool: the panel shows only that wall, with its length, thickness, curve and **Delete this wall**. **Select whole room** goes back to the room, as does tapping inside it. A wall shared by two rooms changes in both.
 - Each room shows the length of every wall on the inside face and the outside face, and its floor area inside the walls. Under **Options**, "Show on the plan" has a separate tick box for inside sizes, outside sizes, centre-line sizes, door and window widths, floor area and corner angles, so any mix can be shown. Exports follow the same ticks.
+- Room names: "Room names (every room)" under "Show on the plan" shows or hides them all. A selected room also has **Show this room's name** for that one. Handwritten names hide the same way. Changing the tick for all rooms overrides the single ones.
 - Typed room widths and depths are inside sizes unless you switch "Typed sizes are".
 - The Measure tool places a measurement between two points. Its ends catch on corners and wall faces.
 - To pull a point out of a wall, hold still on it for a moment and then drag, or switch "Dragging a wall" to "Pulls a point".

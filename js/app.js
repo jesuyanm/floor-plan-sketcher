@@ -11,7 +11,7 @@
   const inspector = $('inspector');
 
   const state = { elements: [], layers: [M.newLayer('Plan')], active: '', images: {}, units: 'm', autocorrect: true,
-    show: { inside: true, outside: true, centre: false, openings: true, area: true, angles: true },
+    show: { names: true, inside: true, outside: true, centre: false, openings: true, area: true, angles: true },
     together: true, doubleTap: true, pressure: false,
     grid: 0.5, snapTo: 'square', precision: 2, rulers: false, snap: 0.1,
     wallThickness: 0.15, sizeAs: 'inside', lockWalls: false, snapping: 'light', holdOrigin: false };
@@ -180,7 +180,10 @@
   const editable = () => M.editableElements(state);
   const BUILDING = ['wall', 'room', 'curve', 'door', 'sliding', 'opening', 'window'];
   /* What Select, Lasso and the eraser can touch. Locked walls stay put. */
-  const pickable = () => (state.lockWalls ? editable().filter((e) => !BUILDING.includes(e.type)) : editable());
+  const pickable = () => {
+    const unnamed = M.hiddenNotes(state.elements, state.show);
+    return editable().filter((e) => !unnamed.has(e.id) && !(state.lockWalls && BUILDING.includes(e.type)));
+  };
   const activeLayer = () => state.layers.find((l) => l.id === state.active);
   const onActive = (el) => ({ ...el, layer: state.active });
   const only = () => (selected.size === 1 ? byId([...selected][0]) : undefined);
@@ -686,6 +689,8 @@
     for (const mode of ['move', 'pull', 'bend']) $(`drag-${mode}`).setAttribute('aria-pressed', String(dragMode === mode));
     refreshThickness();
     refreshExtras(el, items);
+    refreshOpening(items);
+    refreshRoomName(wall ? [] : items);
     show('sel-angle-row', linear || boxed || type === 'image');
     const bending = type === 'wall' || type === 'curve' || !!pickedWall();
     show('sel-sweep-row', bending);
@@ -943,8 +948,83 @@
   }
   const turnSelected = (deg) => transformSelected((e, pivot) => E.rotate(e, (deg * Math.PI) / 180, pivot));
 
-  $('sel-label').addEventListener('change', (e) => updateSelected((el) =>
-    el.type === 'text' && !e.target.value.trim() ? null : M.applyLabel(el, e.target.value)));
+  $('sel-label').addEventListener('change', (e) => {
+    updateSelected((el) => {
+      if (el.type === 'text' && !e.target.value.trim()) return null;
+      const next = M.applyLabel(el, e.target.value);
+      // a name just typed should be seen, even where names were hidden
+      return next.type === 'room' && next.label && !M.nameShown(next, state.show) ? { ...next, nameShown: true } : next;
+    });
+    refreshInspector();
+  });
+
+  /* ---------- how far a door stands open ---------- */
+
+  /* The selected doors that can be set together: all of one kind of measure. */
+  function openingDoors() {
+    const doors = chosen().filter((e) => M.doorSwing(e));
+    return doors.filter((e) => M.doorSwing(e).unit === M.doorSwing(doors[0]).unit);
+  }
+
+  function openAs(value) {
+    const ids = new Set(openingDoors().map((e) => e.id));
+    return state.elements.map((e) => (ids.has(e.id) ? { ...e, open: Math.min(M.doorSwing(e).max, Math.max(0, value)) } : e));
+  }
+
+  function refreshOpening(items) {
+    const doors = pickedWall() ? [] : openingDoors();
+    $('sel-open-row').hidden = !doors.length;
+    if (!doors.length) return;
+    const { unit } = M.doorSwing(doors[0]);
+    const max = Math.max(...doors.map((e) => M.doorSwing(e).max));
+    const values = new Set(doors.map((e) => M.doorOpen(e)));
+    const value = M.doorOpen(doors[0]);
+    $('sel-open').max = max;
+    $('sel-open').value = value;
+    $('sel-open-value').textContent = values.size > 1 ? 'Mixed' : `${value}${unit}`;
+    const steps = unit === '%' ? [['Closed', 0], ['Half', 50], ['Open', 100]]
+      : [0, 45, 90, 180].filter((v) => v <= max).map((v) => [v ? `${v}\u00b0` : 'Closed', v]);
+    $('sel-open-choices').replaceChildren(...steps.map(([name, v]) => {
+      const b = control('button', { type: 'button', textContent: name });
+      b.setAttribute('aria-pressed', String(values.size === 1 && value === v));
+      b.addEventListener('click', () => { commit(openAs(v)); refreshInspector(); });
+      return b;
+    }));
+  }
+
+  // the door follows the slider; one undo step covers the whole drag
+  let openingFrom = null;
+  $('sel-open').addEventListener('input', (e) => {
+    if (!openingFrom) openingFrom = state.elements;
+    state.elements = openAs(Number(e.target.value));
+    $('sel-open-value').textContent = `${e.target.value}${M.doorSwing(openingDoors()[0]).unit}`;
+    draw();
+  });
+  $('sel-open').addEventListener('change', (e) => {
+    const next = openAs(Number(e.target.value));
+    if (openingFrom) state.elements = openingFrom;
+    openingFrom = null;
+    commit(next);
+    refreshInspector();
+  });
+
+  /* ---------- room names ---------- */
+
+  function refreshRoomName(items) {
+    const rooms = items.filter((e) => e.type === 'room');
+    $('sel-room-name-row').hidden = !rooms.length;
+    if (!rooms.length) return;
+    const on = rooms.filter((e) => M.nameShown(e, state.show)).length;
+    $('sel-room-name').checked = on === rooms.length;
+    $('sel-room-name').indeterminate = on > 0 && on < rooms.length;
+    $('sel-room-name-text').textContent = rooms.length > 1 ? `Show the names of these ${rooms.length} rooms` : 'Show this room\u2019s name';
+  }
+
+  $('sel-room-name').addEventListener('change', (e) => {
+    const shown = e.target.checked;
+    commit(state.elements.map((el) => (el.type === 'room' && selected.has(el.id) ? { ...el, nameShown: shown } : el)));
+    refreshInspector();
+  });
 
   $('sel-type').addEventListener('change', (e) => {
     updateSelected((el) => {
@@ -1097,7 +1177,10 @@
       say(`${entry.name} added. Use Select to move it.`);
       return;
     }
-    if (rooms[0] && editable().includes(rooms[0])) replaceElement(rooms[0].id, { ...rooms[0], label: title(name) });
+    if (rooms[0] && editable().includes(rooms[0])) {
+      const hidden = !M.nameShown(rooms[0], state.show);
+      replaceElement(rooms[0].id, { ...rooms[0], label: title(name), ...(hidden ? { nameShown: true } : {}) });
+    }
     else commit(state.elements.concat(onActive({ id: M.uid(), type: 'text', p: centre, text: title(name) })));
   }
 
@@ -1121,7 +1204,11 @@
       note, ...(target ? { on: target.id } : {}), pts: pts.length > 1 ? pts : [pts[0], pts[0]],
     }));
     // the new handwriting takes the place of a typed name
-    const next = state.elements.map((e) => (target && e === target && e.type !== 'text' && e.label ? { ...e, label: '' } : e));
+    const next = state.elements.map((e) => {
+      if (!target || e !== target) return e;
+      const named = e.type !== 'text' && e.label ? { ...e, label: '' } : e;
+      return e.type === 'room' && !M.nameShown(e, state.show) ? { ...named, nameShown: true } : named;
+    });
     commit(next.concat(ink));
   }
 
@@ -1435,8 +1522,20 @@
     try { localStorage.setItem(RECENT, JSON.stringify([name, ...recentNames().filter((n) => n !== name)].slice(0, 9))); } catch { /* full */ }
   }
 
+  /* A ready-made room or yard arrives selected, so one drag puts it in place. */
+  function placeSet(set, at) {
+    const corner = G.snapPoint({ x: at.x - set.w / 2, y: at.y - set.h / 2 }, 0.05);
+    const parts = L.build(set, { x: corner.x + set.w / 2, y: corner.y + set.h / 2 }, state.wallThickness)
+      .map((part) => onActive({ id: M.uid(), ...part }));
+    setTool('select');
+    select(parts);
+    commit(state.elements.concat(parts));
+    say(`${set.name} added. Drag it to move it. Tap one thing to change just that.`);
+  }
+
   function placeItem(entry, at) {
     noteRecent(entry.name);
+    if (entry.type === 'set') { placeSet(entry, at); return; }
     let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(at, 0.05)) });
     element = M.BOXED.includes(element.type) ? settle(element, visible(), 0, true) : E.snapToWall(element, visible(), 0.6);
     setTool('select');
@@ -1449,6 +1548,14 @@
   function thumbnail(entry) {
     const size = 56, out = document.createElement('canvas');
     out.width = out.height = size * 2;
+    if (entry.type === 'set') {
+      const elements = L.build(entry, { x: 0, y: 0 }).map((part, i) => ({ id: `t${i}`, layer: 't', ...part, label: '' }));
+      const fit = (size - 4) / (Math.max(entry.w, entry.h) + 0.3);
+      R.drawScene(out.getContext('2d'), { elements, layers: [{ id: 't', visible: true, opacity: 1 }], images: {}, units: 'm' },
+        { x: size / 2, y: size / 2, scale: fit, dpr: 2 }, size, size, { grid: false });
+      out.setAttribute('aria-hidden', 'true');
+      return out;
+    }
     const element = { id: 't', layer: 't', ...L.make(entry, { x: 0, y: 0 }) };
     const swings = entry.type === 'door' && !['pocket', 'revolving', 'swing', 'barn', 'accordion'].includes(entry.style);
     const reach = Math.max(entry.w, entry.h) * (entry.style === 'pocket' ? 1.6 : 1.1);
@@ -1508,18 +1615,19 @@
   }
 
   function buildLibrary() {
-    const recent = recentNames().map((n) => L.ITEMS.find((i) => i.name === n)).filter(Boolean);
+    const everything = [...L.SETS, ...L.ITEMS];
+    const recent = recentNames().map((n) => everything.find((i) => i.name === n)).filter(Boolean);
     const old = $('library-list').querySelector('[data-group="Used lately"]');
     if (old) old.remove();
     if (!libraryBuilt) {
       libraryBuilt = true;
       const groups = new Map();
-      for (const entry of L.ITEMS) {
+      for (const entry of everything) {
         if (!groups.has(entry.group)) groups.set(entry.group, []);
         groups.get(entry.group).push(entry);
       }
       $('library-list').replaceChildren(...[...groups].map(([name, entries]) => section(name, entries)));
-      $('library-group').replaceChildren(new Option(`All ${L.ITEMS.length} items`, 'All'), ...[...groups.keys()].map((n) => new Option(n, n)));
+      $('library-group').replaceChildren(new Option(`All ${everything.length} items`, 'All'), ...[...groups.keys()].map((n) => new Option(n, n)));
     }
     if (recent.length) $('library-list').prepend(section('Used lately', recent));
   }
@@ -2081,7 +2189,18 @@
   $('opt-doubletap').addEventListener('change', (e) => { state.doubleTap = e.target.checked; lastTap = null; save(); });
   $('opt-pressure').addEventListener('change', (e) => { state.pressure = e.target.checked; save(); });
   for (const box of document.querySelectorAll('[data-show]')) {
-    box.addEventListener('change', () => { state.show = { ...state.show, [box.dataset.show]: box.checked }; save(); draw(); });
+    box.addEventListener('change', () => {
+      state.show = { ...state.show, [box.dataset.show]: box.checked };
+      if (box.dataset.show === 'names' && state.elements.some((e) => 'nameShown' in e)) {
+        commit(state.elements.map((e) => {
+          if (!('nameShown' in e)) return e;
+          const { nameShown, ...rest } = e;
+          return rest;
+        }));
+      } else save();
+      if (box.dataset.show === 'names') refreshInspector();
+      draw();
+    });
   }
   $('opt-snap').addEventListener('change', (e) => { state.snapping = e.target.value; save(); });
   $('opt-hold').addEventListener('change', (e) => {
@@ -2389,12 +2508,12 @@
         const middle = G.mid(el.a, el.b), width = G.dist(el.a, el.b);
         const thickness = W.thicknessAt(state.elements, middle, usual);
         const still = { ...el, a: { x: -width / 2, y: 0 }, b: { x: width / 2, y: 0 } };
-        const key = JSON.stringify([el.type, el.style || '', width.toFixed(3), el.side || 1, thickness.toFixed(3)]);
+        const key = JSON.stringify([el.type, el.style || '', width.toFixed(3), el.side || 1, thickness.toFixed(3), M.doorOpen(el)]);
         const layer = el.type === 'window' ? 'A-GLAZ' : 'A-DOOR';
         entities.push({ layer, insert: block((L.match(el) || {}).name || el.type, key, layer, (c) => Paint.drawOpening(c, still, LINE, thickness)),
           at: p(middle), angle: (-Math.atan2(el.b.y - el.a.y, el.b.x - el.a.x) * 180) / Math.PI });
       } else if (el.type === 'ink' || el.type === 'sketch') {
-        if (el.pts.length > 1) entities.push({ layer: 'A-SKCH', run: { points: el.pts.map(p), closed: false } });
+        if (el.pts.length > 1 && !M.hiddenNotes(state.elements, state.show).has(el.id)) entities.push({ layer: 'A-SKCH', run: { points: el.pts.map(p), closed: false } });
       }
     }
 
@@ -2793,6 +2912,7 @@
   state.snap = state.snap > 0 ? state.snap : 0.1;
   view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
+  state.show = { names: true, ...state.show }; // plans saved before names could be hidden show them
   for (const box of document.querySelectorAll('[data-show]')) box.checked = !!state.show[box.dataset.show];
   $('opt-lock').checked = state.lockWalls;
   $('opt-hold').checked = state.holdOrigin;

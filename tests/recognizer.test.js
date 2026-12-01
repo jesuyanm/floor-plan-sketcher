@@ -507,6 +507,55 @@ test('library names are unique and every furniture style has a drawing', () => {
   assert.deepStrictEqual(blank, []);
 });
 
+test('ready-made rooms and yards are built from real items', () => {
+  assert.ok(Lib.SETS.length >= 20);
+  const names = Lib.SETS.map((s) => s.name);
+  assert.strictEqual(new Set(names).size, names.length);
+  for (const set of Lib.SETS) {
+    const parts = Lib.build(set, { x: 0, y: 0 });
+    assert.strictEqual(parts.some((p) => p.type === 'room'), set.walls, set.name);
+    // everything stays within the set, give or take a hedge or a wall's thickness
+    for (const part of parts) {
+      for (const q of M.outline(part)) {
+        assert.ok(Math.abs(q.x) <= set.w / 2 + 0.1 && Math.abs(q.y) <= set.h / 2 + 0.1, `${set.name}: ${part.item || part.type}`);
+      }
+    }
+  }
+});
+
+test('doors stand open by degrees or by share, within their limits', () => {
+  assert.strictEqual(M.doorOpen({ type: 'door' }), 90);
+  assert.strictEqual(M.doorOpen({ type: 'door', open: 0 }), 0);
+  assert.strictEqual(M.doorOpen({ type: 'door', open: 400 }), 180);
+  assert.strictEqual(M.doorSwing({ type: 'door', style: 'pocket' }).unit, '%');
+  assert.strictEqual(M.doorOpen({ type: 'sliding' }), 0);
+  assert.strictEqual(M.doorSwing({ type: 'door', style: 'revolving' }), null);
+  assert.strictEqual(M.doorSwing({ type: 'window' }), null);
+  assert.ok(!('open' in Lib.restyle({ type: 'door', open: 30, a: { x: 0, y: 0 }, b: { x: 1, y: 0 }, side: 1 }, Lib.find('pocket door') || Lib.ITEMS.find((i) => i.name === 'Pocket door'))));
+});
+
+test('room names hide for one room or for all, with their handwriting', () => {
+  const room = { id: 'r', type: 'room' }, other = { id: 's', type: 'room', nameShown: true };
+  const ink = [{ id: 'i', type: 'ink', on: 'r' }, { id: 'j', type: 'ink', on: 's' }, { id: 'k', type: 'ink' }];
+  const all = [room, other, ...ink];
+  assert.deepStrictEqual([...M.hiddenNotes(all, { names: true })], []);
+  assert.deepStrictEqual([...M.hiddenNotes(all, {})], []);
+  assert.deepStrictEqual([...M.hiddenNotes(all, { names: false })], ['i']);
+  assert.deepStrictEqual([...M.hiddenNotes([{ ...room, nameShown: false }, other, ...ink], { names: true })], ['i']);
+});
+
+test('what stands on a deck or rug is picked before it, and an eraser crossing it leaves it', () => {
+  const at = { x: 0, y: 0 };
+  const chair = { id: 'c', ...Lib.make(Lib.find('chair'), at) };
+  const deck = { id: 'd', ...Lib.make(Lib.find('deck'), at) };
+  assert.strictEqual(M.hitTest([chair, deck], at, 0.05).id, 'c');
+  assert.strictEqual(M.hitTest([deck], { x: 1, y: 0.5 }, 0.05).id, 'd');
+  assert.strictEqual(M.hitTest([deck], { x: 1, y: 0.5 }, 0.05, false), null);
+  assert.strictEqual(M.hitTest([deck], { x: 2, y: 0 }, 0.05, false).id, 'd');
+  const loop = [{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }];
+  assert.deepStrictEqual(E.lasso([chair, deck], loop).map((e) => e.id), ['c']);
+});
+
 test('a placed item remembers which one it was', () => {
   const entry = Lib.ITEMS.find((i) => i.type === 'furniture');
   const el = Lib.make(entry, { x: 0, y: 0 });

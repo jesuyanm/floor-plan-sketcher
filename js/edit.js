@@ -563,7 +563,8 @@
       const edges = pts.slice(1).map((p, i) => [pts[i], p]);
       if ((solid || el.type === 'room') && pts.length > 2) edges.push([pts[pts.length - 1], pts[0]]);
       if (edges.some(([a, b]) => around.some(([c, d]) => crosses(a, b, c, d)))) return true;
-      return solid && loop.some((p) => G.pointInPolygon(p, pts)); // a loop drawn on the item itself
+      // a loop drawn on the item itself; not for a deck or rug, where it is round what stands on it
+      return solid && !M.isGround(el) && loop.some((p) => G.pointInPolygon(p, pts));
     });
   }
 

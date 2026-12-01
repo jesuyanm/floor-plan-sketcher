@@ -757,7 +757,6 @@
   add('firepit', (k) => { circleSymbol(k); dot(k, 0, 0, k.s * 0.34); k.stroke([-0.12, 0.1], [-0.04, -0.14], [0.02, 0.02], [0.08, -0.1], [0.14, 0.1]); });
   add('hottub', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.3); dot(k, 0, 0, k.s * 0.4); for (let i = 0; i < 4; i++) dot(k, Math.cos((i * TAU) / 4 + TAU / 8) * k.s * 0.27, Math.sin((i * TAU) / 4 + TAU / 8) * k.s * 0.27, 0.09); });
   const water = (k) => { const c = k.ctx; for (const py of [-k.h * 0.18, k.h * 0.18]) { c.beginPath(); c.moveTo(-k.w * 0.25, py); c.quadraticCurveTo(-k.w * 0.12, py - k.h * 0.09, 0, py); c.quadraticCurveTo(k.w * 0.12, py + k.h * 0.09, k.w * 0.25, py); c.stroke(); } };
-  add('swimpool', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.2); k.rect(k.x + 0.2, k.y + 0.2, k.w - 0.4, k.h - 0.4, 0.15); water(k); });
   add('roundpool', (k) => { circleSymbol(k); dot(k, 0, 0, k.s / 2 - 0.2); water(k); });
   add('shed', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, 0, -k.x, 0); cross(k, k.x, k.y, k.w, k.h); k.mark('SHED', k.s * 0.14); });
   add('pergola', (k) => { dashed(k, () => { k.ctx.strokeRect(k.x, k.y, k.w, k.h); columns(k, k.x, k.y, k.w, k.h, Math.max(3, Math.round(k.w / 0.5))); }); for (const px of [k.x, -k.x - 0.14]) for (const py of [k.y, -k.y - 0.14]) solid(k, () => k.rect(px, py, 0.14, 0.14)); });
@@ -765,17 +764,6 @@
   add('gate', (k) => { const { x, y, w, h, ctx } = k; k.rect(x, -y - 0.1, 0.1, 0.1); k.rect(-x - 0.1, -y - 0.1, 0.1, 0.1); line(k, x + 0.05, -y - 0.05, x + 0.05, y); dashed(k, () => { ctx.beginPath(); ctx.arc(x + 0.05, y + h - 0.05, Math.min(w, h) - 0.1, -Math.PI / 2, 0); ctx.stroke(); }); });
   add('mailbox', (k) => { k.rect(k.x, k.y, k.w, k.h, k.w * 0.4); k.mark('MB', k.w * 0.45); });
   add('bins', (k) => { for (let i = 0; i < 3; i++) { const bw = k.w / 3 - 0.05, bx = k.x + (k.w / 3) * i + 0.025; k.rect(bx, k.y, bw, k.h, 0.05); line(k, bx, k.y + k.h * 0.2, bx + bw, k.y + k.h * 0.2); } });
-  add('tree', (k) => { cloud(k, k.w / 2, k.h / 2, 11, 0.11); spokes(k, 0, 0, 0.05, k.s * 0.3, 5, 0.4); dot(k, 0, 0, k.s * 0.05); });
-  add('pine', (k) => { const pts = Array.from({ length: 24 }, (_, i) => { const r = i % 2 ? 0.34 : 0.5; return [Math.cos((i * TAU) / 24) * k.w * r, Math.sin((i * TAU) / 24) * k.h * r]; }); k.shape(...pts); dot(k, 0, 0, k.s * 0.05); });
-  add('palm', (k) => { for (let i = 0; i < 7; i++) { k.ctx.save(); k.ctx.rotate((i * TAU) / 7); k.oval(k.s * 0.26, 0, k.s * 0.24, k.s * 0.07); line(k, 0, 0, k.s * 0.48, 0); k.ctx.restore(); } dot(k, 0, 0, k.s * 0.07); });
-  add('shrub', (k) => { cloud(k, k.w / 2, k.h / 2, 8, 0.2); dot(k, 0, 0, k.s * 0.04); });
-  add('hedge', (k) => { const n = Math.max(2, Math.round(k.w / (k.h * 0.75))), r = k.h / 2; for (let i = 0; i < n; i++) dot(k, k.x + r + ((k.w - 2 * r) * i) / (n - 1), 0, r); });
-  add('flowerbed', (k) => { k.rect(k.x, k.y, k.w, k.h, k.s * 0.4); for (let i = 0; i < 8; i++) { const px = k.x + (k.w * (i + 0.7)) / 8.4, py = (i % 2 ? 1 : -1) * k.h * 0.18; spokes(k, px, py, 0, 0.09, 6); } });
-  add('planter', (k) => { k.rect(k.x, k.y, k.w, k.h); k.rect(k.x + 0.05, k.y + 0.05, k.w - 0.1, k.h - 0.1); for (let s = k.x + 0.2; s < -k.x - 0.1; s += 0.22) spokes(k, s, 0, 0, k.h * 0.28, 5); });
-  add('veggiebed', (k) => { k.rect(k.x, k.y, k.w, k.h); for (let i = 1; i < 4; i++) for (let s = k.x + 0.2; s < -k.x - 0.1; s += 0.3) dot(k, s, k.y + (k.h * i) / 4, 0.06); });
-  add('pond', (k) => { cloud(k, k.w / 2, k.h / 2, 6, 0.14); water(k); });
-  add('rock', (k) => { k.shape([k.x + k.w * 0.15, k.y + k.h * 0.1], [k.x + k.w * 0.65, k.y], [-k.x, k.y + k.h * 0.4], [k.x + k.w * 0.85, -k.y], [k.x + k.w * 0.25, -k.y - k.h * 0.05], [k.x, k.y + k.h * 0.55]); k.stroke([k.x + k.w * 0.15, k.y + k.h * 0.1], [-k.w * 0.05, -k.h * 0.05], [k.x + k.w * 0.85, -k.y]); });
-  add('stones', (k) => { const n = Math.max(2, Math.round(k.w / 0.6)); for (let i = 0; i < n; i++) k.oval(k.x + (k.w * (i + 0.5)) / n, (i % 2 ? 1 : -1) * k.h * 0.1, k.w / n * 0.38, k.h * 0.36); });
 
   /* ---------- gym and leisure ---------- */
   add('weightbench', (k) => { k.rect(-k.w * 0.1, k.y + k.h * 0.15, k.w * 0.2, k.h * 0.85, 0.06); line(k, k.x, k.y + k.h * 0.25, -k.x, k.y + k.h * 0.25); for (const px of [k.x + 0.08, k.x + 0.18, -k.x - 0.18, -k.x - 0.08]) k.rect(px - 0.035, k.y + k.h * 0.1, 0.07, k.h * 0.3, 0.02); });
@@ -1197,19 +1185,6 @@
   });
 
   /* ---------- living extras ---------- */
-  add('plant:', (k) => { // a pot with broad leaves spilling over it
-    const { w, h, ctx } = k;
-    dot(k, 0, 0, Math.min(w, h) * 0.27);
-    for (const [turn, long] of [[0.2, 0.5], [1.1, 0.42], [2, 0.49], [3, 0.44], [3.9, 0.5], [4.7, 0.4], [5.5, 0.47]]) {
-      const tx = Math.cos(turn) * w * long, ty = Math.sin(turn) * h * long;
-      const side = turn + Math.PI / 2, bx = Math.cos(side) * w * 0.14, by = Math.sin(side) * h * 0.14;
-      ctx.beginPath(); ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(tx * 0.55 + bx, ty * 0.55 + by, tx, ty);
-      ctx.quadraticCurveTo(tx * 0.55 - bx, ty * 0.55 - by, 0, 0);
-      ctx.fill(); ctx.stroke();
-      fine(k, () => line(k, 0, 0, tx * 0.7, ty * 0.7));
-    }
-  });
   add('tv:', (k) => { // a low unit with the screen standing on it
     const { x, y, w, h } = k;
     k.rect(x, y, w, h, 0.015);
@@ -1366,6 +1341,454 @@
       line(k, s * w * 0.24, y + h * 0.6, s * w * 0.2, y + h * 0.82);
       rounded(k, s * w * 0.18 - 0.07, y + h * 0.8, 0.14, h * 0.12, 0.03); // footplates
       rounded(k, s * w * 0.4 - 0.025, y + h * 0.66, 0.05, 0.12, 0.025); // castors
+    }
+  });
+
+  /* ---------- plants ---------- */
+  /* A steady scatter, so a plant looks the same every time it is drawn. */
+  const spread = (i, of = 1) => (((i + 1) * 0.6180339887 * of) % 1);
+  /* One pointed leaf from (x, y) heading `turn`, with its midrib. */
+  const leaf = (k, x, y, turn, long, wide, rib = true) => {
+    const c = k.ctx, tx = x + Math.cos(turn) * long, ty = y + Math.sin(turn) * long;
+    const mx = x + Math.cos(turn) * long * 0.5, my = y + Math.sin(turn) * long * 0.5;
+    const sx = -Math.sin(turn) * wide, sy = Math.cos(turn) * wide;
+    c.beginPath(); c.moveTo(x, y);
+    c.quadraticCurveTo(mx + sx, my + sy, tx, ty);
+    c.quadraticCurveTo(mx - sx, my - sy, x, y);
+    c.fill(); c.stroke();
+    if (rib) fine(k, () => line(k, x, y, x + (tx - x) * 0.72, y + (ty - y) * 0.72));
+  };
+  /* A canopy edge made of uneven scallops. */
+  const canopy = (k, cx, cy, r, n, bump, turned = 0) => {
+    const c = k.ctx;
+    const at = (a, m) => [cx + Math.cos(a) * m, cy + Math.sin(a) * m];
+    c.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = turned + (TAU * i) / n, here = r * (1 - bump * (0.6 + 0.8 * spread(i % n)));
+      if (!i) c.moveTo(...at(a, here));
+      else c.quadraticCurveTo(...at(a - TAU / n / 2, r * (1 + bump * 0.5)), ...at(a, here));
+    }
+    c.closePath(); c.fill(); c.stroke();
+  };
+  /* Limbs that fork, seen from above. */
+  const limbs = (k, r, n) => {
+    for (let i = 0; i < n; i++) {
+      const a = (TAU * i) / n + spread(i) * 0.5, reach = r * (0.65 + 0.3 * spread(i, 3));
+      const mx = Math.cos(a) * reach * 0.55, my = Math.sin(a) * reach * 0.55;
+      line(k, 0, 0, mx, my);
+      fine(k, () => { for (const bend of [-0.45, 0.4]) line(k, mx, my, mx + Math.cos(a + bend) * reach * 0.45, my + Math.sin(a + bend) * reach * 0.45); });
+    }
+  };
+  const blossom = (k, cx, cy, r) => {
+    for (let i = 0; i < 5; i++) dot(k, cx + Math.cos((TAU * i) / 5) * r * 0.62, cy + Math.sin((TAU * i) / 5) * r * 0.62, r * 0.45);
+    dot(k, cx, cy, r * 0.28);
+  };
+  const frond = (k, turn, long) => {
+    const c = k.ctx, tx = Math.cos(turn) * long, ty = Math.sin(turn) * long;
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(tx * 0.55 - ty * 0.14, ty * 0.55 + tx * 0.14, tx, ty); c.stroke();
+    fine(k, () => {
+      for (let t = 0.22; t < 0.95; t += 0.12) {
+        const bow = 2 * t * (1 - t);
+        const px = bow * (tx * 0.55 - ty * 0.14) + t * t * tx, py = bow * (ty * 0.55 + tx * 0.14) + t * t * ty;
+        for (const side of [-1, 1]) line(k, px, py, px + Math.cos(turn + side * 0.9) * long * 0.2 * (1 - t * 0.6), py + Math.sin(turn + side * 0.9) * long * 0.2 * (1 - t * 0.6));
+      }
+    });
+  };
+  const radius = (k) => k.s / 2;
+  const squash = (k, fn) => { const c = k.ctx; c.save(); c.scale(k.w / k.s, k.h / k.s); fn(); c.restore(); };
+
+  add('tree', (k) => squash(k, () => { const r = radius(k); canopy(k, 0, 0, r, 13, 0.09); limbs(k, r, 6); dot(k, 0, 0, r * 0.08); }));
+  add('leafytree', (k) => squash(k, () => {
+    const r = radius(k);
+    canopy(k, 0, 0, r, 15, 0.1);
+    for (let i = 0; i < 5; i++) { const a = (TAU * i) / 5 + 0.4; canopy(k, Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, r * 0.34, 7, 0.14, a); }
+    canopy(k, 0, 0, r * 0.32, 7, 0.14);
+  }));
+  add('baretree', (k) => squash(k, () => { const r = radius(k); dashed(k, () => { k.ctx.beginPath(); k.ctx.arc(0, 0, r * 0.98, 0, TAU); k.ctx.stroke(); }); limbs(k, r * 1.05, 9); dot(k, 0, 0, r * 0.1); }));
+  add('flowertree', (k) => squash(k, () => {
+    const r = radius(k);
+    canopy(k, 0, 0, r, 12, 0.09);
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, m = r * (0.2 + 0.52 * spread(i)); blossom(k, Math.cos(a) * m, Math.sin(a) * m, r * 0.11); }
+  }));
+  add('fruittree', (k) => squash(k, () => {
+    const r = radius(k);
+    canopy(k, 0, 0, r, 12, 0.09); limbs(k, r * 0.7, 5);
+    for (let i = 0; i < 11; i++) { const a = i * 2.4, m = r * (0.3 + 0.48 * spread(i)); solid(k, () => dot(k, Math.cos(a) * m, Math.sin(a) * m, r * 0.045)); }
+  }));
+  add('willow', (k) => squash(k, () => {
+    const r = radius(k), c = k.ctx;
+    canopy(k, 0, 0, r, 26, 0.07);
+    for (let i = 0; i < 22; i++) {
+      const a = (TAU * i) / 22;
+      c.beginPath(); c.moveTo(0, 0);
+      c.quadraticCurveTo(Math.cos(a - 0.35) * r * 0.55, Math.sin(a - 0.35) * r * 0.55, Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86); c.stroke();
+    }
+  }));
+  add('pine', (k) => squash(k, () => {
+    const r = radius(k);
+    for (const [size, n, turn] of [[1, 15, 0], [0.68, 12, 0.2], [0.38, 9, 0.5]]) {
+      k.shape(...Array.from({ length: n * 2 }, (_, i) => { const a = turn + (TAU * i) / (n * 2), m = r * size * (i % 2 ? 0.74 : 1); return [Math.cos(a) * m, Math.sin(a) * m]; }));
+    }
+    dot(k, 0, 0, r * 0.05);
+  }));
+  add('palm', (k) => squash(k, () => { const r = radius(k); for (let i = 0; i < 9; i++) frond(k, (TAU * i) / 9 + spread(i) * 0.35, r * (0.85 + 0.15 * spread(i, 5))); dot(k, 0, 0, r * 0.1); fine(k, () => dot(k, 0, 0, r * 0.055)); }));
+  add('treegroup', (k) => {
+    for (const [px, py, size] of [[-0.2, -0.12, 0.3], [0.22, -0.18, 0.24], [0.1, 0.2, 0.32]]) {
+      const cx = px * k.w, cy = py * k.h, r = size * k.s;
+      canopy(k, cx, cy, r, 11, 0.1); dot(k, cx, cy, r * 0.08); spokes(k, cx, cy, r * 0.08, r * 0.55, 5, size * 9);
+    }
+  });
+  add('shrub', (k) => squash(k, () => { const r = radius(k); canopy(k, 0, 0, r, 9, 0.18); canopy(k, 0, 0, r * 0.55, 6, 0.22, 0.5); dot(k, 0, 0, r * 0.07); }));
+  add('boxwood', (k) => { dot(k, 0, 0, k.s / 2); fine(k, () => { for (let i = 0; i < 18; i++) { const a = i * 2.4, m = k.s * 0.4 * Math.sqrt((i + 0.5) / 18); dot(k, Math.cos(a) * m, Math.sin(a) * m, k.s * 0.035); } }); });
+  add('flowershrub', (k) => squash(k, () => { const r = radius(k); canopy(k, 0, 0, r, 9, 0.16); for (const [px, py] of [[0, 0], [-0.45, -0.28], [0.42, -0.34], [0.35, 0.4], [-0.36, 0.38]]) blossom(k, px * r, py * r, r * 0.2); }));
+  add('grasses', (k) => squash(k, () => {
+    const r = radius(k), c = k.ctx;
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4, long = r * (0.55 + 0.45 * spread(i));
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(Math.cos(a + 0.4) * long * 0.6, Math.sin(a + 0.4) * long * 0.6, Math.cos(a) * long, Math.sin(a) * long); c.stroke();
+    }
+  }));
+  add('hedge', (k) => {
+    const n = Math.max(2, Math.round(k.w / (k.h * 0.7)));
+    for (let i = 0; i < n; i++) canopy(k, k.x + (k.w * (i + 0.5)) / n, 0, Math.min(k.h / 2, (k.w / n) * 0.62), 8, 0.14, i);
+  });
+  add('flowerbed', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, k.s * 0.4);
+    const n = Math.max(4, Math.round(k.w / (k.h * 0.34)));
+    for (let i = 0; i < n; i++) blossom(k, k.x + (k.w * (i + 0.5)) / n, (i % 2 ? 1 : -1) * k.h * 0.18, Math.min(k.h * 0.19, (k.w / n) * 0.5));
+  });
+  add('planter', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.02); k.rect(k.x + 0.04, k.y + 0.04, k.w - 0.08, k.h - 0.08, 0.01);
+    const n = Math.max(2, Math.round(k.w / (k.h * 0.7)));
+    for (let i = 0; i < n; i++) canopy(k, k.x + (k.w * (i + 0.5)) / n, 0, Math.min(k.h * 0.4, (k.w / n) * 0.5), 7, 0.2, i);
+  });
+  add('lawn', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.05);
+    fine(k, () => {
+      for (let row = 0, py = k.y + 0.25; py < -k.y - 0.15; row++, py += 0.45) {
+        for (let px = k.x + (row % 2 ? 0.45 : 0.2); px < -k.x - 0.15; px += 0.5) k.stroke([px - 0.07, py - 0.06], [px, py + 0.05], [px + 0.07, py - 0.07]);
+      }
+    });
+  });
+
+  /* Potted plants. The pot first, then what grows out of it. */
+  const pot = (k, r) => { dot(k, 0, 0, r); fine(k, () => dot(k, 0, 0, r * 0.82)); };
+  add('plant:monstera', (k) => squash(k, () => {
+    const r = radius(k);
+    pot(k, r * 0.55);
+    for (let i = 0; i < 6; i++) {
+      const a = (TAU * i) / 6 + spread(i) * 0.4;
+      leaf(k, 0, 0, a, r * 0.98, r * 0.55);
+      fine(k, () => { for (const t of [0.5, 0.68]) for (const s of [-1, 1]) line(k, Math.cos(a) * r * t, Math.sin(a) * r * t, Math.cos(a + s * 0.24) * r * (t + 0.14), Math.sin(a + s * 0.24) * r * (t + 0.14)); });
+    }
+  }));
+  add('plant:fern', (k) => squash(k, () => { const r = radius(k); pot(k, r * 0.45); for (let i = 0; i < 11; i++) frond(k, (TAU * i) / 11, r * (0.8 + 0.2 * spread(i))); }));
+  add('plant:snake', (k) => squash(k, () => { const r = radius(k); pot(k, r * 0.7); for (let i = 0; i < 9; i++) leaf(k, Math.cos(i * 2.4) * r * 0.2, Math.sin(i * 2.4) * r * 0.2, i * 2.4, r * (0.55 + 0.25 * spread(i)), r * 0.16); }));
+  add('plant:cactus', (k) => squash(k, () => {
+    const r = radius(k);
+    pot(k, r);
+    const stem = (cx, cy, size) => { dot(k, cx, cy, size); fine(k, () => spokes(k, cx, cy, size * 0.25, size, 8)); spokes(k, cx, cy, size, size * 1.22, 8, 0.4); };
+    stem(-r * 0.14, -r * 0.08, r * 0.38); stem(r * 0.36, r * 0.26, r * 0.22);
+  }));
+  add('plant:succulent', (k) => squash(k, () => {
+    const r = radius(k);
+    pot(k, r);
+    for (const [size, n, turn] of [[0.8, 8, 0], [0.55, 6, 0.5], [0.32, 5, 0.2]]) for (let i = 0; i < n; i++) leaf(k, 0, 0, turn + (TAU * i) / n, r * size, r * size * 0.45, false);
+  }));
+  add('plant:bamboo', (k) => squash(k, () => {
+    const r = radius(k);
+    pot(k, r * 0.62);
+    for (let i = 0; i < 12; i++) leaf(k, Math.cos(i * 2.4) * r * 0.3, Math.sin(i * 2.4) * r * 0.3, i * 2.4 + 0.5, r * 0.68, r * 0.13);
+    for (let i = 0; i < 5; i++) dot(k, Math.cos(i * 1.9) * r * 0.24, Math.sin(i * 1.9) * r * 0.24, r * 0.06);
+  }));
+  add('plant:flowering', (k) => squash(k, () => {
+    const r = radius(k);
+    pot(k, r * 0.72);
+    for (let i = 0; i < 7; i++) leaf(k, 0, 0, (TAU * i) / 7 + 0.3, r, r * 0.32);
+    for (const [px, py] of [[0, 0], [-0.4, -0.22], [0.38, -0.2], [0.04, 0.44]]) blossom(k, px * r, py * r, r * 0.22);
+  }));
+  add('plant:fig', (k) => squash(k, () => { const r = radius(k); pot(k, r * 0.5); for (let i = 0; i < 13; i++) { const a = i * 2.4, m = r * 0.5 * Math.sqrt((i + 0.5) / 13); leaf(k, Math.cos(a) * m, Math.sin(a) * m, a, r * 0.5, r * 0.32); } }));
+  add('plant:olive', (k) => squash(k, () => { const r = radius(k); canopy(k, 0, 0, r, 14, 0.1); limbs(k, r * 0.75, 5); fine(k, () => { for (let i = 0; i < 20; i++) { const a = i * 2.4, m = r * 0.78 * Math.sqrt((i + 0.5) / 20); leaf(k, Math.cos(a) * m, Math.sin(a) * m, a + 1, r * 0.17, r * 0.06, false); } }); dot(k, 0, 0, r * 0.07); }));
+  add('plant:palm', (k) => squash(k, () => { const r = radius(k); pot(k, r * 0.4); for (let i = 0; i < 7; i++) frond(k, (TAU * i) / 7 + 0.2, r); dot(k, 0, 0, r * 0.08); }));
+  add('plant:trailing', (k) => squash(k, () => {
+    const r = radius(k), c = k.ctx;
+    pot(k, r * 0.45);
+    for (let i = 0; i < 7; i++) {
+      const a = (TAU * i) / 7, bx = Math.cos(a + 0.5) * r * 0.6, by = Math.sin(a + 0.5) * r * 0.6, tx = Math.cos(a) * r * 0.92, ty = Math.sin(a) * r * 0.92;
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(bx, by, tx, ty); c.stroke();
+      for (const t of [0.45, 0.72, 1]) dot(k, 2 * t * (1 - t) * bx + t * t * tx, 2 * t * (1 - t) * by + t * t * ty, r * 0.08);
+    }
+  }));
+  add('plant:herbs', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, k.s * 0.2);
+    const n = Math.max(3, Math.round(k.w / (k.h * 0.8)));
+    for (let i = 0; i < n; i++) {
+      const cx = k.x + (k.w * (i + 0.5)) / n, r = Math.min(k.h * 0.4, (k.w / n) * 0.48);
+      for (let j = 0; j < 5; j++) leaf(k, cx, 0, i + (TAU * j) / 5, r, r * 0.42, false);
+    }
+  });
+
+  /* ---------- window seats and built-ins ---------- */
+  const cushions = (k, x, y, w, h, n) => { for (let i = 0; i < n; i++) rounded(k, x + (w * i) / n + 0.02, y, w / n - 0.04, h, 0.06); };
+  const seats = (w) => Math.max(1, Math.round(w / 0.7));
+  const seatRun = (k, x, y, w, h) => {
+    k.rect(x, y, w, h, 0.02);
+    rounded(k, x + 0.05, y + 0.04, w - 0.1, h * 0.26, 0.05); // back cushion
+    cushions(k, x + 0.03, y + h * 0.34, w - 0.06, h * 0.6, seats(w));
+  };
+  add('windowseat', (k) => {
+    seatRun(k, k.x, k.y, k.w, k.h);
+    for (const left of [k.x + 0.08, -k.x - 0.08 - k.h * 0.55]) pillow(k, left, k.y + k.h * 0.18, k.h * 0.55, k.h * 0.34);
+  });
+  add('windowseatstore', (k) => {
+    seatRun(k, k.x, k.y, k.w, k.h * 0.82);
+    const n = Math.max(2, Math.round(k.w / 0.6));
+    k.rect(k.x, k.y + k.h * 0.82, k.w, k.h * 0.18);
+    columns(k, k.x, k.y + k.h * 0.82, k.w, k.h * 0.18, n);
+    for (let i = 0; i < n; i++) line(k, k.x + (k.w * (i + 0.5)) / n - 0.05, -k.y - k.h * 0.09, k.x + (k.w * (i + 0.5)) / n + 0.05, -k.y - k.h * 0.09);
+  });
+  add('bayseat', (k) => {
+    const { x, y, w, h } = k, in1 = w * 0.2;
+    k.shape([x + in1, y], [-x - in1, y], [-x, -y], [x, -y]);
+    k.shape([x + in1 + 0.06, y + 0.07], [-x - in1 - 0.06, y + 0.07], [-x - 0.14, -y - 0.07], [x + 0.14, -y - 0.07]);
+    line(k, x + in1 + 0.06, y + 0.07, x + w * 0.28, -y - 0.07); line(k, -x - in1 - 0.06, y + 0.07, -x - w * 0.28, -y - 0.07);
+    pillow(k, -w * 0.16, y + h * 0.14, w * 0.32, h * 0.3);
+  });
+  add('seatshelves', (k) => {
+    const side = Math.min(0.45, k.w * 0.22);
+    for (const left of [k.x, -k.x - side]) { k.rect(left, k.y, side, k.h); for (let s = left + 0.1; s < left + side - 0.05; s += 0.1) line(k, s, k.y + k.h * 0.15, s, k.y + k.h * 0.85); }
+    seatRun(k, k.x + side, k.y, k.w - 2 * side, k.h);
+  });
+  add('banquette', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.02);
+    cushions(k, k.x + 0.02, k.y + 0.03, k.w - 0.04, k.h * 0.28, seats(k.w));
+    rounded(k, k.x + 0.04, k.y + k.h * 0.35, k.w - 0.08, k.h * 0.6, 0.06);
+  });
+  const cornerBench = (k, deep) => {
+    const { x, y, w, h } = k;
+    k.shape([x, y], [-x, y], [-x, y + deep], [x + deep, y + deep], [x + deep, -y], [x, -y]);
+    k.stroke([x + deep * 0.3, -y], [x + deep * 0.3, y + deep * 0.3], [-x, y + deep * 0.3]);
+    for (let s = x + deep; s < -x - 0.2; s += 0.6) line(k, s, y + deep * 0.3, s, y + deep);
+    for (let s = y + deep; s < -y - 0.2; s += 0.6) line(k, x + deep * 0.3, s, x + deep, s);
+  };
+  add('lbanquette', (k) => cornerBench(k, Math.min(0.6, k.s * 0.4)));
+  add('nook', (k) => {
+    const deep = Math.min(0.55, k.s * 0.3), { x, y, w, h } = k;
+    cornerBench(k, deep);
+    k.rect(x + deep + 0.08, y + deep + 0.08, w - deep - 0.55, h - deep - 0.55, 0.08); // table
+    for (const t of [0.3, 0.72]) k.chair(x + deep + (w - deep) * t, -y - 0.22, 0.4, 0);
+    k.chair(-x - 0.22, y + deep + (h - deep) * 0.4, 0.4, -Math.PI / 2);
+  });
+  add('mudbench', (k) => {
+    const n = Math.max(2, Math.round(k.w / 0.45));
+    k.rect(k.x, k.y, k.w, k.h);
+    columns(k, k.x, k.y, k.w, k.h * 0.4, n);
+    line(k, k.x, k.y + k.h * 0.4, -k.x, k.y + k.h * 0.4);
+    for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, k.y + k.h * 0.12, 0.025);
+    cushions(k, k.x + 0.02, k.y + k.h * 0.48, k.w - 0.04, k.h * 0.46, n);
+  });
+  add('murphy', (k) => {
+    const deep = Math.min(0.45, k.h * 0.2);
+    k.rect(k.x, k.y, k.w, deep); cross(k, k.x, k.y, k.w, deep);
+    dashed(k, () => { k.ctx.strokeRect(k.x + 0.08, k.y + deep, k.w - 0.16, k.h - deep); k.ctx.strokeRect(k.x + 0.2, k.y + deep + 0.1, k.w - 0.4, 0.35); });
+  });
+  add('builtindesk', (k) => {
+    const side = Math.min(0.45, k.w * 0.22);
+    k.rect(k.x, k.y, k.w, k.h * 0.6);
+    for (const left of [k.x, -k.x - side]) { k.rect(left, k.y, side, k.h * 0.6); line(k, left, k.y + k.h * 0.3, left + side, k.y + k.h * 0.3); }
+    k.chair(0, k.y + k.h * 0.75, Math.min(0.5, k.h * 0.45), 0);
+  });
+
+  /* ---------- pools ---------- */
+  const ripples = (k, spots) => fine(k, () => {
+    const c = k.ctx, long = Math.min(0.5, k.s * 0.14);
+    for (const [px, py] of spots) {
+      const cx = px * k.w, cy = py * k.h;
+      c.beginPath(); c.moveTo(cx - long, cy); c.quadraticCurveTo(cx - long / 2, cy - long * 0.35, cx, cy); c.quadraticCurveTo(cx + long / 2, cy + long * 0.35, cx + long, cy); c.stroke();
+    }
+  });
+  const SPOTS = [[-0.18, -0.16], [0.2, 0.02], [-0.08, 0.2]];
+  const COPING = 0.2;
+  const basinPool = (k, r) => { rounded(k, k.x, k.y, k.w, k.h, r + COPING * 0.5); rounded(k, k.x + COPING, k.y + COPING, k.w - 2 * COPING, k.h - 2 * COPING, r); };
+  const steps = (k, x, y, w) => { for (let i = 1; i <= 3; i++) line(k, x + i * 0.25, y, x + i * 0.25, y + w); };
+  add('swimpool', (k) => { basinPool(k, 0.05); steps(k, k.x + COPING, k.y + COPING, k.h - 2 * COPING); ripples(k, SPOTS); });
+  add('lappool', (k) => {
+    basinPool(k, 0.05);
+    const n = Math.max(1, Math.round(k.h / 1.25));
+    dashed(k, () => { for (let i = 1; i < n; i++) line(k, k.x + 0.6, k.y + (k.h * i) / n, -k.x - 0.6, k.y + (k.h * i) / n); });
+    for (let i = 0; i < n; i++) { const py = k.y + (k.h * (i + 0.5)) / n; for (const [from, to] of [[k.x + COPING, k.x + 0.9], [-k.x - COPING, -k.x - 0.9]]) { line(k, from, py, to, py); line(k, to, py - 0.2, to, py + 0.2); } }
+  });
+  add('plungepool', (k) => { basinPool(k, 0.12); rows(k, k.x + COPING, k.y + COPING, k.w - 2 * COPING, 0.75, 3); ripples(k, [[0, 0.12], [0.08, 0.28]]); });
+  const outline = (k, pts, inset) => { // a smooth closed shape through points given as fractions of the box
+    const c = k.ctx, p = pts.map(([px, py]) => [px * (k.w - 2 * inset), py * (k.h - 2 * inset)]);
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    c.beginPath(); c.moveTo(...mid(p[p.length - 1], p[0]));
+    p.forEach((q, i) => c.quadraticCurveTo(...q, ...mid(q, p[(i + 1) % p.length])));
+    c.closePath(); c.fill(); c.stroke();
+  };
+  const moved = (c, dx, dy) => ({
+    beginPath: () => c.beginPath(),
+    moveTo: (x, y) => c.moveTo(x + dx, y + dy),
+    quadraticCurveTo: (a, b, x, y) => c.quadraticCurveTo(a + dx, b + dy, x + dx, y + dy),
+    closePath: () => c.closePath(),
+    fill: () => c.fill(),
+    stroke: () => c.stroke(),
+  });
+  const KIDNEY = [[-0.36, -0.52], [0, -0.28], [0.34, -0.52], [0.54, -0.2], [0.52, 0.34], [0.24, 0.54], [-0.28, 0.54], [-0.54, 0.3], [-0.54, -0.26]];
+  const FREEFORM = [[-0.2, -0.54], [0.16, -0.4], [0.46, -0.48], [0.56, -0.05], [0.3, 0.2], [0.42, 0.52], [-0.02, 0.5], [-0.3, 0.36], [-0.56, 0.4], [-0.5, -0.08], [-0.5, -0.46]];
+  add('kidneypool', (k) => { outline(k, KIDNEY, 0); outline(k, KIDNEY, COPING); ripples(k, SPOTS); });
+  add('freepool', (k) => { outline(k, FREEFORM, 0); outline(k, FREEFORM, COPING); ripples(k, SPOTS); });
+  add('ovalpool', (k) => { k.oval(0, 0, k.w / 2, k.h / 2); k.oval(0, 0, k.w / 2 - COPING, k.h / 2 - COPING); ripples(k, SPOTS); });
+  add('romanpool', (k) => {
+    const c = k.ctx;
+    for (const inset of [0, COPING]) {
+      const hh = k.h / 2 - inset, hw = k.w / 2 - inset, r = hh * 0.62;
+      c.beginPath(); c.moveTo(-hw + r, -hh); c.lineTo(hw - r, -hh); c.lineTo(hw - r, -r); c.arc(hw - r, 0, r, -Math.PI / 2, Math.PI / 2); c.lineTo(hw - r, hh);
+      c.lineTo(-hw + r, hh); c.lineTo(-hw + r, r); c.arc(-hw + r, 0, r, Math.PI / 2, Math.PI * 1.5); c.closePath(); c.fill(); c.stroke();
+    }
+    ripples(k, SPOTS);
+  });
+  add('lpool', (k) => {
+    const { x, y, w, h } = k, t = COPING, cx = w * 0.1, cy = h * 0.05;
+    k.shape([x, y], [-x, y], [-x, -y], [cx, -y], [cx, cy], [x, cy]);
+    k.shape([x + t, y + t], [-x - t, y + t], [-x - t, -y - t], [cx + t, -y - t], [cx + t, cy - t], [x + t, cy - t]);
+    steps(k, x + t, y + t, cy - y - 2 * t); ripples(k, [[0.28, -0.2], [0.3, 0.24], [-0.02, -0.22]]);
+  });
+  add('spapool', (k) => {
+    basinPool(k, 0.05); steps(k, k.x + COPING, k.y + COPING, k.h - 2 * COPING);
+    const r = Math.min(1.1, k.s * 0.32);
+    dot(k, -k.x - r * 0.7, -k.y - r * 0.7, r); dot(k, -k.x - r * 0.7, -k.y - r * 0.7, r - COPING);
+    ripples(k, [[-0.18, -0.16], [-0.04, 0.2]]);
+  });
+
+  /* ---------- ground ---------- */
+  add('deck', (k) => {
+    k.rect(k.x, k.y, k.w, k.h);
+    const n = Math.max(3, Math.round(k.h / 0.15));
+    fine(k, () => {
+      rows(k, k.x, k.y, k.w, k.h, n);
+      for (let i = 0; i < n; i++) for (let px = k.x + 0.4 + spread(i) * 1.4; px < -k.x - 0.1; px += 1.8) line(k, px, k.y + (k.h * i) / n, px, k.y + (k.h * (i + 1)) / n);
+    });
+  });
+  add('paving', (k) => { k.rect(k.x, k.y, k.w, k.h); fine(k, () => { columns(k, k.x, k.y, k.w, k.h, Math.max(2, Math.round(k.w / 0.6))); rows(k, k.x, k.y, k.w, k.h, Math.max(2, Math.round(k.h / 0.6))); }); });
+  add('pavers', (k) => {
+    k.rect(k.x, k.y, k.w, k.h);
+    const n = Math.max(3, Math.round(k.h / 0.2));
+    fine(k, () => {
+      rows(k, k.x, k.y, k.w, k.h, n);
+      for (let i = 0; i < n; i++) for (let px = k.x + (i % 2 ? 0.2 : 0.4); px < -k.x - 0.05; px += 0.4) line(k, px, k.y + (k.h * i) / n, px, k.y + (k.h * (i + 1)) / n);
+    });
+  });
+  add('gravel', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.05);
+    const n = Math.min(260, Math.round(k.w * k.h * 14));
+    fine(k, () => { for (let i = 0; i < n; i++) dot(k, k.x + 0.08 + spread(i) * (k.w - 0.16), k.y + 0.08 + spread(i, 2.7) * (k.h - 0.16), 0.025); });
+  });
+  add('driveway', (k) => { k.rect(k.x, k.y, k.w, k.h); dashed(k, () => { for (const px of [-k.w * 0.25, k.w * 0.25]) line(k, px, k.y + 0.2, px, -k.y - 0.2); }); });
+  add('parking', (k) => { k.stroke([k.x, -k.y], [k.x, k.y], [-k.x, k.y], [-k.x, -k.y]); k.mark('P', k.s * 0.3); });
+
+  /* ---------- outdoor living and play ---------- */
+  add('outdoorkitchen', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.02);
+    k.rect(x + w * 0.08, y + h * 0.12, w * 0.34, h * 0.76, 0.03); columns(k, x + w * 0.08, y + h * 0.12, w * 0.34, h * 0.76, 7);
+    rounded(k, x + w * 0.56, y + h * 0.2, w * 0.18, h * 0.62, 0.05); dot(k, x + w * 0.65, y + h * 0.12, 0.025);
+    dot(k, x + w * 0.87, y + h * 0.5, Math.min(h * 0.24, w * 0.07));
+  });
+  add('pizzaoven', (k) => { rounded(k, k.x, k.y, k.w, k.h, k.s * 0.45); dot(k, 0, -k.h * 0.05, k.s * 0.3); k.rect(-k.w * 0.18, -k.y - k.h * 0.18, k.w * 0.36, k.h * 0.18); dot(k, 0, k.y + k.h * 0.14, k.s * 0.07); });
+  add('gazebo', (k) => {
+    const pts = (m) => Array.from({ length: 8 }, (_, i) => [Math.cos((TAU * (i + 0.5)) / 8) * (k.w / 2) * m, Math.sin((TAU * (i + 0.5)) / 8) * (k.h / 2) * m]);
+    k.shape(...pts(1)); k.shape(...pts(0.86));
+    for (const [px, py] of pts(0.93)) { line(k, 0, 0, px, py); solid(k, () => dot(k, px, py, 0.07)); }
+    dot(k, 0, 0, 0.1);
+  });
+  add('hammock', (k) => {
+    const c = k.ctx;
+    for (const px of [k.x + 0.06, -k.x - 0.06]) dot(k, px, 0, 0.06);
+    c.beginPath(); c.moveTo(k.x + 0.35, -k.h * 0.18); c.quadraticCurveTo(0, k.y, -k.x - 0.35, -k.h * 0.18); c.lineTo(-k.x - 0.35, k.h * 0.18); c.quadraticCurveTo(0, -k.y, k.x + 0.35, k.h * 0.18); c.closePath(); c.fill(); c.stroke();
+    for (const [from, to] of [[k.x + 0.06, k.x + 0.35], [-k.x - 0.06, -k.x - 0.35]]) for (const py of [-k.h * 0.18, 0, k.h * 0.18]) line(k, from, 0, to, py);
+    pillow(k, k.x + 0.42, -k.h * 0.18, 0.32, k.h * 0.36);
+  });
+  add('trampoline', (k) => { circleSymbol(k); dot(k, 0, 0, k.s * 0.4); spokes(k, 0, 0, k.s * 0.4, k.s * 0.5, 20); });
+  add('swingset', (k) => {
+    line(k, k.x, 0, -k.x, 0);
+    for (const px of [k.x + 0.05, -k.x - 0.05]) { line(k, px, k.y, px, -k.y); solid(k, () => { dot(k, px, k.y, 0.05); dot(k, px, -k.y, 0.05); }); }
+    for (const px of [-k.w * 0.2, k.w * 0.2]) rounded(k, px - 0.25, -0.1, 0.5, 0.2, 0.05);
+  });
+  add('slide', (k) => { k.rect(k.x, k.y, k.w, k.h * 0.28); rows(k, k.x, k.y, k.w, k.h * 0.28, 4); rounded(k, k.x + k.w * 0.12, k.y + k.h * 0.28, k.w * 0.76, k.h * 0.72, k.w * 0.3); fine(k, () => { for (const s of [-1, 1]) line(k, s * k.w * 0.24, k.y + k.h * 0.28, s * k.w * 0.24, -k.y - 0.1); }); });
+  add('sandbox', (k) => { k.rect(k.x, k.y, k.w, k.h); k.rect(k.x + 0.12, k.y + 0.12, k.w - 0.24, k.h - 0.24); fine(k, () => { for (let i = 0; i < 50; i++) dot(k, k.x + 0.2 + spread(i) * (k.w - 0.4), k.y + 0.2 + spread(i, 2.7) * (k.h - 0.4), 0.012); }); });
+  add('playhouse', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, 0, -k.x, 0); dashed(k, () => k.ctx.strokeRect(k.x + 0.15, k.y + 0.15, k.w - 0.3, k.h - 0.3)); });
+  add('fountain', (k) => { circleSymbol(k); dot(k, 0, 0, k.s * 0.4); dot(k, 0, 0, k.s * 0.2); dot(k, 0, 0, k.s * 0.06); spokes(k, 0, 0, k.s * 0.22, k.s * 0.36, 8); });
+  add('birdbath', (k) => { circleSymbol(k); dot(k, 0, 0, k.s * 0.34); ripples(k, [[0, 0]]); });
+  add('picnic', (k) => {
+    for (const top of [k.y, -k.y - k.h * 0.18]) k.rect(k.x + k.w * 0.04, top, k.w * 0.92, k.h * 0.18, 0.03);
+    k.rect(k.x, k.y + k.h * 0.28, k.w, k.h * 0.44, 0.02); rows(k, k.x, k.y + k.h * 0.28, k.w, k.h * 0.44, 4);
+  });
+  add('patiosofa', (k) => {
+    const { x, y, w, h } = k;
+    const seat = (left, top, wide, deep) => { rounded(k, left, top, wide, deep, 0.06); rounded(k, left + 0.05, top + 0.05, wide - 0.1, deep * 0.24, 0.05); };
+    seat(x, y, w * 0.76, h * 0.32);
+    seat(x, y + h * 0.4, w * 0.28, h * 0.34); seat(-x - w * 0.28, y + h * 0.4, w * 0.28, h * 0.34);
+    rounded(k, -w * 0.16, y + h * 0.46, w * 0.32, h * 0.24, 0.04);
+    columns(k, x, y + h * 0.1, w * 0.76, h * 0.22, 3);
+  });
+  add('umbrellatable', (k) => {
+    chairsAround(k, k.w * 0.4, k.h * 0.4, 4, k.s * 0.18);
+    const pts = Array.from({ length: 8 }, (_, i) => [Math.cos((i * TAU) / 8 + TAU / 16) * k.w * 0.34, Math.sin((i * TAU) / 8 + TAU / 16) * k.h * 0.34]);
+    k.shape(...pts); for (const p of pts) line(k, 0, 0, p[0], p[1]); dot(k, 0, 0, 0.06);
+  });
+  add('greenhouse', (k) => {
+    k.rect(k.x, k.y, k.w, k.h); line(k, k.x, 0, -k.x, 0);
+    fine(k, () => columns(k, k.x, k.y, k.w, k.h, Math.max(3, Math.round(k.w / 0.6))));
+  });
+  add('outdoorshower', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); fine(k, () => rows(k, k.x, k.y, k.w, k.h, 7)); dot(k, 0, k.y + k.h * 0.2, k.s * 0.13); line(k, 0, k.y, 0, k.y + k.h * 0.2); });
+  add('doghouse', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, 0, k.y, 0, -k.y); k.mark('DOG', k.s * 0.18); });
+  add('hoop', (k) => { line(k, -k.w * 0.4, k.y + 0.06, k.w * 0.4, k.y + 0.06); line(k, 0, k.y + 0.06, 0, k.y + k.h * 0.35); dot(k, 0, k.y + k.h * 0.45, 0.23); dashed(k, () => { k.ctx.beginPath(); k.ctx.arc(0, k.y + 0.06, Math.min(k.w / 2, k.h - 0.1), 0, Math.PI); k.ctx.stroke(); }); });
+  add('streetlamp', (k) => { circleSymbol(k); dot(k, 0, 0, k.s * 0.18); spokes(k, 0, 0, k.s * 0.18, k.s * 0.5, 4, TAU / 8); });
+
+  /* ---------- the basic plant and the garden floor ---------- */
+  add('plant:', (k) => squash(k, () => { // two rings of leaves over a pot
+    const r = radius(k);
+    pot(k, r * 0.55);
+    for (let i = 0; i < 8; i++) leaf(k, 0, 0, (TAU * i) / 8 + 0.2, r * (0.86 + 0.14 * spread(i)), r * 0.3);
+    for (let i = 0; i < 5; i++) leaf(k, 0, 0, (TAU * i) / 5 + 0.65, r * 0.55, r * 0.22);
+    dot(k, 0, 0, r * 0.06);
+  }));
+  add('veggiebed', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.02); k.rect(k.x + 0.08, k.y + 0.08, k.w - 0.16, k.h - 0.16, 0.01);
+    const lines = Math.max(2, Math.round(k.h / 0.4));
+    for (let row = 0; row < lines; row++) {
+      const cy = k.y + 0.08 + ((k.h - 0.16) * (row + 0.5)) / lines;
+      const size = Math.min(0.15, ((k.h - 0.16) / lines) * 0.42);
+      const n = Math.max(3, Math.round((k.w - 0.16) / (size * 2.6)));
+      for (let i = 0; i < n; i++) {
+        const cx = k.x + 0.08 + ((k.w - 0.16) * (i + 0.5)) / n;
+        if (row % 2) { dot(k, cx, cy, size * 0.7); fine(k, () => spokes(k, cx, cy, size * 0.2, size * 0.7, 5, i)); }
+        else for (let j = 0; j < 4; j++) leaf(k, cx, cy, i + (TAU * j) / 4, size, size * 0.5, false);
+      }
+    }
+  });
+  const POND = [[-0.2, -0.54], [0.2, -0.46], [0.5, -0.3], [0.54, 0.14], [0.3, 0.5], [-0.1, 0.42], [-0.42, 0.52], [-0.56, 0.1], [-0.46, -0.34]];
+  add('pond', (k) => {
+    outline(k, POND, 0); outline(k, POND, Math.min(0.14, k.s * 0.1));
+    for (const [px, py, size, turn] of [[-0.2, -0.12, 0.11, 0.4], [-0.07, 0.07, 0.08, 2.6], [0.24, 0.16, 0.1, 4.4]]) {
+      const cx = px * k.w, cy = py * k.h, r = size * k.s, c = k.ctx;
+      c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, turn + 0.35, turn + TAU - 0.35); c.closePath(); c.fill(); c.stroke(); // lily pad
+    }
+    ripples(k, [[0.16, -0.18], [-0.16, 0.24]]);
+  });
+  add('rock', (k) => {
+    const at = (px, py) => [px * k.w, py * k.h];
+    k.shape(at(-0.5, 0.08), at(-0.34, -0.38), at(0.06, -0.5), at(0.42, -0.28), at(0.5, 0.16), at(0.22, 0.48), at(-0.28, 0.44));
+    k.stroke(at(-0.34, -0.38), at(-0.1, -0.08), at(0.24, -0.14), at(0.42, -0.28));
+    k.stroke(at(-0.1, -0.08), at(-0.16, 0.22), at(-0.28, 0.44));
+    fine(k, () => k.stroke(at(0.24, -0.14), at(0.28, 0.18), at(0.22, 0.48)));
+  });
+  add('stones', (k) => {
+    const n = Math.max(3, Math.round(k.w / (k.h * 1.1)));
+    for (let i = 0; i < n; i++) {
+      const cx = k.x + (k.w * (i + 0.5)) / n, cy = (i % 2 ? 1 : -1) * k.h * 0.08, rx = Math.min((k.w / n) * 0.42, k.h * 0.52), ry = k.h * 0.4;
+      outline({ ...k, w: rx * 2, h: ry * 2, ctx: moved(k.ctx, cx, cy) }, [[-0.4, -0.5], [0.16, -0.54], [0.52, -0.2], [0.44, 0.4], [-0.1, 0.54], [-0.54, 0.16 - 0.1 * (i % 3)]], 0);
     }
   });
 

@@ -38,6 +38,7 @@
       <div class="menu-panel">
         <fieldset class="shows">
           <legend>Show on the plan</legend>
+          <label class="row"><input type="checkbox" data-show="names" checked> Room names (every room)</label>
           <label class="row"><input type="checkbox" data-show="inside" checked> Inside wall sizes</label>
           <label class="row"><input type="checkbox" data-show="outside" checked> Outside wall sizes</label>
           <label class="row"><input type="checkbox" data-show="centre"> Centre-line wall sizes</label>
@@ -332,6 +333,11 @@
           <button type="button" id="drag-pull" aria-pressed="false">Pulls a point</button>
           <button type="button" id="drag-bend" aria-pressed="false">Bends it</button>
         </div>
+      </div>
+      <label id="sel-room-name-row" class="row"><input type="checkbox" id="sel-room-name"> <span id="sel-room-name-text">Show this room’s name</span></label>
+      <div id="sel-open-row" class="choice">
+        <label>How far open <output id="sel-open-value"></output> <input type="range" id="sel-open" min="0" max="180" step="5"></label>
+        <div id="sel-open-choices"></div>
       </div>
       <p id="sel-sizes"></p>
       <label id="sel-size-as-row">Typed sizes are

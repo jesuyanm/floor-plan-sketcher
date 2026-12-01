@@ -153,11 +153,49 @@
     return pts.length === 1 ? G.dist(p, pts[0]) : best;
   }
 
+  /* Surfaces that other things stand on: drawn underneath, and picked last. */
+  const GROUND = ['rug', 'roundrug', 'yogamat', 'deck', 'paving', 'pavers', 'gravel', 'lawn', 'driveway', 'parking'];
+  const isGround = (el) => el.type === 'furniture' && GROUND.includes(el.style);
+
+  /* How far a door can stand open, or null for one that does not vary. Hinged
+     doors are measured in degrees; sliding and folding ones in percent. */
+  function doorSwing(el) {
+    const style = el.style || '';
+    const degrees = (usual, max) => ({ unit: '\u00b0', usual, max });
+    const share = (usual) => ({ unit: '%', usual, max: 100 });
+    if (el.type === 'sliding') return share(0);
+    if (el.type !== 'door') return null;
+    if (['', 'double', 'french'].includes(style)) return degrees(90, 180);
+    if (style === 'swing') return degrees(90, 120);
+    if (style === 'pivot') return degrees(90, 90);
+    if (style === 'pocket') return share(40);
+    if (style === 'barn') return share(35);
+    if (style === 'bifold') return share(65);
+    if (style === 'accordion') return share(0);
+    return null;
+  }
+
+  function doorOpen(el) {
+    const swing = doorSwing(el);
+    if (!swing) return 0;
+    return Number.isFinite(el.open) ? Math.min(swing.max, Math.max(0, el.open)) : swing.usual;
+  }
+
+  /* A room's name shows or not as set for the whole plan, unless the room says otherwise. */
+  const nameShown = (room, show) => (typeof room.nameShown === 'boolean' ? room.nameShown : !show || show.names !== false);
+
+  /* Handwriting on a room is its name, so it hides along with it. */
+  function hiddenNotes(elements, show) {
+    const off = new Set(elements.filter((e) => e.type === 'room' && !nameShown(e, show)).map((e) => e.id));
+    return new Set(elements.filter((e) => e.type === 'ink' && off.has(e.on)).map((e) => e.id));
+  }
+
   /* Topmost element under p. Rooms are only hit by their inside when interior is true,
      so the eraser does not delete a room just by passing across it. */
   function hitTest(elements, p, tol, interior = true) {
     const rank = (el) => {
       if (el.type === 'text') return 0;
+      if (isGround(el)) return 3.5;
       if (LINEAR.includes(el.type) && el.type !== 'wall') return 1;
       if (BOXED.includes(el.type) || el.type === 'sketch') return 2;
       if (el.type === 'room') return 4;
@@ -174,7 +212,8 @@
       if (el.type === 'text') {
         if (Math.abs(p.x - el.p.x) < tol * 3 && Math.abs(p.y - el.p.y) < tol * 1.5) return el;
       } else if (BOXED.includes(el.type)) {
-        if (G.pointInPolygon(p, pts) || distanceToEdges(p, pts, true) < tol) return el;
+        // like a room's floor, a surface is only touched at its edge when interior is false
+        if ((G.pointInPolygon(p, pts) && (interior || !isGround(el))) || distanceToEdges(p, pts, true) < tol) return el;
       } else if (el.type === 'room') {
         if (onRoom(el)) return el;
       } else if (distanceToEdges(p, pts, false) < tol + extra(el.thick)) {
@@ -280,6 +319,7 @@
     groupOf, within, imageAt, newLayer, visibleElements, editableElements,
     uid, TYPE_NAMES, LINEAR, BOXED, KEYWORDS, arcOf, wallLine, ring, outline, center, convert, applyLabel,
     hitTest, translate, wallSegments, distanceToEdges,
+    GROUND, isGround, doorSwing, doorOpen, nameShown, hiddenNotes,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Model;

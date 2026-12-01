@@ -70,6 +70,18 @@
   f('Standing mirror', 'mirror', 0.7, 0.15, 'mirror');
   f('Valet stand', 'valet', 0.5, 0.35, 'valet');
 
+  group = 'Seats and built-ins';
+  f('Window seat', 'windowseat', 1.8, 0.55, 'window seat');
+  f('Window seat with drawers', 'windowseatstore', 1.8, 0.6, 'window seat with storage');
+  f('Bay window seat', 'bayseat', 2.2, 0.7, 'bay seat|bay window seat');
+  f('Window seat with shelves', 'seatshelves', 2.7, 0.5, 'built in seat');
+  f('Banquette', 'banquette', 1.8, 0.6, 'banquette');
+  f('Corner banquette', 'lbanquette', 2.0, 2.0, 'corner banquette|corner bench');
+  f('Breakfast nook', 'nook', 2.0, 2.0, 'breakfast nook|nook');
+  f('Mudroom bench', 'mudbench', 1.8, 0.5, 'mudroom bench|cubbies');
+  f('Murphy bed', 'murphy', 1.6, 2.1, 'murphy bed|wall bed');
+  f('Built-in desk', 'builtindesk', 2.4, 1.2, 'built in desk');
+
   group = 'Kids';
   f('Crib', 'crib', 0.7, 1.3, 'crib|cot');
   f('Toddler bed', 'toddler', 0.75, 1.45, 'toddler bed');
@@ -120,6 +132,19 @@
   f('Floor lamp', 'lamp', 0.4, 0.4, 'lamp|floor lamp');
   item('Plant', 'plant', 0.5, 0.5, { round: true, ...typed('plant') });
   item('Large plant', 'plant', 0.9, 0.9, { round: true });
+  const potted = (name, style, size, words) => item(name, 'plant', size, size, { style, round: true, ...typed(words) });
+  potted('Monstera', 'monstera', 0.8, 'monstera');
+  potted('Fern', 'fern', 0.7, 'fern');
+  potted('Snake plant', 'snake', 0.45, 'snake plant');
+  potted('Cactus', 'cactus', 0.4, 'cactus');
+  potted('Succulent', 'succulent', 0.3, 'succulent');
+  potted('Bamboo', 'bamboo', 0.6, 'bamboo');
+  potted('Flowering pot plant', 'flowering', 0.5, 'flowers|pot plant');
+  potted('Fiddle-leaf fig', 'fig', 0.8, 'fiddle leaf fig|fig');
+  potted('Olive tree in a pot', 'olive', 0.9, 'olive tree');
+  potted('Potted palm', 'palm', 0.9, 'potted palm');
+  potted('Trailing plant', 'trailing', 0.5, 'trailing plant');
+  item('Herb box', 'plant', 0.9, 0.25, { style: 'herbs', ...typed('herbs|herb box') });
   f('Aquarium', 'aquarium', 1.2, 0.45, 'aquarium|fish tank');
   f('Folding screen', 'divider', 1.5, 0.35, 'room divider');
   f('Coat rack', 'coatrack', 0.55, 0.55, 'coat rack');
@@ -341,15 +366,54 @@
   f('Parasol', 'parasol', 2.4, 2.4, 'parasol|umbrella', up(2.2));
   f('Grill', 'grill', 1.3, 0.6, 'grill|bbq');
   f('Fire pit', 'firepit', 1.0, 1.0, 'fire pit');
-  f('Hot tub', 'hottub', 2.1, 2.1, 'hot tub|spa');
-  f('Swimming pool', 'swimpool', 6.0, 3.0, 'swimming pool');
-  f('Round pool', 'roundpool', 3.6, 3.6, 'round pool');
   f('Shed', 'shed', 3.0, 2.4, 'shed');
   f('Pergola', 'pergola', 3.6, 3.0, 'pergola', up(2.4));
   f('Fence panel', 'fence', 2.4, 0.1, 'fence');
   f('Gate', 'gate', 1.0, 1.0, 'gate');
   f('Mailbox', 'mailbox', 0.3, 0.5, 'mailbox');
   f('Trash and recycling', 'bins', 1.5, 0.7, 'recycling');
+  f('Outdoor kitchen', 'outdoorkitchen', 2.7, 0.7, 'outdoor kitchen');
+  f('Pizza oven', 'pizzaoven', 1.0, 1.0, 'pizza oven');
+  f('Outdoor sofa set', 'patiosofa', 2.8, 2.2, 'outdoor sofa|patio sofa');
+  f('Table with parasol', 'umbrellatable', 2.4, 2.4, 'patio table');
+  f('Picnic table', 'picnic', 1.8, 1.5, 'picnic table');
+  f('Gazebo', 'gazebo', 3.5, 3.5, 'gazebo', { lift: 2.4 });
+  f('Hammock', 'hammock', 2.8, 1.0, 'hammock');
+  f('Outdoor shower', 'outdoorshower', 1.0, 1.0, 'outdoor shower');
+  f('Greenhouse', 'greenhouse', 3.0, 2.0, 'greenhouse');
+  f('Fountain', 'fountain', 1.6, 1.6, 'fountain');
+  f('Bird bath', 'birdbath', 0.6, 0.6, 'bird bath');
+  f('Dog house', 'doghouse', 0.8, 1.0, 'dog house|kennel');
+  f('Trampoline', 'trampoline', 3.0, 3.0, 'trampoline');
+  f('Swing set', 'swingset', 3.0, 1.6, 'swing set|swings');
+  f('Slide', 'slide', 0.8, 2.4, 'slide');
+  f('Sandbox', 'sandbox', 1.5, 1.5, 'sandbox|sand pit');
+  f('Playhouse', 'playhouse', 1.8, 1.5, 'playhouse');
+  f('Basketball hoop', 'hoop', 3.6, 2.2, 'basketball hoop|hoop');
+  f('Outdoor lamp post', 'streetlamp', 0.4, 0.4, 'lamp post', { lift: 2.4 });
+
+  group = 'Pools';
+  f('Swimming pool', 'swimpool', 6.0, 3.0, 'swimming pool');
+  f('Lap pool', 'lappool', 12.0, 2.6, 'lap pool');
+  f('Plunge pool', 'plungepool', 2.4, 2.4, 'plunge pool');
+  f('Kidney pool', 'kidneypool', 6.5, 3.8, 'kidney pool');
+  f('Freeform pool', 'freepool', 7.0, 4.2, 'freeform pool');
+  f('Oval pool', 'ovalpool', 5.5, 3.2, 'oval pool');
+  f('Roman pool', 'romanpool', 7.0, 3.6, 'roman pool');
+  f('L-shaped pool', 'lpool', 7.0, 5.0, 'l pool');
+  f('Pool with spa', 'spapool', 7.0, 3.6, 'pool with spa');
+  f('Round pool', 'roundpool', 3.6, 3.6, 'round pool');
+  f('Hot tub', 'hottub', 2.1, 2.1, 'hot tub|spa');
+
+  group = 'Decks and ground';
+  f('Wood deck', 'deck', 4.0, 3.0, 'deck|decking');
+  f('Large deck', 'deck', 8.0, 5.0, 'large deck');
+  f('Paved patio', 'paving', 3.6, 3.0, 'patio|paving');
+  f('Brick paving', 'pavers', 3.0, 2.4, 'brick|bricks');
+  f('Gravel area', 'gravel', 3.0, 2.4, 'gravel');
+  f('Lawn', 'lawn', 5.0, 4.0, 'lawn|grass');
+  f('Driveway', 'driveway', 3.0, 6.0, 'driveway');
+  f('Parking space', 'parking', 2.5, 5.0, 'parking|parking space');
 
   group = 'Garden';
   f('Tree', 'tree', 3.0, 3.0, 'tree');
@@ -364,6 +428,15 @@
   f('Pond', 'pond', 2.4, 1.6, 'pond');
   f('Rock', 'rock', 0.9, 0.7, 'rock|boulder');
   f('Stepping stones', 'stones', 2.4, 0.5, 'stepping stones');
+  f('Leafy tree', 'leafytree', 3.6, 3.6, 'leafy tree');
+  f('Flowering tree', 'flowertree', 3.0, 3.0, 'flowering tree|blossom tree');
+  f('Fruit tree', 'fruittree', 3.0, 3.0, 'fruit tree');
+  f('Willow tree', 'willow', 4.0, 4.0, 'willow');
+  f('Bare tree', 'baretree', 3.0, 3.0, 'bare tree');
+  f('Group of trees', 'treegroup', 5.0, 4.5, 'trees');
+  f('Flowering shrub', 'flowershrub', 1.0, 1.0, 'flowering shrub');
+  f('Boxwood ball', 'boxwood', 0.6, 0.6, 'boxwood');
+  f('Ornamental grass', 'grasses', 0.9, 0.9, 'ornamental grass|grasses');
 
   group = 'Gym and leisure';
   f('Treadmill', 'treadmill', 0.9, 1.9, 'treadmill');
@@ -479,6 +552,7 @@
   /* The same element in another style. Furniture takes that style's size. */
   function restyle(el, entry) {
     const next = { ...el, type: entry.type, style: entry.style || '' };
+    delete next.open;
     if (el.a) {
       if (LINES.includes(entry.type) && entry.type !== 'wall') next.side = el.side || -1;
       return next;
@@ -488,7 +562,173 @@
     return { ...next, item: entry.name, w: entry.w, h: entry.h, round: !!entry.round, ...(entry.lift ? { lift: entry.lift } : {}) };
   }
 
-  const Library = { ITEMS, find, make, variants, match, restyle };
+  /* ---------- ready-made rooms and yards ----------
+     w and h run between wall centres. Along a wall, a place is the distance from
+     its left or top end to the near edge of the thing, `end(d)` is measured from
+     the other end, and null is the middle. `put` places something by its centre,
+     measured from the top left. */
+  const SETS = [];
+  const end = (d) => ({ end: d });
+  const on = (name, wall, place = null) => ({ name, wall, place });
+  const put = (name, x, y, turn = 0) => ({ name, x, y, turn });
+  const room = (name, w, h, label, parts) => SETS.push({ group: 'Ready-made rooms', name, type: 'set', w, h, walls: true, label, parts });
+  const yard = (name, w, h, parts) => SETS.push({ group: 'Ready-made yards', name, type: 'set', w, h, walls: false, parts });
+
+  room('Bedroom', 3.6, 3.4, 'Bedroom', [
+    on('Single door', 'bottom', end(0.15)), on('Window', 'left'),
+    on('Queen bed', 'top'), on('Nightstand', 'top', 0.45), on('Nightstand', 'top', end(0.45)),
+    on('Wardrobe', 'bottom', 0), on('Dresser', 'right', 0.65),
+  ]);
+  room('Main bedroom', 4.8, 4.2, 'Bedroom', [
+    on('Single door', 'bottom', end(0.2)), on('Window', 'left'), on('Window', 'right'),
+    on('King bed', 'top'), on('Nightstand', 'top', 0.8), on('Nightstand', 'top', end(0.8)),
+    put('Bench', 2.4, 2.45), on('Sliding wardrobe', 'bottom', 0), put('Armchair', 4.0, 2.7, -45),
+  ]);
+  room('Kids\u2019 room', 3.2, 3.0, 'Kids\u2019 room', [
+    on('Single door', 'bottom', end(0.15)), on('Window', 'top', end(0.35)),
+    on('Single bed', 'top', 0), on('Small desk and chair', 'right', 0.9), on('Toy box', 'bottom', 0),
+  ]);
+  room('Bathroom with tub', 2.4, 2.1, 'Bathroom', [
+    on('Narrow door', 'right', end(0.1)), on('Small window', 'left', 0.9),
+    on('Bathtub', 'top', 0), on('Bathroom vanity', 'bottom', 0), on('Toilet', 'bottom', 1.1),
+  ]);
+  room('Shower room', 2.2, 1.7, 'Bathroom', [
+    on('Narrow door', 'bottom', end(0.1)),
+    on('Shower', 'top', 0), on('Toilet', 'top', 1.1), on('Basin', 'top', end(0)),
+  ]);
+  room('Powder room', 1.6, 1.5, 'Powder room', [
+    on('Narrow door', 'bottom'), on('Toilet', 'top', 0.25), on('Wall-hung basin', 'right', 0.15),
+  ]);
+  room('Kitchen, one wall', 3.8, 2.8, 'Kitchen', [
+    on('Single door', 'bottom', end(0.2)), on('Window', 'top', 1.2),
+    on('Fridge', 'top', 0), on('Base cabinet', 'top', 0.7), on('Kitchen sink with drainer', 'top', 1.3),
+    on('Dishwasher', 'top', 2.3), on('Cooker', 'top', 2.9),
+  ]);
+  room('Kitchen, L-shaped', 3.6, 3.2, 'Kitchen', [
+    on('Single door', 'left', end(0.15)), on('Window', 'top', 1.2),
+    on('Fridge', 'top', 0), on('Dishwasher', 'top', 0.7), on('Kitchen sink with drainer', 'top', 1.3),
+    on('Short counter', 'top', end(0)), on('Cooker', 'right', 0.6), on('Short counter', 'right', 1.2), put('Table', 1.5, 2.2),
+  ]);
+  room('Kitchen, galley', 3.6, 2.4, 'Kitchen', [
+    on('Open doorway', 'left'), on('Open doorway', 'right'),
+    on('Fridge', 'top', 0.1), on('Base cabinet', 'top', 0.8), on('Kitchen sink with drainer', 'top', 1.4), on('Short counter', 'top', 2.4),
+    on('Dishwasher', 'bottom', 0.6), on('Cooker', 'bottom', 1.7), on('Short counter', 'bottom', 2.3),
+  ]);
+  room('Kitchen with island', 4.6, 3.8, 'Kitchen', [
+    on('Wide opening', 'bottom'), on('Wide window', 'top', 1.3),
+    on('French door fridge', 'top', 0), on('Short counter', 'top', 0.9), on('Double sink', 'top', 1.8),
+    on('Dishwasher', 'top', 2.8), on('Range, six burners', 'top', 3.4), put('Island with stools', 2.3, 2.15),
+  ]);
+  room('Living room', 5.0, 4.0, 'Living room', [
+    on('Single door', 'right', end(0.2)), on('Wide window', 'left'),
+    put('Rug', 2.5, 2.1), put('Coffee table', 2.5, 2.1), on('TV unit', 'top'),
+    on('Three-seat sofa', 'bottom'), put('Armchair', 0.8, 2.1, -90), put('Armchair', 4.2, 1.6, 90),
+    on('Monstera', 'top', end(0.1)),
+  ]);
+  room('Dining room', 3.8, 3.6, 'Dining room', [
+    on('Wide opening', 'left'), on('Wide window', 'bottom'),
+    put('Dining set for 6', 1.9, 1.95), on('Sideboard', 'top'),
+  ]);
+  room('Home office', 3.0, 2.8, 'Office', [
+    on('Single door', 'bottom', end(0.15)), on('Window', 'left'),
+    on('Desk and chair', 'top'), on('Bookshelf', 'right', 0.5), on('Filing cabinet', 'bottom', 0.1), on('Snake plant', 'top', 0.1),
+  ]);
+  room('Window seat room', 2.8, 2.8, 'Reading nook', [
+    on('Open doorway', 'bottom'), on('Wide window', 'top'),
+    on('Window seat with shelves', 'top'), put('Round rug', 1.4, 1.65), on('Floor lamp', 'bottom', 0.15), on('Fern', 'bottom', end(0.1)),
+  ]);
+  room('Laundry room', 2.4, 1.8, 'Laundry', [
+    on('Single door', 'bottom'),
+    on('Washing machine', 'top', 0.1), on('Dryer', 'top', 0.75), on('Laundry sink', 'top', end(0.1)),
+  ]);
+  room('Walk-in closet', 2.6, 2.2, 'Closet', [
+    on('Single door', 'bottom'),
+    on('Walk-in shelving', 'top'), on('Walk-in shelving', 'left', end(0)), on('Walk-in shelving', 'right', end(0)),
+  ]);
+  room('Mudroom', 2.4, 1.8, 'Mudroom', [
+    on('Single door', 'left'), on('Single door', 'bottom', end(0.2)),
+    on('Mudroom bench', 'top'), on('Coat rack', 'right', end(0.2)),
+  ]);
+  room('Single garage', 3.8, 6.4, 'Garage', [
+    on('Garage door', 'bottom'), on('Single door', 'right', 0.4),
+    put('Car', 1.9, 3.5), on('Workbench', 'top', 0.2),
+  ]);
+  room('Double garage', 6.4, 6.4, 'Garage', [
+    on('Double garage door', 'bottom'), on('Single door', 'right', 0.4),
+    put('Car', 1.7, 3.5), put('SUV', 4.7, 3.5), on('Workbench', 'top', 0.3), on('Garage shelving', 'top', end(0.3)),
+  ]);
+
+  // the first part of a yard is its surface, drawn to the yard's own size
+  yard('Deck with dining', 7.0, 5.0, [
+    put('Large deck', 3.5, 2.5), put('Table with parasol', 2.0, 3.0), put('Outdoor kitchen', 4.7, 0.5),
+    put('Sun lounger', 6.0, 3.5), put('Flowering pot plant', 0.5, 0.5), put('Potted palm', 0.6, 4.4),
+  ]);
+  yard('Patio with fire pit', 4.8, 4.4, [
+    put('Paved patio', 2.4, 2.2), put('Outdoor sofa set', 2.4, 1.3), put('Fire pit', 2.4, 3.35),
+    put('Deck chair', 0.9, 3.35, -90), put('Deck chair', 3.9, 3.35, 90),
+  ]);
+  yard('Pool area', 10.0, 7.0, [
+    put('Paved patio', 5.0, 3.5), put('Swimming pool', 5.0, 4.5), put('Hot tub', 8.5, 1.4),
+    put('Sun lounger', 2.0, 1.4), put('Sun lounger', 3.2, 1.4), put('Parasol', 4.9, 1.4), put('Potted palm', 0.7, 0.7), put('Potted palm', 0.7, 6.3),
+  ]);
+  yard('Back garden', 10.0, 8.0, [
+    put('Lawn', 5.0, 4.0), put('Leafy tree', 2.2, 2.4), put('Flowering tree', 8.0, 2.2), put('Hedge', 5.0, 0.4),
+    put('Flower bed', 1.4, 7.3), put('Vegetable bed', 8.4, 6.9), put('Stepping stones', 5.0, 6.4, 90), put('Picnic table', 5.2, 3.8),
+  ]);
+  yard('Play yard', 8.0, 6.0, [
+    put('Lawn', 4.0, 3.0), put('Swing set', 2.0, 1.4), put('Slide', 4.4, 1.8), put('Sandbox', 6.6, 1.3),
+    put('Trampoline', 2.1, 4.1), put('Playhouse', 6.2, 4.3),
+  ]);
+
+  const AWAY = { top: 0, right: 90, bottom: 180, left: -90 };
+
+  /* The elements of a ready-made set, centred on c, without ids. */
+  function build(set, c, thickness = 0.12) {
+    const origin = { x: c.x - set.w / 2, y: c.y - set.h / 2 };
+    const half = thickness / 2;
+    const out = [];
+    if (set.walls) {
+      const corners = [[0, 0], [set.w, 0], [set.w, set.h], [0, set.h]];
+      out.push({ type: 'room', label: set.label, pts: corners.map(([x, y]) => ({ x: origin.x + x, y: origin.y + y })) });
+    }
+    set.parts.forEach((part, index) => {
+      const entry = entryNamed(part.name);
+      const line = LINES.includes(entry.type);
+      const w = entry.w, h = entry.h;
+      if (!part.wall) {
+        const element = make(entry, { x: origin.x + part.x, y: origin.y + part.y });
+        const surface = !set.walls && index === 0 ? { w: set.w, h: set.h } : {};
+        out.push({ ...element, angle: (part.turn * Math.PI) / 180, ...surface });
+        return;
+      }
+      const across = part.wall === 'top' || part.wall === 'bottom';
+      const span = across ? set.w : set.h;
+      // furniture is measured between the inside faces, openings along the wall itself
+      const edge = line ? 0 : half;
+      const clear = span - 2 * edge;
+      const from = part.place === null ? (clear - w) / 2
+        : part.place.end !== undefined ? clear - w - part.place.end - (line ? half : 0)
+          : part.place + (line ? half : 0);
+      const along = edge + from + w / 2;
+      const inward = line ? 0 : half + h / 2;
+      const centre = {
+        x: origin.x + (across ? along : part.wall === 'left' ? inward : set.w - inward),
+        y: origin.y + (across ? (part.wall === 'top' ? inward : set.h - inward) : along),
+      };
+      const element = make(entry, centre);
+      if (!line) {
+        out.push({ ...element, angle: (AWAY[part.wall] * Math.PI) / 180 });
+        return;
+      }
+      // run clockwise round the room, so that side 1 opens into it
+      const step = { top: [1, 0], right: [0, 1], bottom: [-1, 0], left: [0, -1] }[part.wall];
+      const at = (k) => ({ x: centre.x + (step[0] * k * w) / 2, y: centre.y + (step[1] * k * w) / 2 });
+      out.push({ ...element, a: at(-1), b: at(1), side: entry.type === 'window' ? -1 : 1 });
+    });
+    return out;
+  }
+
+  const Library = { ITEMS, SETS, find, make, build, variants, match, restyle };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Library;
   else root.Library = Library;

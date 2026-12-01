@@ -329,13 +329,19 @@
     const side = el.side || 1, out = G.mul(n, side);
     const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(out, k));
     const trace = (pts, weight = 1.5) => { ctx.lineWidth = line * weight; path(ctx, pts); ctx.stroke(); };
-    const swing = (hinge, radius, from, turn) => {
+    const swing = (hinge, radius, from, turn, angle = Math.PI / 2) => {
+      if (angle < 0.01) return;
       ctx.lineWidth = line;
       ctx.beginPath();
-      ctx.arc(hinge.x, hinge.y, radius, from, from + (Math.PI / 2) * turn, turn < 0);
+      ctx.arc(hinge.x, hinge.y, radius, from, from + angle * turn, turn < 0);
       ctx.stroke();
     };
     const heading = Math.atan2(u.y, u.x);
+    const open = root.Model.doorOpen(el);
+    const turned = (open * Math.PI) / 180, share = open / 100;
+    // a leaf hinged at `hinge`, closed along the wall (`along` is 1 or -1), swung toward `facing`
+    const leaf = (hinge, radius, along, facing = side) =>
+      G.add(hinge, G.add(G.mul(u, along * radius * Math.cos(turned)), G.mul(n, facing * radius * Math.sin(turned))));
 
     if (el.type === 'opening') { // an arch overhead is dashed
       ctx.setLineDash([line * 5, line * 4]);
@@ -344,33 +350,37 @@
       return;
     }
     if (el.style === 'french') {
-      for (const [hinge, t, from, turn] of [[el.a, 0, heading, side], [el.b, 1, heading + Math.PI, -side]]) {
-        trace([hinge, at(t, width / 2)], 3);
-        trace([at(t + (t ? -0.04 : 0.04), width * 0.08), at(t + (t ? -0.04 : 0.04), width * 0.42)], 1);
-        swing(hinge, width / 2, from, turn);
+      for (const [hinge, along, from, turn] of [[el.a, 1, heading, side], [el.b, -1, heading + Math.PI, -side]]) {
+        const tip = leaf(hinge, width / 2, along);
+        trace([hinge, tip], 3);
+        // the pane, set just inside the leaf
+        const run = G.sub(tip, hinge), off = G.mul(G.unit({ x: -run.y, y: run.x }), width * 0.04 * turn);
+        trace([0.16, 0.84].map((t) => G.add(G.add(hinge, G.mul(run, t)), off)), 1);
+        swing(hinge, width / 2, from, turn, turned);
       }
       return;
     }
     if (el.style === 'accordion') {
-      trace(Array.from({ length: 9 }, (_, i) => at(i / 8, i % 2 ? Math.min(0.2, width / 8) : 0)), 2);
+      const long = 1 - share * 0.8; // folded back toward the first side
+      trace(Array.from({ length: 9 }, (_, i) => at((i / 8) * long, i % 2 ? Math.min(0.2, width / 8) * (1 + share) : 0)), 2);
       return;
     }
     if (el.style === 'barn') { // hung outside the wall on a track, shown part open
-      trace([at(0.35, WALL / 2 + 0.05), at(1.35, WALL / 2 + 0.05)], 4);
+      trace([at(share, WALL / 2 + 0.05), at(1 + share, WALL / 2 + 0.05)], 4);
       trace([at(0, WALL / 2 + 0.12), at(2, WALL / 2 + 0.12)], 1);
       return;
     }
     if (el.style === 'pivot') {
-      const hinge = at(0.25), from = G.add(hinge, G.mul(out, width * 0.75)), back = G.add(hinge, G.mul(out, -width * 0.25));
-      trace([back, from], 3);
-      swing(hinge, width * 0.75, heading, side);
-      swing(hinge, width * 0.25, heading + Math.PI, side);
+      const hinge = at(0.25);
+      trace([leaf(hinge, width * 0.25, -1, -side), leaf(hinge, width * 0.75, 1)], 3);
+      swing(hinge, width * 0.75, heading, side, turned);
+      swing(hinge, width * 0.25, heading + Math.PI, side, turned);
       return;
     }
     if (el.style === 'swing') { // opens both ways
-      trace([el.a, at(0, width)], 2.5); swing(el.a, width, heading, side);
+      trace([el.a, leaf(el.a, width, 1)], 2.5); swing(el.a, width, heading, side, turned);
       ctx.setLineDash([line * 5, line * 4]);
-      trace([el.a, at(0, -width)], 1.5); swing(el.a, width, heading, -side);
+      trace([el.a, leaf(el.a, width, 1, -side)], 1.5); swing(el.a, width, heading, -side, turned);
       ctx.setLineDash([]);
       return;
     }
@@ -384,7 +394,7 @@
       return;
     }
     if (el.style === 'triple') {
-      [[0, 0.36, -WALL / 4], [0.32, 0.68, 0], [0.64, 1, WALL / 4]].forEach(([from, to, k]) => trace([at(from, k), at(to, k)], 2.5));
+      [[0, -WALL / 4], [0.32, 0], [0.64, WALL / 4]].forEach(([from, k]) => trace([at(from * (1 - share), k), at(from * (1 - share) + 0.36, k)], 2.5));
       return;
     }
     if (el.type === 'window' && ['hung', 'awning', 'high', 'louvre', 'block', 'bow'].includes(el.style)) {
@@ -410,20 +420,22 @@
       return;
     }
     if (el.style === 'double') {
-      trace([el.a, at(0, width / 2)], 2.5); swing(el.a, width / 2, heading, side);
-      trace([el.b, at(1, width / 2)], 2.5); swing(el.b, width / 2, heading + Math.PI, -side);
+      trace([el.a, leaf(el.a, width / 2, 1)], 2.5); swing(el.a, width / 2, heading, side, turned);
+      trace([el.b, leaf(el.b, width / 2, -1)], 2.5); swing(el.b, width / 2, heading + Math.PI, -side, turned);
       return;
     }
     if (el.style === 'pocket') {
-      trace([at(0.4), at(1)], 3);
+      trace([at(Math.min(share, 0.95)), at(1)], 3);
       ctx.setLineDash([line * 5, line * 4]);
-      trace([at(1, WALL / 3), at(1.55, WALL / 3)]); trace([at(1, -WALL / 3), at(1.55, -WALL / 3)]);
+      const into = Math.max(1.55, 1 + share);
+      trace([at(1, WALL / 3), at(into, WALL / 3)]); trace([at(1, -WALL / 3), at(into, -WALL / 3)]);
       ctx.setLineDash([]);
       return;
     }
     if (el.style === 'bifold') {
-      trace([el.a, at(0.18, width * 0.38), at(0.36)], 2.5);
-      trace([el.b, at(0.82, width * 0.38), at(0.64)], 2.5);
+      const fold = share * 1.45, reach = 0.25 * Math.cos(fold), deep = width * 0.25 * Math.sin(fold);
+      trace([el.a, at(reach, deep), at(2 * reach)], 2.5);
+      trace([el.b, at(1 - reach, deep), at(1 - 2 * reach)], 2.5);
       return;
     }
     if (el.style === 'revolving') {
@@ -462,7 +474,8 @@
     }
     if (el.type === 'sliding') {
       // two panels that overlap in the middle
-      for (const [from, to, k] of [[0, 0.55, -WALL / 6], [0.45, 1, WALL / 6]]) {
+      const slid = 0.45 * (1 - share);
+      for (const [from, to, k] of [[0, 0.55, -WALL / 6], [slid, slid + 0.55, WALL / 6]]) {
         path(ctx, [from, to].map((t) => G.add(G.add(el.a, G.mul(d, t)), G.mul(n, k))));
         ctx.lineWidth = line * 2.5; ctx.stroke();
       }
@@ -474,15 +487,8 @@
       }
       return;
     }
-    const tip = G.add(el.a, G.mul(n, width * side));
-    path(ctx, [el.a, tip]);
-    ctx.lineWidth = line * 2.5;
-    ctx.stroke();
-    ctx.lineWidth = line;
-    const from = Math.atan2(u.y, u.x);
-    ctx.beginPath();
-    ctx.arc(el.a.x, el.a.y, width, from, from + (Math.PI / 2) * side, side < 0);
-    ctx.stroke();
+    trace([el.a, leaf(el.a, width, 1)], 2.5);
+    swing(el.a, width, heading, side, turned);
   }
 
   function strokeElement(ctx, el, color, width) {
@@ -703,6 +709,8 @@
     ctx.restore();
   }
 
+  const SURFACE = '#98a1a4';
+
   function drawScene(ctx, state, view, width, height, opts = {}) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = PAPER;
@@ -731,6 +739,18 @@
     }
 
     const usual = state.wallThickness || WALL;
+    // an export keeps each item as its own group
+    const grouped = (el, paint) => {
+      if (ctx.beginGroup) ctx.beginGroup(el.item || M.TYPE_NAMES[el.type] || el.style || el.type);
+      paint();
+      if (ctx.endGroup) ctx.endGroup();
+    };
+    ctx.lineJoin = 'miter';
+    for (const el of of('furniture').filter(M.isGround)) {
+      ctx.strokeStyle = el.style.endsWith('rug') || el.style === 'yogamat' ? INK : SURFACE;
+      grouped(el, () => drawSymbol(ctx, el, line));
+    }
+
     ctx.fillStyle = INK;
     for (const el of of('room')) { // the solid between the two faces, so each wall can differ
       const f = Walls.faces(M.ring(el), usual);
@@ -744,12 +764,6 @@
     ctx.strokeStyle = INK;
     ctx.lineCap = 'square';
     ctx.lineJoin = 'miter';
-    // an export keeps each item as its own group
-    const grouped = (el, paint) => {
-      if (ctx.beginGroup) ctx.beginGroup(el.item || M.TYPE_NAMES[el.type] || el.style || el.type);
-      paint();
-      if (ctx.endGroup) ctx.endGroup();
-    };
     for (const el of of('wall', 'curve')) {
       ctx.lineWidth = el.thick || usual;
       path(ctx, M.outline(el));
@@ -762,7 +776,7 @@
 
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
-    for (const el of of(...M.BOXED)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line)); }
+    for (const el of of(...M.BOXED)) if (!M.isGround(el)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line)); }
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -771,7 +785,8 @@
       path(ctx, el.pts); ctx.stroke();
     }
 
-    for (const el of of('ink')) drawInk(ctx, el);
+    const unnamed = M.hiddenNotes(state.elements, state.show);
+    for (const el of of('ink')) if (!unnamed.has(el.id)) drawInk(ctx, el);
 
     annotate(ctx, state, view, elements);
   }
@@ -812,11 +827,12 @@
         text(ctx, view, el.p, el.text, { size: 14, weight: 600 });
       } else if (el.type === 'room') {
         const c = M.center(el);
-        if (el.label) text(ctx, view, c, el.label, { size: 15, weight: 600 });
+        const named = M.nameShown(el, show);
+        if (el.label && named) text(ctx, view, c, el.label, { size: 15, weight: 600 });
         if (show.area) {
-          const written = state.elements.filter((e) => e.on === el.id).flatMap((e) => e.pts);
+          const written = named ? state.elements.filter((e) => e.on === el.id).flatMap((e) => e.pts) : [];
           const below = written.length ? Math.max(c.y, Math.max(...written.map((p) => p.y)) + 12 / view.scale)
-            : c.y + (el.label ? 19 / view.scale : 0);
+            : c.y + (el.label && named ? 19 / view.scale : 0);
           text(ctx, view, { x: c.x, y: below },
             formatArea(show.centre && !show.inside && !show.outside ? G.polygonArea(M.outline(el)) : Walls.insideArea(M.ring(el), state.wallThickness), state.units),
             { size: 12, color: MUTED });
