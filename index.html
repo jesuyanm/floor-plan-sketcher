@@ -36,15 +36,15 @@
     <details id="menu" class="menu">
       <summary>Options</summary>
       <div class="menu-panel">
-        <label class="row"><input type="checkbox" id="opt-dims" checked> Show sizes and angles</label>
-        <label class="row">Room sizes
-          <select id="opt-sides">
-            <option value="both">Inside and outside</option>
-            <option value="inside">Inside only</option>
-            <option value="outside">Outside only</option>
-            <option value="centre">Wall centres</option>
-          </select>
-        </label>
+        <fieldset class="shows">
+          <legend>Show on the plan</legend>
+          <label class="row"><input type="checkbox" data-show="inside" checked> Inside wall sizes</label>
+          <label class="row"><input type="checkbox" data-show="outside" checked> Outside wall sizes</label>
+          <label class="row"><input type="checkbox" data-show="centre"> Centre-line wall sizes</label>
+          <label class="row"><input type="checkbox" data-show="openings" checked> Door and window widths</label>
+          <label class="row"><input type="checkbox" data-show="area" checked> Floor area</label>
+          <label class="row"><input type="checkbox" data-show="angles" checked> Corner angles</label>
+        </fieldset>
         <label class="row"><input type="checkbox" id="opt-doubletap" checked> Double-tap switches to eraser</label>
         <label class="row">Snapping
           <select id="opt-snap">
@@ -54,6 +54,7 @@
           </select>
         </label>
         <label class="row"><input type="checkbox" id="opt-lock"> Lock walls and rooms</label>
+        <label class="row"><input type="checkbox" id="opt-hold"> Stop the page at 0, 0</label>
         <button type="button" id="opt-list">Furniture and room list…</button>
         <button type="button" id="opt-scale">Scale, grid and walls…</button>
         <hr>
@@ -193,6 +194,23 @@
       <button type="button" id="export-save" class="primary">Download</button>
       <button type="button" id="export-share" hidden>Share…</button>
       <button type="button" id="export-close" class="quiet">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="lines" class="lines" aria-labelledby="lines-title">
+    <h2 id="lines-title">Edit lines</h2>
+    <div class="lines-bar" role="group" aria-label="Line tools">
+      <button type="button" data-lines="move" aria-pressed="true">Move</button>
+      <button type="button" data-lines="draw" aria-pressed="false">Draw</button>
+      <button type="button" data-lines="erase" aria-pressed="false">Erase</button>
+      <button type="button" id="lines-undo">Undo</button>
+      <button type="button" id="lines-original">Original</button>
+    </div>
+    <canvas id="lines-canvas" aria-label="The item's lines. Use a finger or Pencil to change them."></canvas>
+    <p id="lines-note" role="status" aria-live="polite"></p>
+    <div class="actions">
+      <button type="button" id="lines-done" class="primary">Done</button>
+      <button type="button" id="lines-cancel">Cancel</button>
     </div>
   </dialog>
 
@@ -354,6 +372,7 @@
         </div>
       </div>
       <div class="actions">
+        <button type="button" id="sel-lines">Edit lines</button>
         <button type="button" id="sel-duplicate">Duplicate</button>
         <button type="button" id="sel-group">Group</button>
         <button type="button" id="sel-ungroup">Ungroup</button>
@@ -367,6 +386,7 @@
         <button type="button" id="sel-bend">Make curved</button>
         <button type="button" id="sel-point">Remove corner</button>
         <button type="button" id="sel-split">Split into walls</button>
+        <button type="button" id="sel-whole" hidden>Select whole room</button>
         <button type="button" id="sel-delete" class="danger">Delete</button>
       </div>
     </aside>
@@ -393,6 +413,7 @@
   <script src="js/fittings.js"></script>
   <script src="js/render.js"></script>
   <script src="js/export.js"></script>
+  <script src="js/lineedit.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/app.js"></script>
 </body>

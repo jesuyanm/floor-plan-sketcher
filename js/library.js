@@ -484,6 +484,7 @@
       return next;
     }
     delete next.lift;
+    delete next.lines;
     return { ...next, item: entry.name, w: entry.w, h: entry.h, round: !!entry.round, ...(entry.lift ? { lift: entry.lift } : {}) };
   }
 

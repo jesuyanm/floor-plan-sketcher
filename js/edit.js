@@ -539,14 +539,31 @@
     return edges.flatMap(([a, b]) => Array.from({ length: 9 }, (_, k) => G.add(a, G.mul(G.sub(b, a), (k + 0.5) / 9))));
   }
 
-  /* Everything mostly inside a hand-drawn loop. A hand-drawn loop clips corners,
-     so most of a thing is enough; a room needs nearly all of its walls inside. */
+  /* Whether two straight pieces cross or meet. */
+  function crosses(a, b, c, d) {
+    const side = (p, q, r) => Math.sign(G.cross(G.sub(q, p), G.sub(r, p)));
+    const one = side(a, b, c), two = side(a, b, d), three = side(c, d, a), four = side(c, d, b);
+    if (one !== two && three !== four) return true;
+    // lying along each other
+    return (!one && G.projectOnSegment(c, a, b).distance < 1e-9) || (!two && G.projectOnSegment(d, a, b).distance < 1e-9);
+  }
+
+  /* Everything the loop encloses or touches. A room is touched at its walls, so
+     a loop drawn inside a room, clear of them, leaves the room alone. */
   function lasso(elements, loop) {
     if (loop.length < 3) return [];
+    const around = loop.map((p, i) => [p, loop[(i + 1) % loop.length]]);
     return elements.filter((el) => {
-      const pts = spread(el);
-      const inside = pts.filter((p) => G.pointInPolygon(p, loop)).length;
-      return pts.length > 0 && inside >= pts.length * (el.type === 'room' ? 0.85 : 0.6);
+      const solid = M.BOXED.includes(el.type) || el.type === 'image';
+      const pts = solid
+        ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => G.add(el.c, G.rotate({ x: (el.w * i) / 2, y: (el.h * j) / 2 }, el.angle)))
+        : M.LINEAR.includes(el.type) ? [el.a, el.b] : M.outline(el);
+      if (!pts.length) return false;
+      if (pts.some((p) => G.pointInPolygon(p, loop))) return true;
+      const edges = pts.slice(1).map((p, i) => [pts[i], p]);
+      if ((solid || el.type === 'room') && pts.length > 2) edges.push([pts[pts.length - 1], pts[0]]);
+      if (edges.some(([a, b]) => around.some(([c, d]) => crosses(a, b, c, d)))) return true;
+      return solid && loop.some((p) => G.pointInPolygon(p, pts)); // a loop drawn on the item itself
     });
   }
 

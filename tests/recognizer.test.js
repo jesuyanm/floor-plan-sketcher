@@ -223,11 +223,31 @@ test('a door brought near a wall lines up with it', () => {
   assert.ok(Math.abs(Math.abs(snapped.b.y - snapped.a.y) - 0.9) < 1e-6);
 });
 
-test('the lasso takes what is mostly inside the loop', () => {
+test('the lasso takes what is inside the loop and what the loop touches', () => {
   const inside = { id: 'a', type: 'wall', a: { x: 1, y: 1 }, b: { x: 2, y: 1 } };
   const across = { id: 'b', type: 'wall', a: { x: 1, y: 2 }, b: { x: 9, y: 2 } };
   const loop = [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 0, y: 3 }];
-  assert.deepStrictEqual(E.lasso([inside, across], loop).map((e) => e.id), ['a']);
+  const away = { id: 'c', type: 'wall', a: { x: 5, y: 1 }, b: { x: 6, y: 1 } };
+  assert.deepStrictEqual(E.lasso([inside, across, away], loop).map((e) => e.id), ['a', 'b']);
+  // a loop inside a room, clear of its walls, does not take the room
+  assert.strictEqual(E.lasso([bigRoom], loop.map((p) => ({ x: p.x + 1, y: p.y + 0.5 }))).length, 0);
+  assert.strictEqual(E.lasso([bigRoom], loop).length, 1);
+});
+
+test('changed lines follow the item and can be picked, moved and drawn', () => {
+  const Lines = require('../js/lineedit.js');
+  const square = { d: [['M', -0.5, -0.5], ['L', 0.5, -0.5], ['L', 0.5, 0.5], ['L', -0.5, 0.5], ['L', -0.5, -0.5], ['Z']], fill: null, pen: 1 };
+  // both anchors sitting on one corner move together
+  const moved = Lines.movePoint(square, -0.5, -0.5, 0.1, 0);
+  assert.deepStrictEqual(moved.d[0], ['M', -0.4, -0.5]);
+  assert.deepStrictEqual(moved.d[4], ['L', -0.4, -0.5]);
+  assert.deepStrictEqual(square.d[0], ['M', -0.5, -0.5]);
+  assert.strictEqual(Lines.hit([square], { x: 1, y: 0 }, 2, 1, 0.05), 0);
+  assert.strictEqual(Lines.hit([square], { x: 0, y: 0 }, 2, 1, 0.05), -1);
+  const stroke = Array.from({ length: 20 }, (_, i) => ({ x: i * 0.05, y: i % 2 ? 0.002 : 0 }));
+  assert.deepStrictEqual(Lines.drawn(stroke, 2, 1, 0.005).d, [['M', 0, 0], ['L', 0.475, 0]]);
+  const bed = { ...L.make(L.find('queen bed'), { x: 0, y: 0 }), lines: [square] };
+  assert.ok(!('lines' in L.restyle(bed, L.find('king bed'))));
 });
 
 test('typed words find library items', () => {
@@ -579,11 +599,12 @@ test('the grid only pulls when already close to a line', () => {
   same(G2.soft(1.4, 0.5, 0.01), 1.5);
 });
 
-test('a loop that clips the edge of a table still takes it, but not one that barely touches', () => {
+test('a loop that only touches a table takes it, but not one that misses', () => {
   const table = boxAt('t', 2, 2);
   const around = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
   assert.strictEqual(E.lasso([table], around(1.7, 1.3, 2.7, 2.7)).length, 1);
-  assert.strictEqual(E.lasso([table], around(2.3, 1.3, 3.5, 2.7)).length, 0);
+  assert.strictEqual(E.lasso([table], around(2.3, 1.3, 3.5, 2.7)).length, 1);
+  assert.strictEqual(E.lasso([table], around(3.2, 1.3, 4, 2.7)).length, 0);
 });
 
 test('sinks come square and rectangular, and can be switched in the panel', () => {

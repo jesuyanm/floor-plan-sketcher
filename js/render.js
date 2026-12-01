@@ -159,8 +159,8 @@
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(turned);
-      rect(-size / 2, -size / 2, size, size, size * 0.2);
-      stroke([-size / 2, size * 0.28], [size / 2, size * 0.28]); // the back, away from the table
+      rect(-size * 0.46, -size / 2, size * 0.92, size * 0.84, size * 0.24);
+      rect(-size / 2, size * 0.24, size, size * 0.26, size * 0.13); // the back, away from the table
       ctx.restore();
     };
 
@@ -176,19 +176,49 @@
       ctx.restore();
     };
 
+    if (Array.isArray(el.lines)) { // lines the user has changed, as fractions of the box
+      const paper = ctx.fillStyle;
+      for (const part of el.lines) {
+        if (part.text !== undefined) {
+          ctx.save();
+          ctx.translate(part.x * w, part.y * h);
+          mark(part.text, part.size * Math.min(w, h));
+          ctx.restore();
+          continue;
+        }
+        ctx.beginPath();
+        for (const [k, ...v] of part.d) {
+          const at = v.map((n, i) => n * (i % 2 ? h : w));
+          if (k === 'M') ctx.moveTo(...at);
+          else if (k === 'L') ctx.lineTo(...at);
+          else if (k === 'C') ctx.bezierCurveTo(...at);
+          else ctx.closePath();
+        }
+        if (part.fill) { ctx.fillStyle = part.fill === 'ink' ? INK : paper; ctx.fill(); }
+        if (part.pen) {
+          ctx.lineWidth = line * 1.5 * part.pen;
+          ctx.setLineDash(part.dash ? [line * 5, line * 4] : []);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+      return;
+    }
+
     if (el.type === 'furniture') {
       root.Fittings.draw(el.style, { ctx, line, x, y, w, h, s: Math.min(w, h), rect, oval, stroke, shape, chair, mark });
       ctx.restore();
       return;
     }
-    if (['toilet', 'sink', 'bath', 'shower'].includes(el.type)) { // detailed fixtures, drawn like furniture
-      // a bath is drawn lying along x and a toilet standing, whichever way round its box is
-      const across = (el.type === 'bath' && h > w) || (el.type === 'toilet' && w > h);
+    // beds, seating, fixtures and the like, drawn like furniture
+    const own = `${el.type}:${el.style || ''}`;
+    const drawn = root.Fittings.has(own) ? own : root.Fittings.has(`${el.type}:`) ? `${el.type}:` : null;
+    if (drawn) {
+      // some are drawn lying along x and some standing, whichever way round their box is
+      const across = (['bath', 'sofa', 'wardrobe'].includes(el.type) && h > w) || (['toilet', 'bed'].includes(el.type) && w > h);
       const W = across ? h : w, H = across ? w : h;
       if (across) ctx.rotate(Math.PI / 2);
-      const style = `${el.type}:${el.style || ''}`;
-      root.Fittings.draw(root.Fittings.has(style) ? style : `${el.type}:`,
-        { ctx, line, x: -W / 2, y: -H / 2, w: W, h: H, s: Math.min(W, H), rect, oval, stroke, shape, chair, mark });
+      root.Fittings.draw(drawn, { ctx, line, x: -W / 2, y: -H / 2, w: W, h: H, s: Math.min(W, H), rect, oval, stroke, shape, chair, mark });
       ctx.restore();
       return;
     }
@@ -197,13 +227,7 @@
     // Variants that differ too much from the basic symbol to share it.
     function styledSymbol() {
       const kind = `${el.type}:${el.style || ''}`;
-      if (kind === 'sofa:l') {
-        const d = Math.min(0.9, h * 0.6), back = d * 0.28;
-        shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
-        stroke([x, y + back], [x + w - back, y + back], [x + w - back, y + h]);
-        stroke([x + 0.18, y + back], [x + 0.18, y + d]);
-        stroke([x + w - d, y + d], [x + w - back, y + d]);
-      } else if (kind === 'counter:l') {
+      if (kind === 'counter:l') {
         const d = Math.min(0.6, w * 0.5, h * 0.5);
         shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
         stroke([x, y + d * 0.15], [x + w - d * 0.15, y + d * 0.15], [x + w - d * 0.15, y + h]);
@@ -222,14 +246,6 @@
         }
         chair(x + s / 2, 0, s, Math.PI / 2); chair(x + w - s / 2, 0, s, -Math.PI / 2);
         rect(x + s * 0.85, y + s * 0.85, w - s * 1.7, h - s * 1.7, 0.04);
-      } else if (kind === 'table:desk') {
-        rect(x, y, w, h * 0.55, 0.03);
-        chair(0, y + h * 0.78, Math.min(h * 0.4, 0.5), 0);
-      } else if (kind === 'wardrobe:sliding') {
-        rect(x, y, w, h);
-        stroke([x, y + h * 0.65], [x + w * 0.55, y + h * 0.65]);
-        stroke([x + w * 0.45, y + h * 0.82], [x + w, y + h * 0.82]);
-        stroke([x, y + h * 0.35], [x + w, y + h * 0.35]);
       } else if (kind === 'stairs:u') {
         rect(x, y, w, h);
         const landing = Math.min(w * 0.35, h / 2), run = w - landing;
@@ -242,21 +258,12 @@
         oval(0, 0, w / 2, h / 2);
         for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; stroke([0, 0], [(Math.cos(a) * w) / 2, (Math.sin(a) * h) / 2]); }
         oval(0, 0, w * 0.1, h * 0.1);
-      } else if (el.type === 'chair') {
-        rect(x, y, w, h, w * 0.2); stroke([x, y + h * 0.22], [x + w, y + h * 0.22]);
-      } else if (el.type === 'plant') {
-        oval(0, 0, w / 2, h / 2);
-        for (let i = 0; i < 7; i++) { const a = (i * Math.PI * 2) / 7; stroke([0, 0], [Math.cos(a) * w * 0.42, Math.sin(a) * h * 0.42]); }
-      } else if (el.type === 'tv') {
-        rect(x, y, w, h, 0.03);
-        ctx.lineWidth = line * 3; stroke([x + w * 0.12, y + h * 0.3], [x + w * 0.88, y + h * 0.3]);
       } else return false;
       return true;
     }
 
     // Long-axis symbols: draw as if the long side is horizontal.
-    const turn = ['bed', 'sofa', 'stairs', 'counter', 'wardrobe'].includes(el.type)
-      && (el.type === 'bed' ? w > h : h > w);
+    const turn = ['stairs', 'counter'].includes(el.type) && h > w;
     let W = w, H = h;
     if (turn) { ctx.rotate(Math.PI / 2); W = h; H = w; }
     const X = -W / 2, Y = -H / 2;
@@ -273,48 +280,9 @@
           rect(x, y, w, h, 0.04); rect(x + i, y + i, w - 2 * i, h - 2 * i, 0.02);
         }
         break;
-      case 'bed': {
-        rect(X, Y, W, H, 0.05);
-        const pillows = W > 1.2 ? 2 : 1, gap = W * 0.06;
-        const pw = (W - gap * (pillows + 1)) / pillows;
-        for (let i = 0; i < pillows; i++) rect(X + gap + i * (pw + gap), Y + H * 0.05, pw, H * 0.18, 0.08);
-        ctx.beginPath(); ctx.moveTo(X, Y + H * 0.32); ctx.lineTo(X + W, Y + H * 0.32); ctx.stroke();
-        if (el.style === 'bunk') { // a ladder down one side
-          stroke([X + W * 0.72, Y + H * 0.5], [X + W * 0.72, Y + H * 0.95]);
-          stroke([X + W * 0.92, Y + H * 0.5], [X + W * 0.92, Y + H * 0.95]);
-          for (let t = 0.55; t < 0.95; t += 0.1) stroke([X + W * 0.72, Y + H * t], [X + W * 0.92, Y + H * t]);
-        }
-        break;
-      }
-      case 'sofa': {
-        const arm = Math.min(W * 0.12, 0.2), back = H * 0.28;
-        rect(X, Y, W, H, 0.1);
-        rect(X, Y, W, back, 0.06); rect(X, Y, arm, H, 0.06); rect(X + W - arm, Y, arm, H, 0.06);
-        const seats = Math.max(1, Math.round((W - 2 * arm) / 0.65));
-        for (let i = 1; i < seats; i++) {
-          const sx = X + arm + ((W - 2 * arm) / seats) * i;
-          ctx.beginPath(); ctx.moveTo(sx, Y + back); ctx.lineTo(sx, Y + H); ctx.stroke();
-        }
-        break;
-      }
-      case 'wardrobe':
-        rect(X, Y, W, H);
-        ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X + W, 0);
-        for (let sx = X + 0.15; sx < X + W - 0.05; sx += 0.18) { ctx.moveTo(sx - 0.05, -H * 0.32); ctx.lineTo(sx + 0.05, H * 0.32); }
-        ctx.stroke();
-        break;
       case 'counter':
         rect(X, Y, W, H);
         ctx.beginPath(); ctx.moveTo(X, Y + H * 0.85); ctx.lineTo(X + W, Y + H * 0.85); ctx.stroke();
-        break;
-      case 'stove':
-        rect(x, y, w, h, 0.03);
-        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) oval(sx * w * 0.23, sy * h * 0.23, w * 0.15, h * 0.15);
-        break;
-      case 'fridge':
-        rect(x, y, w, h, 0.03);
-        ctx.beginPath(); ctx.moveTo(x, y + h * 0.82); ctx.lineTo(x + w, y + h * 0.82);
-        ctx.moveTo(x, y); ctx.lineTo(x + w, y + h * 0.82); ctx.stroke();
         break;
       case 'lift':
         rect(x, y, w, h);
@@ -564,9 +532,9 @@
     text(ctx, view, p, formatLength(l, units, precision), { size: 11, color: MUTED, angle });
   }
 
-  /* Each wall of a room, along the face inside the room, the face outside, or both. */
+  /* Each wall of a room: along its inside face, its outside face and its middle, as chosen. */
   function drawRoomSizes(ctx, view, state, room, rooms) {
-    const shown = state.sides || 'both', gap = 10 / view.scale;
+    const show = state.show || {}, gap = 10 / view.scale;
     const around = M.ring(room);
     const f = Walls.faces(around, state.wallThickness);
     const total = (segments) => segments.reduce((sum, [a, b]) => sum + G.dist(a, b), 0);
@@ -575,16 +543,16 @@
       const pieces = around.map((p, i) => i).filter((i) => around[i].edge === edge);
       const at = pieces[pieces.length >> 1];
       const curved = pieces.length > 1;
-      if (shown === 'centre') {
+      if (show.centre) {
         const line = M.wallLine(room, edge);
         const [a, b] = [around[at], around[(at + 1) % around.length]];
+        // it steps further out when the outside size is already there
         drawDimension(ctx, view, a, b, state.units, G.centroid(around), state.precision,
-          (corner.t || state.wallThickness || WALL) / 2 + 11 / view.scale,
+          (corner.t || state.wallThickness || WALL) / 2 + (show.outside ? 25 : 11) / view.scale,
           curved ? total(line.slice(1).map((q, i) => [line[i], q])) : null);
-        return;
       }
       for (const [side, segments, sign] of [['inside', f.inner, 1], ['outside', f.outer, -1]]) {
-        if (shown !== 'both' && shown !== side) continue;
+        if (!show[side]) continue;
         const [a, b] = segments[at];
         const away = G.mul(f.walls[at].inward, sign), p = G.add(G.mid(a, b), G.mul(away, gap));
         // a wall between two rooms has no outside
@@ -812,8 +780,10 @@
   function annotate(ctx, state, view, elements) {
     const usual = state.wallThickness || WALL;
     const of = (...types) => elements.filter((e) => types.includes(e.type));
-    if (state.showDimensions) {
-      drawAngles(ctx, view, elements, usual);
+    const show = state.show || {}; // each kind of figure has its own switch
+    const lengths = show.inside || show.outside || show.centre;
+    if (show.angles) drawAngles(ctx, view, elements, usual);
+    if (lengths) {
       for (const el of of('wall')) {
         drawDimension(ctx, view, el.a, el.b, state.units, null, state.precision, (el.thick || usual) / 2 + 11 / view.scale);
       }
@@ -822,11 +792,15 @@
         drawDimension(ctx, view, around[half - 1], around[half + 1], state.units, el.c, state.precision,
           (el.thick || usual) / 2 + 11 / view.scale, el.r * Math.abs(el.sweep));
       }
-      // door and window widths sit a line further out, clear of the wall sizes
+    }
+    // door and window widths sit a line further out, clear of the wall sizes
+    if (show.openings) {
       for (const el of of('door', 'sliding', 'opening', 'window')) {
         const t = Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual);
         drawDimension(ctx, view, el.a, el.b, state.units, null, state.precision, t / 2 + 25 / view.scale);
       }
+    }
+    if (lengths) {
       const rooms = state.elements.filter((e) => e.type === 'room');
       for (const el of of('room')) drawRoomSizes(ctx, view, state, el, rooms);
     }
@@ -839,12 +813,12 @@
       } else if (el.type === 'room') {
         const c = M.center(el);
         if (el.label) text(ctx, view, c, el.label, { size: 15, weight: 600 });
-        if (state.showDimensions) {
+        if (show.area) {
           const written = state.elements.filter((e) => e.on === el.id).flatMap((e) => e.pts);
           const below = written.length ? Math.max(c.y, Math.max(...written.map((p) => p.y)) + 12 / view.scale)
             : c.y + (el.label ? 19 / view.scale : 0);
           text(ctx, view, { x: c.x, y: below },
-            formatArea(state.sides === 'centre' ? G.polygonArea(M.outline(el)) : Walls.insideArea(M.ring(el), state.wallThickness), state.units),
+            formatArea(show.centre && !show.inside && !show.outside ? G.polygonArea(M.outline(el)) : Walls.insideArea(M.ring(el), state.wallThickness), state.units),
             { size: 12, color: MUTED });
         }
       } else if (el.showName) {

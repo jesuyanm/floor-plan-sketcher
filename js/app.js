@@ -10,10 +10,11 @@
   const ask = $('ask'), chip = $('chip'), labelForm = $('label-form'), labelInput = $('label-input');
   const inspector = $('inspector');
 
-  const state = { elements: [], layers: [M.newLayer('Plan')], active: '', images: {}, units: 'm', showDimensions: true, autocorrect: true,
+  const state = { elements: [], layers: [M.newLayer('Plan')], active: '', images: {}, units: 'm', autocorrect: true,
+    show: { inside: true, outside: true, centre: false, openings: true, area: true, angles: true },
     together: true, doubleTap: true, pressure: false,
     grid: 0.5, snapTo: 'square', precision: 2, rulers: false, snap: 0.1,
-    wallThickness: 0.15, sides: 'both', sizeAs: 'inside', lockWalls: false, snapping: 'light' };
+    wallThickness: 0.15, sizeAs: 'inside', lockWalls: false, snapping: 'light', holdOrigin: false };
   let switching = false; // another project is about to load; this one must not save over it
   const brush = { type: 'pen', color: '#1c2326', size: 3 };
   let fingerDown = null; // where a finger tap began
@@ -98,6 +99,13 @@
       const data = JSON.parse(localStorage.getItem(STORE));
       if (data && Array.isArray(data.elements)) {
         Object.assign(state, data, readPlan(data));
+        if (!data.show) { // plans saved when there was one switch and a choice of sides
+          const on = data.showDimensions !== false, sides = data.sides || 'both';
+          state.show = { inside: on && (sides === 'both' || sides === 'inside'), outside: on && (sides === 'both' || sides === 'outside'),
+            centre: on && sides === 'centre', openings: on, area: on, angles: on };
+        }
+        delete state.showDimensions;
+        delete state.sides;
         // plans saved before grids could be chosen count in feet to the nearest inch
         if (data.units === 'ft' && !(data.precision >= 1 && data.grid)) Object.assign(state, { precision: 16, grid: U.FOOT, snap: U.INCH * 3 });
         if (!(data.wallThickness > 0)) state.wallThickness = U.usualThickness(state.units);
@@ -197,11 +205,24 @@
     draw();
   }
 
+  /* With the page held, it stops at the rulers' 0, 0: that corner can come no
+     further in than the top left. Anything already drawn beyond it stays reachable. */
+  function holdPage() {
+    if (!state.holdOrigin) return;
+    const walls = state.elements.filter((e) => ['wall', 'room', 'curve'].includes(e.type)).flatMap(M.outline);
+    const pts = visible().flatMap(M.outline).concat(walls.length ? [] : [{ x: 0, y: 0 }]);
+    if (!pts.length) return;
+    const least = G.bbox(pts), inset = 64; // room for the ruler and the sizes written outside a wall
+    view.x = Math.min(view.x, inset - least.minX * view.scale);
+    view.y = Math.min(view.y, inset - least.minY * view.scale);
+  }
+
   function zoomAt(point, factor) {
     const before = toWorld(point);
     view.scale = Math.max(4, Math.min(4000, view.scale * factor));
     view.x = point.x - before.x * view.scale;
     view.y = point.y - before.y * view.scale;
+    holdPage();
     $('zoom-level').textContent = `${Math.round((view.scale / 60) * 100)}%`;
     closeChip();
     placePopups();
@@ -238,12 +259,13 @@
     R.drawScene(ctx, state, view, stage.clientWidth, stage.clientHeight);
     ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.x, view.dpr * view.y);
     const px = 1 / view.scale;
-    const ink = (pts, color, alpha = 1, dash) => {
+    const ink = (pts, color, alpha = 1, dash, cap = 'round') => {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
       ctx.lineWidth = px * 2.5;
-      ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineCap = cap;
       if (dash) ctx.setLineDash(dash.map((d) => d * px));
       R.path(ctx, pts);
       ctx.stroke();
@@ -252,12 +274,20 @@
 
     const hover = hoverId && byId(hoverId);
     if (hover) R.strokeElement(ctx, hover, tool === 'erase' ? R.DANGER : 'rgba(11, 99, 206, 0.45)', px * 5);
-    for (const el of state.elements) if (selected.has(el.id)) R.strokeElement(ctx, el, R.ACCENT, px * 3);
-    const picked = pickedWall();
-    if (picked && selecting()) ink(picked.line, '#c2620a', 1);
+    const picked = selecting() && pickedWall(); // then only that wall is marked, not the room
+    for (const el of state.elements) if (selected.has(el.id) && !(picked && picked.el === el)) R.strokeElement(ctx, el, R.ACCENT, px * 3);
+    if (picked) {
+      ctx.save();
+      ctx.strokeStyle = '#c2620a';
+      ctx.lineWidth = px * 6;
+      ctx.lineCap = ctx.lineJoin = 'round';
+      R.path(ctx, picked.line);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (action && action.kind === 'measure') R.drawMeasure(ctx, view, state, { a: action.from, b: action.to });
     if (selected.size && selecting() && !(action && action.kind === 'lasso')) drawHandles(px);
-    if (action && action.kind === 'lasso' && action.pts.length > 1) ink(action.pts, R.ACCENT, 1, [6, 4]);
+    if (action && action.kind === 'lasso' && action.pts.length > 1) ink(action.pts, R.ACCENT, 1, [8, 7], 'butt'); // square ends keep the gaps open
     if (action && action.kind === 'box') {
       const { from, to } = action;
       ink([from, { x: to.x, y: from.y }, to, { x: from.x, y: to.y }, from], R.ACCENT, 1, [6, 4]);
@@ -338,9 +368,9 @@
   /* wall: screen px that furniture catches from; grid: part of a square; ease: angle correction;
      hug: screen px from which a pushed wall catches on furniture. */
   const SNAPPING = {
-    off: { wall: 0, least: 0, grid: 0, ease: 0.35, corner: 0, hug: 0 },
-    light: { wall: 12, least: 0.08, grid: 0.1, ease: 0.7, corner: 5, hug: 10 },
-    strong: { wall: 24, least: 0.2, grid: 0.5, ease: 1, corner: 9, hug: 20 },
+    off: { wall: 0, least: 0, most: 0, grid: 0, ease: 0.35, corner: 0, hug: 0 },
+    light: { wall: 4, least: 0.02, most: 0.06, grid: 0.1, ease: 0.7, corner: 4, hug: 4 },
+    strong: { wall: 14, least: 0.08, most: 0.2, grid: 0.5, ease: 1, corner: 9, hug: 12 },
   };
   const snapFeel = () => SNAPPING[state.snapping] || SNAPPING.light;
 
@@ -645,7 +675,8 @@
     show('sel-label-row', !many && !['ink', 'image', 'measure'].includes(type));
     show('sel-type-row', !many && !['text', 'ink', 'image', 'measure'].includes(type));
     show('sel-style-row', !many && L.variants(el).length > 1);
-    const shapes = shapeSelected();
+    const wall = pickedWall();
+    const shapes = wall ? null : shapeSelected();
     show('sel-w-row', linear || boxed || !!shapes);
     show('sel-h-row', boxed || !!shapes);
     show('sel-size-as-row', !!shapes);
@@ -664,6 +695,7 @@
     show('sel-hinge', type === 'door');
     show('sel-bend', type === 'wall');
     show('sel-split', type === 'room');
+    show('sel-lines', boxed);
     show('sel-point', type === 'room' && corner && corner.id === el.id && el.pts.length > 3);
     if (shapes) {
       const sizes = sizesOf(shapes), size = sizes[state.sizeAs];
@@ -675,6 +707,17 @@
       $('sel-h').value = lengthText(size.h);
       const pair = (s) => `${U.formatLength(s.w, state.units, state.precision)} × ${U.formatLength(s.h, state.units, state.precision)}`;
       $('sel-sizes').replaceChildren(`Inside ${pair(sizes.inside)}`, document.createElement('br'), `Outside ${pair(sizes.outside)}`);
+    }
+    // one wall of a room has its own panel: only what belongs to that wall
+    for (const id of ['sel-duplicate', 'sel-left', 'sel-right', 'sel-rotate', 'sel-mirror-x', 'sel-mirror-y']) show(id, !wall);
+    show('sel-whole', !!wall);
+    $('sel-delete').textContent = wall ? 'Delete this wall' : 'Delete';
+    if (wall) {
+      for (const id of ['sel-label-row', 'sel-type-row', 'sel-style-row', 'sel-inside-row', 'sel-fill-row', 'sel-split']) show(id, false);
+      $('sel-title').textContent = 'Wall';
+      const long = wall.line.slice(1).reduce((sum, p, i) => sum + G.dist(wall.line[i], p), 0);
+      show('sel-sizes', true);
+      $('sel-sizes').replaceChildren(`Length ${U.formatLength(long, state.units, state.precision)}`);
     }
     if (many) return;
 
@@ -957,6 +1000,15 @@
   $('sel-mirror-y').addEventListener('click', () => transformSelected((e, pivot) => E.mirror(e, 'y', pivot)));
   $('sel-flip').addEventListener('click', () => updateSelected((el) => ({ ...el, side: -(el.side || 1) })));
   $('sel-hinge').addEventListener('click', () => updateSelected((el) => ({ ...el, a: el.b, b: el.a, side: -(el.side || 1) })));
+  $('sel-lines').addEventListener('click', () => {
+    const el = only();
+    if (!el || !M.BOXED.includes(el.type)) return;
+    window.LineEdit.open({ el, name: nameOf(el), measure: measureWords, onDone: (lines) => {
+      const next = { ...byId(el.id), lines };
+      if (!lines) delete next.lines;
+      replaceElement(el.id, next);
+    } });
+  });
   $('sel-bend').addEventListener('click', () => {
     updateSelected((el) => E.bend(el));
     say('Drag the middle dot to change the curve.');
@@ -966,18 +1018,43 @@
     corner = null;
     updateSelected((el) => E.removePoint(el, index));
   });
-  $('sel-split').addEventListener('click', () => {
-    const room = only();
-    if (!room) return;
+  /* A room's sides as separate walls, keeping thickness, curves and its name. */
+  function wallsOf(room) {
     const bare = ({ x, y }) => ({ x, y });
     const walls = room.pts.map((p, i) => {
       const wall = { id: M.uid(), layer: room.layer, type: 'wall', label: '',
         a: bare(p), b: bare(room.pts[(i + 1) % room.pts.length]), ...(p.t ? { thick: p.t } : {}) };
       return p.arc ? E.setExtent(wall, p.arc) : wall;
     });
-    if (room.label) walls.push({ id: M.uid(), layer: room.layer, type: 'text', p: G.centroid(room.pts), text: room.label });
+    const name = room.label ? [{ id: M.uid(), layer: room.layer, type: 'text', p: G.centroid(room.pts), text: room.label }] : [];
+    return { walls, name };
+  }
+
+  /* Taking one wall out of a room leaves the others as separate walls. */
+  function deleteWall({ el: room, index, line }) {
+    const { walls, name } = wallsOf(room);
+    walls.splice(index, 1);
+    const rest = state.elements.filter((e) => e !== room).concat(walls, name);
+    const sides = rest.filter((e) => ['room', 'wall', 'curve'].includes(e.type) && e.layer === room.layer);
+    const under = (p) => sides.some((e) => M.distanceToEdges(p, M.outline(e), e.type === 'room') < 0.1);
+    // doors and windows go with it unless another wall is still there
+    const next = rest.filter((e) => !(['door', 'sliding', 'opening', 'window'].includes(e.type) && e.layer === room.layer
+      && M.distanceToEdges(G.mid(e.a, e.b), line, false) < 0.1 && !under(G.mid(e.a, e.b))));
+    const shared = under(G.mid(line[(line.length - 1) >> 1], line[line.length >> 1]));
     selected.clear();
-    commit(state.elements.filter((e) => e !== room).concat(walls));
+    wallPick = null;
+    commit(next);
+    refreshInspector();
+    say(shared ? 'Removed from this room. The room next door still has that wall.' : 'Wall removed. Undo brings it back.');
+  }
+
+  $('sel-whole').addEventListener('click', () => { wallPick = null; refreshInspector(); draw(); });
+  $('sel-split').addEventListener('click', () => {
+    const room = only();
+    if (!room) return;
+    const { walls, name } = wallsOf(room);
+    selected.clear();
+    commit(state.elements.filter((e) => e !== room).concat(walls, name));
     say('Split into walls. Each one can now be erased on its own.');
   });
   $('sel-delete').addEventListener('click', deleteSelected);
@@ -1270,7 +1347,9 @@
   const gridReach = () => state.snap * snapFeel().grid;
   const loosely = (p) => ({ x: G.soft(p.x, state.snap, fineStep(), gridReach()), y: G.soft(p.y, state.snap, fineStep(), gridReach()) });
   /* Furniture catches a wall only when it is nearly touching, unless snapping is strong. */
-  const catchReach = () => Math.max(snapFeel().least, snapFeel().wall / view.scale);
+  // screen distance, held to a real-world range so that zooming out does not lengthen the pull
+  const within = (pixels) => Math.min(snapFeel().most, Math.max(snapFeel().least, pixels / view.scale));
+  const catchReach = () => within(snapFeel().wall);
   const settle = (el, walls, extra = 0, back = false) => (snapFeel().wall && M.BOXED.includes(el.type)
     ? E.snapToWall(el, walls, catchReach() + extra, state.wallThickness, back) : el);
 
@@ -1359,7 +1438,7 @@
   function placeItem(entry, at) {
     noteRecent(entry.name);
     let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(at, 0.05)) });
-    element = M.BOXED.includes(element.type) ? settle(element, visible(), 0.05, true) : E.snapToWall(element, visible(), 0.6);
+    element = M.BOXED.includes(element.type) ? settle(element, visible(), 0, true) : E.snapToWall(element, visible(), 0.6);
     setTool('select');
     select([element]);
     commit(state.elements.concat(element));
@@ -1377,7 +1456,7 @@
     const dy = entry.type === 'curve' ? 0 : swings ? (entry.style === 'double' ? entry.w / 4 : entry.w / 2) : 0;
     const dx = entry.style === 'pocket' ? -entry.w * 0.27 : 0;
     R.drawScene(out.getContext('2d'), { elements: [element], layers: [{ id: 't', visible: true, opacity: 1 }],
-      showDimensions: false, images: {}, units: 'm' },
+      images: {}, units: 'm' },
     { x: size / 2 + dx * scale, y: size / 2 + dy * scale, scale, dpr: 2 }, size, size, { grid: false });
     out.setAttribute('aria-hidden', 'true');
     return out;
@@ -1493,6 +1572,8 @@
 
   function deleteSelected() {
     if (!selected.size) return;
+    const wall = pickedWall();
+    if (wall) { deleteWall(wall); return; }
     const gone = carried();
     const next = state.elements.filter((e) => !gone.has(e.id));
     selected.clear();
@@ -1545,8 +1626,8 @@
   const groupFor = (hit) => {
     if (hit.group) return pickable().filter((e) => e.group === hit.group);
     if (hit.note) return state.elements.filter((e) => e.note === hit.note); // a written word is one thing
-    // a room is picked on its own, so its size can be typed
-    return state.together && hit.type !== 'room' ? M.groupOf(pickable(), hit) : [hit];
+    // a room or a wall is picked on its own, so its size and thickness can be set
+    return state.together && !['room', 'wall', 'curve'].includes(hit.type) ? M.groupOf(pickable(), hit) : [hit];
   };
 
   let grabbed = false; // the selection was gathered with a box or the lasso
@@ -1622,7 +1703,9 @@
     const plus = handle && handle.kind === 'add' && dragMode !== 'pull' ? handle : null;
     if (plus) handle = null;
     if (plus && e.button !== 5) {
-      action = { kind: 'move', from: world, moved: false, originals: new Map(), edge: { id: plus.id, index: plus.index }, plus };
+      const same = !!wallPick && wallPick.id === plus.id && wallPick.index === plus.index;
+      action = { kind: 'move', from: world, moved: false, originals: new Map(), edge: { id: plus.id, index: plus.index }, plus, same };
+      wallPick = { id: plus.id, index: plus.index };
     } else if (e.button === 5) { // the eraser end of a stylus
       action = { kind: 'erase', erased: false };
       eraseAt(world);
@@ -1655,6 +1738,9 @@
       const gathered = grab && grabbed && selected.has(grab.id); // dragging a boxed or lassoed set moves it all
       startSelect(grab, world, adding);
       wallPick = null;
+      if (gathered && !adding && tool === 'select' && action && selected.size === 1 && grab.type === 'room') {
+        action.tapWall = E.edgeAt(pickable(), grab, world, 18 / view.scale);
+      }
       if (grab && !adding && !gathered && tool === 'select' && action) {
         grabbed = false;
         action.edge = E.edgeAt(pickable(), grab, world, 18 / view.scale);
@@ -1729,6 +1815,7 @@
       view.x += p.x - action.last.x;
       view.y += p.y - action.last.y;
       action.last = p;
+      holdPage();
       placePopups();
     } else if (action.kind === 'box') {
       action.to = world;
@@ -1763,7 +1850,7 @@
         }
       }
       if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d, state.snap, fineStep(), gridReach(),
-          snapFeel().hug ? { reach: snapFeel().hug / view.scale, thickness: state.wallThickness } : null); draw(); return; }
+          snapFeel().hug ? { reach: within(snapFeel().hug), thickness: state.wallThickness } : null); draw(); return; }
       const lone = action.originals.size === 1 ? [...action.originals.values()][0] : null;
       d = lone && M.BOXED.includes(lone.type) ? G.snapPoint(d, fineStep()) : loosely(d); // furniture ignores the grid
       const single = action.originals.size === 1;
@@ -1773,7 +1860,7 @@
         const moved = M.translate(action.originals.get(el.id), d);
         if (!single) return moved;
         // a lone door, window or piece of furniture clings to walls
-        return M.BOXED.includes(moved.type) ? settle(moved, rest) : E.snapToWall(moved, rest);
+        return M.BOXED.includes(moved.type) ? settle(moved, rest) : E.snapToWall(moved, rest, 0.15); // a door catches only close to a wall
       });
     }
     draw();
@@ -1826,9 +1913,12 @@
         const wide = G.bbox(done.pts);
         const tapped = Math.max(wide.w, wide.h) * view.scale < 10;
         const hit = tapped && hitAt(done.pts[0], true);
-        const found = tapped ? (hit ? (hit.note || hit.group ? groupFor(hit) : [hit]) : []) : E.lasso(pickable(), done.pts);
+        // a handwritten word or a group comes whole, however little of it was touched
+        const caught = tapped ? (hit ? [hit] : []) : E.lasso(pickable(), done.pts);
+        const found = [...new Set(caught.flatMap((el) => (el.note || el.group ? groupFor(el) : [el])))];
         select(done.keep.map(byId).filter(Boolean).concat(found));
         grabbed = true;
+        wallPick = hit && hit.type === 'room' ? E.edgeAt(pickable(), hit, done.pts[0], 18 / view.scale) : null;
         refreshInspector();
       }
       if (done.kind === 'ink') {
@@ -1843,10 +1933,18 @@
     }
     if (tool === 'write' || tool === 'label') waitForWord(); // also restarts after a cancelled stroke
     if (tool === 'draw') waitForLetters();
-    if (done.plus && !done.moved && e.type === 'pointerup') {
+    if (done.plus && !done.moved && e.type === 'pointerup' && !done.same && byId(done.plus.id).type === 'room') {
+      corner = null;
+      refreshInspector(); // the first tap on a wall's + only picks the wall
+    } else if (done.plus && !done.moved && e.type === 'pointerup') {
       const next = E.dragHandle(state.elements, done.plus, done.plus.p, M.uid());
       corner = done.plus.kind === 'add' ? { id: done.plus.id, index: done.plus.index + 1 } : null;
       commit(next);
+      refreshInspector();
+    }
+    if (done.tapWall && !done.moved && e.type === 'pointerup') {
+      wallPick = done.tapWall;
+      grabbed = false;
       refreshInspector();
     }
     if (done.kind === 'move' && done.moved) changed();
@@ -1905,7 +2003,7 @@
     pan: 'Drag to move around the page.',
     ink: 'Freehand ink. Nothing is auto-corrected.',
     write: 'Write a word such as door, bed or kitchen, then lift the pen for a moment.',
-    lasso: 'Draw a loop round things to select them. Drag a selected one to move them all.',
+    lasso: 'Draw round or across things to select them. Drag a selected one to move them all.',
     scale: 'Drag along something on the image whose real length you know.',
     measure: 'Drag from one point to another. Ends catch on corners and wall faces.',
   };
@@ -1982,9 +2080,17 @@
   $('opt-together').addEventListener('change', (e) => { state.together = e.target.checked; selected.clear(); save(); refreshInspector(); draw(); });
   $('opt-doubletap').addEventListener('change', (e) => { state.doubleTap = e.target.checked; lastTap = null; save(); });
   $('opt-pressure').addEventListener('change', (e) => { state.pressure = e.target.checked; save(); });
-  $('opt-dims').addEventListener('change', (e) => { state.showDimensions = e.target.checked; save(); draw(); });
-  $('opt-sides').addEventListener('change', (e) => { state.sides = e.target.value; save(); draw(); });
+  for (const box of document.querySelectorAll('[data-show]')) {
+    box.addEventListener('change', () => { state.show = { ...state.show, [box.dataset.show]: box.checked }; save(); draw(); });
+  }
   $('opt-snap').addEventListener('change', (e) => { state.snapping = e.target.value; save(); });
+  $('opt-hold').addEventListener('change', (e) => {
+    state.holdOrigin = e.target.checked;
+    save();
+    holdPage();
+    placePopups();
+    draw();
+  });
   $('opt-lock').addEventListener('change', (e) => {
     state.lockWalls = e.target.checked;
     selected.clear();
@@ -2276,7 +2382,7 @@
     for (const el of shown) {
       if (M.BOXED.includes(el.type)) {
         const still = { ...el, c: { x: 0, y: 0 }, angle: 0, flip: false };
-        const key = JSON.stringify([el.type, el.style || '', el.w.toFixed(3), el.h.toFixed(3), !!el.round]);
+        const key = JSON.stringify([el.type, el.style || '', el.w.toFixed(3), el.h.toFixed(3), !!el.round, el.lines || 0]);
         entities.push({ layer: 'A-FURN', insert: block(nameOf(el), key, 'A-FURN', (c) => Paint.drawSymbol(c, still, LINE)),
           at: p(el.c), angle: (-el.angle * 180) / Math.PI, mirrored: !!el.flip });
       } else if (openings.includes(el)) {
@@ -2687,9 +2793,9 @@
   state.snap = state.snap > 0 ? state.snap : 0.1;
   view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
-  $('opt-dims').checked = state.showDimensions;
-  $('opt-sides').value = state.sides;
+  for (const box of document.querySelectorAll('[data-show]')) box.checked = !!state.show[box.dataset.show];
   $('opt-lock').checked = state.lockWalls;
+  $('opt-hold').checked = state.holdOrigin;
   $('opt-snap').value = SNAPPING[state.snapping] ? state.snapping : 'light';
   $('opt-together').checked = state.together;
   $('opt-doubletap').checked = state.doubleTap;

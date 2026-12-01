@@ -62,13 +62,17 @@ also print a word such as `door` where you want it.
 - Away from walls it moves freely.
 - Toilets, basins, baths and showers come in many shapes. Pick one in the Library, or change a placed one under **Style**.
 - Selecting a room offers **Room only** or **Room and contents**. Moving, copying, turning and mirroring keep its doors and windows with it either way.
-- Options, **Snapping**: Off, Light (the usual setting) or Strong.
+- Options, **Snapping**: Off, Light (the usual setting) or Strong. Light catches only within a few pixels, never more than about 2 1/2 inches.
 - Close the side panel with its cross, or tap the page with a finger.
 - Drag the square knob to resize it. The panel has width and depth, height, height off the floor,
   fill colour and "Show its name on the plan".
 - **Duplicate** (`Ctrl+D`), **Group** and **Ungroup**. With several selected, line them up or space them out.
 - Options, **Lock walls and rooms**, keeps the building still while you arrange.
 - Options, **Furniture and room list**, counts what is in the plan with sizes and floor areas, and saves it as CSV.
+
+**Edit lines** in the panel opens a window for changing how one piece of furniture or fixture is drawn: move
+points or whole lines, draw new ones, erase, or go back to the original. Nothing changes until you press
+**Done**, and dragging on the plan can never reshape an item. Changing the item's style drops its line changes.
 
 ## Curved walls
 
@@ -82,7 +86,7 @@ it is on. To type a name instead, double-tap a shape with **Select**.
 
 Select something, then drag its dots: corners move, `+` dots add a corner to a wall or room, the filled
 dot bends a curved wall, and the knob above turns the selection. The panel has angle, style, turn and
-mirror controls. **Lasso** (`S`) selects whatever is mostly inside the loop you draw, or the one thing you tap.
+mirror controls. **Lasso** (`S`) selects everything the dashed line goes round or touches, or the one thing you tap.
 
 Double-tap switches to the eraser and back (turn off under Options). A stylus's eraser end also erases.
 
@@ -105,13 +109,13 @@ The app adds it and remembers the way you wrote or drew it, on this device only.
 ## Walls
 
 With **Select**, drag any wall of a room to push it in or out. The grid pulls only when you are very close to a line. Drag inside the room to move all of it.
-Tap the + on a wall to add a corner. Corner angles show with the sizes. Tap a room to type its width and depth.
+Tap the + on a wall to add a corner. Corner angles can be shown or hidden on their own. Tap a room to type its width and depth.
 
 ## Wall thickness, sizes and measuring
 
 - Walls are 6 inches (15 cm) thick to begin with. Change that for a whole project under Options, "Scale, grid and walls".
-- To change one wall, tap it with the Select tool and pick or type a thickness. A wall shared by two rooms changes in both.
-- Each room shows the length of every wall on the inside face and the outside face, and its floor area inside the walls. Options, "Room sizes", shows one or the other.
+- To change one wall, tap it with the Select tool: the panel shows only that wall, with its length, thickness, curve and **Delete this wall**. **Select whole room** goes back to the room, as does tapping inside it. A wall shared by two rooms changes in both.
+- Each room shows the length of every wall on the inside face and the outside face, and its floor area inside the walls. Under **Options**, "Show on the plan" has a separate tick box for inside sizes, outside sizes, centre-line sizes, door and window widths, floor area and corner angles, so any mix can be shown. Exports follow the same ticks.
 - Typed room widths and depths are inside sizes unless you switch "Typed sizes are".
 - The Measure tool places a measurement between two points. Its ends catch on corners and wall faces.
 - To pull a point out of a wall, hold still on it for a moment and then drag, or switch "Dragging a wall" to "Pulls a point".
@@ -129,9 +133,12 @@ Open the site in Safari, then Share, **Add to Home Screen**. Apple Pencil draws 
 
 ## Selecting
 
-Objects that overlap or sit within 15 cm of each other are selected as one. Furniture groups with
-furniture and walls with walls, so a bed against a wall is still selected on its own. Selecting a wall or
-room brings its doors and windows. Click one part of a selection to pick just that part.
+Furniture that overlaps or sits within 15 cm of other furniture is selected as one; a bed against a wall is
+still selected on its own. A wall or room is always picked on its own and brings its doors and windows.
+Lasso or box several walls to take them together. Click one part of a selection to pick just that part.
+
+Options, **Stop the page at 0, 0**, keeps the view from sliding past the corner where the rulers start.
+Anything already drawn beyond it can still be reached.
 Drag a box from empty space to select everything inside it, or Shift-click to add and remove.
 `Ctrl+A` selects everything.
 

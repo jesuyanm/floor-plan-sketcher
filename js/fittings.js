@@ -76,41 +76,11 @@
   };
 
   /* ---------- storage and bedroom ---------- */
-  add('dresser', (k) => fronts(k, 3));
-  add('sideboard', (k) => fronts(k, 4));
   add('filing', (k) => { fronts(k, 1); line(k, k.x, k.y + k.h * 0.4, k.x + k.w, k.y + k.h * 0.4); });
   add('cabinet pantry', (k) => { k.rect(k.x, k.y, k.w, k.h); cross(k, k.x, k.y, k.w, k.h); });
   add('closetshelf', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, k.y + k.h / 2, k.x + k.w, k.y + k.h / 2); columns(k, k.x, k.y, k.w, k.h, Math.max(2, Math.round(k.w / 0.5))); });
-  add('nightstand', (k) => { fronts(k, 1); dot(k, 0, k.y + k.h * 0.4, k.s * 0.22); });
-  add('vanity', (k) => {
-    const { x, y, w, h } = k;
-    k.rect(x, y, w, h * 0.52, 0.03);
-    k.rect(x + w * 0.2, y + h * 0.04, w * 0.6, h * 0.07, 0.02);
-    k.oval(0, y + h * 0.78, Math.min(w * 0.2, h * 0.22), h * 0.2);
-  });
-  add('bench', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.08); columns(k, k.x, k.y, k.w, k.h, 3); });
   add('chest', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.04); k.rect(k.x + 0.05, k.y + 0.05, k.w - 0.1, k.h - 0.1, 0.03); line(k, -0.08, k.y + k.h - 0.1, 0.08, k.y + k.h - 0.1); });
   add('mirror', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); line(k, k.x + 0.06, 0, k.x + k.w - 0.06, 0); });
-  add('valet', (k) => { k.rect(k.x, k.y, k.w, k.h * 0.3, 0.02); line(k, 0, k.y + k.h * 0.3, 0, k.y + k.h); line(k, k.x + k.w * 0.2, k.y + k.h, k.x + k.w * 0.8, k.y + k.h); });
-  add('daybed', (k) => {
-    const { x, y, w, h } = k;
-    k.rect(x, y, w, h, 0.05); line(k, x, y + h * 0.18, x + w, y + h * 0.18);
-    k.rect(x + 0.06, y + h * 0.25, w * 0.2, h * 0.65, 0.08);
-    line(k, x + w * 0.08, y, x + w * 0.08, y + h * 0.18);
-  });
-  add('fourposter', (k) => {
-    const { x, y, w, h } = k, p = 0.1;
-    k.rect(x, y, w, h, 0.03);
-    for (const side of [0, 1]) k.rect(x + 0.18 + side * (w / 2 - 0.1), y + 0.14, w / 2 - 0.26, h * 0.16, 0.08);
-    line(k, x, y + h * 0.34, x + w, y + h * 0.34);
-    for (const px of [x, x + w - p]) for (const py of [y, y + h - p]) solid(k, () => k.rect(px, py, p, p));
-  });
-  add('roundbed', (k) => { circleSymbol(k); k.oval(0, -k.h * 0.24, k.w * 0.22, k.h * 0.11); line(k, -k.w * 0.48, -k.h * 0.08, k.w * 0.48, -k.h * 0.08); });
-  add('crib', (k) => {
-    const { x, y, w, h } = k;
-    k.rect(x, y, w, h, 0.03); k.rect(x + 0.07, y + 0.07, w - 0.14, h - 0.14, 0.05); k.rect(x + 0.14, y + 0.14, w - 0.28, h * 0.16, 0.06);
-  });
-  add('toddler', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.12); k.rect(k.x + 0.1, k.y + 0.1, k.w - 0.2, k.h * 0.18, 0.08); line(k, k.x, k.y + k.h * 0.38, k.x + k.w, k.y + k.h * 0.38); });
   add('changing', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.04); k.rect(k.x + 0.08, k.y + 0.07, k.w - 0.16, k.h - 0.14, k.h * 0.35); });
   add('loft', (k) => {
     const { x, y, w, h } = k;
@@ -123,26 +93,14 @@
     k.rect(x, y, w / 2, h, 0.05); k.rect(x + 0.08, y + 0.08, w / 2 - 0.16, h * 0.16, 0.07);
     dashed(k, () => k.rect(0.03, y + 0.1, w / 2 - 0.06, h - 0.2, 0.05));
   });
-  add('highchair', (k) => { k.rect(k.x + k.w * 0.15, k.y, k.w * 0.7, k.h * 0.65, 0.08); k.rect(k.x, k.y + k.h * 0.65, k.w, k.h * 0.35, 0.08); });
   add('playpen', (k) => {
     k.rect(k.x, k.y, k.w, k.h, 0.06); k.rect(k.x + 0.08, k.y + 0.08, k.w - 0.16, k.h - 0.16, 0.04);
     for (let t = k.x + 0.15; t < -k.x - 0.1; t += 0.13) { line(k, t, k.y, t, k.y + 0.08); line(k, t, -k.y - 0.08, t, -k.y); }
   });
   add('kidstable', (k) => { chairsAround(k, k.w * 0.36, k.h * 0.36, 4, k.s * 0.24); k.rect(-k.w * 0.22, -k.h * 0.22, k.w * 0.44, k.h * 0.44, 0.08); });
   add('beanbag', (k) => { cloud(k, k.w / 2, k.h / 2, 7, 0.12); k.oval(0, k.h * 0.1, k.w * 0.2, k.h * 0.16); });
-  add('rocker', (k) => {
-    k.rect(k.x + k.w * 0.1, k.y + k.h * 0.12, k.w * 0.8, k.h * 0.65, 0.1); k.rect(k.x + k.w * 0.1, k.y + k.h * 0.1, k.w * 0.8, k.h * 0.14, 0.06);
-    line(k, k.x, k.y, k.x, k.y + k.h); line(k, k.x + k.w, k.y, k.x + k.w, k.y + k.h);
-  });
 
   /* ---------- living ---------- */
-  add('usofa', (k) => {
-    const { x, y, w, h } = k, d = Math.min(0.9, w * 0.28, h * 0.5), b = d * 0.28;
-    k.shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x + d, y + d], [x + d, y + h], [x, y + h]);
-    k.stroke([x + b, y + h], [x + b, y + b], [x + w - b, y + b], [x + w - b, y + h]);
-    columns(k, x + d, y + b, w - 2 * d, d - b, 3);
-    line(k, x + b, y + d, x + d, y + d); line(k, x + w - d, y + d, x + w - b, y + d);
-  });
   add('curvedsofa', (k) => {
     const c = k.ctx, rx = k.w / 2, ry = k.h;
     const band = (a, b) => {
@@ -153,18 +111,6 @@
     };
     band(1, 0.45); band(1, 0.8);
   });
-  add('sofabed', (k) => {
-    const { x, y, w, h } = k;
-    k.rect(x, y, w, h, 0.08); k.rect(x, y, w, h * 0.28, 0.05); k.rect(x, y, w * 0.08, h, 0.05); k.rect(x + w * 0.92, y, w * 0.08, h, 0.05);
-    dashed(k, () => cross(k, x + w * 0.08, y + h * 0.28, w * 0.84, h * 0.72));
-  });
-  add('recliner', (k) => {
-    const { x, y, w, h } = k;
-    k.rect(x, y, w, h * 0.72, 0.12); k.rect(x + w * 0.16, y + h * 0.18, w * 0.68, h * 0.54, 0.05); k.rect(x + w * 0.2, y + h * 0.72, w * 0.6, h * 0.28, 0.05);
-  });
-  add('chaise', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.2); k.rect(k.x, k.y, k.w, k.h * 0.2, 0.1); k.rect(k.x, k.y, k.w * 0.2, k.h * 0.5, 0.08); });
-  add('swivel', (k) => { circleSymbol(k); k.ctx.beginPath(); k.ctx.arc(0, 0, k.s * 0.34, Math.PI * 0.85, Math.PI * 2.15); k.ctx.stroke(); dot(k, 0, 0, k.s * 0.2); });
-  add('ottoman', (k) => { k.rect(k.x, k.y, k.w, k.h, k.s * 0.3); dot(k, 0, 0, k.s * 0.06); });
   add('side console', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); k.rect(k.x + 0.05, k.y + 0.05, k.w - 0.1, k.h - 0.1, 0.02); });
   add('nesting', (k) => { k.rect(k.x, k.y, k.w * 0.65, k.h * 0.75, 0.04); k.rect(k.x + k.w * 0.35, k.y + k.h * 0.3, k.w * 0.65, k.h * 0.7, 0.04); });
   add('walltv', (k) => { solid(k, () => k.rect(k.x, k.y, k.w, k.h)); });
@@ -175,18 +121,6 @@
     k.rect(x, y, w, h);
     for (let s = x + 0.12; s < x + w - 0.05; s += 0.12) line(k, s, y + h * 0.15, s, y + h * 0.85);
   });
-  add('fireplace', (k) => {
-    const { x, y, w, h } = k;
-    k.rect(x, y, w, h);
-    k.shape([-w * 0.32, y], [w * 0.32, y], [w * 0.22, y + h * 0.65], [-w * 0.22, y + h * 0.65]);
-    k.stroke([-w * 0.12, y + h * 0.45], [-w * 0.04, y + h * 0.2], [w * 0.03, y + h * 0.45], [w * 0.1, y + h * 0.25]);
-  });
-  add('cornerfire', (k) => {
-    const { x, y, w, h } = k;
-    k.shape([x, y], [x + w, y], [x + w, y + h * 0.3], [x + w * 0.3, y + h], [x, y + h]);
-    k.shape([x + w * 0.1, y + h * 0.1], [x + w * 0.65, y + h * 0.2], [x + w * 0.2, y + h * 0.65]);
-  });
-  add('woodstove', (k) => { k.rect(k.x, k.y + k.h * 0.1, k.w, k.h * 0.9, 0.06); dot(k, 0, k.y + k.h * 0.32, k.s * 0.14); line(k, k.x + k.w * 0.2, k.y + k.h * 0.85, -k.x - k.w * 0.2, k.y + k.h * 0.85); });
   add('piano', (k) => {
     const { x, y, w, h } = k;
     k.rect(x, y, w, h * 0.42);
@@ -236,28 +170,10 @@
     for (const [sy, back] of [[y, y], [y + h - seat, y + h - seat * 0.35]]) { k.rect(x, sy, w, seat, 0.06); k.rect(x, back, w, seat * 0.35, 0.04); }
     k.rect(x + w * 0.1, y + seat + h * 0.05, w * 0.8, h - 2 * seat - h * 0.1, 0.05);
   });
-  add('winerack', (k) => { const { x, y, w, h } = k; k.rect(x, y, w, h); for (let s = x + h / 2; s < x + w - h * 0.3; s += h * 0.75) dot(k, s, 0, h * 0.26); });
   add('cart', (k) => { k.rect(k.x, k.y, k.w * 0.86, k.h, 0.04); line(k, -k.x - k.w * 0.14, 0, -k.x, 0); line(k, -k.x, k.y + 0.05, -k.x, -k.y - 0.05); for (const px of [k.x + 0.08, k.x + k.w * 0.74]) for (const py of [k.y + 0.08, -k.y - 0.08]) dot(k, px, py, 0.035); });
 
   /* ---------- office ---------- */
-  add('ldesk', (k) => {
-    const { x, y, w, h } = k, d = Math.min(0.65, w * 0.45, h * 0.45);
-    k.shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
-    k.chair(x + w - d - 0.28, y + d + 0.3, Math.min(0.5, d * 0.8), Math.PI / 4);
-  });
-  add('execdesk', (k) => {
-    const { x, y, w, h } = k, s = Math.min(0.55, h * 0.28);
-    k.rect(x, y + h * 0.26, w, h * 0.44, 0.05); line(k, x + w * 0.25, y + h * 0.26, x + w * 0.25, y + h * 0.7); line(k, x + w * 0.75, y + h * 0.26, x + w * 0.75, y + h * 0.7);
-    k.chair(0, y + h - s / 2, s, 0); k.chair(-w * 0.22, y + s / 2, s * 0.9, Math.PI); k.chair(w * 0.22, y + s / 2, s * 0.9, Math.PI);
-  });
-  add('standdesk', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); k.rect(-k.w * 0.22, k.y + 0.06, k.w * 0.44, 0.08); k.rect(-k.w * 0.18, k.h * 0.05, k.w * 0.36, k.h * 0.25, 0.02); });
   add('drafting', (k) => { k.rect(k.x, k.y, k.w, k.h * 0.7, 0.02); line(k, k.x + 0.08, k.y + k.h * 0.55, -k.x - 0.08, k.y + k.h * 0.55); line(k, k.x + 0.1, k.y + k.h * 0.1, k.x + k.w * 0.45, k.y + k.h * 0.55); stool(k, 0, -k.y - k.h * 0.13, k.h * 0.13); });
-  add('office', (k) => {
-    const { x, y, w, h } = k;
-    k.rect(x + w * 0.12, y + h * 0.12, w * 0.76, h * 0.76, k.s * 0.25);
-    k.rect(x + w * 0.1, y, w * 0.8, h * 0.18, k.s * 0.09);
-    k.rect(x, y + h * 0.3, w * 0.12, h * 0.45, 0.03); k.rect(x + w * 0.88, y + h * 0.3, w * 0.12, h * 0.45, 0.03);
-  });
   add('conference', (k) => {
     const { x, y, w, h } = k, s = Math.min(0.45, h * 0.24);
     for (let i = 0; i < 3; i++) { const cx = x + s + ((w - 2 * s) / 3) * (i + 0.5); k.chair(cx, y + s / 2, s, Math.PI); k.chair(cx, y + h - s / 2, s, 0); }
@@ -275,7 +191,6 @@
     k.shape([x, y + h], [x, y + h * 0.35], [x + w * 0.2, y + h * 0.15], [x + w * 0.8, y + h * 0.15], [x + w, y + h * 0.35], [x + w, y + h], [x + w * 0.8, y + h], [x + w * 0.8, y + h * 0.55], [x + w * 0.2, y + h * 0.55], [x + w * 0.2, y + h]);
     k.chair(0, y + h * 0.78, Math.min(0.5, h * 0.4), 0);
   });
-  add('printer', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.04); k.rect(k.x + k.w * 0.18, k.y + k.h * 0.06, k.w * 0.64, k.h * 0.28); line(k, k.x + k.w * 0.18, k.y + k.h * 0.78, -k.x - k.w * 0.18, k.y + k.h * 0.78); });
   add('copier', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.04); k.rect(k.x + k.w * 0.08, k.y + k.h * 0.1, k.w * 0.58, k.h * 0.8); columns(k, k.x + k.w * 0.7, k.y + k.h * 0.1, k.w * 0.24, k.h * 0.8, 2); });
   add('server', (k) => { k.rect(k.x, k.y, k.w, k.h); k.rect(k.x + 0.05, k.y + 0.05, k.w - 0.1, k.h - 0.1); rows(k, k.x + 0.05, k.y + 0.05, k.w - 0.1, k.h - 0.1, 6); });
   add('lockers', (k) => { const n = Math.max(2, Math.round(k.w / 0.35)); k.rect(k.x, k.y, k.w, k.h); columns(k, k.x, k.y, k.w, k.h, n); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.8)) / n, k.y + k.h * 0.85, 0.02); });
@@ -291,13 +206,8 @@
   add('basecab', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, k.y + k.h * 0.88, -k.x, k.y + k.h * 0.88); dot(k, 0, k.y + k.h * 0.94, 0.015); });
   add('wallcab', (k) => { k.rect(k.x, k.y, k.w, k.h); cross(k, k.x, k.y, k.w, k.h); });
   add('cornercab', (k) => { const { x, y, w, h } = k, d = Math.min(w, h) * 0.65; k.shape([x, y], [x + w, y], [x + w, y + d], [x + d, y + h], [x, y + h]); line(k, x + w, y + d, x + d, y + h); line(k, x, y, x + w, y + d); });
-  add('range', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); for (const px of [-0.31, 0, 0.31]) for (const py of [-0.2, 0.17]) dot(k, px * k.w, py * k.h, Math.min(k.w * 0.11, k.h * 0.14)); line(k, k.x, k.y + k.h * 0.88, -k.x, k.y + k.h * 0.88); });
-  add('cooktop', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.06); dot(k, -k.w * 0.24, -k.h * 0.2, k.s * 0.18); dot(k, k.w * 0.22, -k.h * 0.2, k.s * 0.14); dot(k, -k.w * 0.24, k.h * 0.22, k.s * 0.14); dot(k, k.w * 0.22, k.h * 0.22, k.s * 0.18); });
   add('walloven', (k) => { k.rect(k.x, k.y, k.w, k.h); k.rect(k.x + 0.07, k.y + 0.07, k.w - 0.14, k.h - 0.18); line(k, k.x + 0.15, -k.y - 0.06, -k.x - 0.15, -k.y - 0.06); k.mark('OV', k.s * 0.3); });
   add('hood', (k) => { k.rect(k.x, k.y, k.w, k.h); k.rect(-k.w * 0.16, k.y, k.w * 0.32, k.h * 0.45); line(k, k.x, -k.y, -k.w * 0.16, k.y + k.h * 0.45); line(k, -k.x, -k.y, k.w * 0.16, k.y + k.h * 0.45); });
-  add('frenchfridge', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); line(k, k.x, k.y + k.h * 0.84, -k.x, k.y + k.h * 0.84); line(k, 0, k.y + k.h * 0.84, 0, -k.y); k.mark('REF', k.s * 0.24); });
-  add('appliance', (k) => appliance(k, 'REF'));
-  add('freezer', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); line(k, k.x, k.y + k.h * 0.84, -k.x, k.y + k.h * 0.84); k.mark('FZ', k.s * 0.34); });
   add('drainsink', (k) => {
     k.rect(k.x, k.y, k.w, k.h, 0.025);
     const wide = k.w * 0.45, cx = k.x + 0.05 + wide / 2;
@@ -309,9 +219,7 @@
   });
   add('dishwasher', (k) => appliance(k, 'DW'));
   add('microwave', (k) => appliance(k, 'MW'));
-  add('winecooler', (k) => appliance(k, 'WC'));
   add('icemaker', (k) => appliance(k, 'ICE'));
-  add('trashpull', (k) => { k.rect(k.x, k.y, k.w, k.h); dot(k, 0, -k.h * 0.22, k.w * 0.32); dot(k, 0, k.h * 0.22, k.w * 0.32); });
   add('bin', (k) => { k.rect(k.x, k.y, k.w, k.h, k.s * 0.18); dot(k, 0, 0, k.s * 0.32); });
 
   /* ---------- bathroom fixtures ---------- */
@@ -767,7 +675,6 @@
   add('heater', (k) => circleSymbol(k, 'WH', 0.3));
   add('softener', (k) => circleSymbol(k, 'WS', 0.3));
   add('sump', (k) => { circleSymbol(k); k.mark('SP', k.s * 0.34); dashed(k, () => k.ctx.strokeRect(k.x, k.y, k.w, k.h)); });
-  add('vacuum', (k) => { circleSymbol(k); dot(k, 0, -k.s * 0.18, k.s * 0.16); line(k, 0, 0, 0, k.s * 0.42); });
 
   /* ---------- heating and cooling ---------- */
   add('radiator', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); for (let s = k.x + 0.07; s < -k.x - 0.03; s += 0.07) line(k, s, k.y, s, -k.y); });
@@ -871,10 +778,6 @@
   add('stones', (k) => { const n = Math.max(2, Math.round(k.w / 0.6)); for (let i = 0; i < n; i++) k.oval(k.x + (k.w * (i + 0.5)) / n, (i % 2 ? 1 : -1) * k.h * 0.1, k.w / n * 0.38, k.h * 0.36); });
 
   /* ---------- gym and leisure ---------- */
-  add('treadmill', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.08); k.rect(k.x + k.w * 0.18, k.y + k.h * 0.25, k.w * 0.64, k.h * 0.68, 0.04); k.rect(k.x + k.w * 0.1, k.y + k.h * 0.06, k.w * 0.8, k.h * 0.1, 0.04); });
-  add('exbike', (k) => { line(k, 0, k.y, 0, -k.y); k.rect(k.x, k.y + k.h * 0.12, k.w, 0.07, 0.03); dot(k, 0, k.y + k.h * 0.38, k.w * 0.3); k.oval(0, k.y + k.h * 0.76, k.w * 0.2, k.h * 0.1); k.rect(k.x + 0.04, -k.y - 0.07, k.w - 0.08, 0.07, 0.03); });
-  add('elliptical', (k) => { dot(k, 0, k.y + k.h * 0.18, k.w * 0.32); k.rect(k.x + k.w * 0.08, k.y + k.h * 0.38, k.w * 0.3, k.h * 0.55, 0.1); k.rect(k.x + k.w * 0.62, k.y + k.h * 0.38, k.w * 0.3, k.h * 0.55, 0.1); line(k, k.x, k.y + k.h * 0.08, k.x + k.w * 0.25, k.y + k.h * 0.4); line(k, -k.x, k.y + k.h * 0.08, -k.x - k.w * 0.25, k.y + k.h * 0.4); });
-  add('rower', (k) => { line(k, 0, k.y, 0, -k.y); dot(k, 0, k.y + k.h * 0.1, k.w * 0.35); k.rect(k.x, k.y + k.h * 0.24, k.w, 0.07, 0.03); k.rect(-k.w * 0.25, k.h * 0.12, k.w * 0.5, k.h * 0.12, 0.08); });
   add('weightbench', (k) => { k.rect(-k.w * 0.1, k.y + k.h * 0.15, k.w * 0.2, k.h * 0.85, 0.06); line(k, k.x, k.y + k.h * 0.25, -k.x, k.y + k.h * 0.25); for (const px of [k.x + 0.08, k.x + 0.18, -k.x - 0.18, -k.x - 0.08]) k.rect(px - 0.035, k.y + k.h * 0.1, 0.07, k.h * 0.3, 0.02); });
   add('squatrack', (k) => { for (const px of [k.x, -k.x - 0.12]) for (const py of [k.y, -k.y - 0.12]) k.rect(px, py, 0.12, 0.12); line(k, k.x, 0, -k.x, 0); dot(k, k.x + 0.2, 0, 0.12); dot(k, -k.x - 0.2, 0, 0.12); });
   add('dumbbells', (k) => { k.rect(k.x, k.y, k.w, k.h); for (let s = k.x + 0.18; s < -k.x - 0.08; s += 0.24) { line(k, s, -k.h * 0.25, s, k.h * 0.25); dot(k, s, -k.h * 0.25, 0.07); dot(k, s, k.h * 0.25, 0.07); } });
@@ -892,20 +795,8 @@
   add('drums', (k) => { dot(k, 0, -k.h * 0.1, k.s * 0.22); for (const [px, py, r] of [[-0.28, 0.1, 0.14], [0.28, 0.08, 0.15], [-0.34, -0.26, 0.17], [0.34, -0.26, 0.17], [-0.12, -0.34, 0.11], [0.12, -0.34, 0.11]]) dot(k, px * k.w, py * k.h, r * k.s); stool(k, 0, k.h * 0.34, k.s * 0.11); });
 
   /* ---------- garage and vehicles ---------- */
-  add('car', (k) => {
-    const { x, y, w, h } = k;
-    k.rect(x, y, w, h, w * 0.3);
-    k.rect(x + w * 0.1, y + h * 0.25, w * 0.8, h * 0.14, 0.15);
-    k.rect(x + w * 0.12, y + h * 0.7, w * 0.76, h * 0.1, 0.12);
-    for (const side of [-1, 1]) k.rect(side * w * 0.5 - (side > 0 ? 0 : 0.14), y + h * 0.27, 0.14, 0.08, 0.03);
-  });
-  add('pickup', (k) => { const { x, y, w, h } = k; k.rect(x, y, w, h, 0.3); k.rect(x + w * 0.1, y + h * 0.2, w * 0.8, h * 0.1, 0.1); k.rect(x + w * 0.1, y + h * 0.42, w * 0.8, h * 0.06, 0.05); k.rect(x + w * 0.08, y + h * 0.54, w * 0.84, h * 0.42, 0.04); columns(k, x + w * 0.08, y + h * 0.54, w * 0.84, h * 0.42, 6); });
-  add('bike', (k) => { const { x, y, w, h } = k; k.oval(0, y + h * 0.17, w * 0.08, h * 0.17); k.oval(0, y + h * 0.83, w * 0.08, h * 0.17); line(k, 0, y + h * 0.17, 0, y + h * 0.83); line(k, x, y + h * 0.28, x + w, y + h * 0.28); k.oval(0, y + h * 0.62, w * 0.14, h * 0.07); });
-  add('motorcycle', (k) => { const { x, y, w, h } = k; k.rect(-w * 0.1, y, w * 0.2, h * 0.3, w * 0.1); k.rect(-w * 0.13, y + h * 0.7, w * 0.26, h * 0.3, w * 0.1); k.oval(0, y + h * 0.52, w * 0.25, h * 0.24); line(k, x, y + h * 0.28, -x, y + h * 0.28); k.oval(0, y + h * 0.66, w * 0.15, h * 0.1); });
-  add('golfcart', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.15); k.rect(k.x + 0.08, k.y + k.h * 0.25, k.w - 0.16, k.h * 0.5, 0.05); for (const px of [-k.w * 0.22, k.w * 0.22]) dot(k, px, k.h * 0.12, 0.16); k.rect(k.x + 0.1, -k.y - k.h * 0.18, k.w - 0.2, k.h * 0.12, 0.04); });
   add('boat', (k) => { const { x, y, w, h, ctx } = k; ctx.beginPath(); ctx.moveTo(0, y); ctx.quadraticCurveTo(x + w, y + h * 0.22, -x, y + h * 0.5); ctx.lineTo(-x - w * 0.06, -y); ctx.lineTo(x + w * 0.06, -y); ctx.lineTo(x, y + h * 0.5); ctx.quadraticCurveTo(x, y + h * 0.22, 0, y); ctx.closePath(); ctx.fill(); ctx.stroke(); k.rect(-w * 0.28, h * 0.02, w * 0.56, h * 0.2, 0.15); });
   add('workbench', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, k.y + k.h * 0.2, -k.x, k.y + k.h * 0.2); k.rect(-k.x - 0.4, -k.y - 0.1, 0.22, 0.16); });
-  add('mower', (k) => { k.rect(k.x, k.y + k.h * 0.4, k.w, k.h * 0.6, 0.1); dot(k, 0, k.y + k.h * 0.7, k.w * 0.28); k.stroke([k.x + 0.1, k.y + k.h * 0.4], [k.x + 0.1, k.y], [-k.x - 0.1, k.y], [-k.x - 0.1, k.y + k.h * 0.4]); });
 
   /* ---------- shop, restaurant and care ---------- */
   add('checkout', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.04); k.rect(k.x + k.w * 0.12, k.y + k.h * 0.15, k.w * 0.45, k.h * 0.7); k.rect(k.x + k.w * 0.68, k.y + k.h * 0.2, k.w * 0.2, k.h * 0.35); });
@@ -919,8 +810,6 @@
   add('atm', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); k.mark('ATM', k.s * 0.26); });
   add('palletrack', (k) => { k.rect(k.x, k.y, k.w, k.h); columns(k, k.x, k.y, k.w, k.h, 2); cross(k, k.x, k.y, k.w / 2, k.h); cross(k, 0, k.y, k.w / 2, k.h); });
   add('massage', (k) => { k.rect(k.x, k.y + k.h * 0.1, k.w, k.h * 0.9, 0.15); k.oval(0, k.y + k.h * 0.07, k.w * 0.22, k.h * 0.07); });
-  add('salon', (k) => { dot(k, 0, -k.h * 0.05, k.w / 2); k.rect(-k.w * 0.3, k.y, k.w * 0.6, k.h * 0.18, 0.08); k.rect(-k.w * 0.22, -k.y - k.h * 0.14, k.w * 0.44, k.h * 0.14, 0.04); });
-  add('hospitalbed', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.08); k.rect(k.x + 0.12, k.y + 0.1, k.w - 0.24, 0.35, 0.1); line(k, k.x, k.y + k.h * 0.35, -k.x, k.y + k.h * 0.35); line(k, k.x + 0.07, k.y + k.h * 0.4, k.x + 0.07, -k.y - 0.2); line(k, -k.x - 0.07, k.y + k.h * 0.4, -k.x - 0.07, -k.y - 0.2); });
 
   /* ---------- plan symbols ---------- */
   add('north', (k) => {
@@ -931,7 +820,6 @@
   });
   add('arrow', (k) => { line(k, k.x, 0, -k.x, 0); solid(k, () => k.shape([-k.x, 0], [-k.x - k.h, k.y], [-k.x - k.h, -k.y])); });
   add('turning', (k) => { k.ctx.fillStyle = 'rgba(0, 0, 0, 0)'; dashed(k, () => circleSymbol(k)); k.mark('TURN', k.s * 0.1); });
-  add('wheelchair', (k) => { k.rect(k.x + 0.1, k.y + 0.1, k.w - 0.2, k.h * 0.55, 0.06); k.rect(k.x, k.y + 0.15, 0.08, k.h * 0.5, 0.03); k.rect(-k.x - 0.08, k.y + 0.15, 0.08, k.h * 0.5, 0.03); line(k, k.x + 0.15, k.y + k.h * 0.65, k.x + 0.15, -k.y - 0.08); line(k, -k.x - 0.15, k.y + k.h * 0.65, -k.x - 0.15, -k.y - 0.08); dot(k, k.x + 0.15, -k.y - 0.05, 0.05); dot(k, -k.x - 0.15, -k.y - 0.05, 0.05); });
   add('person', (k) => { k.oval(0, 0, k.w / 2, k.h * 0.38); dot(k, 0, 0, Math.min(k.w * 0.18, k.h * 0.32)); });
   add('dog', (k) => { k.oval(0, k.h * 0.06, k.w * 0.45, k.h * 0.28); dot(k, 0, -k.h * 0.3, k.w * 0.34); k.oval(-k.w * 0.34, -k.h * 0.3, k.w * 0.14, k.h * 0.1); k.oval(k.w * 0.34, -k.h * 0.3, k.w * 0.14, k.h * 0.1); line(k, 0, k.h * 0.34, k.w * 0.2, -k.y); });
   add('cat', (k) => { k.oval(0, k.h * 0.05, k.w * 0.4, k.h * 0.26); dot(k, 0, -k.h * 0.3, k.w * 0.35); k.stroke([-k.w * 0.3, -k.h * 0.36], [-k.w * 0.24, -k.h * 0.5], [-k.w * 0.06, -k.h * 0.43]); k.stroke([k.w * 0.3, -k.h * 0.36], [k.w * 0.24, -k.h * 0.5], [k.w * 0.06, -k.h * 0.43]); k.ctx.beginPath(); k.ctx.moveTo(0, k.h * 0.3); k.ctx.quadraticCurveTo(k.w * 0.6, k.h * 0.38, k.w * 0.25, -k.y); k.ctx.stroke(); });
@@ -940,6 +828,546 @@
   add('exit', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); k.mark('EXIT', k.h * 0.7); });
   add('extinguisher', (k) => { circleSymbol(k, 'FE', 0.45); });
   add('firstaid', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); const a = k.h * 0.16; solid(k, () => { k.rect(-a / 2, -k.h * 0.36, a, k.h * 0.72); k.rect(-k.h * 0.36, -a / 2, k.h * 0.72, a); }); });
+
+  /* ---------- beds ---------- */
+  const rounded = (k, x, y, w, h, r) => box(k, x, y, w, h, [r, r, r, r]);
+  /* A pillow with the two creases that tell it apart from a plain box. */
+  const pillow = (k, x, y, w, h) => {
+    rounded(k, x, y, w, h, Math.min(w, h) * 0.28);
+    fine(k, () => {
+      line(k, x + w * 0.1, y + h * 0.2, x + w * 0.2, y + h * 0.36);
+      line(k, x + w * 0.9, y + h * 0.8, x + w * 0.8, y + h * 0.64);
+    });
+  };
+  /* Headboard, pillows, and a duvet with its top turned back. */
+  const bed = (k, x, y, w, h) => {
+    rounded(k, x, y, w, h, 0.05);
+    const head = Math.min(0.07, h * 0.04);
+    box(k, x, y, w, head, [0.03, 0.03, 0, 0]);
+    const n = w > 1.2 ? 2 : 1, gap = Math.min(0.1, w * 0.07), wide = (w - gap * (n + 1)) / n;
+    for (let i = 0; i < n; i++) pillow(k, x + gap + i * (wide + gap), y + head + h * 0.035, wide, h * 0.15);
+    const top = y + h * 0.28, fold = h * 0.1, in_ = Math.min(0.03, w * 0.03);
+    box(k, x + in_, top, w - in_ * 2, y + h - top - in_, [0.02, 0.02, 0.07, 0.07]);
+    path(k, (c) => { // the turned-back corner
+      c.moveTo(x + in_, top); c.lineTo(x + w - in_, top); c.lineTo(x + w - in_, top + fold);
+      c.lineTo(x + w * 0.28, top + fold); c.lineTo(x + in_, top + fold * 1.9);
+    });
+  };
+  add('bed:', (k) => bed(k, k.x, k.y, k.w, k.h));
+  add('bed:bunk', (k) => {
+    const { x, y, w, h } = k;
+    bed(k, x, y, w, h);
+    const lx = x + w * 0.68, lw = w * 0.22;
+    k.rect(lx, y + h * 0.52, lw, h * 0.43, 0.02);
+    for (let t = 0.59; t < 0.93; t += 0.07) line(k, lx, y + h * t, lx + lw, y + h * t);
+  });
+  add('fourposter', (k) => {
+    const { x, y, w, h } = k, p = 0.11;
+    bed(k, x + 0.04, y + 0.04, w - 0.08, h - 0.08);
+    for (const px of [x, x + w - p]) for (const py of [y, y + h - p]) {
+      k.rect(px, py, p, p, 0.015);
+      solid(k, () => dot(k, px + p / 2, py + p / 2, p * 0.24));
+    }
+  });
+  add('roundbed', (k) => {
+    circleSymbol(k);
+    fine(k, () => dot(k, 0, 0, k.s / 2 - 0.05));
+    for (const side of [-1, 1]) pillow(k, side * k.w * 0.18 - k.w * 0.14, -k.h * 0.35, k.w * 0.28, k.h * 0.14);
+    const c = k.ctx;
+    c.beginPath(); c.moveTo(-k.w * 0.44, -k.h * 0.13); c.quadraticCurveTo(0, -k.h * 0.02, k.w * 0.44, -k.h * 0.13); c.stroke();
+  });
+  add('daybed', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x, y, w, h, 0.06);
+    box(k, x, y, w, h * 0.17, [0.05, 0.05, 0, 0]);
+    for (const left of [x, x + w - 0.1]) rounded(k, left, y, 0.1, h, 0.045);
+    pillow(k, x + 0.14, y + h * 0.24, w * 0.2, h * 0.66);
+    fine(k, () => line(k, x + w * 0.45, y + h * 0.17, x + w * 0.45, y + h));
+  });
+  add('toddler', (k) => {
+    const { x, y, w, h } = k;
+    bed(k, x, y, w, h);
+    for (const left of [x - 0.001, x + w - 0.045]) rounded(k, left, y + h * 0.4, 0.046, h * 0.38, 0.022); // guard rails
+  });
+  add('crib', (k) => {
+    const { x, y, w, h } = k, rail = 0.06;
+    rounded(k, x, y, w, h, 0.05);
+    rounded(k, x + rail, y + rail, w - rail * 2, h - rail * 2, 0.04);
+    fine(k, () => {
+      for (let t = y + 0.13; t < y + h - 0.08; t += 0.09) for (const sx of [x + rail / 2, x + w - rail / 2]) dot(k, sx, t, 0.012);
+    });
+    pillow(k, x + w * 0.22, y + rail + 0.05, w * 0.56, h * 0.13);
+  });
+  add('hospitalbed', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x + 0.07, y, w - 0.14, h, 0.07);
+    box(k, x + 0.07, y, w - 0.14, 0.07, [0.035, 0.035, 0, 0]);
+    box(k, x + 0.07, y + h - 0.07, w - 0.14, 0.07, [0, 0, 0.035, 0.035]);
+    pillow(k, x + 0.18, y + 0.14, w - 0.36, 0.32);
+    line(k, x + 0.07, y + h * 0.36, x + w - 0.07, y + h * 0.36);
+    for (const left of [x, x + w - 0.05]) rounded(k, left, y + h * 0.28, 0.05, h * 0.42, 0.025);
+  });
+
+  /* ---------- sofas and soft seating ---------- */
+  /* A modern sofa: a low frame, slim arms, loose back and seat cushions. */
+  const sofa = (k, x, y, w, h, seats) => {
+    const arm = Math.min(0.17, w * 0.14), back = h * 0.27;
+    rounded(k, x, y, w, h, 0.07);
+    for (const left of [x, x + w - arm]) rounded(k, left, y, arm, h, 0.065);
+    const n = seats || Math.max(1, Math.round((w - 2 * arm) / 0.68)), wide = (w - 2 * arm) / n;
+    for (let i = 0; i < n; i++) {
+      const left = x + arm + i * wide + 0.006;
+      rounded(k, left, y + back * 0.82, wide - 0.012, h - back * 0.82 - 0.012, 0.06); // seat
+      rounded(k, left, y + 0.012, wide - 0.012, back * 0.9, 0.075); // back
+    }
+  };
+  add('sofa:', (k) => sofa(k, k.x, k.y, k.w, k.h));
+  add('sofa:l', (k) => {
+    const { x, y, w, h } = k, d = Math.min(0.9, h * 0.6, w * 0.45), back = d * 0.27, arm = 0.17;
+    k.shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
+    rounded(k, x, y, arm, d, 0.065);
+    rounded(k, x + w - d, y + h - arm, d - back, arm, 0.065);
+    const run = w - d - arm, n = Math.max(1, Math.round(run / 0.7));
+    for (let i = 0; i < n; i++) {
+      rounded(k, x + arm + (run / n) * i + 0.006, y + back * 0.85, run / n - 0.012, d - back * 0.85 - 0.012, 0.06);
+      rounded(k, x + arm + (run / n) * i + 0.006, y + 0.012, run / n - 0.012, back * 0.88, 0.07);
+    }
+    rounded(k, x + w - d + 0.006, y + back * 0.85, d - back * 0.85 - 0.012, h - back * 0.85 - arm - 0.006, 0.06); // the chaise end
+    rounded(k, x + w - d + 0.006, y + 0.012, d - back - 0.012, back * 0.88, 0.07);
+    rounded(k, x + w - back * 0.88 - 0.012, y + 0.012, back * 0.88, d * 0.9, 0.07);
+    rounded(k, x + w - back * 0.88 - 0.012, y + d * 0.92, back * 0.88, h - d * 0.92 - 0.012, 0.07);
+  });
+  add('usofa', (k) => {
+    const { x, y, w, h } = k, d = Math.min(0.9, w * 0.28, h * 0.5), back = d * 0.28;
+    k.shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x + d, y + d], [x + d, y + h], [x, y + h]);
+    for (let i = 0; i < 3; i++) {
+      const wide = (w - 2 * d) / 3;
+      rounded(k, x + d + wide * i + 0.006, y + back, wide - 0.012, d - back - 0.012, 0.06);
+      rounded(k, x + d + wide * i + 0.006, y + 0.012, wide - 0.012, back * 0.9, 0.07);
+    }
+    for (const side of [0, 1]) {
+      const seat = side ? x + w - d + 0.012 : x + back, rest = side ? x + w - back * 0.9 - 0.012 : x + 0.012;
+      rounded(k, seat, y + back, d - back - 0.012, h - back - 0.17, 0.06);
+      rounded(k, rest, y + back, back * 0.9, h - back - 0.17, 0.07);
+      rounded(k, side ? x + w - d : x, y + h - 0.17, d, 0.17, 0.065);
+      rounded(k, rest, y + 0.012, back * 0.9, back - 0.024, 0.06);
+    }
+  });
+  add('sofabed', (k) => {
+    sofa(k, k.x, k.y, k.w, k.h, 2);
+    dashed(k, () => k.ctx.strokeRect(k.x + 0.2, k.y + k.h * 0.4, k.w - 0.4, k.h * 0.52));
+  });
+  add('recliner', (k) => {
+    const { x, y, w, h } = k;
+    sofa(k, x, y, w, h * 0.74, 1);
+    rounded(k, x + w * 0.19, y + h * 0.77, w * 0.62, h * 0.23, 0.07); // footrest
+  });
+  add('chaise', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x, y, w, h, 0.14);
+    rounded(k, x + 0.05, y + 0.3, w - 0.1, h - 0.35, 0.1);
+    rounded(k, x + 0.07, y + 0.04, w - 0.14, 0.3, 0.13); // bolster
+    rounded(k, x, y + 0.12, 0.12, h * 0.42, 0.06);
+  });
+  add('swivel', (k) => {
+    circleSymbol(k);
+    const c = k.ctx, r = k.s / 2;
+    path(k, () => { c.arc(0, 0, r * 0.96, Math.PI * 0.92, Math.PI * 2.08); c.arc(0, 0, r * 0.68, Math.PI * 2.08, Math.PI * 0.92, true); });
+    fine(k, () => dot(k, 0, r * 0.06, r * 0.56));
+  });
+  add('ottoman', (k) => {
+    rounded(k, k.x, k.y, k.w, k.h, k.s * 0.22);
+    fine(k, () => rounded(k, k.x + k.w * 0.08, k.y + k.h * 0.08, k.w * 0.84, k.h * 0.84, k.s * 0.16));
+    dot(k, 0, 0, k.s * 0.035);
+  });
+  add('rocker', (k) => {
+    const { x, y, w, h, ctx } = k;
+    for (const side of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(side * w * 0.4, y); ctx.quadraticCurveTo(side * w * 0.52, 0, side * w * 0.4, y + h); ctx.stroke();
+    }
+    rounded(k, x + w * 0.14, y + h * 0.24, w * 0.72, h * 0.6, 0.1);
+    rounded(k, x + w * 0.1, y + h * 0.1, w * 0.8, h * 0.17, 0.07);
+    for (const left of [x + w * 0.06, x + w * 0.8]) rounded(k, left, y + h * 0.34, w * 0.14, h * 0.42, 0.05);
+  });
+  add('highchair', (k) => {
+    const { x, y, w, h } = k;
+    for (const px of [x + 0.05, x + w - 0.05]) for (const py of [y + 0.05, y + h - 0.05]) { line(k, 0, 0, px, py); dot(k, px, py, 0.025); }
+    rounded(k, x + w * 0.22, y + h * 0.18, w * 0.56, h * 0.46, 0.09);
+    rounded(k, x + w * 0.24, y + h * 0.1, w * 0.52, h * 0.13, 0.05);
+    rounded(k, x + w * 0.12, y + h * 0.62, w * 0.76, h * 0.24, 0.1); // tray
+  });
+  add('salon', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x + w * 0.17, y + h * 0.18, w * 0.66, h * 0.55, 0.14);
+    rounded(k, x + w * 0.22, y + h * 0.04, w * 0.56, h * 0.17, 0.07);
+    for (const left of [x + w * 0.04, x + w * 0.82]) rounded(k, left, y + h * 0.28, w * 0.14, h * 0.42, 0.05);
+    rounded(k, x + w * 0.24, y + h * 0.82, w * 0.52, h * 0.14, 0.04);
+    line(k, 0, y + h * 0.73, 0, y + h * 0.82);
+  });
+
+  /* ---------- storage ---------- */
+  /* A carcass seen from above: the top, then its fronts with bar handles. */
+  const carcass = (k, doors) => {
+    const { x, y, w, h } = k, front = Math.min(0.05, h * 0.14);
+    k.rect(x, y, w, h, 0.012);
+    line(k, x, y + h - front, x + w, y + h - front);
+    for (let i = 0; i < doors; i++) {
+      if (i) line(k, x + (w * i) / doors, y + h - front, x + (w * i) / doors, y + h);
+      const mid = x + (w * (i + 0.5)) / doors, long = Math.min(0.16, (w / doors) * 0.4);
+      k.rect(mid - long / 2, y + h - front * 0.66, long, front * 0.32, front * 0.16);
+    }
+  };
+  add('dresser', (k) => { carcass(k, Math.max(1, Math.round(k.w / 0.55))); fine(k, () => k.rect(k.x + 0.03, k.y + 0.03, k.w - 0.06, k.h * 0.86 - 0.06, 0.01)); });
+  add('sideboard', (k) => { carcass(k, Math.max(2, Math.round(k.w / 0.45))); fine(k, () => k.rect(k.x + 0.03, k.y + 0.03, k.w - 0.06, k.h * 0.86 - 0.06, 0.01)); });
+  add('nightstand', (k) => {
+    carcass(k, 1);
+    const r = k.s * 0.26;
+    dot(k, 0, -k.h * 0.07, r); fine(k, () => dot(k, 0, -k.h * 0.07, r * 0.55)); dot(k, 0, -k.h * 0.07, r * 0.12); // a lamp
+  });
+  add('vanity', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h * 0.52, 0.025);
+    rounded(k, x + w * 0.22, y + h * 0.04, w * 0.56, h * 0.07, 0.03); // mirror
+    for (const px of [-0.34, 0.34]) fine(k, () => k.rect(px * w - w * 0.1, y + h * 0.2, w * 0.2, h * 0.27, 0.02));
+    fine(k, () => { dot(k, -w * 0.08, y + h * 0.28, 0.025); dot(k, w * 0.03, y + h * 0.33, 0.035); });
+    dot(k, 0, y + h * 0.77, Math.min(w * 0.19, h * 0.21));
+    fine(k, () => dot(k, 0, y + h * 0.77, Math.min(w * 0.19, h * 0.21) * 0.72));
+  });
+  add('bench', (k) => {
+    rounded(k, k.x, k.y, k.w, k.h, 0.07);
+    fine(k, () => rounded(k, k.x + 0.035, k.y + 0.035, k.w - 0.07, k.h - 0.07, 0.05));
+    for (let i = 1; i < 6; i++) for (const py of [-k.h * 0.17, k.h * 0.17]) dot(k, k.x + (k.w * i) / 6, py, 0.012); // buttons
+  });
+  add('valet', (k) => {
+    const { x, y, w, h, ctx } = k;
+    ctx.beginPath(); ctx.moveTo(x, y + h * 0.42); ctx.quadraticCurveTo(0, y - h * 0.12, x + w, y + h * 0.42); ctx.stroke(); // hanger
+    dot(k, 0, y + h * 0.16, 0.025);
+    line(k, 0, y + h * 0.16, 0, y + h * 0.66);
+    rounded(k, x + w * 0.16, y + h * 0.66, w * 0.68, h * 0.34, 0.03); // tray
+  });
+  /* Clothes on hangers along a rail, at slightly different angles. */
+  const hangers = (k, x, w, deep) => {
+    line(k, x, 0, x + w, 0);
+    const lean = [0.05, -0.02, 0.01, -0.05, 0.03, -0.01];
+    for (let i = 0, sx = x + 0.1; sx < x + w - 0.07; i++, sx += 0.12) {
+      const tilt = lean[i % lean.length];
+      fine(k, () => line(k, sx - tilt, -deep * (i % 3 ? 0.36 : 0.31), sx + tilt, deep * (i % 2 ? 0.34 : 0.37)));
+    }
+  };
+  add('wardrobe:', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.012);
+    fine(k, () => k.rect(k.x + 0.03, k.y + 0.03, k.w - 0.06, k.h - 0.06));
+    hangers(k, k.x + 0.03, k.w - 0.06, k.h);
+  });
+  add('wardrobe:sliding', (k) => {
+    const { x, y, w, h } = k, door = 0.035;
+    k.rect(x, y, w, h, 0.012);
+    hangers(k, x + 0.03, w - 0.06, h * 0.72);
+    k.rect(x, y + h - door * 2, w * 0.53, door);
+    k.rect(x + w * 0.47, y + h - door, w * 0.53, door);
+  });
+
+  /* ---------- desks and office ---------- */
+  const screen = (k, cx, cy, wide) => {
+    rounded(k, cx - wide / 2, cy, wide, 0.035, 0.012);
+    k.rect(cx - 0.07, cy + 0.035, 0.14, 0.045, 0.01);
+  };
+  const keyboard = (k, cx, cy) => {
+    rounded(k, cx - 0.2, cy, 0.4, 0.13, 0.015);
+    fine(k, () => { for (const t of [0.045, 0.085]) line(k, cx - 0.18, cy + t, cx + 0.18, cy + t); });
+    rounded(k, cx + 0.25, cy + 0.02, 0.06, 0.1, 0.03); // mouse
+  };
+  add('table:desk', (k) => {
+    const { x, y, w, h } = k, top = h * 0.55;
+    k.rect(x, y, w, top, 0.02);
+    screen(k, 0, y + top * 0.14, Math.min(0.6, w * 0.46));
+    if (top > 0.4) keyboard(k, 0, y + top - 0.18);
+    k.chair(0, y + h * 0.79, Math.min(h * 0.42, 0.55), 0);
+  });
+  add('standdesk', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.03);
+    screen(k, -k.w * 0.16, k.y + k.h * 0.12, Math.min(0.5, k.w * 0.34));
+    screen(k, k.w * 0.22, k.y + k.h * 0.12, Math.min(0.46, k.w * 0.3));
+    keyboard(k, 0, k.y + k.h * 0.58);
+    rounded(k, -k.x - 0.16, -k.y - 0.07, 0.1, 0.045, 0.012); // height buttons
+  });
+  add('chair:', (k) => k.chair(0, 0, k.s, 0));
+  add('office', (k) => {
+    const { s } = k;
+    for (let i = 0; i < 5; i++) { // five-star base showing under the seat
+      const a = (i * TAU) / 5 + Math.PI / 5, px = Math.cos(a) * s * 0.47, py = Math.sin(a) * s * 0.47;
+      line(k, 0, 0, px, py); dot(k, px, py, s * 0.035);
+    }
+    rounded(k, -s * 0.31, -s * 0.24, s * 0.62, s * 0.6, s * 0.2);
+    for (const side of [-1, 1]) rounded(k, side * s * 0.38 - s * 0.055, -s * 0.12, s * 0.11, s * 0.4, s * 0.05);
+    const c = k.ctx;
+    path(k, () => { c.moveTo(-s * 0.32, -s * 0.28); c.quadraticCurveTo(0, -s * 0.5, s * 0.32, -s * 0.28); c.lineTo(s * 0.28, -s * 0.18); c.quadraticCurveTo(0, -s * 0.34, -s * 0.28, -s * 0.18); });
+  });
+  add('ldesk', (k) => {
+    const { x, y, w, h } = k, d = Math.min(0.65, w * 0.45, h * 0.45);
+    k.shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
+    screen(k, x + (w - d) * 0.55, y + d * 0.16, Math.min(0.55, (w - d) * 0.5));
+    keyboard(k, x + (w - d) * 0.55, y + d - 0.18);
+    k.chair(x + w - d - 0.3, y + d + 0.32, Math.min(0.52, d * 0.8), Math.PI / 4);
+  });
+  add('execdesk', (k) => {
+    const { x, y, w, h } = k, s = Math.min(0.55, h * 0.28);
+    k.rect(x, y + h * 0.26, w, h * 0.44, 0.04);
+    for (const left of [x, x + w * 0.76]) { fine(k, () => k.rect(left + 0.04, y + h * 0.29, w * 0.24 - 0.08, h * 0.38, 0.015)); }
+    keyboard(k, 0, y + h * 0.55);
+    screen(k, 0, y + h * 0.4, Math.min(0.55, w * 0.3));
+    k.chair(0, y + h - s / 2, s, 0); k.chair(-w * 0.22, y + s / 2, s * 0.9, Math.PI); k.chair(w * 0.22, y + s / 2, s * 0.9, Math.PI);
+  });
+  add('printer', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x, y + h * 0.18, w, h * 0.64, 0.05);
+    k.rect(x + w * 0.2, y, w * 0.6, h * 0.18, 0.01); // paper feed
+    k.rect(x + w * 0.14, y + h * 0.82, w * 0.72, h * 0.18, 0.015); // output tray
+    fine(k, () => rounded(k, x + w * 0.1, y + h * 0.26, w * 0.8, h * 0.34, 0.02));
+    rounded(k, x + w * 0.6, y + h * 0.66, w * 0.28, h * 0.1, 0.012);
+  });
+
+  /* ---------- kitchen ---------- */
+  /* A gas ring: the pan support and the burner cap. */
+  const burner = (k, cx, cy, r) => {
+    dot(k, cx, cy, r);
+    fine(k, () => { dot(k, cx, cy, r * 0.58); spokes(k, cx, cy, r * 0.58, r, 4, Math.PI / 4); });
+    dot(k, cx, cy, r * 0.2);
+  };
+  const knobs = (k, n, cy) => { for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, cy, Math.min(0.022, k.h * 0.035)); };
+  add('stove:', (k) => {
+    const { x, y, w, h, s } = k;
+    k.rect(x, y, w, h, 0.025);
+    line(k, x, y + h * 0.85, x + w, y + h * 0.85);
+    for (const [px, py, r] of [[-0.23, -0.24, 0.17], [0.23, -0.24, 0.13], [-0.23, 0.16, 0.13], [0.23, 0.16, 0.17]]) burner(k, px * w, py * h - h * 0.02, r * s);
+    knobs(k, 4, y + h * 0.925);
+  });
+  add('range', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.025);
+    line(k, x, y + h * 0.85, x + w, y + h * 0.85);
+    for (const px of [-0.31, 0, 0.31]) for (const py of [-0.27, 0.12]) burner(k, px * w, py * h, Math.min(w * 0.12, h * 0.17));
+    knobs(k, 6, y + h * 0.925);
+  });
+  add('cooktop', (k) => { // glass, with printed zones and touch controls
+    const { w, h, s } = k;
+    rounded(k, k.x, k.y, w, h, 0.03);
+    for (const [px, py, r] of [[-0.24, -0.18, 0.2], [0.23, -0.2, 0.15], [-0.23, 0.2, 0.15], [0.24, 0.16, 0.2]]) {
+      dot(k, px * w, py * h, r * s); fine(k, () => dot(k, px * w, py * h, r * s * 0.62));
+    }
+    fine(k, () => { for (let i = -2; i <= 2; i++) dot(k, i * 0.04, h * 0.42, 0.009); });
+  });
+  /* A fridge: the cabinet, door gap and handles along the front. */
+  const fridge = (k, doors, letters) => {
+    const { x, y, w, h } = k, door = Math.min(0.08, h * 0.12);
+    rounded(k, x, y, w, h - door, 0.02);
+    fine(k, () => line(k, x + 0.04, y + 0.05, x + w - 0.04, y + 0.05)); // coils at the back
+    for (let i = 0; i < doors; i++) k.rect(x + (w / doors) * i, y + h - door, w / doors, door * 0.6, 0.012);
+    const grips = doors === 2 ? [-0.1, 0.03] : [x + w - 0.22];
+    for (const left of grips) rounded(k, left, y + h - door * 0.4, 0.07, door * 0.4, 0.012);
+    k.mark(letters, k.s * 0.22);
+  };
+  add('fridge:', (k) => fridge(k, 1, 'REF'));
+  add('frenchfridge', (k) => fridge(k, 2, 'REF'));
+  add('appliance', (k) => fridge(k, 1, 'REF'));
+  add('freezer', (k) => fridge(k, 1, 'FZ'));
+  /* Bottles lying on a rack, necks to the front. */
+  const bottles = (k, x, w, y, h) => {
+    const n = Math.max(2, Math.floor(w / 0.11));
+    for (let i = 0; i < n; i++) {
+      const cx = x + (w * (i + 0.5)) / n, r = Math.min(0.038, (w / n) * 0.36);
+      box(k, cx - r, y + h * 0.1, r * 2, h * 0.52, [r * 0.5, r * 0.5, r, r]);
+      k.rect(cx - r * 0.35, y + h * 0.62, r * 0.7, h * 0.28, r * 0.2);
+    }
+  };
+  add('winecooler', (k) => { rounded(k, k.x, k.y, k.w, k.h, 0.025); bottles(k, k.x + 0.03, k.w - 0.06, k.y, k.h * 0.88); line(k, k.x, k.y + k.h * 0.88, -k.x, k.y + k.h * 0.88); });
+  add('winerack', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.012); bottles(k, k.x + 0.02, k.w - 0.04, k.y, k.h); });
+  add('trashpull', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.012);
+    for (const top of [y + h * 0.07, y + h * 0.5]) { rounded(k, x + w * 0.1, top, w * 0.8, h * 0.37, 0.05); fine(k, () => rounded(k, x + w * 0.18, top + h * 0.04, w * 0.64, h * 0.29, 0.035)); }
+    rounded(k, -0.07, y + h * 0.92, 0.14, h * 0.035, 0.008);
+  });
+  add('vacuum', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x, y + h * 0.7, w, h * 0.28, 0.04); // floor head
+    line(k, 0, y + h * 0.7, 0, y + h * 0.42);
+    k.oval(0, y + h * 0.25, w * 0.3, h * 0.22);
+    fine(k, () => k.oval(0, y + h * 0.25, w * 0.17, h * 0.12));
+  });
+
+  /* ---------- living extras ---------- */
+  add('plant:', (k) => { // a pot with broad leaves spilling over it
+    const { w, h, ctx } = k;
+    dot(k, 0, 0, Math.min(w, h) * 0.27);
+    for (const [turn, long] of [[0.2, 0.5], [1.1, 0.42], [2, 0.49], [3, 0.44], [3.9, 0.5], [4.7, 0.4], [5.5, 0.47]]) {
+      const tx = Math.cos(turn) * w * long, ty = Math.sin(turn) * h * long;
+      const side = turn + Math.PI / 2, bx = Math.cos(side) * w * 0.14, by = Math.sin(side) * h * 0.14;
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(tx * 0.55 + bx, ty * 0.55 + by, tx, ty);
+      ctx.quadraticCurveTo(tx * 0.55 - bx, ty * 0.55 - by, 0, 0);
+      ctx.fill(); ctx.stroke();
+      fine(k, () => line(k, 0, 0, tx * 0.7, ty * 0.7));
+    }
+  });
+  add('tv:', (k) => { // a low unit with the screen standing on it
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.015);
+    fine(k, () => { for (const t of [0.33, 0.67]) line(k, x + w * t, y + h * 0.68, x + w * t, y + h); line(k, x, y + h * 0.68, x + w, y + h * 0.68); });
+    solid(k, () => rounded(k, x + w * 0.13, y + h * 0.2, w * 0.74, Math.min(0.05, h * 0.14), 0.012));
+    k.rect(-w * 0.08, y + h * 0.34, w * 0.16, h * 0.16, 0.015);
+  });
+  add('fireplace', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h * 0.72);
+    k.shape([-w * 0.34, y + h * 0.72], [-w * 0.24, y + h * 0.18], [w * 0.24, y + h * 0.18], [w * 0.34, y + h * 0.72]);
+    for (const px of [-0.12, 0, 0.12]) fine(k, () => rounded(k, px * w - w * 0.04, y + h * 0.4, w * 0.08, h * 0.2, w * 0.03)); // logs
+    k.rect(x - 0.001, y + h * 0.72, w, h * 0.28, 0.01); // hearth
+  });
+  add('cornerfire', (k) => {
+    const { x, y, w, h } = k;
+    k.shape([x, y], [x + w, y], [x + w, y + h * 0.3], [x + w * 0.3, y + h], [x, y + h]);
+    k.shape([x + w * 0.12, y + h * 0.45], [x + w * 0.45, y + h * 0.12], [x + w * 0.74, y + h * 0.38], [x + w * 0.38, y + h * 0.74]);
+    fine(k, () => { line(k, x + w * 0.3, y + h * 0.46, x + w * 0.48, y + h * 0.3); line(k, x + w * 0.36, y + h * 0.54, x + w * 0.55, y + h * 0.38); });
+  });
+  add('woodstove', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x - 0.001, y, w, h, 0.02); // hearth pad
+    rounded(k, x + w * 0.12, y + h * 0.22, w * 0.76, h * 0.62, 0.06);
+    dot(k, 0, y + h * 0.2, k.s * 0.12); fine(k, () => dot(k, 0, y + h * 0.2, k.s * 0.08)); // flue
+    rounded(k, x + w * 0.24, y + h * 0.7, w * 0.52, h * 0.09, 0.015); // door
+  });
+
+  /* ---------- gym ---------- */
+  add('treadmill', (k) => {
+    const { x, y, w, h } = k;
+    for (const left of [x, x + w * 0.86]) rounded(k, left, y + h * 0.2, w * 0.14, h * 0.8, 0.04);
+    k.rect(x + w * 0.14, y + h * 0.2, w * 0.72, h * 0.78, 0.02); // belt
+    fine(k, () => { for (let t = 0.36; t < 0.92; t += 0.14) line(k, x + w * 0.14, y + h * t, x + w * 0.86, y + h * t); });
+    rounded(k, x + w * 0.08, y, w * 0.84, h * 0.13, 0.06); // console
+    k.rect(-w * 0.2, y + h * 0.03, w * 0.4, h * 0.06, 0.012);
+    for (const sx of [x + w * 0.07, x + w * 0.93]) line(k, sx, y + h * 0.13, sx, y + h * 0.4);
+  });
+  add('exbike', (k) => {
+    const { x, y, w, h } = k;
+    for (const top of [y + h * 0.04, y + h * 0.9]) rounded(k, x + w * 0.1, top, w * 0.8, h * 0.06, 0.03);
+    line(k, 0, y + h * 0.1, 0, y + h * 0.9);
+    rounded(k, -w * 0.09, y + h * 0.16, w * 0.18, h * 0.34, w * 0.09); // flywheel
+    rounded(k, x, y + h * 0.14, w, h * 0.045, 0.02); // handlebar
+    for (const side of [-1, 1]) rounded(k, side * w * 0.3 - w * 0.12, y + h * 0.52, w * 0.24, h * 0.06, 0.02); // pedals
+    const c = k.ctx;
+    path(k, () => { c.moveTo(0, y + h * 0.66); c.quadraticCurveTo(w * 0.36, y + h * 0.84, 0, y + h * 0.84); c.quadraticCurveTo(-w * 0.36, y + h * 0.84, 0, y + h * 0.66); }); // saddle
+  });
+  add('elliptical', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x + w * 0.2, y, w * 0.6, h * 0.12, 0.05);
+    line(k, 0, y + h * 0.12, 0, y + h * 0.3);
+    k.oval(0, y + h * 0.8, w * 0.26, h * 0.16);
+    for (const side of [-1, 1]) {
+      rounded(k, side * w * 0.26 - w * 0.17, y + h * 0.34, w * 0.34, h * 0.42, w * 0.14);
+      line(k, side * w * 0.46, y + h * 0.08, side * w * 0.32, y + h * 0.4);
+      dot(k, side * w * 0.46, y + h * 0.08, 0.03);
+    }
+  });
+  add('rower', (k) => {
+    const { x, y, w, h } = k;
+    k.oval(0, y + h * 0.13, w * 0.42, h * 0.11); fine(k, () => k.oval(0, y + h * 0.13, w * 0.26, h * 0.07));
+    k.rect(-w * 0.07, y + h * 0.24, w * 0.14, h * 0.72, 0.02); // rail
+    for (const side of [-1, 1]) rounded(k, side * w * 0.28 - w * 0.13, y + h * 0.26, w * 0.26, h * 0.08, 0.03); // footplates
+    rounded(k, -w * 0.28, y + h * 0.38, w * 0.56, 0.05, 0.025); // handle
+    rounded(k, -w * 0.24, y + h * 0.66, w * 0.48, h * 0.1, 0.07); // seat
+    rounded(k, x + w * 0.1, y + h * 0.95, w * 0.8, h * 0.045, 0.02);
+  });
+
+  /* ---------- vehicles ---------- */
+  /* A car from above: body, windscreen, roof, rear window, mirrors and lamps. */
+  const car = (k, cabEnd) => {
+    const { x, y, w, h, ctx } = k, side = w * 0.5;
+    for (const s of [-1, 1]) rounded(k, s * side - (s > 0 ? w * 0.04 : w * 0.06), y + h * 0.3, w * 0.1, h * 0.028, w * 0.025);
+    path(k, (c) => {
+      c.moveTo(-w * 0.34, y); c.lineTo(w * 0.34, y);
+      c.bezierCurveTo(w * 0.46, y, side * 0.94, y + h * 0.05, side * 0.94, y + h * 0.14);
+      c.lineTo(side * 0.94, y + h * 0.93);
+      c.quadraticCurveTo(side * 0.94, y + h, w * 0.36, y + h);
+      c.lineTo(-w * 0.36, y + h);
+      c.quadraticCurveTo(-side * 0.94, y + h, -side * 0.94, y + h * 0.93);
+      c.lineTo(-side * 0.94, y + h * 0.14);
+      c.bezierCurveTo(-side * 0.94, y + h * 0.05, -w * 0.46, y, -w * 0.34, y);
+    });
+    const band = (top, deep, wideTop, wideLow) => {
+      ctx.beginPath(); ctx.moveTo(-wideTop, top); ctx.quadraticCurveTo(0, top - h * 0.018, wideTop, top);
+      ctx.lineTo(wideLow, top + deep); ctx.lineTo(-wideLow, top + deep); ctx.closePath(); ctx.fill(); ctx.stroke();
+    };
+    band(y + h * 0.27, h * 0.11, w * 0.4, w * 0.34); // windscreen
+    rounded(k, -w * 0.34, y + h * 0.38, w * 0.68, h * (cabEnd - 0.44), w * 0.06); // roof
+    band(y + h * (cabEnd - 0.06), h * 0.06, w * 0.34, w * 0.38); // rear window
+    fine(k, () => { for (const s of [-1, 1]) line(k, s * w * 0.28, y + h * 0.06, s * w * 0.36, y + h * 0.24); }); // bonnet creases
+    for (const s of [-1, 1]) {
+      rounded(k, s * w * 0.3 - w * 0.09, y + h * 0.015, w * 0.18, h * 0.022, 0.03);
+      rounded(k, s * w * 0.31 - w * 0.09, y + h * 0.965, w * 0.18, h * 0.018, 0.02);
+    }
+  };
+  add('car', (k) => car(k, 0.8));
+  add('pickup', (k) => {
+    const { x, y, w, h } = k;
+    car(k, 0.56);
+    k.rect(x + w * 0.08, y + h * 0.6, w * 0.84, h * 0.36, 0.05); // the open bed
+    fine(k, () => { for (let i = 1; i < 6; i++) line(k, x + w * 0.08 + (w * 0.84 * i) / 6, y + h * 0.61, x + w * 0.08 + (w * 0.84 * i) / 6, y + h * 0.95); });
+  });
+  add('golfcart', (k) => {
+    const { x, y, w, h } = k;
+    for (const left of [x, x + w * 0.86]) for (const top of [y + h * 0.1, y + h * 0.7]) rounded(k, left, top, w * 0.14, h * 0.18, 0.05);
+    rounded(k, x + w * 0.1, y, w * 0.8, h, 0.18);
+    line(k, x + w * 0.16, y + h * 0.2, x + w * 0.84, y + h * 0.2);
+    dot(k, -w * 0.2, y + h * 0.33, w * 0.11); // steering wheel
+    for (const s of [-1, 1]) rounded(k, s * w * 0.2 - w * 0.16, y + h * 0.43, w * 0.32, h * 0.18, 0.07); // seats
+    rounded(k, x + w * 0.18, y + h * 0.76, w * 0.64, h * 0.17, 0.05); // bag rack
+  });
+  /* Two wheels seen edge on, joined by a frame, with bars and a saddle. */
+  const wheel = (k, cy, wide, long) => { rounded(k, -wide / 2, cy - long / 2, wide, long, wide / 2); };
+  add('bike', (k) => {
+    const { x, y, w, h } = k;
+    wheel(k, y + h * 0.18, w * 0.09, h * 0.36); wheel(k, y + h * 0.82, w * 0.09, h * 0.36);
+    for (const s of [-1, 1]) line(k, s * w * 0.03, y + h * 0.3, s * w * 0.03, y + h * 0.7);
+    const c = k.ctx;
+    c.beginPath(); c.moveTo(x, y + h * 0.31); c.quadraticCurveTo(0, y + h * 0.23, x + w, y + h * 0.31); c.stroke();
+    for (const s of [-1, 1]) rounded(k, s * w * 0.28 - w * 0.09, y + h * 0.55, w * 0.18, h * 0.035, 0.01); // pedals
+    path(k, () => { c.moveTo(0, y + h * 0.57); c.quadraticCurveTo(w * 0.24, y + h * 0.68, 0, y + h * 0.67); c.quadraticCurveTo(-w * 0.24, y + h * 0.68, 0, y + h * 0.57); });
+  });
+  add('motorcycle', (k) => {
+    const { x, y, w, h, ctx } = k;
+    wheel(k, y + h * 0.13, w * 0.18, h * 0.26); wheel(k, y + h * 0.85, w * 0.24, h * 0.3);
+    ctx.beginPath(); ctx.moveTo(x, y + h * 0.31); ctx.quadraticCurveTo(0, y + h * 0.23, x + w, y + h * 0.31); ctx.stroke();
+    for (const s of [-1, 1]) rounded(k, s * w * 0.46 - w * 0.07, y + h * 0.29, w * 0.14, h * 0.03, 0.015);
+    path(k, (c) => { // tank and tail
+      c.moveTo(-w * 0.12, y + h * 0.3); c.lineTo(w * 0.12, y + h * 0.3);
+      c.bezierCurveTo(w * 0.36, y + h * 0.36, w * 0.3, y + h * 0.5, w * 0.13, y + h * 0.54);
+      c.lineTo(w * 0.17, y + h * 0.78); c.quadraticCurveTo(0, y + h * 0.82, -w * 0.17, y + h * 0.78);
+      c.lineTo(-w * 0.13, y + h * 0.54);
+      c.bezierCurveTo(-w * 0.3, y + h * 0.5, -w * 0.36, y + h * 0.36, -w * 0.12, y + h * 0.3);
+    });
+    rounded(k, -w * 0.13, y + h * 0.54, w * 0.26, h * 0.2, w * 0.12); // seat
+    dot(k, 0, y + h * 0.4, w * 0.07);
+  });
+  add('mower', (k) => {
+    const { x, y, w, h } = k;
+    k.stroke([x + w * 0.2, y + h * 0.44], [x + w * 0.14, y], [-x - w * 0.14, y], [-x - w * 0.2, y + h * 0.44]);
+    rounded(k, x + w * 0.1, y + h * 0.02, w * 0.8, h * 0.035, 0.015);
+    for (const left of [x, x + w * 0.88]) for (const top of [y + h * 0.46, y + h * 0.84]) rounded(k, left, top, w * 0.12, h * 0.14, 0.03);
+    rounded(k, x + w * 0.1, y + h * 0.42, w * 0.8, h * 0.56, 0.16);
+    dot(k, 0, y + h * 0.7, w * 0.24); fine(k, () => dot(k, 0, y + h * 0.7, w * 0.15)); dot(k, 0, y + h * 0.7, w * 0.05);
+  });
+  add('wheelchair', (k) => {
+    const { x, y, w, h } = k;
+    for (const left of [x, x + w - 0.07]) rounded(k, left, y + h * 0.02, 0.07, h * 0.58, 0.03); // large wheels
+    rounded(k, x + 0.09, y + h * 0.1, w - 0.18, h * 0.5, 0.05);
+    rounded(k, x + 0.09, y + h * 0.06, w - 0.18, 0.07, 0.03);
+    for (const s of [-1, 1]) {
+      line(k, s * w * 0.24, y + h * 0.6, s * w * 0.2, y + h * 0.82);
+      rounded(k, s * w * 0.18 - 0.07, y + h * 0.8, 0.14, h * 0.12, 0.03); // footplates
+      rounded(k, s * w * 0.4 - 0.025, y + h * 0.66, 0.05, 0.12, 0.025); // castors
+    }
+  });
 
   function draw(style, kit) {
     const shape = STYLES[style];
