@@ -298,7 +298,15 @@
   add('frenchfridge', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); line(k, k.x, k.y + k.h * 0.84, -k.x, k.y + k.h * 0.84); line(k, 0, k.y + k.h * 0.84, 0, -k.y); k.mark('REF', k.s * 0.24); });
   add('appliance', (k) => appliance(k, 'REF'));
   add('freezer', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); line(k, k.x, k.y + k.h * 0.84, -k.x, k.y + k.h * 0.84); k.mark('FZ', k.s * 0.34); });
-  add('drainsink', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.04); k.rect(k.x + 0.06, k.y + 0.08, k.w * 0.42, k.h - 0.14, 0.08); for (let s = k.w * 0.06; s < k.w * 0.45; s += 0.07) line(k, s, k.y + 0.1, s, -k.y - 0.1); dot(k, k.x + 0.06 + k.w * 0.21, k.y + 0.05, 0.025); });
+  add('drainsink', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.025);
+    const wide = k.w * 0.45, cx = k.x + 0.05 + wide / 2;
+    k.rect(k.x + 0.05, k.y + k.h * 0.22, wide, k.h * 0.68, 0.06);
+    for (let s = k.w * 0.1; s < k.w / 2 - 0.05; s += 0.06) line(k, s, k.y + k.h * 0.24, s, k.y + k.h * 0.88);
+    dot(k, cx, k.y + k.h * 0.56, 0.032); dot(k, cx, k.y + k.h * 0.56, 0.015);
+    dot(k, cx, k.y + k.h * 0.11, 0.024); k.rect(cx - 0.012, k.y + k.h * 0.11, 0.024, k.h * 0.3, 0.012);
+    line(k, cx + 0.024, k.y + k.h * 0.11, cx + 0.07, k.y + k.h * 0.11);
+  });
   add('dishwasher', (k) => appliance(k, 'DW'));
   add('microwave', (k) => appliance(k, 'MW'));
   add('winecooler', (k) => appliance(k, 'WC'));
@@ -306,38 +314,437 @@
   add('trashpull', (k) => { k.rect(k.x, k.y, k.w, k.h); dot(k, 0, -k.h * 0.22, k.w * 0.32); dot(k, 0, k.h * 0.22, k.w * 0.32); });
   add('bin', (k) => { k.rect(k.x, k.y, k.w, k.h, k.s * 0.18); dot(k, 0, 0, k.s * 0.32); });
 
-  /* ---------- bathroom ---------- */
-  add('basin', (k) => { k.rect(k.x, k.y, k.w, k.h); k.oval(0, k.h * 0.04, Math.min(k.w * 0.3, 0.28), k.h * 0.3); dot(k, 0, k.y + k.h * 0.14, 0.025); });
-  add('basins', (k) => {
-    k.rect(k.x, k.y, k.w, k.h);
-    for (const side of [-1, 1]) { k.oval(side * k.w * 0.25, k.h * 0.04, Math.min(k.w * 0.15, 0.28), k.h * 0.3); dot(k, side * k.w * 0.25, k.y + k.h * 0.14, 0.025); }
-  });
-  const squareBowl = (k, cx, wide) => {
-    k.rect(cx - wide / 2, k.y + k.h * 0.24, wide, k.h * 0.62, 0.02);
-    dot(k, cx, k.y + k.h * 0.12, 0.025);
-    dot(k, cx, k.y + k.h * 0.55, 0.02);
+  /* ---------- bathroom fixtures ---------- */
+  /* A closed outline, filled and stroked. */
+  const path = (k, fn) => { const c = k.ctx; c.beginPath(); fn(c); c.closePath(); c.fill(); c.stroke(); };
+  /* Lighter lines for rims, falls and other details. */
+  const fine = (k, fn) => { const c = k.ctx, was = c.lineWidth; c.lineWidth = was * 0.6; fn(c); c.lineWidth = was; };
+  const box = (k, x, y, w, h, radii) => { // not closed again, which would leave a dot at the corner
+    const c = k.ctx;
+    c.beginPath(); c.roundRect(x, y, w, h, radii.map((r) => Math.max(0, Math.min(r, w / 2, h / 2)))); c.fill(); c.stroke();
   };
-  add('basinrect', (k) => { k.rect(k.x, k.y, k.w, k.h); squareBowl(k, 0, Math.min(k.w * 0.64, 0.6)); });
-  add('basinsrect', (k) => { k.rect(k.x, k.y, k.w, k.h); for (const side of [-1, 1]) squareBowl(k, side * k.w * 0.25, Math.min(k.w * 0.34, 0.6)); });
-  add('pedestal', (k) => { k.rect(k.x, k.y, k.w, k.h, k.s * 0.4); k.oval(0, k.h * 0.08, k.w * 0.34, k.h * 0.3); dot(k, 0, k.y + k.h * 0.14, 0.025); });
+
+  /* A toilet seat or bowl seen from above: flat at the hinge (top), round at the front.
+     `neck` is the hinge width and `belly` how far down the widest part sits. */
+  const egg = (k, top, bottom, half, neck = 0.8, belly = 0.5) => path(k, (c) => {
+    const long = bottom - top, mid = top + long * belly, n = half * neck;
+    c.moveTo(-n, top);
+    c.lineTo(n, top);
+    c.bezierCurveTo(half * 0.97, top + long * 0.1, half, mid - long * 0.2, half, mid);
+    c.bezierCurveTo(half, mid + (bottom - mid) * 0.62, half * 0.62, bottom, 0, bottom);
+    c.bezierCurveTo(-half * 0.62, bottom, -half, mid + (bottom - mid) * 0.62, -half, mid);
+    c.bezierCurveTo(-half, mid - long * 0.2, -half * 0.97, top + long * 0.1, -n, top);
+  });
+  /* Seat and lid: the egg with a second outline inside it, and the two hinges. */
+  const seat = (k, top, bottom, half, neck, belly) => {
+    egg(k, top, bottom, half, neck, belly);
+    const gap = Math.min(0.022, half * 0.14);
+    fine(k, () => {
+      egg(k, top + gap * 1.8, bottom - gap, half - gap, neck, belly);
+      for (const side of [-1, 1]) k.rect(side * half * 0.42 - 0.018, top + gap * 0.2, 0.036, gap * 1.2, 0.008);
+    });
+  };
+  const button = (k, cx, cy, r) => { dot(k, cx, cy, r); fine(k, () => line(k, cx, cy - r, cx, cy + r)); };
+  /* The cistern across the back, a little wider at the wall. */
+  const tank = (k, deep, taper = 0.05) => {
+    const { y, w } = k, half = w / 2, low = half - w * taper, r = Math.min(0.045, deep * 0.3);
+    path(k, (c) => {
+      c.moveTo(-half + r, y);
+      c.lineTo(half - r, y); c.quadraticCurveTo(half, y, half - r * 0.15, y + r);
+      c.lineTo(low, y + deep - r); c.quadraticCurveTo(low - r * 0.1, y + deep, low - r, y + deep);
+      c.lineTo(-low + r, y + deep); c.quadraticCurveTo(-low + r * 0.1, y + deep, -low, y + deep - r);
+      c.lineTo(-half + r * 0.15, y + r); c.quadraticCurveTo(-half, y, -half + r, y);
+    });
+  };
+
+  add('toilet:', (k) => { // close-coupled, button in the tank lid, long oval seat
+    const { y, w, h } = k, deep = h * 0.27;
+    seat(k, y + deep, y + h, w * 0.47, 0.8, 0.45);
+    tank(k, deep);
+    fine(k, () => line(k, -w * 0.43, y + deep * 0.88, w * 0.43, y + deep * 0.88));
+    button(k, 0, y + deep * 0.46, Math.min(w * 0.09, deep * 0.24));
+  });
+  add('toilet:round', (k) => {
+    const { y, w, h } = k, deep = h * 0.3;
+    seat(k, y + deep + h * 0.03, y + h, w * 0.46, 0.7, 0.52);
+    tank(k, deep, 0.02);
+    k.rect(-w * 0.4, y + deep * 0.34, w * 0.12, deep * 0.14, 0.01); // side lever
+  });
+  add('toilet:skirted', (k) => {
+    const { y, w, h } = k, half = w * 0.46, deep = h * 0.27;
+    path(k, (c) => { // one smooth skirt from the wall to the front of the bowl
+      c.moveTo(-half, y + deep); c.lineTo(half, y + deep);
+      c.lineTo(half, y + h * 0.66);
+      c.bezierCurveTo(half, y + h * 0.9, half * 0.6, y + h, 0, y + h);
+      c.bezierCurveTo(-half * 0.6, y + h, -half, y + h * 0.9, -half, y + h * 0.66);
+    });
+    seat(k, y + deep + h * 0.04, y + h - 0.02, half - 0.018, 0.72, 0.46);
+    box(k, k.x, y, w, deep, [0.025, 0.025, 0.05, 0.05]);
+    button(k, 0, y + deep * 0.5, Math.min(w * 0.09, deep * 0.24));
+  });
+  add('toilet:onepiece', (k) => {
+    const { x, y, w, h } = k, deep = h * 0.25;
+    path(k, (c) => {
+      c.moveTo(x, y + 0.04); c.quadraticCurveTo(x, y, x + 0.04, y);
+      c.lineTo(-x - 0.04, y); c.quadraticCurveTo(-x, y, -x, y + 0.04);
+      c.bezierCurveTo(-x, y + deep * 1.1, w * 0.4, y + deep * 1.1, w * 0.4, y + deep * 1.7);
+      c.lineTo(-w * 0.4, y + deep * 1.7);
+      c.bezierCurveTo(-w * 0.4, y + deep * 1.1, x, y + deep * 1.1, x, y + 0.04);
+    });
+    seat(k, y + deep * 1.25, y + h, w * 0.44, 0.68, 0.46);
+    fine(k, () => k.rect(x + w * 0.12, y + h * 0.03, w * 0.76, deep * 0.62, 0.03));
+    button(k, 0, y + h * 0.03 + deep * 0.31, Math.min(w * 0.08, deep * 0.2));
+  });
+  add('toilet:square', (k) => {
+    const { x, y, w, h } = k, deep = h * 0.27;
+    box(k, x + w * 0.04, y + deep, w * 0.92, h - deep, [0.02, 0.02, w * 0.28, w * 0.28]);
+    box(k, x + w * 0.09, y + deep + h * 0.04, w * 0.82, h - deep - h * 0.07, [0.02, 0.02, w * 0.25, w * 0.25]);
+    fine(k, () => box(k, -w * 0.28, y + h * 0.4, w * 0.56, h * 0.5, [w * 0.12, w * 0.12, w * 0.2, w * 0.2]));
+    k.rect(x, y, w, deep, 0.015);
+    fine(k, () => k.rect(x + w * 0.07, y + deep * 0.14, w * 0.86, deep * 0.72, 0.01));
+    k.rect(-w * 0.12, y + deep * 0.36, w * 0.24, deep * 0.28, 0.02);
+    fine(k, () => line(k, 0, y + deep * 0.36, 0, y + deep * 0.64));
+  });
+  add('toilet:wall', (k) => {
+    const { y, w, h } = k;
+    k.rect(-w * 0.46, y, w * 0.92, h * 0.09, 0.01); // the flush plate in the wall
+    fine(k, () => { k.rect(-w * 0.22, y + h * 0.018, w * 0.2, h * 0.054, 0.008); k.rect(w * 0.02, y + h * 0.018, w * 0.2, h * 0.054, 0.008); });
+    egg(k, y + h * 0.09, y + h, w * 0.48, 0.86, 0.45);
+    seat(k, y + h * 0.17, y + h - 0.018, w * 0.48 - 0.018, 0.72, 0.45);
+  });
+  add('toilet:back', (k) => {
+    const { y, w, h } = k;
+    box(k, k.x, y, w, h * 0.2, [0.012, 0.012, 0.012, 0.012]);
+    button(k, 0, y + h * 0.1, Math.min(w * 0.09, h * 0.055));
+    seat(k, y + h * 0.2, y + h, w * 0.47, 0.84, 0.45);
+  });
+  add('toilet:smart', (k) => {
+    const { x, y, w, h } = k, deep = h * 0.3;
+    seat(k, y + deep, y + h, w * 0.46, 0.84, 0.45);
+    box(k, x, y, w, deep, [0.07, 0.07, 0.03, 0.03]);
+    fine(k, () => line(k, x, y + deep * 0.68, x + w, y + deep * 0.68));
+    k.rect(-w * 0.2, y + deep * 0.24, w * 0.4, deep * 0.24, 0.015);
+    for (const px of [-0.11, 0, 0.11]) dot(k, px * w, y + deep * 0.36, 0.008);
+  });
+  add('toilet:corner', (k) => {
+    const { x, y, w, h } = k, deep = h * 0.38;
+    seat(k, y + deep * 0.82, y + h, w * 0.36, 0.7, 0.48);
+    path(k, (c) => { c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(w * 0.17, y + deep); c.lineTo(-w * 0.17, y + deep); });
+    button(k, 0, y + deep * 0.42, Math.min(w * 0.07, deep * 0.16));
+  });
+  add('toilet:squat', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.05);
+    box(k, -w * 0.18, y + h * 0.14, w * 0.36, h * 0.72, [w * 0.18, w * 0.18, w * 0.18, w * 0.18]);
+    dot(k, 0, y + h * 0.28, w * 0.07);
+    fine(k, () => { for (const side of [-1, 1]) for (let t = 0.4; t < 0.74; t += 0.07) line(k, side * w * 0.25, y + h * t, side * w * 0.42, y + h * t); });
+  });
+
+  /* A mixer tap standing at (cx, cy), its spout reaching `reach` down the page. */
+  const tap = (k, cx, cy, reach = 0.11) => {
+    dot(k, cx, cy, 0.024);
+    k.rect(cx - 0.011, cy, 0.022, reach, 0.011);
+    dot(k, cx, cy, 0.01);
+    line(k, cx + 0.024, cy, cx + 0.065, cy);
+  };
+  /* Two handles either side of a spout. */
+  const bridge = (k, cx, cy, reach = 0.11, apart = 0.1) => {
+    for (const side of [-1, 1]) { dot(k, cx + side * apart, cy, 0.02); line(k, cx + side * apart - 0.028, cy, cx + side * apart + 0.028, cy); }
+    dot(k, cx, cy, 0.018);
+    k.rect(cx - 0.011, cy, 0.022, reach, 0.011);
+  };
+  const drain = (k, cx, cy, r = 0.024) => { dot(k, cx, cy, r); fine(k, () => dot(k, cx, cy, r * 0.5)); };
+
+  /* ---------- basins ---------- */
+  /* An oval bowl with a lip, overflow and drain. */
+  const ovalBowl = (k, cx, cy, rx, ry) => {
+    k.oval(cx, cy, rx, ry);
+    fine(k, () => k.oval(cx, cy + ry * 0.04, Math.max(0.01, rx - 0.022), Math.max(0.01, ry - 0.022)));
+    dot(k, cx, cy - ry * 0.7, 0.01);
+    drain(k, cx, cy);
+  };
+  const squareBowl = (k, left, top, wide, deep) => {
+    k.rect(left, top, wide, deep, 0.045);
+    fine(k, () => k.rect(left + 0.022, top + 0.022, wide - 0.044, deep - 0.044, 0.03));
+    drain(k, left + wide / 2, top + deep * 0.44);
+  };
+  const ovalBasin = (k, count) => {
+    const { y, w, h } = k;
+    for (let i = 0; i < count; i++) {
+      const cx = ((i + 0.5) / count - 0.5) * w;
+      ovalBowl(k, cx, y + h * 0.58, Math.min((w / count) * 0.36, 0.27), h * 0.32);
+      tap(k, cx, y + h * 0.13, h * 0.2);
+    }
+  };
+  const squareBasin = (k, count) => {
+    const { y, w, h } = k;
+    for (let i = 0; i < count; i++) {
+      const cx = ((i + 0.5) / count - 0.5) * w, wide = Math.min((w / count) * 0.78, 0.62);
+      squareBowl(k, cx - wide / 2, y + h * 0.26, wide, h * 0.64);
+      tap(k, cx, y + h * 0.12, h * 0.22);
+    }
+  };
+  add('sink:', (k) => { k.rect(k.x, k.y, k.w, k.h, k.s * 0.14); ovalBasin(k, 1); });
+  add('sink:square', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.025); squareBasin(k, 1); });
+  add('sink:double', (k) => { k.rect(k.x, k.y, k.w, k.h, k.s * 0.1); ovalBasin(k, 2); });
+  add('sink:doublesquare', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.025); squareBasin(k, 2); });
+  add('sink:round', (k) => {
+    const rx = k.w / 2, ry = k.h / 2;
+    k.oval(0, 0, rx, ry);
+    ovalBowl(k, 0, k.h * 0.1, rx * 0.72, ry * 0.7);
+    tap(k, 0, k.y + k.h * 0.11, k.h * 0.18);
+  });
+  add('sink:vessel', (k) => { // a bowl standing on the counter, the tap behind it
+    const { y, w, h } = k, r = Math.min(w / 2, h * 0.4);
+    ovalBowl(k, 0, y + h - r, r, r);
+    tap(k, 0, y + h * 0.08, h * 0.2);
+  });
+  add('sink:ovalvessel', (k) => {
+    const { y, w, h } = k, r = h * 0.39;
+    box(k, k.x, y + h * 0.22, w, h * 0.78, [r, r, r, r]);
+    fine(k, () => box(k, k.x + 0.022, y + h * 0.22 + 0.022, w - 0.044, h * 0.78 - 0.044, [r, r, r, r]));
+    drain(k, 0, y + h * 0.61);
+    tap(k, 0, y + h * 0.08, h * 0.2);
+  });
+  add('sink:wallhung', (k) => {
+    const { x, y, w, h } = k, r = Math.min(w * 0.42, h * 0.75);
+    box(k, x, y, w, h, [0.02, 0.02, r, r]);
+    fine(k, () => line(k, x, y + h * 0.22, x + w, y + h * 0.22));
+    ovalBowl(k, 0, y + h * 0.58, w * 0.34, h * 0.28);
+    tap(k, 0, y + h * 0.11, h * 0.18);
+  });
+  add('sink:trough', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.03);
+    k.rect(x + 0.05, y + h * 0.26, w - 0.1, h * 0.64, 0.05);
+    fine(k, () => line(k, x + 0.1, y + h * 0.58, -x - 0.1, y + h * 0.58));
+    drain(k, 0, y + h * 0.58);
+    for (const px of [-0.25, 0.25]) tap(k, px * w, y + h * 0.12, h * 0.24);
+  });
+  add('basin', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.015); ovalBasin(k, 1); });
+  add('basins', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.015); ovalBasin(k, 2); });
+  add('basinrect', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.015); squareBasin(k, 1); });
+  add('basinsrect', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.015); squareBasin(k, 2); });
+  add('pedestal', (k) => {
+    const { x, y, w, h } = k;
+    box(k, x, y, w, h, [0.04, 0.04, w * 0.4, w * 0.4]);
+    ovalBowl(k, 0, y + h * 0.6, w * 0.36, h * 0.29);
+    bridge(k, 0, y + h * 0.14, h * 0.18, Math.min(0.1, w * 0.2));
+  });
   add('cornersink', (k) => {
-    const { x, y, w, h, ctx } = k;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.quadraticCurveTo(x + w, y + h, x, y + h); ctx.closePath(); ctx.fill(); ctx.stroke();
-    dot(k, x + w * 0.38, y + h * 0.38, k.s * 0.22);
+    const { x, y, w, h } = k;
+    path(k, (c) => { c.moveTo(x, y); c.lineTo(x + w, y); c.bezierCurveTo(x + w, y + h * 0.62, x + w * 0.62, y + h, x, y + h); });
+    k.oval(x + w * 0.45, y + h * 0.45, w * 0.28, h * 0.28);
+    fine(k, () => k.oval(x + w * 0.45, y + h * 0.45, w * 0.28 - 0.022, h * 0.28 - 0.022));
+    drain(k, x + w * 0.45, y + h * 0.45);
+    dot(k, x + w * 0.14, y + h * 0.14, 0.024);
+    k.stroke([x + w * 0.14, y + h * 0.14], [x + w * 0.27, y + h * 0.27]);
   });
-  add('adatoilet', (k) => { k.rect(-k.w * 0.2, k.y, k.w * 0.4, k.h * 0.25, 0.03); k.oval(0, k.y + k.h * 0.62, k.w * 0.2, k.h * 0.36); k.rect(k.x, k.y + k.h * 0.25, 0.07, k.h * 0.65, 0.03); k.rect(-k.x - 0.07, k.y + k.h * 0.25, 0.07, k.h * 0.65, 0.03); });
-  add('bidet', (k) => { k.oval(0, k.h * 0.05, k.w * 0.48, k.h * 0.45); k.oval(0, k.h * 0.1, k.w * 0.28, k.h * 0.28); dot(k, 0, k.y + k.h * 0.18, 0.025); });
-  add('urinal', (k) => { k.rect(k.x, k.y, k.w, k.h * 0.3, 0.03); k.oval(0, k.y + k.h * 0.6, k.w * 0.34, k.h * 0.4); });
+
+  /* ---------- baths ---------- */
+  /* Taps and spout at the left end of a bath, which lies along x. */
+  const filler = (k, at) => {
+    for (const py of [-0.1, 0.1]) { dot(k, at, py, 0.022); line(k, at, py - 0.03, at, py + 0.03); }
+    k.rect(at - 0.012, -0.014, 0.1, 0.028, 0.012);
+  };
+  const standTap = (k, cx, cy) => { dot(k, cx, cy, 0.035); k.rect(cx - 0.013, cy, 0.026, 0.12, 0.012); dot(k, cx + 0.06, cy, 0.012); };
+  add('bath:', (k) => {
+    const { x, y, w, h } = k, rim = Math.min(0.085, h * 0.12), end = h * 0.36;
+    k.rect(x, y, w, h, 0.025);
+    const ledge = rim * 2.1; // the wider end that carries the taps
+    box(k, x + ledge, y + rim, w - ledge - rim, h - rim * 2, [0.09, end, end, 0.09]);
+    fine(k, () => box(k, x + ledge + 0.04, y + rim + 0.04, w - ledge - rim - 0.12, h - rim * 2 - 0.08, [0.07, end * 0.84, end * 0.84, 0.07]));
+    filler(k, x + ledge * 0.45);
+    drain(k, x + ledge + w * 0.1, 0, 0.032);
+    dot(k, x + ledge + 0.025, 0, 0.018); // overflow
+  });
+  add('bath:free', (k) => {
+    const { x, y, w, h } = k, end = [h / 2, h / 2, h / 2, h / 2];
+    box(k, x, y, w, h, end);
+    box(k, x + 0.05, y + 0.05, w - 0.1, h - 0.1, end);
+    fine(k, () => box(k, x + 0.12, y + 0.11, w - 0.24, h - 0.22, end));
+    drain(k, 0, 0, 0.032);
+    standTap(k, 0, y + 0.025);
+  });
+  add('bath:slipper', (k) => {
+    const { x, y, w, h, ctx } = k;
+    const shell = (i) => path(k, (c) => { // one end raised and fuller
+      const l = x + i, r = -x - i, t = y + i, b = -y - i;
+      c.moveTo(l + w * 0.3, t);
+      c.bezierCurveTo(r - w * 0.2, t + h * 0.04, r, t + h * 0.1, r, 0);
+      c.bezierCurveTo(r, b - h * 0.1, r - w * 0.2, b - h * 0.04, l + w * 0.3, b);
+      c.bezierCurveTo(l + w * 0.02, b, l, b - h * 0.24, l, 0);
+      c.bezierCurveTo(l, t + h * 0.24, l + w * 0.02, t, l + w * 0.3, t);
+    });
+    shell(0); shell(0.055);
+    fine(k, () => { ctx.beginPath(); ctx.moveTo(x + w * 0.24, y + h * 0.2); ctx.quadraticCurveTo(x + w * 0.12, 0, x + w * 0.24, -y - h * 0.2); ctx.stroke(); });
+    drain(k, w * 0.2, 0, 0.032);
+    filler(k, -x - 0.12);
+  });
+  add('bath:softsquare', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.14);
+    k.rect(x + 0.045, y + 0.045, w - 0.09, h - 0.09, 0.11);
+    fine(k, () => k.rect(x + 0.11, y + 0.1, w - 0.22, h - 0.2, 0.08));
+    drain(k, 0, 0, 0.032);
+    standTap(k, -w * 0.3, y + 0.022);
+  });
+  add('bath:double', (k) => { // slopes at both ends, taps in the middle
+    const { x, y, w, h, ctx } = k, rim = Math.min(0.085, h * 0.12);
+    k.rect(x, y, w, h, 0.025);
+    k.rect(x + rim, y + rim * 1.6, w - rim * 2, h - rim * 2.6, h * 0.3);
+    fine(k, () => { for (const px of [-0.3, 0.3]) { ctx.beginPath(); ctx.moveTo(px * w, y + rim * 2.2); ctx.quadraticCurveTo(px * w * 1.2, rim * 0.3, px * w, -y - rim * 1.6); ctx.stroke(); } });
+    drain(k, 0, rim * 0.3, 0.032);
+    bridge(k, 0, y + rim * 0.75, 0.1, 0.11);
+  });
+  add('bath:claw', (k) => {
+    const { x, y, w, h } = k, r = h / 2 - 0.03, end = [r, r, r, r];
+    for (const px of [x + w * 0.16, -x - w * 0.16]) for (const py of [y + 0.03, -y - 0.03]) k.oval(px, py, 0.055, 0.035);
+    box(k, x, y + 0.035, w, h - 0.07, end);
+    box(k, x + 0.06, y + 0.095, w - 0.12, h - 0.19, end);
+    drain(k, x + w * 0.24, 0, 0.032);
+    filler(k, x + 0.04);
+  });
+  add('bath:round', (k) => {
+    k.oval(0, 0, k.w / 2, k.h / 2);
+    k.oval(0, 0, k.w / 2 - 0.07, k.h / 2 - 0.07);
+    fine(k, () => k.oval(0, 0, k.w * 0.3, k.h * 0.3));
+    drain(k, 0, 0, 0.035);
+    standTap(k, 0, k.y + 0.035);
+  });
+  add('bath:soak', (k) => { // deep and square, with a seat across one end
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.07);
+    k.rect(x + 0.09, y + 0.09, w - 0.18, h - 0.18, 0.12);
+    fine(k, () => line(k, x + w * 0.68, y + 0.09, x + w * 0.68, -y - 0.09));
+    drain(k, -w * 0.12, 0, 0.032);
+    standTap(k, 0, y + 0.035);
+  });
   add('cornerbath', (k) => {
-    const { x, y, w, h, ctx } = k;
-    k.shape([x, y], [x + w, y], [x + w, y + h * 0.4], [x + w * 0.4, y + h], [x, y + h]);
-    ctx.beginPath(); ctx.moveTo(x + w * 0.1, y + h * 0.1); ctx.lineTo(x + w * 0.85, y + h * 0.1);
-    ctx.quadraticCurveTo(x + w * 0.8, y + h * 0.8, x + w * 0.1, y + h * 0.85); ctx.closePath(); ctx.stroke();
-    dot(k, x + w * 0.2, y + h * 0.2, 0.04);
+    const { x, y, w, h } = k;
+    path(k, (c) => { c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h * 0.38); c.lineTo(x + w * 0.38, y + h); c.lineTo(x, y + h); });
+    const bowl = (i) => path(k, (c) => {
+      c.moveTo(x + i, y + i);
+      c.lineTo(x + w * 0.74 - i, y + i);
+      c.bezierCurveTo(x + w - i, y + i, x + w - i, y + h * 0.3, x + w * 0.74 - i, y + h * 0.56 - i);
+      c.lineTo(x + w * 0.56 - i, y + h * 0.74 - i);
+      c.bezierCurveTo(x + w * 0.3, y + h - i, x + i, y + h - i, x + i, y + h * 0.74 - i);
+    });
+    bowl(0.1);
+    fine(k, () => bowl(0.18));
+    drain(k, x + w * 0.33, y + h * 0.33, 0.035);
+    for (const d of [-0.1, 0, 0.1]) dot(k, x + w * 0.72 + d, y + h * 0.72 - d, d ? 0.025 : 0.018);
   });
-  add('whirlpool', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.12); k.oval(0, 0, k.w * 0.42, k.h * 0.4); for (const px of [-0.28, 0.28]) for (const py of [-0.18, 0.18]) dot(k, px * k.w, py * k.h, 0.035); });
-  add('walkin', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, -k.y, k.x + k.w * 0.55, -k.y - 0.001); k.rect(k.x, -k.y - 0.05, k.w * 0.55, 0.05); dot(k, k.w * 0.2, 0, 0.06); cross(k, k.w * 0.2 - 0.04, -0.04, 0.08, 0.08); });
-  add('roundshower', (k) => { circleSymbol(k); dot(k, 0, 0, k.s * 0.08); dashed(k, () => { k.ctx.beginPath(); k.ctx.arc(0, 0, k.s * 0.38, 0, TAU); k.ctx.stroke(); }); });
+  add('whirlpool', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.14);
+    k.rect(x + 0.11, y + 0.1, w - 0.22, h - 0.2, h * 0.34);
+    fine(k, () => k.rect(x + 0.18, y + 0.17, w - 0.36, h - 0.34, h * 0.28));
+    for (const px of [-0.28, 0, 0.28]) for (const py of [-0.24, 0.24]) drain(k, px * w, py * h, 0.028);
+    drain(k, w * 0.16, 0, 0.032);
+    for (const px of [-0.06, 0.06]) dot(k, px, y + 0.05, 0.022);
+  });
+
+  /* ---------- showers ---------- */
+  const rose = (k, cx, top) => { // the arm and head on the back wall
+    k.rect(cx - 0.012, top, 0.024, 0.14, 0.01);
+    dot(k, cx, top + 0.18, 0.075);
+    fine(k, () => { dot(k, cx, top + 0.18, 0.048); dot(k, cx, top + 0.18, 0.02); });
+  };
+  const falls = (k, points, cx, cy) => fine(k, () => dashed(k, () => { for (const [px, py] of points) line(k, px, py, cx, cy); }));
+  const grate = (k, cx, cy, size = 0.11) => {
+    k.rect(cx - size / 2, cy - size / 2, size, size, 0.012);
+    fine(k, () => { for (const t of [-0.25, 0, 0.25]) line(k, cx - size * 0.34, cy + t * size, cx + size * 0.34, cy + t * size); });
+  };
+  add('shower:', (k) => {
+    const { x, y, w, h } = k, i = 0.045;
+    k.rect(x, y, w, h, 0.02);
+    fine(k, () => k.rect(x + i, y + i, w - i * 2, h - i * 2, 0.03));
+    falls(k, [[x + i, y + i], [-x - i, y + i], [x + i, -y - i], [-x - i, -y - i]], 0, h * 0.08);
+    grate(k, 0, h * 0.08);
+    rose(k, 0, y + i);
+  });
+  add('shower:corner', (k) => {
+    const { x, y, w, h } = k;
+    const outline = (i) => path(k, (c) => {
+      c.moveTo(x + i, y + i); c.lineTo(x + w - i, y + i); c.lineTo(x + w - i, y + h * 0.42);
+      c.bezierCurveTo(x + w - i, y + h * 0.76, x + w * 0.76, y + h - i, x + w * 0.42, y + h - i);
+      c.lineTo(x + i, y + h - i);
+    });
+    outline(0);
+    fine(k, () => outline(0.045));
+    falls(k, [[x + 0.05, y + 0.05], [-x - 0.05, y + 0.05], [x + 0.05, -y - 0.05]], -w * 0.1, -h * 0.1);
+    grate(k, -w * 0.1, -h * 0.1);
+    dot(k, x + w * 0.16, y + h * 0.16, 0.07);
+    fine(k, () => dot(k, x + w * 0.16, y + h * 0.16, 0.035));
+    for (const [px, py] of [[0.28, 0.43], [0.43, 0.28]]) dot(k, px * w, py * h, 0.018); // door handles
+  });
+  add('shower:neo', (k) => { // two walls and a glass door across the corner
+    const { x, y, w, h } = k;
+    const outline = (i) => path(k, (c) => {
+      c.moveTo(x + i, y + i); c.lineTo(x + w - i, y + i); c.lineTo(x + w - i, y + h * 0.55 - i * 0.4);
+      c.lineTo(x + w * 0.55 - i * 0.4, y + h - i); c.lineTo(x + i, y + h - i);
+    });
+    outline(0);
+    fine(k, () => outline(0.045));
+    falls(k, [[x + 0.05, y + 0.05], [-x - 0.05, y + 0.05], [x + 0.05, -y - 0.05]], -w * 0.08, -h * 0.08);
+    grate(k, -w * 0.08, -h * 0.08);
+    rose(k, -w * 0.08, y + 0.045);
+    dot(k, w * 0.22, h * 0.34, 0.018);
+  });
+  add('shower:bench', (k) => {
+    const { x, y, w, h } = k, i = 0.045, bench = Math.min(0.36, w * 0.28);
+    k.rect(x, y, w, h, 0.02);
+    fine(k, () => k.rect(x + i, y + i, w - i * 2, h - i * 2, 0.03));
+    k.rect(-x - i - bench, y + i, bench, h - i * 2, 0.03);
+    fine(k, () => columns(k, -x - i - bench, y + i, bench, h - i * 2, 4));
+    const cx = -bench / 2;
+    falls(k, [[x + i, y + i], [x + i, -y - i]], cx, h * 0.08);
+    grate(k, cx, h * 0.08);
+    rose(k, cx, y + i);
+  });
+  add('walkin', (k) => { // open at one end, glass along most of the front
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.015);
+    k.rect(x, -y - 0.045, w * 0.62, 0.045); // glass screen
+    for (const px of [x + 0.015, x + w * 0.62 - 0.045]) solid(k, () => k.rect(px, -y - 0.045, 0.03, 0.045));
+    k.rect(-w * 0.28, y + 0.06, w * 0.56, 0.07, 0.01); // long drain
+    fine(k, () => { for (let sx = -w * 0.26; sx < w * 0.27; sx += 0.06) line(k, sx, y + 0.075, sx, y + 0.115); });
+    falls(k, [[x + 0.05, -y - 0.08], [-x - 0.05, -y - 0.08]], 0, y + 0.13);
+    dot(k, -x - 0.22, 0, 0.11);
+    fine(k, () => { dot(k, -x - 0.22, 0, 0.075); dot(k, -x - 0.22, 0, 0.03); });
+    k.rect(-x - 0.11, -0.012, 0.11, 0.024, 0.01);
+  });
+  add('roundshower', (k) => {
+    circleSymbol(k);
+    fine(k, () => dot(k, 0, 0, k.s * 0.45));
+    grate(k, 0, k.s * 0.1);
+    dot(k, 0, -k.s * 0.2, 0.08);
+    fine(k, () => dot(k, 0, -k.s * 0.2, 0.04));
+  });
+
+  /* ---------- the rest of the bathroom ---------- */
+  add('adatoilet', (k) => {
+    const { x, y, w, h } = k;
+    STYLES['toilet:']({ ...k, x: -w * 0.21, w: w * 0.42 });
+    for (const px of [x, -x - 0.06]) { k.rect(px, y + h * 0.24, 0.06, h * 0.68, 0.03); dot(k, px + 0.03, y + h * 0.24, 0.045); }
+  });
+  add('bidet', (k) => {
+    const { y, w, h } = k;
+    egg(k, y + h * 0.08, y + h, w * 0.48, 0.82, 0.45);
+    egg(k, y + h * 0.3, y + h * 0.9, w * 0.32, 0.6, 0.45);
+    drain(k, 0, y + h * 0.52, 0.02);
+    bridge(k, 0, y + h * 0.17, h * 0.12, Math.min(0.08, w * 0.22));
+  });
+  add('urinal', (k) => {
+    const { x, y, w, h } = k;
+    box(k, x, y, w, h * 0.28, [0.03, 0.03, 0.015, 0.015]);
+    egg(k, y + h * 0.28, y + h, w * 0.38, 0.9, 0.35);
+    fine(k, () => egg(k, y + h * 0.36, y + h * 0.9, w * 0.26, 0.8, 0.35));
+    drain(k, 0, y + h * 0.55, 0.018);
+    dot(k, 0, y + h * 0.14, 0.022);
+  });
+
   add('towelrail', (k) => { line(k, k.x, 0, -k.x, 0); k.rect(k.x, k.y, 0.05, k.h); k.rect(-k.x - 0.05, k.y, 0.05, k.h); k.rect(-k.w * 0.25, -k.h * 0.35, k.w * 0.5, k.h * 0.7); });
   add('grabbar', (k) => { k.rect(k.x, -0.02, k.w, 0.04, 0.02); dot(k, k.x + 0.03, 0, 0.035); dot(k, -k.x - 0.03, 0, 0.035); });
   add('sauna', (k) => { const { x, y, w, h } = k; k.rect(x, y, w, h); k.rect(x, y, w, h * 0.28); k.rect(x, y + h * 0.28, w * 0.28, h * 0.72); rows(k, x, y, w, h * 0.28, 3); columns(k, x, y + h * 0.28, w * 0.28, h * 0.72, 3); k.rect(-x - 0.5, -y - 0.5, 0.4, 0.4); dot(k, -x - 0.3, -y - 0.3, 0.08); });
@@ -347,7 +754,14 @@
   add('washer', (k) => machine(k, 'W'));
   add('dryer', (k) => machine(k, 'D'));
   add('washstack', (k) => { machine(k, 'W/D'); dashed(k, () => k.ctx.strokeRect(k.x + 0.04, k.y + 0.04, k.w - 0.08, k.h - 0.08)); });
-  add('laundrysink', (k) => { k.rect(k.x, k.y, k.w, k.h); k.rect(k.x + 0.06, k.y + 0.1, k.w - 0.12, k.h - 0.16, 0.05); dot(k, 0, k.y + 0.05, 0.025); dot(k, 0, 0.03, 0.03); });
+  add('laundrysink', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.02);
+    k.rect(k.x + 0.05, k.y + k.h * 0.22, k.w - 0.1, k.h * 0.7, 0.05);
+    k.rect(k.x + 0.08, k.y + k.h * 0.22 + 0.03, k.w - 0.16, k.h * 0.7 - 0.06, 0.04);
+    dot(k, 0, k.y + k.h * 0.57, 0.032);
+    for (const side of [-1, 1]) dot(k, side * 0.09, k.y + k.h * 0.11, 0.022);
+    k.rect(-0.012, k.y + k.h * 0.11, 0.024, k.h * 0.26, 0.012);
+  });
   add('ironing', (k) => { const { x, y, w, h, ctx } = k; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w * 0.7, y); ctx.quadraticCurveTo(x + w, y, x + w, 0); ctx.quadraticCurveTo(x + w, y + h, x + w * 0.7, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); ctx.stroke(); });
   add('dryrack', (k) => { k.rect(k.x, k.y, k.w, k.h); rows(k, k.x, k.y, k.w, k.h, 5); });
   add('heater', (k) => circleSymbol(k, 'WH', 0.3));

@@ -60,6 +60,7 @@ also print a word such as `door` where you want it.
 - Inside a room it settles on the inside face, even if dragged a little way through the wall.
 - Pushing a wall near furniture catches gently, so the wall's face lies against it.
 - Away from walls it moves freely.
+- Toilets, basins, baths and showers come in many shapes. Pick one in the Library, or change a placed one under **Style**.
 - Selecting a room offers **Room only** or **Room and contents**. Moving, copying, turning and mirroring keep its doors and windows with it either way.
 - Options, **Snapping**: Off, Light (the usual setting) or Strong.
 - Close the side panel with its cross, or tap the page with a finger.

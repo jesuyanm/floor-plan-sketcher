@@ -205,7 +205,15 @@
 
   group = 'Bathroom';
   item('Toilet', 'toilet', 0.4, 0.7, typed('toilet|wc'));
-  item('Wall-hung toilet', 'toilet', 0.38, 0.55, { style: 'wall' });
+  item('Skirted toilet', 'toilet', 0.39, 0.72, { style: 'skirted', ...typed('skirted toilet') });
+  item('One-piece toilet', 'toilet', 0.4, 0.72, { style: 'onepiece', ...typed('one piece toilet') });
+  item('Round-front toilet', 'toilet', 0.39, 0.66, { style: 'round', ...typed('round toilet|round front toilet') });
+  item('Square toilet', 'toilet', 0.38, 0.68, { style: 'square', ...typed('square toilet') });
+  item('Wall-hung toilet', 'toilet', 0.38, 0.56, { style: 'wall', ...typed('wall hung toilet') });
+  item('Back-to-wall toilet', 'toilet', 0.37, 0.58, { style: 'back', ...typed('back to wall toilet') });
+  item('Smart toilet', 'toilet', 0.42, 0.7, { style: 'smart', ...typed('smart toilet|bidet toilet') });
+  item('Corner toilet', 'toilet', 0.55, 0.78, { style: 'corner', ...typed('corner toilet') });
+  item('Squat toilet', 'toilet', 0.5, 0.65, { style: 'squat', ...typed('squat toilet') });
   f('Accessible toilet', 'adatoilet', 1.0, 0.75, 'accessible toilet');
   f('Bidet', 'bidet', 0.38, 0.6, 'bidet');
   f('Urinal', 'urinal', 0.4, 0.35, 'urinal');
@@ -213,6 +221,10 @@
   item('Square basin', 'sink', 0.45, 0.45, { style: 'square', ...typed('square basin|square bathroom sink') });
   item('Rectangular basin', 'sink', 0.65, 0.42, { style: 'square', ...typed('rectangular basin|rectangle basin|rectangular bathroom sink') });
   item('Round basin', 'sink', 0.45, 0.45, { style: 'round', ...typed('round basin|round sink') });
+  item('Vessel basin', 'sink', 0.42, 0.52, { style: 'vessel', ...typed('vessel basin|vessel sink') });
+  item('Oval vessel basin', 'sink', 0.6, 0.48, { style: 'ovalvessel', ...typed('oval basin|oval sink') });
+  item('Wall-hung basin', 'sink', 0.55, 0.42, { style: 'wallhung', ...typed('wall hung basin|wall hung sink') });
+  item('Trough basin', 'sink', 1.2, 0.45, { style: 'trough', ...typed('trough sink|trough basin') });
   f('Pedestal basin', 'pedestal', 0.55, 0.45, 'pedestal sink');
   f('Corner basin', 'cornersink', 0.5, 0.5, 'corner sink');
   f('Bathroom vanity', 'basin', 0.9, 0.55, 'bathroom vanity');
@@ -221,10 +233,18 @@
   f('Double vanity with square basins', 'basinsrect', 1.6, 0.55, 'double square vanity');
   item('Bathtub', 'bath', 1.7, 0.75, typed('bath|bathtub|tub'));
   item('Freestanding bath', 'bath', 1.7, 0.8, { style: 'free' });
+  item('Freestanding rectangular bath', 'bath', 1.7, 0.8, { style: 'softsquare', ...typed('rectangular bath|square bath') });
+  item('Double-ended bath', 'bath', 1.8, 0.8, { style: 'double', ...typed('double ended bath') });
+  item('Slipper bath', 'bath', 1.7, 0.78, { style: 'slipper', ...typed('slipper bath') });
+  item('Clawfoot bath', 'bath', 1.7, 0.8, { style: 'claw', ...typed('clawfoot|clawfoot bath') });
+  item('Round bath', 'bath', 1.5, 1.5, { style: 'round', ...typed('round bath'), round: true });
+  item('Soaking tub', 'bath', 1.2, 1.0, { style: 'soak', ...typed('soaking tub') });
   f('Corner bath', 'cornerbath', 1.4, 1.4, 'corner bath');
   f('Whirlpool bath', 'whirlpool', 1.9, 1.1, 'whirlpool|jacuzzi');
   item('Shower', 'shower', 0.9, 0.9, typed('shower'));
   item('Corner shower', 'shower', 0.9, 0.9, { style: 'corner' });
+  item('Neo-angle shower', 'shower', 1.0, 1.0, { style: 'neo', ...typed('neo angle shower') });
+  item('Shower with bench', 'shower', 1.5, 0.9, { style: 'bench', ...typed('shower bench|shower with bench') });
   f('Walk-in shower', 'walkin', 1.8, 0.9, 'walk in shower');
   f('Round shower', 'roundshower', 1.0, 1.0, 'round shower');
   f('Linen cabinet', 'cabinet', 0.6, 0.45, 'linen cabinet');

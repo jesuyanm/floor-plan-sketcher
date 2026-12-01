@@ -181,6 +181,17 @@
       ctx.restore();
       return;
     }
+    if (['toilet', 'sink', 'bath', 'shower'].includes(el.type)) { // detailed fixtures, drawn like furniture
+      // a bath is drawn lying along x and a toilet standing, whichever way round its box is
+      const across = (el.type === 'bath' && h > w) || (el.type === 'toilet' && w > h);
+      const W = across ? h : w, H = across ? w : h;
+      if (across) ctx.rotate(Math.PI / 2);
+      const style = `${el.type}:${el.style || ''}`;
+      root.Fittings.draw(root.Fittings.has(style) ? style : `${el.type}:`,
+        { ctx, line, x: -W / 2, y: -H / 2, w: W, h: H, s: Math.min(W, H), rect, oval, stroke, shape, chair, mark });
+      ctx.restore();
+      return;
+    }
     if (styledSymbol()) { ctx.restore(); return; }
 
     // Variants that differ too much from the basic symbol to share it.
@@ -219,32 +230,6 @@
         stroke([x, y + h * 0.65], [x + w * 0.55, y + h * 0.65]);
         stroke([x + w * 0.45, y + h * 0.82], [x + w, y + h * 0.82]);
         stroke([x, y + h * 0.35], [x + w, y + h * 0.35]);
-      } else if (kind === 'sink:double') {
-        rect(x, y, w, h, 0.05); oval(-w * 0.24, h * 0.05, w * 0.19, h * 0.3); oval(w * 0.24, h * 0.05, w * 0.19, h * 0.3);
-      } else if (kind === 'sink:square' || kind === 'sink:doublesquare') {
-        rect(x, y, w, h, 0.02);
-        const bowls = kind === 'sink:square' ? 1 : 2, wide = (w - 0.06 * (bowls + 1)) / bowls;
-        for (let i = 0; i < bowls; i++) {
-          const left = x + 0.06 + i * (wide + 0.06);
-          rect(left, y + h * 0.2, wide, h * 0.68, 0.02);
-          oval(left + wide / 2, y + h * 0.1, 0.022, 0.022); // tap
-          oval(left + wide / 2, y + h * 0.54, 0.025, 0.025); // drain
-        }
-      } else if (kind === 'sink:round') {
-        oval(0, 0, w / 2, h / 2); oval(0, h * 0.06, w * 0.34, h * 0.34); oval(0, y + h * 0.13, 0.022, 0.022);
-      } else if (kind === 'toilet:wall') {
-        rect(x, y, w, h * 0.1); oval(0, y + h * 0.55, w * 0.45, h * 0.45);
-      } else if (kind === 'bath:free') {
-        const long = Math.max(w, h), short = Math.min(w, h);
-        if (h > w) ctx.rotate(Math.PI / 2);
-        rect(-long / 2, -short / 2, long, short, short / 2);
-        rect(-long / 2 + 0.07, -short / 2 + 0.07, long - 0.14, short - 0.14, short / 2);
-      } else if (kind === 'shower:corner') {
-        ctx.beginPath();
-        ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h * 0.3);
-        ctx.quadraticCurveTo(x + w, y + h, x + w * 0.3, y + h); ctx.lineTo(x, y + h);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        oval(x + w * 0.35, y + h * 0.35, Math.min(w, h) * 0.07, Math.min(w, h) * 0.07);
       } else if (kind === 'stairs:u') {
         rect(x, y, w, h);
         const landing = Math.min(w * 0.35, h / 2), run = w - landing;
@@ -270,8 +255,8 @@
     }
 
     // Long-axis symbols: draw as if the long side is horizontal.
-    const turn = ['bed', 'sofa', 'bath', 'toilet', 'stairs', 'counter', 'wardrobe'].includes(el.type)
-      && (el.type === 'bed' || el.type === 'toilet' ? w > h : h > w);
+    const turn = ['bed', 'sofa', 'stairs', 'counter', 'wardrobe'].includes(el.type)
+      && (el.type === 'bed' ? w > h : h > w);
     let W = w, H = h;
     if (turn) { ctx.rotate(Math.PI / 2); W = h; H = w; }
     const X = -W / 2, Y = -H / 2;
@@ -312,22 +297,6 @@
         }
         break;
       }
-      case 'toilet':
-        rect(X + W * 0.05, Y, W * 0.9, H * 0.28, 0.03);
-        oval(0, Y + H * 0.64, W * 0.4, H * 0.35);
-        break;
-      case 'sink':
-        rect(x, y, w, h, 0.05); oval(0, h * 0.05, w * 0.32, h * 0.3);
-        break;
-      case 'bath':
-        rect(X, Y, W, H, 0.06); rect(X + H * 0.1, Y + H * 0.1, W - H * 0.2, H * 0.8, H * 0.4);
-        oval(X + W * 0.82, 0, H * 0.05, H * 0.05);
-        break;
-      case 'shower':
-        rect(x, y, w, h);
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke();
-        oval(0, 0, Math.min(w, h) * 0.08, Math.min(w, h) * 0.08);
-        break;
       case 'wardrobe':
         rect(X, Y, W, H);
         ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X + W, 0);
