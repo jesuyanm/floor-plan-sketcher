@@ -1,0 +1,355 @@
+/* Turns a freehand stroke into clean plan elements.
+   Returns { candidates, confident, question, features }.
+   When confident is false the app asks the user to pick a candidate. */
+(function (root) {
+  'use strict';
+  const node = typeof module !== 'undefined' && module.exports;
+  const G = node ? require('./geometry.js') : root.Geo;
+  const M = node ? require('./model.js') : root.Model;
+
+  const GRID = 0.1;
+
+  /* ---------- snapping ---------- */
+
+  function snapToWalls(p, walls, tol) {
+    let best = null;
+    for (const w of walls) {
+      for (const end of [w.a, w.b]) {
+        const d = G.dist(p, end);
+        if (d < tol && (!best || d < best.d)) best = { point: { ...end }, d };
+      }
+    }
+    if (best) return best.point; // corners win over mid-wall
+    for (const w of walls) {
+      const pr = G.projectOnSegment(p, w.a, w.b);
+      if (pr.distance < tol && (!best || pr.distance < best.d)) best = { point: pr.point, d: pr.distance };
+    }
+    return best ? best.point : null;
+  }
+
+  function cleanChain(vertices, walls, tol) {
+    const out = [snapToWalls(vertices[0], walls, tol) || G.snapPoint(vertices[0], GRID)];
+    for (let i = 1; i < vertices.length; i++) {
+      const prev = out[i - 1];
+      const hit = i === vertices.length - 1 ? snapToWalls(vertices[i], walls, tol) : null;
+      let next = hit || G.snapAngle(prev, vertices[i]);
+      if (!hit) {
+        // round the length, not the point, so the angle survives
+        const l = G.dist(prev, next);
+        const rounded = Math.max(GRID, G.roundTo(l, GRID));
+        next = G.add(prev, G.mul(G.unit(G.sub(next, prev)), rounded));
+      }
+      out.push(next);
+    }
+    return out;
+  }
+
+  /* Make near-horizontal and near-vertical edges of a closed polygon exact. */
+  function squareUp(vertices) {
+    const n = vertices.length;
+    const solve = (axis) => {
+      const parent = vertices.map((_, i) => i);
+      const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const d = G.sub(vertices[j], vertices[i]);
+        const along = Math.abs(axis === 'x' ? d.x : d.y);
+        const across = Math.abs(axis === 'x' ? d.y : d.x);
+        if (along < across * Math.tan((20 * Math.PI) / 180)) parent[find(i)] = find(j);
+      }
+      const groups = {};
+      vertices.forEach((v, i) => (groups[find(i)] = groups[find(i)] || []).push(v[axis]));
+      return vertices.map((_, i) => {
+        const g = groups[find(i)];
+        return G.roundTo(g.reduce((s, v) => s + v, 0) / g.length, GRID);
+      });
+    };
+    const xs = solve('x'), ys = solve('y');
+    return vertices.map((_, i) => ({ x: xs[i], y: ys[i] }));
+  }
+
+  function cleanBox(points) {
+    const r = G.minAreaRect(points);
+    let angle = r.angle, w = r.w, h = r.h;
+    if (Math.abs(angle) < (10 * Math.PI) / 180) angle = 0;
+    else if (Math.abs(Math.abs(angle) - Math.PI / 4) < (8 * Math.PI) / 180) {
+      angle = Math.sign(angle) * (Math.PI / 4);
+    }
+    w = Math.max(GRID, G.roundTo(w, GRID));
+    h = Math.max(GRID, G.roundTo(h, GRID));
+    let c = r.c;
+    if (angle === 0) {
+      // put the left and top edges on the grid
+      c = { x: G.roundTo(c.x - w / 2, GRID) + w / 2, y: G.roundTo(c.y - h / 2, GRID) + h / 2 };
+    }
+    return { c, w, h, angle };
+  }
+
+  /* ---------- candidate builders ---------- */
+
+  const el = (type, props) => ({ id: M.uid(), type, label: '', ...props });
+  const cand = (key, label, elements) => ({ key, label, elements: [].concat(elements) });
+
+  const sketchCand = (pts) =>
+    cand('sketch', 'Keep as I drew it', el('sketch', { pts: G.simplify(pts, 0.02) }));
+
+  const wallsFrom = (v) => v.slice(1).map((p, i) => el('wall', { a: v[i], b: p }));
+  const roomFrom = (pts) => el('room', { pts });
+  const boxEl = (type, box, round = false) => el(type, { ...box, round });
+  const roomFromBox = (box) => roomFrom(G.rectCorners(box.c, box.w, box.h, box.angle));
+
+  /* ---------- classification ---------- */
+
+  function classifyLine(raw, ctx) {
+    const a = raw[0], b = raw[raw.length - 1];
+    const { walls, tol } = ctx;
+
+    // A short line drawn along a wall is probably an opening in it.
+    for (const w of walls) {
+      const pa = G.projectOnSegment(a, w.a, w.b), pb = G.projectOnSegment(b, w.a, w.b);
+      const wallLen = G.dist(w.a, w.b), span = G.dist(pa.point, pb.point);
+      if (pa.distance < tol && pb.distance < tol && span > 0.3 && span < Math.min(3, wallLen * 0.9)) {
+        const seg = { a: pa.point, b: pb.point };
+        return {
+          confident: false,
+          question: 'That line sits on a wall. What is it?',
+          features: { shape: 'on-wall', size: span },
+          candidates: [
+            cand('window', 'Window', el('window', seg)),
+            cand('door', 'Door', el('door', { ...seg, side: 1 })),
+            cand('wall', 'Another wall', el('wall', seg)),
+            sketchCand(raw),
+          ],
+        };
+      }
+    }
+
+    const v = cleanChain([a, b], walls, tol);
+    const length = G.dist(v[0], v[1]);
+    const wall = cand('wall', 'Wall', wallsFrom(v));
+    if (length < 0.5) {
+      return {
+        confident: false,
+        question: 'That is a very short line. What did you mean?',
+        features: { shape: 'short-line', size: length },
+        candidates: [wall, cand('window', 'Window', el('window', { a: v[0], b: v[1] })), sketchCand(raw)],
+      };
+    }
+    return {
+      confident: true,
+      features: { shape: 'line', size: length },
+      candidates: [wall, cand('window', 'Window', el('window', { a: v[0], b: v[1] })),
+        cand('door', 'Door', el('door', { a: v[0], b: v[1], side: 1 })), sketchCand(raw)],
+    };
+  }
+
+  function doorFromArc(pts, circle, sweep, ctx) {
+    const { walls, tol } = ctx;
+    const first = pts[0], last = pts[pts.length - 1];
+    const wallDist = (p) => walls.reduce((m, w) => Math.min(m, G.projectOnSegment(p, w.a, w.b).distance), Infinity);
+    // The end resting on a wall is the closed position; the other is the open leaf.
+    const jambIsLast = wallDist(last) <= wallDist(first);
+    let jamb = jambIsLast ? last : first;
+    const tip = jambIsLast ? first : last;
+    const reach = tol * 2;
+    let hinge = snapToWalls(circle.c, walls, reach);
+    const width = Math.max(0.5, G.roundTo(circle.r, GRID));
+    const onWall = wallDist(jamb) < reach || !!hinge;
+
+    if (!hinge) hinge = G.snapPoint(circle.c, GRID);
+    let dir = G.unit(G.sub(jamb, hinge));
+    const host = walls.find((w) => G.projectOnSegment(hinge, w.a, w.b).distance < 0.01
+      && Math.abs(G.dot(G.unit(G.sub(w.b, w.a)), dir)) > 0.8);
+    if (host) {
+      const along = G.unit(G.sub(host.b, host.a));
+      dir = G.mul(along, Math.sign(G.dot(along, dir)) || 1);
+    } else {
+      dir = G.unit(G.sub(G.snapAngle({ x: 0, y: 0 }, dir, 15), { x: 0, y: 0 }));
+    }
+    jamb = G.add(hinge, G.mul(dir, width));
+    const side = Math.sign(G.cross(dir, G.sub(tip, hinge))) || (sweep > 0 ? 1 : -1);
+    return { door: el('door', { a: hinge, b: jamb, side }), onWall };
+  }
+
+  function classifyArc(pts, raw, circle, sweep, ctx) {
+    const { door, onWall } = doorFromArc(pts, circle, sweep, ctx);
+    const start = Math.atan2(pts[0].y - circle.c.y, pts[0].x - circle.c.x);
+    const curve = el('curve', { c: circle.c, r: circle.r, start, sweep });
+    const quarter = Math.abs(sweep) > 1.1 && Math.abs(sweep) < 2.1;
+    const doorSized = circle.r > 0.5 && circle.r < 1.6;
+    const candidates = [
+      cand('door', 'Door swing', door),
+      cand('curve', 'Curved wall', curve),
+      sketchCand(raw),
+    ];
+    const features = { shape: 'arc', size: circle.r };
+    if (onWall && quarter && doorSized) return { confident: true, features, candidates };
+    if (!doorSized && circle.r >= 1.6) candidates.splice(0, 2, candidates[1], candidates[0]);
+    return { confident: false, question: 'A curve. Door swing or curved wall?', features, candidates };
+  }
+
+  function classifyClosed(pts, raw, size) {
+    const v = G.corners(pts, true, size);
+    const box = cleanBox(pts);
+    const hullRect = G.minAreaRect(pts);
+    const rectness = G.polygonArea(pts) / (hullRect.area || 1);
+    const mean = pts.reduce((s, p) => G.add(s, p), { x: 0, y: 0 });
+    mean.x /= pts.length; mean.y /= pts.length;
+    const radii = pts.map((p) => G.dist(p, mean));
+    const r = radii.reduce((s, d) => s + d, 0) / radii.length;
+    const wobble = Math.sqrt(radii.reduce((s, d) => s + (d - r) ** 2, 0) / radii.length) / r;
+    const longSide = Math.max(box.w, box.h), shortSide = Math.min(box.w, box.h);
+    const aspect = longSide / shortSide;
+    const features = { shape: 'box', size: longSide };
+
+    const round = wobble < 0.07 && rectness < 0.84 && aspect < 1.3;
+    const maybeRound = !round && wobble < 0.095 && rectness < 0.855 && aspect < 1.3;
+
+    if (round || maybeRound) {
+      const d = Math.max(GRID, G.roundTo(r * 2, GRID));
+      const circle = { c: G.snapPoint(mean, GRID / 2), w: d, h: d, angle: 0 };
+      const column = cand('column', 'Round column', boxEl('column', circle, true));
+      const table = cand('table', 'Round table', boxEl('table', circle, true));
+      features.shape = 'circle';
+      features.size = d;
+      if (maybeRound) {
+        return {
+          confident: false, question: 'Circle or square?', features,
+          candidates: [column, table, cand('room', 'Square room', roomFromBox(box)), sketchCand(raw)],
+        };
+      }
+      if (d <= 0.6) return { confident: true, features, candidates: [column, table, sketchCand(raw)] };
+      return { confident: false, question: 'A circle. What is it?', features, candidates: [table, column, sketchCand(raw)] };
+    }
+
+    const rectangular = rectness > 0.8 && v.length <= 6;
+
+    if (rectangular) {
+      const room = cand('room', 'Room', roomFromBox(box));
+      const column = cand('column', 'Column', boxEl('column', box));
+      const furniture = ['table', 'bed', 'sofa', 'stairs'].map((k) => cand(k, M.TYPE_NAMES[k], boxEl(k, box)));
+      if (shortSide >= 1.8) {
+        return { confident: true, features, candidates: [room, ...furniture, sketchCand(raw)] };
+      }
+      if (longSide <= 0.5) {
+        return { confident: true, features, candidates: [column, cand('box', 'Fixture', boxEl('box', box)), sketchCand(raw)] };
+      }
+      return {
+        confident: false,
+        question: 'A small rectangle. What goes there?',
+        features,
+        candidates: [...furniture.slice(0, 3), room, cand('box', 'Something else', boxEl('box', box)), sketchCand(raw)],
+      };
+    }
+
+    if (v.length >= 3 && v.length <= 12) {
+      const poly = squareUp(v);
+      const square = poly.every((p, i) => {
+        const q = poly[(i + 1) % poly.length];
+        return Math.abs(p.x - q.x) < 1e-6 || Math.abs(p.y - q.y) < 1e-6;
+      });
+      const room = cand('room', 'Room with this outline', roomFrom(poly));
+      const candidates = [room, cand('rect', 'Plain rectangle room', roomFromBox(box)), sketchCand(raw)];
+      features.shape = 'polygon';
+      if (square && v.length >= 5 && shortSide >= 1.8) return { confident: true, features, candidates };
+      return { confident: false, question: 'Is this the room outline you meant?', features, candidates };
+    }
+
+    return {
+      confident: false,
+      question: 'I cannot tell what this shape is. Which is closest?',
+      features: { shape: 'blob', size: longSide },
+      candidates: [
+        ...(aspect < 1.4 ? [cand('column', 'Round column', boxEl('column', box, true)),
+          cand('table', 'Round table', boxEl('table', box, true))] : []),
+        cand('room', 'Rectangle room', roomFromBox(box)),
+        cand('box', 'Fixture', boxEl('box', box)), sketchCand(raw)],
+    };
+  }
+
+  function classify(raw, ctx) {
+    const pts = G.resample(raw, 64);
+    const length = G.pathLength(raw);
+    const b = G.bbox(pts);
+    const size = Math.hypot(b.w, b.h);
+    const a = pts[0], z = pts[pts.length - 1];
+    const gap = G.dist(a, z);
+    const closed = gap < Math.max(ctx.tol, size * 0.22) && length > size * 2.1;
+
+    if (closed) return classifyClosed(pts, raw, size);
+
+    const maxOff = pts.reduce((m, p) => Math.max(m, G.projectOnSegment(p, a, z).distance), 0);
+    if (gap / length > 0.9 && maxOff < gap * 0.1) return classifyLine(raw, ctx);
+
+    const v = G.corners(pts, false, size);
+    const circle = G.fitCircle(pts);
+    if (circle && circle.error < 0.06) {
+      const sweep = G.sweepAround(pts, circle.c);
+      // A true arc turns steadily; an L-shape has one sharp corner far from the fit.
+      if (Math.abs(sweep) > 0.8 && Math.abs(sweep) < 4.2) return classifyArc(pts, raw, circle, sweep, ctx);
+    }
+
+    if (v.length > 9) {
+      const box = cleanBox(pts);
+      return {
+        confident: false,
+        question: 'Lots of zig-zags here. What is it?',
+        features: { shape: 'zigzag', size: Math.max(box.w, box.h) },
+        candidates: [cand('stairs', 'Stairs', boxEl('stairs', box)), sketchCand(raw),
+          cand('room', 'Rectangle room', roomFromBox(box))],
+      };
+    }
+
+    const chain = cleanChain(v, ctx.walls, ctx.tol);
+    const walls = cand('wall', v.length > 2 ? 'Separate walls' : 'Wall', wallsFrom(chain));
+
+    // Almost closed: ask instead of guessing.
+    if (v.length >= 4 && gap < size * 0.45 && length > size * 1.8) {
+      const box = cleanBox(pts);
+      return {
+        confident: false,
+        question: 'This shape is almost closed. Did you mean a room?',
+        features: { shape: 'open-room', size: Math.max(box.w, box.h) },
+        candidates: [cand('room', 'Yes, close it', roomFromBox(box)),
+          cand('wall', 'No, leave it open', walls.elements), sketchCand(raw)],
+      };
+    }
+
+    return { confident: true, features: { shape: 'chain', size }, candidates: [walls, sketchCand(raw)] };
+  }
+
+  /* ---------- memory of past answers ---------- */
+
+  const similar = (a, b) => a.shape === b.shape && Math.abs(a.size - b.size) <= Math.max(0.3, a.size * 0.35);
+
+  /* One matching past answer moves it to the top of the question;
+     two in a row for similar strokes means it stops asking. */
+  function recall(result, memory) {
+    if (result.confident && result.features.shape !== 'line') return result;
+    const past = memory.filter((m) => similar(result.features, m)).slice(-2);
+    if (!past.length) return result;
+    const key = past[past.length - 1].key;
+    const index = result.candidates.findIndex((c) => c.key === key);
+    if (index < 0) return result;
+    const sure = past.length === 2 && past[0].key === key && key !== 'sketch';
+    // A plain line stays a wall unless the user has clearly said otherwise.
+    if (result.confident && !sure) return result;
+    const candidates = result.candidates.slice();
+    candidates.unshift(...candidates.splice(index, 1));
+    return { ...result, candidates, confident: result.confident || sure, remembered: sure };
+  }
+
+  function recognize(raw, options = {}) {
+    const scale = options.scale || 60; // screen pixels per metre
+    const ctx = {
+      walls: M.wallSegments(options.elements || []),
+      tol: Math.min(0.5, 16 / scale),
+    };
+    if (raw.length < 2 || G.pathLength(raw) * scale < 12) return null;
+    return recall(classify(raw, ctx), options.memory || []);
+  }
+
+  const Recognizer = { recognize, GRID };
+  if (node) module.exports = Recognizer;
+  else root.Recognizer = Recognizer;
+})(this);

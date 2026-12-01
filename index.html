@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Floor Plan Sketcher</title>
+  <meta name="description" content="Sketch a top-view floor plan by hand. Rough strokes become walls, rooms, doors and furniture.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b63ce'/%3E%3Cpath d='M7 7h18v18H14M7 25V7M14 25v-7' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Floor Plan Sketcher</h1>
+    <div class="group">
+      <button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button type="button" id="redo" title="Redo (Ctrl+Y)">Redo</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="opt-auto" checked> Auto-correct</label>
+    <details id="menu" class="menu">
+      <summary>Options</summary>
+      <div class="menu-panel">
+        <label class="row"><input type="checkbox" id="opt-dims" checked> Show sizes</label>
+        <label class="row">Units
+          <select id="opt-units">
+            <option value="m">Metres</option>
+            <option value="ft">Feet</option>
+          </select>
+        </label>
+        <hr>
+        <button type="button" id="export-png">Download picture (PNG)</button>
+        <button type="button" id="save-file">Save file</button>
+        <button type="button" id="open-file">Open file</button>
+        <hr>
+        <button type="button" id="forget">Forget my past answers</button>
+        <button type="button" id="clear" class="danger">Clear the page</button>
+      </div>
+    </details>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </header>
+
+  <nav class="tools" aria-label="Tools">
+    <button type="button" data-tool="draw" aria-pressed="true" title="Draw (D)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg>
+      <span>Draw</span>
+    </button>
+    <button type="button" data-tool="select" aria-pressed="false" title="Select and move (V)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6.2 1.6L10 19z"/></svg>
+      <span>Select</span>
+    </button>
+    <button type="button" data-tool="erase" aria-pressed="false" title="Eraser (E)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20l-5-5L14 4l7 7-9 9zM8.5 9.5l7 7M8 20h13"/></svg>
+      <span>Eraser</span>
+    </button>
+    <button type="button" data-tool="label" aria-pressed="false" title="Label (L)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8l10 10-7 7L4 11z"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>
+      <span>Label</span>
+    </button>
+    <button type="button" data-tool="pan" aria-pressed="false" title="Move the page (H, or hold Space)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>
+      <span>Move</span>
+    </button>
+  </nav>
+
+  <main id="stage">
+    <canvas id="board" tabindex="-1" aria-label="Floor plan drawing area"></canvas>
+
+    <div id="empty" class="empty">
+      <p><strong>Draw a room.</strong> A rough box is enough.</p>
+      <ul>
+        <li>Line: wall</li>
+        <li>Line along a wall: window or door</li>
+        <li>Quarter curve from a wall: door swing</li>
+        <li>Small circle: column</li>
+      </ul>
+    </div>
+
+    <div id="ask" class="pop" role="dialog" aria-labelledby="ask-title" hidden>
+      <p id="ask-title" class="pop-title"></p>
+      <div id="ask-options" class="options"></div>
+      <button type="button" id="ask-discard" class="quiet">Discard stroke (Esc)</button>
+    </div>
+
+    <div id="chip" class="pop chip" role="status" hidden>
+      <span id="chip-text"></span>
+      <button type="button" id="chip-name">Name it</button>
+      <button type="button" id="chip-change">Not that</button>
+    </div>
+
+    <form id="label-form" class="pop" autocomplete="off" hidden>
+      <label for="label-input" id="label-title" class="pop-title"></label>
+      <input id="label-input" type="text" maxlength="60" placeholder="Kitchen, bed, stairs…">
+      <div class="actions">
+        <button type="submit" class="primary">Save label</button>
+        <button type="button" id="label-cancel" class="quiet">Cancel</button>
+      </div>
+    </form>
+
+    <aside id="inspector" class="inspector" aria-label="Selected item" hidden>
+      <h2 id="sel-title"></h2>
+      <label>Label <input type="text" id="sel-label" maxlength="60"></label>
+      <label id="sel-type-row">Type <select id="sel-type"></select></label>
+      <label id="sel-w-row"><span id="sel-w-name"></span> <input type="number" id="sel-w" step="0.1" min="0" inputmode="decimal"></label>
+      <label id="sel-h-row"><span id="sel-h-name"></span> <input type="number" id="sel-h" step="0.1" min="0" inputmode="decimal"></label>
+      <div class="actions">
+        <button type="button" id="sel-rotate">Rotate 90°</button>
+        <button type="button" id="sel-flip">Swing other side</button>
+        <button type="button" id="sel-hinge">Move hinge</button>
+        <button type="button" id="sel-split">Split into walls</button>
+        <button type="button" id="sel-delete" class="danger">Delete</button>
+      </div>
+    </aside>
+
+    <p id="hint" class="hint"></p>
+    <div class="zoom">
+      <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+      <button type="button" id="zoom-level" title="Fit the plan on screen">100%</button>
+      <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+    </div>
+    <p id="toast" class="toast" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="js/geometry.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/recognizer.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
