@@ -621,3 +621,29 @@ test('with light snapping a drawn wall keeps its length unless it is close to a 
   same(draw(3.2, { pull: 0.1 }).b.x, 3.2);
   same(draw(3.04, { pull: 0.1 }).b.x, 3);
 });
+
+const roomOf = (id, x0, y0, x1, y1) => ({ id, type: 'room', label: '', pts: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }] });
+
+test('furniture settles on the inside of a room, even if dragged part way through the wall', () => {
+  for (const room of [roomOf('r', 0, 0, 4, 3), { ...roomOf('r', 0, 0, 4, 3), pts: roomOf('r', 0, 0, 4, 3).pts.reverse() }]) {
+    const place = (x, y) => E.snapToWall(boxAt('a', x, y), [room], 0.2, 0.2);
+    same(place(2, 0.7).c.y, 0.6);   // just inside
+    same(place(2, -0.2).c.y, 0.6);  // pushed through: comes back in
+    same(place(2, -0.65).c.y, -0.6); // carried right out: sits on the outer face
+    same(place(2, 1.5).c.y, 1.5);   // nowhere near
+  }
+});
+
+test('beside a shared wall furniture stays in the room it is in', () => {
+  const rooms = [roomOf('a', 0, 0, 4, 3), roomOf('b', 4, 0, 8, 3)];
+  same(E.snapToWall(boxAt('x', 3.4, 1.5), rooms, 0.2, 0.2).c.x, 3.4);
+  same(E.snapToWall(boxAt('x', 3.55, 1.5), rooms, 0.2, 0.2).c.x, 3.4);
+  same(E.snapToWall(boxAt('y', 4.45, 1.5), rooms, 0.2, 0.2).c.x, 4.6);
+});
+
+test('a pushed wall catches its inside face on furniture, but only when close', () => {
+  const things = [roomOf('r', 0, 0, 4, 3), boxAt('a', 2.5, 1.5)]; // right side of the table is at 3
+  const push = (dx) => E.pushEdge(things, { id: 'r', index: 1 }, { x: dx, y: 0 }, 0.5, 0.01, 0.05, { reach: 0.1, thickness: 0.2 })[0].pts[1].x;
+  same(push(-0.84), 3.1);  // face lies against the table
+  same(push(-0.62), 3.38); // too far off to catch
+});

@@ -57,6 +57,8 @@ also print a word such as `door` where you want it.
 
 - Furniture brought near a wall turns to match it and sits flush on its face, and tucks into corners.
   Placed from the library or by writing its name, it also turns its back to the wall.
+- Inside a room it settles on the inside face, even if dragged a little way through the wall.
+- Pushing a wall near furniture catches gently, so the wall's face lies against it.
 - Away from walls it moves freely.
 - Options, **Snapping**: Off, Light (the usual setting) or Strong.
 - Close the side panel with its cross, or tap the page with a finger.

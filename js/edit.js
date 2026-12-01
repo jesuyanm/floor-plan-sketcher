@@ -292,9 +292,31 @@
     return G.add(p, G.mul(u, G.cross(G.sub(q, p), v) / turn));
   }
 
+  /* How far a wall would have to travel along `n` for its face to lie against the
+     nearest piece of furniture, if that is within reach of where the pen has it. */
+  function catchOn(elements, el, edge, [a, b], n, wanted, { reach, thickness }) {
+    const u = G.unit(G.sub(b, a)), span = G.dist(a, b);
+    const half = ((el.type === 'room' ? el.pts[edge.index].t : el.thick) || thickness) / 2;
+    const outline = el.type === 'room' ? M.outline(el) : null;
+    let best = null;
+    for (const item of elements) {
+      if (!M.BOXED.includes(item.type) || item.layer !== el.layer) continue;
+      if (outline && !G.pointInPolygon(item.c, outline)) continue; // a room's wall minds what is in the room
+      const corners = G.rectCorners(item.c, item.w, item.h, item.angle);
+      const along = corners.map((p) => G.dot(G.sub(p, a), u));
+      if (Math.max(...along) <= 0.01 || Math.min(...along) >= span - 0.01) continue; // not beside this wall
+      const out = corners.map((p) => G.dot(G.sub(p, a), n));
+      // the face meets the item's near side, from whichever side the item is on
+      const at = G.dot(G.sub(item.c, a), n) > 0 ? Math.min(...out) - half : Math.max(...out) + half;
+      const miss = Math.abs(at - wanted);
+      if (miss <= reach && (!best || miss < best.miss)) best = { at, miss };
+    }
+    return best && best.at;
+  }
+
   /* Slide one whole wall in or out. The walls either side stretch or shrink to
      stay joined, and doors and windows in it go with it. */
-  function pushEdge(elements, edge, by, step = 0.05, fine = step, reach = step * 0.25) {
+  function pushEdge(elements, edge, by, step = 0.05, fine = step, reach = step * 0.25, hug = null) {
     // the wall lands on the grid rather than moving by whole grid steps
     const el = elements.find((e) => e.id === edge.id);
     if (!el) return elements;
@@ -302,7 +324,12 @@
     const u = G.unit(G.sub(b, a)), n = { x: -u.y, y: u.x };
     const flat = Math.abs(u.x) < 1e-6 || Math.abs(u.y) < 1e-6;
     const here = flat ? G.dot(a, n) : 0;
-    const shift = G.mul(n, G.soft(here + G.dot(by, n), step, fine, reach) - here);
+    let travel = G.soft(here + G.dot(by, n), step, fine, reach) - here;
+    if (hug && !(el.type === 'room' && el.pts[edge.index].arc)) {
+      const caught = catchOn(elements, el, edge, [a, b], n, G.dot(by, n), hug);
+      if (caught !== null) travel = caught;
+    }
+    const shift = G.mul(n, travel);
     const moved = (end, other) => {
       let side = null; // the direction of the wall that leaves this corner
       if (el.type === 'room') {
@@ -386,11 +413,21 @@
   }
 
   /* Furniture brought near a wall turns to run along it and sits flush on its
-     face; near a corner it settles into both walls. `back` also turns its back
-     (the top of its drawing) to the wall. */
+     face; near a corner it settles into both walls. A room's wall takes it on the
+     inside, even if it was dragged a little way through, unless it has been
+     carried right out of the room. `back` also turns its back (the top of its
+     drawing) to the wall. */
   function againstWalls(el, elements, reach, thickness, back) {
     const walls = M.wallSegments(elements);
     const quarter = Math.PI / 2;
+    const rooms = new Map(elements.filter((e) => e.type === 'room').map((r) => {
+      const outline = M.outline(r);
+      const turns = outline.reduce((sum, p, i) => sum + G.cross(p, outline[(i + 1) % outline.length]), 0) < 0 ? -1 : 1;
+      return [r.id, { outline, turns }];
+    }));
+    // the smallest room the item started in
+    const home = [...rooms].filter(([, r]) => G.pointInPolygon(el.c, r.outline))
+      .sort((a, b) => G.polygonArea(a[1].outline) - G.polygonArea(b[1].outline))[0];
     const near = (item, along) => {
       let best = null;
       for (const wall of walls) {
@@ -398,9 +435,21 @@
         if (span < 1e-6) continue;
         const u = G.unit(G.sub(wall.b, wall.a));
         if (along && Math.abs(G.dot(u, along)) > 0.3) continue; // only a wall across the first one
-        let n = { x: -u.y, y: u.x };
-        if (G.dot(G.sub(item.c, wall.a), n) < 0) n = G.mul(n, -1); // toward the item
+        const room = rooms.get(wall.id);
         const theta = Math.atan2(u.y, u.x);
+        let n = { x: -u.y, y: u.x };
+        if (room) {
+          n = G.mul(n, room.turns); // into the room
+          const s = G.dot(G.sub(item.c, wall.a), n);
+          if (s < 0) { // on the far side of this wall
+            if (home && home[0] !== wall.id) continue;
+            const turned = Math.round((item.angle - theta) / quarter) % 2 !== 0;
+            if (s < -(turned ? item.w : item.h) / 2) { // right outside: use the outer face
+              if (home) continue;
+              n = G.mul(n, -1);
+            }
+          }
+        } else if (G.dot(G.sub(item.c, wall.a), n) < 0) n = G.mul(n, -1); // toward the item
         let angle = theta + Math.round((item.angle - theta) / quarter) * quarter;
         if (back && !along) angle = Math.atan2(-n.x, n.y);
         const lengthwise = Math.round((angle - theta) / quarter) % 2 === 0;
@@ -408,7 +457,7 @@
         const at = G.dot(G.sub(item.c, wall.a), u);
         if (at < -side * 0.5 || at > span + side * 0.5) continue;
         const gap = G.dot(G.sub(item.c, wall.a), n) - (wall.t || thickness) / 2 - half;
-        if (gap > reach || gap < -half - (wall.t || thickness) / 2) continue;
+        if (gap > reach || gap < -2 * half - (wall.t || thickness) / 2) continue;
         if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { gap, n, u, angle };
       }
       return best;

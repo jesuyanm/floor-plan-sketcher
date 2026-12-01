@@ -335,11 +335,12 @@
 
   /* ---------- recognition ---------- */
 
-  /* wall: screen px that furniture catches from; grid: part of a square; ease: angle correction. */
+  /* wall: screen px that furniture catches from; grid: part of a square; ease: angle correction;
+     hug: screen px from which a pushed wall catches on furniture. */
   const SNAPPING = {
-    off: { wall: 0, least: 0, grid: 0, ease: 0.35, corner: 0 },
-    light: { wall: 8, least: 0.05, grid: 0.1, ease: 0.7, corner: 5 },
-    strong: { wall: 24, least: 0.2, grid: 0.5, ease: 1, corner: 9 },
+    off: { wall: 0, least: 0, grid: 0, ease: 0.35, corner: 0, hug: 0 },
+    light: { wall: 12, least: 0.08, grid: 0.1, ease: 0.7, corner: 5, hug: 10 },
+    strong: { wall: 24, least: 0.2, grid: 0.5, ease: 1, corner: 9, hug: 20 },
   };
   const snapFeel = () => SNAPPING[state.snapping] || SNAPPING.light;
 
@@ -1711,7 +1712,8 @@
           refreshInspector();
         }
       }
-      if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d, state.snap, fineStep(), gridReach()); draw(); return; }
+      if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d, state.snap, fineStep(), gridReach(),
+          snapFeel().hug ? { reach: snapFeel().hug / view.scale, thickness: state.wallThickness } : null); draw(); return; }
       const lone = action.originals.size === 1 ? [...action.originals.values()][0] : null;
       d = lone && M.BOXED.includes(lone.type) ? G.snapPoint(d, fineStep()) : loosely(d); // furniture ignores the grid
       const single = action.originals.size === 1;
