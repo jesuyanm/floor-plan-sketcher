@@ -127,7 +127,7 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
   font-size: 12px;
 }
 .tools button { transition: transform 140ms var(--ease-out); } /* tool switches are instant, they are often keyboard driven */
-.tools button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.tools button[aria-pressed="true"], .tools button.on { background: var(--accent); color: #fff; }
 svg {
   width: 22px;
   height: 22px;
@@ -389,3 +389,6 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 #list-body th { color: var(--muted); font-weight: 600; }
 #list-body td:nth-child(2) { white-space: normal; }
 @media (min-width: 721px) { #inspector { max-height: calc(100% - 80px); overscroll-behavior: contain; } } /* leaves the zoom buttons free */
+/* the cross stays in the panel's corner while the panel scrolls */
+#sel-close { position: sticky; top: 0; float: right; z-index: 1; width: 44px; height: 44px; margin: -6px -6px 4px 8px; padding: 0; font-size: 22px; line-height: 1; background: var(--panel); }
+.inspector h2 { min-height: 32px; }

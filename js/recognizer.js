@@ -9,6 +9,11 @@
 
   // where drawn walls land (the project's grid) and how finely fittings are sized
   let GRID = 0.1, FINE = 0.1;
+  // PULL: how close to a grid line (as part of a square) a length must be to jump to it.
+  // EASE: how far off level or square a line may be and still be straightened.
+  let PULL = 0.5, EASE = 1;
+  const onGrid = (v) => G.soft(v, GRID, FINE, GRID * PULL);
+  const gridPoint = (p) => ({ x: onGrid(p.x), y: onGrid(p.y) });
 
   /* ---------- snapping ---------- */
 
@@ -29,15 +34,15 @@
   }
 
   function cleanChain(vertices, walls, tol) {
-    const out = [snapToWalls(vertices[0], walls, tol) || G.snapPoint(vertices[0], GRID)];
+    const out = [snapToWalls(vertices[0], walls, tol) || gridPoint(vertices[0])];
     for (let i = 1; i < vertices.length; i++) {
       const prev = out[i - 1];
       const hit = i === vertices.length - 1 ? snapToWalls(vertices[i], walls, tol) : null;
-      let next = hit || G.snapAngle(prev, vertices[i]);
+      let next = hit || G.snapAngle(prev, vertices[i], 14 * EASE);
       // a corner that is nearly square becomes square, whichever way the walls lean
       if (!hit && i > 1) {
         const before = G.unit(G.sub(prev, out[i - 2])), now = G.sub(next, prev);
-        if (Math.abs(G.dot(before, G.unit(now))) < Math.sin((15 * Math.PI) / 180)) {
+        if (Math.abs(G.dot(before, G.unit(now))) < Math.sin((15 * EASE * Math.PI) / 180)) {
           const across = { x: -before.y, y: before.x };
           next = G.add(prev, G.mul(across, G.dot(now, across)));
         }
@@ -45,7 +50,7 @@
       if (!hit) {
         // round the length, not the point, so the angle survives
         const l = G.dist(prev, next);
-        const rounded = Math.max(GRID, G.roundTo(l, GRID));
+        const rounded = Math.max(FINE, onGrid(l));
         next = G.add(prev, G.mul(G.unit(G.sub(next, prev)), rounded));
       }
       out.push(next);
@@ -64,13 +69,13 @@
         const d = G.sub(vertices[j], vertices[i]);
         const along = Math.abs(axis === 'x' ? d.x : d.y);
         const across = Math.abs(axis === 'x' ? d.y : d.x);
-        if (along < across * Math.tan((20 * Math.PI) / 180)) parent[find(i)] = find(j);
+        if (along < across * Math.tan((20 * Math.max(0.7, EASE) * Math.PI) / 180)) parent[find(i)] = find(j);
       }
       const groups = {};
       vertices.forEach((v, i) => (groups[find(i)] = groups[find(i)] || []).push(v[axis]));
       return vertices.map((_, i) => {
         const g = groups[find(i)];
-        return G.roundTo(g.reduce((s, v) => s + v, 0) / g.length, GRID);
+        return onGrid(g.reduce((s, v) => s + v, 0) / g.length);
       });
     };
     const xs = solve('x'), ys = solve('y');
@@ -80,8 +85,8 @@
   function cleanBox(points) {
     const r = G.minAreaRect(points);
     let angle = r.angle, w = r.w, h = r.h;
-    if (Math.abs(angle) < (12 * Math.PI) / 180) angle = 0;
-    else if (Math.abs(Math.abs(angle) - Math.PI / 4) < (8 * Math.PI) / 180) {
+    if (Math.abs(angle) < (12 * EASE * Math.PI) / 180) angle = 0;
+    else if (Math.abs(Math.abs(angle) - Math.PI / 4) < (8 * EASE * Math.PI) / 180) {
       angle = Math.sign(angle) * (Math.PI / 4);
     }
     w = Math.max(FINE, G.roundTo(w, FINE));
@@ -109,7 +114,7 @@
   function roomFromBox(box) {
     const corners = G.rectCorners(box.c, box.w, box.h, box.angle);
     if (box.angle !== 0) return roomFrom(corners);
-    const snapped = corners.map((p) => G.snapPoint(p, GRID));
+    const snapped = corners.map(gridPoint);
     return roomFrom(G.polygonArea(snapped) > 0 ? snapped : corners);
   }
 
@@ -212,7 +217,7 @@
     const width = Math.max(0.5, G.roundTo(circle.r, FINE));
     const onWall = wallDist(jamb) < reach || !!hinge;
 
-    if (!hinge) hinge = G.snapPoint(circle.c, GRID);
+    if (!hinge) hinge = gridPoint(circle.c);
     let dir = G.unit(G.sub(jamb, hinge));
     const host = walls.find((w) => G.projectOnSegment(hinge, w.a, w.b).distance < 0.01
       && Math.abs(G.dot(G.unit(G.sub(w.b, w.a)), dir)) > 0.8);
@@ -276,7 +281,7 @@
         };
       }
       const wet = ['bathroom', 'kitchen'].includes(place.kind)
-        ? [cand('sink', 'Sink', boxEl('sink', circle, true))] : [];
+        ? [cand('sink', 'Round sink', boxEl('sink', { ...circle, style: 'round' }, true))] : [];
       if (d <= 0.6 && !wet.length) return { confident: true, features, candidates: [column, table, sketchCand(raw)] };
       return {
         confident: false, question: `A circle${whereText(place)}. What is it?`, features,
@@ -298,16 +303,19 @@
     const rectangular = rectness > 0.8 && v.length <= 6;
 
     if (rectangular) {
+      // a sink picked for a square outline has a square bowl
+      const squared = (list) => list.map((c) => (c.key === 'sink'
+        ? { ...c, label: 'Square sink', elements: c.elements.map((e) => ({ ...e, style: 'square' })) } : c));
       const room = cand('room', 'Room', roomFromBox(box));
       const column = cand('column', 'Column', boxEl('column', box));
       // Inside a room, anything up to bed size is more likely a fixture than another room.
       if (shortSide >= (place.inside ? 2.2 : 1.8)) {
-        return { confident: true, features, candidates: [room, ...suggest(place, box, 3), sketchCand(raw)] };
+        return { confident: true, features, candidates: [room, ...squared(suggest(place, box, 3)), sketchCand(raw)] };
       }
       if (longSide <= 0.5 && !['bathroom', 'kitchen'].includes(place.kind)) {
-        return { confident: true, features, candidates: [column, ...suggest(place, box, 2), sketchCand(raw)] };
+        return { confident: true, features, candidates: [column, ...squared(suggest(place, box, 2)), sketchCand(raw)] };
       }
-      const fixtures = suggest(place, box);
+      const fixtures = squared(suggest(place, box));
       return {
         confident: false,
         question: `What is this${whereText(place)}?`,
@@ -419,10 +427,12 @@
     const scale = options.scale || 60; // screen pixels per metre
     GRID = options.step || 0.1;
     FINE = Math.min(GRID, options.fine || 0.1);
+    PULL = options.pull === undefined ? 0.5 : options.pull;
+    EASE = options.ease === undefined ? 1 : options.ease;
     const ctx = {
       elements: options.elements || [],
       walls: M.wallSegments(options.elements || []),
-      tol: Math.min(0.5, 16 / scale),
+      tol: Math.min(0.5, 16 / scale) * Math.max(0.5, EASE),
     };
     if (raw.length < 2 || G.pathLength(raw) * scale < 12) return null;
     return recall(classify(raw, ctx), options.memory || []);

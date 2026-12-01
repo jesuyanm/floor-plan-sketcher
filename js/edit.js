@@ -294,7 +294,7 @@
 
   /* Slide one whole wall in or out. The walls either side stretch or shrink to
      stay joined, and doors and windows in it go with it. */
-  function pushEdge(elements, edge, by, step = 0.05, fine = step) {
+  function pushEdge(elements, edge, by, step = 0.05, fine = step, reach = step * 0.25) {
     // the wall lands on the grid rather than moving by whole grid steps
     const el = elements.find((e) => e.id === edge.id);
     if (!el) return elements;
@@ -302,7 +302,7 @@
     const u = G.unit(G.sub(b, a)), n = { x: -u.y, y: u.x };
     const flat = Math.abs(u.x) < 1e-6 || Math.abs(u.y) < 1e-6;
     const here = flat ? G.dot(a, n) : 0;
-    const shift = G.mul(n, G.soft(here + G.dot(by, n), step, fine) - here);
+    const shift = G.mul(n, G.soft(here + G.dot(by, n), step, fine, reach) - here);
     const moved = (end, other) => {
       let side = null; // the direction of the wall that leaves this corner
       if (el.type === 'room') {

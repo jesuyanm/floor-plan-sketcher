@@ -212,6 +212,7 @@
   item('Basin', 'sink', 0.6, 0.45, typed('sink|basin'));
   item('Square basin', 'sink', 0.45, 0.45, { style: 'square', ...typed('square basin|square bathroom sink') });
   item('Rectangular basin', 'sink', 0.65, 0.42, { style: 'square', ...typed('rectangular basin|rectangle basin|rectangular bathroom sink') });
+  item('Round basin', 'sink', 0.45, 0.45, { style: 'round', ...typed('round basin|round sink') });
   f('Pedestal basin', 'pedestal', 0.55, 0.45, 'pedestal sink');
   f('Corner basin', 'cornersink', 0.5, 0.5, 'corner sink');
   f('Bathroom vanity', 'basin', 0.9, 0.55, 'bathroom vanity');

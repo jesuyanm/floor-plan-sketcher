@@ -46,6 +46,13 @@
           </select>
         </label>
         <label class="row"><input type="checkbox" id="opt-doubletap" checked> Double-tap switches to eraser</label>
+        <label class="row">Snapping
+          <select id="opt-snap">
+            <option value="off">Off</option>
+            <option value="light">Light</option>
+            <option value="strong">Strong</option>
+          </select>
+        </label>
         <label class="row"><input type="checkbox" id="opt-lock"> Lock walls and rooms</label>
         <button type="button" id="opt-list">Furniture and room list…</button>
         <button type="button" id="opt-scale">Scale, grid and walls…</button>
@@ -255,6 +262,7 @@
     </form>
 
     <aside id="inspector" class="inspector" aria-label="Selected item" hidden>
+      <button type="button" id="sel-close" aria-label="Close this panel">&#215;</button>
       <h2 id="sel-title"></h2>
       <p id="sel-many" hidden>Drag any of them to move all. Click one to pick just that one.</p>
       <label id="sel-label-row">Label <input type="text" id="sel-label" maxlength="60"></label>

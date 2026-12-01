@@ -13,9 +13,10 @@
   const state = { elements: [], layers: [M.newLayer('Plan')], active: '', images: {}, units: 'm', showDimensions: true, autocorrect: true,
     together: true, doubleTap: true, pressure: false,
     grid: 0.5, snapTo: 'square', precision: 2, rulers: false, snap: 0.1,
-    wallThickness: 0.15, sides: 'both', sizeAs: 'inside', lockWalls: false };
+    wallThickness: 0.15, sides: 'both', sizeAs: 'inside', lockWalls: false, snapping: 'light' };
   let switching = false; // another project is about to load; this one must not save over it
   const brush = { type: 'pen', color: '#1c2326', size: 3 };
+  let fingerDown = null; // where a finger tap began
   let penSeen = false; // once a stylus is used, fingers only move the page
   const view = { x: 40, y: 40, scale: 60, dpr: 1 };
   const history = { past: [], future: [] };
@@ -256,7 +257,7 @@
     if (picked && selecting()) ink(picked.line, '#c2620a', 1);
     if (action && action.kind === 'measure') R.drawMeasure(ctx, view, state, { a: action.from, b: action.to });
     if (selected.size && selecting() && !(action && action.kind === 'lasso')) drawHandles(px);
-    if (action && action.kind === 'lasso' && action.pts.length > 1) ink([...action.pts, action.pts[0]], R.ACCENT, 1, [6, 4]);
+    if (action && action.kind === 'lasso' && action.pts.length > 1) ink(action.pts, R.ACCENT, 1, [6, 4]);
     if (action && action.kind === 'box') {
       const { from, to } = action;
       ink([from, { x: to.x, y: from.y }, to, { x: from.x, y: to.y }, from], R.ACCENT, 1, [6, 4]);
@@ -334,17 +335,34 @@
 
   /* ---------- recognition ---------- */
 
+  /* wall: screen px that furniture catches from; grid: part of a square; ease: angle correction. */
+  const SNAPPING = {
+    off: { wall: 0, least: 0, grid: 0, ease: 0.35, corner: 0 },
+    light: { wall: 8, least: 0.05, grid: 0.1, ease: 0.7, corner: 5 },
+    strong: { wall: 24, least: 0.2, grid: 0.5, ease: 1, corner: 9 },
+  };
+  const snapFeel = () => SNAPPING[state.snapping] || SNAPPING.light;
+
+  /* A sink asked for over a square outline takes that outline's shape. */
+  function shaped(element, box) {
+    if (!box || element.type !== 'sink' || element.style) return element;
+    const side = (v) => G.roundTo(Math.min(1.8, Math.max(0.3, v)), 0.05);
+    return { ...element, style: 'square', w: side(box.w), h: side(box.h), angle: 0, item: box.w < box.h * 1.2 && box.h < box.w * 1.2 ? 'Square sink' : 'Rectangular sink' };
+  }
+
   /* A shape read as usual, with whatever was typed for a shape like it put first. */
   function readStroke(raw) {
     const result = recognize(raw, { elements: visible(), scale: view.scale, memory,
-      step: state.snap, fine: Math.min(state.snap, state.units === 'ft' ? U.INCH : 0.05) });
+      step: state.snap, fine: Math.min(state.snap, state.units === 'ft' ? U.INCH : 0.05),
+      pull: snapFeel().grid, ease: snapFeel().ease });
     if (!result || result.confident) return result;
     const past = memory.filter((m) => m.key.startsWith('say:') && m.shape === result.features.shape
       && Math.abs(m.size - result.features.size) <= Math.max(0.3, result.features.size * 0.35)).pop();
     const entry = past && L.find(past.key.slice(4));
     if (!entry) return result;
     const b = G.bbox(raw);
-    const element = { id: M.uid(), ...L.make(entry, G.snapPoint({ x: b.cx, y: b.cy }, 0.05)) };
+    const element = shaped({ id: M.uid(), ...L.make(entry, G.snapPoint({ x: b.cx, y: b.cy }, 0.05)) },
+      result.features.shape === 'box' ? b : null);
     const mine = { key: past.key, label: `${entry.name}, as you told me`, elements: [element] };
     return { ...result, candidates: [mine, ...result.candidates] };
   }
@@ -368,7 +386,7 @@
     }
     const walls = visible();
     return rest.concat(candidate.elements.map((e) => onActive({
-      ...(e.type !== 'column' && M.BOXED.includes(e.type) ? E.snapToWall(e, walls, catchReach(), state.wallThickness) : e),
+      ...(e.type !== 'column' ? settle(e, walls) : e),
       id: M.uid() })));
   }
 
@@ -516,7 +534,7 @@
     else if (result.features) remember(result.features, `say:${name}`);
     if (name === 'room') commit(state.elements.concat(onActive({ id: M.uid(), type: 'room', label: '',
       pts: G.rectCorners(centre, box.w, box.h, 0).map((p) => G.snapPoint(p, state.snap)) })));
-    else useWord(name, centre);
+    else useWord(name, centre, result.features && result.features.shape === 'box' ? box : null);
     say(L.find(name) || H.ROOM_WORDS.includes(name) ? `Got it: ${name}. I will remember that.` : `Added the label “${name}”.`);
   });
   $('ask-words').append(...L.ITEMS.map((i) => Object.assign(document.createElement('option'), { value: i.name.toLowerCase() })));
@@ -940,15 +958,14 @@
   }
 
   /* Turn a read word into what it stands for, where it was written. */
-  function useWord(name, centre) {
+  function useWord(name, centre, drawn) {
     const rooms = visible().filter((e) => e.type === 'room' && G.pointInPolygon(centre, M.outline(e)));
     rooms.sort((a, b) => G.polygonArea(M.outline(a)) - G.polygonArea(M.outline(b)));
     const wet = rooms[0] && /bath|toilet|wc|ensuite|powder/i.test(rooms[0].label || '');
     const entry = !H.ROOM_WORDS.includes(name) && L.find(name === 'vanity' && wet ? 'bathroom vanity' : name);
     if (entry) {
-      let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(centre, 0.05)) });
-      element = M.BOXED.includes(element.type) ? E.snapToWall(element, visible(), catchReach(), state.wallThickness, true)
-        : E.snapToWall(element, visible(), 0.8);
+      let element = shaped(onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(centre, 0.05)) }), drawn);
+      element = M.BOXED.includes(element.type) ? settle(element, visible(), 0, true) : E.snapToWall(element, visible(), 0.8);
       commit(state.elements.concat(element));
       say(`${entry.name} added. Use Select to move it.`);
       return;
@@ -1200,9 +1217,12 @@
 
   const fineStep = () => Math.min(state.snap, state.units === 'ft' ? U.INCH : 0.01);
   /* The grid pulls only when the pen is already close to one of its lines. */
-  const loosely = (p) => ({ x: G.soft(p.x, state.snap, fineStep()), y: G.soft(p.y, state.snap, fineStep()) });
-  /* Furniture catches a wall from about a finger's width away. */
-  const catchReach = () => Math.max(0.2, 24 / view.scale);
+  const gridReach = () => state.snap * snapFeel().grid;
+  const loosely = (p) => ({ x: G.soft(p.x, state.snap, fineStep(), gridReach()), y: G.soft(p.y, state.snap, fineStep(), gridReach()) });
+  /* Furniture catches a wall only when it is nearly touching, unless snapping is strong. */
+  const catchReach = () => Math.max(snapFeel().least, snapFeel().wall / view.scale);
+  const settle = (el, walls, extra = 0, back = false) => (snapFeel().wall && M.BOXED.includes(el.type)
+    ? E.snapToWall(el, walls, catchReach() + extra, state.wallThickness, back) : el);
 
   /* Corners click onto other corners, otherwise near the grid. */
   function snapCorner(p, moving) {
@@ -1210,7 +1230,7 @@
     if (measured) return measurePoint(p, action.handle.index ? measured.a : measured.b, moving);
     const others = action.elements.filter((e) => e.id !== moving).flatMap((e) =>
       (e.type === 'wall' ? [e.a, e.b] : e.type === 'room' ? e.pts : []));
-    const hit = others.find((q) => G.dist(p, q) < 8 / view.scale);
+    const hit = others.find((q) => G.dist(p, q) < snapFeel().corner / view.scale);
     if (hit) return { x: hit.x, y: hit.y };
     const out = loosely(p);
     const h = action.handle;
@@ -1288,9 +1308,7 @@
   function placeItem(entry, at) {
     noteRecent(entry.name);
     let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(at, 0.05)) });
-    element = M.BOXED.includes(element.type) ? E.snapToWall(element, visible(), catchReach() + 0.1, state.wallThickness, true)
-      : E.snapToWall(element, visible(), 0.6);
-    placing = null;
+    element = M.BOXED.includes(element.type) ? settle(element, visible(), 0.05, true) : E.snapToWall(element, visible(), 0.6);
     setTool('select');
     select([element]);
     commit(state.elements.concat(element));
@@ -1327,6 +1345,13 @@
     }
   }, { rootMargin: '200px' });
 
+  function markLibrary() {
+    const on = !$('library').hidden || !!placing;
+    $('library-toggle').classList.toggle('on', on);
+    // one blue button at a time
+    document.querySelectorAll('.tools [data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(!on && b.dataset.tool === tool)));
+  }
+
   function itemButton(entry) {
     const button = control('button', { type: 'button' });
     button.entry = entry;
@@ -1335,6 +1360,7 @@
       showLibrary(false);
       setTool('draw');
       placing = entry;
+      markLibrary();
       canvas.dataset.cursor = 'scale';
       $('hint').textContent = `Tap where the ${entry.name.toLowerCase()} goes. Esc cancels.`;
     });
@@ -1392,6 +1418,7 @@
     if (open) { buildLibrary(); closePopups(); selected.clear(); refreshInspector(); draw(); }
     $('library').hidden = !open;
     $('library-toggle').setAttribute('aria-expanded', String(open));
+    markLibrary();
     if (open) { $('library-search').value = ''; filterLibrary(); }
   }
   $('library-group').addEventListener('change', (e) => {
@@ -1500,6 +1527,8 @@
     e.preventDefault();
     const p = local(e), world = toWorld(p);
     if (e.pointerType === 'pen') penSeen = true;
+    // only a lone finger can be a tap; a second one means the page is being pinched
+    if (e.pointerType === 'touch') fingerDown = pointers.size ? null : { x: p.x, y: p.y, time: e.timeStamp };
     // a palm resting on the glass must not disturb the stylus
     if (e.pointerType === 'touch' && action && action.byPen) return;
     try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
@@ -1658,10 +1687,8 @@
     } else if (action.kind === 'erase') {
       eraseAt(world);
     } else if (action.kind === 'lasso') {
-      action.pts.push(world);
-      select(E.lasso(pickable(), action.pts));
-      for (const id of action.keep) selected.add(id);
-      refreshInspector();
+      const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      for (const ev of events.length ? events : [e]) action.pts.push(toWorld(local(ev)));
     } else if (action.kind === 'bend') {
       if (!action.moved && G.dist(world, action.from) * view.scale < 4) return;
       if (!action.moved) { history.past.push(snapshot()); history.future.length = 0; action.moved = true; }
@@ -1684,7 +1711,7 @@
           refreshInspector();
         }
       }
-      if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d, state.snap, fineStep()); draw(); return; }
+      if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d, state.snap, fineStep(), gridReach()); draw(); return; }
       const lone = action.originals.size === 1 ? [...action.originals.values()][0] : null;
       d = lone && M.BOXED.includes(lone.type) ? G.snapPoint(d, fineStep()) : loosely(d); // furniture ignores the grid
       const single = action.originals.size === 1;
@@ -1694,8 +1721,7 @@
         const moved = M.translate(action.originals.get(el.id), d);
         if (!single) return moved;
         // a lone door, window or piece of furniture clings to walls
-        return M.BOXED.includes(moved.type) ? E.snapToWall(moved, rest, catchReach(), state.wallThickness)
-          : E.snapToWall(moved, rest);
+        return M.BOXED.includes(moved.type) ? settle(moved, rest) : E.snapToWall(moved, rest);
       });
     }
     draw();
@@ -1746,12 +1772,12 @@
       if (done.kind === 'write') word.push(done.pts);
       if (done.kind === 'lasso') { // a tap with the lasso picks what is under the pen
         const wide = G.bbox(done.pts);
-        if (Math.max(wide.w, wide.h) * view.scale < 10) {
-          const hit = hitAt(done.pts[0], true);
-          select(done.keep.map(byId).filter(Boolean).concat(hit ? (hit.note || hit.group ? groupFor(hit) : [hit]) : []));
-          grabbed = true;
-          refreshInspector();
-        }
+        const tapped = Math.max(wide.w, wide.h) * view.scale < 10;
+        const hit = tapped && hitAt(done.pts[0], true);
+        const found = tapped ? (hit ? (hit.note || hit.group ? groupFor(hit) : [hit]) : []) : E.lasso(pickable(), done.pts);
+        select(done.keep.map(byId).filter(Boolean).concat(found));
+        grabbed = true;
+        refreshInspector();
       }
       if (done.kind === 'ink') {
         // a tap leaves a dot
@@ -1779,6 +1805,25 @@
     draw();
   }
   canvas.addEventListener('pointerup', endPointer);
+  /* With a Pencil in use fingers move the page, but a plain tap still closes what is open. */
+  canvas.addEventListener('pointerup', (e) => {
+    if (e.pointerType !== 'touch' || !penSeen || !fingerDown || pointers.size) return;
+    const at = local(e), still = G.dist(at, fingerDown) < 10 && e.timeStamp - fingerDown.time < 500;
+    fingerDown = null;
+    if (still) dismiss();
+  });
+  function dismiss() {
+    selected.clear();
+    wallPick = null;
+    corner = null;
+    $('menu').open = false;
+    $('layers-menu').open = false;
+    showLibrary(false);
+    closePopups();
+    refreshInspector();
+    draw();
+  }
+  $('sel-close').addEventListener('click', dismiss);
   canvas.addEventListener('pointercancel', endPointer);
   canvas.addEventListener('pointerleave', () => { if (!action && hoverId) { hoverId = null; draw(); } });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1825,6 +1870,7 @@
     dragMode = 'move';
     if (!selecting()) selected.clear();
     document.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === next)));
+    markLibrary();
     canvas.dataset.cursor = next;
     $('brushbar').hidden = next !== 'ink';
     $('selectbar').hidden = next !== 'select';
@@ -1886,6 +1932,7 @@
   $('opt-pressure').addEventListener('change', (e) => { state.pressure = e.target.checked; save(); });
   $('opt-dims').addEventListener('change', (e) => { state.showDimensions = e.target.checked; save(); draw(); });
   $('opt-sides').addEventListener('change', (e) => { state.sides = e.target.value; save(); draw(); });
+  $('opt-snap').addEventListener('change', (e) => { state.snapping = e.target.value; save(); });
   $('opt-lock').addEventListener('change', (e) => {
     state.lockWalls = e.target.checked;
     selected.clear();
@@ -2346,6 +2393,7 @@
   $('opt-dims').checked = state.showDimensions;
   $('opt-sides').value = state.sides;
   $('opt-lock').checked = state.lockWalls;
+  $('opt-snap').value = SNAPPING[state.snapping] ? state.snapping : 'light';
   $('opt-together').checked = state.together;
   $('opt-doubletap').checked = state.doubleTap;
   $('opt-pressure').checked = state.pressure;

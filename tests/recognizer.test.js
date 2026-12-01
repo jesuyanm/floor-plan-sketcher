@@ -593,3 +593,31 @@ test('sinks come square and rectangular, and can be switched in the panel', () =
   const names = Lib.variants(basin).map((i) => i.name);
   for (const name of ['Square basin', 'Rectangular basin', 'Square sink', 'Double square sink']) assert.ok(names.includes(name), name);
 });
+
+const quadOf = (cx, cy, w, h) => {
+  const c = [[cx - w / 2, cy - h / 2], [cx + w / 2, cy - h / 2], [cx + w / 2, cy + h / 2], [cx - w / 2, cy + h / 2], [cx - w / 2, cy - h / 2]];
+  return c.slice(1).flatMap(([x, y], i) => Array.from({ length: 15 }, (_, k) => ({ x: c[i][0] + ((x - c[i][0]) * k) / 14, y: c[i][1] + ((y - c[i][1]) * k) / 14 })));
+};
+const ringOf = (cx, cy, r) => Array.from({ length: 41 }, (_, i) => ({ x: cx + r * Math.cos((i * Math.PI) / 20), y: cy + r * Math.sin((i * Math.PI) / 20) }));
+
+test('a drawn sink keeps the shape and size it was drawn with', () => {
+  const Sym = require('../js/symbols.js');
+  const made = (strokes) => Sym.recognise(strokes);
+  const square = made([quadOf(0, 0, 0.6, 0.6), quadOf(0, 0.03, 0.44, 0.4)]);
+  assert.strictEqual(square.element.style, 'square');
+  same(square.element.w, 0.6); same(square.element.h, 0.6);
+  const long = made([quadOf(0, 0, 1, 0.5), quadOf(0, 0.02, 0.8, 0.34)]);
+  assert.strictEqual(long.element.item, 'Rectangular sink');
+  same(long.element.w, 1); same(long.element.h, 0.5);
+  const pair = made([quadOf(0, 0, 1.2, 0.5), quadOf(-0.28, 0, 0.45, 0.34), quadOf(0.28, 0, 0.45, 0.34)]);
+  assert.strictEqual(pair.element.style, 'doublesquare');
+  assert.strictEqual(made([ringOf(0, 0, 0.3), ringOf(0, 0, 0.18)]).element.style, 'round');
+  assert.strictEqual(made([quadOf(0, 0, 1.4, 2), quadOf(0, -0.7, 0.8, 0.35)]).key, 'bed');
+});
+
+test('with light snapping a drawn wall keeps its length unless it is close to a grid line', () => {
+  const draw = (to, extra) => recognize([{ x: 0, y: 0 }, { x: to / 2, y: 0 }, { x: to, y: 0 }], { scale: 60, step: 0.5, fine: 0.01, ...extra }).candidates[0].elements[0];
+  same(draw(3.2).b.x, 3);
+  same(draw(3.2, { pull: 0.1 }).b.x, 3.2);
+  same(draw(3.04, { pull: 0.1 }).b.x, 3);
+});

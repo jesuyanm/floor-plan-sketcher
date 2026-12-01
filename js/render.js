@@ -230,6 +230,8 @@
           oval(left + wide / 2, y + h * 0.1, 0.022, 0.022); // tap
           oval(left + wide / 2, y + h * 0.54, 0.025, 0.025); // drain
         }
+      } else if (kind === 'sink:round') {
+        oval(0, 0, w / 2, h / 2); oval(0, h * 0.06, w * 0.34, h * 0.34); oval(0, y + h * 0.13, 0.022, 0.022);
       } else if (kind === 'toilet:wall') {
         rect(x, y, w, h * 0.1); oval(0, y + h * 0.55, w * 0.45, h * 0.45);
       } else if (kind === 'bath:free') {
@@ -863,8 +865,9 @@
             formatArea(state.sides === 'centre' ? G.polygonArea(M.outline(el)) : Walls.insideArea(M.ring(el), state.wallThickness), state.units),
             { size: 12, color: MUTED });
         }
-      } else if (el.showName && (el.label || el.item)) {
-        text(ctx, view, M.center(el), el.label || el.item, { size: 12, weight: 600 });
+      } else if (el.showName) {
+        const known = el.label || el.item || (el.style && ((root.Library && root.Library.match(el)) || {}).name) || M.TYPE_NAMES[el.type];
+        text(ctx, view, M.center(el), known, { size: 12, weight: 600 });
       } else if (el.label && M.KEYWORDS[el.label.toLowerCase()] !== el.type) {
         // "sofa" written on a sofa symbol adds nothing
         text(ctx, view, M.center(el), el.label, { size: 12, weight: 600 });

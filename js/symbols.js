@@ -89,13 +89,34 @@
     const lines = held.filter((p) => p.straight);
 
     if (rings.length >= 3) return result('stove', 'cooker', fitting('Cooker', centre, 0));
+    // a sink keeps the shape and size it was drawn with
+    const drawn = (v) => G.roundTo(Math.min(1.8, Math.max(0.3, v)), 0.05);
+    const asDrawn = { w: drawn(outer.box.w), h: drawn(outer.box.h) };
+    const other = [['table', 'Table', 'Table']];
+    if (!outer.round && held.length >= 1 && held.length <= 2 && held.every((p) => p.closed && !p.round && !p.straight)) {
+      // bowls are big and sit in the middle of the depth; pillows are small and sit at one end
+      const bowl = (p) => p.box.h > outer.box.h * 0.45 && Math.abs(p.c.y - outer.c.y) < outer.box.h * 0.2;
+      if (held.length === 1 && long <= 1.8 && short <= 1 && bowl(held[0]) && held[0].box.w > outer.box.w * 0.5
+          && Math.abs(held[0].c.x - outer.c.x) < outer.box.w * 0.15) {
+        const name = long < short * 1.2 ? 'Square sink' : 'Rectangular sink';
+        return result('sink', name.toLowerCase(), fitting(name, centre, 0, asDrawn), other);
+      }
+      if (held.length === 2 && sideways && long <= 1.8 && held.every((p) => bowl(p) && p.box.w > outer.box.w * 0.25)
+          && (held[0].c.x - outer.c.x) * (held[1].c.x - outer.c.x) < 0) {
+        return result('sink', 'double square sink', fitting('Double square sink', centre, 0, asDrawn), other);
+      }
+    }
+    if (outer.round && held.length === 1 && held[0].round && long < short * 1.25) {
+      const across = drawn((outer.box.w + outer.box.h) / 2);
+      return result('sink', 'round basin', fitting('Round basin', centre, 0, { w: across, h: across }), other);
+    }
     if (lines.length === 2 && long < short * 1.35) return result('shower', 'shower', fitting('Shower', centre, 0));
     if (held.length === 1 && held[0].round) {
       if (long > short * 1.7) {
         const size = { w: near(long, 1.7), h: near(short, 0.75) };
         return result('bath', 'bathtub', fitting('Bathtub', centre, sideways ? 0 : Math.PI / 2, size));
       }
-      return result('sink', 'basin', fitting('Basin', centre, 0), [['table', 'Table', 'Table']]);
+      return result('sink', 'basin', fitting('Basin', centre, 0, asDrawn), other);
     }
     // pillows: one or two small boxes, or a fold line, towards one end of a long box
     const pillows = held.filter((p) => !p.straight && p.size < outer.size * 0.6);

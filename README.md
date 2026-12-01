@@ -58,6 +58,8 @@ also print a word such as `door` where you want it.
 - Furniture brought near a wall turns to match it and sits flush on its face, and tucks into corners.
   Placed from the library or by writing its name, it also turns its back to the wall.
 - Away from walls it moves freely.
+- Options, **Snapping**: Off, Light (the usual setting) or Strong.
+- Close the side panel with its cross, or tap the page with a finger.
 - Drag the square knob to resize it. The panel has width and depth, height, height off the floor,
   fill colour and "Show its name on the plan".
 - **Duplicate** (`Ctrl+D`), **Group** and **Ungroup**. With several selected, line them up or space them out.
@@ -88,7 +90,7 @@ It reads a fixed list of words, on your device.
 
 ## Draw it as it looks
 
-A tank and a bowl asks "Is this a toilet?". A box with a ring is a basin or bath, with several rings a
+A box inside a box is a square or rectangular sink, two boxes side by side a double sink, a ring inside a ring a round basin, all at the size you drew. A tank and a bowl asks "Is this a toilet?". A box with a ring is a basin or bath, with several rings a
 cooker, with pillows a bed, and with a cross a shower. A single oval also offers a toilet.
 
 ## Fixing a wrong guess
@@ -98,7 +100,7 @@ The app adds it and remembers the way you wrote or drew it, on this device only.
 
 ## Walls
 
-With **Select**, drag any wall of a room to push it in or out. The grid pulls only when you are already close to a line. Drag inside the room to move all of it.
+With **Select**, drag any wall of a room to push it in or out. The grid pulls only when you are very close to a line. Drag inside the room to move all of it.
 Tap the + on a wall to add a corner. Corner angles show with the sizes. Tap a room to type its width and depth.
 
 ## Wall thickness, sizes and measuring
