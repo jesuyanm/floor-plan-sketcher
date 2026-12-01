@@ -22,6 +22,7 @@
       <button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button>
       <button type="button" id="redo" title="Redo (Ctrl+Y)">Redo</button>
     </div>
+    <button type="button" id="three-open" title="Look at the plan in 3D">3D</button>
     <label class="switch"><input type="checkbox" id="opt-auto" checked> Auto-correct</label>
     <details id="layers-menu" class="menu">
       <summary>Layers</summary>
@@ -29,8 +30,8 @@
         <ul id="layer-list"></ul>
         <button type="button" id="layer-add">Add trace layer</button>
         <hr>
-        <button type="button" id="image-add">Import image to trace</button>
-        <button type="button" id="image-scale">Set image scale</button>
+        <button type="button" id="image-add">Import picture, PDF or DXF</button>
+        <button type="button" id="image-scale">Set scale of import</button>
       </div>
     </details>
     <details id="menu" class="menu">
@@ -59,7 +60,9 @@
         <button type="button" id="opt-list">Furniture and room list…</button>
         <button type="button" id="opt-scale">Scale, grid and walls…</button>
         <hr>
+        <button type="button" id="opt-import">Import…</button>
         <button type="button" id="opt-export">Export…</button>
+        <button type="button" id="opt-backups">Backups…</button>
         <button type="button" id="save-file">Save file</button>
         <button type="button" id="open-file">Open file</button>
         <hr>
@@ -80,7 +83,8 @@
       </div>
     </details>
     <input type="file" id="file" accept=".json,application/json" hidden>
-    <input type="file" id="image-file" accept="image/png,image/jpeg,image/webp" hidden>
+    <!-- no list of types: iPad greys out .dxf files when there is one -->
+    <input type="file" id="import-file" hidden>
   </header>
 
   <nav class="tools" aria-label="Tools">
@@ -198,6 +202,47 @@
     </div>
   </dialog>
 
+  <dialog id="pages" class="sheet" aria-labelledby="pages-title">
+    <form id="pages-form">
+      <h2 id="pages-title">Which page?</h2>
+      <label><span id="pages-text"></span> <input type="number" id="pages-number" min="1" value="1" inputmode="numeric" required></label>
+      <div class="actions">
+        <button type="submit" class="primary">Import page</button>
+        <button type="button" id="pages-cancel" class="quiet">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="backups" class="sheet" aria-labelledby="backups-title">
+    <h2 id="backups-title">Backups</h2>
+    <p id="backups-status" role="status"></p>
+    <h3>A copy outside this browser</h3>
+    <p class="note">Safari can clear what a website stores. One file holds every project; keep it in Files or iCloud Drive.</p>
+    <div class="actions">
+      <button type="button" id="backup-save" class="primary">Save a copy of everything</button>
+      <button type="button" id="backup-open">Restore from a file</button>
+    </div>
+    <h3>Automatic copies on this device</h3>
+    <ul id="backup-list"></ul>
+    <div class="actions">
+      <button type="button" id="backups-close" class="quiet">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="three" class="three" aria-labelledby="three-title">
+    <div class="three-bar">
+      <h2 id="three-title">3D view</h2>
+      <label>Wall height <select id="three-height"></select></label>
+      <button type="button" id="three-corner">Corner view</button>
+      <button type="button" id="three-top">Top view</button>
+      <button type="button" id="three-out" aria-label="Zoom out">−</button>
+      <button type="button" id="three-in" aria-label="Zoom in">+</button>
+      <button type="button" id="three-close" class="primary">Back to plan</button>
+    </div>
+    <canvas id="three-canvas" tabindex="0" aria-label="3D view of the plan. Drag to turn, use two fingers to move and zoom, or use the arrow keys."></canvas>
+    <p class="three-hint">Drag to turn. Two fingers move and zoom.</p>
+  </dialog>
+
   <dialog id="lines" class="lines" aria-labelledby="lines-title">
     <h2 id="lines-title">Edit lines</h2>
     <div class="lines-bar" role="group" aria-label="Line tools">
@@ -225,6 +270,11 @@
   </dialog>
 
   <main id="stage">
+    <div id="remind" class="remind" role="status" hidden>
+      <span>Your newest work has no copy outside this browser.</span>
+      <button type="button" id="remind-save" class="primary">Save a copy</button>
+      <button type="button" id="remind-later">Later</button>
+    </div>
     <canvas id="board" tabindex="-1" aria-label="Floor plan drawing area"></canvas>
 
     <div id="empty" class="empty">
@@ -420,6 +470,10 @@
   <script src="js/render.js"></script>
   <script src="js/export.js"></script>
   <script src="js/lineedit.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/dxfread.js"></script>
+  <script src="js/mesh3d.js"></script>
+  <script src="js/view3d.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/app.js"></script>
 </body>

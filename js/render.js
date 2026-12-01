@@ -781,7 +781,7 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const el of of('sketch')) {
-      ctx.strokeStyle = MUTED; ctx.lineWidth = line * 2;
+      ctx.strokeStyle = MUTED; ctx.lineWidth = line * (el.imported ? 1.2 : 2);
       path(ctx, el.pts); ctx.stroke();
     }
 

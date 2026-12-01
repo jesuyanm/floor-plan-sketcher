@@ -291,8 +291,9 @@
      furniture and walls with walls, so a bed against a wall stays a bed. Doors and
      windows come along with their wall, but picking one picks only that one. */
   function groupOf(elements, start) {
-    if (['text', 'measure'].includes(start.type) || OPENINGS.includes(start.type)) return [start];
-    const family = (el) => (STRUCTURE.includes(el.type) ? 'structure'
+    // lines from an imported drawing are picked one at a time
+    if (start.imported || ['text', 'measure'].includes(start.type) || OPENINGS.includes(start.type)) return [start];
+    const family = (el) => (el.imported ? null : STRUCTURE.includes(el.type) ? 'structure'
       : BOXED.includes(el.type) || el.type === 'sketch' ? 'object' : null);
     const group = [start];
     for (let i = 0; i < group.length; i++) {

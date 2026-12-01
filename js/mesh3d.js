@@ -1,0 +1,418 @@
+/* The plan as solid shapes: walls with their openings, floors, doors, windows
+   and simple furniture. In 3D, x is the plan's x, y is up and z is the plan's y. */
+(function (root) {
+  'use strict';
+  const node = typeof require === 'function' && typeof module !== 'undefined';
+  const G = node ? require('./geometry.js') : root.Geo;
+  const M = node ? require('./model.js') : root.Model;
+  const W = node ? require('./walls.js') : root.Walls;
+
+  const OPENINGS = ['door', 'sliding', 'opening', 'window'];
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const C = {
+    wall: '#e9e6df', top: '#3a4245', floor: '#d6c3a5', ground: '#c9cdc4', door: '#9a6b45', frame: '#f4f2ee',
+    glass: '#8fc4e8', wood: '#b08a62', darkwood: '#7d5a3c', white: '#f3f3f1', fabric: '#7f93a8', pillow: '#eef0f2',
+    metal: '#aab2b8', black: '#2b3033', leaf: '#4f8a55', pot: '#b8765a', water: '#5fb6d9', lawn: '#8cb56a',
+    paving: '#bdb9b0', deck: '#b99873', rug: '#b9a5b8', grey: '#c8ccd0',
+  };
+
+  /* ---------- triangles ---------- */
+
+  const area = (pts) => pts.reduce((sum, p, i) => sum + G.cross(p, pts[(i + 1) % pts.length]), 0) / 2;
+
+  /* Ear clipping. Returns triples of points covering a simple polygon. */
+  function triangulate(polygon) {
+    const pts = polygon.filter((p, i) => G.dist(p, polygon[(i + 1) % polygon.length]) > 1e-6);
+    if (pts.length < 3) return [];
+    const turn = area(pts) < 0 ? -1 : 1;
+    const left = pts.map((_, i) => i), out = [];
+    const side = (a, b, p) => G.cross(G.sub(b, a), G.sub(p, a)) * turn;
+    let guard = pts.length * pts.length;
+    while (left.length > 3 && guard-- > 0) {
+      let clipped = false;
+      for (let i = 0; i < left.length; i++) {
+        const a = pts[left[(i + left.length - 1) % left.length]], b = pts[left[i]], c = pts[left[(i + 1) % left.length]];
+        if (side(a, b, c) <= 1e-9) continue;
+        const inside = left.some((j) => {
+          const p = pts[j];
+          return p !== a && p !== b && p !== c && side(a, b, p) >= 0 && side(b, c, p) >= 0 && side(c, a, p) >= 0;
+        });
+        if (inside) continue;
+        out.push([a, b, c]);
+        left.splice(i, 1);
+        clipped = true;
+        break;
+      }
+      if (!clipped) left.splice(0, 1); // a doubled-back outline: drop a corner and carry on
+    }
+    if (left.length === 3) out.push(left.map((i) => pts[i]));
+    return out;
+  }
+
+  function builder() {
+    const solid = [], clear = [];
+    // each vertex: position, normal, colour with alpha
+    const tri = (to, a, b, c, normal, colour, alpha) => {
+      for (const p of [a, b, c]) to.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], colour[0], colour[1], colour[2], alpha);
+    };
+    /* An upright prism over a plan polygon, from height y0 to y1. */
+    function prism(polygon, y0, y1, colour, { alpha = 1, top = colour } = {}) {
+      if (!(y1 - y0 > 1e-4) || polygon.length < 3) return;
+      const to = alpha < 1 ? clear : solid, side = rgb(colour), cap = rgb(top);
+      const turn = area(polygon) < 0 ? -1 : 1;
+      polygon.forEach((p, i) => {
+        const q = polygon[(i + 1) % polygon.length];
+        const d = G.sub(q, p), length = G.len(d);
+        if (length < 1e-6) return;
+        const n = [(d.y / length) * turn, 0, (-d.x / length) * turn];
+        tri(to, [p.x, y0, p.y], [q.x, y0, q.y], [q.x, y1, q.y], n, side, alpha);
+        tri(to, [p.x, y0, p.y], [q.x, y1, q.y], [p.x, y1, p.y], n, side, alpha);
+      });
+      for (const [a, b, c] of triangulate(polygon)) {
+        tri(to, [a.x, y1, a.y], [b.x, y1, b.y], [c.x, y1, c.y], [0, 1, 0], cap, alpha);
+        if (y0 > 0.01) tri(to, [a.x, y0, a.y], [b.x, y0, b.y], [c.x, y0, c.y], [0, -1, 0], cap, alpha);
+      }
+    }
+    return { prism, solid, clear };
+  }
+
+  /* ---------- walls ---------- */
+
+  /* The openings lying in a wall from a to b, as stretches measured along it. */
+  function gapsIn(a, b, thickness, openings) {
+    const span = G.dist(a, b), u = G.unit(G.sub(b, a));
+    return openings.flatMap((o) => {
+      const middle = G.mid(o.a, o.b), hit = G.projectOnSegment(middle, a, b);
+      if (hit.distance > thickness / 2 + 0.08 || Math.abs(G.dot(u, G.unit(G.sub(o.b, o.a)))) < 0.95) return [];
+      const [from, to] = [o.a, o.b].map((q) => G.dot(G.sub(q, a), u)).sort((x, y) => x - y);
+      return to > 0 && from < span ? [{ from: Math.max(0, from), to: Math.min(span, to), o }] : [];
+    }).sort((x, y) => x.from - y.from);
+  }
+
+  /* How high off the floor an opening starts and ends. */
+  function heights(el, wall) {
+    if (el.type === 'window') {
+      const sill = el.lift >= 0 && el.lift < wall ? el.lift : el.style === 'high' ? wall - 0.7 : el.style === 'picture' ? 0.5 : 0.9;
+      return [sill, Math.min(wall, sill + (el.tall > 0 ? el.tall : el.style === 'high' ? 0.5 : el.style === 'picture' ? 1.6 : 1.2))];
+    }
+    const garage = el.style === 'garage';
+    return [0, Math.min(wall, el.tall > 0 ? el.tall : garage ? 2.15 : 2.05)];
+  }
+
+  /* One straight run of wall. `faces` are its two long sides, each [start, end]. */
+  function wallRun(b3, a, b, faces, thickness, tall, openings) {
+    const span = G.dist(a, b);
+    if (span < 1e-4) return;
+    const u = G.unit(G.sub(b, a));
+    // the point on a face level with `s` metres along the wall; the ends keep their mitres
+    const on = ([start, end], s) => {
+      if (s <= 1e-4) return start;
+      if (s >= span - 1e-4) return end;
+      return G.add(start, G.mul(u, s - G.dot(G.sub(start, a), u)));
+    };
+    const piece = (from, to, y0, y1) => {
+      if (to - from < 0.005) return;
+      b3.prism([on(faces[0], from), on(faces[0], to), on(faces[1], to), on(faces[1], from)], y0, y1, C.wall,
+        { top: y1 >= tall - 1e-3 ? C.top : C.wall });
+    };
+    let at = 0;
+    for (const gap of gapsIn(a, b, thickness, openings)) {
+      piece(at, gap.from, 0, tall);
+      const [low, high] = heights(gap.o, tall);
+      const from = Math.max(at, gap.from);
+      piece(from, gap.to, 0, low);
+      piece(from, gap.to, high, tall);
+      at = Math.max(at, gap.to);
+    }
+    piece(at, span, 0, tall);
+  }
+
+  /* A thin upright slab between two plan points. */
+  function slab(b3, a, b, thickness, y0, y1, colour, options) {
+    if (G.dist(a, b) < 1e-4) return;
+    const u = G.unit(G.sub(b, a)), n = G.mul({ x: -u.y, y: u.x }, thickness / 2);
+    b3.prism([G.add(a, n), G.add(b, n), G.sub(b, n), G.sub(a, n)], y0, y1, colour, options);
+  }
+
+  /* The leaf of a door or the pane of a window, standing in its opening. */
+  function filling(b3, el, tall) {
+    if (el.type === 'opening') return;
+    const d = G.sub(el.b, el.a), width = G.len(d), u = G.unit(d), n = { x: -u.y, y: u.x };
+    const [low, high] = heights(el, tall);
+    const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(n, k));
+    if (el.type === 'window') {
+      slab(b3, el.a, el.b, 0.02, low, high, C.glass, { alpha: 0.4 });
+      slab(b3, el.a, el.b, 0.07, low, low + 0.05, C.frame);
+      slab(b3, el.a, el.b, 0.07, high - 0.05, high, C.frame);
+      for (const t of width > 0.9 ? [0, 0.5, 1] : [0, 1]) slab(b3, at(t - 0.02 / width), at(t + 0.02 / width), 0.07, low, high, C.frame);
+      return;
+    }
+    if (el.type === 'sliding') {
+      const slid = 0.45 * (1 - M.doorOpen(el) / 100);
+      slab(b3, at(0, -0.025), at(0.55, -0.025), 0.03, 0, high, C.glass, { alpha: 0.45 });
+      slab(b3, at(slid, 0.025), at(slid + 0.55, 0.025), 0.03, 0, high, C.glass, { alpha: 0.45 });
+      return;
+    }
+    const side = el.side || 1, open = M.doorOpen(el), turned = (open * Math.PI) / 180, share = open / 100;
+    // hinged at `hinge`, closed along the wall (`along` 1 or -1), swung to `side`
+    const swung = (hinge, radius, along) => {
+      const tip = G.add(hinge, G.add(G.mul(u, along * radius * Math.cos(turned)), G.mul(n, side * radius * Math.sin(turned))));
+      slab(b3, hinge, tip, 0.045, 0.01, high, C.door);
+    };
+    if (el.style === 'double' || el.style === 'french') { swung(el.a, width / 2, 1); swung(el.b, width / 2, -1); return; }
+    if (el.style === 'pocket') { slab(b3, at(Math.min(share, 0.95)), at(1), 0.045, 0.01, high, C.door); return; }
+    if (el.style === 'barn') { slab(b3, at(share, 0.16), at(1 + share, 0.16), 0.045, 0.01, high + 0.05, C.door); return; }
+    if (el.style === 'garage') { slab(b3, el.a, el.b, 0.06, 0, high, C.grey); return; }
+    if (el.style === 'bifold') {
+      const fold = share * 1.45, reach = 0.25 * Math.cos(fold), deep = width * 0.25 * Math.sin(fold) * side;
+      for (const [x, y] of [[el.a, at(reach, deep)], [at(reach, deep), at(2 * reach)], [el.b, at(1 - reach, deep)], [at(1 - reach, deep), at(1 - 2 * reach)]]) {
+        slab(b3, x, y, 0.035, 0.01, high, C.door);
+      }
+      return;
+    }
+    if (el.style === 'accordion') {
+      const long = 1 - share * 0.8, fold = Math.min(0.2, width / 8) * (1 + share) * side;
+      for (let i = 0; i < 8; i++) slab(b3, at((i / 8) * long, i % 2 ? fold : 0), at(((i + 1) / 8) * long, i % 2 ? 0 : fold), 0.025, 0.01, high, C.door);
+      return;
+    }
+    if (el.style === 'revolving') {
+      for (const turn of [Math.PI / 4, -Math.PI / 4]) {
+        const arm = G.mul(G.rotate(u, turn), width / 2);
+        slab(b3, G.sub(at(0.5), arm), G.add(at(0.5), arm), 0.03, 0, high, C.glass, { alpha: 0.45 });
+      }
+      return;
+    }
+    if (el.style === 'pivot') {
+      const hinge = at(0.25);
+      swung(hinge, width * 0.75, 1);
+      slab(b3, hinge, G.add(hinge, G.mul({ x: u.x * Math.cos(turned) + n.x * side * Math.sin(turned),
+        y: u.y * Math.cos(turned) + n.y * side * Math.sin(turned) }, -width * 0.25)), 0.045, 0.01, high, C.door);
+      return;
+    }
+    swung(el.a, width, 1);
+  }
+
+  /* ---------- furniture and other things ---------- */
+
+  const GROUNDS = { lawn: C.lawn, deck: C.deck, paving: C.paving, pavers: C.paving, gravel: C.paving, driveway: C.grey, parking: C.grey };
+  const POOLS = /pool$/;
+  const FLAT = ['north', 'arrow', 'turning', 'section', 'elevmark', 'exit', 'drain'];
+  const OVERHEAD = ['ceilingfan', 'ceilinglight', 'recessed', 'pendant', 'chandelier', 'track', 'tube', 'panellight', 'skylight', 'hatch', 'smoke', 'codetector', 'beam'];
+  /* Usual heights in metres for things drawn by style. */
+  const TALL = {
+    bookshelf: 1.9, cabinet: 1.8, closetshelf: 2, dresser: 0.85, sideboard: 0.6, nightstand: 0.55, vanity: 0.75,
+    wallcab: 0.7, cornercab: 0.9, basecab: 0.9, ucounter: 0.9, barcounter: 1.1, bar: 1.05, stool: 0.7,
+    lockers: 1.8, filing: 1.3, server: 2, copier: 1.1, reception: 1.1, frenchfridge: 1.8, freezer: 0.9,
+    washer: 0.9, dryer: 0.9, washstack: 1.8, dishwasher: 0.85, range: 0.92, walloven: 2, winerack: 1.2,
+    piano: 1.2, grand: 1, fireplace: 1.1, cornerfire: 1.1, woodstove: 0.8, radiator: 0.6, furnace: 1.6, heater: 1.5,
+    shed: 2.3, greenhouse: 2.2, playhouse: 1.6, gazebo: 0.15, pergola: 0.1, fence: 1.4, gate: 1.4, railing: 1,
+    hedge: 1, car: 1.4, pickup: 1.8, golfcart: 1.7, boat: 1, screen: 1.4, walltv: 0.8, divider: 1.7,
+    grill: 1, outdoorkitchen: 0.95, pizzaoven: 1.4, vending: 1.9, atm: 1.5, gondola: 1.5, palletrack: 2.2,
+    aquarium: 1.2, coatrack: 1.7, mirror: 1.7, dryrack: 1, ironing: 0.9, workbench: 0.9, checkout: 0.95,
+    hottub: 0.9, sauna: 2.1, ladder: 2, chimney: 2.6, steelcolumn: 2.6,
+  };
+  const TABLES = ['side', 'console', 'nesting', 'roundset', 'ovaltable', 'drafting', 'conference', 'cart', 'kidstable', 'picnic',
+    'bistro', 'standdesk', 'ldesk', 'execdesk', 'builtindesk', 'changing', 'patioset', 'poker', 'pingpong', 'airhockey', 'foosball', 'pool', 'umbrellatable'];
+  const SEATS = ['usofa', 'curvedsofa', 'sofabed', 'recliner', 'chaise', 'swivel', 'rocker', 'patiosofa', 'booth'];
+  const BEDS = ['fourposter', 'roundbed', 'daybed', 'toddler', 'crib', 'hospitalbed', 'murphy', 'trundle'];
+  const TREES = ['tree', 'leafytree', 'baretree', 'flowertree', 'fruittree', 'willow', 'pine', 'palm', 'treegroup'];
+  const BUSHES = ['shrub', 'boxwood', 'flowershrub', 'grasses', 'flowerbed', 'planter', 'veggiebed'];
+
+  function thing(b3, el, tall) {
+    const style = el.style || '', w = el.w, h = el.h;
+    if (!(w > 0 && h > 0) || FLAT.includes(style)) return;
+    const flip = el.flip ? -1 : 1, cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
+    const at = (x, y) => ({ x: el.c.x + x * flip * cos - y * sin, y: el.c.y + x * flip * sin + y * cos });
+    const base = el.lift > 0 ? el.lift : 0;
+    const colour = (usual) => (/^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : usual);
+    // a box in the item's own axes, from its top left
+    const box = (x, y, bw, bh, y0, y1, c, o) => b3.prism([at(x, y), at(x + bw, y), at(x + bw, y + bh), at(x, y + bh)], base + y0, base + y1, colour(c), o);
+    const round = (x, y, rx, ry, y0, y1, c, o) => b3.prism(Array.from({ length: 20 }, (_, i) => {
+      const a = (i / 20) * Math.PI * 2;
+      return at(x + Math.cos(a) * rx, y + Math.sin(a) * ry);
+    }), base + y0, base + y1, colour(c), o);
+    const whole = (y0, y1, c, o) => (el.round ? round(0, 0, w / 2, h / 2, y0, y1, c, o) : box(-w / 2, -h / 2, w, h, y0, y1, c, o));
+    const legs = (top, c) => {
+      const t = Math.min(0.06, w / 8, h / 8);
+      for (const x of [-w / 2 + t, w / 2 - 2 * t]) for (const y of [-h / 2 + t, h / 2 - 2 * t]) box(x, y, t, t, 0, top, c);
+    };
+    const high = (usual) => (el.tall > 0 ? el.tall : usual);
+    const long = w >= h; // which way a sofa or stair runs
+
+    if (M.isGround(el)) {
+      const rug = style.endsWith('rug') || style === 'yogamat';
+      const lift = rug ? 0.02 : 0.012;
+      if (style === 'roundrug') return round(0, 0, w / 2, h / 2, 0, lift, C.rug);
+      return box(-w / 2, -h / 2, w, h, 0, lift, rug ? C.rug : GROUNDS[style] || C.paving);
+    }
+    if (OVERHEAD.includes(style)) return;
+    if (POOLS.test(style) || style === 'pond') {
+      const o = { alpha: 0.75 };
+      if (['roundpool', 'ovalpool', 'kidneypool', 'freepool', 'plungepool', 'pond', 'spapool'].includes(style) && el.round !== false) return round(0, 0, w / 2, h / 2, 0, 0.04, C.water, o);
+      if (style !== 'pool') return box(-w / 2, -h / 2, w, h, 0, 0.04, C.water, o);
+    }
+    if (el.type === 'bed' || BEDS.includes(style)) {
+      const lengthways = w > h, bw = lengthways ? h : w, bh = lengthways ? w : h;
+      const part = (x, y, pw, ph, y0, y1, c) => (lengthways ? box(-y - ph, x, ph, pw, y0, y1, c) : box(x, y, pw, ph, y0, y1, c));
+      if (style === 'roundbed') { round(0, 0, w / 2, h / 2, 0, 0.5, C.white); return; }
+      part(-bw / 2, -bh / 2, bw, bh, 0, 0.3, C.darkwood);
+      part(-bw / 2 + 0.03, -bh / 2 + 0.06, bw - 0.06, bh - 0.09, 0.3, 0.5, C.white);
+      part(-bw / 2, -bh / 2, bw, 0.07, 0, high(0.95), C.darkwood);
+      part(-bw / 2 + 0.03, -bh / 2 + bh * 0.38, bw - 0.06, bh * 0.59, 0.5, 0.53, C.fabric);
+      const pillows = bw > 1.1 ? 2 : 1, pw = (bw - 0.16) / pillows - 0.08;
+      for (let i = 0; i < pillows; i++) part(-bw / 2 + 0.12 + i * (pw + 0.08), -bh / 2 + 0.14, pw, 0.34, 0.5, 0.62, C.pillow);
+      if (style === 'bunk') { part(-bw / 2, -bh / 2, bw, bh, 1.35, 1.55, C.white); legs(1.75, C.darkwood); }
+      return;
+    }
+    if (el.type === 'sofa' || SEATS.includes(style)) {
+      const sw = long ? w : h, sh = long ? h : w;
+      const part = (x, y, pw, ph, y0, y1, c) => (long ? box(x, y, pw, ph, y0, y1, c) : box(-y - ph, x, ph, pw, y0, y1, c));
+      const back = Math.min(0.22, sh * 0.28), arm = Math.min(0.18, sw * 0.14);
+      part(-sw / 2, -sh / 2, sw, sh, 0.05, 0.42, C.fabric);
+      part(-sw / 2, -sh / 2, sw, back, 0.42, high(0.85), C.fabric);
+      for (const x of [-sw / 2, sw / 2 - arm]) part(x, -sh / 2 + back, arm, sh - back, 0.42, 0.62, C.fabric);
+      return;
+    }
+    if (el.type === 'chair' || style === 'office' || style === 'deckchair' || style === 'highchair') {
+      legs(0.42, C.darkwood);
+      box(-w / 2, -h / 2, w, h, 0.42, 0.47, C.wood);
+      box(-w / 2, h / 2 - 0.05, w, 0.05, 0.47, high(0.9), C.wood); // its back is at the lower edge of the symbol
+      return;
+    }
+    if (el.type === 'table' || TABLES.includes(style)) {
+      const top = high(style === 'side' ? 0.55 : /coffee/i.test(el.item || '') ? 0.45 : 0.75);
+      whole(top - 0.05, top, C.wood);
+      if (el.round) round(0, 0, Math.min(0.08, w / 4), Math.min(0.08, h / 4), 0, top - 0.05, C.darkwood);
+      else legs(top - 0.05, C.darkwood);
+      return;
+    }
+    if (el.type === 'toilet' || style === 'adatoilet') {
+      const deep = h * 0.27;
+      box(-w * 0.45, -h / 2, w * 0.9, deep, 0, 0.78, C.white);
+      round(0, -h / 2 + deep + (h - deep) / 2, w * 0.42, (h - deep) / 2, 0, 0.42, C.white);
+      return;
+    }
+    if (el.type === 'bath' || style === 'cornerbath' || style === 'whirlpool') {
+      const rim = Math.min(0.08, w / 6, h / 6), top = high(0.55);
+      whole(0, 0.12, C.white);
+      box(-w / 2, -h / 2, w, rim, 0.12, top, C.white);
+      box(-w / 2, h / 2 - rim, w, rim, 0.12, top, C.white);
+      box(-w / 2, -h / 2 + rim, rim, h - 2 * rim, 0.12, top, C.white);
+      box(w / 2 - rim, -h / 2 + rim, rim, h - 2 * rim, 0.12, top, C.white);
+      box(-w / 2 + rim, -h / 2 + rim, w - 2 * rim, h - 2 * rim, 0.13, top - 0.12, C.water, { alpha: 0.5 });
+      return;
+    }
+    if (el.type === 'shower' || style === 'walkin' || style === 'roundshower') {
+      whole(0, 0.08, C.white);
+      whole(0.08, high(2), C.glass, { alpha: 0.18 });
+      return;
+    }
+    if (el.type === 'sink' || /^basin|^pedestal|^cornersink/.test(style)) {
+      box(-w * 0.15, -h * 0.35, w * 0.3, h * 0.3, 0, 0.72, C.white);
+      whole(0.72, high(0.87), C.white);
+      return;
+    }
+    if (el.type === 'column') return whole(0, high(tall), C.wall, { top: C.top });
+    if (el.type === 'wardrobe') return box(-w / 2, -h / 2, w, h, 0, high(2.1), C.wood);
+    if (el.type === 'counter') {
+      if (style === 'l') {
+        const d = Math.min(0.6, w * 0.5, h * 0.5);
+        b3.prism([at(-w / 2, -h / 2), at(w / 2, -h / 2), at(w / 2, h / 2), at(w / 2 - d, h / 2), at(w / 2 - d, -h / 2 + d), at(-w / 2, -h / 2 + d)],
+          0, high(0.9), colour(C.grey), { top: C.darkwood });
+        return;
+      }
+      return whole(0, high(0.9), C.grey, { top: C.darkwood });
+    }
+    if (el.type === 'stove') { whole(0, high(0.9), C.metal, { top: C.black }); return; }
+    if (el.type === 'fridge') return whole(0, high(1.8), C.metal);
+    if (el.type === 'lift') return whole(0, tall, C.metal, { alpha: 0.35 });
+    if (el.type === 'tv') {
+      box(-w / 2, -h / 2, w, h, 0, 0.5, C.darkwood);
+      box(-w * 0.4, -0.03, w * 0.8, 0.05, 0.55, 1.2, C.black);
+      return;
+    }
+    if (el.type === 'stairs' || style === 'lstairs' || style === 'winder') {
+      if (style === 'spiral') {
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6;
+          b3.prism([at(0, 0), at((Math.cos(a) * w) / 2, (Math.sin(a) * h) / 2), at((Math.cos(a + Math.PI / 6) * w) / 2, (Math.sin(a + Math.PI / 6) * h) / 2)],
+            (tall * i) / 12, (tall * (i + 1)) / 12, colour(C.wood));
+        }
+        return;
+      }
+      const run = long ? w : h, steps = Math.max(3, Math.round(run / 0.28)), tread = run / steps;
+      for (let i = 0; i < steps; i++) {
+        const y1 = (high(tall) * (i + 1)) / steps;
+        if (long) box(-w / 2 + i * tread, -h / 2, tread, h, 0, y1, C.wood);
+        else box(-w / 2, h / 2 - (i + 1) * tread, w, tread, 0, y1, C.wood);
+      }
+      return;
+    }
+    if (el.type === 'plant') {
+      const r = Math.min(w, h) / 2;
+      round(0, 0, r * 0.5, r * 0.5, 0, 0.35, C.pot);
+      round(0, 0, r, r, 0.35, high(0.35 + r * 1.4), C.leaf, { alpha: 0.85 });
+      return;
+    }
+    if (TREES.includes(style)) {
+      const r = Math.min(w, h) / 2, top = high(Math.max(2.5, r * 2.8));
+      round(0, 0, r * 0.12, r * 0.12, 0, top * 0.45, C.darkwood);
+      round(0, 0, r * 0.7, r * 0.7, top * 0.4, top * 0.55, C.leaf, { alpha: 0.8 });
+      round(0, 0, r, r, top * 0.55, top * 0.85, C.leaf, { alpha: 0.8 });
+      round(0, 0, r * 0.6, r * 0.6, top * 0.85, top, C.leaf, { alpha: 0.8 });
+      return;
+    }
+    if (BUSHES.includes(style)) return round(0, 0, w / 2, h / 2, 0, high(0.5), C.leaf, { alpha: 0.9 });
+    // everything else: a block of its usual height
+    const top = high(TALL[style] || 0.6);
+    const lifted = el.lift > 0 || !['wallcab', 'hood'].includes(style);
+    if (!lifted) return box(-w / 2, -h / 2, w, h, 1.4, 1.4 + top, C.wood);
+    whole(0, top, ['washer', 'dryer', 'washstack', 'dishwasher', 'radiator'].includes(style) ? C.white
+      : ['frenchfridge', 'appliance', 'freezer', 'winecooler', 'server', 'vending', 'atm'].includes(style) ? C.metal
+      : ['car', 'pickup', 'golfcart', 'boat'].includes(style) ? C.fabric : style === 'hedge' ? C.leaf : C.wood);
+  }
+
+  /* ---------- the whole plan ---------- */
+
+  /* `elements` are those to show, `usual` the project's wall thickness. */
+  function build(elements, { height = 2.4, usual = W.DEFAULT } = {}) {
+    const b3 = builder();
+    const openings = elements.filter((e) => OPENINGS.includes(e.type));
+
+    for (const el of elements) {
+      if (el.type === 'room') {
+        const corners = M.ring(el);
+        const f = W.faces(corners, usual);
+        b3.prism(W.ring(f.outer), -0.08, 0, C.ground, { top: /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor });
+        corners.forEach((p, i) => {
+          const q = corners[(i + 1) % corners.length];
+          wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, height, openings);
+        });
+      } else if (el.type === 'wall' || el.type === 'curve') {
+        const line = M.outline(el), t = el.thick || usual;
+        for (let i = 1; i < line.length; i++) {
+          const a = line[i - 1], b = line[i];
+          const u = G.unit(G.sub(b, a)), n = { x: (-u.y * t) / 2, y: (u.x * t) / 2 };
+          wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings);
+        }
+      } else if (M.BOXED.includes(el.type)) {
+        thing(b3, el, height);
+      }
+    }
+    for (const el of openings) filling(b3, el, height);
+
+    let min = [Infinity, 0, Infinity], max = [-Infinity, 0, -Infinity];
+    for (const list of [b3.solid, b3.clear]) {
+      for (let i = 0; i < list.length; i += 10) {
+        for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], list[i + k]); max[k] = Math.max(max[k], list[i + k]); }
+      }
+    }
+    if (!Number.isFinite(min[0])) { min = [-3, 0, -3]; max = [3, 0, 3]; }
+    return { solid: new Float32Array(b3.solid), clear: new Float32Array(b3.clear), min, max };
+  }
+
+  const Mesh3D = { build, triangulate, heights, gapsIn };
+
+  if (node && module.exports) module.exports = Mesh3D;
+  else root.Mesh3D = Mesh3D;
+})(this);

@@ -44,6 +44,14 @@
         list.current = arriving.id;
         write(storage, list);
       },
+      /* Keep another project without opening it. Throws if there is no room. */
+      add(name, data) {
+        const list = read(storage);
+        const id = `p${Date.now().toString(36)}${list.items.length}`;
+        list.items.push({ id, name: name.trim().slice(0, 40) || 'Restored plan', data, updated: Date.now() });
+        write(storage, list);
+        return id;
+      },
       /* Only a plan that is not open can be deleted. */
       remove(id) {
         const list = read(storage);

@@ -556,6 +556,98 @@ test('what stands on a deck or rug is picked before it, and an eraser crossing i
   assert.deepStrictEqual(E.lasso([chair, deck], loop).map((e) => e.id), ['c']);
 });
 
+const Dxf = require('../js/dxfread.js');
+const CadOut = require('../js/export.js');
+const Backup = require('../js/backup.js');
+const Mesh = require('../js/mesh3d.js');
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
+
+test('a DXF this app writes reads back the same way up and the same size', () => {
+  const text = CadOut.dxf({ unit: 1000, layers: [['A-WALL', 7]],
+    blocks: [{ name: 'B1', entities: [{ layer: '0', line: [[0, 0], [1, 0]] }] }],
+    entities: [{ layer: 'A-WALL', line: [[1, 2], [4, 2]] }, { layer: 'A-WALL', line: [[4, 2], [4, 5]] },
+      { layer: 'A-FURN', insert: 'B1', at: [2, 3], angle: -90, mirrored: false },
+      { layer: 'A-ANNO', text: 'Kitchen', at: [2, 4], height: 0.2, angle: 0 }] });
+  const read = Dxf.parse(text);
+  const unit = Dxf.unitOf(read, false);
+  assert.deepStrictEqual(unit, { metres: 0.001, guessed: false });
+  const walls = read.paths.filter((p) => p.layer === 'A-WALL');
+  assert.strictEqual(walls.length, 1, 'lines that meet are joined');
+  assert.strictEqual(walls[0].pts.length, 3);
+  const xs = walls[0].pts.map((p) => p[0] / 1000), ys = walls[0].pts.map((p) => p[1] / 1000);
+  near(Math.min(...xs), 1); near(Math.max(...xs), 4); near(Math.min(...ys), 2); near(Math.max(...ys), 5);
+  const item = read.paths.find((p) => p.layer === 'A-FURN'); // takes the layer it is placed on
+  near(item.pts[1][0] / 1000, 2); near(item.pts[1][1] / 1000, 4); // turned a quarter clockwise on screen
+  assert.deepStrictEqual(read.texts.map((t) => [t.text, t.at[0] / 1000, t.at[1] / 1000]), [['Kitchen', 2, 4]]);
+});
+
+test('DXF curves, bulges and circles are followed', () => {
+  const file = (...rows) => ['0', 'SECTION', '2', 'ENTITIES', ...rows.map(String), '0', 'ENDSEC', '0', 'EOF'].join('\n');
+  const half = Dxf.parse(file(0, 'LWPOLYLINE', 70, 0, 10, 0, 20, 0, 42, 1, 10, 2, 20, 0)).paths[0].pts;
+  for (const [x, y] of half) near(Math.hypot(x - 1, y), 1);
+  assert.ok(Math.max(...half.map((p) => p[1])) > 0.99, 'a positive bulge runs anticlockwise, below the chord when y is up');
+  const circle = Dxf.parse(file(0, 'CIRCLE', 10, 5, 20, 5, 40, 2)).paths[0].pts;
+  for (const [x, y] of circle) near(Math.hypot(x - 5, y + 5), 2);
+  const spline = Dxf.parse(file(0, 'SPLINE', 71, 2, 40, 0, 40, 0, 40, 0, 40, 1, 40, 1, 40, 1, 10, 0, 20, 0, 10, 1, 20, 2, 10, 2, 20, 0)).paths[0].pts;
+  near(spline[0][0], 0); near(spline[spline.length - 1][0], 2);
+  assert.ok(Math.abs(spline[spline.length >> 1][1] + 1) < 0.1);
+  assert.throws(() => Dxf.parse('AutoCAD Binary DXF'), /binary/);
+  assert.throws(() => Dxf.parse('hello'), /not a DXF/);
+});
+
+test('a DXF block that places itself does not run away', () => {
+  const text = ['0', 'SECTION', '2', 'BLOCKS', '0', 'BLOCK', '2', 'A', '0', 'LINE', '10', '0', '20', '0', '11', '1', '21', '0',
+    '0', 'INSERT', '2', 'A', '10', '1', '20', '1', '0', 'ENDBLK', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES',
+    '0', 'INSERT', '2', 'A', '10', '0', '20', '0', '0', 'ENDSEC', '0', 'EOF'].join('\n');
+  assert.ok(Dxf.parse(text).paths.length <= 8);
+});
+
+test('automatic copies keep the newest and one for each recent day', () => {
+  const now = Date.UTC(2026, 11, 1, 12), hour = 3600000;
+  const versions = Array.from({ length: 200 }, (_, i) => ({ id: i, time: now - i * hour * 12 }));
+  const gone = new Set(Backup.surplus(versions, now));
+  const kept = versions.filter((v) => !gone.has(v.id));
+  for (let i = 0; i < 30; i++) assert.ok(!gone.has(i));
+  assert.ok(kept.length >= 40 && kept.length <= 50, String(kept.length));
+  assert.ok(gone.has(199));
+  assert.deepStrictEqual(Backup.surplus(versions.slice(0, 5), now), []);
+});
+
+test('one backup file holds every project', () => {
+  const text = Backup.pack([{ name: 'House', data: JSON.stringify({ elements: [], units: 'ft' }) }, { name: 'Empty', data: '' }], 5);
+  const back = Backup.unpack(JSON.parse(text));
+  assert.deepStrictEqual(back, [{ name: 'House', plan: { elements: [], units: 'ft' } }]);
+  assert.strictEqual(Backup.unpack({ elements: [] }), null);
+});
+
+test('3D walls leave doors and windows open', () => {
+  assert.strictEqual(Mesh.triangulate([{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 1 }, { x: 1, y: 1 }, { x: 1, y: 2 }, { x: 0, y: 2 }]).length, 4);
+  const wall = { id: 'w', type: 'wall', a: { x: 0, y: 0 }, b: { x: 4, y: 0 } };
+  const window = { id: 'n', type: 'window', a: { x: 1, y: 0 }, b: { x: 2, y: 0 } };
+  const plain = Mesh.build([wall], { height: 2.4 });
+  assert.deepStrictEqual([plain.min[1], plain.max[1]].map((n) => Math.round(n * 100) / 100), [0, 2.4]);
+  const holed = Mesh.build([wall, window], { height: 2.4 });
+  assert.ok(holed.solid.length > plain.solid.length);
+  assert.ok(holed.clear.length > 0, 'glass');
+  assert.deepStrictEqual(Mesh.heights(window, 2.4).map((n) => Math.round(n * 100) / 100), [0.9, 2.1]);
+  assert.deepStrictEqual(Mesh.gapsIn(wall.a, wall.b, 0.15, [window]).map((g) => [g.from, g.to]), [[1, 2]]);
+});
+
+test('every library item and ready-made set can be built in 3D', () => {
+  const list = Lib.ITEMS.map((item) => [{ id: 'x', ...Lib.make(item, { x: 0, y: 0 }) }])
+    .concat(Lib.SETS.map((set) => Lib.build(set, { x: 0, y: 0 }).map((e, i) => ({ id: `s${i}`, ...e }))));
+  for (const elements of list) {
+    const mesh = Mesh.build(elements, { height: 2.4 });
+    for (const part of [mesh.solid, mesh.clear]) assert.ok(part.every(Number.isFinite), elements[0].item || elements[0].type);
+  }
+});
+
+test('imported lines are picked one at a time', () => {
+  const line = (id) => ({ id, type: 'sketch', imported: true, pts: [{ x: 0, y: 0 }, { x: 1, y: 0 }] });
+  assert.deepStrictEqual(M.groupOf([line('a'), line('b')], line('a')).map((e) => e.id), ['a']);
+});
+
 test('a placed item remembers which one it was', () => {
   const entry = Lib.ITEMS.find((i) => i.type === 'furniture');
   const el = Lib.make(entry, { x: 0, y: 0 });
@@ -772,7 +864,7 @@ test('PDF is well formed: every object is where the table says', () => {
 });
 
 test('DXF writes blocks that are placed by name, with y upwards', () => {
-  const text = Out.dxf({ unit: 1000, layers: [['A-FURN', 8]],
+  const text = CadOut.dxf({ unit: 1000, layers: [['A-FURN', 8]],
     blocks: [{ name: 'BED_1', entities: [{ layer: '0', line: [[0, 0], [1, 0]] }] }],
     entities: [{ layer: 'A-FURN', insert: 'BED_1', at: [2, 3], angle: 90 }] });
   const lines = text.split('\r\n');

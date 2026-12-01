@@ -118,6 +118,9 @@
         const u = G.unit(G.sub(el.b, el.a)), half = G.mul({ x: -u.y, y: u.x }, at(el.thick, fallback) / 2);
         shape([G.add(el.a, half), G.add(el.b, half), G.sub(el.b, half), G.sub(el.a, half)]);
         corners.push(el.a, el.b);
+      } else if (el.type === 'sketch' && el.imported) {
+        corners.push(...el.pts);
+        for (let i = 1; i < el.pts.length; i++) lines.push([el.pts[i - 1], el.pts[i]]);
       } else if (M.BOXED.includes(el.type)) {
         shape(M.outline(el));
       } else if (['door', 'sliding', 'opening', 'window'].includes(el.type)) {

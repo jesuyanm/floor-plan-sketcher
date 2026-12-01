@@ -43,8 +43,8 @@ Labelling a shape `bed`, `sofa`, `table`, `desk`, `toilet`, `sink`, `bath`, `sta
 - **Ink** (`P`): pen, pencil, marker and highlighter. Ink is never auto-corrected. The pen keeps one width
   unless you tick **Pressure changes pen width**. After a stylus is used, fingers only move the page.
 - **Layers**: add trace layers, fade, hide, lock and reorder them. Drawing goes on the selected layer.
-- **Import image to trace**: adds a locked, faded layer underneath. **Set image scale**: drag along a
-  known length and type it. Imported images stay in your browser and are never sent to DeepSeek.
+- **Import picture, PDF or DXF**: adds a layer underneath (see Import below). **Set scale of import**: drag along a
+  known length and type it. Imported files stay in your browser, and imported pictures are never sent to DeepSeek.
 
 ## Library
 
@@ -61,6 +61,35 @@ that, each piece changes on its own.
 
 Decks, paving, lawns, driveways and rugs are drawn underneath everything else. An eraser passing over
 their middle leaves them alone; touch an edge to erase one.
+
+## 3D view
+
+**3D** at the top shows the plan standing up: walls with their door and window openings, doors as far open
+as you set them, floors, and furniture as simple shapes. Drag to turn, use two fingers to move and zoom,
+or choose **Top view**. **Wall height** is kept with the project. A window's sill and height follow
+**Height off the floor** and **Height** where those are set.
+
+## Backups
+
+- Copies of each plan are made on this device while you work. **Options > Backups** lists them and restores one.
+- Those copies live in the browser, so clearing the site's data removes them too. **Save a copy of everything**
+  puts every project in one file; keep it in Files or iCloud Drive. The app reminds you when your newest work
+  has had no such copy for a week.
+- Restoring that file adds its projects alongside the ones you have.
+
+## Import
+
+**Options > Import** takes:
+
+| File | What you get |
+| --- | --- |
+| Picture | A faded underlay to trace over |
+| PDF | One page as an underlay |
+| DXF | Its lines and words on their own layer; each line can be selected or erased |
+| Saved plan or backup | The plan, or all the projects in it |
+
+Use **Layers > Set scale of import** to give a picture, PDF or DXF its real size. DWG files cannot be read;
+ask for DXF or PDF. PDF reading uses Mozilla's PDF.js, in `vendor/pdfjs` with its licence.
 
 ## Doors
 

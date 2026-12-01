@@ -92,6 +92,7 @@
     } catch {
       say('This browser is not saving your plan. Use Save file to keep it.');
     }
+    scheduleBackup();
   }
 
   function load() {
@@ -127,6 +128,7 @@
     history.future.length = 0;
     state.elements = next;
     state.layers = layers;
+    noteChange();
     changed();
   }
 
@@ -2146,6 +2148,7 @@
   $('zoom-level').addEventListener('click', fit);
 
   window.addEventListener('keydown', (e) => {
+    if ($('three').open || $('backups').open) return; // shortcuts must not change the plan behind them
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
     if (e.key === 'Escape') {
       clearTimeout(wordTimer);
@@ -2614,6 +2617,7 @@
 
   $('save-file').addEventListener('click', () => {
     $('menu').open = false;
+    noteCopied();
     const url = URL.createObjectURL(new Blob([JSON.stringify(stored())], { type: 'application/json' }));
     download('floor-plan.json', url);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -2624,9 +2628,15 @@
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
+    openPlanFile(file);
+  });
+
+  async function openPlanFile(file) {
     try {
-      if (file.size > 2e7) throw new Error('too large');
+      if (file.size > 3e7) throw new Error('too large');
       const data = JSON.parse(await file.text());
+      const every = window.Backup.unpack(data);
+      if (every) { addProjects(every); return; }
       const plan = readPlan(data);
       if (!plan.elements.length && data.elements.length) throw new Error('nothing readable');
       closePopups();
@@ -2634,11 +2644,12 @@
       Object.assign(state.images, plan.images);
       state.active = plan.active;
       commit(plan.elements, plan.layers);
+      $('backups').close();
       fit();
     } catch {
       say('That file is not a floor plan saved by this app.');
     }
-  });
+  }
 
   document.addEventListener('pointerdown', (e) => {
     for (const id of ['menu', 'layers-menu']) if (!$(id).contains(e.target)) $(id).open = false;
@@ -2708,42 +2719,141 @@
     commit(state.elements, [...state.layers, layer]);
   });
 
-  /* ---------- underlay image ---------- */
+  /* ---------- import: pictures, PDF, DXF and saved plans ---------- */
 
-  $('image-add').addEventListener('click', () => $('image-file').click());
-  $('image-file').addEventListener('change', async (e) => {
+  const ROOM_FOR = 4.5e6; // characters of storage one project may use
+
+  function chooseImport() {
+    $('menu').open = false;
+    $('layers-menu').open = false;
+    $('import-file').click();
+  }
+  $('opt-import').addEventListener('click', chooseImport);
+  $('image-add').addEventListener('click', chooseImport);
+  $('import-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
+    const ending = file.name.toLowerCase().split('.').pop();
+    closePopups();
+    $('layers-menu').open = false;
+    if (ending === 'json') openPlanFile(file);
+    else if (ending === 'dxf') importDxf(file);
+    else if (ending === 'pdf' || file.type === 'application/pdf') importPdf(file);
+    else if (ending === 'dwg') say('DWG files cannot be read yet. Ask for the drawing as DXF or PDF.');
+    else importPicture(file);
+  });
+
+  /* Put a picture under the plan, to trace over. Returns whether there was room. */
+  function addUnderlay(picture, width, height, longest) {
+    // shrink so it fits in browser storage
+    const shrink = Math.min(1, longest / Math.max(width, height));
+    const out = document.createElement('canvas');
+    out.width = Math.round(width * shrink);
+    out.height = Math.round(height * shrink);
+    const paintOn = out.getContext('2d');
+    paintOn.fillStyle = '#ffffff';
+    paintOn.fillRect(0, 0, out.width, out.height);
+    paintOn.drawImage(picture, 0, 0, out.width, out.height);
+    const data = out.toDataURL('image/jpeg', 0.85);
+    if (JSON.stringify(stored()).length + data.length > ROOM_FOR) {
+      say('There is no room for another picture in this project. Delete one, or start a new project.');
+      return false;
+    }
+    const src = M.uid();
+    state.images[src] = data;
+    const w = (stage.clientWidth * 0.6) / view.scale;
+    const layer = M.newLayer('Underlay', { locked: true, opacity: 0.6 });
+    const image = { id: M.uid(), type: 'image', label: '', layer: layer.id, src, w, h: (w * out.height) / out.width,
+      angle: 0, c: toWorld({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 }) };
+    commit([...state.elements, image], [layer, ...state.layers]);
+    return true;
+  }
+
+  async function importPicture(file) {
     try {
       const picture = await createImageBitmap(file);
-      // shrink so it fits in browser storage
-      const shrink = Math.min(1, 1600 / Math.max(picture.width, picture.height));
-      const out = document.createElement('canvas');
-      out.width = Math.round(picture.width * shrink);
-      out.height = Math.round(picture.height * shrink);
-      const paintOn = out.getContext('2d');
-      paintOn.fillStyle = '#ffffff';
-      paintOn.fillRect(0, 0, out.width, out.height);
-      paintOn.drawImage(picture, 0, 0, out.width, out.height);
-      const src = M.uid();
-      state.images[src] = out.toDataURL('image/jpeg', 0.85);
-      const w = (stage.clientWidth * 0.6) / view.scale;
-      const layer = M.newLayer('Underlay', { locked: true, opacity: 0.6 });
-      const image = { id: M.uid(), type: 'image', label: '', layer: layer.id, src, w, h: (w * out.height) / out.width,
-        angle: 0, c: toWorld({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 }) };
-      $('layers-menu').open = false;
-      commit([...state.elements, image], [layer, ...state.layers]);
-      say('Image added underneath. Use Set image scale under Layers to size it.');
+      if (addUnderlay(picture, picture.width, picture.height, 1600)) say('Picture added underneath. Use Set scale of import under Layers to size it.');
     } catch {
-      say('That file could not be read as an image.');
+      say('That file could not be read. Choose a picture, PDF, DXF or saved plan.');
     }
+  }
+
+  const askPage = (count) => new Promise((resolve) => {
+    const dialog = $('pages');
+    $('pages-text').textContent = `This PDF has ${count} pages. Page number`;
+    $('pages-number').max = count;
+    $('pages-number').value = 1;
+    const done = () => {
+      dialog.removeEventListener('close', done);
+      resolve(dialog.returnValue === 'ok' ? Number($('pages-number').value) : 0);
+    };
+    dialog.returnValue = '';
+    dialog.addEventListener('close', done);
+    dialog.showModal();
   });
+  $('pages-form').addEventListener('submit', (e) => { e.preventDefault(); $('pages').close('ok'); });
+  $('pages-cancel').addEventListener('click', () => $('pages').close(''));
+
+  async function importPdf(file) {
+    const at = (path) => new URL(`vendor/pdfjs/${path}`, document.baseURI).href;
+    let task;
+    try {
+      if (file.size > 5e7) { say('That PDF is too large. Send just the page you need.'); return; }
+      say('Reading the PDF…');
+      const pdf = await import(at('pdf.min.mjs'));
+      pdf.GlobalWorkerOptions.workerSrc = at('pdf.worker.min.mjs');
+      // plain JavaScript decoders, as the page's security rules do not allow WebAssembly
+      task = pdf.getDocument({ data: await file.arrayBuffer(), useWasm: false, wasmUrl: at('wasm/'), standardFontDataUrl: at('standard_fonts/') });
+      const doc = await task.promise;
+      const number = doc.numPages > 1 ? await askPage(doc.numPages) : 1;
+      if (!number) return;
+      const page = await doc.getPage(Math.max(1, Math.min(doc.numPages, number)));
+      const natural = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: 2200 / Math.max(natural.width, natural.height) });
+      const out = document.createElement('canvas');
+      out.width = Math.round(viewport.width);
+      out.height = Math.round(viewport.height);
+      await page.render({ canvas: out, viewport, background: '#ffffff' }).promise;
+      if (addUnderlay(out, out.width, out.height, 2200)) say('PDF page added underneath. Use Set scale of import under Layers to size it.');
+    } catch (error) {
+      say(error && error.name === 'PasswordException' ? 'That PDF is locked with a password.' : 'That PDF could not be read.');
+    } finally {
+      if (task) task.destroy();
+    }
+  }
+
+  async function importDxf(file) {
+    try {
+      if (file.size > 2e7) throw new Error('That DXF is too large. Delete what you do not need in it and save it again.');
+      const drawing = window.DxfRead.parse(await file.text());
+      if (!drawing.paths.length) throw new Error('There are no lines in that DXF that can be read.');
+      const unit = window.DxfRead.unitOf(drawing, state.units === 'ft');
+      const box = G.bbox(drawing.paths.flatMap((p) => p.pts.map(([x, y]) => ({ x: x * unit.metres, y: y * unit.metres }))));
+      const middle = toWorld({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 });
+      const round = (n) => Math.round(n * 1000) / 1000;
+      const move = ([x, y]) => ({ x: round(x * unit.metres - box.cx + middle.x), y: round(y * unit.metres - box.cy + middle.y) });
+      const layer = M.newLayer(file.name.replace(/\.dxf$/i, '').slice(0, 40) || 'DXF');
+      const base = () => ({ id: M.uid(), label: '', layer: layer.id, imported: true });
+      const added = drawing.paths.map((p) => ({ ...base(), type: 'sketch', pts: p.pts.map(move) }))
+        .concat(drawing.texts.map((t) => ({ ...base(), type: 'text', p: move(t.at), text: t.text })));
+      if (JSON.stringify(stored()).length + JSON.stringify(added).length > ROOM_FOR) {
+        throw new Error('That drawing has too much in it to keep here. Delete what you do not need and save it again.');
+      }
+      selected.clear();
+      commit([...state.elements, ...added], [layer, ...state.layers]); // underneath what you draw
+      fit();
+      const size = `${R.formatLength(box.w, state.units, state.precision)} by ${R.formatLength(box.h, state.units, state.precision)}`;
+      say(`${unit.guessed ? 'The file does not say its units, so check the scale: it' : 'It'} came in ${size}.${drawing.cut ? ' Only part of it fitted.' : ''}`);
+    } catch (error) {
+      say(error.message || 'That DXF could not be read.');
+    }
+  }
 
   let measured = null;
   $('image-scale').addEventListener('click', () => {
     $('layers-menu').open = false;
-    if (!visible().some((el) => el.type === 'image')) { say('Import an image first.'); return; }
+    if (!visible().some((el) => el.type === 'image' || el.imported)) { say('Import a picture, PDF or DXF first.'); return; }
     closePopups();
     setTool('scale');
   });
@@ -2763,11 +2873,20 @@
     if (!(real > 0.05 && real < 1000)) { say('Enter the real length of the line you drew.'); return; }
     const { from, to } = measured;
     const images = visible().filter((el) => el.type === 'image');
-    const target = M.imageAt(images, G.mid(from, to)) || images[images.length - 1];
+    const middle = G.mid(from, to);
+    const lines = visible().filter((el) => el.imported && el.type === 'sketch');
+    const target = M.imageAt(images, middle) || (lines.length ? null : images[images.length - 1]);
     const k = real / G.dist(from, to);
     setTool('select');
     canvas.focus(); // otherwise shortcuts go to the hidden length box
-    if (target) {
+    if (!target && lines.length) { // the whole imported drawing nearest the measured line
+      const near = (el) => M.distanceToEdges(middle, el.pts, false);
+      const layer = lines.reduce((best, el) => (near(el) < near(best) ? el : best)).layer;
+      const scaled = (p) => G.add(from, G.mul(G.sub(p, from), k));
+      commit(state.elements.map((el) => (!el.imported || el.layer !== layer ? el
+        : el.type === 'text' ? { ...el, p: scaled(el.p) } : { ...el, pts: el.pts.map(scaled) })));
+      say('Drawing scaled. Tracing over it now gives real sizes.');
+    } else if (target) {
       replaceElement(target.id, { ...target, w: target.w * k, h: target.h * k, c: G.add(from, G.mul(G.sub(target.c, from), k)) });
       say('Image scaled. Tracing over it now gives real sizes.');
     }
@@ -2907,6 +3026,168 @@
   $('project-scale').addEventListener('click', () => openSetup('edit'));
   $('opt-scale').addEventListener('click', () => { $('menu').open = false; openSetup('edit'); });
 
+  /* ---------- backups ---------- */
+
+  const COPIED = 'floorplan.copied.v1', CHANGED = 'floorplan.changed.v1', LATER = 'floorplan.later.v1';
+  const DAY = 86400000;
+  const backups = window.Backup.create();
+  let backupTimer, backupsWork = true;
+
+  const readTime = (key) => { try { return Number(localStorage.getItem(key)) || 0; } catch { return 0; } };
+  const writeTime = (key, time) => { try { localStorage.setItem(key, String(time)); } catch { /* full */ } };
+  function noteChange() { writeTime(CHANGED, Date.now()); }
+  function noteCopied() { writeTime(COPIED, Date.now()); $('remind').hidden = true; }
+
+  function backupNow() {
+    clearTimeout(backupTimer);
+    backupTimer = undefined;
+    if (switching || !state.elements.length) return Promise.resolve();
+    const { id, name } = projects.current();
+    return backups.add(id, name, stored()).then(() => { backupsWork = true; }, () => { backupsWork = false; });
+  }
+  // at most every ten seconds, so drawing is never held up
+  function scheduleBackup() {
+    if (backupTimer === undefined) backupTimer = setTimeout(backupNow, 10000);
+  }
+  window.addEventListener('pagehide', backupNow);
+
+  function remind() {
+    let copied = readTime(COPIED);
+    if (!copied) { copied = Date.now() - 6 * DAY; writeTime(COPIED, copied); } // first asked after a day
+    $('remind').hidden = !(state.elements.length >= 8 && Date.now() - copied > 7 * DAY
+      && readTime(CHANGED) > copied && Date.now() > readTime(LATER));
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') backupNow();
+    else remind();
+  });
+  $('remind-later').addEventListener('click', () => { writeTime(LATER, Date.now() + DAY); $('remind').hidden = true; });
+
+  /* Every project in one file, handed to the share sheet so it can go to Files. */
+  async function saveEverything() {
+    save();
+    const { current, items } = projects.list();
+    const text = window.Backup.pack(items.map((p) => ({ name: p.name, data: p.id === current ? JSON.stringify(stored()) : p.data })));
+    const day = new Date().toISOString().slice(0, 10);
+    const file = new File([text], `floor-plans-backup-${day}.json`, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); noteCopied(); showBackupStatus(); return; }
+      catch (error) { if (error.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(file);
+    download(file.name, url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    noteCopied();
+    showBackupStatus();
+  }
+
+  function addProjects(list) {
+    let added = 0;
+    try {
+      for (const { name, plan } of list) {
+        const clean = readPlan(plan);
+        projects.add(name, JSON.stringify({ ...plan, ...clean }));
+        added++;
+      }
+    } catch { say(`There was only room for ${added} of ${list.length} projects.`); return; }
+    $('backups').close();
+    say(`Added ${added} project${added === 1 ? '' : 's'}. Open them from the project name at the top.`);
+  }
+
+  async function restoreVersion(version) {
+    try {
+      await backupNow(); // what is on screen now is kept too
+      const plan = await backups.plan(version);
+      const clean = readPlan(plan);
+      if (version.project === projects.current().id && !state.elements.length) {
+        // nothing to lose: bring back the settings along with the drawing
+        switching = true;
+        localStorage.setItem(STORE, JSON.stringify(plan));
+        projects.rename(version.name);
+        location.reload();
+      } else if (version.project === projects.current().id) {
+        closePopups();
+        selected.clear();
+        Object.assign(state.images, clean.images);
+        state.active = clean.active;
+        $('backups').close();
+        commit(clean.elements, clean.layers);
+        fit();
+        say('Restored. Undo brings back what you had.');
+      } else {
+        addProjects([{ name: `${version.name} (restored)`.slice(0, 40), plan }]);
+      }
+    } catch { say('That copy could not be restored.'); }
+  }
+
+  function showBackupStatus(extra) {
+    const copied = readTime(COPIED) > 0 && readTime(COPIED) >= readTime(CHANGED);
+    $('backups-status').textContent = extra || (!backupsWork ? 'Automatic copies are not working in this browser. Save a copy of everything.'
+      : copied ? 'Your latest work has been saved outside this browser.' : 'Automatic copies are on.');
+  }
+
+  async function openBackups(message) {
+    $('menu').open = false;
+    closePopups();
+    await backupNow();
+    let versions = [];
+    try { versions = await backups.list(); } catch { backupsWork = false; }
+    showBackupStatus(message);
+    const when = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const rows = versions.map((v) => {
+      const row = control('li', {});
+      const words = control('span', { textContent: `${v.name}, ${when.format(v.time)}, ${v.count} item${v.count === 1 ? '' : 's'}` });
+      const back = control('button', { type: 'button', textContent: 'Restore' });
+      back.addEventListener('click', () => restoreVersion(v));
+      row.append(words, back);
+      return row;
+    });
+    $('backup-list').replaceChildren(...(rows.length ? rows : [control('li', { textContent: 'None yet.' })]));
+    if (!$('backups').open) $('backups').showModal();
+  }
+
+  $('opt-backups').addEventListener('click', () => openBackups());
+  $('backups-close').addEventListener('click', () => $('backups').close());
+  $('backup-save').addEventListener('click', saveEverything);
+  $('remind-save').addEventListener('click', saveEverything);
+  $('backup-open').addEventListener('click', () => $('file').click());
+
+  /* ---------- 3D view ---------- */
+
+  let three = null;
+  const HEIGHTS = { ft: [['7 ft', 2.1336], ['8 ft', 2.4384], ['9 ft', 2.7432], ['10 ft', 3.048], ['12 ft', 3.6576]],
+    m: [['2.1 m', 2.1], ['2.4 m', 2.4], ['2.7 m', 2.7], ['3 m', 3], ['3.6 m', 3.6]] };
+  const wallHeight = () => (state.wallHeight >= 1.5 && state.wallHeight <= 8 ? state.wallHeight : HEIGHTS[state.units][1][1]);
+  const model3d = () => window.Mesh3D.build(visible(), { height: wallHeight(), usual: state.wallThickness });
+
+  $('three-open').addEventListener('click', () => {
+    closePopups();
+    if (!visible().some((el) => el.type !== 'image')) { say('Draw something first.'); return; }
+    const choices = HEIGHTS[state.units];
+    $('three-height').replaceChildren(...choices.map(([name, v]) => new Option(name, v)));
+    const near = choices.reduce((best, c) => (Math.abs(c[1] - wallHeight()) < Math.abs(best[1] - wallHeight()) ? c : best));
+    $('three-height').value = near[1];
+    $('three').showModal();
+    try {
+      if (!three) three = window.View3D.create($('three-canvas'));
+      three.show(model3d());
+    } catch (error) {
+      $('three').close();
+      say(error.message);
+    }
+  });
+  $('three-height').addEventListener('change', (e) => {
+    state.wallHeight = Number(e.target.value);
+    save();
+    three.show(model3d(), true);
+  });
+  $('three-corner').addEventListener('click', () => three.frameAll(false));
+  $('three-top').addEventListener('click', () => three.frameAll(true));
+  $('three-in').addEventListener('click', () => three.zoom(0.8));
+  $('three-out').addEventListener('click', () => three.zoom(1.25));
+  $('three-close').addEventListener('click', () => $('three').close());
+  new ResizeObserver(() => { if (three && $('three').open) three.redraw(); }).observe($('three-canvas'));
+
   const firstVisit = !localStorage.getItem(STORE);
   load();
   state.snap = state.snap > 0 ? state.snap : 0.1;
@@ -2926,5 +3207,18 @@
   showProject();
   zoomAt({ x: 0, y: 0 }, 1);
   changed();
-  if (firstVisit) openSetup('first');
+  remind();
+  // ask the browser not to clear this site when it needs space
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if (firstVisit) {
+    openSetup('first');
+    // the plan is gone but copies of it are still here: offer them
+    backups.list().then((versions) => {
+      if (!versions.length) return;
+      $('setup').close();
+      // closed without restoring: carry on with the usual first questions
+      $('backups').addEventListener('close', () => { if (!switching && !state.elements.length) openSetup('first'); }, { once: true });
+      openBackups('Your saved plan was missing, but there are automatic copies below.');
+    }, () => {});
+  }
 })();
