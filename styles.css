@@ -372,3 +372,20 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
   input[type="range"] { min-height: 44px; }
   .brushbar .swatch { width: 40px; height: 40px; min-height: 40px; }
 }
+
+/* library parts, item colour and the plan list */
+#library-group { margin: 8px 8px 0; flex-shrink: 0; }
+#library-none { margin: 12px; color: var(--muted); }
+.library-grid .blank { width: 56px; height: 56px; }
+#sel-fills .swatch { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+#sel-fills .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.inspector label.row { display: flex; padding: 0; }
+.inspector label.row input { display: inline; width: 18px; margin: 0; }
+.sheet.wide { width: min(640px, calc(100% - 24px)); }
+#list-body { overflow-x: auto; margin-bottom: 12px; }
+#list-body h3 { margin: 14px 0 6px; font-size: 14px; }
+#list-body table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+#list-body th, #list-body td { padding: 5px 8px 5px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#list-body th { color: var(--muted); font-weight: 600; }
+#list-body td:nth-child(2) { white-space: normal; }
+@media (min-width: 721px) { #inspector { max-height: calc(100% - 80px); overscroll-behavior: contain; } } /* leaves the zoom buttons free */

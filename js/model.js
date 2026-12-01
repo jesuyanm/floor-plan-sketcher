@@ -30,8 +30,47 @@
     opening: 'opening', 'sliding door': 'sliding', chair: 'chair', plant: 'plant', tv: 'tv',
   };
 
+  /* The arc from a to b that turns through `degrees`. A positive extent bows to
+     the left of the way from a to b, as seen on screen. */
+  function arcOf(a, b, degrees) {
+    const angle = (degrees * Math.PI) / 180;
+    const length = G.dist(a, b), u = G.unit(G.sub(b, a)), n = { x: u.y, y: -u.x };
+    const sag = (length / 2) * Math.tan(angle / 4), radius = length / (2 * Math.sin(angle / 2));
+    const c = G.add(G.mid(a, b), G.mul(n, sag - radius));
+    return { c, r: Math.abs(radius), start: Math.atan2(a.y - c.y, a.x - c.x), sweep: angle };
+  }
+
+  const bowed = (p) => Number.isFinite(p.arc) && Math.abs(p.arc) >= 1;
+
+  /* One wall of a room as a line of points, from its first corner to its last. */
+  function wallLine(room, index) {
+    const a = room.pts[index], b = room.pts[(index + 1) % room.pts.length];
+    if (!bowed(a) || G.dist(a, b) < 1e-6) return [a, b];
+    const { c, r, start, sweep } = arcOf(a, b, a.arc);
+    const steps = Math.max(8, Math.ceil(Math.abs(a.arc) / 3));
+    const out = [a];
+    for (let i = 1; i < steps; i++) {
+      const at = start + (sweep * i) / steps;
+      out.push({ x: c.x + Math.cos(at) * r, y: c.y + Math.sin(at) * r });
+    }
+    out.push(b);
+    return out;
+  }
+
+  /* A room's outline with its curved walls followed. Each point says which wall
+     (`edge`) starts there and how thick it is. */
+  function ring(room) {
+    const out = [];
+    room.pts.forEach((p, edge) => {
+      for (const q of wallLine(room, edge).slice(0, -1)) {
+        out.push(p.t ? { x: q.x, y: q.y, t: p.t, edge } : { x: q.x, y: q.y, edge });
+      }
+    });
+    return out;
+  }
+
   function outline(el) {
-    if (el.type === 'room') return el.pts;
+    if (el.type === 'room') return el.pts.some(bowed) ? ring(el) : el.pts;
     if (el.type === 'sketch' || el.type === 'ink') return el.pts;
     if (el.type === 'curve') {
       const out = [];
@@ -47,7 +86,7 @@
   }
 
   function center(el) {
-    if (el.type === 'room') return G.centroid(el.pts);
+    if (el.type === 'room') return G.centroid(outline(el));
     if (el.type === 'text') return el.p;
     if (el.c && el.type !== 'curve') return el.c;
     if (LINEAR.includes(el.type)) return G.mid(el.a, el.b);
@@ -127,8 +166,8 @@
     const ordered = elements.map((el, i) => ({ el, i })).sort((x, y) => rank(x.el) - rank(y.el) || y.i - x.i);
     // a wall made thicker than usual can be touched anywhere across it
     const extra = (t) => Math.max(0, (t || 0) - 0.15) / 2;
-    const onRoom = (el) => el.pts.some((a, i) =>
-      G.projectOnSegment(p, a, el.pts[(i + 1) % el.pts.length]).distance < tol + extra(a.t));
+    const onRoom = (el) => ring(el).some((a, i, all) =>
+      G.projectOnSegment(p, a, all[(i + 1) % all.length]).distance < tol + extra(a.t));
     for (const { el } of ordered) {
       if (el.type === 'image') continue;
       const pts = outline(el);
@@ -143,8 +182,8 @@
       }
     }
     if (!interior) return null;
-    const rooms = elements.filter((el) => el.type === 'room' && G.pointInPolygon(p, el.pts));
-    rooms.sort((a, b) => G.polygonArea(a.pts) - G.polygonArea(b.pts));
+    const rooms = elements.filter((el) => el.type === 'room' && G.pointInPolygon(p, outline(el)));
+    rooms.sort((a, b) => G.polygonArea(outline(a)) - G.polygonArea(outline(b)));
     // underlay images are picked last, so they never get in the way of drawing on them
     return rooms[0] || imageAt(elements, p);
   }
@@ -162,7 +201,10 @@
     for (const el of elements) {
       if (el.type === 'wall') out.push({ a: el.a, b: el.b, id: el.id, t: el.thick });
       if (el.type === 'room') {
-        el.pts.forEach((p, i) => out.push({ a: p, b: el.pts[(i + 1) % el.pts.length], id: el.id, t: p.t }));
+        ring(el).forEach((p, i, all) => out.push({ a: p, b: all[(i + 1) % all.length], id: el.id, t: p.t }));
+      }
+      if (el.type === 'curve') {
+        outline(el).slice(1).forEach((p, i, rest) => out.push({ a: i ? rest[i - 1] : outline(el)[0], b: p, id: el.id, t: el.thick }));
       }
     }
     return out;
@@ -236,7 +278,7 @@
 
   const Model = {
     groupOf, within, imageAt, newLayer, visibleElements, editableElements,
-    uid, TYPE_NAMES, LINEAR, BOXED, KEYWORDS, outline, center, convert, applyLabel,
+    uid, TYPE_NAMES, LINEAR, BOXED, KEYWORDS, arcOf, wallLine, ring, outline, center, convert, applyLabel,
     hitTest, translate, wallSegments, distanceToEdges,
   };
 

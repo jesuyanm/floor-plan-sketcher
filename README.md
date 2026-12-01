@@ -48,9 +48,26 @@ Labelling a shape `bed`, `sofa`, `table`, `desk`, `toilet`, `sink`, `bath`, `sta
 
 ## Library
 
-**Library** (`B`) has doors, windows, furniture, kitchen and bathroom fittings and stairs, in several
-styles. Pick one and tap the drawing. Doors and windows snap to walls. You can
+**Library** (`B`) has about 350 items in 20 groups: doors, windows, furniture for each room, kitchen,
+bathroom, heating, lighting, electrical, stairs, garden, gym, vehicles, shop fittings and plan symbols.
+Choose a group or search, then tap the drawing. Things you used lately are listed first. You can
 also print a word such as `door` where you want it.
+
+## Furniture
+
+- Furniture brought near a wall turns to match it and sits flush on its face, and tucks into corners.
+  Placed from the library or by writing its name, it also turns its back to the wall.
+- Away from walls it moves freely.
+- Drag the square knob to resize it. The panel has width and depth, height, height off the floor,
+  fill colour and "Show its name on the plan".
+- **Duplicate** (`Ctrl+D`), **Group** and **Ungroup**. With several selected, line them up or space them out.
+- Options, **Lock walls and rooms**, keeps the building still while you arrange.
+- Options, **Furniture and room list**, counts what is in the plan with sizes and floor areas, and saves it as CSV.
+
+## Curved walls
+
+Tap a wall and set **Arc extent** in degrees, or set "Dragging a wall" to "Bends it". This works on single
+walls and on any wall of a room, where a positive number bows outward. 0 makes it straight again.
 
 **Label** (`L`): write straight on the plan. Your handwriting is the label, and it moves and erases with the shape
 it is on. To type a name instead, double-tap a shape with **Select**.
@@ -59,7 +76,7 @@ it is on. To type a name instead, double-tap a shape with **Select**.
 
 Select something, then drag its dots: corners move, `+` dots add a corner to a wall or room, the filled
 dot bends a curved wall, and the knob above turns the selection. The panel has angle, style, turn and
-mirror controls. **Lasso** (`S`) selects whatever you draw a loop around.
+mirror controls. **Lasso** (`S`) selects whatever is mostly inside the loop you draw, or the one thing you tap.
 
 Double-tap switches to the eraser and back (turn off under Options). A stylus's eraser end also erases.
 
@@ -81,7 +98,7 @@ The app adds it and remembers the way you wrote or drew it, on this device only.
 
 ## Walls
 
-With **Select**, drag any wall of a room to push it in or out. Drag inside the room to move all of it.
+With **Select**, drag any wall of a room to push it in or out. The grid pulls only when you are already close to a line. Drag inside the room to move all of it.
 Tap the + on a wall to add a corner. Corner angles show with the sizes. Tap a room to type its width and depth.
 
 ## Wall thickness, sizes and measuring

@@ -220,13 +220,13 @@
 
   /* Pull a segment's direction onto the nearest multiple of 45 degrees. Level and
      upright pull harder than diagonals, because most walls are meant that way. */
-  function snapAngle(a, b, toleranceDeg = 19) {
+  function snapAngle(a, b, toleranceDeg = 14) {
     const d = sub(b, a);
     const ang = Math.atan2(d.y, d.x);
     const step = Math.PI / 4;
     const nearest = Math.round(ang / step);
     const target = nearest * step;
-    const reach = nearest % 2 ? Math.min(toleranceDeg, 9) : toleranceDeg;
+    const reach = nearest % 2 ? Math.min(toleranceDeg, 7) : toleranceDeg;
     if (Math.abs(ang - target) > (reach * Math.PI) / 180) return b;
     const dir = { x: Math.cos(target), y: Math.sin(target) };
     const l = dot(d, dir);
@@ -235,12 +235,17 @@
 
   const roundTo = (v, step) => Math.round(v / step) * step;
   const snapPoint = (p, step) => ({ x: roundTo(p.x, step), y: roundTo(p.y, step) });
+  /* Onto the grid line when close to it, otherwise only to the nearest `fine`. */
+  const soft = (v, step, fine, reach = step * 0.25) => {
+    const line = roundTo(v, step);
+    return Math.abs(v - line) <= reach + 1e-9 ? line : roundTo(v, fine);
+  };
 
   const Geo = {
     add, sub, mul, dot, cross, len, dist, unit, mid, rotate, pathLength, resample,
     projectOnSegment, simplify, corners, bbox, signedArea, polygonArea, centroid,
     pointInPolygon, minAreaRect, rectCorners, fitCircle, sweepAround, snapAngle,
-    roundTo, snapPoint,
+    roundTo, snapPoint, soft,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Geo;

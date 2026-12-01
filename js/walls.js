@@ -44,14 +44,14 @@
   const ring = (segments) => segments.flat();
 
   /* Overall width and depth of a room three ways, all measured the way it is turned. */
-  function roomSizes(pts, fallback) {
-    const { angle, w, h } = G.minAreaRect(pts);
+  function roomSizes(pts, fallback, corners = pts) {
+    const { angle } = G.minAreaRect(corners);
     const f = faces(pts, fallback);
     const size = (points) => {
       const box = G.bbox(points.map((p) => G.rotate(p, -angle)));
       return { w: box.w, h: box.h };
     };
-    return { centre: { w, h }, inside: size(ring(f.inner)), outside: size(ring(f.outer)) };
+    return { centre: size(pts), inside: size(ring(f.inner)), outside: size(ring(f.outer)) };
   }
 
   const insideArea = (pts, fallback) => G.polygonArea(ring(faces(pts, fallback).inner));
@@ -111,7 +111,7 @@
     };
     for (const el of elements) {
       if (el.type === 'room') {
-        const f = faces(el.pts, fallback);
+        const f = faces(M.ring(el), fallback);
         shape(ring(f.inner)); shape(ring(f.outer));
         corners.push(...el.pts);
       } else if (el.type === 'wall') {

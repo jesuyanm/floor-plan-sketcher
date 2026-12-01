@@ -2,108 +2,402 @@
 (function (root) {
   'use strict';
 
-  const item = (group, name, type, w, h, extra = {}) => ({ group, name, type, w, h, ...extra });
+  const ITEMS = [];
+  let group = '';
+  const item = (name, type, w, h, extra = {}) => ITEMS.push({ group, name, type, w, h, ...extra });
+  /* Furniture drawn by style. `words` is what can be typed or written to ask for it;
+     `lift` is how far off the floor it hangs, in metres. */
+  const f = (name, style, w, h, words, extra = {}) => item(name, 'furniture', w, h, { style, ...(words ? { words: words.split('|') } : {}), ...extra });
+  const typed = (words) => ({ words: words.split('|') });
 
-  const ITEMS = [
-    item('Doors', 'Single door', 'door', 0.9, 0, { words: ['door', 'single door'] }),
-    item('Doors', 'Double door', 'door', 1.5, 0, { style: 'double' }),
-    item('Doors', 'Pocket door', 'door', 0.9, 0, { style: 'pocket' }),
-    item('Doors', 'Bifold door', 'door', 0.9, 0, { style: 'bifold' }),
-    item('Doors', 'Revolving door', 'door', 1.8, 0, { style: 'revolving' }),
-    item('Doors', 'Sliding door', 'sliding', 1.8, 0, { words: ['sliding door'] }),
-    item('Doors', 'Open doorway', 'opening', 0.9, 0, { words: ['opening', 'doorway'] }),
+  group = 'Doors';
+  item('Single door', 'door', 0.9, 0, typed('door|single door'));
+  item('Narrow door', 'door', 0.7, 0);
+  item('Wide door', 'door', 1.05, 0);
+  item('Double door', 'door', 1.5, 0, { style: 'double' });
+  item('French doors', 'door', 1.6, 0, { style: 'french', ...typed('french door|french doors') });
+  item('Pocket door', 'door', 0.9, 0, { style: 'pocket' });
+  item('Bifold door', 'door', 0.9, 0, { style: 'bifold' });
+  item('Accordion door', 'door', 1.8, 0, { style: 'accordion', ...typed('folding door') });
+  item('Barn door', 'door', 1.0, 0, { style: 'barn', ...typed('barn door') });
+  item('Pivot door', 'door', 1.2, 0, { style: 'pivot', ...typed('pivot door') });
+  item('Swing door', 'door', 0.9, 0, { style: 'swing', ...typed('swing door') });
+  item('Revolving door', 'door', 1.8, 0, { style: 'revolving' });
+  item('Garage door', 'door', 2.7, 0, { style: 'garage', ...typed('garage door') });
+  item('Double garage door', 'door', 4.9, 0, { style: 'garage' });
+  item('Sliding door', 'sliding', 1.8, 0, typed('sliding door'));
+  item('Triple sliding door', 'sliding', 2.7, 0, { style: 'triple' });
+  item('Open doorway', 'opening', 0.9, 0, typed('opening|doorway'));
+  item('Wide opening', 'opening', 1.8, 0);
+  item('Arched opening', 'opening', 1.2, 0, { style: 'arched', ...typed('arch|archway') });
 
-    item('Windows', 'Window', 'window', 1.2, 0, { words: ['window'] }),
-    item('Windows', 'Casement window', 'window', 1.2, 0, { style: 'casement' }),
-    item('Windows', 'Sliding window', 'window', 1.5, 0, { style: 'sliding' }),
-    item('Windows', 'Picture window', 'window', 2.4, 0, { style: 'picture' }),
-    item('Windows', 'Bay window', 'window', 2.0, 0, { style: 'bay' }),
+  group = 'Windows';
+  item('Window', 'window', 1.2, 0, typed('window'));
+  item('Small window', 'window', 0.6, 0);
+  item('Wide window', 'window', 1.8, 0);
+  item('Casement window', 'window', 1.2, 0, { style: 'casement' });
+  item('Sliding window', 'window', 1.5, 0, { style: 'sliding' });
+  item('Double-hung window', 'window', 0.9, 0, { style: 'hung' });
+  item('Awning window', 'window', 0.9, 0, { style: 'awning' });
+  item('Picture window', 'window', 2.4, 0, { style: 'picture' });
+  item('Bay window', 'window', 2.0, 0, { style: 'bay' });
+  item('Bow window', 'window', 2.4, 0, { style: 'bow' });
+  item('High window', 'window', 1.2, 0, { style: 'high', ...typed('clerestory') });
+  item('Louvre window', 'window', 0.9, 0, { style: 'louvre' });
+  item('Glass block window', 'window', 1.2, 0, { style: 'block', ...typed('glass block') });
 
-    item('Bedroom', 'Single bed', 'bed', 0.9, 2.0, { words: ['single bed'] }),
-    item('Bedroom', 'Double bed', 'bed', 1.4, 1.9, { words: ['bed', 'double bed'] }),
-    item('Bedroom', 'Queen bed', 'bed', 1.5, 2.0, { words: ['queen bed'] }),
-    item('Bedroom', 'King bed', 'bed', 1.9, 2.0, { words: ['king bed'] }),
-    item('Bedroom', 'Bunk bed', 'bed', 0.9, 2.0, { style: 'bunk', words: ['bunk bed'] }),
-    item('Bedroom', 'Wardrobe', 'wardrobe', 1.8, 0.6, { words: ['wardrobe', 'closet'] }),
-    item('Bedroom', 'Sliding wardrobe', 'wardrobe', 2.4, 0.65, { style: 'sliding' }),
+  group = 'Bedroom';
+  item('Single bed', 'bed', 0.9, 2.0, typed('single bed'));
+  item('Twin XL bed', 'bed', 0.97, 2.03);
+  item('Double bed', 'bed', 1.4, 1.9, typed('bed|double bed'));
+  item('Queen bed', 'bed', 1.5, 2.0, typed('queen bed'));
+  item('King bed', 'bed', 1.9, 2.0, typed('king bed'));
+  item('California king bed', 'bed', 1.83, 2.13);
+  item('Bunk bed', 'bed', 0.9, 2.0, { style: 'bunk', ...typed('bunk bed') });
+  f('Day bed', 'daybed', 2.0, 0.95, 'daybed|day bed');
+  f('Four-poster bed', 'fourposter', 1.7, 2.1, 'four poster');
+  f('Round bed', 'roundbed', 2.1, 2.1, 'round bed');
+  item('Wardrobe', 'wardrobe', 1.8, 0.6, typed('wardrobe|closet'));
+  item('Sliding wardrobe', 'wardrobe', 2.4, 0.65, { style: 'sliding' });
+  item('Narrow wardrobe', 'wardrobe', 0.9, 0.6);
+  f('Walk-in shelving', 'closetshelf', 1.8, 0.4, 'closet shelf');
+  f('Dresser', 'dresser', 1.4, 0.5, 'dresser|chest of drawers|drawers');
+  f('Tall chest', 'dresser', 0.8, 0.45, 'tallboy');
+  f('Vanity dresser', 'vanity', 1.1, 0.9, 'vanity|dressing table|vanity table');
+  f('Nightstand', 'nightstand', 0.5, 0.45, 'nightstand|night stand|bedside table');
+  f('Bench', 'bench', 1.2, 0.45, 'bench');
+  f('Blanket chest', 'chest', 1.1, 0.5, 'chest|trunk');
+  f('Standing mirror', 'mirror', 0.7, 0.15, 'mirror');
+  f('Valet stand', 'valet', 0.5, 0.35, 'valet');
 
-    item('Living', 'Armchair', 'sofa', 0.9, 0.85, { words: ['armchair'] }),
-    item('Living', 'Two-seat sofa', 'sofa', 1.6, 0.9, { words: ['loveseat', 'love seat'] }),
-    item('Living', 'Three-seat sofa', 'sofa', 2.2, 0.9, { words: ['sofa', 'couch'] }),
-    item('Living', 'L-shaped sofa', 'sofa', 2.6, 1.7, { style: 'l', words: ['l sofa', 'corner sofa'] }),
-    item('Living', 'Coffee table', 'table', 1.1, 0.6, { words: ['coffee table'] }),
-    item('Living', 'TV unit', 'tv', 1.8, 0.45, { words: ['tv', 'television'] }),
-    item('Living', 'Plant', 'plant', 0.5, 0.5, { round: true, words: ['plant'] }),
+  group = 'Kids';
+  f('Crib', 'crib', 0.7, 1.3, 'crib|cot');
+  f('Toddler bed', 'toddler', 0.75, 1.45, 'toddler bed');
+  f('Changing table', 'changing', 0.9, 0.55, 'changing table');
+  f('Loft bed with desk', 'loft', 1.0, 2.05, 'loft bed');
+  f('Trundle bed', 'trundle', 1.8, 2.0, 'trundle');
+  f('Toy box', 'chest', 0.9, 0.45, 'toy box');
+  f('High chair', 'highchair', 0.6, 0.6, 'high chair');
+  f('Playpen', 'playpen', 1.0, 1.0, 'playpen');
+  f('Kids table and chairs', 'kidstable', 1.1, 1.1, 'kids table');
+  f('Bean bag', 'beanbag', 0.8, 0.8, 'bean bag');
+  f('Rocking chair', 'rocker', 0.7, 0.9, 'rocking chair');
 
-    item('Dining and office', 'Table', 'table', 1.2, 0.8, { words: ['table'] }),
-    item('Dining and office', 'Dining set for 6', 'table', 2.2, 1.7, { style: 'chairs', words: ['dining table', 'dining set'] }),
-    item('Dining and office', 'Round set for 4', 'table', 1.8, 1.8, { style: 'chairs', round: true, words: ['round table'] }),
-    item('Dining and office', 'Desk and chair', 'table', 1.4, 1.2, { style: 'desk', words: ['desk'] }),
-    item('Dining and office', 'Chair', 'chair', 0.5, 0.5, { words: ['chair'] }),
+  group = 'Living';
+  item('Armchair', 'sofa', 0.9, 0.85, typed('armchair'));
+  item('Two-seat sofa', 'sofa', 1.6, 0.9, typed('loveseat|love seat'));
+  item('Three-seat sofa', 'sofa', 2.2, 0.9, typed('sofa|couch'));
+  item('Four-seat sofa', 'sofa', 2.8, 0.95);
+  item('L-shaped sofa', 'sofa', 2.6, 1.7, { style: 'l', ...typed('l sofa|corner sofa') });
+  f('U-shaped sofa', 'usofa', 3.2, 2.0, 'u sofa|sectional');
+  f('Curved sofa', 'curvedsofa', 2.6, 1.2, 'curved sofa');
+  f('Sofa bed', 'sofabed', 2.0, 1.0, 'sofa bed');
+  f('Recliner', 'recliner', 0.9, 1.0, 'recliner');
+  f('Chaise lounge', 'chaise', 0.75, 1.7, 'chaise|chaise lounge');
+  f('Swivel chair', 'swivel', 0.8, 0.8, 'swivel chair');
+  f('Ottoman', 'ottoman', 0.7, 0.7, 'ottoman|footstool|pouf');
+  item('Coffee table', 'table', 1.1, 0.6, typed('coffee table'));
+  item('Round coffee table', 'table', 0.9, 0.9, { round: true });
+  f('Side table', 'side', 0.5, 0.5, 'side table|end table');
+  f('Console table', 'console', 1.3, 0.4, 'console');
+  f('Nesting tables', 'nesting', 0.8, 0.55, 'nesting tables');
+  item('TV unit', 'tv', 1.8, 0.45, typed('tv|television'));
+  f('Wall-mounted TV', 'walltv', 1.45, 0.08, 'wall tv', { lift: 1.2 });
+  f('Media cabinet', 'sideboard', 2.0, 0.5, 'media cabinet');
+  f('Speaker', 'speaker', 0.3, 0.35, 'speaker');
+  f('Projector screen', 'screen', 2.4, 0.1, 'projector screen', { lift: 1.0 });
+  f('Bookshelf', 'bookshelf', 1.2, 0.35, 'bookshelf|bookcase|shelf|shelves');
+  f('Tall bookcase', 'bookshelf', 0.8, 0.3);
+  f('Display cabinet', 'cabinet', 1.2, 0.4, 'display cabinet');
+  f('Fireplace', 'fireplace', 1.5, 0.55, 'fireplace');
+  f('Corner fireplace', 'cornerfire', 1.1, 1.1, 'corner fireplace');
+  f('Wood stove', 'woodstove', 0.65, 0.6, 'wood stove');
+  f('Upright piano', 'piano', 1.5, 0.9, 'piano');
+  f('Grand piano', 'grand', 1.5, 1.9, 'grand piano');
+  f('Rug', 'rug', 2.4, 1.7, 'rug|carpet');
+  f('Round rug', 'roundrug', 2.0, 2.0, 'round rug');
+  f('Runner rug', 'rug', 0.75, 2.4, 'runner');
+  f('Floor lamp', 'lamp', 0.4, 0.4, 'lamp|floor lamp');
+  item('Plant', 'plant', 0.5, 0.5, { round: true, ...typed('plant') });
+  item('Large plant', 'plant', 0.9, 0.9, { round: true });
+  f('Aquarium', 'aquarium', 1.2, 0.45, 'aquarium|fish tank');
+  f('Folding screen', 'divider', 1.5, 0.35, 'room divider');
+  f('Coat rack', 'coatrack', 0.55, 0.55, 'coat rack');
+  f('Curtain', 'curtain', 1.8, 0.2, 'curtain|curtains');
 
-    item('Kitchen', 'Counter', 'counter', 2.0, 0.6, { words: ['counter', 'worktop'] }),
-    item('Kitchen', 'L-shaped counter', 'counter', 2.4, 1.8, { style: 'l', words: ['l counter'] }),
-    item('Kitchen', 'Island', 'counter', 1.8, 0.9, { style: 'island', words: ['island'] }),
-    item('Kitchen', 'Cooker', 'stove', 0.6, 0.6, { words: ['stove', 'cooker', 'oven'] }),
-    item('Kitchen', 'Fridge', 'fridge', 0.7, 0.7, { words: ['fridge', 'refrigerator'] }),
-    item('Kitchen', 'Double sink', 'sink', 1.0, 0.5, { style: 'double', words: ['double sink'] }),
+  group = 'Dining';
+  item('Table', 'table', 1.2, 0.8, typed('table'));
+  item('Square table', 'table', 0.9, 0.9);
+  item('Long table', 'table', 2.4, 1.0);
+  item('Bare round table', 'table', 1.1, 1.1, { round: true });
+  item('Dining set for 4', 'table', 1.5, 1.7, { style: 'chairs' });
+  item('Dining set for 6', 'table', 2.2, 1.7, { style: 'chairs', ...typed('dining table|dining set') });
+  item('Dining set for 8', 'table', 2.9, 1.8, { style: 'chairs' });
+  item('Dining set for 12', 'table', 4.0, 1.9, { style: 'chairs' });
+  item('Round set for 4', 'table', 1.8, 1.8, { style: 'chairs', round: true, ...typed('round table') });
+  f('Round set for 6', 'roundset', 2.2, 2.2);
+  f('Oval table', 'ovaltable', 1.9, 1.05, 'oval table');
+  item('Chair', 'chair', 0.5, 0.5, typed('chair'));
+  f('Bar stool', 'stool', 0.4, 0.4, 'stool|bar stool');
+  f('Breakfast bar with stools', 'bar', 2.0, 1.0, 'breakfast bar|bar');
+  f('Dining booth', 'booth', 1.3, 1.7, 'booth');
+  f('Sideboard', 'sideboard', 1.6, 0.45, 'sideboard|buffet');
+  f('Cabinet', 'cabinet', 1.0, 0.45, 'cabinet|cupboard|china cabinet');
+  f('Wine rack', 'winerack', 0.9, 0.35, 'wine rack');
+  f('Serving cart', 'cart', 0.85, 0.5, 'bar cart');
 
-    item('Bathroom', 'Toilet', 'toilet', 0.4, 0.7, { words: ['toilet', 'wc'] }),
-    item('Bathroom', 'Wall-hung toilet', 'toilet', 0.38, 0.55, { style: 'wall' }),
-    item('Bathroom', 'Basin', 'sink', 0.6, 0.45, { words: ['sink', 'basin'] }),
-    item('Bathroom', 'Bathtub', 'bath', 1.7, 0.75, { words: ['bath', 'bathtub', 'tub'] }),
-    item('Bathroom', 'Freestanding bath', 'bath', 1.7, 0.8, { style: 'free' }),
-    item('Bathroom', 'Shower', 'shower', 0.9, 0.9, { words: ['shower'] }),
-    item('Bathroom', 'Corner shower', 'shower', 0.9, 0.9, { style: 'corner' }),
+  group = 'Office';
+  item('Desk and chair', 'table', 1.4, 1.2, { style: 'desk', ...typed('desk') });
+  item('Small desk and chair', 'table', 1.0, 1.1, { style: 'desk' });
+  f('L-shaped desk', 'ldesk', 1.8, 1.6, 'l desk|corner desk');
+  f('Executive desk', 'execdesk', 2.0, 1.7, 'executive desk');
+  f('Standing desk', 'standdesk', 1.4, 0.7, 'standing desk');
+  f('Drafting table', 'drafting', 1.5, 0.95, 'drafting table');
+  f('Office chair', 'office', 0.65, 0.65, 'office chair');
+  f('Guest chair', 'swivel', 0.6, 0.6, 'guest chair');
+  f('Conference table for 8', 'conference', 2.8, 1.9, 'conference table');
+  f('Round meeting table', 'roundset', 2.0, 2.0, 'meeting table');
+  f('Cubicle', 'cubicle', 1.8, 1.8, 'cubicle');
+  f('Reception desk', 'reception', 2.4, 1.3, 'reception|reception desk');
+  f('Filing cabinet', 'filing', 0.45, 0.6, 'filing cabinet|filing');
+  f('Lateral file', 'sideboard', 0.9, 0.5, 'lateral file');
+  f('Printer', 'printer', 0.6, 0.55, 'printer');
+  f('Copier', 'copier', 1.0, 0.7, 'copier');
+  f('Whiteboard', 'whiteboard', 1.8, 0.1, 'whiteboard', { lift: 0.9 });
+  f('Server rack', 'server', 0.6, 1.0, 'server|server rack');
+  f('Lockers', 'lockers', 1.8, 0.5, 'lockers|locker');
+  f('Safe', 'safe', 0.6, 0.6, 'safe');
+  f('Water cooler', 'watercooler', 0.35, 0.35, 'water cooler');
 
-    item('Bedroom', 'Dresser', 'furniture', 1.4, 0.5, { style: 'dresser', words: ['dresser', 'chest of drawers', 'drawers'] }),
-    item('Bedroom', 'Vanity dresser', 'furniture', 1.1, 0.9, { style: 'vanity', words: ['vanity', 'dressing table', 'vanity table'] }),
-    item('Bedroom', 'Nightstand', 'furniture', 0.5, 0.45, { style: 'nightstand', words: ['nightstand', 'night stand', 'bedside table'] }),
-    item('Bedroom', 'Crib', 'furniture', 0.7, 1.3, { style: 'crib', words: ['crib', 'cot'] }),
-    item('Bedroom', 'Bench', 'furniture', 1.2, 0.45, { style: 'bench', words: ['bench'] }),
-    item('Bedroom', 'Standing mirror', 'furniture', 0.7, 0.15, { style: 'mirror', words: ['mirror'] }),
-    item('Living', 'Recliner', 'furniture', 0.9, 1.0, { style: 'recliner', words: ['recliner'] }),
-    item('Living', 'Chaise lounge', 'furniture', 0.75, 1.7, { style: 'chaise', words: ['chaise', 'chaise lounge'] }),
-    item('Living', 'Ottoman', 'furniture', 0.7, 0.7, { style: 'ottoman', words: ['ottoman', 'footstool', 'pouf'] }),
-    item('Living', 'Side table', 'furniture', 0.5, 0.5, { style: 'side', words: ['side table', 'end table'] }),
-    item('Living', 'Console table', 'furniture', 1.3, 0.4, { style: 'console', words: ['console'] }),
-    item('Living', 'Bookshelf', 'furniture', 1.2, 0.35, { style: 'bookshelf', words: ['bookshelf', 'bookcase', 'shelf', 'shelves'] }),
-    item('Living', 'Fireplace', 'furniture', 1.5, 0.55, { style: 'fireplace', words: ['fireplace'] }),
-    item('Living', 'Upright piano', 'furniture', 1.5, 0.9, { style: 'piano', words: ['piano'] }),
-    item('Living', 'Grand piano', 'furniture', 1.5, 1.9, { style: 'grand', words: ['grand piano'] }),
-    item('Living', 'Rug', 'furniture', 2.4, 1.7, { style: 'rug', words: ['rug', 'carpet'] }),
-    item('Living', 'Floor lamp', 'furniture', 0.4, 0.4, { style: 'lamp', words: ['lamp', 'floor lamp'] }),
-    item('Dining and office', 'Bar stool', 'furniture', 0.4, 0.4, { style: 'stool', words: ['stool', 'bar stool'] }),
-    item('Dining and office', 'Sideboard', 'furniture', 1.6, 0.45, { style: 'sideboard', words: ['sideboard', 'buffet'] }),
-    item('Dining and office', 'Cabinet', 'furniture', 1.0, 0.45, { style: 'cabinet', words: ['cabinet', 'cupboard', 'china cabinet'] }),
-    item('Dining and office', 'Office chair', 'furniture', 0.65, 0.65, { style: 'office', words: ['office chair'] }),
-    item('Dining and office', 'Filing cabinet', 'furniture', 0.45, 0.6, { style: 'filing', words: ['filing cabinet', 'filing'] }),
-    item('Kitchen', 'Dishwasher', 'furniture', 0.6, 0.6, { style: 'dishwasher', words: ['dishwasher'] }),
-    item('Kitchen', 'Microwave', 'furniture', 0.55, 0.4, { style: 'microwave', words: ['microwave'] }),
-    item('Kitchen', 'Pantry cabinet', 'furniture', 0.9, 0.6, { style: 'pantry', words: ['pantry cabinet'] }),
-    item('Kitchen', 'Bin', 'furniture', 0.4, 0.4, { style: 'bin', words: ['bin', 'trash'] }),
-    item('Bathroom', 'Bathroom vanity', 'furniture', 0.9, 0.55, { style: 'basin', words: ['bathroom vanity'] }),
-    item('Bathroom', 'Double vanity', 'furniture', 1.6, 0.55, { style: 'basins', words: ['double vanity'] }),
-    item('Bathroom', 'Bidet', 'furniture', 0.38, 0.6, { style: 'bidet', words: ['bidet'] }),
-    item('Bathroom', 'Urinal', 'furniture', 0.4, 0.35, { style: 'urinal', words: ['urinal'] }),
-    item('Laundry and utility', 'Washing machine', 'furniture', 0.6, 0.6, { style: 'washer', words: ['washer', 'washing machine'] }),
-    item('Laundry and utility', 'Dryer', 'furniture', 0.6, 0.6, { style: 'dryer', words: ['dryer'] }),
-    item('Laundry and utility', 'Water heater', 'furniture', 0.55, 0.55, { style: 'heater', words: ['heater', 'water heater', 'boiler'] }),
-    item('Laundry and utility', 'Shoe rack', 'furniture', 0.9, 0.35, { style: 'shoes', words: ['shoe rack', 'shoes'] }),
-    item('Garage and leisure', 'Car', 'furniture', 1.9, 4.6, { style: 'car', words: ['car'] }),
-    item('Garage and leisure', 'Bicycle', 'furniture', 0.6, 1.8, { style: 'bike', words: ['bike', 'bicycle'] }),
-    item('Garage and leisure', 'Pool table', 'furniture', 2.5, 1.4, { style: 'pool', words: ['pool table', 'pool'] }),
-    item('Garage and leisure', 'Treadmill', 'furniture', 0.9, 1.9, { style: 'treadmill', words: ['treadmill'] }),
+  group = 'Kitchen';
+  item('Counter', 'counter', 2.0, 0.6, typed('counter|worktop'));
+  item('Short counter', 'counter', 0.9, 0.6);
+  item('Long counter', 'counter', 3.0, 0.6);
+  item('L-shaped counter', 'counter', 2.4, 1.8, { style: 'l', ...typed('l counter') });
+  f('U-shaped counter', 'ucounter', 3.0, 2.2, 'u counter');
+  item('Island', 'counter', 1.8, 0.9, { style: 'island', ...typed('island') });
+  f('Island with stools', 'bar', 2.4, 1.3, 'kitchen island');
+  f('Base cabinet', 'basecab', 0.6, 0.6, 'base cabinet');
+  f('Wall cabinet', 'wallcab', 0.9, 0.35, 'wall cabinet|upper cabinet', { lift: 1.4 });
+  f('Corner cabinet', 'cornercab', 0.9, 0.9, 'corner cabinet');
+  f('Pantry cabinet', 'pantry', 0.9, 0.6, 'pantry cabinet');
+  item('Cooker', 'stove', 0.6, 0.6, typed('stove|cooker|oven'));
+  f('Range, six burners', 'range', 0.9, 0.65, 'range');
+  f('Cooktop', 'cooktop', 0.75, 0.52, 'cooktop|hob');
+  f('Wall oven', 'walloven', 0.75, 0.65, 'wall oven');
+  f('Range hood', 'hood', 0.9, 0.5, 'hood|range hood', { lift: 1.7 });
+  item('Fridge', 'fridge', 0.7, 0.7, typed('fridge|refrigerator'));
+  f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
+  f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
+  f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
+  f('Chest freezer', 'chest', 1.2, 0.7, 'chest freezer');
+  item('Double sink', 'sink', 1.0, 0.5, { style: 'double', ...typed('double sink') });
+  f('Kitchen sink with drainer', 'drainsink', 1.0, 0.5, 'kitchen sink');
+  f('Dishwasher', 'dishwasher', 0.6, 0.6, 'dishwasher');
+  f('Microwave', 'microwave', 0.55, 0.4, 'microwave');
+  f('Wine cooler', 'winecooler', 0.6, 0.6, 'wine cooler');
+  f('Ice maker', 'icemaker', 0.4, 0.6, 'ice maker');
+  f('Trash pull-out', 'trashpull', 0.45, 0.6, 'trash pull out');
+  f('Bin', 'bin', 0.4, 0.4, 'bin|trash');
 
-    item('Stairs and structure', 'Straight stairs', 'stairs', 2.8, 1.0, { words: ['stairs', 'staircase', 'steps'] }),
-    item('Stairs and structure', 'U-shaped stairs', 'stairs', 2.4, 2.1, { style: 'u' }),
-    item('Stairs and structure', 'Spiral stairs', 'stairs', 1.8, 1.8, { style: 'spiral', round: true, words: ['spiral stairs'] }),
-    item('Stairs and structure', 'Lift', 'lift', 1.6, 1.6, { words: ['lift', 'elevator'] }),
-    item('Stairs and structure', 'Square column', 'column', 0.3, 0.3, { words: ['column', 'pillar', 'post'] }),
-    item('Stairs and structure', 'Round column', 'column', 0.3, 0.3, { round: true }),
-    item('Stairs and structure', 'Wall', 'wall', 3, 0, { words: ['wall'] }),
-    item('Stairs and structure', 'Curved wall', 'curve', 3, 0, { words: ['curved wall'] }),
-  ];
+  group = 'Bathroom';
+  item('Toilet', 'toilet', 0.4, 0.7, typed('toilet|wc'));
+  item('Wall-hung toilet', 'toilet', 0.38, 0.55, { style: 'wall' });
+  f('Accessible toilet', 'adatoilet', 1.0, 0.75, 'accessible toilet');
+  f('Bidet', 'bidet', 0.38, 0.6, 'bidet');
+  f('Urinal', 'urinal', 0.4, 0.35, 'urinal');
+  item('Basin', 'sink', 0.6, 0.45, typed('sink|basin'));
+  f('Pedestal basin', 'pedestal', 0.55, 0.45, 'pedestal sink');
+  f('Corner basin', 'cornersink', 0.5, 0.5, 'corner sink');
+  f('Bathroom vanity', 'basin', 0.9, 0.55, 'bathroom vanity');
+  f('Double vanity', 'basins', 1.6, 0.55, 'double vanity');
+  item('Bathtub', 'bath', 1.7, 0.75, typed('bath|bathtub|tub'));
+  item('Freestanding bath', 'bath', 1.7, 0.8, { style: 'free' });
+  f('Corner bath', 'cornerbath', 1.4, 1.4, 'corner bath');
+  f('Whirlpool bath', 'whirlpool', 1.9, 1.1, 'whirlpool|jacuzzi');
+  item('Shower', 'shower', 0.9, 0.9, typed('shower'));
+  item('Corner shower', 'shower', 0.9, 0.9, { style: 'corner' });
+  f('Walk-in shower', 'walkin', 1.8, 0.9, 'walk in shower');
+  f('Round shower', 'roundshower', 1.0, 1.0, 'round shower');
+  f('Linen cabinet', 'cabinet', 0.6, 0.45, 'linen cabinet');
+  f('Medicine cabinet', 'wallcab', 0.6, 0.15, 'medicine cabinet', { lift: 1.3 });
+  f('Towel rail', 'towelrail', 0.7, 0.12, 'towel rail', { lift: 1.0 });
+  f('Grab bar', 'grabbar', 0.9, 0.1, 'grab bar', { lift: 0.85 });
+  f('Sauna', 'sauna', 2.0, 1.8, 'sauna');
+
+  group = 'Laundry and utility';
+  f('Washing machine', 'washer', 0.6, 0.6, 'washer|washing machine');
+  f('Dryer', 'dryer', 0.6, 0.6, 'dryer');
+  f('Stacked washer and dryer', 'washstack', 0.7, 0.75, 'stacked washer');
+  f('Laundry sink', 'laundrysink', 0.6, 0.55, 'laundry sink');
+  f('Ironing board', 'ironing', 1.3, 0.35, 'ironing board');
+  f('Drying rack', 'dryrack', 1.2, 0.6, 'drying rack');
+  f('Water heater', 'heater', 0.55, 0.55, 'heater|water heater|boiler');
+  f('Water softener', 'softener', 0.45, 0.45, 'water softener');
+  f('Sump pit', 'sump', 0.5, 0.5, 'sump|sump pump');
+  f('Shoe rack', 'closetshelf', 0.9, 0.35, 'shoe rack|shoes');
+  f('Storage shelving', 'closetshelf', 1.5, 0.5, 'shelving');
+  f('Broom cupboard', 'cabinet', 0.6, 0.6, 'broom cupboard');
+  f('Vacuum', 'vacuum', 0.35, 0.35, 'vacuum');
+
+  group = 'Heating and cooling';
+  f('Radiator', 'radiator', 1.0, 0.12, 'radiator');
+  f('Baseboard heater', 'baseboard', 1.5, 0.1, 'baseboard');
+  f('Furnace', 'furnace', 0.65, 0.75, 'furnace');
+  f('Air conditioner indoor unit', 'acunit', 0.95, 0.25, 'ac|air conditioner', { lift: 2.0 });
+  f('Outdoor condenser', 'condenser', 0.9, 0.9, 'condenser');
+  f('Supply vent', 'vent', 0.35, 0.2, 'vent');
+  f('Return grille', 'returnvent', 0.6, 0.35, 'return vent');
+  f('Exhaust fan', 'exhaust', 0.3, 0.3, 'exhaust fan', { lift: 2.4 });
+  f('Ceiling fan', 'ceilingfan', 1.3, 1.3, 'ceiling fan|fan', { lift: 2.3 });
+  f('Thermostat', 'thermostat', 0.22, 0.22, 'thermostat', { lift: 1.5 });
+
+  group = 'Lighting';
+  const up = (lift) => ({ lift });
+  f('Ceiling light', 'ceilinglight', 0.35, 0.35, 'light|ceiling light', up(2.4));
+  f('Recessed light', 'recessed', 0.2, 0.2, 'recessed light|can light', up(2.4));
+  f('Pendant light', 'pendant', 0.35, 0.35, 'pendant', up(1.9));
+  f('Chandelier', 'chandelier', 0.7, 0.7, 'chandelier', up(2.0));
+  f('Wall light', 'sconce', 0.3, 0.18, 'sconce|wall light', up(1.7));
+  f('Track light', 'track', 1.2, 0.18, 'track light', up(2.4));
+  f('Fluorescent light', 'tube', 1.2, 0.2, 'fluorescent', up(2.4));
+  f('Light panel', 'panellight', 0.6, 0.6, 'light panel', up(2.4));
+  f('Table lamp', 'tablelamp', 0.35, 0.35, 'table lamp', up(0.7));
+  f('Under-cabinet light', 'tube', 0.6, 0.08, 'under cabinet light', up(1.35));
+  f('Flood light', 'flood', 0.3, 0.3, 'flood light', up(2.5));
+
+  group = 'Electrical';
+  f('Outlet', 'outlet', 0.22, 0.22, 'outlet|socket');
+  f('Double outlet', 'outlet2', 0.22, 0.22, 'double outlet');
+  f('GFCI outlet', 'gfci', 0.22, 0.22, 'gfci');
+  f('240V outlet', 'outlet240', 0.22, 0.22, '240v outlet');
+  f('Floor outlet', 'flooroutlet', 0.22, 0.22, 'floor outlet');
+  f('Switch', 'switch', 0.2, 0.2, 'switch', up(1.2));
+  f('Three-way switch', 'switch3', 0.2, 0.2, 'three way switch', up(1.2));
+  f('Dimmer switch', 'dimmer', 0.2, 0.2, 'dimmer', up(1.2));
+  f('Data jack', 'datajack', 0.2, 0.2, 'data jack|ethernet');
+  f('TV jack', 'tvjack', 0.2, 0.2, 'tv jack');
+  f('Smoke detector', 'smoke', 0.25, 0.25, 'smoke detector|smoke alarm', up(2.4));
+  f('Carbon monoxide detector', 'codetector', 0.25, 0.25, 'co detector', up(2.4));
+  f('Doorbell', 'doorbell', 0.2, 0.2, 'doorbell', up(1.2));
+  f('Security camera', 'camera', 0.25, 0.25, 'camera', up(2.4));
+  f('Electrical panel', 'panel', 0.45, 0.12, 'electrical panel|breaker box', up(1.0));
+
+  group = 'Stairs and structure';
+  item('Straight stairs', 'stairs', 2.8, 1.0, typed('stairs|staircase|steps'));
+  item('Wide stairs', 'stairs', 3.0, 1.5);
+  item('U-shaped stairs', 'stairs', 2.4, 2.1, { style: 'u' });
+  f('L-shaped stairs', 'lstairs', 2.4, 2.4, 'l stairs');
+  f('Winder stairs', 'winder', 2.0, 2.0, 'winder');
+  item('Spiral stairs', 'stairs', 1.8, 1.8, { style: 'spiral', round: true, ...typed('spiral stairs') });
+  f('Ramp', 'ramp', 3.0, 1.2, 'ramp');
+  f('Ladder', 'ladder', 1.5, 0.5, 'ladder');
+  f('Railing', 'railing', 2.0, 0.1, 'railing|handrail');
+  item('Lift', 'lift', 1.6, 1.6, typed('lift|elevator'));
+  item('Square column', 'column', 0.3, 0.3, typed('column|pillar|post'));
+  item('Round column', 'column', 0.3, 0.3, { round: true });
+  f('Steel column', 'steelcolumn', 0.25, 0.25, 'steel column');
+  f('Beam overhead', 'beam', 3.0, 0.2, 'beam', up(2.4));
+  f('Chimney', 'chimney', 0.8, 0.6, 'chimney');
+  f('Skylight', 'skylight', 0.8, 1.2, 'skylight', up(2.6));
+  f('Floor hatch', 'hatch', 0.8, 0.8, 'hatch|access hatch');
+  f('Floor drain', 'drain', 0.2, 0.2, 'floor drain|drain');
+  item('Wall', 'wall', 3, 0, typed('wall'));
+  item('Curved wall', 'curve', 3, 0, typed('curved wall'));
+
+  group = 'Outdoor';
+  f('Patio set for 4', 'patioset', 2.1, 2.1, 'patio set');
+  f('Sun lounger', 'lounger', 0.7, 1.95, 'lounger|sun lounger');
+  f('Deck chair', 'deckchair', 0.7, 0.8, 'deck chair');
+  f('Porch swing', 'porchswing', 1.5, 0.7, 'porch swing');
+  f('Parasol', 'parasol', 2.4, 2.4, 'parasol|umbrella', up(2.2));
+  f('Grill', 'grill', 1.3, 0.6, 'grill|bbq');
+  f('Fire pit', 'firepit', 1.0, 1.0, 'fire pit');
+  f('Hot tub', 'hottub', 2.1, 2.1, 'hot tub|spa');
+  f('Swimming pool', 'swimpool', 6.0, 3.0, 'swimming pool');
+  f('Round pool', 'roundpool', 3.6, 3.6, 'round pool');
+  f('Shed', 'shed', 3.0, 2.4, 'shed');
+  f('Pergola', 'pergola', 3.6, 3.0, 'pergola', up(2.4));
+  f('Fence panel', 'fence', 2.4, 0.1, 'fence');
+  f('Gate', 'gate', 1.0, 1.0, 'gate');
+  f('Mailbox', 'mailbox', 0.3, 0.5, 'mailbox');
+  f('Trash and recycling', 'bins', 1.5, 0.7, 'recycling');
+
+  group = 'Garden';
+  f('Tree', 'tree', 3.0, 3.0, 'tree');
+  f('Small tree', 'tree', 1.5, 1.5, 'small tree');
+  f('Pine tree', 'pine', 2.4, 2.4, 'pine|pine tree');
+  f('Palm tree', 'palm', 2.4, 2.4, 'palm');
+  f('Shrub', 'shrub', 0.9, 0.9, 'shrub|bush');
+  f('Hedge', 'hedge', 2.4, 0.6, 'hedge');
+  f('Flower bed', 'flowerbed', 2.0, 0.8, 'flower bed');
+  f('Planter box', 'planter', 1.2, 0.4, 'planter');
+  f('Vegetable bed', 'veggiebed', 2.4, 1.2, 'vegetable bed');
+  f('Pond', 'pond', 2.4, 1.6, 'pond');
+  f('Rock', 'rock', 0.9, 0.7, 'rock|boulder');
+  f('Stepping stones', 'stones', 2.4, 0.5, 'stepping stones');
+
+  group = 'Gym and leisure';
+  f('Treadmill', 'treadmill', 0.9, 1.9, 'treadmill');
+  f('Exercise bike', 'exbike', 0.6, 1.2, 'exercise bike');
+  f('Elliptical', 'elliptical', 0.7, 1.8, 'elliptical');
+  f('Rowing machine', 'rower', 0.6, 2.2, 'rowing machine');
+  f('Weight bench', 'weightbench', 1.6, 1.4, 'weight bench');
+  f('Squat rack', 'squatrack', 1.4, 1.4, 'squat rack');
+  f('Dumbbell rack', 'dumbbells', 1.6, 0.6, 'dumbbells');
+  f('Yoga mat', 'yogamat', 0.65, 1.8, 'yoga mat');
+  f('Pool table', 'pool', 2.5, 1.4, 'pool table|pool');
+  f('Ping pong table', 'pingpong', 2.74, 1.52, 'ping pong');
+  f('Air hockey table', 'airhockey', 2.1, 1.2, 'air hockey');
+  f('Foosball table', 'foosball', 1.4, 0.75, 'foosball');
+  f('Poker table', 'poker', 1.4, 1.4, 'poker table');
+  f('Dartboard', 'dartboard', 0.45, 0.1, 'dartboard', up(1.5));
+  f('Drum kit', 'drums', 1.8, 1.4, 'drums');
+
+  group = 'Garage and vehicles';
+  f('Car', 'car', 1.9, 4.6, 'car');
+  f('Compact car', 'car', 1.75, 3.9, 'compact car');
+  f('SUV', 'car', 2.0, 4.9, 'suv');
+  f('Pickup truck', 'pickup', 2.05, 5.6, 'truck|pickup');
+  f('Motorcycle', 'motorcycle', 0.8, 2.1, 'motorcycle');
+  f('Bicycle', 'bike', 0.6, 1.8, 'bike|bicycle');
+  f('Golf cart', 'golfcart', 1.2, 2.4, 'golf cart');
+  f('Boat on trailer', 'boat', 2.2, 5.5, 'boat');
+  f('Workbench', 'workbench', 1.8, 0.65, 'workbench');
+  f('Tool chest', 'dresser', 1.0, 0.5, 'tool chest');
+  f('Garage shelving', 'closetshelf', 2.4, 0.6, 'garage shelves');
+  f('Lawn mower', 'mower', 0.6, 1.5, 'lawn mower|mower');
+  f('EV charger', 'evcharger', 0.35, 0.2, 'ev charger', up(1.1));
+
+  group = 'Shop and restaurant';
+  f('Checkout counter', 'checkout', 2.0, 0.8, 'checkout');
+  f('Bar counter', 'barcounter', 3.0, 1.2, 'bar counter');
+  f('Display shelving', 'gondola', 2.4, 0.9, 'display shelf');
+  f('Clothes rail', 'clothesrail', 1.5, 0.55, 'clothes rail');
+  f('Fitting room', 'fitting', 1.2, 1.2, 'fitting room');
+  f('Restaurant booth', 'booth', 1.2, 1.9, 'restaurant booth');
+  f('Table for two', 'bistro', 0.75, 1.5, 'bistro table');
+  f('Waiting chairs', 'waiting', 2.0, 0.6, 'waiting chairs');
+  f('Vending machine', 'vending', 0.9, 0.8, 'vending machine');
+  f('ATM', 'atm', 0.6, 0.6, 'atm');
+  f('Pallet rack', 'palletrack', 2.7, 1.1, 'pallet rack');
+  f('Massage table', 'massage', 0.75, 1.9, 'massage table');
+  f('Salon chair', 'salon', 0.7, 0.9, 'salon chair');
+  f('Hospital bed', 'hospitalbed', 1.0, 2.2, 'hospital bed');
+
+  group = 'Plan symbols';
+  f('North arrow', 'north', 1.0, 1.0, 'north|north arrow|compass');
+  f('Direction arrow', 'arrow', 1.2, 0.4, 'arrow');
+  f('Wheelchair turning circle', 'turning', 1.525, 1.525, 'turning circle|wheelchair circle');
+  f('Wheelchair', 'wheelchair', 0.65, 1.05, 'wheelchair');
+  f('Person for scale', 'person', 0.55, 0.35, 'person');
+  f('Dog', 'dog', 0.35, 0.8, 'dog');
+  f('Cat', 'cat', 0.2, 0.5, 'cat');
+  f('Section marker', 'section', 0.6, 0.6, 'section marker');
+  f('Elevation marker', 'elevmark', 0.6, 0.6, 'elevation marker');
+  f('Exit sign', 'exit', 0.5, 0.22, 'exit', up(2.3));
+  f('Fire extinguisher', 'extinguisher', 0.25, 0.25, 'fire extinguisher');
+  f('First aid kit', 'firstaid', 0.3, 0.2, 'first aid', up(1.2));
 
   const LINES = ['wall', 'door', 'sliding', 'opening', 'window'];
 
@@ -127,17 +421,30 @@
       const line = { ...base, a: { x: c.x - entry.w / 2, y: c.y }, b: { x: c.x + entry.w / 2, y: c.y } };
       return entry.type === 'wall' ? line : { ...line, side: -1 };
     }
-    return { ...base, c, w: entry.w, h: entry.h, angle: 0, round: !!entry.round };
+    return { ...base, item: entry.name, c, w: entry.w, h: entry.h, angle: 0, round: !!entry.round,
+      ...(entry.lift ? { lift: entry.lift } : {}) };
   }
 
-  /* Doors swap among doors and windows among windows; everything else within its type. */
-  const family = (type) => (['door', 'sliding', 'opening'].includes(type) ? 'doors' : type);
-  const variants = (el) => (['wall', 'curve'].includes(el.type) ? [] : ITEMS.filter((i) => family(i.type) === family(el.type)));
+  const DOORS = ['door', 'sliding', 'opening'];
+  const entryNamed = (name) => (name ? ITEMS.find((i) => i.name === name) || null : null);
 
-  /* Which variant an element currently is, going by style and then size. */
+  /* Doors swap among doors and windows among windows. Furniture swaps within its
+     part of the library; other things within their type. */
+  function variants(el) {
+    if (['wall', 'curve'].includes(el.type)) return [];
+    if (DOORS.includes(el.type)) return ITEMS.filter((i) => DOORS.includes(i.type));
+    if (el.type !== 'furniture') return ITEMS.filter((i) => i.type === el.type);
+    const mine = match(el);
+    return mine ? ITEMS.filter((i) => i.group === mine.group && !LINES.includes(i.type) && i.type !== 'curve') : [];
+  }
+
+  /* Which item an element currently is: by the name it was made from, else by style and size. */
   function match(el) {
-    const same = variants(el).filter((i) => i.type === el.type && (i.style || '') === (el.style || ''));
-    const size = (i) => (el.a ? 0 : Math.abs(i.w - el.w) + Math.abs(i.h - el.h) + (!!i.round === !!el.round ? 0 : 10));
+    const named = entryNamed(el.item);
+    if (named && named.type === el.type && (named.style || '') === (el.style || '')) return named;
+    const same = ITEMS.filter((i) => i.type === el.type && (i.style || '') === (el.style || ''));
+    const size = (i) => (el.a ? Math.abs(i.w - Math.hypot(el.b.x - el.a.x, el.b.y - el.a.y))
+      : Math.abs(i.w - el.w) + Math.abs(i.h - el.h) + (!!i.round === !!el.round ? 0 : 10));
     return same.sort((a, b) => size(a) - size(b))[0] || null;
   }
 
@@ -148,7 +455,8 @@
       if (LINES.includes(entry.type) && entry.type !== 'wall') next.side = el.side || -1;
       return next;
     }
-    return { ...next, w: entry.w, h: entry.h, round: !!entry.round };
+    delete next.lift;
+    return { ...next, item: entry.name, w: entry.w, h: entry.h, round: !!entry.round, ...(entry.lift ? { lift: entry.lift } : {}) };
   }
 
   const Library = { ITEMS, find, make, variants, match, restyle };

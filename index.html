@@ -46,6 +46,8 @@
           </select>
         </label>
         <label class="row"><input type="checkbox" id="opt-doubletap" checked> Double-tap switches to eraser</label>
+        <label class="row"><input type="checkbox" id="opt-lock"> Lock walls and rooms</label>
+        <button type="button" id="opt-list">Furniture and room list…</button>
         <button type="button" id="opt-scale">Scale, grid and walls…</button>
         <hr>
         <button type="button" id="export-png">Download picture (PNG)</button>
@@ -155,6 +157,15 @@
     </form>
   </dialog>
 
+  <dialog id="list" class="sheet wide" aria-labelledby="list-title">
+    <h2 id="list-title">What is in this plan</h2>
+    <div id="list-body"></div>
+    <div class="actions">
+      <button type="button" id="list-save" class="primary">Download spreadsheet (CSV)</button>
+      <button type="button" id="list-close" class="quiet">Close</button>
+    </div>
+  </dialog>
+
   <main id="stage">
     <canvas id="board" tabindex="-1" aria-label="Floor plan drawing area"></canvas>
 
@@ -199,6 +210,8 @@
         <input type="search" id="library-search" placeholder="Search: door, bed, sink…" aria-label="Search the library" autocomplete="off">
         <button type="button" id="library-close">Close</button>
       </div>
+      <select id="library-group" aria-label="Part of the library"></select>
+      <p id="library-none" hidden>Nothing by that name. Try a shorter word.</p>
       <div id="library-list"></div>
     </aside>
 
@@ -252,6 +265,7 @@
         <div>
           <button type="button" id="drag-move" aria-pressed="true">Moves it</button>
           <button type="button" id="drag-pull" aria-pressed="false">Pulls a point</button>
+          <button type="button" id="drag-bend" aria-pressed="false">Bends it</button>
         </div>
       </div>
       <p id="sel-sizes"></p>
@@ -265,14 +279,37 @@
       <label id="sel-w-row"><span id="sel-w-name"></span> <input type="text" id="sel-w"></label>
       <label id="sel-h-row"><span id="sel-h-name"></span> <input type="text" id="sel-h"></label>
       <label id="sel-angle-row">Angle (°) <input type="number" id="sel-angle" step="5" inputmode="decimal"></label>
-      <label id="sel-sweep-row">Curve angle (°) <input type="number" id="sel-sweep" step="5" min="5" max="350" inputmode="decimal"></label>
+      <label id="sel-sweep-row">Arc extent (°) <input type="number" id="sel-sweep" step="5" min="-270" max="270"></label>
       <label id="sel-radius-row"><span id="sel-radius-name"></span> <input type="text" id="sel-radius"></label>
       <div id="sel-thick-row" class="choice">
         <label><span id="sel-thick-name"></span> <input type="text" id="sel-thick"></label>
         <div id="sel-thick-choices"></div>
         <button type="button" id="sel-thick-all">Use for every wall of this room</button>
       </div>
+      <label id="sel-tall-row">Height <input type="text" id="sel-tall" placeholder="Not set"></label>
+      <label id="sel-lift-row">Height off the floor <input type="text" id="sel-lift" placeholder="On the floor"></label>
+      <label id="sel-name-row" class="row"><input type="checkbox" id="sel-show-name"> Show its name on the plan</label>
+      <div id="sel-fill-row" class="choice">
+        <span>Fill colour</span>
+        <div id="sel-fills"></div>
+      </div>
+      <div id="sel-align-row" class="choice">
+        <span>Line up</span>
+        <div>
+          <button type="button" data-align="left">Left</button>
+          <button type="button" data-align="middle">Middle</button>
+          <button type="button" data-align="right">Right</button>
+          <button type="button" data-align="top">Top</button>
+          <button type="button" data-align="centre">Centre</button>
+          <button type="button" data-align="bottom">Bottom</button>
+          <button type="button" data-align="across">Space across</button>
+          <button type="button" data-align="down">Space down</button>
+        </div>
+      </div>
       <div class="actions">
+        <button type="button" id="sel-duplicate">Duplicate</button>
+        <button type="button" id="sel-group">Group</button>
+        <button type="button" id="sel-ungroup">Ungroup</button>
         <button type="button" id="sel-left" aria-label="Turn 15 degrees anticlockwise">↺ 15°</button>
         <button type="button" id="sel-right" aria-label="Turn 15 degrees clockwise">↻ 15°</button>
         <button type="button" id="sel-rotate">Rotate 90°</button>
@@ -306,6 +343,7 @@
   <script src="js/library.js"></script>
   <script src="js/handwriting.js"></script>
   <script src="js/symbols.js"></script>
+  <script src="js/fittings.js"></script>
   <script src="js/render.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/app.js"></script>

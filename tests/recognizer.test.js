@@ -212,7 +212,7 @@ test('a wall can be bent and its curve angle changed', () => {
   close(ends[0], { x: 0, y: 0 });
   close(ends[1], { x: 4, y: 0 });
   assert.ok(Math.abs(Math.abs(curve.sweep) - Math.PI / 3) < 1e-6);
-  assert.ok(Math.abs(Math.abs(E.setSweep(curve, 90).sweep) - Math.PI / 2) < 1e-6);
+  assert.ok(Math.abs(Math.abs(E.setExtent(curve, 90).sweep) - Math.PI / 2) < 1e-6);
 });
 
 test('a door brought near a wall lines up with it', () => {
@@ -223,7 +223,7 @@ test('a door brought near a wall lines up with it', () => {
   assert.ok(Math.abs(Math.abs(snapped.b.y - snapped.a.y) - 0.9) < 1e-6);
 });
 
-test('the lasso takes only what is wholly inside the loop', () => {
+test('the lasso takes what is mostly inside the loop', () => {
   const inside = { id: 'a', type: 'wall', a: { x: 1, y: 1 }, b: { x: 2, y: 1 } };
   const across = { id: 'b', type: 'wall', a: { x: 1, y: 2 }, b: { x: 9, y: 2 } };
   const loop = [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 0, y: 3 }];
@@ -343,8 +343,10 @@ test('pushing one of four joined walls stretches its neighbours', () => {
   assert.strictEqual(next[2].a.x, 4);
 });
 
-test('a wall drawn 15 degrees off is made level', () => {
-  const r = recognize([{ x: 0, y: 0 }, { x: 1.5, y: 0.4 }, { x: 3, y: 0.8 }], { scale: 60 });
+test('a wall drawn 12 degrees off is made level, and one 18 degrees off is left alone', () => {
+  const steep = recognize([{ x: 0, y: 0 }, { x: 1.5, y: 0.49 }, { x: 3, y: 0.98 }], { scale: 60 });
+  assert.notStrictEqual(steep.candidates[0].elements[0].a.y, steep.candidates[0].elements[0].b.y);
+  const r = recognize([{ x: 0, y: 0 }, { x: 1.5, y: 0.32 }, { x: 3, y: 0.64 }], { scale: 60 });
   assert.strictEqual(r.candidates[0].elements[0].a.y, r.candidates[0].elements[0].b.y);
 });
 
@@ -462,4 +464,124 @@ test('wall thickness is read in inches or centimetres', () => {
   assert.strictEqual(Units.formatThickness(4.5 * 0.0254, 'ft'), '4 1/2"');
   assert.strictEqual(Units.formatThickness(0.1524, 'ft'), '6"');
   assert.strictEqual(Units.formatThickness(0.15, 'm'), '15 cm');
+});
+
+/* ---------- library, arcs and arranging ---------- */
+
+const Fit = require('../js/fittings.js');
+const G2 = require('../js/geometry.js');
+const wallOf = () => ({ id: 'w', type: 'wall', label: 'North', thick: 0.2, a: { x: 0, y: 0 }, b: { x: 4, y: 0 } });
+const boxAt = (id, x, y, w = 1, h = 1) => ({ id, type: 'furniture', style: 'table', label: '', c: { x, y }, w, h, angle: 0 });
+
+test('every word that found something before still finds it', () => {
+  const words = require('./library-words.json');
+  const lost = Object.entries(words).filter(([word, name]) => (Lib.find(word) || {}).name !== name);
+  assert.deepStrictEqual(lost, []);
+});
+
+test('library names are unique and every furniture style has a drawing', () => {
+  const names = Lib.ITEMS.map((i) => i.name.toLowerCase());
+  assert.strictEqual(new Set(names).size, names.length);
+  assert.ok(names.length >= 340);
+  const blank = Lib.ITEMS.filter((i) => i.type === 'furniture' && !Fit.has(i.style)).map((i) => i.name);
+  assert.deepStrictEqual(blank, []);
+});
+
+test('a placed item remembers which one it was', () => {
+  const entry = Lib.ITEMS.find((i) => i.type === 'furniture');
+  const el = Lib.make(entry, { x: 0, y: 0 });
+  assert.strictEqual(el.item, entry.name);
+  assert.strictEqual(Lib.match(el).name, entry.name);
+});
+
+test('a room wall bows out by its arc extent and the floor grows with it', () => {
+  const flat = square();
+  const turns = flat.pts.reduce((s, p, i) => {
+    const q = flat.pts[(i + 1) % flat.pts.length];
+    return s + p.x * q.y - p.y * q.x;
+  }, 0) < 0 ? -1 : 1;
+  const bowed = E.setExtent(flat, 90 * turns, 0);
+  const area = (el) => Math.abs(M.outline(el).reduce((s, p, i, a) => s + p.x * a[(i + 1) % a.length].y - p.y * a[(i + 1) % a.length].x, 0)) / 2;
+  assert.ok(area(bowed) > area(flat) + 0.5);
+  assert.ok(area(E.setExtent(flat, -90 * turns, 0)) < area(flat) - 0.5);
+  assert.strictEqual(E.setExtent(bowed, 0, 0).pts[0].arc, undefined);
+});
+
+test('a wall becomes a curve and back without moving its ends or losing its details', () => {
+  const curve = E.setExtent(wallOf(), 180);
+  assert.strictEqual(curve.type, 'curve');
+  assert.strictEqual(curve.thick, 0.2);
+  assert.strictEqual(curve.label, 'North');
+  same(curve.r, 2);
+  const [a, b] = E.endsOf(curve);
+  same(a.x, 0); same(a.y, 0); same(b.x, 4); same(b.y, 0);
+  const back = E.setExtent(curve, 0);
+  assert.strictEqual(back.type, 'wall');
+  same(back.b.x, 4);
+});
+
+test('mirroring a room with a curved wall keeps it bowing the same way', () => {
+  const bowed = E.setExtent(square(), 90, 0);
+  const area = (el) => G2.polygonArea(M.outline(el));
+  const flipped = E.mirror(bowed, 'x', { x: 0, y: 0 });
+  assert.ok(Math.abs(area(flipped) - area(bowed)) < 1e-6);
+});
+
+test('items line up, space out and duplicate', () => {
+  const things = [boxAt('a', 0, 0), boxAt('b', 3, 1), boxAt('c', 10, 2)];
+  const ids = ['a', 'b', 'c'];
+  assert.ok(E.align(things, ids, 'left').every((e) => Math.abs(e.c.x) < 1e-6));
+  same(E.align(things, ids, 'across')[1].c.x, 5);
+  let n = 0;
+  const copies = E.duplicate([{ ...things[0], group: 'g' }, { ...things[1], group: 'g' }], ['a', 'b'], () => `n${++n}`);
+  assert.strictEqual(copies.length, 2);
+  assert.ok(copies[0].group && copies[0].group !== 'g' && copies[0].group === copies[1].group);
+  assert.notStrictEqual(copies[0].id, 'a');
+});
+
+test('dragging the size knob keeps the opposite corner where it was', () => {
+  const bigger = E.resizeBox(boxAt('a', 0, 0), { x: 1.5, y: 0.5 }, 0.05);
+  same(bigger.w, 2); same(bigger.h, 1);
+  same(bigger.c.x - bigger.w / 2, -0.5); same(bigger.c.y - bigger.h / 2, -0.5);
+});
+
+test('a curved room can still be resized by typing its size', () => {
+  const bowed = E.setExtent(square(), 60, 0);
+  const [next] = E.resizeShape([bowed], ['r'], { w: M.outline(bowed).reduce((m, p) => Math.max(m, p.x), -Infinity) - M.outline(bowed).reduce((m, p) => Math.min(m, p.x), Infinity) + 1 });
+  const width = (el) => Math.max(...M.outline(el).map((p) => p.x)) - Math.min(...M.outline(el).map((p) => p.x));
+  assert.ok(Math.abs(width(next) - width(bowed) - 1) < 0.01, `${width(next)} from ${width(bowed)}`);
+});
+
+test('furniture settles flush on a wall face, turned to match it', () => {
+  const wall = { id: 'w', type: 'wall', thick: 0.2, a: { x: 0, y: 0 }, b: { x: 4, y: 0 } };
+  const loose = { ...boxAt('a', 2, 0.62, 1.4, 0.8), angle: 0.12 };
+  const set = E.snapToWall(loose, [wall], 0.25, 0.15);
+  same(set.angle, 0); same(set.c.x, 2); same(set.c.y, 0.5);
+  assert.deepStrictEqual(E.snapToWall(boxAt('b', 2, 2), [wall], 0.25, 0.15), boxAt('b', 2, 2));
+  // placed below the wall it turns its back to it; above the wall it spins round
+  same(Math.abs(E.snapToWall(boxAt('c', 2, 0.6), [wall], 0.25, 0.15, true).angle), 0);
+  same(Math.abs(E.snapToWall(boxAt('d', 2, -0.6), [wall], 0.25, 0.15, true).angle), Math.PI);
+});
+
+test('furniture tucks into a corner and follows a slanted wall', () => {
+  const walls = [{ id: 'a', type: 'wall', a: { x: 0, y: 0 }, b: { x: 4, y: 0 } },
+    { id: 'b', type: 'wall', a: { x: 0, y: 0 }, b: { x: 0, y: 4 } }];
+  const set = E.snapToWall(boxAt('x', 0.7, 0.65), walls, 0.25, 0.2);
+  same(set.c.x, 0.6); same(set.c.y, 0.6);
+  const slant = { id: 's', type: 'wall', a: { x: 0, y: 0 }, b: { x: 3, y: 3 } };
+  const tilted = E.snapToWall(boxAt('y', 2, 1), [slant], 0.3, 0.2);
+  same(tilted.angle, Math.PI / 4);
+});
+
+test('the grid only pulls when already close to a line', () => {
+  same(G2.soft(1.05, 0.5, 0.01), 1);
+  same(G2.soft(1.22, 0.5, 0.01), 1.22);
+  same(G2.soft(1.4, 0.5, 0.01), 1.5);
+});
+
+test('a loop that clips the edge of a table still takes it, but not one that barely touches', () => {
+  const table = boxAt('t', 2, 2);
+  const around = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+  assert.strictEqual(E.lasso([table], around(1.7, 1.3, 2.7, 2.7)).length, 1);
+  assert.strictEqual(E.lasso([table], around(2.3, 1.3, 3.5, 2.7)).length, 0);
 });

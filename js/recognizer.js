@@ -80,7 +80,7 @@
   function cleanBox(points) {
     const r = G.minAreaRect(points);
     let angle = r.angle, w = r.w, h = r.h;
-    if (Math.abs(angle) < (16 * Math.PI) / 180) angle = 0;
+    if (Math.abs(angle) < (12 * Math.PI) / 180) angle = 0;
     else if (Math.abs(Math.abs(angle) - Math.PI / 4) < (8 * Math.PI) / 180) {
       angle = Math.sign(angle) * (Math.PI / 4);
     }
@@ -135,8 +135,8 @@
 
   /* The smallest room holding p, and what that room's name suggests. */
   function surroundings(elements, p) {
-    const holding = elements.filter((e) => e.type === 'room' && G.pointInPolygon(p, e.pts))
-      .sort((a, b) => G.polygonArea(a.pts) - G.polygonArea(b.pts))[0];
+    const holding = elements.filter((e) => e.type === 'room' && G.pointInPolygon(p, M.outline(e)))
+      .sort((a, b) => G.polygonArea(M.outline(a)) - G.polygonArea(M.outline(b)))[0];
     if (!holding) return { inside: false, kind: '', name: '', fits: OUTSIDE };
     const name = holding.label || '';
     const match = ROOMS.find(([, pattern]) => pattern.test(name));

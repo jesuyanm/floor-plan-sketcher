@@ -118,6 +118,8 @@
     ctx.restore();
   }
 
+  const HUNG = ['wallcab', 'cabinet', 'bookshelf', 'closetshelf', 'pantry', 'dresser', 'sideboard', 'basecab', 'hood'];
+
   /* Symbols are drawn in the box's own axes, centred on 0,0. */
   function drawSymbol(ctx, el, line) {
     const w = el.w, h = el.h, x = -w / 2, y = -h / 2;
@@ -126,7 +128,11 @@
     ctx.rotate(el.angle);
     if (el.flip) ctx.scale(-1, 1);
     ctx.lineWidth = line * 1.5;
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : '#ffffff';
+    if (el.lift >= 1.2 && HUNG.includes(el.style)) { // overhead cupboards are dashed, as on a drawing
+      ctx.setLineDash([line * 5, line * 4]);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+    }
 
     const rect = (rx, ry, rw, rh, radius = 0) => {
       ctx.beginPath();
@@ -161,7 +167,7 @@
     // lettering inside a symbol, such as DW for a dishwasher
     const mark = (value, size) => {
       ctx.save();
-      ctx.scale(size / 100, size / 100);
+      ctx.scale((el.flip ? -size : size) / 100, size / 100); // lettering is never mirrored
       ctx.fillStyle = INK;
       ctx.font = '600 100px system-ui, sans-serif';
       ctx.textAlign = 'center';
@@ -170,123 +176,12 @@
       ctx.restore();
     };
 
-    if (el.type === 'furniture') { drawFurniture(); ctx.restore(); return; }
-    if (styledSymbol()) { ctx.restore(); return; }
-
-    // The back of each piece is at the top, the side you use it from at the bottom.
-    function drawFurniture() {
-      const s = Math.min(w, h);
-      const dot = (cx, cy, radius) => oval(cx, cy, radius, radius);
-      const fronts = (n) => { // drawers or doors along the front, with knobs
-        rect(x, y, w, h, 0.02);
-        stroke([x, y + h * 0.78], [x + w, y + h * 0.78]);
-        for (let i = 1; i < n; i++) stroke([x + (w * i) / n, y], [x + (w * i) / n, y + h]);
-        for (let i = 0; i < n; i++) dot(x + (w * (i + 0.5)) / n, y + h * 0.89, Math.min(0.03, h * 0.07));
-      };
-      const appliance = (letters) => { rect(x, y, w, h, 0.03); mark(letters, s * 0.34); };
-      switch (el.style) {
-        case 'dresser': fronts(3); break;
-        case 'sideboard': fronts(4); break;
-        case 'filing': fronts(1); stroke([x, y + h * 0.4], [x + w, y + h * 0.4]); break;
-        case 'cabinet': case 'pantry':
-          rect(x, y, w, h); stroke([x, y], [x + w, y + h]); stroke([x + w, y], [x, y + h]); break;
-        case 'nightstand': fronts(1); dot(0, y + h * 0.4, s * 0.22); break;
-        case 'vanity': // table, mirror against the wall, stool in front
-          rect(x, y, w, h * 0.52, 0.03);
-          rect(x + w * 0.2, y + h * 0.04, w * 0.6, h * 0.07, 0.02);
-          oval(0, y + h * 0.78, Math.min(w * 0.2, h * 0.22), h * 0.2);
-          break;
-        case 'crib':
-          rect(x, y, w, h, 0.03);
-          rect(x + 0.07, y + 0.07, w - 0.14, h - 0.14, 0.05);
-          rect(x + 0.14, y + 0.14, w - 0.28, h * 0.16, 0.06);
-          break;
-        case 'bench': rect(x, y, w, h, 0.08); stroke([x + w / 3, y], [x + w / 3, y + h]); stroke([x + (2 * w) / 3, y], [x + (2 * w) / 3, y + h]); break;
-        case 'mirror': rect(x, y, w, h, 0.02); stroke([x + 0.06, 0], [x + w - 0.06, 0]); break;
-        case 'recliner':
-          rect(x, y, w, h * 0.72, 0.12); rect(x + w * 0.16, y + h * 0.18, w * 0.68, h * 0.54, 0.05);
-          rect(x + w * 0.2, y + h * 0.72, w * 0.6, h * 0.28, 0.05);
-          break;
-        case 'chaise': rect(x, y, w, h, 0.2); rect(x, y, w, h * 0.2, 0.1); rect(x, y, w * 0.2, h * 0.5, 0.08); break;
-        case 'ottoman': rect(x, y, w, h, s * 0.3); dot(0, 0, s * 0.06); break;
-        case 'side': case 'console': rect(x, y, w, h, 0.03); rect(x + 0.05, y + 0.05, w - 0.1, h - 0.1, 0.02); break;
-        case 'bookshelf':
-          rect(x, y, w, h);
-          for (let sx = x + 0.12; sx < x + w - 0.05; sx += 0.12) stroke([sx, y + h * 0.15], [sx, y + h * 0.85]);
-          break;
-        case 'fireplace':
-          rect(x, y, w, h);
-          shape([-w * 0.32, y], [w * 0.32, y], [w * 0.22, y + h * 0.65], [-w * 0.22, y + h * 0.65]);
-          stroke([-w * 0.12, y + h * 0.45], [-w * 0.04, y + h * 0.2], [w * 0.03, y + h * 0.45], [w * 0.1, y + h * 0.25]);
-          break;
-        case 'piano':
-          rect(x, y, w, h * 0.42);
-          rect(x + w * 0.03, y + h * 0.42, w * 0.94, h * 0.14);
-          for (let sx = x + w * 0.1; sx < x + w * 0.95; sx += 0.09) stroke([sx, y + h * 0.42], [sx, y + h * 0.5]);
-          rect(-w * 0.22, y + h * 0.72, w * 0.44, h * 0.28, 0.04);
-          break;
-        case 'grand':
-          ctx.beginPath();
-          ctx.moveTo(x, y + h * 0.88); ctx.lineTo(x, y + h * 0.1);
-          ctx.quadraticCurveTo(x, y, x + w * 0.35, y);
-          ctx.quadraticCurveTo(x + w * 0.75, y, x + w * 0.65, y + h * 0.3);
-          ctx.quadraticCurveTo(x + w * 0.55, y + h * 0.55, x + w, y + h * 0.65);
-          ctx.lineTo(x + w, y + h * 0.88);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          rect(x + w * 0.04, y + h * 0.78, w * 0.92, h * 0.07);
-          rect(-w * 0.2, y + h * 0.92, w * 0.4, h * 0.08, 0.03);
-          break;
-        case 'rug':
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.03)';
-          rect(x, y, w, h, 0.03);
-          ctx.setLineDash([line * 6, line * 4]); ctx.strokeRect(x + 0.12, y + 0.12, w - 0.24, h - 0.24); ctx.setLineDash([]);
-          break;
-        case 'lamp': dot(0, 0, s / 2); dot(0, 0, s * 0.12); stroke([x, 0], [x + w, 0]); stroke([0, y], [0, y + h]); break;
-        case 'stool': dot(0, 0, s / 2); dot(0, 0, s * 0.34); break;
-        case 'office':
-          rect(x + w * 0.12, y + h * 0.12, w * 0.76, h * 0.76, s * 0.25);
-          rect(x + w * 0.1, y, w * 0.8, h * 0.18, s * 0.09);
-          rect(x, y + h * 0.3, w * 0.12, h * 0.45, 0.03); rect(x + w * 0.88, y + h * 0.3, w * 0.12, h * 0.45, 0.03);
-          break;
-        case 'dishwasher': appliance('DW'); break;
-        case 'microwave': appliance('MW'); break;
-        case 'washer': rect(x, y, w, h, 0.03); dot(0, h * 0.06, s * 0.34); stroke([x, y + h * 0.14], [x + w, y + h * 0.14]); mark('W', s * 0.28); break;
-        case 'dryer': rect(x, y, w, h, 0.03); dot(0, h * 0.06, s * 0.34); stroke([x, y + h * 0.14], [x + w, y + h * 0.14]); mark('D', s * 0.28); break;
-        case 'heater': dot(0, 0, s / 2); mark('WH', s * 0.3); break;
-        case 'bin': rect(x, y, w, h, s * 0.18); dot(0, 0, s * 0.32); break;
-        case 'basin': rect(x, y, w, h); oval(0, h * 0.04, Math.min(w * 0.3, 0.28), h * 0.3); dot(0, y + h * 0.14, 0.025); break;
-        case 'basins':
-          rect(x, y, w, h);
-          for (const side of [-1, 1]) { oval(side * w * 0.25, h * 0.04, Math.min(w * 0.15, 0.28), h * 0.3); dot(side * w * 0.25, y + h * 0.14, 0.025); }
-          break;
-        case 'bidet': oval(0, h * 0.05, w * 0.48, h * 0.45); oval(0, h * 0.1, w * 0.28, h * 0.28); dot(0, y + h * 0.18, 0.025); break;
-        case 'urinal': rect(x, y, w, h * 0.3, 0.03); oval(0, y + h * 0.6, w * 0.34, h * 0.4); break;
-        case 'shoes':
-          rect(x, y, w, h);
-          for (let i = 1; i < 4; i++) stroke([x + (w * i) / 4, y], [x + (w * i) / 4, y + h]);
-          break;
-        case 'car':
-          rect(x, y, w, h, w * 0.3);
-          rect(x + w * 0.1, y + h * 0.25, w * 0.8, h * 0.14, 0.15);
-          rect(x + w * 0.12, y + h * 0.7, w * 0.76, h * 0.1, 0.12);
-          for (const side of [-1, 1]) rect(side * w * 0.5 - (side > 0 ? 0 : 0.14), y + h * 0.27, 0.14, 0.08, 0.03);
-          break;
-        case 'bike':
-          oval(0, y + h * 0.17, w * 0.08, h * 0.17); oval(0, y + h * 0.83, w * 0.08, h * 0.17);
-          stroke([0, y + h * 0.17], [0, y + h * 0.83]); stroke([x, y + h * 0.28], [x + w, y + h * 0.28]);
-          oval(0, y + h * 0.62, w * 0.14, h * 0.07);
-          break;
-        case 'pool':
-          rect(x, y, w, h, 0.08); rect(x + 0.12, y + 0.12, w - 0.24, h - 0.24);
-          for (const px of [x + 0.12, 0, x + w - 0.12]) for (const py of [y + 0.12, y + h - 0.12]) dot(px, py, 0.06);
-          break;
-        case 'treadmill':
-          rect(x, y, w, h, 0.08); rect(x + w * 0.18, y + h * 0.25, w * 0.64, h * 0.68, 0.04);
-          rect(x + w * 0.1, y + h * 0.06, w * 0.8, h * 0.1, 0.04);
-          break;
-        default: rect(x, y, w, h);
-      }
+    if (el.type === 'furniture') {
+      root.Fittings.draw(el.style, { ctx, line, x, y, w, h, s: Math.min(w, h), rect, oval, stroke, shape, chair, mark });
+      ctx.restore();
+      return;
     }
+    if (styledSymbol()) { ctx.restore(); return; }
 
     // Variants that differ too much from the basic symbol to share it.
     function styledSymbol() {
@@ -482,7 +377,7 @@
     const jamb = (p) => path(ctx, [G.add(p, G.mul(n, WALL / 2)), G.sub(p, G.mul(n, WALL / 2))]);
     jamb(el.a); ctx.stroke(); jamb(el.b); ctx.stroke();
 
-    if (el.type === 'opening') return;
+    if (el.type === 'opening' && el.style !== 'arched') return;
     const side = el.side || 1, out = G.mul(n, side);
     const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(out, k));
     const trace = (pts, weight = 1.5) => { ctx.lineWidth = line * weight; path(ctx, pts); ctx.stroke(); };
@@ -494,6 +389,78 @@
     };
     const heading = Math.atan2(u.y, u.x);
 
+    if (el.type === 'opening') { // an arch overhead is dashed
+      ctx.setLineDash([line * 5, line * 4]);
+      for (const k of [-WALL / 2, WALL / 2]) trace([at(0, k), at(1, k)], 1);
+      ctx.setLineDash([]);
+      return;
+    }
+    if (el.style === 'french') {
+      for (const [hinge, t, from, turn] of [[el.a, 0, heading, side], [el.b, 1, heading + Math.PI, -side]]) {
+        trace([hinge, at(t, width / 2)], 3);
+        trace([at(t + (t ? -0.04 : 0.04), width * 0.08), at(t + (t ? -0.04 : 0.04), width * 0.42)], 1);
+        swing(hinge, width / 2, from, turn);
+      }
+      return;
+    }
+    if (el.style === 'accordion') {
+      trace(Array.from({ length: 9 }, (_, i) => at(i / 8, i % 2 ? Math.min(0.2, width / 8) : 0)), 2);
+      return;
+    }
+    if (el.style === 'barn') { // hung outside the wall on a track, shown part open
+      trace([at(0.35, WALL / 2 + 0.05), at(1.35, WALL / 2 + 0.05)], 4);
+      trace([at(0, WALL / 2 + 0.12), at(2, WALL / 2 + 0.12)], 1);
+      return;
+    }
+    if (el.style === 'pivot') {
+      const hinge = at(0.25), from = G.add(hinge, G.mul(out, width * 0.75)), back = G.add(hinge, G.mul(out, -width * 0.25));
+      trace([back, from], 3);
+      swing(hinge, width * 0.75, heading, side);
+      swing(hinge, width * 0.25, heading + Math.PI, side);
+      return;
+    }
+    if (el.style === 'swing') { // opens both ways
+      trace([el.a, at(0, width)], 2.5); swing(el.a, width, heading, side);
+      ctx.setLineDash([line * 5, line * 4]);
+      trace([el.a, at(0, -width)], 1.5); swing(el.a, width, heading, -side);
+      ctx.setLineDash([]);
+      return;
+    }
+    if (el.style === 'garage') { // the door and, dashed, where it goes when up
+      trace([at(0, 0), at(1, 0)], 4);
+      ctx.setLineDash([line * 6, line * 5]);
+      const deep = 2.1;
+      trace([at(0), at(0, deep), at(1, deep), at(1)], 1);
+      trace([at(0, deep / 2), at(1, deep / 2)], 1);
+      ctx.setLineDash([]);
+      return;
+    }
+    if (el.style === 'triple') {
+      [[0, 0.36, -WALL / 4], [0.32, 0.68, 0], [0.64, 1, WALL / 4]].forEach(([from, to, k]) => trace([at(from, k), at(to, k)], 2.5));
+      return;
+    }
+    if (el.type === 'window' && ['hung', 'awning', 'high', 'louvre', 'block', 'bow'].includes(el.style)) {
+      if (el.style === 'bow') {
+        const depth = Math.min(0.5, width * 0.22);
+        for (const [inset, deep] of [[0, depth], [0.04, depth - 0.09]]) {
+          trace(Array.from({ length: 6 }, (_, i) => at(inset + ((1 - 2 * inset) * i) / 5, deep * Math.sin((Math.PI * i) / 5))));
+        }
+        return;
+      }
+      if (el.style === 'high') ctx.setLineDash([line * 5, line * 4]);
+      for (const k of [-WALL / 2, WALL / 2]) trace([at(0, k), at(1, k)]);
+      if (el.style === 'high') { trace([el.a, el.b], 1); ctx.setLineDash([]); }
+      if (el.style === 'hung') for (const k of [-WALL / 6, WALL / 6]) trace([at(0, k), at(1, k)]);
+      if (el.style === 'awning') {
+        trace([el.a, el.b], 1);
+        ctx.setLineDash([line * 5, line * 4]);
+        trace([el.a, at(0.5, Math.min(0.4, width * 0.4)), el.b], 1);
+        ctx.setLineDash([]);
+      }
+      if (el.style === 'louvre') for (let i = 1; i < 6; i++) trace([at(i / 6 - 0.04, -WALL / 2), at(i / 6 + 0.04, WALL / 2)], 1);
+      if (el.style === 'block') for (let i = 1; i < 5; i++) trace([at(i / 5, -WALL / 2), at(i / 5, WALL / 2)]);
+      return;
+    }
     if (el.style === 'double') {
       trace([el.a, at(0, width / 2)], 2.5); swing(el.a, width / 2, heading, side);
       trace([el.b, at(1, width / 2)], 2.5); swing(el.b, width / 2, heading + Math.PI, -side);
@@ -606,8 +573,8 @@
     ctx.restore();
   }
 
-  function drawDimension(ctx, view, a, b, units, away, precision, gap = WALL / 2 + 11 / view.scale) {
-    const d = G.sub(b, a), l = G.len(d);
+  function drawDimension(ctx, view, a, b, units, away, precision, gap = WALL / 2 + 11 / view.scale, length = null) {
+    const d = G.sub(b, a), l = length === null ? G.len(d) : length;
     if (l * view.scale < 56) return;
     let n = G.unit({ x: -d.y, y: d.x });
     if (away && G.dot(n, G.sub(G.mid(a, b), away)) < 0) n = G.mul(n, -1);
@@ -620,21 +587,30 @@
   /* Each wall of a room, along the face inside the room, the face outside, or both. */
   function drawRoomSizes(ctx, view, state, room, rooms) {
     const shown = state.sides || 'both', gap = 10 / view.scale;
-    if (shown === 'centre') {
-      const c = G.centroid(room.pts);
-      room.pts.forEach((p, i) => drawDimension(ctx, view, p, room.pts[(i + 1) % room.pts.length], state.units, c, state.precision,
-        (p.t || state.wallThickness || WALL) / 2 + 11 / view.scale));
-      return;
-    }
-    const f = Walls.faces(room.pts, state.wallThickness);
-    f.walls.forEach((wall, i) => {
+    const around = M.ring(room);
+    const f = Walls.faces(around, state.wallThickness);
+    const total = (segments) => segments.reduce((sum, [a, b]) => sum + G.dist(a, b), 0);
+    room.pts.forEach((corner, edge) => {
+      // a curved wall is many short pieces; it is labelled once, with its length along the curve
+      const pieces = around.map((p, i) => i).filter((i) => around[i].edge === edge);
+      const at = pieces[pieces.length >> 1];
+      const curved = pieces.length > 1;
+      if (shown === 'centre') {
+        const line = M.wallLine(room, edge);
+        const [a, b] = [around[at], around[(at + 1) % around.length]];
+        drawDimension(ctx, view, a, b, state.units, G.centroid(around), state.precision,
+          (corner.t || state.wallThickness || WALL) / 2 + 11 / view.scale,
+          curved ? total(line.slice(1).map((q, i) => [line[i], q])) : null);
+        return;
+      }
       for (const [side, segments, sign] of [['inside', f.inner, 1], ['outside', f.outer, -1]]) {
         if (shown !== 'both' && shown !== side) continue;
-        const [a, b] = segments[i];
-        const away = G.mul(wall.inward, sign), p = G.add(G.mid(a, b), G.mul(away, gap));
+        const [a, b] = segments[at];
+        const away = G.mul(f.walls[at].inward, sign), p = G.add(G.mid(a, b), G.mul(away, gap));
         // a wall between two rooms has no outside
-        if (side === 'outside' && rooms.some((r) => r !== room && G.pointInPolygon(p, r.pts))) continue;
-        drawDimension(ctx, view, a, b, state.units, G.sub(G.mid(a, b), away), state.precision, gap);
+        if (side === 'outside' && rooms.some((r) => r !== room && G.pointInPolygon(p, M.outline(r)))) continue;
+        drawDimension(ctx, view, a, b, state.units, G.sub(G.mid(a, b), away), state.precision, gap,
+          curved ? total(pieces.map((i) => segments[i])) : null);
       }
     });
   }
@@ -688,9 +664,10 @@
   function drawAngles(ctx, view, elements, usual) {
     for (const room of elements.filter((e) => e.type === 'room')) {
       // marked on the inside face, where a thick wall does not cover it
-      const inner = Walls.faces(room.pts, usual).inner, n = room.pts.length;
+      const around = M.ring(room), inner = Walls.faces(around, usual).inner, n = room.pts.length;
       room.pts.forEach((p, i) => {
-        const at = inner[i][0];
+        if (p.arc || room.pts[(i + n - 1) % n].arc) return; // no corner angle where a wall curves
+        const at = inner[around.findIndex((q) => q.edge === i)][0];
         drawCorner(ctx, view, at, G.add(at, G.sub(room.pts[(i + n - 1) % n], p)), G.add(at, G.sub(room.pts[(i + 1) % n], p)));
       });
     }
@@ -799,12 +776,16 @@
 
     for (const el of of('image')) drawImage(ctx, el, state.images);
 
-    for (const el of of('room')) { path(ctx, el.pts, true); ctx.fillStyle = ROOM_FILL; ctx.fill(); }
+    for (const el of of('room')) {
+      path(ctx, M.outline(el), true);
+      ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(el.fill) ? `${el.fill}b3` : ROOM_FILL;
+      ctx.fill();
+    }
 
     const usual = state.wallThickness || WALL;
     ctx.fillStyle = INK;
     for (const el of of('room')) { // the solid between the two faces, so each wall can differ
-      const f = Walls.faces(el.pts, usual);
+      const f = Walls.faces(M.ring(el), usual);
       ctx.beginPath();
       for (const face of [Walls.ring(f.outer), Walls.ring(f.inner)]) {
         face.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -843,6 +824,11 @@
       for (const el of of('wall')) {
         drawDimension(ctx, view, el.a, el.b, state.units, null, state.precision, (el.thick || usual) / 2 + 11 / view.scale);
       }
+      for (const el of of('curve')) { // length along the curve
+        const around = M.outline(el), half = around.length >> 1;
+        drawDimension(ctx, view, around[half - 1], around[half + 1], state.units, el.c, state.precision,
+          (el.thick || usual) / 2 + 11 / view.scale, el.r * Math.abs(el.sweep));
+      }
       // door and window widths sit a line further out, clear of the wall sizes
       for (const el of of('door', 'sliding', 'opening', 'window')) {
         const t = Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual);
@@ -858,16 +844,18 @@
       if (el.type === 'text') {
         text(ctx, view, el.p, el.text, { size: 14, weight: 600 });
       } else if (el.type === 'room') {
-        const c = G.centroid(el.pts);
+        const c = M.center(el);
         if (el.label) text(ctx, view, c, el.label, { size: 15, weight: 600 });
         if (state.showDimensions) {
           const written = state.elements.filter((e) => e.on === el.id).flatMap((e) => e.pts);
           const below = written.length ? Math.max(c.y, Math.max(...written.map((p) => p.y)) + 12 / view.scale)
             : c.y + (el.label ? 19 / view.scale : 0);
           text(ctx, view, { x: c.x, y: below },
-            formatArea(state.sides === 'centre' ? G.polygonArea(el.pts) : Walls.insideArea(el.pts, state.wallThickness), state.units),
+            formatArea(state.sides === 'centre' ? G.polygonArea(M.outline(el)) : Walls.insideArea(M.ring(el), state.wallThickness), state.units),
             { size: 12, color: MUTED });
         }
+      } else if (el.showName && (el.label || el.item)) {
+        text(ctx, view, M.center(el), el.label || el.item, { size: 12, weight: 600 });
       } else if (el.label && M.KEYWORDS[el.label.toLowerCase()] !== el.type) {
         // "sofa" written on a sofa symbol adds nothing
         text(ctx, view, M.center(el), el.label, { size: 12, weight: 600 });
