@@ -659,3 +659,55 @@ test('a room can be taken with or without what is in it', () => {
   assert.deepStrictEqual(ids(E.openingsOn(things, ['a'], false)), ['front']);
   assert.deepStrictEqual(ids(E.openingsOn(things, ['a', 'b'], false)), ['front', 'shared']);
 });
+
+const Out = require('../js/export.js');
+
+const sample = () => {
+  const c = Out.recorder(100, 80);
+  c.beginGroup('Round table');
+  c.save(); c.translate(10, 20); c.scale(2, 2);
+  c.fillStyle = '#ff0000'; c.strokeStyle = 'rgba(0, 0, 255, 0.5)'; c.lineWidth = 1;
+  c.beginPath(); c.arc(0, 0, 5, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.restore();
+  c.endGroup();
+  c.font = '600 12px sans-serif'; c.textAlign = 'center'; c.fillText('12′ 6″ <hall>', 50, 40);
+  return c;
+};
+
+test('an export records what the renderer draws', () => {
+  const [group, fill, stroke] = sample().shapes;
+  assert.strictEqual(group.name, 'Round table');
+  assert.deepStrictEqual(fill.color, [1, 0, 0]);
+  assert.strictEqual(stroke.alpha, 0.5);
+  assert.strictEqual(stroke.width, 2);
+  same(fill.segments[0][1], 20); same(fill.segments[0][2], 20);
+});
+
+test('SVG keeps each item as a group and escapes lettering', () => {
+  const text = Out.svg(sample().shapes, 100, 80);
+  assert.match(text, /<g id="Round-table">/);
+  assert.match(text, /&lt;hall&gt;/);
+  assert.match(text, /viewBox="0 0 100 80"/);
+});
+
+test('PDF is well formed: every object is where the table says', () => {
+  const bytes = Out.pdf(sample().shapes, { width: 612, height: 792, notes: [{ text: 'My plan (1)', x: 36, y: 750 }] });
+  const text = Buffer.from(bytes).toString('latin1');
+  assert.ok(text.startsWith('%PDF-1.4'));
+  assert.match(text, /My plan \\\(1\\\)/);
+  const start = Number(/startxref\n(\d+)/.exec(text)[1]);
+  assert.ok(text.slice(start).startsWith('xref'));
+  const offsets = [...text.slice(start).matchAll(/(\d{10}) 00000 n/g)].map((m) => Number(m[1]));
+  offsets.forEach((at, i) => assert.ok(text.slice(at).startsWith(`${i + 1} 0 obj`)));
+});
+
+test('DXF writes blocks that are placed by name, with y upwards', () => {
+  const text = Out.dxf({ unit: 1000, layers: [['A-FURN', 8]],
+    blocks: [{ name: 'BED_1', entities: [{ layer: '0', line: [[0, 0], [1, 0]] }] }],
+    entities: [{ layer: 'A-FURN', insert: 'BED_1', at: [2, 3], angle: 90 }] });
+  const lines = text.split('\r\n');
+  const at = lines.indexOf('INSERT');
+  assert.deepStrictEqual(lines.slice(at + 3, at + 11), ['2', 'BED_1', '10', '2000', '20', '-3000', '30', '0']);
+  assert.ok(text.endsWith('EOF\r\n'));
+  assert.strictEqual(Out.dxfName('Bed, king (US)'), 'BED_KING_US');
+});

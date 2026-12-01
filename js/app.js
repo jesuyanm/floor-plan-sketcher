@@ -2126,20 +2126,265 @@
     a.click();
   }
 
-  $('export-png').addEventListener('click', () => {
-    $('menu').open = false;
-    if (!visible().length) { say('Draw something first.'); return; }
-    // text sits in screen pixels, so pad generously around the geometry
+  /* ---------- export ---------- */
+
+  const PAPERS = { letter: [612, 792], legal: [612, 1008], tabloid: [792, 1224], a4: [595.28, 841.89], a3: [841.89, 1190.55] };
+  const SCALES = {
+    ft: [['1/2″ = 1′-0″', 24], ['1/4″ = 1′-0″', 48], ['3/16″ = 1′-0″', 64], ['1/8″ = 1′-0″', 96]],
+    m: [['1:20', 20], ['1:50', 50], ['1:100', 100], ['1:200', 200]],
+  };
+  const POINTS_PER_METRE = 72 / 0.0254;
+  const MIME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml',
+    dxf: 'application/dxf', csv: 'text/csv', json: 'application/json' };
+
+  const fileName = (ending) => `${projects.current().name.replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-') || 'floor-plan'}.${ending}`;
+  const planBounds = (pad) => {
     const b = G.bbox(visible().flatMap(M.outline));
-    const scale = Math.min(100, 3000 / (b.w + 2), 3000 / (b.h + 2));
-    const width = Math.ceil((b.w + 2) * scale), height = Math.ceil((b.h + 2) * scale);
-    const out = document.createElement('canvas');
-    out.width = width * 2;
-    out.height = height * 2;
-    const picture = { x: (1 - b.minX) * scale, y: (1 - b.minY) * scale, scale, dpr: 2 };
-    R.drawScene(out.getContext('2d'), state, picture, width, height);
-    if (state.rulers) R.drawRulers(out.getContext('2d'), state, picture, width, height);
-    download('floor-plan.png', out.toDataURL('image/png'));
+    return { minX: b.minX - pad, minY: b.minY - pad, w: b.w + pad * 2, h: b.h + pad * 2 };
+  };
+
+  const ruler = document.createElement('canvas').getContext('2d');
+  const measureWords = (text, size, bold) => {
+    ruler.font = `${bold ? 'bold ' : ''}${size}px Helvetica, Arial, sans-serif`;
+    return ruler.measureText(text).width;
+  };
+
+  /* The plan drawn at `scale` screen units per metre, as shapes rather than pixels. */
+  function record(box, scale, grid) {
+    const width = box.w * scale, height = box.h * scale;
+    const take = window.Export.recorder(width, height, measureWords);
+    window.Render.drawScene(take, state, { x: -box.minX * scale, y: -box.minY * scale, scale, dpr: 1 }, width, height, { grid });
+    return { shapes: take.shapes, width, height };
+  }
+
+  /* An imported picture as JPEG bytes, which a PDF can hold as they are. */
+  function jpegOf(picture) {
+    let url = picture.src;
+    if (!url.startsWith('data:image/jpeg')) {
+      const out = document.createElement('canvas');
+      out.width = picture.naturalWidth;
+      out.height = picture.naturalHeight;
+      out.getContext('2d').drawImage(picture, 0, 0);
+      url = out.toDataURL('image/jpeg', 0.9);
+    }
+    return { data: atob(url.slice(url.indexOf(',') + 1)), w: picture.naturalWidth, h: picture.naturalHeight };
+  }
+
+  function makePdf(grid) {
+    const box = planBounds(0.6);
+    const [short, long] = PAPERS[$('export-paper').value];
+    const ratio = Number($('export-scale').value) || 0;
+    const margin = 36, foot = 28;
+    // whichever way round the paper fits the plan better
+    const ways = [[short, long], [long, short]].map(([width, height]) => ({ width, height,
+      fits: Math.min((width - margin * 2) / box.w, (height - margin * 2 - foot) / box.h) }));
+    const page = ways[0].fits >= ways[1].fits ? ways[0] : ways[1];
+    const perMetre = ratio ? POINTS_PER_METRE / ratio : page.fits;
+    if (perMetre > page.fits + 1e-6) throw new Error('It does not fit at that scale. Choose bigger paper or a smaller scale.');
+    // drawn larger and shrunk, so lines and lettering print at a comfortable size
+    const SHRINK = 1.6;
+    const take = record(box, perMetre * SHRINK, grid);
+    // printed on white paper: the screen's off-white would put a tinted box behind the plan
+    const paper = window.Export.color('#fbfbf8');
+    for (const s of take.shapes) if (s.color && s.color.every((v, i) => Math.abs(v - paper[i]) < 0.002)) s.color = [1, 1, 1];
+    const place = [1 / SHRINK, 0, 0, 1 / SHRINK, (page.width - box.w * perMetre) / 2, margin + (page.height - margin * 2 - foot - box.h * perMetre) / 2];
+    const named = ratio && SCALES[state.units].find(([, r]) => r === ratio)[0];
+    const notes = [
+      { text: projects.current().name, x: margin, y: page.height - margin, size: 11 },
+      { text: named ? `Scale ${named}. Print at 100% (actual size).` : 'Fitted to the page. Not to scale.', x: margin, y: page.height - margin + 13 },
+    ];
+    return window.Export.pdf(take.shapes, { width: page.width, height: page.height, place, jpeg: jpegOf, notes });
+  }
+
+  /* Walls as their two faces, broken where doors and windows are; furniture,
+     doors and windows as blocks, so each stays one object in a CAD program. */
+  function makeDxf() {
+    const E2 = window.Export, Paint = window.Render;
+    const usual = state.wallThickness;
+    const shown = visible();
+    const openings = shown.filter((e) => ['door', 'sliding', 'opening', 'window'].includes(e.type));
+    const entities = [], blocks = [], made = new Map();
+    const p = (q) => [q.x, q.y];
+
+    const face = (a, b, thickness) => {
+      const span = G.dist(a, b);
+      if (span < 1e-6) return;
+      const u = G.unit(G.sub(b, a));
+      const gaps = openings.flatMap((o) => {
+        const middle = G.mid(o.a, o.b), hit = G.projectOnSegment(middle, a, b);
+        const along = Math.abs(G.dot(u, G.unit(G.sub(o.b, o.a))));
+        if (hit.distance > thickness / 2 + 0.08 || along < 0.95) return [];
+        const at = [o.a, o.b].map((q) => G.dot(G.sub(q, a), u)).sort((x, y) => x - y);
+        return [at];
+      }).sort((x, y) => x[0] - y[0]);
+      let from = 0;
+      const piece = (x, y) => { if (y - x > 0.005) entities.push({ layer: 'A-WALL', line: [p(G.add(a, G.mul(u, x))), p(G.add(a, G.mul(u, y)))] }); };
+      for (const [x, y] of gaps) { piece(from, Math.min(x, span)); from = Math.max(from, y); }
+      piece(from, span);
+    };
+    const around = (points, thickness) => points.forEach((q, i) => face(q, points[(i + 1) % points.length], thickness));
+    for (const el of shown) {
+      if (el.type === 'room') {
+        const f = W.faces(M.ring(el), usual);
+        around(W.ring(f.outer), usual);
+        around(W.ring(f.inner), usual);
+      } else if (el.type === 'wall' || el.type === 'curve') {
+        const line = M.outline(el), half = (el.thick || usual) / 2;
+        for (let i = 1; i < line.length; i++) {
+          const u = G.unit(G.sub(line[i], line[i - 1])), n = { x: -u.y * half, y: u.x * half };
+          face(G.add(line[i - 1], n), G.add(line[i], n), half * 2);
+          face(G.sub(line[i - 1], n), G.sub(line[i], n), half * 2);
+        }
+      }
+    }
+
+    // what the renderer draws, as CAD entities; filled backgrounds are left out
+    const LINE = 0.01;
+    const turn = (m) => (-Math.atan2(m[1], m[0]) * 180) / Math.PI;
+    const asEntities = (shapes, layer, back) => shapes.flatMap((s) => {
+      if (s.kind === 'text') {
+        if (s.outline) return [];
+        return [{ layer, text: s.text, at: back([s.m[4], s.m[5]]), height: (s.size * Math.hypot(s.m[0], s.m[1]) * 0.72) / back.scale, angle: turn(s.m) }];
+      }
+      const dark = s.kind === 'fill' && s.color[0] + s.color[1] + s.color[2] < 0.6;
+      if (s.kind !== 'stroke' && !dark) return [];
+      return E2.polylines(s.segments).map((run) => (run.points.length === 2 && !run.closed
+        ? { layer, line: run.points.map(back) }
+        : { layer, run: { points: run.points.map(back), closed: run.closed } }));
+    });
+    // draw at 100 units per metre, then turn the result back into metres
+    const SCALE = 100;
+    const drawn = (paint) => {
+      const take = E2.recorder(1000, 1000, measureWords);
+      take.scale(SCALE, SCALE);
+      take.strokeStyle = '#1c2326';
+      paint(take);
+      const back = ([x, y]) => [x / SCALE, y / SCALE];
+      back.scale = SCALE;
+      return { shapes: take.shapes, back };
+    };
+    const block = (name, key, layer, paint) => {
+      if (!made.has(key)) {
+        const { shapes, back } = drawn(paint);
+        const id = `${E2.dxfName(name)}_${blocks.length + 1}`;
+        blocks.push({ name: id, entities: asEntities(shapes, '0', back) });
+        made.set(key, id);
+      }
+      return made.get(key);
+    };
+
+    for (const el of shown) {
+      if (M.BOXED.includes(el.type)) {
+        const still = { ...el, c: { x: 0, y: 0 }, angle: 0, flip: false };
+        const key = JSON.stringify([el.type, el.style || '', el.w.toFixed(3), el.h.toFixed(3), !!el.round]);
+        entities.push({ layer: 'A-FURN', insert: block(nameOf(el), key, 'A-FURN', (c) => Paint.drawSymbol(c, still, LINE)),
+          at: p(el.c), angle: (-el.angle * 180) / Math.PI, mirrored: !!el.flip });
+      } else if (openings.includes(el)) {
+        const middle = G.mid(el.a, el.b), width = G.dist(el.a, el.b);
+        const thickness = W.thicknessAt(state.elements, middle, usual);
+        const still = { ...el, a: { x: -width / 2, y: 0 }, b: { x: width / 2, y: 0 } };
+        const key = JSON.stringify([el.type, el.style || '', width.toFixed(3), el.side || 1, thickness.toFixed(3)]);
+        const layer = el.type === 'window' ? 'A-GLAZ' : 'A-DOOR';
+        entities.push({ layer, insert: block((L.match(el) || {}).name || el.type, key, layer, (c) => Paint.drawOpening(c, still, LINE, thickness)),
+          at: p(middle), angle: (-Math.atan2(el.b.y - el.a.y, el.b.x - el.a.x) * 180) / Math.PI });
+      } else if (el.type === 'ink' || el.type === 'sketch') {
+        if (el.pts.length > 1) entities.push({ layer: 'A-SKCH', run: { points: el.pts.map(p), closed: false } });
+      }
+    }
+
+    // sizes, names and measurements, as drawn on the plan
+    const notes = drawn((c) => {
+      Paint.annotate(c, state, { x: 0, y: 0, scale: SCALE, dpr: 1 }, shown);
+    });
+    entities.push(...asEntities(notes.shapes, 'A-ANNO', notes.back));
+
+    return E2.dxf({
+      unit: state.units === 'ft' ? 1 / 0.0254 : 1000,
+      layers: [['A-WALL', 7], ['A-DOOR', 3], ['A-GLAZ', 5], ['A-FURN', 8], ['A-ANNO', 2], ['A-SKCH', 4]],
+      blocks,
+      entities,
+    });
+  }
+
+  function listCsv() {
+    return `\ufeff${csv([ROOM_HEADS, ...roomList().map((r) => [r.name, r.w, r.h, area(r.m2)]), [], ITEM_HEADS, ...inventory()])}`;
+  }
+
+  /* The chosen file, made on this device. */
+  function makeFile() {
+    const kind = $('export-format').value, grid = $('export-grid').checked;
+    if (kind !== 'json' && !visible().length) throw new Error('Draw something first.');
+    let body;
+    if (kind === 'json') body = JSON.stringify(stored());
+    else if (kind === 'csv') body = listCsv();
+    else if (kind === 'pdf') body = makePdf(grid);
+    else if (kind === 'dxf') body = makeDxf();
+    else if (kind === 'svg') {
+      const take = record(planBounds(1), 100, grid);
+      body = window.Export.svg(take.shapes, take.width, take.height);
+    } else {
+      // text sits in screen pixels, so pad generously around the geometry
+      const box = planBounds(1);
+      const scale = Math.min(100, 3000 / box.w, 3000 / box.h);
+      const width = Math.ceil(box.w * scale), height = Math.ceil(box.h * scale);
+      const out = document.createElement('canvas');
+      out.width = width * 2;
+      out.height = height * 2;
+      const picture = { x: -box.minX * scale, y: -box.minY * scale, scale, dpr: 2 };
+      R.drawScene(out.getContext('2d'), state, picture, width, height, { grid });
+      if (state.rulers && grid) R.drawRulers(out.getContext('2d'), state, picture, width, height);
+      const url = out.toDataURL(MIME[kind], 0.92);
+      body = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+    }
+    return new File([body], fileName(kind), { type: MIME[kind] });
+  }
+
+  const canShare = () => !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'plan.pdf', { type: 'application/pdf' })] }));
+
+  function refreshExport() {
+    const kind = $('export-format').value;
+    $('export-paper-row').hidden = kind !== 'pdf';
+    $('export-scale-row').hidden = kind !== 'pdf';
+    $('export-grid-row').hidden = !['pdf', 'png', 'jpg', 'svg'].includes(kind);
+    $('export-note').textContent = kind === 'dxf' ? `Drawn in ${state.units === 'ft' ? 'inches' : 'millimetres'}, with walls, doors, windows, furniture and notes on their own layers.`
+      : kind === 'svg' ? 'Opens in Illustrator, Figma, Affinity or Inkscape, with each item as its own group.' : '';
+  }
+
+  $('opt-export').addEventListener('click', () => {
+    $('menu').open = false;
+    closePopups();
+    const chosen = $('export-scale').value;
+    $('export-scale').replaceChildren(new Option('Fit to the page', ''), ...SCALES[state.units].map(([name, ratio]) => new Option(name, ratio)));
+    $('export-scale').value = chosen;
+    if ($('export-scale').selectedIndex < 0) $('export-scale').value = '';
+    if (state.units === 'm' && !$('export').dataset.seen) $('export-paper').value = 'a4';
+    $('export').dataset.seen = 'yes';
+    $('export-share').hidden = !canShare();
+    refreshExport();
+    $('export').showModal();
+  });
+  $('export-format').addEventListener('change', refreshExport);
+  $('export-paper').addEventListener('change', refreshExport);
+  $('export-scale').addEventListener('change', refreshExport);
+  $('export-close').addEventListener('click', () => $('export').close());
+
+  const explain = (error) => { $('export-note').textContent = error.message || 'That file could not be made.'; };
+  $('export-save').addEventListener('click', () => {
+    try {
+      const file = makeFile();
+      const url = URL.createObjectURL(file);
+      download(file.name, url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $('export').close();
+    } catch (error) { explain(error); }
+  });
+  $('export-share').addEventListener('click', async () => {
+    try {
+      await navigator.share({ files: [makeFile()] });
+      $('export').close();
+    } catch (error) {
+      if (error.name !== 'AbortError') explain(error); // closing the share sheet is not a fault
+    }
   });
 
   $('save-file').addEventListener('click', () => {

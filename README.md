@@ -161,7 +161,18 @@ Test the relay with `node --test tests/worker.test.mjs`.
 
 ## Saving
 
-The plan is saved in this browser automatically. Use **Options** to save a file, open one, or download a PNG.
+The plan is saved in this browser automatically. Use **Options** to save a file or open one, and **Options > Export** for:
+
+| Format | For |
+| --- | --- |
+| PDF | Printing to scale (for example 1/4″ = 1′-0″ or 1:50) on Letter, Legal, Tabloid, A4 or A3 |
+| PNG, JPEG | Pictures to paste into messages and documents |
+| SVG | Design programs; each item is its own group |
+| DXF | CAD programs; walls, doors, windows, furniture and notes on layers, furniture, doors and windows as blocks |
+| CSV | Room sizes and a count of everything placed |
+| Project file | Opening here again |
+
+Files are made on the device. **Share** appears where the browser can pass a file to other apps, as on an iPad.
 
 ## Code
 

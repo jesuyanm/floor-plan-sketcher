@@ -776,6 +776,12 @@
     ctx.strokeStyle = INK;
     ctx.lineCap = 'square';
     ctx.lineJoin = 'miter';
+    // an export keeps each item as its own group
+    const grouped = (el, paint) => {
+      if (ctx.beginGroup) ctx.beginGroup(el.item || M.TYPE_NAMES[el.type] || el.style || el.type);
+      paint();
+      if (ctx.endGroup) ctx.endGroup();
+    };
     for (const el of of('wall', 'curve')) {
       ctx.lineWidth = el.thick || usual;
       path(ctx, M.outline(el));
@@ -783,12 +789,12 @@
     }
 
     for (const el of of('door', 'sliding', 'opening', 'window')) {
-      drawOpening(ctx, el, line, Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual));
+      grouped(el, () => drawOpening(ctx, el, line, Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual)));
     }
 
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
-    for (const el of of(...M.BOXED)) { ctx.strokeStyle = INK; drawSymbol(ctx, el, line); }
+    for (const el of of(...M.BOXED)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line)); }
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -799,6 +805,13 @@
 
     for (const el of of('ink')) drawInk(ctx, el);
 
+    annotate(ctx, state, view, elements);
+  }
+
+  /* Sizes, measurements and names. */
+  function annotate(ctx, state, view, elements) {
+    const usual = state.wallThickness || WALL;
+    const of = (...types) => elements.filter((e) => types.includes(e.type));
     if (state.showDimensions) {
       drawAngles(ctx, view, elements, usual);
       for (const el of of('wall')) {
@@ -845,7 +858,7 @@
   }
 
   root.Render = {
-    drawScene, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
+    drawScene, drawSymbol, drawOpening, annotate, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);

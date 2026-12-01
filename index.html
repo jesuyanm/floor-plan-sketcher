@@ -57,7 +57,7 @@
         <button type="button" id="opt-list">Furniture and room list…</button>
         <button type="button" id="opt-scale">Scale, grid and walls…</button>
         <hr>
-        <button type="button" id="export-png">Download picture (PNG)</button>
+        <button type="button" id="opt-export">Export…</button>
         <button type="button" id="save-file">Save file</button>
         <button type="button" id="open-file">Open file</button>
         <hr>
@@ -162,6 +162,38 @@
         <button type="button" id="setup-cancel" class="quiet">Cancel</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="export" class="sheet" aria-labelledby="export-title">
+    <h2 id="export-title">Export this plan</h2>
+    <label>Format
+      <select id="export-format">
+        <option value="pdf">PDF, printable to scale</option>
+        <option value="png">Picture (PNG)</option>
+        <option value="jpg">Picture (JPEG)</option>
+        <option value="svg">Vector drawing (SVG), items stay editable</option>
+        <option value="dxf">CAD drawing (DXF), items stay editable</option>
+        <option value="csv">Room and furniture list (CSV)</option>
+        <option value="json">Project file, to open here again</option>
+      </select>
+    </label>
+    <label id="export-paper-row">Paper
+      <select id="export-paper">
+        <option value="letter">Letter, 8.5 × 11 in</option>
+        <option value="legal">Legal, 8.5 × 14 in</option>
+        <option value="tabloid">Tabloid, 11 × 17 in</option>
+        <option value="a4">A4</option>
+        <option value="a3">A3</option>
+      </select>
+    </label>
+    <label id="export-scale-row">Scale <select id="export-scale"></select></label>
+    <label id="export-grid-row" class="row"><input type="checkbox" id="export-grid"> Include the grid</label>
+    <p class="note" id="export-note" role="status"></p>
+    <div class="actions">
+      <button type="button" id="export-save" class="primary">Download</button>
+      <button type="button" id="export-share" hidden>Share…</button>
+      <button type="button" id="export-close" class="quiet">Close</button>
+    </div>
   </dialog>
 
   <dialog id="list" class="sheet wide" aria-labelledby="list-title">
@@ -360,6 +392,7 @@
   <script src="js/symbols.js"></script>
   <script src="js/fittings.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/export.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/app.js"></script>
 </body>
