@@ -585,3 +585,11 @@ test('a loop that clips the edge of a table still takes it, but not one that bar
   assert.strictEqual(E.lasso([table], around(1.7, 1.3, 2.7, 2.7)).length, 1);
   assert.strictEqual(E.lasso([table], around(2.3, 1.3, 3.5, 2.7)).length, 0);
 });
+
+test('sinks come square and rectangular, and can be switched in the panel', () => {
+  assert.strictEqual(Lib.find('square sink').name, 'Square sink');
+  assert.strictEqual(Lib.find('rectangular basin').name, 'Rectangular basin');
+  const basin = Lib.make(Lib.find('basin'), { x: 0, y: 0 });
+  const names = Lib.variants(basin).map((i) => i.name);
+  for (const name of ['Square basin', 'Rectangular basin', 'Square sink', 'Double square sink']) assert.ok(names.includes(name), name);
+});

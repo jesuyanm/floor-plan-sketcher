@@ -193,6 +193,9 @@
   f('Chest freezer', 'chest', 1.2, 0.7, 'chest freezer');
   item('Double sink', 'sink', 1.0, 0.5, { style: 'double', ...typed('double sink') });
   f('Kitchen sink with drainer', 'drainsink', 1.0, 0.5, 'kitchen sink');
+  item('Square sink', 'sink', 0.55, 0.5, { style: 'square', ...typed('square sink') });
+  item('Rectangular sink', 'sink', 0.8, 0.5, { style: 'square', ...typed('rectangular sink|rectangle sink') });
+  item('Double square sink', 'sink', 1.0, 0.5, { style: 'doublesquare', ...typed('double square sink') });
   f('Dishwasher', 'dishwasher', 0.6, 0.6, 'dishwasher');
   f('Microwave', 'microwave', 0.55, 0.4, 'microwave');
   f('Wine cooler', 'winecooler', 0.6, 0.6, 'wine cooler');
@@ -207,10 +210,14 @@
   f('Bidet', 'bidet', 0.38, 0.6, 'bidet');
   f('Urinal', 'urinal', 0.4, 0.35, 'urinal');
   item('Basin', 'sink', 0.6, 0.45, typed('sink|basin'));
+  item('Square basin', 'sink', 0.45, 0.45, { style: 'square', ...typed('square basin|square bathroom sink') });
+  item('Rectangular basin', 'sink', 0.65, 0.42, { style: 'square', ...typed('rectangular basin|rectangle basin|rectangular bathroom sink') });
   f('Pedestal basin', 'pedestal', 0.55, 0.45, 'pedestal sink');
   f('Corner basin', 'cornersink', 0.5, 0.5, 'corner sink');
   f('Bathroom vanity', 'basin', 0.9, 0.55, 'bathroom vanity');
   f('Double vanity', 'basins', 1.6, 0.55, 'double vanity');
+  f('Vanity with square basin', 'basinrect', 0.9, 0.55, 'square vanity');
+  f('Double vanity with square basins', 'basinsrect', 1.6, 0.55, 'double square vanity');
   item('Bathtub', 'bath', 1.7, 0.75, typed('bath|bathtub|tub'));
   item('Freestanding bath', 'bath', 1.7, 0.8, { style: 'free' });
   f('Corner bath', 'cornerbath', 1.4, 1.4, 'corner bath');

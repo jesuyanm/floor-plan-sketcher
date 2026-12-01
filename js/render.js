@@ -221,6 +221,15 @@
         stroke([x, y + h * 0.35], [x + w, y + h * 0.35]);
       } else if (kind === 'sink:double') {
         rect(x, y, w, h, 0.05); oval(-w * 0.24, h * 0.05, w * 0.19, h * 0.3); oval(w * 0.24, h * 0.05, w * 0.19, h * 0.3);
+      } else if (kind === 'sink:square' || kind === 'sink:doublesquare') {
+        rect(x, y, w, h, 0.02);
+        const bowls = kind === 'sink:square' ? 1 : 2, wide = (w - 0.06 * (bowls + 1)) / bowls;
+        for (let i = 0; i < bowls; i++) {
+          const left = x + 0.06 + i * (wide + 0.06);
+          rect(left, y + h * 0.2, wide, h * 0.68, 0.02);
+          oval(left + wide / 2, y + h * 0.1, 0.022, 0.022); // tap
+          oval(left + wide / 2, y + h * 0.54, 0.025, 0.025); // drain
+        }
       } else if (kind === 'toilet:wall') {
         rect(x, y, w, h * 0.1); oval(0, y + h * 0.55, w * 0.45, h * 0.45);
       } else if (kind === 'bath:free') {

@@ -312,6 +312,13 @@
     k.rect(k.x, k.y, k.w, k.h);
     for (const side of [-1, 1]) { k.oval(side * k.w * 0.25, k.h * 0.04, Math.min(k.w * 0.15, 0.28), k.h * 0.3); dot(k, side * k.w * 0.25, k.y + k.h * 0.14, 0.025); }
   });
+  const squareBowl = (k, cx, wide) => {
+    k.rect(cx - wide / 2, k.y + k.h * 0.24, wide, k.h * 0.62, 0.02);
+    dot(k, cx, k.y + k.h * 0.12, 0.025);
+    dot(k, cx, k.y + k.h * 0.55, 0.02);
+  };
+  add('basinrect', (k) => { k.rect(k.x, k.y, k.w, k.h); squareBowl(k, 0, Math.min(k.w * 0.64, 0.6)); });
+  add('basinsrect', (k) => { k.rect(k.x, k.y, k.w, k.h); for (const side of [-1, 1]) squareBowl(k, side * k.w * 0.25, Math.min(k.w * 0.34, 0.6)); });
   add('pedestal', (k) => { k.rect(k.x, k.y, k.w, k.h, k.s * 0.4); k.oval(0, k.h * 0.08, k.w * 0.34, k.h * 0.3); dot(k, 0, k.y + k.h * 0.14, 0.025); });
   add('cornersink', (k) => {
     const { x, y, w, h, ctx } = k;
