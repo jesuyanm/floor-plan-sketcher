@@ -540,7 +540,10 @@
         const c = G.centroid(el.pts);
         if (el.label) text(ctx, view, c, el.label, { size: 15, weight: 600 });
         if (state.showDimensions) {
-          text(ctx, view, G.add(c, { x: 0, y: el.label ? 19 / view.scale : 0 }),
+          const written = state.elements.filter((e) => e.on === el.id).flatMap((e) => e.pts);
+          const below = written.length ? Math.max(c.y, Math.max(...written.map((p) => p.y)) + 12 / view.scale)
+            : c.y + (el.label ? 19 / view.scale : 0);
+          text(ctx, view, { x: c.x, y: below },
             formatArea(G.polygonArea(el.pts), state.units), { size: 12, color: MUTED });
         }
       } else if (el.label && M.KEYWORDS[el.label.toLowerCase()] !== el.type) {

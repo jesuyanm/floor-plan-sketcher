@@ -49,8 +49,11 @@ Labelling a shape `bed`, `sofa`, `table`, `desk`, `toilet`, `sink`, `bath`, `sta
 ## Library
 
 **Library** (`B`) has doors, windows, furniture, kitchen and bathroom fittings and stairs, in several
-styles. Pick one and tap the drawing. Doors and windows snap to walls. With the **Label** tool you can
-also type a word such as `door` or `add a king bed` where you want it.
+styles. Pick one and tap the drawing. Doors and windows snap to walls. You can
+also print a word such as `door` where you want it.
+
+**Label** (`L`): write straight on the plan. Your handwriting is the label, and it moves and erases with the shape
+it is on. To type a name instead, double-tap a shape with **Select**.
 
 ## Reshaping
 
@@ -62,7 +65,7 @@ Double-tap switches to the eraser and back (turn off under Options). A stylus's 
 
 ## Write a word
 
-**Write** (`W`): write `door`, `window`, `bed`, `sofa` and so on, then lift the pen. The item appears where
+In **Draw** or **Write** (`W`), print `door`, `window`, `bed`, `sofa` and so on, then lift the pen. The item appears where
 you wrote. A room name such as `kitchen` labels the room. When unsure it asks, and remembers your writing.
 It reads a fixed list of words, on your device.
 

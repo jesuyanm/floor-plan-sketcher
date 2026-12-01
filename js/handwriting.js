@@ -174,7 +174,27 @@
     return { ranked, features: ink, confident: first.score < 0.85 && second.score - first.score > 0.045 };
   }
 
-  const Handwriting = { read, wordStrokes, WORDS, ITEM_WORDS, ROOM_WORDS };
+  /* Does a stroke starting at p carry on the writing in `strokes`? `unit` is the
+     size of one screen pixel in the same coordinates. Letters follow each other
+     closely, left to right on one line. */
+  function continues(strokes, p, unit) {
+    const all = strokes.flat();
+    const xs = all.map((q) => q.x), ys = all.map((q) => q.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const tall = Math.max(maxY - minY, 24 * unit);
+    return p.x >= minX - 30 * unit && p.x <= maxX + Math.max(90 * unit, tall * 1.4)
+      && p.y >= minY - tall && p.y <= maxY + tall * 0.7;
+  }
+
+  /* Writing has several strokes and is wider than it is tall. */
+  function looksWritten(strokes) {
+    if (strokes.length < 3) return false;
+    const all = strokes.flat();
+    const xs = all.map((q) => q.x), ys = all.map((q) => q.y);
+    return Math.max(...xs) - Math.min(...xs) > 0.9 * (Math.max(...ys) - Math.min(...ys));
+  }
+
+  const Handwriting = { read, continues, looksWritten, wordStrokes, WORDS, ITEM_WORDS, ROOM_WORDS };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Handwriting;
   else root.Handwriting = Handwriting;

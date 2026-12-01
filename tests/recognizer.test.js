@@ -258,3 +258,16 @@ test('a straight line is not taken for a word', () => {
 test('every item word exists in the library', () => {
   for (const word of H.ITEM_WORDS) assert.ok(L.find(word), word);
 });
+
+test('letters that follow on are one piece of writing, distant strokes are not', () => {
+  const d = [[{ x: 100, y: 100 }, { x: 120, y: 160 }]];
+  assert.ok(H.continues(d, { x: 135, y: 130 }, 1));
+  assert.ok(!H.continues(d, { x: 400, y: 130 }, 1));
+  assert.ok(!H.continues(d, { x: 130, y: 320 }, 1));
+});
+
+test('two strokes or a tall stack are not writing', () => {
+  assert.ok(H.looksWritten(H.wordStrokes('door')));
+  assert.ok(!H.looksWritten(H.wordStrokes('door').slice(0, 2)));
+  assert.ok(!H.looksWritten([0, 1, 2].map((i) => [{ x: 0, y: i * 50 }, { x: 10, y: i * 50 + 40 }])));
+});
