@@ -271,3 +271,98 @@ test('two strokes or a tall stack are not writing', () => {
   assert.ok(!H.looksWritten(H.wordStrokes('door').slice(0, 2)));
   assert.ok(!H.looksWritten([0, 1, 2].map((i) => [{ x: 0, y: i * 50 }, { x: 10, y: i * 50 + 40 }])));
 });
+
+const S = require('../js/symbols.js');
+const loop = (cx, cy, rx, ry) => Array.from({ length: 33 }, (_, i) => {
+  const a = (i / 32) * Math.PI * 2;
+  return { x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry };
+});
+const quad = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y + 0.01]].map(([a, b]) => ({ x: a, y: b }));
+
+test('a tank and a bowl is a toilet, facing the way it was drawn', () => {
+  const up = S.recognise([quad(1, 1, 0.8, 0.3), loop(1.4, 1.8, 0.3, 0.45)]);
+  assert.strictEqual(up.key, 'toilet');
+  assert.strictEqual(up.element.angle, 0);
+  const left = S.recognise([quad(0.6, 1, 0.3, 0.8), loop(1.4, 1.4, 0.45, 0.3)]);
+  assert.strictEqual(left.key, 'toilet');
+  assert.strictEqual(left.element.angle, -Math.PI / 2);
+  const u = [[1.1, 1.35], [1.1, 1.9], [1.25, 2.2], [1.55, 2.2], [1.7, 1.9], [1.7, 1.35]].map(([x, y]) => ({ x, y }));
+  assert.strictEqual(S.recognise([quad(1, 1, 0.8, 0.3), u]).key, 'toilet');
+});
+
+test('rings, pillows and crosses name other fittings', () => {
+  const ring = (x, y) => loop(x, y, 0.12, 0.12);
+  assert.strictEqual(S.recognise([quad(0, 0, 1, 1), ring(0.3, 0.3), ring(0.7, 0.3), ring(0.3, 0.7), ring(0.7, 0.7)]).key, 'stove');
+  assert.strictEqual(S.recognise([quad(0, 0, 0.9, 0.7), loop(0.45, 0.35, 0.25, 0.18)]).key, 'sink');
+  assert.strictEqual(S.recognise([quad(0, 0, 2.4, 1), loop(1.2, 0.5, 0.9, 0.3)]).key, 'bath');
+  assert.strictEqual(S.recognise([quad(0, 0, 1.4, 2), quad(0.15, 0.15, 0.45, 0.3), quad(0.8, 0.15, 0.45, 0.3)]).key, 'bed');
+  assert.strictEqual(S.recognise([quad(0, 0, 4, 3), quad(6, 0, 4, 3)]), null);
+});
+
+test('a single oval asks about a toilet', () => {
+  const r = recognize(loop(2, 2, 0.3, 0.5), { scale: 100 });
+  assert.strictEqual(r.confident, false);
+  assert.strictEqual(r.candidates[0].key, 'toilet');
+});
+
+test('joined-up words are noticed and read', () => {
+  const messy = (word) => H.cursiveStrokes(word).map((s) => s.map((p, i) => ({
+    x: p.x * 1.2 + (10 - p.y) * 0.3 + Math.sin(i * 0.4) * 0.3, y: p.y + Math.cos(i * 0.3) * 0.3,
+  })));
+  for (const word of ['door', 'bed', 'toilet', 'window', 'sink', 'kitchen']) {
+    assert.ok(H.looksWritten(messy(word)), word);
+    assert.strictEqual(H.read(messy(word)).ranked[0].word, word, word);
+  }
+  assert.ok(!H.isScrawl(quad(0, 0, 4, 3)));
+  assert.ok(!H.isScrawl([{ x: 0, y: 0 }, { x: 5, y: 0.1 }]));
+});
+
+const Ed = require('../js/edit.js');
+const Lib = require('../js/library.js');
+
+test('every word the app reads stands for something', () => {
+  for (const word of H.ITEM_WORDS) assert.ok(Lib.find(word), word);
+  assert.strictEqual(Lib.find('vanity').name, 'Vanity dresser');
+  assert.strictEqual(Lib.find('Stove').name, 'Cooker');
+});
+
+test('pushing a room wall resizes the room and carries its door', () => {
+  const room = { id: 'r', type: 'room', layer: 'l', pts: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }] };
+  const door = { id: 'd', type: 'door', layer: 'l', a: { x: 4, y: 1 }, b: { x: 4, y: 1.9 } };
+  const [r2, d2] = Ed.pushEdge([room, door], { id: 'r', index: 1 }, { x: 1.02, y: 0.4 });
+  assert.deepStrictEqual(r2.pts.map((p) => [p.x, p.y]), [[0, 0], [5, 0], [5, 3], [0, 3]]);
+  assert.strictEqual(d2.a.x, 5);
+});
+
+test('pushing one of four joined walls stretches its neighbours', () => {
+  const wall = (id, a, b) => ({ id, type: 'wall', layer: 'l', a: { x: a[0], y: a[1] }, b: { x: b[0], y: b[1] } });
+  const walls = [wall('n', [0, 0], [4, 0]), wall('e', [4, 0], [4, 3]), wall('s', [4, 3], [0, 3]), wall('w', [0, 3], [0, 0])];
+  const next = Ed.pushEdge(walls, { id: 's', index: 0 }, { x: 0.5, y: -1 });
+  assert.strictEqual(next[1].b.y, 2);
+  assert.strictEqual(next[3].a.y, 2);
+  assert.strictEqual(next[2].a.x, 4);
+});
+
+test('a wall drawn 15 degrees off is made level', () => {
+  const r = recognize([{ x: 0, y: 0 }, { x: 1.5, y: 0.4 }, { x: 3, y: 0.8 }], { scale: 60 });
+  assert.strictEqual(r.candidates[0].elements[0].a.y, r.candidates[0].elements[0].b.y);
+});
+
+test('a lone D or R is a letter, a box or a ring is not', () => {
+  for (const letter of ['D', 'R', 'B', 'd']) {
+    const found = H.readLetter(H.wordStrokes(letter));
+    assert.ok(found && found.letter.toUpperCase() === letter.toUpperCase(), letter);
+  }
+  assert.strictEqual(H.readLetter([quad(0, 0, 4, 3)]), null);
+  assert.strictEqual(H.readLetter([loop(2, 2, 1, 1)]), null);
+});
+
+test('typing a room size resizes it and keeps its door on the wall', () => {
+  const room = { id: 'r', type: 'room', layer: 'l', pts: [{ x: 1, y: 1 }, { x: 5, y: 1 }, { x: 5, y: 4 }, { x: 1, y: 4 }] };
+  const door = { id: 'd', type: 'door', layer: 'l', a: { x: 5, y: 2 }, b: { x: 5, y: 2.9 } };
+  const [r2, d2] = Ed.resizeShape([room, door], ['r'], { w: 6 });
+  assert.strictEqual(Math.round(r2.pts[1].x * 100) / 100, 7);
+  assert.strictEqual(r2.pts[0].x, 1);
+  assert.strictEqual(Math.round(d2.a.x * 100) / 100, 7);
+  assert.strictEqual(Math.round((d2.b.y - d2.a.y) * 100) / 100, 0.9);
+});

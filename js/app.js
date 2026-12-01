@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const G = window.Geo, M = window.Model, R = window.Render, { recognize } = window.Recognizer;
-  const E = window.Edit, L = window.Library, H = window.Handwriting;
+  const E = window.Edit, L = window.Library, H = window.Handwriting, S = window.Symbols;
   const $ = (id) => document.getElementById(id);
 
   const STORE = 'floorplan.v1', MEMORY = 'floorplan.memory.v1', WRITING = 'floorplan.writing.v1';
@@ -94,7 +94,7 @@
       const m = JSON.parse(localStorage.getItem(MEMORY));
       if (Array.isArray(m)) memory = m;
       const w = JSON.parse(localStorage.getItem(WRITING));
-      if (Array.isArray(w)) writing = w.filter((t) => H.WORDS.includes(t.word) && Array.isArray(t.columns));
+      if (Array.isArray(w)) writing = w.filter((t) => typeof t.word === 'string' && t.word.length <= 30 && Array.isArray(t.columns));
     } catch { /* a damaged save starts a blank plan */ }
   }
 
@@ -314,6 +314,20 @@
 
   /* ---------- recognition ---------- */
 
+  /* A shape read as usual, with whatever was typed for a shape like it put first. */
+  function readStroke(raw) {
+    const result = recognize(raw, { elements: visible(), scale: view.scale, memory });
+    if (!result || result.confident) return result;
+    const past = memory.filter((m) => m.key.startsWith('say:') && m.shape === result.features.shape
+      && Math.abs(m.size - result.features.size) <= Math.max(0.3, result.features.size * 0.35)).pop();
+    const entry = past && L.find(past.key.slice(4));
+    if (!entry) return result;
+    const b = G.bbox(raw);
+    const element = { id: M.uid(), ...L.make(entry, G.snapPoint({ x: b.cx, y: b.cy }, 0.05)) };
+    const mine = { key: past.key, label: `${entry.name}, as you told me`, elements: [element] };
+    return { ...result, candidates: [mine, ...result.candidates] };
+  }
+
   function remember(features, key) {
     memory.push({ shape: features.shape, size: features.size, room: features.room || '', key });
     if (memory.length > 300) memory.shift();
@@ -342,7 +356,7 @@
       commit(state.elements.concat(onActive({ id: M.uid(), type: 'sketch', label: '', pts: G.simplify(raw, 1 / view.scale) })));
       return;
     }
-    const result = recognize(raw, { elements: visible(), scale: view.scale, memory });
+    const result = readStroke(raw);
     if (!result) return;
     if (!result.confident) { openQuestion(result, raw); return; }
 
@@ -385,6 +399,7 @@
     closeChip();
     if (!guess || guess.after !== snapshot()) return;
     undo();
+    if (guess.redo) { guess.redo(); return; }
     openQuestion({ ...guess.result, question: 'What did you mean instead?' }, guess.raw);
   });
 
@@ -405,6 +420,7 @@
       return button;
     }));
     closeChip();
+    $('ask-text').value = '';
     $('empty').hidden = true;
     ask.hidden = false;
     place(ask, pending.anchor);
@@ -456,6 +472,30 @@
   }
 
   $('ask-discard').addEventListener('click', closePopups);
+
+  /* None of the offers was right: take the person's own word for it, and learn it. */
+  $('ask-other').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('ask-text').value.trim().toLowerCase().replace(/^(add\s+)?(an?\s+)?/, '');
+    if (!pending || !name) return;
+    const { result, raw } = pending;
+    const strokes = result.strokes || [raw];
+    const box = G.bbox(strokes.flat());
+    const centre = { x: box.cx, y: box.cy };
+    pending = null;
+    ask.hidden = true;
+    $('ask-text').blur();
+    canvas.focus({ preventScroll: true });
+    // words and drawings made of several strokes can be told apart later; one plain shape goes by its size
+    const ink = (strokes.length > 1 || H.looksWritten(strokes)) && H.describe(strokes);
+    if (ink) learn(name, ink);
+    else if (result.features) remember(result.features, `say:${name}`);
+    if (name === 'room') commit(state.elements.concat(onActive({ id: M.uid(), type: 'room', label: '',
+      pts: G.rectCorners(G.snapPoint(centre, 0.1), G.roundTo(box.w, 0.1), G.roundTo(box.h, 0.1), 0) })));
+    else useWord(name, centre);
+    say(L.find(name) || H.ROOM_WORDS.includes(name) ? `Got it: ${name}. I will remember that.` : `Added the label “${name}”.`);
+  });
+  $('ask-words').append(...L.ITEMS.map((i) => Object.assign(document.createElement('option'), { value: i.name.toLowerCase() })));
 
   /* ---------- labels ---------- */
 
@@ -509,8 +549,9 @@
     show('sel-label-row', !many && type !== 'ink' && type !== 'image');
     show('sel-type-row', !many && !['text', 'ink', 'image'].includes(type));
     show('sel-style-row', !many && L.variants(el).length > 1);
-    show('sel-w-row', linear || boxed);
-    show('sel-h-row', boxed);
+    const shapes = shapeSelected();
+    show('sel-w-row', linear || boxed || !!shapes);
+    show('sel-h-row', boxed || !!shapes);
     show('sel-angle-row', linear || boxed || type === 'image');
     show('sel-sweep-row', type === 'curve');
     show('sel-radius-row', type === 'curve');
@@ -519,6 +560,13 @@
     show('sel-bend', type === 'wall');
     show('sel-split', type === 'room');
     show('sel-point', type === 'room' && corner && corner.id === el.id && el.pts.length > 3);
+    if (shapes) {
+      const size = E.sizeOf(shapes), per = state.units === 'ft' ? 1 / 0.3048 : 1;
+      $('sel-w-name').textContent = `Width (${state.units})`;
+      $('sel-h-name').textContent = `Depth (${state.units})`;
+      $('sel-w').value = (size.w * per).toFixed(2);
+      $('sel-h').value = (size.h * per).toFixed(2);
+    }
     if (many) return;
 
     $('sel-label').value = type === 'text' ? el.text : el.label || '';
@@ -528,8 +576,8 @@
     $('sel-style').replaceChildren(...styles.map((entry) => new Option(entry.name, L.ITEMS.indexOf(entry), false, entry === current)));
 
     const factor = state.units === 'ft' ? 1 / 0.3048 : 1;
-    $('sel-w-name').textContent = `${linear ? 'Length' : 'Width'} (${state.units})`;
-    $('sel-h-name').textContent = `Depth (${state.units})`;
+    if (!shapes) $('sel-w-name').textContent = `${linear ? 'Length' : 'Width'} (${state.units})`;
+    if (!shapes) $('sel-h-name').textContent = `Depth (${state.units})`;
     $('sel-radius-name').textContent = `Radius (${state.units})`;
     if (linear) $('sel-w').value = (G.dist(el.a, el.b) * factor).toFixed(2);
     if (boxed) {
@@ -541,6 +589,15 @@
       $('sel-sweep').value = Math.round((Math.abs(el.sweep) * 180) / Math.PI);
       $('sel-radius').value = (el.r * factor).toFixed(2);
     }
+  }
+
+  /* The selection when it is one room, or several walls and nothing else. */
+  function shapeSelected() {
+    const items = state.elements.filter((e) => selected.has(e.id));
+    const walls = items.length > 2 && items.every((e) => e.type === 'wall' || M.LINEAR.includes(e.type))
+      && items.filter((e) => e.type === 'wall').length > 2;
+    if (walls) return items.filter((e) => e.type === 'wall');
+    return items.length === 1 && items[0].type === 'room' ? items : null;
   }
 
   function updateSelected(change) {
@@ -593,6 +650,12 @@
       refreshInspector();
       return;
     }
+    const shapes = key !== 'r' && shapeSelected();
+    if (shapes) {
+      commit(E.resizeShape(state.elements, [...selected], { [key]: value }));
+      refreshInspector();
+      return;
+    }
     updateSelected((el) => {
       if (el.type === 'curve') return { ...el, r: value };
       return M.LINEAR.includes(el.type)
@@ -642,7 +705,7 @@
 
   /* ---------- handwriting ---------- */
 
-  const WORD_PAUSE = 1500; // ms without the pen before a word is read
+  const WORD_PAUSE = 1200; // ms without the pen before a word is read
   const title = (w) => (w === 'tv' || w === 'wc' ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1));
 
   function waitForWord() {
@@ -652,16 +715,17 @@
 
   /* Turn a read word into what it stands for, where it was written. */
   function useWord(name, centre) {
-    if (H.ITEM_WORDS.includes(name)) {
-      const entry = L.find(name);
+    const rooms = visible().filter((e) => e.type === 'room' && G.pointInPolygon(centre, e.pts));
+    rooms.sort((a, b) => G.polygonArea(a.pts) - G.polygonArea(b.pts));
+    const wet = rooms[0] && /bath|toilet|wc|ensuite|powder/i.test(rooms[0].label || '');
+    const entry = !H.ROOM_WORDS.includes(name) && L.find(name === 'vanity' && wet ? 'bathroom vanity' : name);
+    if (entry) {
       let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(centre, 0.05)) });
       element = E.snapToWall(element, visible(), 0.8);
       commit(state.elements.concat(element));
       say(`${entry.name} added. Use Select to move it.`);
       return;
     }
-    const rooms = visible().filter((e) => e.type === 'room' && G.pointInPolygon(centre, e.pts));
-    rooms.sort((a, b) => G.polygonArea(a.pts) - G.polygonArea(b.pts));
     if (rooms[0] && editable().includes(rooms[0])) replaceElement(rooms[0].id, { ...rooms[0], label: title(name) });
     else commit(state.elements.concat(onActive({ id: M.uid(), type: 'text', p: centre, text: title(name) })));
   }
@@ -670,6 +734,7 @@
     writing.push({ word: name, ...features });
     const mine = writing.filter((t) => t.word === name);
     if (mine.length > 4) writing.splice(writing.indexOf(mine[0]), 1);
+    if (writing.length > 200) writing.shift();
     try { localStorage.setItem(WRITING, JSON.stringify(writing)); } catch { /* storage is full */ }
   }
 
@@ -709,18 +774,36 @@
     const size = Math.max(box.w, box.h) * view.scale;
     const result = size > 24 ? H.read(strokes, writing) : null;
     if (!result) { say('Write the whole word, a little bigger.'); return; }
-    if (result.confident) { useWord(result.ranked[0].word, centre); return; }
-
-    askWord(strokes, result, centre, 'Keep it as ink', () => commit(state.elements.concat(strokes.map((pts) => onActive({
+    const keepInk = () => commit(state.elements.concat(strokes.map((pts) => onActive({
       id: M.uid(), type: 'ink', label: '', brush: 'pen', color: '#1c2326', width: 2.5 / view.scale,
       pts: pts.length > 1 ? pts : [pts[0], pts[0]],
-    })))));
+    }))));
+    const ask = () => askWord(strokes, result, centre, 'Keep it as ink', keepInk);
+    if (result.confident) actOnWord(result.ranked[0].word, centre, ask);
+    else ask();
+  }
+
+  /* Acting without asking still leaves a way to say that was wrong. */
+  function actOnWord(name, centre, otherwise) {
+    useWord(name, centre);
+    offerChange(`Read “${name}”`, centre, otherwise);
+  }
+
+  function offerChange(message, anchor, redo) {
+    lastGuess = { redo, after: snapshot(), anchor };
+    $('chip-text').textContent = message;
+    $('chip-name').hidden = true;
+    chip.hidden = false;
+    place(chip, anchor);
+    clearTimeout(chipTimer);
+    chipTimer = setTimeout(closeChip, 6000);
   }
 
   function askWord(strokes, result, centre, otherLabel, otherwise) {
     const guesses = result.ranked.slice(0, 3).map((r) => r.word);
     openQuestion({
       question: 'Which word did you write?',
+      features: null,
       strokes,
       candidates: [
         ...guesses.map((name) => ({ key: name, label: title(name), elements: [] })),
@@ -736,11 +819,13 @@
 
   /* Writing with the Draw tool: letters are small strokes that follow each other
      quickly, so a small stroke waits a moment before it is tidied into a shape. */
-  const LETTER_PAUSE = 700, WRITING_PAUSE = 1200, LETTER_SIZE = 170; // ms, ms, screen px
+  const LETTER_PAUSE = 1200, WRITING_PAUSE = 1300, LETTER_SIZE = 320, LONG_LINE = 210; // ms, ms, px, px
 
+  const isStraight = (raw) => G.dist(raw[0], raw[raw.length - 1]) > G.pathLength(raw) * 0.92;
+  /* Letter-sized: not too big, and not a long ruled line, which is a wall. */
   const isSmall = (raw) => {
     const b = G.bbox(raw);
-    return Math.max(b.w, b.h) * view.scale < LETTER_SIZE;
+    return Math.max(b.w, b.h) * view.scale < (isStraight(raw) ? LONG_LINE : LETTER_SIZE);
   };
 
   function waitForLetters() {
@@ -749,7 +834,8 @@
   }
 
   function drawStroke(raw) {
-    if (state.autocorrect && (isSmall(raw) || (held.length && H.continues(held, raw[0], 1 / view.scale)))) {
+    const long = isStraight(raw) && G.pathLength(raw) * view.scale >= LONG_LINE;
+    if (state.autocorrect && !long && (isSmall(raw) || H.isScrawl(raw) || (held.length && carriesOn(raw[0])))) {
       held.push(raw);
       waitForLetters();
       return;
@@ -758,7 +844,32 @@
     finishStroke(raw);
   }
 
-  /* Decide what the waiting strokes were: a word, or ordinary shapes. */
+  /* The next letter along, or the next part of a small drawing. */
+  function carriesOn(p) {
+    if (H.continues(held, p, 1 / view.scale)) return true;
+    const b = G.bbox(held.flat()), reach = 50 / view.scale;
+    return p.x > b.minX - reach && p.x < b.maxX + reach && p.y > b.minY - reach && p.y < b.maxY + reach;
+  }
+
+  /* "Is this a toilet?" for something drawn the way it looks from above. */
+  function askSymbol(strokes, found, otherwise) {
+    const choices = [{ key: found.key, label: `Yes, a ${found.name}`, element: found.element },
+      ...found.others.map((o) => ({ key: o.key, label: o.name, element: o.element }))];
+    openQuestion({
+      question: `Is this a ${found.name}?`,
+      strokes,
+      candidates: [
+        ...choices.map((c) => ({ key: c.key, label: c.label, elements: [c.element] })),
+        { key: 'sketch', label: 'No, keep my shapes', elements: [] },
+      ],
+      pick: (i) => {
+        if (i >= choices.length) { otherwise(); return; }
+        commit(state.elements.concat(onActive({ ...choices[i].element, id: M.uid() })));
+      },
+    }, strokes.flat());
+  }
+
+  /* Decide what the waiting strokes were: a word, a fitting, or ordinary shapes. */
   function releaseHeld() {
     clearTimeout(heldTimer);
     const strokes = held;
@@ -768,7 +879,7 @@
 
     const asShapes = () => {
       for (const raw of strokes.slice(0, -1)) {
-        const result = recognize(raw, { elements: visible(), scale: view.scale, memory });
+        const result = readStroke(raw);
         if (!result) continue;
         if (result.confident) commit(addCandidate(result.candidates[0]));
         else commit(state.elements.concat(onActive({ id: M.uid(), type: 'sketch', label: '', pts: G.simplify(raw, 1 / view.scale) })));
@@ -776,12 +887,31 @@
       finishStroke(strokes[strokes.length - 1]);
     };
 
-    const result = H.looksWritten(strokes) ? H.read(strokes, writing) : null;
-    if (!result || result.ranked[0].score > 1.05) { asShapes(); return; }
     const box = G.bbox(strokes.flat());
     const centre = { x: box.cx, y: box.cy };
-    if (result.confident) { useWord(result.ranked[0].word, centre); return; }
-    askWord(strokes, result, centre, 'Keep as shapes', asShapes);
+    // something taught before, drawn or written the same way again
+    const taught = (strokes.length > 1 || H.looksWritten(strokes)) && H.recall(strokes, writing);
+    if (taught) { actOnWord(taught.word, centre, asShapes); return; }
+
+    const symbol = strokes.some(H.isScrawl) ? null : S.recognise(strokes);
+    const ruled = !strokes.some(H.isScrawl) && strokes.every(isStraight) && strokes.length < 5;
+    const result = !ruled && H.looksWritten(strokes) ? H.read(strokes, writing) : null;
+    // a clear word beats a drawing; a drawing beats a doubtful word
+    if (symbol && !(result && result.confident && result.ranked[0].score < 0.65)) { askSymbol(strokes, symbol, asShapes); return; }
+    if (result && result.ranked[0].score <= 1.25) {
+      const askAgain = () => askWord(strokes, result, centre, 'Keep as shapes', asShapes);
+      if (result.confident) actOnWord(result.ranked[0].word, centre, askAgain);
+      else askAgain();
+      return;
+    }
+    const letter = strokes.length <= 3 && !ruled && Math.max(box.w, box.h) * view.scale > 24 && H.readLetter(strokes);
+    if (letter) {
+      commit(state.elements.concat(strokes.map((pts) => onActive({ id: M.uid(), type: 'ink', label: '', brush: 'pen',
+        color: '#1c2326', width: 2.2 / view.scale, pts }))));
+      offerChange(`Kept as the letter ${letter.letter.toUpperCase()}`, centre, asShapes);
+      return;
+    }
+    asShapes();
   }
 
   /* ---------- drag handles ---------- */
@@ -838,7 +968,22 @@
     const others = action.elements.filter((e) => e.id !== moving).flatMap((e) =>
       (e.type === 'wall' ? [e.a, e.b] : e.type === 'room' ? e.pts : []));
     const hit = others.find((q) => G.dist(p, q) < 8 / view.scale);
-    return hit ? { x: hit.x, y: hit.y } : G.snapPoint(p, 0.05);
+    if (hit) return { x: hit.x, y: hit.y };
+    const out = G.snapPoint(p, 0.05);
+    const h = action.handle;
+    const el = action.elements.find((e) => e.id === moving);
+    let beside = [];
+    if (el && el.type === 'room') {
+      const n = el.pts.length;
+      beside = h.kind === 'add' ? [el.pts[h.index], el.pts[(h.index + 1) % n]] : [el.pts[(h.index + n - 1) % n], el.pts[(h.index + 1) % n]];
+    } else if (el && el.type === 'wall') {
+      beside = [h.index ? el.a : el.b];
+    }
+    for (const axis of ['x', 'y']) {
+      const level = beside.find((q) => Math.abs(p[axis] - q[axis]) < 16 / view.scale);
+      if (level) out[axis] = level[axis];
+    }
+    return out;
   }
 
   function dragHandleTo(world) {
@@ -980,12 +1125,12 @@
 
   function startPinch() {
     // a second finger means "move the page", so drop whatever the first one started
-    if (action && action.kind === 'move' && action.moved) {
+    if (action && action.kind === 'move' && !action.edge && action.moved) {
       state.elements = state.elements.map((e) => action.originals.get(e.id) || e);
       history.past.pop();
       changed();
     }
-    if (action && action.kind === 'handle' && action.moved) {
+    if (action && (action.kind === 'handle' || (action.kind === 'move' && action.edge)) && action.moved) {
       state.elements = action.elements;
       history.past.pop();
       changed();
@@ -998,11 +1143,15 @@
      it again picks just that part. Shift adds or removes. Empty space drags a box. */
   const groupFor = (hit) => {
     if (hit.note) return state.elements.filter((e) => e.note === hit.note); // a written word is one thing
-    return state.together ? M.groupOf(editable(), hit) : [hit];
+    // a room is picked on its own, so its size can be typed
+    return state.together && hit.type !== 'room' ? M.groupOf(editable(), hit) : [hit];
   };
+
+  let grabbed = false; // the selection was gathered with a box or the lasso
 
   function startSelect(hit, world, adding) {
     corner = null;
+    if (!hit || adding) grabbed = true;
     if (!hit) {
       const keep = adding ? [...selected] : [];
       if (!adding) selected.clear();
@@ -1060,11 +1209,16 @@
       return;
     }
     if (held.length) { // a letter that carries on keeps waiting; anything else is settled now
-      if (tool === 'draw' && H.continues(held, world, 1 / view.scale)) clearTimeout(heldTimer);
+      if (tool === 'draw' && carriesOn(world)) clearTimeout(heldTimer);
       else releaseHeld();
     }
-    const handle = selecting() && selected.size ? handleAt(world, e.pointerType) : null;
-    if (e.button === 5) { // the eraser end of a stylus
+    let handle = selecting() && selected.size ? handleAt(world, e.pointerType) : null;
+    // dragging the + on a wall moves the wall; tapping it adds a corner
+    const plus = handle && handle.kind === 'add' ? handle : null;
+    if (plus) handle = null;
+    if (plus && e.button !== 5) {
+      action = { kind: 'move', from: world, moved: false, originals: new Map(), edge: { id: plus.id, index: plus.index }, plus };
+    } else if (e.button === 5) { // the eraser end of a stylus
       action = { kind: 'erase', erased: false };
       eraseAt(world);
     } else if (handle) {
@@ -1085,7 +1239,13 @@
       const hit = hitAt(world, true);
       // with the lasso, only something already selected is dragged; otherwise a loop begins
       const grab = tool === 'lasso' && hit && !selected.has(hit.id) && !e.shiftKey ? null : hit;
-      startSelect(grab, world, e.shiftKey || e.ctrlKey || e.metaKey);
+      const adding = e.shiftKey || e.ctrlKey || e.metaKey;
+      const gathered = grab && grabbed && selected.has(grab.id); // dragging a boxed or lassoed set moves it all
+      startSelect(grab, world, adding);
+      if (grab && !adding && !gathered && tool === 'select' && action) {
+        grabbed = false;
+        action.edge = E.edgeAt(editable(), grab, world, 18 / view.scale);
+      }
     }
     if (action) {
       action.byPen = e.pointerType === 'pen';
@@ -1098,6 +1258,7 @@
     const p = local(e), world = toWorld(p);
     if (action && action.byPen && e.pointerType === 'touch') return;
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
+    if (action && action.down) action.travel = Math.max(action.travel || 0, G.dist(p, action.down));
 
     if (action && action.kind === 'pinch') {
       if (pointers.size < 2) return;
@@ -1150,7 +1311,17 @@
     } else if (action.kind === 'move') {
       let d = G.sub(world, action.from);
       if (!action.moved && G.len(d) * view.scale < 4) return;
-      if (!action.moved) { history.past.push(snapshot()); history.future.length = 0; action.moved = true; }
+      if (!action.moved) {
+        history.past.push(snapshot());
+        history.future.length = 0;
+        action.moved = true;
+        if (action.edge) { // push this one wall rather than carrying the whole shape
+          action.elements = state.elements;
+          select([byId(action.edge.id)]);
+          refreshInspector();
+        }
+      }
+      if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d); draw(); return; }
       d = G.snapPoint(d, 0.1);
       const single = action.originals.size === 1;
       const rest = single ? visible().filter((el) => !action.originals.has(el.id)) : [];
@@ -1167,7 +1338,8 @@
   function doubleTapped(e, done) {
     if (!state.doubleTap || !done.down || !['draw', 'ink', 'erase'].includes(tool)) return false;
     const p = local(e);
-    if (e.timeStamp - done.down.time > 250 || G.dist(p, done.down) > 8) { lastTap = null; return false; }
+    // a tap never travels; a quick letter o ends where it began but is not one
+    if (e.timeStamp - done.down.time > 250 || done.travel > 8 || G.dist(p, done.down) > 8) { lastTap = null; return false; }
     const second = lastTap && e.timeStamp - lastTap.time < 400 && G.dist(p, lastTap) < 30;
     const first = lastTap;
     lastTap = second ? null : { x: p.x, y: p.y, time: e.timeStamp, past: history.past.length };
@@ -1204,6 +1376,12 @@
     }
     if (tool === 'write' || tool === 'label') waitForWord(); // also restarts after a cancelled stroke
     if (tool === 'draw') waitForLetters();
+    if (done.plus && !done.moved && e.type === 'pointerup') {
+      const next = E.dragHandle(state.elements, done.plus, done.plus.p, M.uid());
+      corner = done.plus.kind === 'add' ? { id: done.plus.id, index: done.plus.index + 1 } : null;
+      commit(next);
+      refreshInspector();
+    }
     if (done.kind === 'move' && done.moved) changed();
     else if (done.kind === 'move' && done.narrow && e.type === 'pointerup') {
       select([done.narrow]);

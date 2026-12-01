@@ -84,7 +84,135 @@
       ctx.restore();
     };
 
+    // lettering inside a symbol, such as DW for a dishwasher
+    const mark = (value, size) => {
+      ctx.save();
+      ctx.scale(size / 100, size / 100);
+      ctx.fillStyle = INK;
+      ctx.font = '600 100px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(value, 0, 0);
+      ctx.restore();
+    };
+
+    if (el.type === 'furniture') { drawFurniture(); ctx.restore(); return; }
     if (styledSymbol()) { ctx.restore(); return; }
+
+    // The back of each piece is at the top, the side you use it from at the bottom.
+    function drawFurniture() {
+      const s = Math.min(w, h);
+      const dot = (cx, cy, radius) => oval(cx, cy, radius, radius);
+      const fronts = (n) => { // drawers or doors along the front, with knobs
+        rect(x, y, w, h, 0.02);
+        stroke([x, y + h * 0.78], [x + w, y + h * 0.78]);
+        for (let i = 1; i < n; i++) stroke([x + (w * i) / n, y], [x + (w * i) / n, y + h]);
+        for (let i = 0; i < n; i++) dot(x + (w * (i + 0.5)) / n, y + h * 0.89, Math.min(0.03, h * 0.07));
+      };
+      const appliance = (letters) => { rect(x, y, w, h, 0.03); mark(letters, s * 0.34); };
+      switch (el.style) {
+        case 'dresser': fronts(3); break;
+        case 'sideboard': fronts(4); break;
+        case 'filing': fronts(1); stroke([x, y + h * 0.4], [x + w, y + h * 0.4]); break;
+        case 'cabinet': case 'pantry':
+          rect(x, y, w, h); stroke([x, y], [x + w, y + h]); stroke([x + w, y], [x, y + h]); break;
+        case 'nightstand': fronts(1); dot(0, y + h * 0.4, s * 0.22); break;
+        case 'vanity': // table, mirror against the wall, stool in front
+          rect(x, y, w, h * 0.52, 0.03);
+          rect(x + w * 0.2, y + h * 0.04, w * 0.6, h * 0.07, 0.02);
+          oval(0, y + h * 0.78, Math.min(w * 0.2, h * 0.22), h * 0.2);
+          break;
+        case 'crib':
+          rect(x, y, w, h, 0.03);
+          rect(x + 0.07, y + 0.07, w - 0.14, h - 0.14, 0.05);
+          rect(x + 0.14, y + 0.14, w - 0.28, h * 0.16, 0.06);
+          break;
+        case 'bench': rect(x, y, w, h, 0.08); stroke([x + w / 3, y], [x + w / 3, y + h]); stroke([x + (2 * w) / 3, y], [x + (2 * w) / 3, y + h]); break;
+        case 'mirror': rect(x, y, w, h, 0.02); stroke([x + 0.06, 0], [x + w - 0.06, 0]); break;
+        case 'recliner':
+          rect(x, y, w, h * 0.72, 0.12); rect(x + w * 0.16, y + h * 0.18, w * 0.68, h * 0.54, 0.05);
+          rect(x + w * 0.2, y + h * 0.72, w * 0.6, h * 0.28, 0.05);
+          break;
+        case 'chaise': rect(x, y, w, h, 0.2); rect(x, y, w, h * 0.2, 0.1); rect(x, y, w * 0.2, h * 0.5, 0.08); break;
+        case 'ottoman': rect(x, y, w, h, s * 0.3); dot(0, 0, s * 0.06); break;
+        case 'side': case 'console': rect(x, y, w, h, 0.03); rect(x + 0.05, y + 0.05, w - 0.1, h - 0.1, 0.02); break;
+        case 'bookshelf':
+          rect(x, y, w, h);
+          for (let sx = x + 0.12; sx < x + w - 0.05; sx += 0.12) stroke([sx, y + h * 0.15], [sx, y + h * 0.85]);
+          break;
+        case 'fireplace':
+          rect(x, y, w, h);
+          shape([-w * 0.32, y], [w * 0.32, y], [w * 0.22, y + h * 0.65], [-w * 0.22, y + h * 0.65]);
+          stroke([-w * 0.12, y + h * 0.45], [-w * 0.04, y + h * 0.2], [w * 0.03, y + h * 0.45], [w * 0.1, y + h * 0.25]);
+          break;
+        case 'piano':
+          rect(x, y, w, h * 0.42);
+          rect(x + w * 0.03, y + h * 0.42, w * 0.94, h * 0.14);
+          for (let sx = x + w * 0.1; sx < x + w * 0.95; sx += 0.09) stroke([sx, y + h * 0.42], [sx, y + h * 0.5]);
+          rect(-w * 0.22, y + h * 0.72, w * 0.44, h * 0.28, 0.04);
+          break;
+        case 'grand':
+          ctx.beginPath();
+          ctx.moveTo(x, y + h * 0.88); ctx.lineTo(x, y + h * 0.1);
+          ctx.quadraticCurveTo(x, y, x + w * 0.35, y);
+          ctx.quadraticCurveTo(x + w * 0.75, y, x + w * 0.65, y + h * 0.3);
+          ctx.quadraticCurveTo(x + w * 0.55, y + h * 0.55, x + w, y + h * 0.65);
+          ctx.lineTo(x + w, y + h * 0.88);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          rect(x + w * 0.04, y + h * 0.78, w * 0.92, h * 0.07);
+          rect(-w * 0.2, y + h * 0.92, w * 0.4, h * 0.08, 0.03);
+          break;
+        case 'rug':
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.03)';
+          rect(x, y, w, h, 0.03);
+          ctx.setLineDash([line * 6, line * 4]); ctx.strokeRect(x + 0.12, y + 0.12, w - 0.24, h - 0.24); ctx.setLineDash([]);
+          break;
+        case 'lamp': dot(0, 0, s / 2); dot(0, 0, s * 0.12); stroke([x, 0], [x + w, 0]); stroke([0, y], [0, y + h]); break;
+        case 'stool': dot(0, 0, s / 2); dot(0, 0, s * 0.34); break;
+        case 'office':
+          rect(x + w * 0.12, y + h * 0.12, w * 0.76, h * 0.76, s * 0.25);
+          rect(x + w * 0.1, y, w * 0.8, h * 0.18, s * 0.09);
+          rect(x, y + h * 0.3, w * 0.12, h * 0.45, 0.03); rect(x + w * 0.88, y + h * 0.3, w * 0.12, h * 0.45, 0.03);
+          break;
+        case 'dishwasher': appliance('DW'); break;
+        case 'microwave': appliance('MW'); break;
+        case 'washer': rect(x, y, w, h, 0.03); dot(0, h * 0.06, s * 0.34); stroke([x, y + h * 0.14], [x + w, y + h * 0.14]); mark('W', s * 0.28); break;
+        case 'dryer': rect(x, y, w, h, 0.03); dot(0, h * 0.06, s * 0.34); stroke([x, y + h * 0.14], [x + w, y + h * 0.14]); mark('D', s * 0.28); break;
+        case 'heater': dot(0, 0, s / 2); mark('WH', s * 0.3); break;
+        case 'bin': rect(x, y, w, h, s * 0.18); dot(0, 0, s * 0.32); break;
+        case 'basin': rect(x, y, w, h); oval(0, h * 0.04, Math.min(w * 0.3, 0.28), h * 0.3); dot(0, y + h * 0.14, 0.025); break;
+        case 'basins':
+          rect(x, y, w, h);
+          for (const side of [-1, 1]) { oval(side * w * 0.25, h * 0.04, Math.min(w * 0.15, 0.28), h * 0.3); dot(side * w * 0.25, y + h * 0.14, 0.025); }
+          break;
+        case 'bidet': oval(0, h * 0.05, w * 0.48, h * 0.45); oval(0, h * 0.1, w * 0.28, h * 0.28); dot(0, y + h * 0.18, 0.025); break;
+        case 'urinal': rect(x, y, w, h * 0.3, 0.03); oval(0, y + h * 0.6, w * 0.34, h * 0.4); break;
+        case 'shoes':
+          rect(x, y, w, h);
+          for (let i = 1; i < 4; i++) stroke([x + (w * i) / 4, y], [x + (w * i) / 4, y + h]);
+          break;
+        case 'car':
+          rect(x, y, w, h, w * 0.3);
+          rect(x + w * 0.1, y + h * 0.25, w * 0.8, h * 0.14, 0.15);
+          rect(x + w * 0.12, y + h * 0.7, w * 0.76, h * 0.1, 0.12);
+          for (const side of [-1, 1]) rect(side * w * 0.5 - (side > 0 ? 0 : 0.14), y + h * 0.27, 0.14, 0.08, 0.03);
+          break;
+        case 'bike':
+          oval(0, y + h * 0.17, w * 0.08, h * 0.17); oval(0, y + h * 0.83, w * 0.08, h * 0.17);
+          stroke([0, y + h * 0.17], [0, y + h * 0.83]); stroke([x, y + h * 0.28], [x + w, y + h * 0.28]);
+          oval(0, y + h * 0.62, w * 0.14, h * 0.07);
+          break;
+        case 'pool':
+          rect(x, y, w, h, 0.08); rect(x + 0.12, y + 0.12, w - 0.24, h - 0.24);
+          for (const px of [x + 0.12, 0, x + w - 0.12]) for (const py of [y + 0.12, y + h - 0.12]) dot(px, py, 0.06);
+          break;
+        case 'treadmill':
+          rect(x, y, w, h, 0.08); rect(x + w * 0.18, y + h * 0.25, w * 0.64, h * 0.68, 0.04);
+          rect(x + w * 0.1, y + h * 0.06, w * 0.8, h * 0.1, 0.04);
+          break;
+        default: rect(x, y, w, h);
+      }
+    }
 
     // Variants that differ too much from the basic symbol to share it.
     function styledSymbol() {
@@ -415,6 +543,59 @@
     text(ctx, view, p, formatLength(l, units), { size: 11, color: MUTED, angle });
   }
 
+  /* An arc in a corner with the angle written beside it. */
+  function drawCorner(ctx, view, p, a, b) {
+    const u = G.unit(G.sub(a, p)), v = G.unit(G.sub(b, p));
+    if (Math.min(G.dist(a, p), G.dist(b, p)) * view.scale < 44) return;
+    const angle = Math.acos(Math.max(-1, Math.min(1, G.dot(u, v))));
+    const degrees = Math.round((angle * 180) / Math.PI);
+    if (degrees >= 178 || degrees <= 2) return;
+    const reach = 18 / view.scale;
+    ctx.save();
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 1.2 / view.scale;
+    ctx.beginPath();
+    if (degrees === 90) { // the draughting mark for a right angle
+      const q = G.mul(u, reach * 0.7), s = G.mul(v, reach * 0.7);
+      ctx.moveTo(p.x + q.x, p.y + q.y);
+      ctx.lineTo(p.x + q.x + s.x, p.y + q.y + s.y);
+      ctx.lineTo(p.x + s.x, p.y + s.y);
+    } else {
+      const from = Math.atan2(u.y, u.x);
+      ctx.arc(p.x, p.y, reach, from, Math.atan2(v.y, v.x), G.cross(u, v) < 0);
+    }
+    ctx.stroke();
+    ctx.restore();
+    const middle = G.unit(G.add(u, v));
+    text(ctx, view, G.add(p, G.mul(middle, 31 / view.scale)), `${degrees}\u00b0`, { size: 11, color: ACCENT });
+  }
+
+  function drawAngles(ctx, view, elements) {
+    for (const room of elements.filter((e) => e.type === 'room')) {
+      room.pts.forEach((p, i) => drawCorner(ctx, view, p, room.pts[(i + room.pts.length - 1) % room.pts.length],
+        room.pts[(i + 1) % room.pts.length]));
+    }
+    // where exactly two walls meet
+    const joints = new Map();
+    for (const wall of elements.filter((e) => e.type === 'wall')) {
+      for (const [end, other] of [[wall.a, wall.b], [wall.b, wall.a]]) {
+        const key = `${Math.round(end.x * 20)},${Math.round(end.y * 20)}`;
+        if (!joints.has(key)) joints.set(key, { p: end, others: [] });
+        joints.get(key).others.push(other);
+      }
+    }
+    for (const { p, others } of joints.values()) if (others.length === 2) drawCorner(ctx, view, p, others[0], others[1]);
+    // a lone slanted wall says how far it leans
+    for (const wall of elements.filter((e) => e.type === 'wall')) {
+      const lean = Math.abs((Math.atan2(wall.b.y - wall.a.y, wall.b.x - wall.a.x) * 180) / Math.PI) % 90;
+      const alone = [wall.a, wall.b].every((p) => joints.get(`${Math.round(p.x * 20)},${Math.round(p.y * 20)}`).others.length === 1);
+      if (alone && lean > 0.5 && lean < 89.5) {
+        const flat = Math.abs((Math.atan2(Math.abs(wall.b.y - wall.a.y), Math.abs(wall.b.x - wall.a.x)) * 180) / Math.PI);
+        text(ctx, view, G.add(G.mid(wall.a, wall.b), { x: 0, y: 16 / view.scale }), `${Math.round(flat)}\u00b0`, { size: 11, color: ACCENT });
+      }
+    }
+  }
+
   /* ---------- freehand ink and underlay images ---------- */
 
   const BRUSHES = {
@@ -526,6 +707,7 @@
     for (const el of of('ink')) drawInk(ctx, el);
 
     if (state.showDimensions) {
+      drawAngles(ctx, view, elements);
       for (const el of of(...M.LINEAR)) drawDimension(ctx, view, el.a, el.b, state.units);
       for (const el of of('room')) {
         const c = G.centroid(el.pts);

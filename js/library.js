@@ -28,7 +28,7 @@
     item('Bedroom', 'Sliding wardrobe', 'wardrobe', 2.4, 0.65, { style: 'sliding' }),
 
     item('Living', 'Armchair', 'sofa', 0.9, 0.85, { words: ['armchair'] }),
-    item('Living', 'Two-seat sofa', 'sofa', 1.6, 0.9),
+    item('Living', 'Two-seat sofa', 'sofa', 1.6, 0.9, { words: ['loveseat', 'love seat'] }),
     item('Living', 'Three-seat sofa', 'sofa', 2.2, 0.9, { words: ['sofa', 'couch'] }),
     item('Living', 'L-shaped sofa', 'sofa', 2.6, 1.7, { style: 'l', words: ['l sofa', 'corner sofa'] }),
     item('Living', 'Coffee table', 'table', 1.1, 0.6, { words: ['coffee table'] }),
@@ -56,6 +56,45 @@
     item('Bathroom', 'Shower', 'shower', 0.9, 0.9, { words: ['shower'] }),
     item('Bathroom', 'Corner shower', 'shower', 0.9, 0.9, { style: 'corner' }),
 
+    item('Bedroom', 'Dresser', 'furniture', 1.4, 0.5, { style: 'dresser', words: ['dresser', 'chest of drawers', 'drawers'] }),
+    item('Bedroom', 'Vanity dresser', 'furniture', 1.1, 0.9, { style: 'vanity', words: ['vanity', 'dressing table', 'vanity table'] }),
+    item('Bedroom', 'Nightstand', 'furniture', 0.5, 0.45, { style: 'nightstand', words: ['nightstand', 'night stand', 'bedside table'] }),
+    item('Bedroom', 'Crib', 'furniture', 0.7, 1.3, { style: 'crib', words: ['crib', 'cot'] }),
+    item('Bedroom', 'Bench', 'furniture', 1.2, 0.45, { style: 'bench', words: ['bench'] }),
+    item('Bedroom', 'Standing mirror', 'furniture', 0.7, 0.15, { style: 'mirror', words: ['mirror'] }),
+    item('Living', 'Recliner', 'furniture', 0.9, 1.0, { style: 'recliner', words: ['recliner'] }),
+    item('Living', 'Chaise lounge', 'furniture', 0.75, 1.7, { style: 'chaise', words: ['chaise', 'chaise lounge'] }),
+    item('Living', 'Ottoman', 'furniture', 0.7, 0.7, { style: 'ottoman', words: ['ottoman', 'footstool', 'pouf'] }),
+    item('Living', 'Side table', 'furniture', 0.5, 0.5, { style: 'side', words: ['side table', 'end table'] }),
+    item('Living', 'Console table', 'furniture', 1.3, 0.4, { style: 'console', words: ['console'] }),
+    item('Living', 'Bookshelf', 'furniture', 1.2, 0.35, { style: 'bookshelf', words: ['bookshelf', 'bookcase', 'shelf', 'shelves'] }),
+    item('Living', 'Fireplace', 'furniture', 1.5, 0.55, { style: 'fireplace', words: ['fireplace'] }),
+    item('Living', 'Upright piano', 'furniture', 1.5, 0.9, { style: 'piano', words: ['piano'] }),
+    item('Living', 'Grand piano', 'furniture', 1.5, 1.9, { style: 'grand', words: ['grand piano'] }),
+    item('Living', 'Rug', 'furniture', 2.4, 1.7, { style: 'rug', words: ['rug', 'carpet'] }),
+    item('Living', 'Floor lamp', 'furniture', 0.4, 0.4, { style: 'lamp', words: ['lamp', 'floor lamp'] }),
+    item('Dining and office', 'Bar stool', 'furniture', 0.4, 0.4, { style: 'stool', words: ['stool', 'bar stool'] }),
+    item('Dining and office', 'Sideboard', 'furniture', 1.6, 0.45, { style: 'sideboard', words: ['sideboard', 'buffet'] }),
+    item('Dining and office', 'Cabinet', 'furniture', 1.0, 0.45, { style: 'cabinet', words: ['cabinet', 'cupboard', 'china cabinet'] }),
+    item('Dining and office', 'Office chair', 'furniture', 0.65, 0.65, { style: 'office', words: ['office chair'] }),
+    item('Dining and office', 'Filing cabinet', 'furniture', 0.45, 0.6, { style: 'filing', words: ['filing cabinet', 'filing'] }),
+    item('Kitchen', 'Dishwasher', 'furniture', 0.6, 0.6, { style: 'dishwasher', words: ['dishwasher'] }),
+    item('Kitchen', 'Microwave', 'furniture', 0.55, 0.4, { style: 'microwave', words: ['microwave'] }),
+    item('Kitchen', 'Pantry cabinet', 'furniture', 0.9, 0.6, { style: 'pantry', words: ['pantry cabinet'] }),
+    item('Kitchen', 'Bin', 'furniture', 0.4, 0.4, { style: 'bin', words: ['bin', 'trash'] }),
+    item('Bathroom', 'Bathroom vanity', 'furniture', 0.9, 0.55, { style: 'basin', words: ['bathroom vanity'] }),
+    item('Bathroom', 'Double vanity', 'furniture', 1.6, 0.55, { style: 'basins', words: ['double vanity'] }),
+    item('Bathroom', 'Bidet', 'furniture', 0.38, 0.6, { style: 'bidet', words: ['bidet'] }),
+    item('Bathroom', 'Urinal', 'furniture', 0.4, 0.35, { style: 'urinal', words: ['urinal'] }),
+    item('Laundry and utility', 'Washing machine', 'furniture', 0.6, 0.6, { style: 'washer', words: ['washer', 'washing machine'] }),
+    item('Laundry and utility', 'Dryer', 'furniture', 0.6, 0.6, { style: 'dryer', words: ['dryer'] }),
+    item('Laundry and utility', 'Water heater', 'furniture', 0.55, 0.55, { style: 'heater', words: ['heater', 'water heater', 'boiler'] }),
+    item('Laundry and utility', 'Shoe rack', 'furniture', 0.9, 0.35, { style: 'shoes', words: ['shoe rack', 'shoes'] }),
+    item('Garage and leisure', 'Car', 'furniture', 1.9, 4.6, { style: 'car', words: ['car'] }),
+    item('Garage and leisure', 'Bicycle', 'furniture', 0.6, 1.8, { style: 'bike', words: ['bike', 'bicycle'] }),
+    item('Garage and leisure', 'Pool table', 'furniture', 2.5, 1.4, { style: 'pool', words: ['pool table', 'pool'] }),
+    item('Garage and leisure', 'Treadmill', 'furniture', 0.9, 1.9, { style: 'treadmill', words: ['treadmill'] }),
+
     item('Stairs and structure', 'Straight stairs', 'stairs', 2.8, 1.0, { words: ['stairs', 'staircase', 'steps'] }),
     item('Stairs and structure', 'U-shaped stairs', 'stairs', 2.4, 2.1, { style: 'u' }),
     item('Stairs and structure', 'Spiral stairs', 'stairs', 1.8, 1.8, { style: 'spiral', round: true, words: ['spiral stairs'] }),
@@ -71,7 +110,8 @@
   /* The item a typed word asks for: "door", "a king bed", "add a window". */
   function find(text) {
     const word = String(text).toLowerCase().trim().replace(/^add\s+/, '').replace(/^(a|an)\s+/, '');
-    return ITEMS.find((i) => i.name.toLowerCase() === word) || ITEMS.find((i) => (i.words || []).includes(word)) || null;
+    const exact = (w) => ITEMS.find((i) => i.name.toLowerCase() === w) || ITEMS.find((i) => (i.words || []).includes(w));
+    return exact(word) || (word.endsWith('s') && exact(word.slice(0, -1))) || null;
   }
 
   /* A new element of this kind centred on c. */

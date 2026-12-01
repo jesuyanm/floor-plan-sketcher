@@ -35,7 +35,7 @@
     <details id="menu" class="menu">
       <summary>Options</summary>
       <div class="menu-panel">
-        <label class="row"><input type="checkbox" id="opt-dims" checked> Show sizes</label>
+        <label class="row"><input type="checkbox" id="opt-dims" checked> Show sizes and angles</label>
         <label class="row"><input type="checkbox" id="opt-doubletap" checked> Double-tap switches to eraser</label>
         <label class="row">Units
           <select id="opt-units">
@@ -117,7 +117,7 @@
         <li>Line along a wall: window or door</li>
         <li>Quarter curve from a wall: door swing</li>
         <li>Small circle: column</li>
-        <li>Print “door” or “bed” to add one</li>
+        <li>Write “door” or “bed” to add one</li>
       </ul>
       <p class="note">When unsure, a picture of that part of your drawing is sent to DeepSeek.<br>
         Switch this off in Options. <a href="privacy.html">Privacy</a></p>
@@ -167,6 +167,14 @@
       <p id="ask-title" class="pop-title"></p>
       <p id="ask-ai" class="ask-ai" aria-live="polite" hidden></p>
       <div id="ask-options" class="options"></div>
+      <form id="ask-other" class="ask-other" autocomplete="off">
+        <label for="ask-text">Something else? Write or type what you meant</label>
+        <div>
+          <input id="ask-text" type="text" maxlength="30" list="ask-words" autocapitalize="off" enterkeyhint="done" placeholder="dresser">
+          <button type="submit">Add</button>
+        </div>
+        <datalist id="ask-words"></datalist>
+      </form>
       <button type="button" id="ask-discard" class="quiet">Discard stroke (Esc)</button>
     </div>
 
@@ -226,6 +234,7 @@
   <script src="js/edit.js"></script>
   <script src="js/library.js"></script>
   <script src="js/handwriting.js"></script>
+  <script src="js/symbols.js"></script>
   <script src="js/render.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/app.js"></script>

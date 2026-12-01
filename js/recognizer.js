@@ -33,6 +33,14 @@
       const prev = out[i - 1];
       const hit = i === vertices.length - 1 ? snapToWalls(vertices[i], walls, tol) : null;
       let next = hit || G.snapAngle(prev, vertices[i]);
+      // a corner that is nearly square becomes square, whichever way the walls lean
+      if (!hit && i > 1) {
+        const before = G.unit(G.sub(prev, out[i - 2])), now = G.sub(next, prev);
+        if (Math.abs(G.dot(before, G.unit(now))) < Math.sin((15 * Math.PI) / 180)) {
+          const across = { x: -before.y, y: before.x };
+          next = G.add(prev, G.mul(across, G.dot(now, across)));
+        }
+      }
       if (!hit) {
         // round the length, not the point, so the angle survives
         const l = G.dist(prev, next);
@@ -71,7 +79,7 @@
   function cleanBox(points) {
     const r = G.minAreaRect(points);
     let angle = r.angle, w = r.w, h = r.h;
-    if (Math.abs(angle) < (10 * Math.PI) / 180) angle = 0;
+    if (Math.abs(angle) < (16 * Math.PI) / 180) angle = 0;
     else if (Math.abs(Math.abs(angle) - Math.PI / 4) < (8 * Math.PI) / 180) {
       angle = Math.sign(angle) * (Math.PI / 4);
     }
@@ -269,6 +277,17 @@
       };
     }
 
+    // an oval about as long again as it is wide is how most people draw a toilet
+    if (rectness > 0.68 && rectness < 0.84 && aspect >= 1.3 && aspect <= 2.4 && longSide <= 2 && wobble > 0.08) {
+      const fixture = (type, w, h) => boxEl(type, { c: box.c, w, h, angle: box.w > box.h ? box.angle + Math.PI / 2 : box.angle });
+      return {
+        confident: false, question: 'Is this a toilet?', features: { shape: 'oval', size: longSide, room: place.kind },
+        candidates: [cand('toilet', 'Yes, a toilet', fixture('toilet', 0.4, 0.7)), cand('sink', 'Basin', fixture('sink', 0.45, 0.55)),
+          ...(aspect > 1.7 ? [cand('bath', 'Bathtub', fixture('bath', 0.75, 1.7))] : []),
+          cand('table', 'Oval table', boxEl('table', box, true)), sketchCand(raw)],
+      };
+    }
+
     const rectangular = rectness > 0.8 && v.length <= 6;
 
     if (rectangular) {
@@ -311,6 +330,8 @@
         ...(aspect < 1.4 ? [cand('column', 'Round column', boxEl('column', box, true)),
           cand('table', 'Round table', boxEl('table', box, true))] : []),
         ...suggest(place, box, 3),
+        ...(longSide <= 2 && !suggest(place, box, 3).some((c) => c.key === 'toilet')
+          ? [cand('toilet', 'Toilet', boxEl('toilet', { c: box.c, w: 0.4, h: 0.7, angle: 0 }))] : []),
         cand('room', 'Rectangle room', roomFromBox(box)), sketchCand(raw)],
     };
   }

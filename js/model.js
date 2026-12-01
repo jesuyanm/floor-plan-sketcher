@@ -12,11 +12,11 @@
     fridge: 'Fridge', lift: 'Lift',
     table: 'Table', bed: 'Bed', sofa: 'Sofa', toilet: 'Toilet', sink: 'Sink',
     bath: 'Bathtub', stairs: 'Stairs', box: 'Fixture', curve: 'Curved wall',
-    chair: 'Chair', plant: 'Plant', tv: 'TV unit', sketch: 'Sketch', text: 'Text', ink: 'Ink', image: 'Image',
+    chair: 'Chair', plant: 'Plant', tv: 'TV unit', furniture: 'Furniture', sketch: 'Sketch', text: 'Text', ink: 'Ink', image: 'Image',
   };
   const LINEAR = ['wall', 'door', 'sliding', 'opening', 'window'];
   const BOXED = ['column', 'table', 'bed', 'sofa', 'toilet', 'sink', 'bath', 'shower', 'wardrobe',
-    'counter', 'stove', 'fridge', 'stairs', 'lift', 'chair', 'plant', 'tv', 'box'];
+    'counter', 'stove', 'fridge', 'stairs', 'lift', 'chair', 'plant', 'tv', 'furniture', 'box'];
 
   /* Words that, typed as a label, tell the app what the shape is. Exact match only,
      so a room labelled "Bedroom" stays a room. */

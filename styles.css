@@ -98,6 +98,12 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .ai .actions button { border-color: var(--line); }
 .ai p { margin: 0; font-size: 12px; color: var(--muted); }
 .ask-ai { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.ask-other { margin: 10px 0 6px; font-size: 12px; color: var(--muted); }
+.ask-other div { display: flex; gap: 6px; margin-top: 4px; }
+.ask-other input { flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; font: inherit; font-size: 16px;
+  user-select: text; -webkit-user-select: text; }
+.ask-other button { min-height: 44px; padding: 0 14px; }
+#ask { max-height: calc(100% - 16px); overflow-y: auto; }
 .options button.suggested { border-color: var(--accent); }
 .options button.suggested::after { content: "Suggested"; margin-left: auto; font-size: 11px; color: var(--accent); }
 

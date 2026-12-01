@@ -65,9 +65,24 @@ Double-tap switches to the eraser and back (turn off under Options). A stylus's 
 
 ## Write a word
 
-In **Draw** or **Write** (`W`), print `door`, `window`, `bed`, `sofa` and so on, then lift the pen. The item appears where
+In **Draw** or **Write** (`W`), write or print `door`, `window`, `bed`, `sofa` and so on, then lift the pen. The item appears where
 you wrote. A room name such as `kitchen` labels the room. When unsure it asks, and remembers your writing.
 It reads a fixed list of words, on your device.
+
+## Draw it as it looks
+
+A tank and a bowl asks "Is this a toilet?". A box with a ring is a basin or bath, with several rings a
+cooker, with pillows a bed, and with a cross a shower. A single oval also offers a toilet.
+
+## Fixing a wrong guess
+
+Every question has a box for what you actually meant: type it, or write it there with Apple Pencil.
+The app adds it and remembers the way you wrote or drew it, on this device only.
+
+## Walls
+
+With **Select**, drag any wall of a room to push it in or out. Drag inside the room to move all of it.
+Tap the + on a wall to add a corner. Corner angles show with the sizes. Tap a room to type its width and depth.
 
 ## On an iPad
 

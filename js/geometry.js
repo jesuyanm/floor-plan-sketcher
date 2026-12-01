@@ -218,13 +218,16 @@
     return total;
   }
 
-  /* Pull a segment's direction onto the nearest multiple of 45 degrees. */
-  function snapAngle(a, b, toleranceDeg = 12) {
+  /* Pull a segment's direction onto the nearest multiple of 45 degrees. Level and
+     upright pull harder than diagonals, because most walls are meant that way. */
+  function snapAngle(a, b, toleranceDeg = 19) {
     const d = sub(b, a);
     const ang = Math.atan2(d.y, d.x);
     const step = Math.PI / 4;
-    const target = Math.round(ang / step) * step;
-    if (Math.abs(ang - target) > (toleranceDeg * Math.PI) / 180) return b;
+    const nearest = Math.round(ang / step);
+    const target = nearest * step;
+    const reach = nearest % 2 ? Math.min(toleranceDeg, 9) : toleranceDeg;
+    if (Math.abs(ang - target) > (reach * Math.PI) / 180) return b;
     const dir = { x: Math.cos(target), y: Math.sin(target) };
     const l = dot(d, dir);
     return { x: a.x + dir.x * l, y: a.y + dir.y * l };

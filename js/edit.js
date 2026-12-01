@@ -131,6 +131,105 @@
     return { ...room, pts: room.pts.filter((_, i) => i !== index) };
   }
 
+  const same = (p, q) => G.dist(p, q) < 0.05;
+
+  /* The wall under p: an edge of a room, or a wall that others join. */
+  function edgeAt(elements, el, p, reach) {
+    if (el.type === 'room') {
+      let best = null;
+      el.pts.forEach((a, index) => {
+        const d = G.projectOnSegment(p, a, el.pts[(index + 1) % el.pts.length]).distance;
+        if (d <= reach && (!best || d < best.d)) best = { id: el.id, index, d };
+      });
+      return best && { id: best.id, index: best.index };
+    }
+    if (el.type !== 'wall') return null;
+    const joined = elements.some((e) => e !== el && e.layer === el.layer
+      && (e.type === 'wall' ? [e.a, e.b] : e.type === 'room' ? e.pts : []).some((q) => same(q, el.a) || same(q, el.b)));
+    return joined ? { id: el.id, index: 0 } : null;
+  }
+
+  /* Where the line through p along u meets the line through q along v. */
+  function meet(p, u, q, v) {
+    const turn = G.cross(u, v);
+    if (Math.abs(turn) < 0.2) return null; // nearly parallel
+    return G.add(p, G.mul(u, G.cross(G.sub(q, p), v) / turn));
+  }
+
+  /* Slide one whole wall in or out. The walls either side stretch or shrink to
+     stay joined, and doors and windows in it go with it. */
+  function pushEdge(elements, edge, by, step = 0.05) {
+    const el = elements.find((e) => e.id === edge.id);
+    if (!el) return elements;
+    const [a, b] = el.type === 'room' ? [el.pts[edge.index], el.pts[(edge.index + 1) % el.pts.length]] : [el.a, el.b];
+    const u = G.unit(G.sub(b, a)), n = { x: -u.y, y: u.x };
+    const shift = G.mul(n, G.roundTo(G.dot(by, n), step));
+    const moved = (end, other) => {
+      let side = null; // the direction of the wall that leaves this corner
+      if (el.type === 'room') {
+        const i = el.pts.findIndex((q) => q === end);
+        const next = el.pts[(i + 1) % el.pts.length], before = el.pts[(i + el.pts.length - 1) % el.pts.length];
+        side = next === other ? before : next;
+      } else {
+        for (const e of elements) {
+          if (e === el || e.type !== 'wall' || e.layer !== el.layer) continue;
+          const q = same(e.a, end) ? e.b : same(e.b, end) ? e.a : null;
+          if (q && Math.abs(G.cross(u, G.unit(G.sub(q, end)))) > 0.2) { side = q; break; }
+        }
+      }
+      const to = G.add(end, shift);
+      return (side && meet(to, u, end, G.unit(G.sub(side, end)))) || to;
+    };
+    const na = moved(a, b), nb = moved(b, a);
+    const follow = (q) => (same(q, a) ? { ...na } : same(q, b) ? { ...nb } : q);
+    return elements.map((e) => {
+      if (e.layer !== el.layer) return e;
+      if (e.type === 'room') {
+        const pts = e.pts.map(follow);
+        return pts.some((q, i) => q !== e.pts[i]) ? { ...e, pts } : e;
+      }
+      if (e.type === 'wall') {
+        const p = follow(e.a), q = follow(e.b);
+        return p === e.a && q === e.b ? e : { ...e, a: p, b: q };
+      }
+      if (OPENINGS.includes(e.type) && [e.a, e.b].every((q) => G.projectOnSegment(q, a, b).distance < 0.08)) {
+        return { ...e, a: G.add(e.a, shift), b: G.add(e.b, shift) };
+      }
+      return e;
+    });
+  }
+
+  const cornersOf = (e) => (e.type === 'room' ? e.pts : e.type === 'wall' ? [e.a, e.b] : []);
+
+  /* Overall width and depth of a room, or of walls taken together, measured
+     along the way it is turned. */
+  function sizeOf(shapes) {
+    const rect = G.minAreaRect(shapes.flatMap(cornersOf));
+    return { w: rect.w, h: rect.h, angle: rect.angle };
+  }
+
+  /* Give a room (or a set of walls) a typed width or depth. The left and top
+     sides stay put; doors and windows keep their own width and stay on the wall. */
+  function resizeShape(elements, ids, size) {
+    const shapes = elements.filter((e) => ids.includes(e.id) && cornersOf(e).length);
+    if (!shapes.length) return elements;
+    const { w, h, angle } = sizeOf(shapes);
+    const box = G.bbox(shapes.flatMap(cornersOf).map((p) => G.rotate(p, -angle)));
+    const sx = size.w && w > 0.01 ? size.w / w : 1, sy = size.h && h > 0.01 ? size.h / h : 1;
+    const stretch = (p) => {
+      const q = G.rotate(p, -angle);
+      return G.rotate({ x: box.minX + (q.x - box.minX) * sx, y: box.minY + (q.y - box.minY) * sy }, angle);
+    };
+    const edges = shapes.flatMap((e) => (e.type === 'wall' ? [[e.a, e.b]] : e.pts.map((p, i) => [p, e.pts[(i + 1) % e.pts.length]])));
+    return elements.map((e) => {
+      if (shapes.includes(e)) return mapPoints(e, stretch);
+      if (!OPENINGS.includes(e.type) || e.layer !== shapes[0].layer) return e;
+      if (!edges.some(([a, b]) => [e.a, e.b].every((q) => G.projectOnSegment(q, a, b).distance < 0.08))) return e;
+      const middle = G.mid(e.a, e.b), half = G.mul(G.sub(e.b, e.a), 0.5), to = stretch(middle);
+      return { ...e, a: G.sub(to, half), b: G.add(to, half) };
+    });
+  }
+
   /* Doors and windows slide along whichever wall they are brought close to. */
   function snapToWall(el, elements, reach = 0.4) {
     if (!OPENINGS.includes(el.type)) return el;
@@ -160,7 +259,7 @@
     });
   }
 
-  const Edit = { rotate, mirror, bounds, arcThrough, bend, setSweep, handles, dragHandle, removePoint, snapToWall, lasso };
+  const Edit = { rotate, mirror, bounds, arcThrough, bend, setSweep, handles, dragHandle, removePoint, snapToWall, lasso, edgeAt, pushEdge, sizeOf, resizeShape };
 
   if (node && module.exports) module.exports = Edit;
   else root.Edit = Edit;
