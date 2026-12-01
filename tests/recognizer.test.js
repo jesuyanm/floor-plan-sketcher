@@ -99,6 +99,33 @@ test('a shaky door curve keeps its width', () => {
   assert.ok(Math.abs(Math.hypot(door.b.x - door.a.x, door.b.y - door.a.y) - 0.9) <= 0.1 + 1e-9);
 });
 
+const keys = (r) => r.candidates.map((c) => c.key);
+const boxIn = (label, w, h) => {
+  const host = { ...bigRoom, label };
+  return recognize(sketcher(5)([[1, 1], [1 + w, 1], [1 + w, 1 + h], [1, 1 + h], [1, 1]], 0.02), { elements: [host] });
+};
+
+test('suggestions follow the room they are drawn in', () => {
+  assert.equal(keys(boxIn('Bathroom', 1.7, 0.75))[0], 'bath');
+  assert.equal(keys(boxIn('Bathroom', 0.4, 0.7))[0], 'toilet');
+  assert.equal(keys(boxIn('Kitchen', 2.2, 0.6))[0], 'counter');
+  assert.equal(keys(boxIn('Master bedroom', 1.5, 2))[0], 'bed');
+  assert.ok(!keys(boxIn('Bathroom', 1.7, 0.75)).includes('sofa'));
+});
+
+test('touching things count as one object, but furniture stays apart from walls', () => {
+  const box = (id, x, y) => ({ id, type: 'table', label: '', c: { x, y }, w: 1, h: 1, angle: 0 });
+  const against = box('a', 0.55, 1), near = box('b', 1.65, 1), overlapping = box('c', 2.2, 1.3), far = box('d', 4, 3);
+  const door = { id: 'o', type: 'door', label: '', a: { x: 1, y: 0 }, b: { x: 1.9, y: 0 }, side: 1 };
+  const all = [bigRoom, door, against, near, overlapping, far];
+  const ids = (el) => M.groupOf(all, el).map((e) => e.id).sort().join('');
+  assert.equal(ids(against), 'abc');
+  assert.equal(ids(far), 'd');
+  assert.equal(ids(bigRoom), 'or');
+  assert.equal(ids(door), 'o');
+  assert.deepStrictEqual(M.within(all, { x: 3, y: 2 }, { x: 5, y: 4 }).map((e) => e.id), ['d']);
+});
+
 test('a tap is ignored', () => {
   assert.equal(recognize([{ x: 0, y: 0 }, { x: 0.02, y: 0 }]), null);
 });
@@ -116,7 +143,8 @@ test('stops asking after the same answer twice', () => {
 
 test('a keyword label changes the shape, an ordinary name does not', () => {
   assert.equal(M.applyLabel(bigRoom, 'Bedroom').type, 'room');
-  assert.equal(M.applyLabel(bigRoom, 'Bed').type, 'bed');
+  assert.equal(M.applyLabel(bigRoom, 'Bath').type, 'room');
+  assert.equal(M.applyLabel(room([[0, 0], [2, 0], [2, 1.5], [0, 1.5]]), 'Bed').type, 'bed');
   const wall = { id: 'w', type: 'wall', label: '', a: { x: 0, y: 0 }, b: { x: 1, y: 0 } };
   assert.equal(M.applyLabel(wall, 'window').type, 'window');
 });

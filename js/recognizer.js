@@ -98,6 +98,46 @@
   const boxEl = (type, box, round = false) => el(type, { ...box, round });
   const roomFromBox = (box) => roomFrom(G.rectCorners(box.c, box.w, box.h, box.angle));
 
+  /* ---------- what fits where ---------- */
+
+  /* Typical plan footprint in metres: [short side, long side]. */
+  const SIZES = {
+    toilet: [0.4, 0.7], sink: [0.45, 0.55], bath: [0.75, 1.7], shower: [0.9, 0.9],
+    bed: [1.5, 2], wardrobe: [0.6, 1.6], table: [0.85, 1.4], sofa: [0.9, 2],
+    counter: [0.6, 2.2], stove: [0.6, 0.6], fridge: [0.7, 0.75], stairs: [1, 2.8],
+    column: [0.3, 0.3], lift: [1.6, 1.8],
+  };
+  const ROOMS = [
+    ['bathroom', /bath|toilet|\bwc\b|washroom|ensuite|powder|shower/i, ['toilet', 'sink', 'bath', 'shower']],
+    ['kitchen', /kitchen|pantry/i, ['counter', 'stove', 'fridge', 'sink', 'table']],
+    ['bedroom', /bed|master|nursery/i, ['bed', 'wardrobe', 'table']],
+    ['living', /living|lounge|family|sitting/i, ['sofa', 'table', 'stairs']],
+    ['dining', /dining/i, ['table', 'counter']],
+    ['office', /office|study|den\b/i, ['table', 'wardrobe', 'sofa']],
+  ];
+  const IN_ROOM = ['bed', 'table', 'sofa', 'wardrobe', 'counter', 'column', 'stairs'];
+  const OUTSIDE = ['column', 'stairs', 'lift', 'wardrobe'];
+
+  /* The smallest room holding p, and what that room's name suggests. */
+  function surroundings(elements, p) {
+    const holding = elements.filter((e) => e.type === 'room' && G.pointInPolygon(p, e.pts))
+      .sort((a, b) => G.polygonArea(a.pts) - G.polygonArea(b.pts))[0];
+    if (!holding) return { inside: false, kind: '', name: '', fits: OUTSIDE };
+    const name = holding.label || '';
+    const match = ROOMS.find(([, pattern]) => pattern.test(name));
+    return { inside: true, kind: match ? match[0] : 'room', name, fits: match ? match[2] : IN_ROOM };
+  }
+
+  /* Things that belong here, closest in size first. */
+  function suggest(place, box, count = 4) {
+    const short = Math.min(box.w, box.h), long = Math.max(box.w, box.h);
+    const misfit = (k) => Math.abs(Math.log(short / SIZES[k][0])) + Math.abs(Math.log(long / SIZES[k][1]));
+    return place.fits.slice().sort((a, b) => misfit(a) - misfit(b)).slice(0, count)
+      .map((k) => cand(k, M.TYPE_NAMES[k], boxEl(k, box)));
+  }
+
+  const whereText = (place) => (place.name ? ` in ${place.name}` : place.inside ? ' inside a room' : '');
+
   /* ---------- classification ---------- */
 
   function classifyLine(raw, ctx) {
@@ -116,8 +156,9 @@
           features: { shape: 'on-wall', size: span },
           candidates: [
             cand('window', 'Window', el('window', seg)),
-            cand('door', 'Door', el('door', { ...seg, side: 1 })),
-            cand('wall', 'Another wall', el('wall', seg)),
+            cand('door', 'Swing door', el('door', { ...seg, side: 1 })),
+            cand('sliding', 'Sliding door', el('sliding', seg)),
+            cand('opening', 'Open doorway', el('opening', seg)),
             sketchCand(raw),
           ],
         };
@@ -188,7 +229,7 @@
     return { confident: false, question: 'A curve. Door swing or curved wall?', features, candidates };
   }
 
-  function classifyClosed(pts, raw, size) {
+  function classifyClosed(pts, raw, size, ctx) {
     const v = G.corners(pts, true, size);
     const box = cleanBox(pts);
     const hullRect = G.minAreaRect(pts);
@@ -200,7 +241,8 @@
     const wobble = Math.sqrt(radii.reduce((s, d) => s + (d - r) ** 2, 0) / radii.length) / r;
     const longSide = Math.max(box.w, box.h), shortSide = Math.min(box.w, box.h);
     const aspect = longSide / shortSide;
-    const features = { shape: 'box', size: longSide };
+    const place = surroundings(ctx.elements, box.c);
+    const features = { shape: 'box', size: longSide, room: place.kind };
 
     const round = wobble < 0.07 && rectness < 0.84 && aspect < 1.3;
     const maybeRound = !round && wobble < 0.095 && rectness < 0.855 && aspect < 1.3;
@@ -218,8 +260,13 @@
           candidates: [column, table, cand('room', 'Square room', roomFromBox(box)), sketchCand(raw)],
         };
       }
-      if (d <= 0.6) return { confident: true, features, candidates: [column, table, sketchCand(raw)] };
-      return { confident: false, question: 'A circle. What is it?', features, candidates: [table, column, sketchCand(raw)] };
+      const wet = ['bathroom', 'kitchen'].includes(place.kind)
+        ? [cand('sink', 'Sink', boxEl('sink', circle, true))] : [];
+      if (d <= 0.6 && !wet.length) return { confident: true, features, candidates: [column, table, sketchCand(raw)] };
+      return {
+        confident: false, question: `A circle${whereText(place)}. What is it?`, features,
+        candidates: [...wet, table, column, sketchCand(raw)],
+      };
     }
 
     const rectangular = rectness > 0.8 && v.length <= 6;
@@ -227,18 +274,19 @@
     if (rectangular) {
       const room = cand('room', 'Room', roomFromBox(box));
       const column = cand('column', 'Column', boxEl('column', box));
-      const furniture = ['table', 'bed', 'sofa', 'stairs'].map((k) => cand(k, M.TYPE_NAMES[k], boxEl(k, box)));
-      if (shortSide >= 1.8) {
-        return { confident: true, features, candidates: [room, ...furniture, sketchCand(raw)] };
+      // Inside a room, anything up to bed size is more likely a fixture than another room.
+      if (shortSide >= (place.inside ? 2.2 : 1.8)) {
+        return { confident: true, features, candidates: [room, ...suggest(place, box, 3), sketchCand(raw)] };
       }
-      if (longSide <= 0.5) {
-        return { confident: true, features, candidates: [column, cand('box', 'Fixture', boxEl('box', box)), sketchCand(raw)] };
+      if (longSide <= 0.5 && !['bathroom', 'kitchen'].includes(place.kind)) {
+        return { confident: true, features, candidates: [column, ...suggest(place, box, 2), sketchCand(raw)] };
       }
+      const fixtures = suggest(place, box);
       return {
         confident: false,
-        question: 'A small rectangle. What goes there?',
+        question: `What is this${whereText(place)}?`,
         features,
-        candidates: [...furniture.slice(0, 3), room, cand('box', 'Something else', boxEl('box', box)), sketchCand(raw)],
+        candidates: place.inside ? [...fixtures, room, sketchCand(raw)] : [room, ...fixtures, sketchCand(raw)],
       };
     }
 
@@ -257,13 +305,13 @@
 
     return {
       confident: false,
-      question: 'I cannot tell what this shape is. Which is closest?',
-      features: { shape: 'blob', size: longSide },
+      question: `Rough shape${whereText(place)}. Which is closest?`,
+      features: { shape: 'blob', size: longSide, room: place.kind },
       candidates: [
         ...(aspect < 1.4 ? [cand('column', 'Round column', boxEl('column', box, true)),
           cand('table', 'Round table', boxEl('table', box, true))] : []),
-        cand('room', 'Rectangle room', roomFromBox(box)),
-        cand('box', 'Fixture', boxEl('box', box)), sketchCand(raw)],
+        ...suggest(place, box, 3),
+        cand('room', 'Rectangle room', roomFromBox(box)), sketchCand(raw)],
     };
   }
 
@@ -276,7 +324,7 @@
     const gap = G.dist(a, z);
     const closed = gap < Math.max(ctx.tol, size * 0.22) && length > size * 2.1;
 
-    if (closed) return classifyClosed(pts, raw, size);
+    if (closed) return classifyClosed(pts, raw, size, ctx);
 
     const maxOff = pts.reduce((m, p) => Math.max(m, G.projectOnSegment(p, a, z).distance), 0);
     if (gap / length > 0.9 && maxOff < gap * 0.1) return classifyLine(raw, ctx);
@@ -320,7 +368,7 @@
 
   /* ---------- memory of past answers ---------- */
 
-  const similar = (a, b) => a.shape === b.shape && Math.abs(a.size - b.size) <= Math.max(0.3, a.size * 0.35);
+  const similar = (a, b) => a.shape === b.shape && (a.room || '') === (b.room || '') && Math.abs(a.size - b.size) <= Math.max(0.3, a.size * 0.35);
 
   /* One matching past answer moves it to the top of the question;
      two in a row for similar strokes means it stops asking. */
@@ -342,6 +390,7 @@
   function recognize(raw, options = {}) {
     const scale = options.scale || 60; // screen pixels per metre
     const ctx = {
+      elements: options.elements || [],
       walls: M.wallSegments(options.elements || []),
       tol: Math.min(0.5, 16 / scale),
     };

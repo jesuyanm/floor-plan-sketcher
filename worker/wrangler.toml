@@ -1,0 +1,22 @@
+name = "floor-plan-ai"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+
+# The API key is NOT written here. Add it with: npx wrangler secret put DEEPSEEK_API_KEY
+
+[vars]
+ALLOWED_ORIGIN = "https://jesuyanm.github.io"
+DAILY_LIMIT = "200"            # questions per day, for all visitors together
+
+[[ratelimits]]
+name = "LIMITER"               # per visitor
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[[durable_objects.bindings]]
+name = "CAP"
+class_name = "DailyCap"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCap"]

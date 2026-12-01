@@ -15,17 +15,55 @@ Draw each shape in one stroke.
 | A line | Wall |
 | A bent line | Joined walls |
 | A large box or L-shaped outline | Room, with sizes and area |
-| A line along a wall | Asks: window, door or wall |
+| A line along a wall | Asks: window, swing door, sliding door or open doorway |
 | A quarter curve starting or ending on a wall | Door swing |
 | A small circle or tiny square | Column |
-| A mid-sized box | Asks: table, bed, sofa, room or other |
+| A mid-sized box | Asks, suggesting what suits the room it is in and its size |
 | Zig-zags | Asks: stairs or sketch |
 
 After a correction, **Not that** lets you pick a different reading and **Name it** adds a label.
 Answer the same question the same way twice and it stops asking for similar strokes.
 
+Name a room `Bathroom`, `Kitchen`, `Bedroom`, `Living room`, `Dining` or `Office` and the
+suggestions inside it follow: toilet, sink, bathtub and shower in a bathroom, and so on.
+
+## DeepSeek suggestions (optional)
+
+Open **Options**, paste your key under **DeepSeek API key** and press **Save key**.
+Never put the key in a file in this project: the repository is public.
+When the app is unsure, it sends a picture of the area around your stroke (with labels) to
+DeepSeek and marks the answer it suggests. The key is stored in that browser only.
+
 Labelling a shape `bed`, `sofa`, `table`, `desk`, `toilet`, `sink`, `bath`, `stairs`, `door`,
-`window`, `column`, `wall` or `room` changes what it is. Any other text is only a name.
+`window`, `column`, `wall`, `shower`, `wardrobe`, `counter`, `stove`, `fridge`, `lift`, `opening`,
+`sliding door` or `room` changes what it is. Any other text is only a name. A full-size room keeps being a room.
+
+## Selecting
+
+Objects that overlap or sit within 15 cm of each other are selected as one. Furniture groups with
+furniture and walls with walls, so a bed against a wall is still selected on its own. Selecting a wall or
+room brings its doors and windows. Click one part of a selection to pick just that part.
+Drag a box from empty space to select everything inside it, or Shift-click to add and remove.
+`Ctrl+A` selects everything.
+
+## Sharing AI suggestions with every visitor
+
+The site is public, so a key must never be in its files. `worker/` is a small Cloudflare Worker that
+keeps the key as a secret, answers only floor plan questions, and limits use to 10 questions a minute
+per visitor and 200 a day in total (change `DAILY_LIMIT` in `worker/wrangler.toml`).
+You pay DeepSeek for every visitor's questions.
+
+1. Create a free Cloudflare account.
+2. In the `worker` folder run `npx wrangler login`, then `npx wrangler deploy`.
+3. Run `npx wrangler secret put DEEPSEEK_API_KEY` and paste the key at the prompt.
+4. Put the address that `deploy` printed into `SHARED_URL` in `js/ai.js` and into `connect-src`
+   in `index.html`, then publish the site.
+
+Test the relay with `node --test tests/worker.test.mjs`.
+
+## Privacy
+
+`privacy.html` says what is sent. Update it if that changes.
 
 ## Keys
 
@@ -42,5 +80,6 @@ The plan is saved in this browser automatically. Use **Options** to save a file,
 - `js/recognizer.js`: decides what a stroke is, and when to ask
 - `js/model.js`: plan elements, type changes, hit testing
 - `js/render.js`: drawing
+- `js/ai.js`: optional DeepSeek suggestions
 - `js/app.js`: tools, undo, saving
 - `tests/`: run with `node --test tests/recognizer.test.js`

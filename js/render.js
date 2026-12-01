@@ -65,7 +65,7 @@
     };
 
     // Long-axis symbols: draw as if the long side is horizontal.
-    const turn = ['bed', 'sofa', 'bath', 'toilet', 'stairs'].includes(el.type)
+    const turn = ['bed', 'sofa', 'bath', 'toilet', 'stairs', 'counter', 'wardrobe'].includes(el.type)
       && (el.type === 'bed' || el.type === 'toilet' ? w > h : h > w);
     let W = w, H = h;
     if (turn) { ctx.rotate(Math.PI / 2); W = h; H = w; }
@@ -113,6 +113,36 @@
         rect(X, Y, W, H, 0.06); rect(X + H * 0.1, Y + H * 0.1, W - H * 0.2, H * 0.8, H * 0.4);
         oval(X + W * 0.82, 0, H * 0.05, H * 0.05);
         break;
+      case 'shower':
+        rect(x, y, w, h);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke();
+        oval(0, 0, Math.min(w, h) * 0.08, Math.min(w, h) * 0.08);
+        break;
+      case 'wardrobe':
+        rect(X, Y, W, H);
+        ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X + W, 0);
+        for (let sx = X + 0.15; sx < X + W - 0.05; sx += 0.18) { ctx.moveTo(sx - 0.05, -H * 0.32); ctx.lineTo(sx + 0.05, H * 0.32); }
+        ctx.stroke();
+        break;
+      case 'counter':
+        rect(X, Y, W, H);
+        ctx.beginPath(); ctx.moveTo(X, Y + H * 0.85); ctx.lineTo(X + W, Y + H * 0.85); ctx.stroke();
+        break;
+      case 'stove':
+        rect(x, y, w, h, 0.03);
+        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) oval(sx * w * 0.23, sy * h * 0.23, w * 0.15, h * 0.15);
+        break;
+      case 'fridge':
+        rect(x, y, w, h, 0.03);
+        ctx.beginPath(); ctx.moveTo(x, y + h * 0.82); ctx.lineTo(x + w, y + h * 0.82);
+        ctx.moveTo(x, y); ctx.lineTo(x + w, y + h * 0.82); ctx.stroke();
+        break;
+      case 'lift':
+        rect(x, y, w, h);
+        rect(x + w * 0.1, y + h * 0.1, w * 0.8, h * 0.8);
+        ctx.beginPath(); ctx.moveTo(x + w * 0.1, y + h * 0.1); ctx.lineTo(x + w * 0.9, y + h * 0.9);
+        ctx.moveTo(x + w * 0.9, y + h * 0.1); ctx.lineTo(x + w * 0.1, y + h * 0.9); ctx.stroke();
+        break;
       case 'stairs': {
         rect(X, Y, W, H);
         const treads = Math.max(3, Math.round(W / 0.28));
@@ -148,6 +178,15 @@
     const jamb = (p) => path(ctx, [G.add(p, G.mul(n, WALL / 2)), G.sub(p, G.mul(n, WALL / 2))]);
     jamb(el.a); ctx.stroke(); jamb(el.b); ctx.stroke();
 
+    if (el.type === 'opening') return;
+    if (el.type === 'sliding') {
+      // two panels that overlap in the middle
+      for (const [from, to, k] of [[0, 0.55, -WALL / 6], [0.45, 1, WALL / 6]]) {
+        path(ctx, [from, to].map((t) => G.add(G.add(el.a, G.mul(d, t)), G.mul(n, k))));
+        ctx.lineWidth = line * 2.5; ctx.stroke();
+      }
+      return;
+    }
     if (el.type === 'window') {
       for (const k of [-WALL / 2, 0, WALL / 2]) {
         path(ctx, [G.add(el.a, G.mul(n, k)), G.add(el.b, G.mul(n, k))]); ctx.stroke();
@@ -233,7 +272,7 @@
       ctx.stroke();
     }
 
-    for (const el of of('door', 'window')) drawOpening(ctx, el, line);
+    for (const el of of('door', 'sliding', 'opening', 'window')) drawOpening(ctx, el, line);
 
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
@@ -247,7 +286,7 @@
     }
 
     if (state.showDimensions) {
-      for (const el of of('wall', 'window', 'door')) drawDimension(ctx, view, el.a, el.b, state.units);
+      for (const el of of(...M.LINEAR)) drawDimension(ctx, view, el.a, el.b, state.units);
       for (const el of of('room')) {
         const c = G.centroid(el.pts);
         el.pts.forEach((p, i) => drawDimension(ctx, view, p, el.pts[(i + 1) % el.pts.length], state.units, c));

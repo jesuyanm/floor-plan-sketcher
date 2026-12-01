@@ -13,7 +13,7 @@
   const history = { past: [], future: [] };
   let memory = [];
   let tool = 'draw';
-  let selectedId = null;
+  const selected = new Set(); // ids
   let hoverId = null;
   let pending = null;   // a stroke waiting for the user's answer
   let lastGuess = null; // the last auto-correction, so it can be changed
@@ -71,7 +71,7 @@
     if (!from.length) return;
     to.push(snapshot());
     state.elements = JSON.parse(from.pop());
-    if (!state.elements.some((e) => e.id === selectedId)) selectedId = null;
+    for (const id of selected) if (!byId(id)) selected.delete(id);
     changed();
   }
   const undo = () => stepHistory(history.past, history.future);
@@ -88,6 +88,11 @@
 
   const replaceElement = (id, next) => commit(state.elements.map((e) => (e.id === id ? next : e)));
   const byId = (id) => state.elements.find((e) => e.id === id);
+  const only = () => (selected.size === 1 ? byId([...selected][0]) : undefined);
+  function select(elements) {
+    selected.clear();
+    for (const el of elements) selected.add(el.id);
+  }
 
   /* ---------- view ---------- */
 
@@ -157,8 +162,11 @@
 
     const hover = hoverId && byId(hoverId);
     if (hover) R.strokeElement(ctx, hover, tool === 'erase' ? R.DANGER : 'rgba(11, 99, 206, 0.45)', px * 5);
-    const selected = selectedId && byId(selectedId);
-    if (selected) R.strokeElement(ctx, selected, R.ACCENT, px * 3);
+    for (const el of state.elements) if (selected.has(el.id)) R.strokeElement(ctx, el, R.ACCENT, px * 3);
+    if (action && action.kind === 'box') {
+      const { from, to } = action;
+      ink([from, { x: to.x, y: from.y }, to, { x: from.x, y: to.y }, from], R.ACCENT, 1, [6, 4]);
+    }
 
     if (action && action.kind === 'stroke') ink(action.pts, R.ACCENT);
     if (pending) {
@@ -228,7 +236,7 @@
   /* ---------- recognition ---------- */
 
   function remember(features, key) {
-    memory.push({ shape: features.shape, size: features.size, key });
+    memory.push({ shape: features.shape, size: features.size, room: features.room || '', key });
     if (memory.length > 300) memory.shift();
   }
 
@@ -318,6 +326,37 @@
     place(ask, pending.anchor);
     list.firstElementChild.focus({ preventScroll: true });
     draw();
+    secondOpinion(pending);
+  }
+
+  /* Marks DeepSeek's pick without reordering, so buttons never move under the pointer. */
+  async function secondOpinion(question) {
+    const note = $('ask-ai');
+    note.hidden = !window.AI.enabled();
+    if (note.hidden) return;
+    note.textContent = 'Asking DeepSeek…';
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 15000);
+    try {
+      const { index, reason } = await window.AI.opinion({
+        state, raw: question.raw, result: question.result, signal: abort.signal,
+      });
+      if (pending !== question) return; // answered or dismissed meanwhile
+      const button = $('ask-options').children[index];
+      button.classList.add('suggested');
+      // Enter should take the suggestion, unless the user has already moved to another choice
+      if (document.activeElement === $('ask-options').firstElementChild) button.focus({ preventScroll: true });
+      note.textContent = `DeepSeek suggests ${question.result.candidates[index].label.toLowerCase()}. ${reason}`;
+      question.preview = index;
+      draw();
+    } catch (error) {
+      if (pending !== question) return;
+      note.textContent = error.name === 'AbortError' || error instanceof TypeError
+        ? 'Could not reach DeepSeek.' : error.message;
+    } finally {
+      clearTimeout(timer);
+      if (pending === question) place(ask, question.anchor);
+    }
   }
 
   function answer(i) {
@@ -369,9 +408,17 @@
   /* ---------- selection panel ---------- */
 
   function refreshInspector() {
-    const el = selectedId && byId(selectedId);
-    inspector.hidden = !el;
-    if (!el) return;
+    const el = only();
+    inspector.hidden = !selected.size;
+    if (!selected.size) return;
+    const many = !el;
+    $('sel-label-row').hidden = many;
+    $('sel-many').hidden = !many;
+    if (many) {
+      $('sel-title').textContent = `${selected.size} items selected`;
+      for (const id of ['sel-type-row', 'sel-w-row', 'sel-h-row', 'sel-rotate', 'sel-flip', 'sel-hinge', 'sel-split']) $(id).hidden = true;
+      return;
+    }
     $('sel-title').textContent = M.TYPE_NAMES[el.type];
     $('sel-label').value = el.type === 'text' ? el.text : el.label || '';
 
@@ -397,7 +444,7 @@
   }
 
   function updateSelected(change) {
-    const el = byId(selectedId);
+    const el = only();
     if (!el) return;
     const next = change(el);
     if (next) replaceElement(el.id, next);
@@ -432,21 +479,21 @@
   $('sel-flip').addEventListener('click', () => updateSelected((el) => ({ ...el, side: -el.side })));
   $('sel-hinge').addEventListener('click', () => updateSelected((el) => ({ ...el, a: el.b, b: el.a, side: -el.side })));
   $('sel-split').addEventListener('click', () => {
-    const room = byId(selectedId);
+    const room = only();
     if (!room) return;
     const walls = room.pts.map((p, i) => ({ id: M.uid(), type: 'wall', label: '', a: p, b: room.pts[(i + 1) % room.pts.length] }));
     if (room.label) walls.push({ id: M.uid(), type: 'text', p: G.centroid(room.pts), text: room.label });
-    selectedId = null;
+    selected.clear();
     commit(state.elements.filter((e) => e !== room).concat(walls));
     say('Split into walls. Each one can now be erased on its own.');
   });
   $('sel-delete').addEventListener('click', deleteSelected);
 
   function deleteSelected() {
-    if (!selectedId) return;
-    const id = selectedId;
-    selectedId = null;
-    commit(state.elements.filter((e) => e.id !== id));
+    if (!selected.size) return;
+    const next = state.elements.filter((e) => !selected.has(e.id));
+    selected.clear();
+    commit(next);
   }
 
   /* ---------- pointer input ---------- */
@@ -462,7 +509,7 @@
       action.erased = true;
     }
     state.elements = state.elements.filter((e) => e !== hit);
-    if (hit.id === selectedId) selectedId = null;
+    selected.delete(hit.id);
     hoverId = null;
     changed();
   }
@@ -470,12 +517,35 @@
   function startPinch() {
     // a second finger means "move the page", so drop whatever the first one started
     if (action && action.kind === 'move' && action.moved) {
-      state.elements = state.elements.map((e) => (e.id === action.id ? action.original : e));
+      state.elements = state.elements.map((e) => action.originals.get(e.id) || e);
       history.past.pop();
       changed();
     }
     const [a, b] = [...pointers.values()];
     action = { kind: 'pinch', distance: G.dist(a, b), center: G.mid(a, b) };
+  }
+
+  /* Click takes the whole object, including parts touching it. Clicking one part of
+     it again picks just that part. Shift adds or removes. Empty space drags a box. */
+  function startSelect(hit, world, adding) {
+    if (!hit) {
+      const keep = adding ? [...selected] : [];
+      if (!adding) selected.clear();
+      action = { kind: 'box', from: world, to: world, keep };
+    } else if (adding) {
+      const group = M.groupOf(state.elements, hit);
+      const remove = selected.has(hit.id);
+      for (const el of group) if (remove) selected.delete(el.id); else selected.add(el.id);
+      action = null;
+    } else {
+      const again = selected.has(hit.id);
+      if (!again) select(M.groupOf(state.elements, hit));
+      action = {
+        kind: 'move', from: world, moved: false, narrow: again && selected.size > 1 ? hit : null,
+        originals: new Map(state.elements.filter((el) => selected.has(el.id)).map((el) => [el.id, el])),
+      };
+    }
+    refreshInspector();
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -506,10 +576,7 @@
       const hit = hitAt(world, true);
       action = { kind: 'label', target: hit || { p: world }, at: world };
     } else {
-      const hit = hitAt(world, true);
-      selectedId = hit ? hit.id : null;
-      action = hit ? { kind: 'move', id: hit.id, original: hit, from: world, moved: false } : { kind: 'pan', last: p };
-      refreshInspector();
+      startSelect(hitAt(world, true), world, e.shiftKey || e.ctrlKey || e.metaKey);
     }
     draw();
   });
@@ -545,6 +612,11 @@
       view.y += p.y - action.last.y;
       action.last = p;
       placePopups();
+    } else if (action.kind === 'box') {
+      action.to = world;
+      select(M.within(state.elements, action.from, world));
+      for (const id of action.keep) selected.add(id);
+      refreshInspector();
     } else if (action.kind === 'erase') {
       eraseAt(world);
     } else if (action.kind === 'move') {
@@ -552,7 +624,8 @@
       if (!action.moved && G.len(d) * view.scale < 4) return;
       if (!action.moved) { history.past.push(snapshot()); history.future.length = 0; action.moved = true; }
       d = G.snapPoint(d, 0.1);
-      state.elements = state.elements.map((el) => (el.id === action.id ? M.translate(action.original, d) : el));
+      state.elements = state.elements.map((el) =>
+        (action.originals.has(el.id) ? M.translate(action.originals.get(el.id), d) : el));
     }
     draw();
   });
@@ -568,6 +641,10 @@
       if (done.kind === 'label') openLabel(done.target, done.at);
     }
     if (done.kind === 'move' && done.moved) changed();
+    else if (done.kind === 'move' && done.narrow && e.type === 'pointerup') {
+      select([done.narrow]);
+      refreshInspector();
+    }
     draw();
   }
   canvas.addEventListener('pointerup', endPointer);
@@ -591,7 +668,7 @@
 
   const HINTS = {
     draw: 'Draw a line, box, circle or door curve. I will tidy it up.',
-    select: 'Click to select, drag to move, double-click to name.',
+    select: 'Click an object, or drag a box around several. Shift-click adds. Click again for one part.',
     erase: 'Click or drag across things to remove them. Undo brings them back.',
     label: 'Click a shape to name it. Words like bed, door or stairs change what it is.',
     pan: 'Drag to move around the page.',
@@ -601,7 +678,7 @@
     submitLabel();
     tool = next;
     hoverId = null;
-    if (next !== 'select') selectedId = null;
+    if (next !== 'select') selected.clear();
     document.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === next)));
     canvas.dataset.cursor = next;
     $('hint').textContent = HINTS[next];
@@ -620,7 +697,7 @@
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
     if (e.key === 'Escape') {
       closePopups();
-      selectedId = null;
+      selected.clear();
       refreshInspector();
       $('menu').open = false;
       return;
@@ -630,6 +707,7 @@
     if (e.ctrlKey || e.metaKey) {
       if (key === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       if (key === 'y') { e.preventDefault(); redo(); }
+      if (key === 'a') { e.preventDefault(); setTool('select'); select(state.elements); refreshInspector(); }
       return;
     }
     if (pending && /^[1-9]$/.test(key)) { answer(Number(key) - 1); return; }
@@ -652,7 +730,7 @@
     $('menu').open = false;
     closePopups();
     if (!state.elements.length) return;
-    selectedId = null;
+    selected.clear();
     commit([]);
     say('Page cleared. Press Undo to get it back.');
   });
@@ -663,6 +741,33 @@
     save();
     say('Forgotten. I will ask again when unsure.');
   });
+
+  function showKeyState() {
+    const saved = !!window.AI.getKey();
+    $('opt-ai').checked = window.AI.isOn();
+    $('ai-status').textContent = !window.AI.isOn() ? 'AI suggestions are off. Nothing is sent.'
+      : saved ? 'Using your key.'
+        : window.AI.shared() ? 'Using the shared AI.' : 'No key saved.';
+    $('ai-remove').hidden = !saved;
+  }
+  $('opt-ai').addEventListener('change', (e) => { window.AI.setOn(e.target.checked); showKeyState(); });
+  $('ai-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const value = $('ai-key').value.trim();
+    if (!/^sk-[A-Za-z0-9_-]{16,}$/.test(value)) {
+      $('ai-status').textContent = 'That does not look like a DeepSeek key. They start with sk-.';
+      return;
+    }
+    try { window.AI.setKey(value); } catch { $('ai-status').textContent = 'This browser would not store the key.'; return; }
+    $('ai-key').value = '';
+    showKeyState();
+  });
+  $('ai-remove').addEventListener('click', (e) => {
+    e.stopPropagation(); // the button hides itself, which must not read as a click outside the menu
+    window.AI.setKey('');
+    showKeyState();
+  });
+  showKeyState();
 
   function download(name, href) {
     const a = document.createElement('a');
@@ -704,7 +809,7 @@
       const elements = data.elements.filter(isElement);
       if (!elements.length && data.elements.length) throw new Error('nothing readable');
       closePopups();
-      selectedId = null;
+      selected.clear();
       commit(elements);
       fit();
     } catch {

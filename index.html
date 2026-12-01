@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.deepseek.com https://floor-plan-ai.yanmife.workers.dev; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
   <title>Floor Plan Sketcher</title>
   <meta name="description" content="Sketch a top-view floor plan by hand. Rough strokes become walls, rooms, doors and furniture.">
   <meta name="theme-color" content="#ffffff">
@@ -31,6 +32,18 @@
         <button type="button" id="export-png">Download picture (PNG)</button>
         <button type="button" id="save-file">Save file</button>
         <button type="button" id="open-file">Open file</button>
+        <hr>
+        <form id="ai-form" class="ai" autocomplete="off">
+          <label class="row"><input type="checkbox" id="opt-ai" checked> AI suggestions</label>
+          <label for="ai-key">Your own DeepSeek key (optional)</label>
+          <input type="password" id="ai-key" spellcheck="false" autocomplete="off" placeholder="Paste key here">
+          <div class="actions">
+            <button type="submit">Save key</button>
+            <button type="button" id="ai-remove" hidden>Remove</button>
+          </div>
+          <p id="ai-status"></p>
+          <p>A key you enter stays in this browser and is billed to you. <a href="privacy.html">Privacy</a></p>
+        </form>
         <hr>
         <button type="button" id="forget">Forget my past answers</button>
         <button type="button" id="clear" class="danger">Clear the page</button>
@@ -73,10 +86,13 @@
         <li>Quarter curve from a wall: door swing</li>
         <li>Small circle: column</li>
       </ul>
+      <p class="note">When unsure, a picture of that part of your drawing is sent to DeepSeek.<br>
+        Switch this off in Options. <a href="privacy.html">Privacy</a></p>
     </div>
 
     <div id="ask" class="pop" role="dialog" aria-labelledby="ask-title" hidden>
       <p id="ask-title" class="pop-title"></p>
+      <p id="ask-ai" class="ask-ai" aria-live="polite" hidden></p>
       <div id="ask-options" class="options"></div>
       <button type="button" id="ask-discard" class="quiet">Discard stroke (Esc)</button>
     </div>
@@ -98,7 +114,8 @@
 
     <aside id="inspector" class="inspector" aria-label="Selected item" hidden>
       <h2 id="sel-title"></h2>
-      <label>Label <input type="text" id="sel-label" maxlength="60"></label>
+      <p id="sel-many" hidden>Drag any of them to move all. Click one to pick just that one.</p>
+      <label id="sel-label-row">Label <input type="text" id="sel-label" maxlength="60"></label>
       <label id="sel-type-row">Type <select id="sel-type"></select></label>
       <label id="sel-w-row"><span id="sel-w-name"></span> <input type="number" id="sel-w" step="0.1" min="0" inputmode="decimal"></label>
       <label id="sel-h-row"><span id="sel-h-name"></span> <input type="number" id="sel-h" step="0.1" min="0" inputmode="decimal"></label>
@@ -124,6 +141,7 @@
   <script src="js/model.js"></script>
   <script src="js/recognizer.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/ai.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

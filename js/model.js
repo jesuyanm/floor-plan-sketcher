@@ -7,13 +7,16 @@
   const uid = () => `e${Date.now().toString(36)}${(counter++).toString(36)}`;
 
   const TYPE_NAMES = {
-    wall: 'Wall', room: 'Room', door: 'Door', window: 'Window', column: 'Column',
+    wall: 'Wall', room: 'Room', door: 'Door', sliding: 'Sliding door', opening: 'Opening', window: 'Window',
+    column: 'Column', shower: 'Shower', wardrobe: 'Wardrobe', counter: 'Counter', stove: 'Stove',
+    fridge: 'Fridge', lift: 'Lift',
     table: 'Table', bed: 'Bed', sofa: 'Sofa', toilet: 'Toilet', sink: 'Sink',
     bath: 'Bathtub', stairs: 'Stairs', box: 'Fixture', curve: 'Curved wall',
     sketch: 'Sketch', text: 'Text',
   };
-  const LINEAR = ['wall', 'door', 'window'];
-  const BOXED = ['column', 'table', 'bed', 'sofa', 'toilet', 'sink', 'bath', 'stairs', 'box'];
+  const LINEAR = ['wall', 'door', 'sliding', 'opening', 'window'];
+  const BOXED = ['column', 'table', 'bed', 'sofa', 'toilet', 'sink', 'bath', 'shower', 'wardrobe',
+    'counter', 'stove', 'fridge', 'stairs', 'lift', 'box'];
 
   /* Words that, typed as a label, tell the app what the shape is. Exact match only,
      so a room labelled "Bedroom" stays a room. */
@@ -21,7 +24,10 @@
     wall: 'wall', door: 'door', window: 'window', column: 'column', pillar: 'column', post: 'column',
     table: 'table', desk: 'table', bed: 'bed', sofa: 'sofa', couch: 'sofa', toilet: 'toilet', wc: 'toilet',
     sink: 'sink', basin: 'sink', bath: 'bath', bathtub: 'bath', tub: 'bath', stairs: 'stairs',
-    staircase: 'stairs', steps: 'stairs', room: 'room',
+    staircase: 'stairs', steps: 'stairs', room: 'room', shower: 'shower', wardrobe: 'wardrobe',
+    closet: 'wardrobe', counter: 'counter', worktop: 'counter', stove: 'stove', cooker: 'stove',
+    oven: 'stove', fridge: 'fridge', refrigerator: 'fridge', lift: 'lift', elevator: 'lift',
+    opening: 'opening', 'sliding door': 'sliding',
   };
 
   function outline(el) {
@@ -90,7 +96,9 @@
     const label = text.trim().slice(0, 60);
     if (el.type === 'text') return { ...el, text: label };
     const kind = KEYWORDS[label.toLowerCase()];
-    if (kind && kind !== el.type) {
+    // A full-size room named "Bath" or "WC" is a room name, not a fixture.
+    const bigRoom = el.type === 'room' && Math.min(G.minAreaRect(el.pts).w, G.minAreaRect(el.pts).h) > 2.2;
+    if (kind && kind !== el.type && !bigRoom) {
       const next = convert(el, kind);
       if (next) return { ...next, label };
     }
@@ -111,7 +119,7 @@
   function hitTest(elements, p, tol, interior = true) {
     const rank = (el) => {
       if (el.type === 'text') return 0;
-      if (el.type === 'door' || el.type === 'window') return 1;
+      if (LINEAR.includes(el.type) && el.type !== 'wall') return 1;
       if (BOXED.includes(el.type) || el.type === 'sketch') return 2;
       if (el.type === 'room') return 4;
       return 3;
@@ -154,7 +162,61 @@
     return out;
   }
 
+  /* ---------- things that read as one object ---------- */
+
+  const GROUP_GAP = 0.15; // metres
+  const STRUCTURE = ['wall', 'room', 'curve'];
+  const OPENINGS = ['door', 'sliding', 'opening', 'window'];
+  const isClosed = (el) => el.type === 'room' || BOXED.includes(el.type);
+
+  function segmentsCross(a, b, c, d) {
+    const side = (p, q, r) => Math.sign(G.cross(G.sub(q, p), G.sub(r, p)));
+    return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+  }
+
+  function touching(x, y, gap = GROUP_GAP) {
+    const p = outline(x), q = outline(y);
+    const edges = (pts, closed) => pts.slice(0, closed ? pts.length : -1)
+      .map((a, i) => [a, pts[(i + 1) % pts.length]]);
+    const pe = edges(p, isClosed(x)), qe = edges(q, isClosed(y));
+    if (pe.some(([a, b]) => qe.some(([c, d]) => segmentsCross(a, b, c, d)))) return true;
+    if (p.some((v) => distanceToEdges(v, q, isClosed(y)) <= gap)) return true;
+    if (q.some((v) => distanceToEdges(v, p, isClosed(x)) <= gap)) return true;
+    // one fixture lying wholly inside another
+    return (BOXED.includes(y.type) && G.pointInPolygon(p[0], q))
+      || (BOXED.includes(x.type) && G.pointInPolygon(q[0], p));
+  }
+
+  /* Everything that counts as the same object as `start`. Furniture groups with
+     furniture and walls with walls, so a bed against a wall stays a bed. Doors and
+     windows come along with their wall, but picking one picks only that one. */
+  function groupOf(elements, start) {
+    if (start.type === 'text' || OPENINGS.includes(start.type)) return [start];
+    const family = (el) => (STRUCTURE.includes(el.type) ? 'structure'
+      : BOXED.includes(el.type) || el.type === 'sketch' ? 'object' : null);
+    const group = [start];
+    for (let i = 0; i < group.length; i++) {
+      for (const other of elements) {
+        if (!group.includes(other) && family(other) === family(start) && touching(group[i], other)) group.push(other);
+      }
+    }
+    if (family(start) === 'structure') {
+      const hosted = elements.filter((el) => OPENINGS.includes(el.type)
+        && group.some((host) => distanceToEdges(center(el), outline(host), host.type === 'room') <= GROUP_GAP));
+      group.push(...hosted);
+    }
+    return group;
+  }
+
+  /* Everything lying wholly inside a dragged selection box. */
+  function within(elements, a, b) {
+    const area = G.bbox([a, b]);
+    return elements.filter((el) => outline(el).every((p) =>
+      p.x >= area.minX && p.x <= area.maxX && p.y >= area.minY && p.y <= area.maxY));
+  }
+
   const Model = {
+    groupOf, within,
     uid, TYPE_NAMES, LINEAR, BOXED, KEYWORDS, outline, center, convert, applyLabel,
     hitTest, translate, wallSegments, distanceToEdges,
   };
