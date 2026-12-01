@@ -50,6 +50,7 @@
     ctx.save();
     ctx.translate(el.c.x, el.c.y);
     ctx.rotate(el.angle);
+    if (el.flip) ctx.scale(-1, 1);
     ctx.lineWidth = line * 1.5;
     ctx.fillStyle = '#ffffff';
 
@@ -63,6 +64,102 @@
       ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
     };
+
+    const stroke = (...pts) => {
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.stroke();
+    };
+    const shape = (...pts) => {
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    };
+    const chair = (cx, cy, size, turned) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(turned);
+      rect(-size / 2, -size / 2, size, size, size * 0.2);
+      stroke([-size / 2, size * 0.28], [size / 2, size * 0.28]); // the back, away from the table
+      ctx.restore();
+    };
+
+    if (styledSymbol()) { ctx.restore(); return; }
+
+    // Variants that differ too much from the basic symbol to share it.
+    function styledSymbol() {
+      const kind = `${el.type}:${el.style || ''}`;
+      if (kind === 'sofa:l') {
+        const d = Math.min(0.9, h * 0.6), back = d * 0.28;
+        shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
+        stroke([x, y + back], [x + w - back, y + back], [x + w - back, y + h]);
+        stroke([x + 0.18, y + back], [x + 0.18, y + d]);
+        stroke([x + w - d, y + d], [x + w - back, y + d]);
+      } else if (kind === 'counter:l') {
+        const d = Math.min(0.6, w * 0.5, h * 0.5);
+        shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
+        stroke([x, y + d * 0.15], [x + w - d * 0.15, y + d * 0.15], [x + w - d * 0.15, y + h]);
+      } else if (kind === 'counter:island') {
+        rect(x, y, w, h, 0.05); rect(x + 0.08, y + 0.08, w - 0.16, h - 0.16, 0.03);
+      } else if (kind === 'table:chairs' && el.round) {
+        const s = Math.min(w, h) * 0.24, reach = Math.min(w, h) / 2 - s / 2;
+        for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; chair(Math.sin(a) * reach, -Math.cos(a) * reach, s, a + Math.PI); }
+        oval(0, 0, w * 0.3, h * 0.3);
+      } else if (kind === 'table:chairs') {
+        const s = Math.min(0.45, h * 0.28, w * 0.22);
+        const seats = Math.max(1, Math.floor((w - 2 * s) / (s * 1.15)));
+        for (let i = 0; i < seats; i++) {
+          const cx = x + s + ((w - 2 * s) / seats) * (i + 0.5);
+          chair(cx, y + s / 2, s, Math.PI); chair(cx, y + h - s / 2, s, 0);
+        }
+        chair(x + s / 2, 0, s, Math.PI / 2); chair(x + w - s / 2, 0, s, -Math.PI / 2);
+        rect(x + s * 0.85, y + s * 0.85, w - s * 1.7, h - s * 1.7, 0.04);
+      } else if (kind === 'table:desk') {
+        rect(x, y, w, h * 0.55, 0.03);
+        chair(0, y + h * 0.78, Math.min(h * 0.4, 0.5), 0);
+      } else if (kind === 'wardrobe:sliding') {
+        rect(x, y, w, h);
+        stroke([x, y + h * 0.65], [x + w * 0.55, y + h * 0.65]);
+        stroke([x + w * 0.45, y + h * 0.82], [x + w, y + h * 0.82]);
+        stroke([x, y + h * 0.35], [x + w, y + h * 0.35]);
+      } else if (kind === 'sink:double') {
+        rect(x, y, w, h, 0.05); oval(-w * 0.24, h * 0.05, w * 0.19, h * 0.3); oval(w * 0.24, h * 0.05, w * 0.19, h * 0.3);
+      } else if (kind === 'toilet:wall') {
+        rect(x, y, w, h * 0.1); oval(0, y + h * 0.55, w * 0.45, h * 0.45);
+      } else if (kind === 'bath:free') {
+        const long = Math.max(w, h), short = Math.min(w, h);
+        if (h > w) ctx.rotate(Math.PI / 2);
+        rect(-long / 2, -short / 2, long, short, short / 2);
+        rect(-long / 2 + 0.07, -short / 2 + 0.07, long - 0.14, short - 0.14, short / 2);
+      } else if (kind === 'shower:corner') {
+        ctx.beginPath();
+        ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h * 0.3);
+        ctx.quadraticCurveTo(x + w, y + h, x + w * 0.3, y + h); ctx.lineTo(x, y + h);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        oval(x + w * 0.35, y + h * 0.35, Math.min(w, h) * 0.07, Math.min(w, h) * 0.07);
+      } else if (kind === 'stairs:u') {
+        rect(x, y, w, h);
+        const landing = Math.min(w * 0.35, h / 2), run = w - landing;
+        stroke([x + run, y], [x + run, y + h]);
+        stroke([x, 0], [x + run, 0]);
+        for (let sx = x + 0.28; sx < x + run - 0.05; sx += 0.28) stroke([sx, y], [sx, y + h]);
+        stroke([x + 0.15, h * 0.25], [x + run + landing / 2, h * 0.25], [x + run + landing / 2, -h * 0.25], [x + 0.15, -h * 0.25]);
+        stroke([x + 0.32, -h * 0.25 - 0.1], [x + 0.15, -h * 0.25], [x + 0.32, -h * 0.25 + 0.1]);
+      } else if (kind === 'stairs:spiral') {
+        oval(0, 0, w / 2, h / 2);
+        for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; stroke([0, 0], [(Math.cos(a) * w) / 2, (Math.sin(a) * h) / 2]); }
+        oval(0, 0, w * 0.1, h * 0.1);
+      } else if (el.type === 'chair') {
+        rect(x, y, w, h, w * 0.2); stroke([x, y + h * 0.22], [x + w, y + h * 0.22]);
+      } else if (el.type === 'plant') {
+        oval(0, 0, w / 2, h / 2);
+        for (let i = 0; i < 7; i++) { const a = (i * Math.PI * 2) / 7; stroke([0, 0], [Math.cos(a) * w * 0.42, Math.sin(a) * h * 0.42]); }
+      } else if (el.type === 'tv') {
+        rect(x, y, w, h, 0.03);
+        ctx.lineWidth = line * 3; stroke([x + w * 0.12, y + h * 0.3], [x + w * 0.88, y + h * 0.3]);
+      } else return false;
+      return true;
+    }
 
     // Long-axis symbols: draw as if the long side is horizontal.
     const turn = ['bed', 'sofa', 'bath', 'toilet', 'stairs', 'counter', 'wardrobe'].includes(el.type)
@@ -89,6 +186,11 @@
         const pw = (W - gap * (pillows + 1)) / pillows;
         for (let i = 0; i < pillows; i++) rect(X + gap + i * (pw + gap), Y + H * 0.05, pw, H * 0.18, 0.08);
         ctx.beginPath(); ctx.moveTo(X, Y + H * 0.32); ctx.lineTo(X + W, Y + H * 0.32); ctx.stroke();
+        if (el.style === 'bunk') { // a ladder down one side
+          stroke([X + W * 0.72, Y + H * 0.5], [X + W * 0.72, Y + H * 0.95]);
+          stroke([X + W * 0.92, Y + H * 0.5], [X + W * 0.92, Y + H * 0.95]);
+          for (let t = 0.55; t < 0.95; t += 0.1) stroke([X + W * 0.72, Y + H * t], [X + W * 0.92, Y + H * t]);
+        }
         break;
       }
       case 'sofa': {
@@ -179,6 +281,68 @@
     jamb(el.a); ctx.stroke(); jamb(el.b); ctx.stroke();
 
     if (el.type === 'opening') return;
+    const side = el.side || 1, out = G.mul(n, side);
+    const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(out, k));
+    const trace = (pts, weight = 1.5) => { ctx.lineWidth = line * weight; path(ctx, pts); ctx.stroke(); };
+    const swing = (hinge, radius, from, turn) => {
+      ctx.lineWidth = line;
+      ctx.beginPath();
+      ctx.arc(hinge.x, hinge.y, radius, from, from + (Math.PI / 2) * turn, turn < 0);
+      ctx.stroke();
+    };
+    const heading = Math.atan2(u.y, u.x);
+
+    if (el.style === 'double') {
+      trace([el.a, at(0, width / 2)], 2.5); swing(el.a, width / 2, heading, side);
+      trace([el.b, at(1, width / 2)], 2.5); swing(el.b, width / 2, heading + Math.PI, -side);
+      return;
+    }
+    if (el.style === 'pocket') {
+      trace([at(0.4), at(1)], 3);
+      ctx.setLineDash([line * 5, line * 4]);
+      trace([at(1, WALL / 3), at(1.55, WALL / 3)]); trace([at(1, -WALL / 3), at(1.55, -WALL / 3)]);
+      ctx.setLineDash([]);
+      return;
+    }
+    if (el.style === 'bifold') {
+      trace([el.a, at(0.18, width * 0.38), at(0.36)], 2.5);
+      trace([el.b, at(0.82, width * 0.38), at(0.64)], 2.5);
+      return;
+    }
+    if (el.style === 'revolving') {
+      const c = at(0.5);
+      ctx.lineWidth = line * 1.5;
+      ctx.beginPath(); ctx.arc(c.x, c.y, width / 2, 0, Math.PI * 2); ctx.stroke();
+      for (const turn of [Math.PI / 4, -Math.PI / 4]) {
+        const arm = G.mul(G.rotate(u, turn), width / 2);
+        trace([G.sub(c, arm), G.add(c, arm)], 2);
+      }
+      return;
+    }
+    if (el.type === 'window' && el.style === 'casement') {
+      for (const k of [-WALL / 2, WALL / 2]) trace([at(0, k), at(1, k)]);
+      trace([at(0.5, -WALL / 2), at(0.5, WALL / 2)]);
+      trace([el.a, at(0.35, width * 0.35)]); swing(el.a, width * 0.495, heading, side * 0.5);
+      trace([el.b, at(0.65, width * 0.35)]); swing(el.b, width * 0.495, heading + Math.PI, -side * 0.5);
+      return;
+    }
+    if (el.type === 'window' && el.style === 'sliding') {
+      for (const k of [-WALL / 2, WALL / 2]) trace([at(0, k), at(1, k)]);
+      trace([at(0, -WALL / 6), at(0.55, -WALL / 6)], 2.5); trace([at(0.45, WALL / 6), at(1, WALL / 6)], 2.5);
+      return;
+    }
+    if (el.type === 'window' && el.style === 'picture') {
+      for (const k of [-WALL / 2, WALL / 2]) trace([at(0, k), at(1, k)], 2.5);
+      trace([el.a, el.b], 1);
+      return;
+    }
+    if (el.type === 'window' && el.style === 'bay') {
+      const depth = Math.min(0.55, width * 0.3);
+      for (const [inset, deep] of [[0, depth], [0.04, depth - 0.1]]) {
+        trace([at(inset), at(0.22 + inset / 2, deep), at(0.78 - inset / 2, deep), at(1 - inset)]);
+      }
+      return;
+    }
     if (el.type === 'sliding') {
       // two panels that overlap in the middle
       for (const [from, to, k] of [[0, 0.55, -WALL / 6], [0.45, 1, WALL / 6]]) {
@@ -193,14 +357,14 @@
       }
       return;
     }
-    const tip = G.add(el.a, G.mul(n, width * el.side));
+    const tip = G.add(el.a, G.mul(n, width * side));
     path(ctx, [el.a, tip]);
     ctx.lineWidth = line * 2.5;
     ctx.stroke();
     ctx.lineWidth = line;
     const from = Math.atan2(u.y, u.x);
     ctx.beginPath();
-    ctx.arc(el.a.x, el.a.y, width, from, from + (Math.PI / 2) * el.side, el.side < 0);
+    ctx.arc(el.a.x, el.a.y, width, from, from + (Math.PI / 2) * side, side < 0);
     ctx.stroke();
   }
 
@@ -214,7 +378,7 @@
     if (el.type === 'text') {
       ctx.strokeRect(el.p.x - width * 10, el.p.y - width * 4, width * 20, width * 8);
     } else {
-      path(ctx, pts, el.type === 'room' || M.BOXED.includes(el.type));
+      path(ctx, pts, el.type === 'room' || el.type === 'image' || M.BOXED.includes(el.type));
       ctx.stroke();
     }
     ctx.restore();
@@ -251,15 +415,89 @@
     text(ctx, view, p, formatLength(l, units), { size: 11, color: MUTED, angle });
   }
 
+  /* ---------- freehand ink and underlay images ---------- */
+
+  const BRUSHES = {
+    pen: { alpha: 1 },
+    pencil: { alpha: 0.6 },
+    marker: { alpha: 1 },
+    highlighter: { alpha: 0.35, blend: 'multiply' },
+  };
+
+  function drawInk(ctx, el) {
+    const brush = BRUSHES[el.brush] || BRUSHES.pen;
+    const pts = el.pts;
+    ctx.save();
+    ctx.globalAlpha *= brush.alpha;
+    if (brush.blend) ctx.globalCompositeOperation = brush.blend;
+    ctx.strokeStyle = el.color;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.lineWidth = el.width;
+    // curves through the midpoints smooth out hand jitter without moving the line
+    const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    const varies = !!el.pressure;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const next = mid(pts[i], pts[i + 1]);
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, next.x, next.y);
+      if (varies) {
+        ctx.lineWidth = el.width * (0.35 + 1.3 * (pts[i].p ?? 0.5));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(next.x, next.y);
+      }
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last.x, last.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const pictures = new Map();
+  /* Called when a picture finishes decoding, so the page can repaint. */
+  let onPicture = () => {};
+  const setPictureListener = (fn) => { onPicture = fn; };
+
+  function drawImage(ctx, el, images) {
+    const src = images && images[el.src];
+    if (!src) return;
+    let picture = pictures.get(el.src);
+    if (!picture) {
+      picture = new Image();
+      picture.onload = () => onPicture();
+      picture.src = src;
+      pictures.set(el.src, picture);
+    }
+    if (!picture.complete || !picture.naturalWidth) return;
+    ctx.save();
+    ctx.translate(el.c.x, el.c.y);
+    ctx.rotate(el.angle);
+    if (el.flip) ctx.scale(-1, 1);
+    ctx.drawImage(picture, -el.w / 2, -el.h / 2, el.w, el.h);
+    ctx.restore();
+  }
+
   function drawScene(ctx, state, view, width, height, opts = {}) {
-    const { elements } = state;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.x, view.dpr * view.y);
     if (opts.grid !== false) drawGrid(ctx, view, width, height);
+    for (const layer of state.layers) {
+      if (!layer.visible) continue;
+      ctx.save();
+      ctx.globalAlpha = layer.opacity;
+      drawElements(ctx, state, view, state.elements.filter((e) => e.layer === layer.id));
+      ctx.restore();
+    }
+  }
+
+  function drawElements(ctx, state, view, elements) {
     const line = 1 / view.scale;
     const of = (...types) => elements.filter((e) => types.includes(e.type));
+
+    for (const el of of('image')) drawImage(ctx, el, state.images);
 
     for (const el of of('room')) { path(ctx, el.pts, true); ctx.fillStyle = ROOM_FILL; ctx.fill(); }
 
@@ -284,6 +522,8 @@
       ctx.strokeStyle = MUTED; ctx.lineWidth = line * 2;
       path(ctx, el.pts); ctx.stroke();
     }
+
+    for (const el of of('ink')) drawInk(ctx, el);
 
     if (state.showDimensions) {
       for (const el of of(...M.LINEAR)) drawDimension(ctx, view, el.a, el.b, state.units);
@@ -311,7 +551,7 @@
   }
 
   root.Render = {
-    drawScene, strokeElement, path, formatLength, formatArea,
+    drawScene, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);

@@ -31,7 +31,9 @@
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext('2d');
-    root.Render.drawScene(ctx, { ...state, showDimensions: false },
+    // imported images stay on this device
+    const drawing = state.elements.filter((e) => e.type !== 'image');
+    root.Render.drawScene(ctx, { ...state, elements: drawing, showDimensions: false },
       { x: size / 2 - b.cx * scale, y: size / 2 - b.cy * scale, scale, dpr: 1 }, size, size);
     ctx.setTransform(scale, 0, 0, scale, size / 2 - b.cx * scale, size / 2 - b.cy * scale);
     ctx.strokeStyle = '#e00000';

@@ -38,6 +38,28 @@ Labelling a shape `bed`, `sofa`, `table`, `desk`, `toilet`, `sink`, `bath`, `sta
 `window`, `column`, `wall`, `shower`, `wardrobe`, `counter`, `stove`, `fridge`, `lift`, `opening`,
 `sliding door` or `room` changes what it is. Any other text is only a name. A full-size room keeps being a room.
 
+## Ink, layers and tracing
+
+- **Ink** (`P`): pen, pencil, marker and highlighter. Ink is never auto-corrected. The pen keeps one width
+  unless you tick **Pressure changes pen width**. After a stylus is used, fingers only move the page.
+- **Layers**: add trace layers, fade, hide, lock and reorder them. Drawing goes on the selected layer.
+- **Import image to trace**: adds a locked, faded layer underneath. **Set image scale**: drag along a
+  known length and type it. Imported images stay in your browser and are never sent to DeepSeek.
+
+## Library
+
+**Library** (`B`) has doors, windows, furniture, kitchen and bathroom fittings and stairs, in several
+styles. Pick one and tap the drawing. Doors and windows snap to walls. With the **Label** tool you can
+also type a word such as `door` or `add a king bed` where you want it.
+
+## Reshaping
+
+Select something, then drag its dots: corners move, `+` dots add a corner to a wall or room, the filled
+dot bends a curved wall, and the knob above turns the selection. The panel has angle, style, turn and
+mirror controls. **Lasso** (`S`) selects whatever you draw a loop around.
+
+Double-tap switches to the eraser and back (turn off under Options). A stylus's eraser end also erases.
+
 ## Selecting
 
 Objects that overlap or sit within 15 cm of each other are selected as one. Furniture groups with

@@ -12,11 +12,11 @@
     fridge: 'Fridge', lift: 'Lift',
     table: 'Table', bed: 'Bed', sofa: 'Sofa', toilet: 'Toilet', sink: 'Sink',
     bath: 'Bathtub', stairs: 'Stairs', box: 'Fixture', curve: 'Curved wall',
-    sketch: 'Sketch', text: 'Text',
+    chair: 'Chair', plant: 'Plant', tv: 'TV unit', sketch: 'Sketch', text: 'Text', ink: 'Ink', image: 'Image',
   };
   const LINEAR = ['wall', 'door', 'sliding', 'opening', 'window'];
   const BOXED = ['column', 'table', 'bed', 'sofa', 'toilet', 'sink', 'bath', 'shower', 'wardrobe',
-    'counter', 'stove', 'fridge', 'stairs', 'lift', 'box'];
+    'counter', 'stove', 'fridge', 'stairs', 'lift', 'chair', 'plant', 'tv', 'box'];
 
   /* Words that, typed as a label, tell the app what the shape is. Exact match only,
      so a room labelled "Bedroom" stays a room. */
@@ -27,12 +27,12 @@
     staircase: 'stairs', steps: 'stairs', room: 'room', shower: 'shower', wardrobe: 'wardrobe',
     closet: 'wardrobe', counter: 'counter', worktop: 'counter', stove: 'stove', cooker: 'stove',
     oven: 'stove', fridge: 'fridge', refrigerator: 'fridge', lift: 'lift', elevator: 'lift',
-    opening: 'opening', 'sliding door': 'sliding',
+    opening: 'opening', 'sliding door': 'sliding', chair: 'chair', plant: 'plant', tv: 'tv',
   };
 
   function outline(el) {
     if (el.type === 'room') return el.pts;
-    if (el.type === 'sketch') return el.pts;
+    if (el.type === 'sketch' || el.type === 'ink') return el.pts;
     if (el.type === 'curve') {
       const out = [];
       for (let i = 0; i <= 32; i++) {
@@ -59,8 +59,8 @@
      Returns null when the change makes no sense. */
   function convert(el, type) {
     if (el.type === type) return el;
-    if (el.type === 'text') return null;
-    const base = { id: el.id, type, label: el.label || '' };
+    if (['text', 'ink', 'image'].includes(el.type) || type === 'ink' || type === 'image') return null;
+    const base = { id: el.id, type, label: el.label || '', layer: el.layer };
     const linear = LINEAR.includes(el.type);
 
     if (LINEAR.includes(type)) {
@@ -126,6 +126,7 @@
     };
     const ordered = elements.map((el, i) => ({ el, i })).sort((x, y) => rank(x.el) - rank(y.el) || y.i - x.i);
     for (const { el } of ordered) {
+      if (el.type === 'image') continue;
       const pts = outline(el);
       if (el.type === 'text') {
         if (Math.abs(p.x - el.p.x) < tol * 3 && Math.abs(p.y - el.p.y) < tol * 1.5) return el;
@@ -140,13 +141,14 @@
     if (!interior) return null;
     const rooms = elements.filter((el) => el.type === 'room' && G.pointInPolygon(p, el.pts));
     rooms.sort((a, b) => G.polygonArea(a.pts) - G.polygonArea(b.pts));
-    return rooms[0] || null;
+    // underlay images are picked last, so they never get in the way of drawing on them
+    return rooms[0] || imageAt(elements, p);
   }
 
   function translate(el, d) {
     const next = { ...el };
     for (const key of ['a', 'b', 'c', 'p']) if (next[key]) next[key] = G.add(next[key], d);
-    if (next.pts) next.pts = next.pts.map((q) => G.add(q, d));
+    if (next.pts) next.pts = next.pts.map((q) => ({ ...q, ...G.add(q, d) })); // keeps pen pressure
     return next;
   }
 
@@ -161,6 +163,19 @@
     }
     return out;
   }
+
+  const imageAt = (elements, p) =>
+    elements.filter((el) => el.type === 'image' && G.pointInPolygon(p, outline(el))).pop() || null;
+
+  /* ---------- layers, bottom first ---------- */
+
+  const newLayer = (name, extra = {}) => ({ id: uid(), name, visible: true, locked: false, opacity: 1, ...extra });
+  const onLayers = (state, test) => {
+    const ids = new Set(state.layers.filter(test).map((l) => l.id));
+    return state.elements.filter((el) => ids.has(el.layer));
+  };
+  const visibleElements = (state) => onLayers(state, (l) => l.visible);
+  const editableElements = (state) => onLayers(state, (l) => l.visible && !l.locked);
 
   /* ---------- things that read as one object ---------- */
 
@@ -216,7 +231,7 @@
   }
 
   const Model = {
-    groupOf, within,
+    groupOf, within, imageAt, newLayer, visibleElements, editableElements,
     uid, TYPE_NAMES, LINEAR, BOXED, KEYWORDS, outline, center, convert, applyLabel,
     hitTest, translate, wallSegments, distanceToEdges,
   };

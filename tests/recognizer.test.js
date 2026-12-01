@@ -148,3 +148,91 @@ test('a keyword label changes the shape, an ordinary name does not', () => {
   const wall = { id: 'w', type: 'wall', label: '', a: { x: 0, y: 0 }, b: { x: 1, y: 0 } };
   assert.equal(M.applyLabel(wall, 'window').type, 'window');
 });
+
+test('moving ink keeps its pen pressure', () => {
+  const ink = { id: 'i', type: 'ink', pts: [{ x: 0, y: 0, p: 0.9 }, { x: 1, y: 0, p: 0.2 }] };
+  const moved = M.translate(ink, { x: 1, y: 1 });
+  assert.deepStrictEqual(moved.pts[0], { x: 1, y: 1, p: 0.9 });
+});
+
+test('an underlay image is picked only when nothing is drawn on top', () => {
+  const image = { id: 'u', type: 'image', c: { x: 0, y: 0 }, w: 10, h: 8, angle: 0 };
+  const wall = { id: 'w', type: 'wall', a: { x: -1, y: 0 }, b: { x: 1, y: 0 } };
+  assert.strictEqual(M.hitTest([image, wall], { x: 0, y: 0 }, 0.1, true).id, 'w');
+  assert.strictEqual(M.hitTest([image, wall], { x: 3, y: 3 }, 0.1, true).id, 'u');
+  assert.strictEqual(M.hitTest([image, wall], { x: 3, y: 3 }, 0.1, false), null);
+});
+
+test('hidden and locked layers cannot be edited', () => {
+  const state = {
+    layers: [{ id: 'a', visible: true, locked: true }, { id: 'b', visible: false, locked: false }, { id: 'c', visible: true, locked: false }],
+    elements: ['a', 'b', 'c'].map((layer) => ({ id: layer, layer })),
+  };
+  assert.deepStrictEqual(M.visibleElements(state).map((e) => e.id), ['a', 'c']);
+  assert.deepStrictEqual(M.editableElements(state).map((e) => e.id), ['c']);
+});
+
+const E = require('../js/edit.js');
+const L = require('../js/library.js');
+const close = (a, b) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-6, `${JSON.stringify(a)} != ${JSON.stringify(b)}`);
+
+test('mirroring twice gives back the same door, and once flips its swing', () => {
+  const door = { id: 'd', type: 'door', a: { x: 1, y: 1 }, b: { x: 2, y: 1 }, side: 1 };
+  const once = E.mirror(door, 'x', { x: 0, y: 0 });
+  close(once.a, { x: -1, y: 1 });
+  assert.strictEqual(once.side, -1);
+  assert.deepStrictEqual(E.mirror(once, 'x', { x: 0, y: 0 }), door);
+});
+
+test('a mirrored curve covers the mirrored points', () => {
+  const curve = { id: 'c', type: 'curve', c: { x: 0, y: 0 }, r: 2, start: 0.2, sweep: 1.3 };
+  for (const axis of ['x', 'y']) {
+    const want = M.outline(curve).map((p) => (axis === 'x' ? { x: -p.x, y: p.y } : { x: p.x, y: -p.y }));
+    M.outline(E.mirror(curve, axis, { x: 0, y: 0 })).forEach((p, i) => close(p, want[i]));
+  }
+});
+
+test('pulling a plus dot adds a corner to a wall or a room', () => {
+  const wall = { id: 'w', type: 'wall', layer: 'l', a: { x: 0, y: 0 }, b: { x: 4, y: 0 } };
+  const split = E.dragHandle([wall], E.handles(wall)[2], { x: 2, y: 1 }, 'w2');
+  assert.deepStrictEqual(split.map((e) => e.id), ['w', 'w2']);
+  close(split[0].b, split[1].a);
+  const moved = E.dragHandle(split, { id: 'w', kind: 'point', index: 1 }, { x: 2, y: 2 });
+  close(moved[1].a, { x: 2, y: 2 }); // the joined wall follows
+
+  const room = { id: 'r', type: 'room', pts: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 0, y: 3 }] };
+  const [bigger] = E.dragHandle([room], E.handles(room)[1], { x: 1.5, y: -1 });
+  assert.strictEqual(bigger.pts.length, 5);
+  assert.strictEqual(E.removePoint(bigger, 1).pts.length, 4);
+});
+
+test('a wall can be bent and its curve angle changed', () => {
+  const curve = E.bend({ id: 'w', type: 'wall', a: { x: 0, y: 0 }, b: { x: 4, y: 0 } }, 60);
+  const ends = E.handles(curve).map((h) => h.p);
+  close(ends[0], { x: 0, y: 0 });
+  close(ends[1], { x: 4, y: 0 });
+  assert.ok(Math.abs(Math.abs(curve.sweep) - Math.PI / 3) < 1e-6);
+  assert.ok(Math.abs(Math.abs(E.setSweep(curve, 90).sweep) - Math.PI / 2) < 1e-6);
+});
+
+test('a door brought near a wall lines up with it', () => {
+  const wall = { id: 'w', type: 'wall', a: { x: 0, y: 0 }, b: { x: 0, y: 5 } };
+  const door = L.make(L.find('door'), { x: 0.2, y: 2 });
+  const snapped = E.snapToWall(door, [wall]);
+  assert.ok(Math.abs(snapped.a.x) < 1e-6 && Math.abs(snapped.b.x) < 1e-6);
+  assert.ok(Math.abs(Math.abs(snapped.b.y - snapped.a.y) - 0.9) < 1e-6);
+});
+
+test('the lasso takes only what is wholly inside the loop', () => {
+  const inside = { id: 'a', type: 'wall', a: { x: 1, y: 1 }, b: { x: 2, y: 1 } };
+  const across = { id: 'b', type: 'wall', a: { x: 1, y: 2 }, b: { x: 9, y: 2 } };
+  const loop = [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 0, y: 3 }];
+  assert.deepStrictEqual(E.lasso([inside, across], loop).map((e) => e.id), ['a']);
+});
+
+test('typed words find library items', () => {
+  assert.strictEqual(L.find('door').name, 'Single door');
+  assert.strictEqual(L.find('Add a king bed').name, 'King bed');
+  assert.strictEqual(L.find('Kitchen'), null);
+  for (const entry of L.ITEMS) assert.ok(entry.type in M.TYPE_NAMES, entry.name);
+});
