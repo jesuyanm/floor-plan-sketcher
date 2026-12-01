@@ -491,6 +491,36 @@
     return { ...el, a: G.sub(c, G.mul(u, width / 2)), b: G.add(c, G.mul(u, width / 2)) };
   }
 
+  /* Doors and windows set into the chosen rooms and walls. With `shared` false,
+     ones that also sit in a wall that was not chosen are left with it. */
+  function openingsOn(elements, ids, shared = true) {
+    const walls = M.wallSegments(elements);
+    const chosen = new Set(ids);
+    return elements.filter((el) => {
+      if (!OPENINGS.includes(el.type)) return false;
+      const middle = G.mid(el.a, el.b);
+      const hosts = walls.filter((w) => G.projectOnSegment(middle, w.a, w.b).distance < 0.2);
+      return hosts.some((w) => chosen.has(w.id)) && (shared || hosts.every((w) => chosen.has(w.id)));
+    });
+  }
+
+  /* What stands inside the chosen rooms: furniture, labels, drawings,
+     measurements and any smaller rooms or walls. */
+  function contentsOf(elements, ids) {
+    const rooms = elements.filter((e) => e.type === 'room' && ids.includes(e.id))
+      .map((r) => ({ outline: M.outline(r), area: G.polygonArea(M.outline(r)) }));
+    return elements.filter((el) => {
+      if (ids.includes(el.id) || OPENINGS.includes(el.type)) return false;
+      const pts = spread(el);
+      return pts.length > 0 && rooms.some((room) => {
+        // a room beside this one shares a wall with it but is not in it
+        if (el.type === 'room' && (G.polygonArea(M.outline(el)) >= room.area * 0.9
+          || !G.pointInPolygon(M.center(el), room.outline))) return false;
+        return pts.filter((p) => G.pointInPolygon(p, room.outline)).length >= pts.length * 0.6;
+      });
+    });
+  }
+
   /* Points spread over a thing, to judge how much of it a loop takes in. */
   function spread(el) {
     if (M.BOXED.includes(el.type) || el.type === 'image') {
@@ -520,7 +550,7 @@
     });
   }
 
-  const Edit = { rotate, mirror, bounds, arcThrough, bend, setExtent, extentThrough, bendEdge, endsOf, resizeBox, align, duplicate, handles, dragHandle, removePoint, snapToWall, lasso, edgeAt, pushEdge, sizeOf, resizeShape };
+  const Edit = { rotate, mirror, bounds, arcThrough, bend, setExtent, extentThrough, bendEdge, endsOf, resizeBox, align, duplicate, handles, dragHandle, removePoint, snapToWall, lasso, edgeAt, pushEdge, sizeOf, resizeShape, openingsOn, contentsOf };
 
   if (node && module.exports) module.exports = Edit;
   else root.Edit = Edit;

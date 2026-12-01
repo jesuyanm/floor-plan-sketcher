@@ -650,6 +650,7 @@
     show('sel-h-row', boxed || !!shapes);
     show('sel-size-as-row', !!shapes);
     show('sel-sizes', !!shapes);
+    refreshInside(items);
     show('sel-drag-row', tool === 'select' && (type === 'room' || type === 'wall'));
     for (const mode of ['move', 'pull', 'bend']) $(`drag-${mode}`).setAttribute('aria-pressed', String(dragMode === mode));
     refreshThickness();
@@ -783,13 +784,61 @@
     return b;
   }));
 
+  /* ---------- a room, with or without what is in it ---------- */
+
+  const roomIds = (items) => items.filter((e) => e.type === 'room').map((e) => e.id);
+  /* Everything that goes with the selected rooms when their contents are wanted. */
+  function insideSelected() {
+    const rooms = roomIds(chosen());
+    const inside = E.contentsOf(pickable(), rooms);
+    const walls = [...rooms, ...inside.map((e) => e.id)];
+    return { inside, openings: E.openingsOn(pickable(), walls) };
+  }
+
+  function refreshInside(items) {
+    const rooms = roomIds(items);
+    const { inside, openings } = rooms.length ? insideSelected() : { inside: [], openings: [] };
+    $('sel-inside-row').hidden = !inside.length;
+    if (!inside.length) return;
+    $('sel-room-only').setAttribute('aria-pressed', String(!inside.some((e) => selected.has(e.id))));
+    $('sel-room-all').setAttribute('aria-pressed', String([...inside, ...openings].every((e) => selected.has(e.id))));
+  }
+
+  function takeContents(on) {
+    const { inside, openings } = insideSelected();
+    for (const el of [...inside, ...openings]) if (on) selected.add(el.id); else selected.delete(el.id);
+    grabbed = on; // with its contents, dragging a wall carries the lot; alone, it moves that wall
+    corner = null;
+    refreshInspector();
+    draw();
+  }
+  $('sel-room-only').addEventListener('click', () => takeContents(false));
+  $('sel-room-all').addEventListener('click', () => takeContents(true));
+
+  /* The selection, plus the doors and windows in its walls, which travel with them.
+     Copies take every one; moving or deleting leaves those a neighbour also uses. */
+  function carried(shared = false) {
+    const ids = withNotes(selected);
+    const open = new Set(pickable().map((e) => e.id)); // never anything hidden or locked
+    for (const el of E.openingsOn(state.elements, [...ids], shared)) if (open.has(el.id)) ids.add(el.id);
+    return ids;
+  }
+
   function duplicateSelected() {
     if (!selected.size) return;
-    const copies = E.duplicate(state.elements, [...withNotes(selected)], M.uid, Math.max(0.3, state.snap));
+    const ids = [...carried(true)];
+    let copies = E.duplicate(state.elements, ids, M.uid, Math.max(0.3, state.snap));
+    // a copied room goes beside the first rather than on top of it
+    const beside = copies.some((e) => e.type === 'room');
+    if (beside) {
+      const box = E.bounds(state.elements.filter((e) => ids.includes(e.id)));
+      const offset = Math.max(0.3, state.snap);
+      copies = copies.map((e) => M.translate(e, { x: box.w + 0.6 - offset, y: -offset }));
+    }
     select(copies);
     commit(state.elements.concat(copies));
     refreshInspector();
-    say('Copied. Drag the copy where you want it.');
+    say(beside ? 'Copied to the right. Drag the copy where you want it.' : 'Copied. Drag the copy where you want it.');
   }
 
   function groupSelected(on) {
@@ -835,7 +884,7 @@
     const box = E.bounds(chosen());
     const pivot = { x: box.cx, y: box.cy };
     corner = null;
-    const ids = withNotes(selected);
+    const ids = carried();
     const shift = new Map(); // note id -> how far its middle travels
     for (const e of state.elements) {
       if (!ids.has(e.id) || !e.note || shift.has(e.note)) continue;
@@ -1257,7 +1306,8 @@
       let turn = angleTo(world) - angleTo(action.from);
       const step = Math.PI / 12, nearest = Math.round(turn / step) * step;
       if (Math.abs(turn - nearest) < 0.07) turn = nearest; // settles on 15° steps
-      state.elements = action.elements.map((e) => (selected.has(e.id) ? E.rotate(e, turn, h.pivot) : e));
+      const ids = new Set(action.turning);
+      state.elements = action.elements.map((e) => (ids.has(e.id) ? E.rotate(e, turn, h.pivot) : e));
       return;
     }
     if (h.kind === 'size') {
@@ -1443,7 +1493,7 @@
 
   function deleteSelected() {
     if (!selected.size) return;
-    const gone = withNotes(selected);
+    const gone = carried();
     const next = state.elements.filter((e) => !gone.has(e.id));
     selected.clear();
     commit(next);
@@ -1518,7 +1568,7 @@
       if (!again) select(tool === 'lasso' && !hit.note && !hit.group ? [hit] : groupFor(hit));
       action = {
         kind: 'move', from: world, moved: false, narrow: again && selected.size > 1 && !hit.note && !hit.group ? hit : null,
-        originals: new Map([...withNotes(selected)].map((id) => [id, byId(id)])),
+        originals: new Map([...carried()].map((id) => [id, byId(id)])),
       };
     }
     refreshInspector();
@@ -1577,7 +1627,7 @@
       action = { kind: 'erase', erased: false };
       eraseAt(world);
     } else if (handle) {
-      action = { kind: 'handle', handle, from: world, moved: false, elements: state.elements, ids: [...selected], newId: M.uid() };
+      action = { kind: 'handle', handle, from: world, moved: false, elements: state.elements, ids: [...selected], turning: [...carried()], newId: M.uid() };
     } else if (tool === 'draw') {
       action = { kind: 'stroke', pts: [world] };
     } else if (tool === 'write' || tool === 'label') {

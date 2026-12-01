@@ -647,3 +647,15 @@ test('a pushed wall catches its inside face on furniture, but only when close', 
   same(push(-0.84), 3.1);  // face lies against the table
   same(push(-0.62), 3.38); // too far off to catch
 });
+
+test('a room can be taken with or without what is in it', () => {
+  const door = (id, x, y) => ({ id, type: 'door', a: { x, y }, b: { x: x + 0.9, y } });
+  const things = [roomOf('a', 0, 0, 4, 3), roomOf('b', 4, 0, 8, 3), roomOf('closet', 0.2, 0.2, 1.2, 1.2),
+    boxAt('bed', 2.5, 1.5), boxAt('other', 6, 1.5), door('front', 1, 3),
+    { id: 'shared', type: 'door', a: { x: 4, y: 1 }, b: { x: 4, y: 1.9 } }];
+  const ids = (list) => list.map((e) => e.id).sort();
+  assert.deepStrictEqual(ids(E.contentsOf(things, ['a'])), ['bed', 'closet']);
+  assert.deepStrictEqual(ids(E.openingsOn(things, ['a'])), ['front', 'shared']);
+  assert.deepStrictEqual(ids(E.openingsOn(things, ['a'], false)), ['front']);
+  assert.deepStrictEqual(ids(E.openingsOn(things, ['a', 'b'], false)), ['front', 'shared']);
+});
