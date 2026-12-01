@@ -103,8 +103,10 @@
 
     if (el.type === 'room') {
       const pts = el.pts.slice();
-      if (handle.kind === 'add') pts.splice(handle.index + 1, 0, p);
-      else pts[handle.index] = p;
+      // a corner keeps the thickness of the wall that starts there; a new one copies the wall it split
+      const keep = (from) => (from.t ? { ...p, t: from.t } : p);
+      if (handle.kind === 'add') pts.splice(handle.index + 1, 0, keep(pts[handle.index]));
+      else pts[handle.index] = keep(pts[handle.index]);
       return swap({ ...el, pts });
     }
     if (el.type === 'curve') {
@@ -138,7 +140,7 @@
     if (el.type === 'room') {
       let best = null;
       el.pts.forEach((a, index) => {
-        const d = G.projectOnSegment(p, a, el.pts[(index + 1) % el.pts.length]).distance;
+        const d = G.projectOnSegment(p, a, el.pts[(index + 1) % el.pts.length]).distance - Math.max(0, (a.t || 0) - 0.15) / 2;
         if (d <= reach && (!best || d < best.d)) best = { id: el.id, index, d };
       });
       return best && { id: best.id, index: best.index };
@@ -184,7 +186,7 @@
       return (side && meet(to, u, end, G.unit(G.sub(side, end)))) || to;
     };
     const na = moved(a, b), nb = moved(b, a);
-    const follow = (q) => (same(q, a) ? { ...na } : same(q, b) ? { ...nb } : q);
+    const follow = (q) => (same(q, a) ? { ...q, ...na } : same(q, b) ? { ...q, ...nb } : q);
     return elements.map((e) => {
       if (e.layer !== el.layer) return e;
       if (e.type === 'room') {

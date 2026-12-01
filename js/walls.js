@@ -1,0 +1,156 @@
+/* Wall thickness: where the two faces of each wall lie, inside and outside sizes,
+   and what a measurement can catch hold of. A drawn wall line is its middle. */
+(function (root) {
+  'use strict';
+  const node = typeof require === 'function' && typeof module !== 'undefined';
+  const G = node ? require('./geometry.js') : root.Geo;
+  const M = node ? require('./model.js') : root.Model;
+
+  const DEFAULT = 0.15;
+  const at = (t, fallback) => (t > 0 ? t : fallback || DEFAULT);
+
+  /* Where the line through p along u meets the line through q along v. */
+  function meet(p, u, q, v) {
+    const turn = G.cross(u, v);
+    if (Math.abs(turn) < 0.05) return null;
+    return G.add(p, G.mul(u, G.cross(G.sub(q, p), v) / turn));
+  }
+
+  /* The inner and outer face of every wall of a room. Entry i of `inner` and
+     `outer` is the [start, end] of the face belonging to the wall from corner i. */
+  function faces(pts, fallback) {
+    const n = pts.length;
+    const turns = pts.reduce((sum, p, i) => sum + G.cross(p, pts[(i + 1) % n]), 0) < 0 ? -1 : 1;
+    const walls = pts.map((p, i) => {
+      const u = G.unit(G.sub(pts[(i + 1) % n], p));
+      return { u, inward: { x: -u.y * turns, y: u.x * turns }, t: at(p.t, fallback) };
+    });
+    const side = (sign) => {
+      const out = walls.map(() => [null, null]);
+      pts.forEach((p, i) => {
+        const before = (i + n - 1) % n, a = walls[before], b = walls[i];
+        const onA = G.add(p, G.mul(a.inward, (sign * a.t) / 2));
+        const onB = G.add(p, G.mul(b.inward, (sign * b.t) / 2));
+        const joint = meet(onA, a.u, onB, b.u);
+        const sharp = joint && G.dist(joint, p) <= 4 * Math.max(a.t, b.t);
+        out[before][1] = sharp ? joint : onA;
+        out[i][0] = sharp ? joint : onB;
+      });
+      return out;
+    };
+    return { inner: side(1), outer: side(-1), walls };
+  }
+
+  const ring = (segments) => segments.flat();
+
+  /* Overall width and depth of a room three ways, all measured the way it is turned. */
+  function roomSizes(pts, fallback) {
+    const { angle, w, h } = G.minAreaRect(pts);
+    const f = faces(pts, fallback);
+    const size = (points) => {
+      const box = G.bbox(points.map((p) => G.rotate(p, -angle)));
+      return { w: box.w, h: box.h };
+    };
+    return { centre: { w, h }, inside: size(ring(f.inner)), outside: size(ring(f.outer)) };
+  }
+
+  const insideArea = (pts, fallback) => G.polygonArea(ring(faces(pts, fallback).inner));
+
+  /* How thick the wall is where a door or window sits. */
+  function thicknessAt(elements, p, fallback) {
+    let found = 0;
+    for (const wall of M.wallSegments(elements)) {
+      if (G.projectOnSegment(p, wall.a, wall.b).distance < 0.1) found = Math.max(found, at(wall.t, fallback));
+    }
+    return found || at(0, fallback);
+  }
+
+  const lies = (p, a, b) => G.projectOnSegment(p, a, b).distance < 0.05;
+  const along = (a, b, c, d) => (lies(a, c, d) && lies(b, c, d)) || (lies(c, a, b) && lies(d, a, b));
+
+  /* Give walls a thickness (0 goes back to the project's own). `edge` limits a
+     room to one wall; a wall shared with a neighbour changes there too. */
+  function setThickness(elements, ids, thickness, edge) {
+    const chosen = edge ? elements.find((e) => e.id === edge.id) : null;
+    let line = null;
+    if (chosen && chosen.type === 'room') line = [chosen.pts[edge.index], chosen.pts[(edge.index + 1) % chosen.pts.length]];
+    if (chosen && chosen.type === 'wall') line = [chosen.a, chosen.b];
+    const point = (p) => {
+      const { t, ...rest } = p;
+      return thickness > 0 ? { ...rest, t: thickness } : rest;
+    };
+    const whole = (el) => {
+      const { thick, ...rest } = el;
+      return thickness > 0 ? { ...rest, thick: thickness } : rest;
+    };
+    return elements.map((el) => {
+      if (line) {
+        if (el.layer !== chosen.layer) return el;
+        if (el.type === 'wall') return along(el.a, el.b, ...line) ? whole(el) : el;
+        if (el.type !== 'room') return el;
+        let touched = false;
+        const pts = el.pts.map((p, i) => {
+          if (!along(p, el.pts[(i + 1) % el.pts.length], ...line)) return p;
+          touched = true;
+          return point(p);
+        });
+        return touched ? { ...el, pts } : el;
+      }
+      if (!ids.includes(el.id)) return el;
+      if (el.type === 'room') return { ...el, pts: el.pts.map(point) };
+      return el.type === 'wall' || el.type === 'curve' ? whole(el) : el;
+    });
+  }
+
+  /* Corners and faces a measurement can start or finish on. */
+  function targets(elements, fallback) {
+    const corners = [], lines = [];
+    const shape = (points) => {
+      corners.push(...points);
+      points.forEach((p, i) => lines.push([p, points[(i + 1) % points.length]]));
+    };
+    for (const el of elements) {
+      if (el.type === 'room') {
+        const f = faces(el.pts, fallback);
+        shape(ring(f.inner)); shape(ring(f.outer));
+        corners.push(...el.pts);
+      } else if (el.type === 'wall') {
+        const u = G.unit(G.sub(el.b, el.a)), half = G.mul({ x: -u.y, y: u.x }, at(el.thick, fallback) / 2);
+        shape([G.add(el.a, half), G.add(el.b, half), G.sub(el.b, half), G.sub(el.a, half)]);
+        corners.push(el.a, el.b);
+      } else if (M.BOXED.includes(el.type)) {
+        shape(M.outline(el));
+      } else if (['door', 'sliding', 'opening', 'window'].includes(el.type)) {
+        corners.push(el.a, el.b);
+      }
+    }
+    return { corners, lines };
+  }
+
+  /* The nearest corner within reach, else the nearest face, else p to the nearest `step`.
+     With `from`, a measurement that is nearly level or upright is made exactly so. */
+  function snapMeasure(found, p, reach, step, from) {
+    let best = null;
+    const consider = (q, d) => { if (d <= reach && (!best || d < best.d)) best = { q, d }; };
+    for (const q of found.corners) consider(q, G.dist(p, q));
+    if (!best) { // a face only when no corner is in reach
+      for (const [a, b] of found.lines) {
+        const hit = G.projectOnSegment(p, a, b);
+        consider(hit.point, hit.distance);
+      }
+    }
+    const out = best ? { x: best.q.x, y: best.q.y } : G.snapPoint(p, step);
+    if (from) {
+      const dx = Math.abs(out.x - from.x), dy = Math.abs(out.y - from.y);
+      const lean = Math.tan((4 * Math.PI) / 180);
+      if (dy <= dx * lean) out.y = from.y;
+      else if (dx <= dy * lean) out.x = from.x;
+    }
+    return out;
+  }
+
+  const Walls = { DEFAULT, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, targets, snapMeasure };
+
+  if (node && module.exports) module.exports = Walls;
+  else root.Walls = Walls;
+})(this);

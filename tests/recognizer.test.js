@@ -406,3 +406,60 @@ test('projects are kept apart', () => {
   projects.remove(first);
   assert.strictEqual(projects.list().items.length, 2);
 });
+
+const Walls = require('../js/walls.js');
+const Edit = require('../js/edit.js');
+const Units = require('../js/units.js');
+const square = (extra = {}) => ({ id: 'r', layer: 'p', type: 'room', label: '', ...extra,
+  pts: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }] });
+const same = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
+
+test('inside and outside sizes allow for wall thickness, whichever way round the room was drawn', () => {
+  for (const pts of [square().pts, square().pts.slice().reverse()]) {
+    const sizes = Walls.roomSizes(pts, 0.2);
+    const long = Math.max(sizes.inside.w, sizes.inside.h), short = Math.min(sizes.inside.w, sizes.inside.h);
+    same(long, 3.8); same(short, 2.8);
+    same(Math.max(sizes.outside.w, sizes.outside.h), 4.2);
+  }
+});
+
+test('one thicker wall only moves its own faces, and follows the wall through edits', () => {
+  const thick = Walls.setThickness([square()], ['r'], 0.4, { id: 'r', index: 1 })[0];
+  assert.deepStrictEqual(thick.pts.map((p) => p.t), [undefined, 0.4, undefined, undefined]);
+  const sizes = Walls.roomSizes(thick.pts, 0.2);
+  same(sizes.inside.w, 4 - 0.1 - 0.2);
+  same(sizes.outside.w, 4 + 0.1 + 0.2);
+  const pushed = Edit.pushEdge([thick], { id: 'r', index: 1 }, { x: 1, y: 0 })[0];
+  assert.strictEqual(pushed.pts[1].t, 0.4);
+  const pulled = Edit.dragHandle([thick], { id: 'r', kind: 'add', index: 1 }, { x: 5, y: 1.5 })[0];
+  assert.deepStrictEqual(pulled.pts.map((p) => p.t), [undefined, 0.4, 0.4, undefined, undefined]);
+  assert.deepStrictEqual(pulled.pts[0], { x: 0, y: 0 });
+  assert.deepStrictEqual(pulled.pts[3], { x: 4, y: 3 });
+});
+
+test('a shared wall changes in both rooms, and 0 goes back to the project thickness', () => {
+  const other = { ...square(), id: 's', pts: square().pts.map((p) => ({ x: p.x + 4, y: p.y })) };
+  const both = Walls.setThickness([square(), other], ['r'], 0.3, { id: 'r', index: 1 });
+  assert.strictEqual(both[1].pts[3].t, 0.3);
+  const back = Walls.setThickness(both, ['r'], 0, { id: 'r', index: 1 });
+  assert.ok(back.every((r) => r.pts.every((p) => !('t' in p))));
+});
+
+test('a measurement catches inner and outer corners and faces', () => {
+  const found = Walls.targets([square()], 0.2);
+  const inner = Walls.snapMeasure(found, { x: 0.13, y: 0.12 }, 0.1, 0.01);
+  same(inner.x, 0.1); same(inner.y, 0.1);
+  const face = Walls.snapMeasure(found, { x: 3.87, y: 1.5 }, 0.1, 0.01, inner);
+  same(face.x, 3.9);
+  const across = Walls.snapMeasure(found, { x: 3.87, y: 0.14 }, 0.1, 0.01, inner);
+  same(across.y, inner.y);
+});
+
+test('wall thickness is read in inches or centimetres', () => {
+  same(Units.parseThickness('4 1/2', 'ft'), 4.5 * 0.0254);
+  same(Units.parseThickness('20', 'm'), 0.2);
+  same(Units.parseThickness('1\'', 'ft'), 0.3048);
+  assert.strictEqual(Units.formatThickness(4.5 * 0.0254, 'ft'), '4 1/2"');
+  assert.strictEqual(Units.formatThickness(0.1524, 'ft'), '6"');
+  assert.strictEqual(Units.formatThickness(0.15, 'm'), '15 cm');
+});

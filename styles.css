@@ -268,6 +268,14 @@ kbd {
   button:active:not(:disabled) { transform: none; }
 }
 
+/* wall drag and thickness choices */
+.choice { margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+.choice > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.choice button { padding: 4px 8px; color: var(--ink); font-size: 12px; }
+.choice button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.choice label { margin-bottom: 0; }
+#sel-thick-all { margin-top: 6px; }
+
 /* projects and setup */
 #project-button { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sheet { width: min(420px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 18px; color: inherit;
@@ -355,6 +363,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 input, textarea, select { -webkit-user-select: text; user-select: text; }
 #board { touch-action: none; }
 .tools { overflow-y: auto; }
+.tools button { flex-shrink: 0; }
 
 @media (pointer: coarse) {
   button, summary, select, input[type="text"], input[type="number"], input[type="password"], input[type="search"] { min-height: 44px; }

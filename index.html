@@ -37,8 +37,16 @@
       <summary>Options</summary>
       <div class="menu-panel">
         <label class="row"><input type="checkbox" id="opt-dims" checked> Show sizes and angles</label>
+        <label class="row">Room sizes
+          <select id="opt-sides">
+            <option value="both">Inside and outside</option>
+            <option value="inside">Inside only</option>
+            <option value="outside">Outside only</option>
+            <option value="centre">Wall centres</option>
+          </select>
+        </label>
         <label class="row"><input type="checkbox" id="opt-doubletap" checked> Double-tap switches to eraser</label>
-        <button type="button" id="opt-scale">Scale, grid and rulers…</button>
+        <button type="button" id="opt-scale">Scale, grid and walls…</button>
         <hr>
         <button type="button" id="export-png">Download picture (PNG)</button>
         <button type="button" id="save-file">Save file</button>
@@ -93,6 +101,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8l10 10-7 7L4 11z"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>
       <span>Label</span>
     </button>
+    <button type="button" data-tool="measure" aria-pressed="false" title="Measure a distance (M)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 7v10M21 7v10M7 9l-4 3 4 3M17 9l4 3-4 3"/></svg>
+      <span>Measure</span>
+    </button>
     <button type="button" data-tool="pan" aria-pressed="false" title="Move the page (H, or hold Space)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>
       <span>Move</span>
@@ -108,7 +120,7 @@
     <ul id="project-list"></ul>
     <div class="actions">
       <button type="button" id="project-new" class="primary">New project</button>
-      <button type="button" id="project-scale">Scale and grid</button>
+      <button type="button" id="project-scale">Scale, grid and walls</button>
       <button type="button" id="projects-close" class="quiet">Close</button>
     </div>
     <p class="note">Projects are kept in this browser. Use Options, Save file, to keep a copy.</p>
@@ -134,6 +146,7 @@
         </select>
       </label>
       <label>Smallest measurement <select id="setup-precision"></select></label>
+      <label>Wall thickness <input type="text" id="setup-thick"></label>
       <label class="row"><input type="checkbox" id="setup-rulers" checked> Numbered rulers along the top and left</label>
       <div class="actions">
         <button type="submit" id="setup-ok" class="primary">Start drawing</button>
@@ -234,11 +247,31 @@
       <label id="sel-label-row">Label <input type="text" id="sel-label" maxlength="60"></label>
       <label id="sel-type-row">Type <select id="sel-type"></select></label>
       <label id="sel-style-row">Style <select id="sel-style"></select></label>
+      <div id="sel-drag-row" class="choice">
+        <span>Dragging a wall</span>
+        <div>
+          <button type="button" id="drag-move" aria-pressed="true">Moves it</button>
+          <button type="button" id="drag-pull" aria-pressed="false">Pulls a point</button>
+        </div>
+      </div>
+      <p id="sel-sizes"></p>
+      <label id="sel-size-as-row">Typed sizes are
+        <select id="sel-size-as">
+          <option value="inside">Inside the walls</option>
+          <option value="outside">Outside the walls</option>
+          <option value="centre">Wall centre to centre</option>
+        </select>
+      </label>
       <label id="sel-w-row"><span id="sel-w-name"></span> <input type="text" id="sel-w"></label>
       <label id="sel-h-row"><span id="sel-h-name"></span> <input type="text" id="sel-h"></label>
       <label id="sel-angle-row">Angle (°) <input type="number" id="sel-angle" step="5" inputmode="decimal"></label>
       <label id="sel-sweep-row">Curve angle (°) <input type="number" id="sel-sweep" step="5" min="5" max="350" inputmode="decimal"></label>
       <label id="sel-radius-row"><span id="sel-radius-name"></span> <input type="text" id="sel-radius"></label>
+      <div id="sel-thick-row" class="choice">
+        <label><span id="sel-thick-name"></span> <input type="text" id="sel-thick"></label>
+        <div id="sel-thick-choices"></div>
+        <button type="button" id="sel-thick-all">Use for every wall of this room</button>
+      </div>
       <div class="actions">
         <button type="button" id="sel-left" aria-label="Turn 15 degrees anticlockwise">↺ 15°</button>
         <button type="button" id="sel-right" aria-label="Turn 15 degrees clockwise">↻ 15°</button>
@@ -267,6 +300,7 @@
   <script src="js/units.js"></script>
   <script src="js/projects.js"></script>
   <script src="js/model.js"></script>
+  <script src="js/walls.js"></script>
   <script src="js/recognizer.js"></script>
   <script src="js/edit.js"></script>
   <script src="js/library.js"></script>

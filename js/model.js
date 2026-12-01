@@ -12,9 +12,9 @@
     fridge: 'Fridge', lift: 'Lift',
     table: 'Table', bed: 'Bed', sofa: 'Sofa', toilet: 'Toilet', sink: 'Sink',
     bath: 'Bathtub', stairs: 'Stairs', box: 'Fixture', curve: 'Curved wall',
-    chair: 'Chair', plant: 'Plant', tv: 'TV unit', furniture: 'Furniture', sketch: 'Sketch', text: 'Text', ink: 'Ink', image: 'Image',
+    chair: 'Chair', measure: 'Measurement', plant: 'Plant', tv: 'TV unit', furniture: 'Furniture', sketch: 'Sketch', text: 'Text', ink: 'Ink', image: 'Image',
   };
-  const LINEAR = ['wall', 'door', 'sliding', 'opening', 'window'];
+  const LINEAR = ['wall', 'door', 'sliding', 'opening', 'window', 'measure'];
   const BOXED = ['column', 'table', 'bed', 'sofa', 'toilet', 'sink', 'bath', 'shower', 'wardrobe',
     'counter', 'stove', 'fridge', 'stairs', 'lift', 'chair', 'plant', 'tv', 'furniture', 'box'];
 
@@ -59,7 +59,7 @@
      Returns null when the change makes no sense. */
   function convert(el, type) {
     if (el.type === type) return el;
-    if (['text', 'ink', 'image'].includes(el.type) || type === 'ink' || type === 'image') return null;
+    if (['text', 'ink', 'image', 'measure'].includes(el.type) || ['ink', 'image', 'measure'].includes(type)) return null;
     const base = { id: el.id, type, label: el.label || '', layer: el.layer };
     const linear = LINEAR.includes(el.type);
 
@@ -125,6 +125,10 @@
       return 3;
     };
     const ordered = elements.map((el, i) => ({ el, i })).sort((x, y) => rank(x.el) - rank(y.el) || y.i - x.i);
+    // a wall made thicker than usual can be touched anywhere across it
+    const extra = (t) => Math.max(0, (t || 0) - 0.15) / 2;
+    const onRoom = (el) => el.pts.some((a, i) =>
+      G.projectOnSegment(p, a, el.pts[(i + 1) % el.pts.length]).distance < tol + extra(a.t));
     for (const { el } of ordered) {
       if (el.type === 'image') continue;
       const pts = outline(el);
@@ -133,8 +137,8 @@
       } else if (BOXED.includes(el.type)) {
         if (G.pointInPolygon(p, pts) || distanceToEdges(p, pts, true) < tol) return el;
       } else if (el.type === 'room') {
-        if (distanceToEdges(p, pts, true) < tol) return el;
-      } else if (distanceToEdges(p, pts, false) < tol) {
+        if (onRoom(el)) return el;
+      } else if (distanceToEdges(p, pts, false) < tol + extra(el.thick)) {
         return el;
       }
     }
@@ -156,9 +160,9 @@
   function wallSegments(elements) {
     const out = [];
     for (const el of elements) {
-      if (el.type === 'wall') out.push({ a: el.a, b: el.b, id: el.id });
+      if (el.type === 'wall') out.push({ a: el.a, b: el.b, id: el.id, t: el.thick });
       if (el.type === 'room') {
-        el.pts.forEach((p, i) => out.push({ a: p, b: el.pts[(i + 1) % el.pts.length], id: el.id }));
+        el.pts.forEach((p, i) => out.push({ a: p, b: el.pts[(i + 1) % el.pts.length], id: el.id, t: p.t }));
       }
     }
     return out;
@@ -206,7 +210,7 @@
      furniture and walls with walls, so a bed against a wall stays a bed. Doors and
      windows come along with their wall, but picking one picks only that one. */
   function groupOf(elements, start) {
-    if (start.type === 'text' || OPENINGS.includes(start.type)) return [start];
+    if (['text', 'measure'].includes(start.type) || OPENINGS.includes(start.type)) return [start];
     const family = (el) => (STRUCTURE.includes(el.type) ? 'structure'
       : BOXED.includes(el.type) || el.type === 'sketch' ? 'object' : null);
     const group = [start];

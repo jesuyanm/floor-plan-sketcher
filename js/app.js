@@ -2,7 +2,7 @@
   'use strict';
   const G = window.Geo, M = window.Model, R = window.Render, { recognize } = window.Recognizer;
   const E = window.Edit, L = window.Library, H = window.Handwriting, S = window.Symbols;
-  const U = window.Units, projects = window.Projects.create();
+  const U = window.Units, W = window.Walls, projects = window.Projects.create();
   const $ = (id) => document.getElementById(id);
 
   const STORE = 'floorplan.v1', MEMORY = 'floorplan.memory.v1', WRITING = 'floorplan.writing.v1';
@@ -12,7 +12,8 @@
 
   const state = { elements: [], layers: [M.newLayer('Plan')], active: '', images: {}, units: 'm', showDimensions: true, autocorrect: true,
     together: true, doubleTap: true, pressure: false,
-    grid: 0.5, snapTo: 'square', precision: 2, rulers: false, snap: 0.1 };
+    grid: 0.5, snapTo: 'square', precision: 2, rulers: false, snap: 0.1,
+    wallThickness: 0.15, sides: 'both', sizeAs: 'inside' };
   let switching = false; // another project is about to load; this one must not save over it
   const brush = { type: 'pen', color: '#1c2326', size: 3 };
   let penSeen = false; // once a stylus is used, fingers only move the page
@@ -29,6 +30,8 @@
   let spaceDown = false;
   let placing = null;   // a library item waiting to be put down
   let corner = null;    // the room corner last touched, so it can be removed
+  let wallPick = null;  // the one wall last touched, so its thickness can be set
+  let pullMode = false; // dragging a wall pulls a point out of it instead of moving it
   let lastTap = null;
   let word = [];        // strokes of a word still being written
   let wordTimer;
@@ -96,6 +99,7 @@
         Object.assign(state, data, readPlan(data));
         // plans saved before grids could be chosen count in feet to the nearest inch
         if (data.units === 'ft' && !(data.precision >= 1 && data.grid)) Object.assign(state, { precision: 16, grid: U.FOOT, snap: U.INCH * 3 });
+        if (!(data.wallThickness > 0)) state.wallThickness = U.usualThickness(state.units);
       }
       const m = JSON.parse(localStorage.getItem(MEMORY));
       if (Array.isArray(m)) memory = m;
@@ -245,6 +249,9 @@
     const hover = hoverId && byId(hoverId);
     if (hover) R.strokeElement(ctx, hover, tool === 'erase' ? R.DANGER : 'rgba(11, 99, 206, 0.45)', px * 5);
     for (const el of state.elements) if (selected.has(el.id)) R.strokeElement(ctx, el, R.ACCENT, px * 3);
+    const picked = pickedWall();
+    if (picked && selecting()) ink(picked.line, '#c2620a', 1);
+    if (action && action.kind === 'measure') R.drawMeasure(ctx, view, state, { a: action.from, b: action.to });
     if (selected.size && selecting() && !(action && action.kind === 'lasso')) drawHandles(px);
     if (action && action.kind === 'lasso' && action.pts.length > 1) ink([...action.pts, action.pts[0]], R.ACCENT, 1, [6, 4]);
     if (action && action.kind === 'box') {
@@ -544,6 +551,59 @@
   const degrees = (radians) => Math.round((((radians * 180) / Math.PI) % 360 + 360) % 360);
   const angleOfElement = (el) => (el.a ? Math.atan2(el.b.y - el.a.y, el.b.x - el.a.x) : el.angle);
 
+  /* The wall of the selected room that was touched last. */
+  function pickedWall() {
+    const el = only();
+    if (!el || !wallPick || wallPick.id !== el.id) return null;
+    if (el.type !== 'room' || wallPick.index >= el.pts.length) return null;
+    return { el, index: wallPick.index, line: [el.pts[wallPick.index], el.pts[(wallPick.index + 1) % el.pts.length]] };
+  }
+
+  const thickTargets = () => chosen().filter((e) => ['wall', 'room', 'curve'].includes(e.type));
+
+  /* The thickness shown in the panel: the shared one, or null when they differ. */
+  function thicknessShown() {
+    const picked = pickedWall();
+    const all = picked ? [picked.line[0].t] : thickTargets().flatMap((e) => (e.type === 'room' ? e.pts.map((p) => p.t) : [e.thick]));
+    const values = new Set(all.map((t) => (t || state.wallThickness).toFixed(5)));
+    return values.size === 1 ? Number([...values][0]) : null;
+  }
+
+  function setThickness(value, wholeRoom) {
+    const picked = pickedWall();
+    const el = only();
+    const edge = wholeRoom ? null : picked ? { id: picked.el.id, index: picked.index }
+      : el && el.type === 'wall' ? { id: el.id, index: 0 } : null;
+    commit(W.setThickness(state.elements, thickTargets().map((e) => e.id), value, edge));
+    refreshInspector();
+  }
+
+  function refreshThickness() {
+    const targets = thickTargets();
+    $('sel-thick-row').hidden = !targets.length;
+    if (!targets.length) return;
+    const picked = pickedWall(), room = targets.length === 1 && targets[0].type === 'room';
+    $('sel-thick-name').textContent = picked ? 'This wall’s thickness' : room ? 'Thickness of all its walls' : 'Wall thickness';
+    const value = thicknessShown();
+    $('sel-thick').value = value ? U.formatThickness(value, state.units) : '';
+    $('sel-thick').placeholder = value ? '' : 'Mixed';
+    $('sel-thick-all').hidden = !picked;
+    $('sel-thick-choices').replaceChildren(...U.THICKNESS[state.units].map((t) => {
+      const b = control('button', { type: 'button', textContent: U.formatThickness(t, state.units) });
+      b.setAttribute('aria-pressed', String(!!value && Math.abs(value - t) < 1e-4));
+      b.addEventListener('click', () => setThickness(t));
+      return b;
+    }));
+  }
+
+  /* Width and depth of the selected room or walls: wall centres, inside and outside. */
+  function sizesOf(shapes) {
+    if (shapes.length === 1 && shapes[0].type === 'room') return W.roomSizes(shapes[0].pts, state.wallThickness);
+    const size = E.sizeOf(shapes);
+    const t = shapes.reduce((sum, e) => sum + (e.thick || state.wallThickness), 0) / shapes.length;
+    return { centre: size, inside: { w: size.w - t, h: size.h - t }, outside: { w: size.w + t, h: size.h + t } };
+  }
+
   function refreshInspector() {
     const el = only();
     inspector.hidden = !selected.size;
@@ -557,12 +617,18 @@
     const type = many ? '' : el.type;
     const linear = M.LINEAR.includes(type), boxed = M.BOXED.includes(type);
     const show = (id, on) => { $(id).hidden = !on; };
-    show('sel-label-row', !many && type !== 'ink' && type !== 'image');
-    show('sel-type-row', !many && !['text', 'ink', 'image'].includes(type));
+    show('sel-label-row', !many && !['ink', 'image', 'measure'].includes(type));
+    show('sel-type-row', !many && !['text', 'ink', 'image', 'measure'].includes(type));
     show('sel-style-row', !many && L.variants(el).length > 1);
     const shapes = shapeSelected();
     show('sel-w-row', linear || boxed || !!shapes);
     show('sel-h-row', boxed || !!shapes);
+    show('sel-size-as-row', !!shapes);
+    show('sel-sizes', !!shapes);
+    show('sel-drag-row', tool === 'select' && (type === 'room' || type === 'wall'));
+    $('drag-move').setAttribute('aria-pressed', String(!pullMode));
+    $('drag-pull').setAttribute('aria-pressed', String(pullMode));
+    refreshThickness();
     show('sel-angle-row', linear || boxed || type === 'image');
     show('sel-sweep-row', type === 'curve');
     show('sel-radius-row', type === 'curve');
@@ -572,11 +638,15 @@
     show('sel-split', type === 'room');
     show('sel-point', type === 'room' && corner && corner.id === el.id && el.pts.length > 3);
     if (shapes) {
-      const size = E.sizeOf(shapes);
-      $('sel-w-name').textContent = `Width (${state.units})`;
-      $('sel-h-name').textContent = `Depth (${state.units})`;
+      const sizes = sizesOf(shapes), size = sizes[state.sizeAs];
+      const name = { inside: 'Inside', outside: 'Outside', centre: 'Centre' }[state.sizeAs];
+      $('sel-w-name').textContent = `${name} width (${state.units})`;
+      $('sel-h-name').textContent = `${name} depth (${state.units})`;
+      $('sel-size-as').value = state.sizeAs;
       $('sel-w').value = lengthText(size.w);
       $('sel-h').value = lengthText(size.h);
+      const pair = (s) => `${U.formatLength(s.w, state.units, state.precision)} × ${U.formatLength(s.h, state.units, state.precision)}`;
+      $('sel-sizes').replaceChildren(`Inside ${pair(sizes.inside)}`, document.createElement('br'), `Outside ${pair(sizes.outside)}`);
     }
     if (many) return;
 
@@ -663,7 +733,9 @@
     }
     const shapes = key !== 'r' && shapeSelected();
     if (shapes) {
-      commit(E.resizeShape(state.elements, [...selected], { [key]: value }));
+      const sizes = sizesOf(shapes); // the walls keep their thickness, so the difference stays put
+      const middle = value + sizes.centre[key] - sizes[state.sizeAs][key];
+      commit(E.resizeShape(state.elements, [...selected], { [key]: middle }));
       refreshInspector();
       return;
     }
@@ -706,13 +778,30 @@
   $('sel-split').addEventListener('click', () => {
     const room = only();
     if (!room) return;
-    const walls = room.pts.map((p, i) => ({ id: M.uid(), layer: room.layer, type: 'wall', label: '', a: p, b: room.pts[(i + 1) % room.pts.length] }));
+    const bare = ({ x, y }) => ({ x, y });
+    const walls = room.pts.map((p, i) => ({ id: M.uid(), layer: room.layer, type: 'wall', label: '',
+      a: bare(p), b: bare(room.pts[(i + 1) % room.pts.length]), ...(p.t ? { thick: p.t } : {}) }));
     if (room.label) walls.push({ id: M.uid(), layer: room.layer, type: 'text', p: G.centroid(room.pts), text: room.label });
     selected.clear();
     commit(state.elements.filter((e) => e !== room).concat(walls));
     say('Split into walls. Each one can now be erased on its own.');
   });
   $('sel-delete').addEventListener('click', deleteSelected);
+  $('sel-size-as').addEventListener('change', (e) => { state.sizeAs = e.target.value; save(); refreshInspector(); });
+  for (const [id, pull] of [['drag-move', false], ['drag-pull', true]]) {
+    $(id).addEventListener('click', () => { pullMode = pull; refreshInspector(); draw(); });
+  }
+  $('sel-thick').addEventListener('change', (e) => {
+    const typed = e.target.value.trim();
+    const value = typed ? U.parseThickness(typed, state.units) : 0; // emptied: back to the project's own
+    if (typed && !(value >= 0.01 && value <= 1.5)) {
+      say(state.units === 'ft' ? 'Type a thickness in inches, such as 4 1/2.' : 'Type a thickness in centimetres, such as 20.');
+      refreshInspector();
+      return;
+    }
+    setThickness(value);
+  });
+  $('sel-thick-all').addEventListener('click', () => setThickness(thicknessShown() || state.wallThickness, true));
 
   /* ---------- handwriting ---------- */
 
@@ -976,6 +1065,8 @@
 
   /* Corners click onto other corners, otherwise onto a 5 cm grid. */
   function snapCorner(p, moving) {
+    const measured = action.elements.find((e) => e.id === moving && e.type === 'measure');
+    if (measured) return measurePoint(p, action.handle.index ? measured.a : measured.b, moving);
     const others = action.elements.filter((e) => e.id !== moving).flatMap((e) =>
       (e.type === 'wall' ? [e.a, e.b] : e.type === 'room' ? e.pts : []));
     const hit = others.find((q) => G.dist(p, q) < 8 / view.scale);
@@ -1009,6 +1100,24 @@
     }
     state.elements = E.dragHandle(action.elements, h, snapCorner(world, h.id), action.newId);
     if (h.kind === 'add' && byId(action.newId)) selected.add(action.newId);
+  }
+
+  /* ---------- measuring ---------- */
+
+  function measurePoint(p, from, ignore) {
+    const found = W.targets(visible().filter((e) => e.id !== ignore), state.wallThickness);
+    return W.snapMeasure(found, p, 16 / view.scale, U.smallest(state.units, state.precision), from);
+  }
+
+  /* Pull a new corner out of the wall under the pen, leaving the others where they are. */
+  function startPull(edge, at, extra) {
+    const el = byId(edge.id);
+    const [a, b] = el.type === 'room' ? [el.pts[edge.index], el.pts[(edge.index + 1) % el.pts.length]] : [el.a, el.b];
+    const p = G.projectOnSegment(at, a, b).point;
+    select([el]);
+    action = { kind: 'handle', handle: { id: el.id, kind: 'add', index: edge.index, p }, from: at, moved: false,
+      elements: state.elements, ids: [el.id], newId: M.uid(), pulled: true, ...extra };
+    refreshInspector();
   }
 
   /* ---------- library ---------- */
@@ -1135,6 +1244,7 @@
   }
 
   function startPinch() {
+    if (action) clearTimeout(action.hold);
     // a second finger means "move the page", so drop whatever the first one started
     if (action && action.kind === 'move' && !action.edge && action.moved) {
       state.elements = state.elements.map((e) => action.originals.get(e.id) || e);
@@ -1215,7 +1325,7 @@
     closeChip();
 
     const layer = activeLayer();
-    if (['draw', 'ink', 'write', 'label'].includes(tool) && (!layer.visible || layer.locked)) {
+    if (['draw', 'ink', 'write', 'label', 'measure'].includes(tool) && (!layer.visible || layer.locked)) {
       say(`The layer "${layer.name}" is ${layer.locked ? 'locked' : 'hidden'}. Change it under Layers.`);
       return;
     }
@@ -1223,9 +1333,10 @@
       if (tool === 'draw' && carriesOn(world)) clearTimeout(heldTimer);
       else releaseHeld();
     }
+    let pullFrom = null; // a wall that a point could be pulled out of
     let handle = selecting() && selected.size ? handleAt(world, e.pointerType) : null;
     // dragging the + on a wall moves the wall; tapping it adds a corner
-    const plus = handle && handle.kind === 'add' ? handle : null;
+    const plus = handle && handle.kind === 'add' && !pullMode ? handle : null;
     if (plus) handle = null;
     if (plus && e.button !== 5) {
       action = { kind: 'move', from: world, moved: false, originals: new Map(), edge: { id: plus.id, index: plus.index }, plus };
@@ -1243,6 +1354,9 @@
       action = { kind: 'ink', pts: [inkPoint(e)] };
     } else if (tool === 'scale') {
       action = { kind: 'scale', from: world, to: world };
+    } else if (tool === 'measure') {
+      const from = measurePoint(world);
+      action = { kind: 'measure', from, to: from };
     } else if (tool === 'erase') {
       action = { kind: 'erase', erased: false };
       eraseAt(world);
@@ -1253,15 +1367,35 @@
       const adding = e.shiftKey || e.ctrlKey || e.metaKey;
       const gathered = grab && grabbed && selected.has(grab.id); // dragging a boxed or lassoed set moves it all
       startSelect(grab, world, adding);
+      wallPick = null;
       if (grab && !adding && !gathered && tool === 'select' && action) {
         grabbed = false;
         action.edge = E.edgeAt(editable(), grab, world, 18 / view.scale);
+        // any wall can have a point pulled out of it, even one standing alone
+        pullFrom = action.edge || (grab.type === 'wall' && Math.min(G.dist(world, grab.a), G.dist(world, grab.b)) > 18 / view.scale
+          ? { id: grab.id, index: 0 } : null);
+        wallPick = pullFrom;
       }
     }
     if (action) {
       action.byPen = e.pointerType === 'pen';
       action.down = { x: p.x, y: p.y, time: e.timeStamp };
     }
+    if (pullFrom && action) {
+      const started = { byPen: action.byPen, down: action.down };
+      if (pullMode) startPull(pullFrom, world, started);
+      else {
+        const waiting = action; // holding still before dragging pulls a point instead
+        const edge = pullFrom;
+        waiting.hold = setTimeout(() => {
+          if (action !== waiting || waiting.moved || (waiting.travel || 0) > 6) return;
+          startPull(edge, world, { ...started, travel: waiting.travel });
+          say('Pulling a point. Drag it where you want it.');
+          draw();
+        }, 450);
+      }
+    }
+    if (selecting()) refreshInspector();
     draw();
   });
 
@@ -1270,6 +1404,7 @@
     if (action && action.byPen && e.pointerType === 'touch') return;
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
     if (action && action.down) action.travel = Math.max(action.travel || 0, G.dist(p, action.down));
+    if (action && action.travel > 6) clearTimeout(action.hold);
 
     if (action && action.kind === 'pinch') {
       if (pointers.size < 2) return;
@@ -1284,7 +1419,7 @@
     }
 
     if (!action) {
-      const hit = ['draw', 'ink', 'write', 'scale', 'pan'].includes(tool) || placing ? null : hitAt(world, tool !== 'erase');
+      const hit = ['draw', 'ink', 'write', 'scale', 'pan', 'measure'].includes(tool) || placing ? null : hitAt(world, tool !== 'erase');
       const id = hit ? hit.id : null;
       if (id !== hoverId) { hoverId = id; draw(); }
       return;
@@ -1298,6 +1433,8 @@
       for (const ev of events.length ? events : [e]) action.pts.push(inkPoint(ev));
     } else if (action.kind === 'scale') {
       action.to = world;
+    } else if (action.kind === 'measure') {
+      action.to = measurePoint(world, action.from);
     } else if (action.kind === 'pan') {
       view.x += p.x - action.last.x;
       view.y += p.y - action.last.y;
@@ -1369,9 +1506,15 @@
     if (!done) return;
     if (done.kind === 'pinch') { if (!pointers.size) action = null; return; }
     action = null;
+    clearTimeout(done.hold);
     if (e.type === 'pointerup' && doubleTapped(e, done)) { draw(); return; }
     if (done.kind === 'handle') {
       corner = done.handle.kind === 'point' ? { id: done.handle.id, index: done.handle.index } : null;
+      if (done.pulled && done.moved) { // the new corner can be removed again
+        wallPick = null;
+        const el = byId(done.handle.id);
+        if (el && el.type === 'room') corner = { id: el.id, index: done.handle.index + 1 };
+      }
       if (done.moved) changed();
       else refreshInspector();
     }
@@ -1384,6 +1527,9 @@
         commit(state.elements.concat(onActive({ id: M.uid(), label: '', ...inkElement(pts) })));
       }
       if (done.kind === 'scale' && G.dist(done.from, done.to) * view.scale > 20) openScale(done.from, done.to);
+      if (done.kind === 'measure' && G.dist(done.from, done.to) * view.scale > 12) {
+        commit(state.elements.concat(onActive({ id: M.uid(), type: 'measure', label: '', a: done.from, b: done.to })));
+      }
     }
     if (tool === 'write' || tool === 'label') waitForWord(); // also restarts after a cancelled stroke
     if (tool === 'draw') waitForLetters();
@@ -1432,6 +1578,7 @@
     write: 'Write a word such as door, bed or kitchen, then lift the pen for a moment.',
     lasso: 'Draw a loop round things to select them. Drag a selected one to move them all.',
     scale: 'Drag along something on the image whose real length you know.',
+    measure: 'Drag from one point to another. Ends catch on corners and wall faces.',
   };
 
   function setTool(next) {
@@ -1442,6 +1589,8 @@
     hoverId = null;
     placing = null;
     corner = null;
+    wallPick = null;
+    pullMode = false;
     if (!selecting()) selected.clear();
     document.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === next)));
     canvas.dataset.cursor = next;
@@ -1490,7 +1639,7 @@
       spaceDown = true;
       e.preventDefault();
     }
-    const shortcut = { d: 'draw', p: 'ink', v: 'select', s: 'lasso', w: 'write', e: 'erase', l: 'label', h: 'pan' }[key];
+    const shortcut = { d: 'draw', p: 'ink', v: 'select', s: 'lasso', w: 'write', e: 'erase', l: 'label', h: 'pan', m: 'measure' }[key];
     if (shortcut) { showLibrary(false); setTool(shortcut); }
     if (key === 'b') { e.preventDefault(); showLibrary($('library').hidden); if (!$('library').hidden) $('library-search').focus(); }
     if (key === 'delete' || key === 'backspace') deleteSelected();
@@ -1503,6 +1652,7 @@
   $('opt-doubletap').addEventListener('change', (e) => { state.doubleTap = e.target.checked; lastTap = null; save(); });
   $('opt-pressure').addEventListener('change', (e) => { state.pressure = e.target.checked; save(); });
   $('opt-dims').addEventListener('change', (e) => { state.showDimensions = e.target.checked; save(); draw(); });
+  $('opt-sides').addEventListener('change', (e) => { state.sides = e.target.value; save(); draw(); });
 
   $('clear').addEventListener('click', () => {
     $('menu').open = false;
@@ -1761,7 +1911,7 @@
   /* ---------- start ---------- */
 
   for (const [value, name] of Object.entries(M.TYPE_NAMES)) {
-    if (!['text', 'curve', 'sketch', 'ink', 'image'].includes(value)) $('sel-type').add(new Option(name, value));
+    if (!['text', 'curve', 'sketch', 'ink', 'image', 'measure'].includes(value)) $('sel-type').add(new Option(name, value));
   }
   for (const value of ['curve', 'sketch']) {
     const option = new Option(M.TYPE_NAMES[value], value);
@@ -1780,6 +1930,8 @@
     };
     $('setup-square').replaceChildren(...options(U.SQUARES[units], square, units === 'ft' ? U.FOOT : 0.5));
     $('setup-precision').replaceChildren(...options(U.PRECISION[units], precision, units === 'ft' ? 16 : 2));
+    const thick = units === state.units && setupMode !== 'first' ? state.wallThickness : U.usualThickness(units);
+    $('setup-thick').value = U.formatThickness(thick, units);
   }
 
   function openSetup(mode) {
@@ -1787,7 +1939,7 @@
     closePopups();
     $('projects').close();
     const keep = mode !== 'new';
-    $('setup-title').textContent = mode === 'edit' ? 'Scale and grid' : 'New project';
+    $('setup-title').textContent = mode === 'edit' ? 'Scale, grid and walls' : 'New project';
     $('setup-name').value = mode === 'edit' ? projects.current().name : mode === 'first' ? 'My plan' : `Plan ${projects.list().items.length + 1}`;
     $('setup-units').value = mode === 'first' ? 'ft' : state.units;
     fillChoices($('setup-units').value, mode === 'first' ? U.FOOT : state.grid, mode === 'first' ? 16 : state.precision);
@@ -1801,7 +1953,9 @@
   const chosenSettings = () => {
     const units = $('setup-units').value, grid = Number($('setup-square').value), precision = Number($('setup-precision').value);
     const snapTo = $('setup-snap').value;
-    return { units, grid, precision, snapTo, snap: U.snapStep(units, grid, snapTo, precision), rulers: $('setup-rulers').checked };
+    const typed = U.parseThickness($('setup-thick').value, units);
+    const wallThickness = typed >= 0.01 && typed <= 1.5 ? typed : U.usualThickness(units);
+    return { wallThickness, units, grid, precision, snapTo, snap: U.snapStep(units, grid, snapTo, precision), rulers: $('setup-rulers').checked };
   };
 
   $('setup-units').addEventListener('change', (e) => fillChoices(e.target.value));
@@ -1873,6 +2027,7 @@
   view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
   $('opt-dims').checked = state.showDimensions;
+  $('opt-sides').value = state.sides;
   $('opt-together').checked = state.together;
   $('opt-doubletap').checked = state.doubleTap;
   $('opt-pressure').checked = state.pressure;

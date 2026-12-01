@@ -59,6 +59,23 @@
     return bare * (s.includes('/') ? INCH : FOOT); // a lone fraction means inches
   }
 
+  /* Wall thickness is spoken of in inches or centimetres, so a bare number is that. */
+  const THICKNESS = { ft: [4.5, 6, 6.5, 8, 12].map((n) => n * INCH), m: [0.1, 0.15, 0.2, 0.3] };
+  const usualThickness = (units) => (units === 'ft' ? 6 * INCH : 0.15);
+
+  function formatThickness(m, units) {
+    if (units !== 'ft') return `${Number((m * 100).toFixed(1))} cm`;
+    const total = Math.round((m / INCH) * 16);
+    const rest = total % 16, d = gcd(rest, 16);
+    const fraction = rest ? `${rest / d}/${16 / d}` : '';
+    return `${[Math.floor(total / 16) || '', fraction].filter(Boolean).join(' ') || 0}"`;
+  }
+
+  function parseThickness(text, units) {
+    const bare = amount(String(text).trim().replace(/,/g, '.'));
+    return Number.isNaN(bare) ? parseLength(text, units) : bare * (units === 'ft' ? INCH : 0.01);
+  }
+
   /* The choices offered for a new project. Values are metres. */
   const SQUARES = {
     ft: [['1 inch', INCH], ['3 inches', 3 * INCH], ['6 inches', 6 * INCH], ['1 foot', FOOT], ['2 feet', 2 * FOOT], ['5 feet', 5 * FOOT]],
@@ -77,7 +94,7 @@
     return Math.max(least, square / ({ half: 2, quarter: 4 }[snap] || 1));
   }
 
-  const Units = { INCH, FOOT, formatLength, formatArea, parseLength, SQUARES, PRECISION, smallest, snapStep };
+  const Units = { INCH, FOOT, formatLength, formatArea, parseLength, THICKNESS, usualThickness, formatThickness, parseThickness, SQUARES, PRECISION, smallest, snapStep };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Units;
   else root.Units = Units;

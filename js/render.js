@@ -9,6 +9,7 @@
   const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
   const { formatLength, formatArea } = root.Units;
+  const Walls = root.Walls;
 
   function path(ctx, pts, closed) {
     ctx.beginPath();
@@ -468,7 +469,7 @@
     ctx.restore();
   }
 
-  function drawOpening(ctx, el, line) {
+  function drawOpening(ctx, el, line, WALL) {
     const d = G.sub(el.b, el.a), width = G.len(d), u = G.unit(d), n = { x: -u.y, y: u.x };
     // clear the wall underneath
     ctx.lineCap = 'butt';
@@ -605,15 +606,56 @@
     ctx.restore();
   }
 
-  function drawDimension(ctx, view, a, b, units, away, precision) {
+  function drawDimension(ctx, view, a, b, units, away, precision, gap = WALL / 2 + 11 / view.scale) {
     const d = G.sub(b, a), l = G.len(d);
     if (l * view.scale < 56) return;
     let n = G.unit({ x: -d.y, y: d.x });
     if (away && G.dot(n, G.sub(G.mid(a, b), away)) < 0) n = G.mul(n, -1);
     let angle = Math.atan2(d.y, d.x);
     if (angle > Math.PI / 2 || angle <= -Math.PI / 2) angle += Math.PI;
-    const p = G.add(G.mid(a, b), G.mul(n, WALL / 2 + 11 / view.scale));
+    const p = G.add(G.mid(a, b), G.mul(n, gap));
     text(ctx, view, p, formatLength(l, units, precision), { size: 11, color: MUTED, angle });
+  }
+
+  /* Each wall of a room, along the face inside the room, the face outside, or both. */
+  function drawRoomSizes(ctx, view, state, room, rooms) {
+    const shown = state.sides || 'both', gap = 10 / view.scale;
+    if (shown === 'centre') {
+      const c = G.centroid(room.pts);
+      room.pts.forEach((p, i) => drawDimension(ctx, view, p, room.pts[(i + 1) % room.pts.length], state.units, c, state.precision,
+        (p.t || state.wallThickness || WALL) / 2 + 11 / view.scale));
+      return;
+    }
+    const f = Walls.faces(room.pts, state.wallThickness);
+    f.walls.forEach((wall, i) => {
+      for (const [side, segments, sign] of [['inside', f.inner, 1], ['outside', f.outer, -1]]) {
+        if (shown !== 'both' && shown !== side) continue;
+        const [a, b] = segments[i];
+        const away = G.mul(wall.inward, sign), p = G.add(G.mid(a, b), G.mul(away, gap));
+        // a wall between two rooms has no outside
+        if (side === 'outside' && rooms.some((r) => r !== room && G.pointInPolygon(p, r.pts))) continue;
+        drawDimension(ctx, view, a, b, state.units, G.sub(G.mid(a, b), away), state.precision, gap);
+      }
+    });
+  }
+
+  /* A measurement someone placed: a thin line, a slash at each end, its length. */
+  function drawMeasure(ctx, view, state, el) {
+    const d = G.sub(el.b, el.a), length = G.len(d);
+    if (length * view.scale < 2) return;
+    const u = G.unit(d), tick = G.mul(G.rotate(u, Math.PI / 4), 7 / view.scale);
+    ctx.save();
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 1.4 / view.scale;
+    ctx.lineCap = 'round';
+    path(ctx, [el.a, el.b]); ctx.stroke();
+    for (const end of [el.a, el.b]) { path(ctx, [G.add(end, tick), G.sub(end, tick)]); ctx.stroke(); }
+    ctx.restore();
+    let angle = Math.atan2(d.y, d.x);
+    if (angle > Math.PI / 2 || angle <= -Math.PI / 2) angle += Math.PI;
+    const above = { x: Math.sin(angle), y: -Math.cos(angle) };
+    text(ctx, view, G.add(G.mid(el.a, el.b), G.mul(above, 11 / view.scale)),
+      formatLength(length, state.units, state.precision), { size: 13, weight: 600, color: ACCENT, angle });
   }
 
   /* An arc in a corner with the angle written beside it. */
@@ -643,10 +685,14 @@
     text(ctx, view, G.add(p, G.mul(middle, 31 / view.scale)), `${degrees}\u00b0`, { size: 11, color: ACCENT });
   }
 
-  function drawAngles(ctx, view, elements) {
+  function drawAngles(ctx, view, elements, usual) {
     for (const room of elements.filter((e) => e.type === 'room')) {
-      room.pts.forEach((p, i) => drawCorner(ctx, view, p, room.pts[(i + room.pts.length - 1) % room.pts.length],
-        room.pts[(i + 1) % room.pts.length]));
+      // marked on the inside face, where a thick wall does not cover it
+      const inner = Walls.faces(room.pts, usual).inner, n = room.pts.length;
+      room.pts.forEach((p, i) => {
+        const at = inner[i][0];
+        drawCorner(ctx, view, at, G.add(at, G.sub(room.pts[(i + n - 1) % n], p)), G.add(at, G.sub(room.pts[(i + 1) % n], p)));
+      });
     }
     // where exactly two walls meet
     const joints = new Map();
@@ -755,16 +801,29 @@
 
     for (const el of of('room')) { path(ctx, el.pts, true); ctx.fillStyle = ROOM_FILL; ctx.fill(); }
 
+    const usual = state.wallThickness || WALL;
+    ctx.fillStyle = INK;
+    for (const el of of('room')) { // the solid between the two faces, so each wall can differ
+      const f = Walls.faces(el.pts, usual);
+      ctx.beginPath();
+      for (const face of [Walls.ring(f.outer), Walls.ring(f.inner)]) {
+        face.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.closePath();
+      }
+      ctx.fill('evenodd');
+    }
     ctx.strokeStyle = INK;
-    ctx.lineWidth = WALL;
     ctx.lineCap = 'square';
     ctx.lineJoin = 'miter';
-    for (const el of of('room', 'wall', 'curve')) {
-      path(ctx, M.outline(el), el.type === 'room');
+    for (const el of of('wall', 'curve')) {
+      ctx.lineWidth = el.thick || usual;
+      path(ctx, M.outline(el));
       ctx.stroke();
     }
 
-    for (const el of of('door', 'sliding', 'opening', 'window')) drawOpening(ctx, el, line);
+    for (const el of of('door', 'sliding', 'opening', 'window')) {
+      drawOpening(ctx, el, line, Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual));
+    }
 
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
@@ -780,13 +839,20 @@
     for (const el of of('ink')) drawInk(ctx, el);
 
     if (state.showDimensions) {
-      drawAngles(ctx, view, elements);
-      for (const el of of(...M.LINEAR)) drawDimension(ctx, view, el.a, el.b, state.units, null, state.precision);
-      for (const el of of('room')) {
-        const c = G.centroid(el.pts);
-        el.pts.forEach((p, i) => drawDimension(ctx, view, p, el.pts[(i + 1) % el.pts.length], state.units, c, state.precision));
+      drawAngles(ctx, view, elements, usual);
+      for (const el of of('wall')) {
+        drawDimension(ctx, view, el.a, el.b, state.units, null, state.precision, (el.thick || usual) / 2 + 11 / view.scale);
       }
+      // door and window widths sit a line further out, clear of the wall sizes
+      for (const el of of('door', 'sliding', 'opening', 'window')) {
+        const t = Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual);
+        drawDimension(ctx, view, el.a, el.b, state.units, null, state.precision, t / 2 + 25 / view.scale);
+      }
+      const rooms = state.elements.filter((e) => e.type === 'room');
+      for (const el of of('room')) drawRoomSizes(ctx, view, state, el, rooms);
     }
+
+    for (const el of of('measure')) drawMeasure(ctx, view, state, el);
 
     for (const el of elements) {
       if (el.type === 'text') {
@@ -799,7 +865,8 @@
           const below = written.length ? Math.max(c.y, Math.max(...written.map((p) => p.y)) + 12 / view.scale)
             : c.y + (el.label ? 19 / view.scale : 0);
           text(ctx, view, { x: c.x, y: below },
-            formatArea(G.polygonArea(el.pts), state.units), { size: 12, color: MUTED });
+            formatArea(state.sides === 'centre' ? G.polygonArea(el.pts) : Walls.insideArea(el.pts, state.wallThickness), state.units),
+            { size: 12, color: MUTED });
         }
       } else if (el.label && M.KEYWORDS[el.label.toLowerCase()] !== el.type) {
         // "sofa" written on a sofa symbol adds nothing
@@ -809,7 +876,7 @@
   }
 
   root.Render = {
-    drawScene, drawRulers, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
+    drawScene, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);

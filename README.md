@@ -84,6 +84,15 @@ The app adds it and remembers the way you wrote or drew it, on this device only.
 With **Select**, drag any wall of a room to push it in or out. Drag inside the room to move all of it.
 Tap the + on a wall to add a corner. Corner angles show with the sizes. Tap a room to type its width and depth.
 
+## Wall thickness, sizes and measuring
+
+- Walls are 6 inches (15 cm) thick to begin with. Change that for a whole project under Options, "Scale, grid and walls".
+- To change one wall, tap it with the Select tool and pick or type a thickness. A wall shared by two rooms changes in both.
+- Each room shows the length of every wall on the inside face and the outside face, and its floor area inside the walls. Options, "Room sizes", shows one or the other.
+- Typed room widths and depths are inside sizes unless you switch "Typed sizes are".
+- The Measure tool places a measurement between two points. Its ends catch on corners and wall faces.
+- To pull a point out of a wall, hold still on it for a moment and then drag, or switch "Dragging a wall" to "Pulls a point".
+
 ## Projects and scale
 
 The name at the top left opens your projects. A new project asks what one grid square equals
