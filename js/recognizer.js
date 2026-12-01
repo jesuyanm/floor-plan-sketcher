@@ -7,7 +7,8 @@
   const G = node ? require('./geometry.js') : root.Geo;
   const M = node ? require('./model.js') : root.Model;
 
-  const GRID = 0.1;
+  // where drawn walls land (the project's grid) and how finely fittings are sized
+  let GRID = 0.1, FINE = 0.1;
 
   /* ---------- snapping ---------- */
 
@@ -83,12 +84,12 @@
     else if (Math.abs(Math.abs(angle) - Math.PI / 4) < (8 * Math.PI) / 180) {
       angle = Math.sign(angle) * (Math.PI / 4);
     }
-    w = Math.max(GRID, G.roundTo(w, GRID));
-    h = Math.max(GRID, G.roundTo(h, GRID));
+    w = Math.max(FINE, G.roundTo(w, FINE));
+    h = Math.max(FINE, G.roundTo(h, FINE));
     let c = r.c;
     if (angle === 0) {
       // put the left and top edges on the grid
-      c = { x: G.roundTo(c.x - w / 2, GRID) + w / 2, y: G.roundTo(c.y - h / 2, GRID) + h / 2 };
+      c = { x: G.roundTo(c.x - w / 2, FINE) + w / 2, y: G.roundTo(c.y - h / 2, FINE) + h / 2 };
     }
     return { c, w, h, angle };
   }
@@ -104,7 +105,13 @@
   const wallsFrom = (v) => v.slice(1).map((p, i) => el('wall', { a: v[i], b: p }));
   const roomFrom = (pts) => el('room', { pts });
   const boxEl = (type, box, round = false) => el(type, { ...box, round });
-  const roomFromBox = (box) => roomFrom(G.rectCorners(box.c, box.w, box.h, box.angle));
+  /* A room's corners sit on the project's grid. */
+  function roomFromBox(box) {
+    const corners = G.rectCorners(box.c, box.w, box.h, box.angle);
+    if (box.angle !== 0) return roomFrom(corners);
+    const snapped = corners.map((p) => G.snapPoint(p, GRID));
+    return roomFrom(G.polygonArea(snapped) > 0 ? snapped : corners);
+  }
 
   /* ---------- what fits where ---------- */
 
@@ -202,7 +209,7 @@
     const tip = jambIsLast ? first : last;
     const reach = tol * 2;
     let hinge = snapToWalls(circle.c, walls, reach);
-    const width = Math.max(0.5, G.roundTo(circle.r, GRID));
+    const width = Math.max(0.5, G.roundTo(circle.r, FINE));
     const onWall = wallDist(jamb) < reach || !!hinge;
 
     if (!hinge) hinge = G.snapPoint(circle.c, GRID);
@@ -256,8 +263,8 @@
     const maybeRound = !round && wobble < 0.095 && rectness < 0.855 && aspect < 1.3;
 
     if (round || maybeRound) {
-      const d = Math.max(GRID, G.roundTo(r * 2, GRID));
-      const circle = { c: G.snapPoint(mean, GRID / 2), w: d, h: d, angle: 0 };
+      const d = Math.max(FINE, G.roundTo(r * 2, FINE));
+      const circle = { c: G.snapPoint(mean, FINE / 2), w: d, h: d, angle: 0 };
       const column = cand('column', 'Round column', boxEl('column', circle, true));
       const table = cand('table', 'Round table', boxEl('table', circle, true));
       features.shape = 'circle';
@@ -410,6 +417,8 @@
 
   function recognize(raw, options = {}) {
     const scale = options.scale || 60; // screen pixels per metre
+    GRID = options.step || 0.1;
+    FINE = Math.min(GRID, options.fine || 0.1);
     const ctx = {
       elements: options.elements || [],
       walls: M.wallSegments(options.elements || []),
@@ -419,7 +428,7 @@
     return recall(classify(raw, ctx), options.memory || []);
   }
 
-  const Recognizer = { recognize, GRID };
+  const Recognizer = { recognize };
   if (node) module.exports = Recognizer;
   else root.Recognizer = Recognizer;
 })(this);

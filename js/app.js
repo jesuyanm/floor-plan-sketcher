@@ -2,6 +2,7 @@
   'use strict';
   const G = window.Geo, M = window.Model, R = window.Render, { recognize } = window.Recognizer;
   const E = window.Edit, L = window.Library, H = window.Handwriting, S = window.Symbols;
+  const U = window.Units, projects = window.Projects.create();
   const $ = (id) => document.getElementById(id);
 
   const STORE = 'floorplan.v1', MEMORY = 'floorplan.memory.v1', WRITING = 'floorplan.writing.v1';
@@ -10,7 +11,9 @@
   const inspector = $('inspector');
 
   const state = { elements: [], layers: [M.newLayer('Plan')], active: '', images: {}, units: 'm', showDimensions: true, autocorrect: true,
-    together: true, doubleTap: true, pressure: false };
+    together: true, doubleTap: true, pressure: false,
+    grid: 0.5, snapTo: 'square', precision: 2, rulers: false, snap: 0.1 };
+  let switching = false; // another project is about to load; this one must not save over it
   const brush = { type: 'pen', color: '#1c2326', size: 3 };
   let penSeen = false; // once a stylus is used, fingers only move the page
   const view = { x: 40, y: 40, scale: 60, dpr: 1 };
@@ -77,6 +80,7 @@
   }
 
   function save() {
+    if (switching) return;
     try {
       localStorage.setItem(STORE, JSON.stringify(stored()));
       localStorage.setItem(MEMORY, JSON.stringify(memory));
@@ -90,6 +94,8 @@
       const data = JSON.parse(localStorage.getItem(STORE));
       if (data && Array.isArray(data.elements)) {
         Object.assign(state, data, readPlan(data));
+        // plans saved before grids could be chosen count in feet to the nearest inch
+        if (data.units === 'ft' && !(data.precision >= 1 && data.grid)) Object.assign(state, { precision: 16, grid: U.FOOT, snap: U.INCH * 3 });
       }
       const m = JSON.parse(localStorage.getItem(MEMORY));
       if (Array.isArray(m)) memory = m;
@@ -185,7 +191,7 @@
 
   function zoomAt(point, factor) {
     const before = toWorld(point);
-    view.scale = Math.max(12, Math.min(240, view.scale * factor));
+    view.scale = Math.max(4, Math.min(4000, view.scale * factor));
     view.x = point.x - before.x * view.scale;
     view.y = point.y - before.y * view.scale;
     $('zoom-level').textContent = `${Math.round((view.scale / 60) * 100)}%`;
@@ -194,13 +200,16 @@
     draw();
   }
 
+  /* Zoomed so one grid square is comfortable to draw against. */
+  const homeScale = () => Math.max(20, Math.min(600, state.grid >= 0.25 && state.grid <= 0.5 ? Math.max(60, 30 / state.grid) : 32 / state.grid));
+
   function fit() {
     const pts = visible().flatMap(M.outline);
     const w = stage.clientWidth, h = stage.clientHeight;
-    if (!pts.length) { view.scale = 60; view.x = 40; view.y = 40; }
+    if (!pts.length) { view.scale = homeScale(); view.x = 40; view.y = 40; }
     else {
       const b = G.bbox(pts);
-      view.scale = Math.max(12, Math.min(160, Math.min((w - 100) / (b.w || 1), (h - 140) / (b.h || 1))));
+      view.scale = Math.max(4, Math.min(600, Math.min((w - 100) / (b.w || 1), (h - 140) / (b.h || 1))));
       view.x = w / 2 - b.cx * view.scale;
       view.y = h / 2 - b.cy * view.scale;
     }
@@ -253,6 +262,7 @@
       const preview = pending.result.candidates[pending.preview].elements;
       for (const e of preview) R.strokeElement(ctx, e, R.ACCENT, px * 2.5);
     }
+    if (state.rulers) R.drawRulers(ctx, state, view, stage.clientWidth, stage.clientHeight);
     if (ghost) {
       const t = Math.max(0, (now - ghost.start) / 450);
       if (t >= 1) ghost = null;
@@ -316,7 +326,8 @@
 
   /* A shape read as usual, with whatever was typed for a shape like it put first. */
   function readStroke(raw) {
-    const result = recognize(raw, { elements: visible(), scale: view.scale, memory });
+    const result = recognize(raw, { elements: visible(), scale: view.scale, memory,
+      step: state.snap, fine: Math.min(state.snap, state.units === 'ft' ? U.INCH : 0.05) });
     if (!result || result.confident) return result;
     const past = memory.filter((m) => m.key.startsWith('say:') && m.shape === result.features.shape
       && Math.abs(m.size - result.features.size) <= Math.max(0.3, result.features.size * 0.35)).pop();
@@ -491,7 +502,7 @@
     if (ink) learn(name, ink);
     else if (result.features) remember(result.features, `say:${name}`);
     if (name === 'room') commit(state.elements.concat(onActive({ id: M.uid(), type: 'room', label: '',
-      pts: G.rectCorners(G.snapPoint(centre, 0.1), G.roundTo(box.w, 0.1), G.roundTo(box.h, 0.1), 0) })));
+      pts: G.rectCorners(centre, box.w, box.h, 0).map((p) => G.snapPoint(p, state.snap)) })));
     else useWord(name, centre);
     say(L.find(name) || H.ROOM_WORDS.includes(name) ? `Got it: ${name}. I will remember that.` : `Added the label “${name}”.`);
   });
@@ -561,11 +572,11 @@
     show('sel-split', type === 'room');
     show('sel-point', type === 'room' && corner && corner.id === el.id && el.pts.length > 3);
     if (shapes) {
-      const size = E.sizeOf(shapes), per = state.units === 'ft' ? 1 / 0.3048 : 1;
+      const size = E.sizeOf(shapes);
       $('sel-w-name').textContent = `Width (${state.units})`;
       $('sel-h-name').textContent = `Depth (${state.units})`;
-      $('sel-w').value = (size.w * per).toFixed(2);
-      $('sel-h').value = (size.h * per).toFixed(2);
+      $('sel-w').value = lengthText(size.w);
+      $('sel-h').value = lengthText(size.h);
     }
     if (many) return;
 
@@ -575,19 +586,18 @@
     const current = L.match(el);
     $('sel-style').replaceChildren(...styles.map((entry) => new Option(entry.name, L.ITEMS.indexOf(entry), false, entry === current)));
 
-    const factor = state.units === 'ft' ? 1 / 0.3048 : 1;
     if (!shapes) $('sel-w-name').textContent = `${linear ? 'Length' : 'Width'} (${state.units})`;
     if (!shapes) $('sel-h-name').textContent = `Depth (${state.units})`;
     $('sel-radius-name').textContent = `Radius (${state.units})`;
-    if (linear) $('sel-w').value = (G.dist(el.a, el.b) * factor).toFixed(2);
+    if (linear) $('sel-w').value = lengthText(G.dist(el.a, el.b));
     if (boxed) {
-      $('sel-w').value = (el.w * factor).toFixed(2);
-      $('sel-h').value = (el.h * factor).toFixed(2);
+      $('sel-w').value = lengthText(el.w);
+      $('sel-h').value = lengthText(el.h);
     }
     if (linear || boxed || type === 'image') $('sel-angle').value = degrees(angleOfElement(el));
     if (type === 'curve') {
       $('sel-sweep').value = Math.round((Math.abs(el.sweep) * 180) / Math.PI);
-      $('sel-radius').value = (el.r * factor).toFixed(2);
+      $('sel-radius').value = lengthText(el.r);
     }
   }
 
@@ -642,11 +652,12 @@
   });
   $('sel-style').addEventListener('change', (e) => updateSelected((el) => L.restyle(el, L.ITEMS[Number(e.target.value)])));
 
-  const metres = (input) => parseFloat(input.value) * (state.units === 'ft' ? 0.3048 : 1);
+  const lengthText = (m) => U.formatLength(m, state.units, state.precision).replace(/ m$/, '').replace('′', "'").replace('″', '"');
+  const metres = (input) => U.parseLength(input.value, state.units);
   function resizeSelected(key, input) {
     const value = metres(input);
-    if (!(value >= 0.05 && value <= 200)) {
-      say('Enter a size between 5 cm and 200 m.');
+    if (!(value >= 0.005 && value <= 500)) {
+      say(state.units === 'ft' ? 'Type a size such as 12\' 6 1/2".' : 'Type a size such as 3.25 or 325 cm.');
       refreshInspector();
       return;
     }
@@ -969,7 +980,7 @@
       (e.type === 'wall' ? [e.a, e.b] : e.type === 'room' ? e.pts : []));
     const hit = others.find((q) => G.dist(p, q) < 8 / view.scale);
     if (hit) return { x: hit.x, y: hit.y };
-    const out = G.snapPoint(p, 0.05);
+    const out = G.snapPoint(p, state.snap);
     const h = action.handle;
     const el = action.elements.find((e) => e.id === moving);
     let beside = [];
@@ -1321,8 +1332,8 @@
           refreshInspector();
         }
       }
-      if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d); draw(); return; }
-      d = G.snapPoint(d, 0.1);
+      if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d, state.snap); draw(); return; }
+      d = G.snapPoint(d, state.snap);
       const single = action.originals.size === 1;
       const rest = single ? visible().filter((el) => !action.originals.has(el.id)) : [];
       state.elements = state.elements.map((el) => {
@@ -1492,7 +1503,6 @@
   $('opt-doubletap').addEventListener('change', (e) => { state.doubleTap = e.target.checked; lastTap = null; save(); });
   $('opt-pressure').addEventListener('change', (e) => { state.pressure = e.target.checked; save(); });
   $('opt-dims').addEventListener('change', (e) => { state.showDimensions = e.target.checked; save(); draw(); });
-  $('opt-units').addEventListener('change', (e) => { state.units = e.target.value; changed(); });
 
   $('clear').addEventListener('click', () => {
     $('menu').open = false;
@@ -1560,8 +1570,9 @@
     const out = document.createElement('canvas');
     out.width = width * 2;
     out.height = height * 2;
-    R.drawScene(out.getContext('2d'), state,
-      { x: (1 - b.minX) * scale, y: (1 - b.minY) * scale, scale, dpr: 2 }, width, height, { grid: false });
+    const picture = { x: (1 - b.minX) * scale, y: (1 - b.minY) * scale, scale, dpr: 2 };
+    R.drawScene(out.getContext('2d'), state, picture, width, height);
+    if (state.rulers) R.drawRulers(out.getContext('2d'), state, picture, width, height);
     download('floor-plan.png', out.toDataURL('image/png'));
   });
 
@@ -1703,7 +1714,7 @@
 
   function openScale(from, to) {
     measured = { from, to };
-    $('scale-unit').textContent = state.units === 'ft' ? 'feet' : 'metres';
+    $('scale-unit').textContent = state.units === 'ft' ? 'feet and inches' : 'metres';
     $('scale-value').value = '';
     $('scale-form').hidden = false;
     place($('scale-form'), G.mid(from, to));
@@ -1712,7 +1723,7 @@
 
   $('scale-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const real = parseFloat($('scale-value').value) * (state.units === 'ft' ? 0.3048 : 1);
+    const real = U.parseLength($('scale-value').value, state.units);
     if (!(real > 0.05 && real < 1000)) { say('Enter the real length of the line you drew.'); return; }
     const { from, to } = measured;
     const images = visible().filter((el) => el.type === 'image');
@@ -1758,15 +1769,118 @@
     $('sel-type').add(option);
   }
 
+  /* ---------- projects, scale and grid ---------- */
+
+  let setupMode = 'new'; // 'first' fills in the only project, 'edit' changes it, 'new' adds one
+
+  function fillChoices(units, square, precision) {
+    const options = (list, chosenValue, fallback) => {
+      const near = list.find(([, v]) => Math.abs(v - chosenValue) < 1e-6);
+      return list.map(([text, v]) => new Option(text, v, false, v === (near ? near[1] : fallback)));
+    };
+    $('setup-square').replaceChildren(...options(U.SQUARES[units], square, units === 'ft' ? U.FOOT : 0.5));
+    $('setup-precision').replaceChildren(...options(U.PRECISION[units], precision, units === 'ft' ? 16 : 2));
+  }
+
+  function openSetup(mode) {
+    setupMode = mode;
+    closePopups();
+    $('projects').close();
+    const keep = mode !== 'new';
+    $('setup-title').textContent = mode === 'edit' ? 'Scale and grid' : 'New project';
+    $('setup-name').value = mode === 'edit' ? projects.current().name : mode === 'first' ? 'My plan' : `Plan ${projects.list().items.length + 1}`;
+    $('setup-units').value = mode === 'first' ? 'ft' : state.units;
+    fillChoices($('setup-units').value, mode === 'first' ? U.FOOT : state.grid, mode === 'first' ? 16 : state.precision);
+    $('setup-snap').value = keep ? state.snapTo : 'square';
+    $('setup-rulers').checked = mode === 'edit' ? state.rulers : true;
+    $('setup-cancel').hidden = mode === 'first';
+    $('setup-ok').textContent = mode === 'edit' ? 'Save' : 'Start drawing';
+    $('setup').showModal();
+  }
+
+  const chosenSettings = () => {
+    const units = $('setup-units').value, grid = Number($('setup-square').value), precision = Number($('setup-precision').value);
+    const snapTo = $('setup-snap').value;
+    return { units, grid, precision, snapTo, snap: U.snapStep(units, grid, snapTo, precision), rulers: $('setup-rulers').checked };
+  };
+
+  $('setup-units').addEventListener('change', (e) => fillChoices(e.target.value));
+  $('setup-cancel').addEventListener('click', () => $('setup').close());
+  $('setup').addEventListener('cancel', (e) => { if (setupMode === 'first') e.preventDefault(); });
+  $('setup-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const settings = chosenSettings(), name = $('setup-name').value;
+    if (setupMode === 'new') {
+      const layer = M.newLayer('Plan');
+      switchProject(null, name, JSON.stringify({ ...state, ...settings, elements: [], layers: [layer], active: layer.id, images: {} }));
+      return;
+    }
+    Object.assign(state, settings);
+    projects.rename(name);
+    $('setup').close();
+    if (!state.elements.length) { view.scale = homeScale(); zoomAt({ x: 0, y: 0 }, 1); }
+    showProject();
+    changed();
+  });
+
+  function switchProject(id, name, fresh) {
+    save();
+    try {
+      projects.open(id, name, fresh);
+    } catch {
+      say('There is no room left to keep another project. Delete one, or use Save file first.');
+      return;
+    }
+    switching = true;
+    location.reload();
+  }
+
+  function showProject() {
+    $('project-name').textContent = projects.current().name;
+    stage.classList.toggle('ruled', state.rulers);
+  }
+
+  function listProjects() {
+    const { current, items } = projects.list();
+    $('project-list').replaceChildren(...items.map((p) => {
+      const row = control('li', {});
+      const open = control('button', { type: 'button', textContent: p.id === current ? `${p.name} (open)` : p.name });
+      open.disabled = p.id === current;
+      open.addEventListener('click', () => switchProject(p.id));
+      row.append(open);
+      if (p.id !== current) {
+        const remove = control('button', { type: 'button', textContent: 'Delete', className: 'danger' });
+        remove.addEventListener('click', () => {
+          if (!confirm(`Delete “${p.name}” from this device? This cannot be undone.`)) return;
+          projects.remove(p.id);
+          listProjects();
+        });
+        row.append(remove);
+      }
+      return row;
+    }));
+  }
+
+  $('project-button').addEventListener('click', () => { closePopups(); listProjects(); $('projects').showModal(); });
+  $('projects-close').addEventListener('click', () => $('projects').close());
+  $('project-new').addEventListener('click', () => openSetup('new'));
+  $('project-scale').addEventListener('click', () => openSetup('edit'));
+  $('opt-scale').addEventListener('click', () => { $('menu').open = false; openSetup('edit'); });
+
+  const firstVisit = !localStorage.getItem(STORE);
   load();
+  state.snap = state.snap > 0 ? state.snap : 0.1;
+  view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
   $('opt-dims').checked = state.showDimensions;
   $('opt-together').checked = state.together;
   $('opt-doubletap').checked = state.doubleTap;
   $('opt-pressure').checked = state.pressure;
-  $('opt-units').value = state.units;
   setTool('draw');
   new ResizeObserver(resize).observe(stage);
   resize();
+  showProject();
+  zoomAt({ x: 0, y: 0 }, 1);
   changed();
+  if (firstVisit) openSetup('first');
 })();

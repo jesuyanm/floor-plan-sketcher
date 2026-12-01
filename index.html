@@ -17,6 +17,7 @@
 <body>
   <header class="topbar">
     <h1>Floor Plan Sketcher</h1>
+    <button type="button" id="project-button" title="Projects"><span id="project-name">My plan</span> ▾</button>
     <div class="group">
       <button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button>
       <button type="button" id="redo" title="Redo (Ctrl+Y)">Redo</button>
@@ -37,12 +38,7 @@
       <div class="menu-panel">
         <label class="row"><input type="checkbox" id="opt-dims" checked> Show sizes and angles</label>
         <label class="row"><input type="checkbox" id="opt-doubletap" checked> Double-tap switches to eraser</label>
-        <label class="row">Units
-          <select id="opt-units">
-            <option value="m">Metres</option>
-            <option value="ft">Feet</option>
-          </select>
-        </label>
+        <button type="button" id="opt-scale">Scale, grid and rulers…</button>
         <hr>
         <button type="button" id="export-png">Download picture (PNG)</button>
         <button type="button" id="save-file">Save file</button>
@@ -107,6 +103,45 @@
     </button>
   </nav>
 
+  <dialog id="projects" class="sheet" aria-labelledby="projects-title">
+    <h2 id="projects-title">Projects</h2>
+    <ul id="project-list"></ul>
+    <div class="actions">
+      <button type="button" id="project-new" class="primary">New project</button>
+      <button type="button" id="project-scale">Scale and grid</button>
+      <button type="button" id="projects-close" class="quiet">Close</button>
+    </div>
+    <p class="note">Projects are kept in this browser. Use Options, Save file, to keep a copy.</p>
+  </dialog>
+
+  <dialog id="setup" class="sheet" aria-labelledby="setup-title">
+    <form id="setup-form" autocomplete="off">
+      <h2 id="setup-title">New project</h2>
+      <label>Name <input type="text" id="setup-name" maxlength="40"></label>
+      <label>Measure in
+        <select id="setup-units">
+          <option value="ft">Feet and inches</option>
+          <option value="m">Metres</option>
+        </select>
+      </label>
+      <label>One grid square equals <select id="setup-square"></select></label>
+      <label>Drawn walls snap to
+        <select id="setup-snap">
+          <option value="square">Whole squares</option>
+          <option value="half">Half squares</option>
+          <option value="quarter">Quarter squares</option>
+          <option value="small">The smallest measurement</option>
+        </select>
+      </label>
+      <label>Smallest measurement <select id="setup-precision"></select></label>
+      <label class="row"><input type="checkbox" id="setup-rulers" checked> Numbered rulers along the top and left</label>
+      <div class="actions">
+        <button type="submit" id="setup-ok" class="primary">Start drawing</button>
+        <button type="button" id="setup-cancel" class="quiet">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
   <main id="stage">
     <canvas id="board" tabindex="-1" aria-label="Floor plan drawing area"></canvas>
 
@@ -156,7 +191,7 @@
 
     <form id="scale-form" class="pop" autocomplete="off" hidden>
       <label for="scale-value" class="pop-title">How long is that line, in <span id="scale-unit">metres</span>?</label>
-      <input type="number" id="scale-value" step="any" min="0" inputmode="decimal">
+      <input type="text" id="scale-value">
       <div class="actions">
         <button type="submit" class="primary">Set scale</button>
         <button type="button" id="scale-cancel" class="quiet">Cancel</button>
@@ -199,11 +234,11 @@
       <label id="sel-label-row">Label <input type="text" id="sel-label" maxlength="60"></label>
       <label id="sel-type-row">Type <select id="sel-type"></select></label>
       <label id="sel-style-row">Style <select id="sel-style"></select></label>
-      <label id="sel-w-row"><span id="sel-w-name"></span> <input type="number" id="sel-w" step="0.1" min="0" inputmode="decimal"></label>
-      <label id="sel-h-row"><span id="sel-h-name"></span> <input type="number" id="sel-h" step="0.1" min="0" inputmode="decimal"></label>
+      <label id="sel-w-row"><span id="sel-w-name"></span> <input type="text" id="sel-w"></label>
+      <label id="sel-h-row"><span id="sel-h-name"></span> <input type="text" id="sel-h"></label>
       <label id="sel-angle-row">Angle (°) <input type="number" id="sel-angle" step="5" inputmode="decimal"></label>
       <label id="sel-sweep-row">Curve angle (°) <input type="number" id="sel-sweep" step="5" min="5" max="350" inputmode="decimal"></label>
-      <label id="sel-radius-row"><span id="sel-radius-name"></span> <input type="number" id="sel-radius" step="0.1" min="0" inputmode="decimal"></label>
+      <label id="sel-radius-row"><span id="sel-radius-name"></span> <input type="text" id="sel-radius"></label>
       <div class="actions">
         <button type="button" id="sel-left" aria-label="Turn 15 degrees anticlockwise">↺ 15°</button>
         <button type="button" id="sel-right" aria-label="Turn 15 degrees clockwise">↻ 15°</button>
@@ -229,6 +264,8 @@
   </main>
 
   <script src="js/geometry.js"></script>
+  <script src="js/units.js"></script>
+  <script src="js/projects.js"></script>
   <script src="js/model.js"></script>
   <script src="js/recognizer.js"></script>
   <script src="js/edit.js"></script>

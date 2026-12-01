@@ -268,6 +268,25 @@ kbd {
   button:active:not(:disabled) { transform: none; }
 }
 
+/* projects and setup */
+#project-button { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet { width: min(420px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 18px; color: inherit;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.sheet::backdrop { background: rgba(28, 35, 38, 0.35); }
+.sheet h2 { margin: 0 0 12px; font-size: 18px; }
+.sheet label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.sheet label.row { flex-direction: row; align-items: center; gap: 8px; }
+.sheet input[type="text"], .sheet select { min-height: 44px; padding: 0 10px; font: inherit; font-size: 16px; }
+.sheet .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.sheet ul { margin: 0 0 12px; padding: 0; list-style: none; }
+.sheet li { display: flex; gap: 6px; margin-bottom: 6px; }
+.sheet li button:first-child { flex: 1; text-align: left; }
+.sheet .note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+#stage.ruled .brushbar { top: 32px; left: 32px; max-width: calc(100% - 40px); }
+@media (max-width: 720px) {
+  #project-button { max-width: 80px; }
+}
+
 /* ink settings */
 .brushbar {
   position: absolute; top: 8px; left: 8px; right: 8px; z-index: 5;

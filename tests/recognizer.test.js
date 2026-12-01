@@ -366,3 +366,43 @@ test('typing a room size resizes it and keeps its door on the wall', () => {
   assert.strictEqual(Math.round(d2.a.x * 100) / 100, 7);
   assert.strictEqual(Math.round((d2.b.y - d2.a.y) * 100) / 100, 0.9);
 });
+
+const U = require('../js/units.js');
+const P = require('../js/projects.js');
+
+test('feet and inches show and read fractions', () => {
+  const m = 12 * U.FOOT + 6.5625 * U.INCH;
+  assert.strictEqual(U.formatLength(m, 'ft', 16), '12′ 6 9/16″');
+  assert.strictEqual(U.formatLength(m, 'ft', 4), '12′ 6 1/2″');
+  assert.strictEqual(U.formatLength(11.9999 * U.INCH, 'ft', 16), '1′ 0″');
+  for (const text of ['12\' 6 9/16"', '12’ 6-9/16”', '12 ft 6 9/16 in', '12-6 9/16', '150 9/16"']) {
+    assert.ok(Math.abs(U.parseLength(text, 'ft') - m) < 1e-9, text);
+  }
+  assert.ok(Math.abs(U.parseLength('3/4', 'ft') - 0.75 * U.INCH) < 1e-9);
+  assert.ok(Math.abs(U.parseLength('12.5', 'ft') - 12.5 * U.FOOT) < 1e-9);
+  assert.strictEqual(U.parseLength('325 cm', 'm'), 3.25);
+  assert.strictEqual(U.parseLength('3,25', 'm'), 3.25);
+  assert.ok(Number.isNaN(U.parseLength('wide', 'ft')));
+  assert.ok(Number.isNaN(U.parseLength('1/0', 'ft')));
+});
+
+test('walls snap to the project grid', () => {
+  const r = recognize([{ x: 0.1, y: 0.05 }, { x: 1.5, y: 0.1 }, { x: 3, y: 0.02 }], { scale: 100, step: U.FOOT });
+  const wall = r.candidates[0].elements[0];
+  assert.ok(Math.abs(wall.b.x / U.FOOT - Math.round(wall.b.x / U.FOOT)) < 1e-6);
+});
+
+test('projects are kept apart', () => {
+  const data = new Map([['floorplan.v1', 'first']]);
+  const storage = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)) };
+  const projects = P.create(storage);
+  const first = projects.current().id;
+  projects.open(null, 'Cabin', 'second');
+  assert.strictEqual(data.get('floorplan.v1'), 'second');
+  assert.strictEqual(projects.current().name, 'Cabin');
+  projects.open(first);
+  assert.strictEqual(data.get('floorplan.v1'), 'first');
+  assert.strictEqual(projects.list().items.length, 2);
+  projects.remove(first);
+  assert.strictEqual(projects.list().items.length, 2);
+});

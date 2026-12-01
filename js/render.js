@@ -8,13 +8,7 @@
   const WALL = 0.15;
   const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
-  const formatLength = (m, units) => {
-    if (units !== 'ft') return `${m.toFixed(2)} m`;
-    const inches = Math.round(m / 0.0254);
-    return `${Math.floor(inches / 12)}′ ${inches % 12}″`;
-  };
-  const formatArea = (m2, units) =>
-    units === 'ft' ? `${Math.round(m2 * 10.7639)} sq ft` : `${m2.toFixed(1)} m²`;
+  const { formatLength, formatArea } = root.Units;
 
   function path(ctx, pts, closed) {
     ctx.beginPath();
@@ -22,26 +16,105 @@
     if (closed) ctx.closePath();
   }
 
-  function drawGrid(ctx, view, width, height) {
-    const step = view.scale < 22 ? 1 : 0.5;
+  /* One grid square is whatever the project says. Heavier lines fall on whole feet
+     or metres, and squares too small to see are skipped. */
+  function gridSteps(view, state) {
+    const unit = state.units === 'ft' ? 0.3048 : 1;
+    const square = state.grid > 0 ? state.grid : 0.5;
+    let step = square;
+    while (step * view.scale < 7) step *= 2;
+    const perMajor = square < unit * 0.999 ? Math.round(unit / square) : 5;
+    return { square, step, major: Math.max(square * perMajor, step * 2) };
+  }
+
+  function drawGrid(ctx, view, width, height, state) {
+    const { step, major } = gridSteps(view, state);
     const x0 = -view.x / view.scale, y0 = -view.y / view.scale;
     const x1 = x0 + width / view.scale, y1 = y0 + height / view.scale;
+    const heavy = (v) => Math.abs(v / major - Math.round(v / major)) < 1e-4;
     ctx.lineWidth = 1 / view.scale;
-    for (const [major, color] of [[false, GRID_MINOR], [true, GRID_MAJOR]]) {
+    for (const [wanted, color] of [[false, GRID_MINOR], [true, GRID_MAJOR]]) {
       ctx.strokeStyle = color;
       ctx.beginPath();
       for (let i = Math.floor(x0 / step); i <= Math.ceil(x1 / step); i++) {
-        const x = i * step;
-        if ((Math.abs(x - Math.round(x)) < 1e-6) !== major) continue;
-        ctx.moveTo(x, y0); ctx.lineTo(x, y1);
+        if (heavy(i * step) !== wanted) continue;
+        ctx.moveTo(i * step, y0); ctx.lineTo(i * step, y1);
       }
       for (let i = Math.floor(y0 / step); i <= Math.ceil(y1 / step); i++) {
-        const y = i * step;
-        if ((Math.abs(y - Math.round(y)) < 1e-6) !== major) continue;
-        ctx.moveTo(x0, y); ctx.lineTo(x1, y);
+        if (heavy(i * step) !== wanted) continue;
+        ctx.moveTo(x0, i * step); ctx.lineTo(x1, i * step);
       }
       ctx.stroke();
     }
+  }
+
+  /* A short form for ruler numbers: 12′, 12′ 6″, 6 1/2″ or 2.5 */
+  function rulerLabel(m, state) {
+    if (state.units !== 'ft') return String(Number(m.toFixed(4)));
+    const full = formatLength(m, 'ft', 64);
+    return full.replace(/′ 0″$/, '′').replace(/^(-?)0′ /, '$1').replace(/^0″$/, '0');
+  }
+
+  /* Numbered rulers along the top and left, counted from the plan's top left
+     corner. Zoom in and the squares split into halves, quarters and so on. */
+  const RULER = 24;
+  function drawRulers(ctx, state, view, width, height) {
+    const walls = state.elements.filter((e) => ['wall', 'room', 'curve'].includes(e.type));
+    const box = walls.length ? G.bbox(walls.flatMap(M.outline)) : { minX: 0, minY: 0 };
+    const { square } = gridSteps(view, state);
+    const origin = { x: box.minX, y: box.minY };
+    const feet = state.units === 'ft';
+    // numbers go every so many squares, or every half, quarter ... of one when zoomed right in
+    let labelEvery = square;
+    const wide = 58;
+    if (square * view.scale >= wide) {
+      const least = root.Units.smallest(state.units, state.precision);
+      while ((labelEvery / 2) * view.scale >= wide && labelEvery / 2 >= least * 0.999) labelEvery /= 2;
+    } else {
+      for (const times of [2, 4, 5, 10, 20, 50, 100, 200, 500, 1000]) {
+        labelEvery = square * times;
+        if (labelEvery * view.scale >= wide) break;
+      }
+      if (feet && square === 0.0254) labelEvery = [6, 12, 24, 60, 120, 600].map((n) => n * 0.0254).find((v) => v * view.scale >= wide) || labelEvery;
+    }
+    let tick = labelEvery;
+    const parts = feet ? 2 : 5;
+    while ((tick / parts) * view.scale >= 7 && tick / parts >= root.Units.smallest(state.units, state.precision) * 0.999) tick /= parts;
+
+    ctx.save();
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    ctx.fillStyle = 'rgba(244, 245, 241, 0.96)';
+    ctx.fillRect(0, 0, width, RULER);
+    ctx.fillRect(0, 0, RULER, height);
+    ctx.strokeStyle = MUTED;
+    ctx.fillStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.font = `11px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    for (const axis of ['x', 'y']) {
+      const length = axis === 'x' ? width : height;
+      const at = (value) => (origin[axis] + value) * view.scale + view[axis];
+      const first = Math.floor((-view[axis] / view.scale - origin[axis]) / tick);
+      const last = Math.ceil(((length - view[axis]) / view.scale - origin[axis]) / tick);
+      for (let i = first; i <= last && last - first < 4000; i++) {
+        const value = i * tick, p = at(value);
+        if (p < RULER) continue;
+        const numbered = Math.abs(value / labelEvery - Math.round(value / labelEvery)) < 1e-4;
+        const mark = numbered ? 10 : Math.abs((value * 2) / labelEvery - Math.round((value * 2) / labelEvery)) < 1e-4 ? 7 : 4;
+        ctx.beginPath();
+        if (axis === 'x') { ctx.moveTo(p, RULER); ctx.lineTo(p, RULER - mark); } else { ctx.moveTo(RULER, p); ctx.lineTo(RULER - mark, p); }
+        ctx.stroke();
+        if (!numbered) continue;
+        ctx.save();
+        if (axis === 'x') { ctx.translate(p + 2, 8); } else { ctx.translate(8, p - 2); ctx.rotate(-Math.PI / 2); }
+        ctx.textAlign = 'left';
+        ctx.fillText(rulerLabel(value, state), 0, 0);
+        ctx.restore();
+      }
+    }
+    ctx.fillStyle = '#f4f5f1';
+    ctx.fillRect(0, 0, RULER, RULER);
+    ctx.restore();
   }
 
   /* Symbols are drawn in the box's own axes, centred on 0,0. */
@@ -532,7 +605,7 @@
     ctx.restore();
   }
 
-  function drawDimension(ctx, view, a, b, units, away) {
+  function drawDimension(ctx, view, a, b, units, away, precision) {
     const d = G.sub(b, a), l = G.len(d);
     if (l * view.scale < 56) return;
     let n = G.unit({ x: -d.y, y: d.x });
@@ -540,7 +613,7 @@
     let angle = Math.atan2(d.y, d.x);
     if (angle > Math.PI / 2 || angle <= -Math.PI / 2) angle += Math.PI;
     const p = G.add(G.mid(a, b), G.mul(n, WALL / 2 + 11 / view.scale));
-    text(ctx, view, p, formatLength(l, units), { size: 11, color: MUTED, angle });
+    text(ctx, view, p, formatLength(l, units, precision), { size: 11, color: MUTED, angle });
   }
 
   /* An arc in a corner with the angle written beside it. */
@@ -664,7 +737,7 @@
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.x, view.dpr * view.y);
-    if (opts.grid !== false) drawGrid(ctx, view, width, height);
+    if (opts.grid !== false) drawGrid(ctx, view, width, height, state);
     for (const layer of state.layers) {
       if (!layer.visible) continue;
       ctx.save();
@@ -708,10 +781,10 @@
 
     if (state.showDimensions) {
       drawAngles(ctx, view, elements);
-      for (const el of of(...M.LINEAR)) drawDimension(ctx, view, el.a, el.b, state.units);
+      for (const el of of(...M.LINEAR)) drawDimension(ctx, view, el.a, el.b, state.units, null, state.precision);
       for (const el of of('room')) {
         const c = G.centroid(el.pts);
-        el.pts.forEach((p, i) => drawDimension(ctx, view, p, el.pts[(i + 1) % el.pts.length], state.units, c));
+        el.pts.forEach((p, i) => drawDimension(ctx, view, p, el.pts[(i + 1) % el.pts.length], state.units, c, state.precision));
       }
     }
 
@@ -736,7 +809,7 @@
   }
 
   root.Render = {
-    drawScene, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
+    drawScene, drawRulers, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);

@@ -84,6 +84,13 @@ The app adds it and remembers the way you wrote or drew it, on this device only.
 With **Select**, drag any wall of a room to push it in or out. Drag inside the room to move all of it.
 Tap the + on a wall to add a corner. Corner angles show with the sizes. Tap a room to type its width and depth.
 
+## Projects and scale
+
+The name at the top left opens your projects. A new project asks what one grid square equals
+(1 inch to 5 feet, or 1 cm to 1 m), what drawn walls snap to, and the smallest measurement to show
+(down to 1/64 inch or 0.1 mm). Rulers along the top and left count from the top left of your walls.
+Type sizes as `12' 6 1/2"`, `12-6`, `3/4"`, `3.25` or `325 cm`.
+
 ## On an iPad
 
 Open the site in Safari, then Share, **Add to Home Screen**. Apple Pencil draws and fingers move the page.
