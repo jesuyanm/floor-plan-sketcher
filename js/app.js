@@ -734,8 +734,8 @@
     const styles = L.variants(el);
     const current = L.match(el);
     $('sel-style').replaceChildren(...styles.map((entry) => {
-      const pick = control('button', { type: 'button', title: entry.name, 'aria-label': entry.name, 'aria-pressed': String(entry === current) });
-      pick.append(thumbnailCopy(entry));
+      const pick = control('button', { type: 'button', 'aria-pressed': String(entry === current) });
+      pick.append(control('span', { textContent: entry.name }), thumbnailCopy(entry));
       pick.addEventListener('click', () => updateSelected((el) => L.restyle(el, entry)));
       return pick;
     }));
