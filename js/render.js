@@ -526,13 +526,14 @@
 
   function drawDimension(ctx, view, a, b, units, away, precision, gap = WALL / 2 + 11 / view.scale, length = null) {
     const d = G.sub(b, a), l = length === null ? G.len(d) : length;
-    if (l * view.scale < 56) return;
+    const label = formatLength(l, units, precision);
+    if (l * view.scale < label.length * 6.4 + 12) return; // only when the figure fits along the wall
     let n = G.unit({ x: -d.y, y: d.x });
     if (away && G.dot(n, G.sub(G.mid(a, b), away)) < 0) n = G.mul(n, -1);
     let angle = Math.atan2(d.y, d.x);
     if (angle > Math.PI / 2 || angle <= -Math.PI / 2) angle += Math.PI;
     const p = G.add(G.mid(a, b), G.mul(n, gap));
-    text(ctx, view, p, formatLength(l, units, precision), { size: 11, color: MUTED, angle });
+    text(ctx, view, p, label, { size: 11, color: MUTED, angle });
   }
 
   /* Each wall of a room: along its inside face, its outside face and its middle, as chosen. */
@@ -558,8 +559,6 @@
         if (!show[side]) continue;
         const [a, b] = segments[at];
         const away = G.mul(f.walls[at].inward, sign), p = G.add(G.mid(a, b), G.mul(away, gap));
-        // a wall between two rooms has no outside
-        if (side === 'outside' && rooms.some((r) => r !== room && G.pointInPolygon(p, M.outline(r)))) continue;
         drawDimension(ctx, view, a, b, state.units, G.sub(G.mid(a, b), away), state.precision, gap,
           curved ? total(pieces.map((i) => segments[i])) : null);
       }
