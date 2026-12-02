@@ -687,6 +687,7 @@
     show('sel-h-row', boxed || !!shapes);
     show('sel-size-as-row', !!shapes);
     show('sel-sizes', !!shapes);
+    show('sel-wall-row', !!wall && !wall.el.pts.some((q) => Number.isFinite(q.arc) && Math.abs(q.arc) >= 1));
     refreshInside(items);
     show('sel-drag-row', tool === 'select' && (type === 'room' || type === 'wall'));
     for (const mode of ['move', 'pull', 'bend']) $(`drag-${mode}`).setAttribute('aria-pressed', String(dragMode === mode));
@@ -724,8 +725,12 @@
       for (const id of ['sel-label-row', 'sel-type-row', 'sel-style-row', 'sel-inside-row', 'sel-fill-row', 'sel-split']) show(id, false);
       $('sel-title').textContent = 'Wall';
       const long = wall.line.slice(1).reduce((sum, p, i) => sum + G.dist(wall.line[i], p), 0);
-      show('sel-sizes', true);
+      const straight = !wall.el.pts.some((q) => Number.isFinite(q.arc) && Math.abs(q.arc) >= 1);
+      show('sel-sizes', !straight);
       $('sel-sizes').replaceChildren(`Length ${U.formatLength(long, state.units, state.precision)}`);
+      if (straight) {
+        for (const side of ['inside', 'outside', 'centre']) $(`sel-wall-${side}`).value = lengthText(W.wallLength(wall.el, wall.index, side, state.wallThickness));
+      }
     }
     if (many) return;
 
@@ -1065,6 +1070,20 @@
       return M.LINEAR.includes(el.type)
         ? { ...el, b: G.add(el.a, G.mul(G.unit(G.sub(el.b, el.a)), value)) }
         : { ...el, [key]: value };
+    });
+  }
+  /* A typed length for the picked wall, on its inside face, outside face or middle. */
+  for (const side of ['inside', 'outside', 'centre']) {
+    $(`sel-wall-${side}`).addEventListener('change', (e) => {
+      const wall = pickedWall(), value = metres(e.target);
+      const pts = wall && value >= 0.01 && value <= 500 && W.setWallLength(wall.el, wall.index, side, value, state.wallThickness);
+      if (!pts) {
+        say(wall && value >= 0.01 ? 'That wall cannot be that length.' : state.units === 'ft' ? 'Type a size such as 12\' 6 1/2".' : 'Type a size such as 3.25 or 325 cm.');
+        refreshInspector();
+        return;
+      }
+      replaceElement(wall.el.id, { ...wall.el, pts });
+      refreshInspector();
     });
   }
   $('sel-w').addEventListener('change', (e) => resizeSelected('w', e.target));

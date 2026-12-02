@@ -152,7 +152,40 @@
     return out;
   }
 
-  const Walls = { DEFAULT, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, targets, snapMeasure };
+  /* The length of one straight wall of a room along its inside face, outside face or middle. */
+  function wallLength(room, index, side, fallback) {
+    const pts = room.pts, n = pts.length;
+    if (side === 'centre') return G.dist(pts[index], pts[(index + 1) % n]);
+    const f = faces(pts, fallback), [a, b] = (side === 'inside' ? f.inner : f.outer)[index];
+    return G.dist(a, b);
+  }
+
+  /* The room with one straight wall made `target` long on the chosen face. The wall's far end
+     moves along the wall; when both corners there are square, so does the next corner, which
+     keeps a rectangle a rectangle. Null when it cannot be done. */
+  function setWallLength(room, index, side, target, fallback) {
+    const n = room.pts.length;
+    if (!(target > 0.005) || index >= n || room.pts.some((p) => Number.isFinite(p.arc) && Math.abs(p.arc) >= 1)) return null;
+    let pts = room.pts.map((p) => ({ ...p }));
+    for (let pass = 0; pass < 3; pass++) {
+      const now = wallLength({ pts }, index, side, fallback);
+      const delta = target - now;
+      if (Math.abs(delta) < 1e-6) break;
+      const j = (index + 1) % n, k = (index + 2) % n;
+      const u = G.unit(G.sub(pts[j], pts[index]));
+      if (!(G.dist(pts[j], pts[index]) > 1e-9)) return null;
+      const v = G.unit(G.sub(pts[k], pts[j]));
+      const moved = new Set([j]);
+      if (n >= 4) {
+        const w = G.unit(G.sub(pts[(index + 3) % n], pts[k]));
+        if (Math.abs(G.dot(u, v)) < 0.02 && Math.abs(G.dot(v, w)) < 0.02) moved.add(k);
+      }
+      pts = pts.map((p, i) => (moved.has(i) ? { ...p, x: p.x + u.x * delta, y: p.y + u.y * delta } : p));
+    }
+    return Math.abs(wallLength({ pts }, index, side, fallback) - target) < 1e-4 ? pts : null;
+  }
+
+  const Walls = { DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, targets, snapMeasure };
 
   if (node && module.exports) module.exports = Walls;
   else root.Walls = Walls;
