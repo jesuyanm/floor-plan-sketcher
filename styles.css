@@ -284,7 +284,7 @@ kbd {
 .sheet h2 { margin: 0 0 12px; font-size: 18px; }
 .sheet label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
 .sheet label.row { flex-direction: row; align-items: center; gap: 8px; }
-.sheet input[type="text"], .sheet select { min-height: 44px; padding: 0 10px; font: inherit; font-size: 16px; }
+.sheet input[type="text"], .sheet input[type="password"], .sheet select { min-height: 44px; padding: 0 10px; font: inherit; font-size: 16px; }
 .sheet .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .sheet ul { margin: 0 0 12px; padding: 0; list-style: none; }
 .sheet li { display: flex; gap: 6px; margin-bottom: 6px; }
@@ -307,6 +307,22 @@ kbd {
   max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .remind[hidden] { display: none; }
+
+/* account */
+#account-status { margin: 0 0 8px; min-height: 1.2em; }
+#account-status.bad { color: var(--danger); }
+#account h3 { margin: 18px 0 4px; }
+#account form { margin: 0; }
+#account .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+#account .tabs button { flex: 1; }
+#account .tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+#account .actions { margin-bottom: 8px; }
+#acc-keys li, #acc-devices li { align-items: center; justify-content: space-between; }
+#acc-keys span, #acc-devices span { font-size: 13px; }
+#acc-keys li button:first-child, #acc-devices li button:first-child { flex: 0; }
+.code { display: block; padding: 10px; font: 600 17px/1.3 ui-monospace, Menlo, monospace; letter-spacing: 0.04em;
+  background: #f3f6f7; border: 1px dashed var(--line); border-radius: var(--radius); user-select: all; -webkit-user-select: all; }
+#account .sheet-scroll, #account { overflow: auto; }
 
 /* 3D view */
 .three { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;

@@ -52,6 +52,17 @@
         write(storage, list);
         return id;
       },
+      /* Replace a project that is not open with a newer copy. Throws if there is no room. */
+      replace(id, name, data) {
+        const list = read(storage);
+        const item = list.items.find((p) => p.id === id);
+        if (!item || id === list.current) return false;
+        item.name = name.trim().slice(0, 40) || item.name;
+        item.data = data;
+        item.updated = Date.now();
+        write(storage, list);
+        return true;
+      },
       /* Only a plan that is not open can be deleted. */
       remove(id) {
         const list = read(storage);

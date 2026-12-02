@@ -2,10 +2,14 @@
    It is deliberately narrow: it only ranks floor plan options, so it is of no
    use as a free general-purpose DeepSeek endpoint. */
 
+import { Account, NAME } from './account.mjs';
+export { Account };
+
 const KINDS = ['wall', 'room', 'door', 'sliding', 'opening', 'window', 'column', 'table', 'bed', 'sofa',
   'toilet', 'sink', 'bath', 'shower', 'wardrobe', 'counter', 'stove', 'fridge', 'stairs', 'lift',
   'box', 'curve', 'rect'];
 const MAX_BODY = 600_000;
+const MAX_ACCOUNT_BODY = 8_500_000;
 
 const SYSTEM = 'You read rough freehand sketches on a top-view architectural floor plan. '
   + 'The black linework is the existing plan; the red stroke is what the user just drew. '
@@ -29,13 +33,43 @@ export class DailyCap {
   }
 }
 
+/* Sign-in and plan sync. The name in the request picks the account; the account itself checks everything else. */
+async function accounts(request, env, path, visitor, headers) {
+  const reply = (status, body) => Response.json(body, { status, headers: { ...headers, 'Cache-Control': 'no-store' } });
+  const signedIn = (request.headers.get('Authorization') || '').match(/^Bearer ([a-z0-9_-]{3,32})~[A-Za-z0-9_-]{20,64}$/);
+  // a made-up Authorization header must not buy more sign-in tries
+  const open = /^\/auth\/(register|login|recover)/.test(path);
+  const limiter = open ? env.AUTH_LIMITER : env.SYNC_LIMITER;
+  if (!(await limiter.limit({ key: visitor })).success) return reply(429, { error: 'Too many tries. Wait a minute.' });
+
+  let body;
+  if (['POST', 'PUT'].includes(request.method)) {
+    body = await request.text();
+    if (body.length > MAX_ACCOUNT_BODY) return reply(413, { error: 'This plan is too big to sync.' });
+  }
+  if (!open && !signedIn) return reply(401, { error: 'Sign in again.' });
+  let name = !open && signedIn && signedIn[1];
+  if (!name) {
+    try { name = String(JSON.parse(body).username || '').toLowerCase(); } catch { name = ''; }
+  }
+  if (!NAME.test(name)) return reply(400, { error: 'Use 3 to 32 letters, numbers, dashes or underscores for the name.' });
+
+  const forward = new Headers({ 'content-type': 'application/json' });
+  if (!open && signedIn) forward.set('Authorization', request.headers.get('Authorization'));
+  const url = new URL(request.url);
+  const answer = await env.ACCOUNT.get(env.ACCOUNT.idFromName(name)).fetch(new Request(`https://account${path}${url.search}`, {
+    method: request.method, headers: forward, body,
+  }));
+  return new Response(answer.body, { status: answer.status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+}
+
 export default {
   async fetch(request, env) {
     const allowed = env.ALLOWED_ORIGIN;
     const headers = {
       'Access-Control-Allow-Origin': allowed,
-      'Access-Control-Allow-Methods': 'POST',
-      'Access-Control-Allow-Headers': 'content-type',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE',
+      'Access-Control-Allow-Headers': 'content-type, authorization',
       Vary: 'Origin',
     };
     const reply = (status, body) => Response.json(body, { status, headers });
@@ -43,9 +77,11 @@ export default {
     // Stops other websites using this from a browser. Scripts can fake it, hence the caps below.
     if (request.headers.get('Origin') !== allowed) return reply(403, { error: 'Not allowed.' });
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    const path = new URL(request.url).pathname;
+    const visitor = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (path.startsWith('/auth/') || path.startsWith('/sync/')) return accounts(request, env, path, visitor, headers);
     if (request.method !== 'POST') return reply(405, { error: 'Not allowed.' });
 
-    const visitor = request.headers.get('CF-Connecting-IP') || 'unknown';
     if (!(await env.LIMITER.limit({ key: visitor })).success) {
       return reply(429, { error: 'Too many questions. Wait a minute.' });
     }

@@ -93,6 +93,7 @@
       say('This browser is not saving your plan. Use Save file to keep it.');
     }
     scheduleBackup();
+    scheduleSync();
   }
 
   function load() {
@@ -2148,7 +2149,7 @@
   $('zoom-level').addEventListener('click', fit);
 
   window.addEventListener('keydown', (e) => {
-    if ($('three').open || $('backups').open) return; // shortcuts must not change the plan behind them
+    if ($('three').open || $('backups').open || $('account').open) return; // shortcuts must not change the plan behind them
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
     if (e.key === 'Escape') {
       clearTimeout(wordTimer);
@@ -3058,8 +3059,8 @@
       && readTime(CHANGED) > copied && Date.now() > readTime(LATER));
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') backupNow();
-    else remind();
+    if (document.visibilityState === 'hidden') { backupNow(); syncNow({ pushOnly: true }); }
+    else { remind(); syncNow(); }
   });
   $('remind-later').addEventListener('click', () => { writeTime(LATER, Date.now() + DAY); $('remind').hidden = true; });
 
@@ -3122,7 +3123,7 @@
 
   function showBackupStatus(extra) {
     const copied = readTime(COPIED) > 0 && readTime(COPIED) >= readTime(CHANGED);
-    $('backups-status').textContent = extra || (!backupsWork ? 'Automatic copies are not working in this browser. Save a copy of everything.'
+    $('backups-status').textContent = extra || (account.signedIn() && !sync.problem && sync.last && copied ? 'Your plans are saved to your account, and automatic copies are on.' : !backupsWork ? 'Automatic copies are not working in this browser. Save a copy of everything.'
       : copied ? 'Your latest work has been saved outside this browser.' : 'Automatic copies are on.');
   }
 
@@ -3151,6 +3152,349 @@
   $('backup-save').addEventListener('click', saveEverything);
   $('remind-save').addEventListener('click', saveEverything);
   $('backup-open').addEventListener('click', () => $('file').click());
+
+  /* ---------- account and sync ---------- */
+
+  const account = window.Account.create();
+  const sync = { busy: false, again: null, timer: undefined, last: 0, problem: '' };
+  const SYNC_MAX = 8000000;
+
+  const planText = (name, data) => `${name}\n${data}`;
+  function localPlans(meta) {
+    const { current, items } = projects.list();
+    return items.map((p) => {
+      const data = p.id === current ? JSON.stringify(stored()) : (p.data || '');
+      return {
+        id: p.id, name: p.name, data, hash: window.Account.hash(planText(p.name, data)),
+        get empty() { try { return !JSON.parse(data).elements.length; } catch { return true; } },
+        current: p.id === current,
+      };
+    });
+  }
+
+  function accountStatus(text, bad = false) {
+    $('account-status').textContent = text;
+    $('account-status').classList.toggle('bad', bad);
+  }
+  function syncStatusText() {
+    if (!account.signedIn()) return '';
+    if (sync.busy) return 'Syncing…';
+    if (sync.problem) return sync.problem;
+    return sync.last ? `Saved to your account at ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(sync.last)}.` : 'Not synced yet.';
+  }
+  function refreshStatus() {
+    $('opt-account').textContent = account.signedIn() ? `Account (${account.user()})…` : 'Account…';
+    if ($('account').open && account.signedIn() && $('account-code').hidden) accountStatus(syncStatusText(), !!sync.problem);
+    if ($('backups').open) showBackupStatus();
+  }
+
+  function scheduleSync() {
+    if (!account.signedIn() || sync.timer !== undefined) return;
+    sync.timer = setTimeout(() => { sync.timer = undefined; syncNow({ pushOnly: true }); }, 8000);
+  }
+
+  /* Send what changed here and fetch what changed elsewhere. Nothing is thrown away:
+     a plan changed in two places is kept as two plans. */
+  async function syncNow({ pushOnly = false, manual = false } = {}) {
+    if (!account.signedIn() || switching) return;
+    if (sync.busy) { sync.again = { pushOnly: sync.again ? sync.again.pushOnly && pushOnly : pushOnly, manual }; return; }
+    sync.busy = true;
+    sync.problem = '';
+    refreshStatus();
+    const notes = [];
+    let reload = false;
+    try {
+      const list = await account.request('GET', '/sync/plans');
+      if (list.status !== 200) throw new Error(list.status === 0 ? 'Offline. It will sync when you are back online.' : (list.error || 'Sync failed.'));
+      const store = account.meta();
+      if (store.owner && store.owner !== account.user() && localPlans().some((p) => !p.empty)) {
+        if (!window.confirm(`The plans on this iPad belong to another account. Add them to ${account.user()}?`)) {
+          await account.signOut();
+          say('Signed out. The plans on this iPad were not added.');
+          return;
+        }
+      }
+      if (store.owner !== account.user()) { store.owner = account.user(); store.map = {}; }
+      const map = store.map;
+      const keep = () => account.saveMeta(store);
+      const local = localPlans();
+      const actions = window.Account.decide(local, map, list.plans, { pushOnly });
+      const find = (id) => local.find((l) => l.id === id);
+
+      const push = async (item, remote, base) => {
+        if (item.data.length > SYNC_MAX) { notes.push(`"${item.name}" is too big to sync.`); return; }
+        const res = await account.request('PUT', '/sync/plan', { id: remote, name: item.name, base, data: item.data });
+        if (res.status === 200) { map[item.id] = { remote, rev: res.rev, hash: item.hash }; keep(); return; }
+        if (res.status === 409) { await conflict(item, remote, res); return; }
+        if (res.status === 413 || res.status === 400) { notes.push(res.error); return; }
+        throw new Error(res.status === 0 ? 'Offline. It will sync when you are back online.' : (res.error || 'Sync failed.'));
+      };
+      // changed in two places: the other copy is kept as its own plan, and this one is sent on top
+      const conflict = async (item, remote, other) => {
+        if (other.data && !other.deleted) {
+          try {
+            projects.add(`${other.name} (other device)`, other.data);
+            notes.push(`"${item.name}" changed on two devices. The other version is saved as "${other.name} (other device)".`);
+          } catch { notes.push(`"${item.name}" changed on two devices, and there was no room to keep the other version.`); return; }
+        }
+        const res = await account.request('PUT', '/sync/plan', { id: remote, name: item.name, base: other.rev, data: item.data });
+        if (res.status === 200) { map[item.id] = { remote, rev: res.rev, hash: item.hash }; keep(); }
+      };
+      const fetchPlan = async (remote) => {
+        const res = await account.request('GET', `/sync/plan?id=${encodeURIComponent(remote)}`);
+        if (res.status !== 200) throw new Error(res.status === 0 ? 'Offline. It will sync when you are back online.' : (res.error || 'Sync failed.'));
+        try {
+          const plan = JSON.parse(res.data);
+          if (!plan || !Array.isArray(plan.elements)) return null;
+        } catch { return null; }
+        return res;
+      };
+
+      for (const a of actions) {
+        if (a.do === 'push') await push(find(a.local), a.remote, a.base);
+        else if (a.do === 'conflict') {
+          const other = await fetchPlan(a.remote);
+          if (other) await conflict(find(a.local), a.remote, other);
+        } else if (a.do === 'pull' && a.local === null) {
+          const got = await fetchPlan(a.remote);
+          if (!got) continue;
+          try {
+            const id = projects.add(got.name, got.data);
+            const name = projects.list().items.find((p) => p.id === id).name;
+            map[id] = { remote: a.remote, rev: got.rev, hash: window.Account.hash(planText(name, got.data)) };
+            keep();
+          } catch { notes.push(`There was no room on this iPad for "${got.name}".`); }
+        } else if (a.do === 'pull') {
+          const item = find(a.local);
+          const got = await fetchPlan(a.remote);
+          if (!got) continue;
+          // typing since the sync began means this plan is left for the next round
+          if (item.current) {
+            if (window.Account.hash(planText(projects.current().name, JSON.stringify(stored()))) !== item.hash) continue;
+            switching = true;
+            localStorage.setItem(STORE, got.data);
+            projects.rename(got.name);
+            map[item.id] = { remote: a.remote, rev: got.rev, rehash: true };
+            keep();
+            reload = true;
+          } else {
+            try {
+              projects.replace(item.id, got.name, got.data);
+              const name = projects.list().items.find((p) => p.id === item.id).name;
+              map[item.id] = { remote: a.remote, rev: got.rev, hash: window.Account.hash(planText(name, got.data)) };
+              keep();
+            } catch { notes.push(`There was no room on this iPad for "${got.name}".`); }
+          }
+        } else if (a.do === 'removeLocal') {
+          const item = find(a.local);
+          if (!item.current) projects.remove(item.id);
+          delete map[a.local];
+          keep();
+          notes.push(`"${item.name}" was deleted on another device${item.current ? '. This copy stays because it is open.' : '.'}`);
+        } else if (a.do === 'deleteRemote') {
+          await account.request('DELETE', `/sync/plan?id=${encodeURIComponent(a.remote)}&base=${a.base}`);
+          delete map[a.forget];
+          keep();
+        } else if (a.do === 'forget') {
+          delete map[a.forget];
+          keep();
+        }
+      }
+      keep();
+      if (reload) { location.reload(); return; }
+      sync.last = Date.now();
+      if (!notes.some((n) => /too big|no room/.test(n))) noteCopied();
+      sync.problem = notes.find((n) => /too big|no room/.test(n)) || '';
+      if (manual || notes.length) say(notes[0] || 'Synced.');
+    } catch (error) {
+      sync.problem = error.message || 'Sync failed.';
+      if (manual) say(sync.problem);
+    } finally {
+      sync.busy = false;
+      refreshStatus();
+      const next = sync.again;
+      sync.again = null;
+      if (next && !switching) setTimeout(() => syncNow(next), 0);
+    }
+  }
+
+  /* A plan fetched while open is saved in its own words; its fingerprint is taken once it is loaded here. */
+  function settleFetched() {
+    const store = account.meta();
+    const now = projects.current();
+    const entry = store.map[now.id];
+    if (entry && entry.rehash) {
+      entry.hash = window.Account.hash(planText(now.name, JSON.stringify(stored())));
+      delete entry.rehash;
+      account.saveMeta(store);
+    }
+  }
+
+  /* ---------- the account window ---------- */
+
+  let accountMode = 'in';
+  const NAME_OK = /^[a-z0-9_-]{3,32}$/;
+
+  function setAccountMode(mode) {
+    accountMode = mode;
+    const joining = mode === 'new';
+    $('acc-tab-in').setAttribute('aria-pressed', String(!joining));
+    $('acc-tab-new').setAttribute('aria-pressed', String(joining));
+    $('acc-password').textContent = joining ? 'Create account with a password' : 'Sign in with password';
+    $('acc-passkey').textContent = joining ? 'Create account with Face ID or Touch ID' : 'Sign in with Face ID or Touch ID';
+    $('acc-pass').autocomplete = joining ? 'new-password' : 'current-password';
+    $('acc-hint').textContent = joining
+      ? 'Pick a name using letters, numbers, dashes or underscores. A passkey has nothing to remember; a password needs at least 10 characters. You can add the other later.'
+      : 'Your plans on this iPad stay as they are. Plans in the account are added next to them.';
+    $('acc-passkey').hidden = !account.passkeys();
+    $('acc-forgot').hidden = joining;
+    $('acc-recover').hidden = true;
+  }
+
+  function showAccountView() {
+    const signed = account.signedIn();
+    $('account-out').hidden = signed || !$('account-code').hidden;
+    $('account-in').hidden = !signed || !$('account-code').hidden;
+    if (signed && $('account-code').hidden) renderAccount();
+    else if (!signed) accountStatus('Sign in to keep your plans safe online and open them on other devices.');
+  }
+
+  async function renderAccount() {
+    $('acc-user').textContent = account.user();
+    accountStatus(syncStatusText(), !!sync.problem);
+    const me = await account.request('GET', '/auth/me');
+    if (me.status !== 200) { showAccountView(); if (me.status === 0) accountStatus(me.error, true); return; }
+    const when = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    const row = (text, label, action, hint) => {
+      const li = control('li', {});
+      li.append(control('span', { textContent: text }));
+      if (label) {
+        const b = control('button', { type: 'button', textContent: label, 'aria-label': hint });
+        b.addEventListener('click', action);
+        li.append(b);
+      }
+      return li;
+    };
+    $('acc-keys').replaceChildren(...(me.passkeys.length ? me.passkeys.map((k) => row(`${k.name}, added ${when.format(k.created)}`, 'Remove', async () => {
+      const res = await account.request('POST', '/auth/passkey/remove', { id: k.id });
+      if (res.status === 200) renderAccount(); else accountStatus(res.error, true);
+    }, `Remove passkey ${k.name}`)) : [row('None yet.')]));
+    $('acc-pw-title').textContent = me.hasPassword ? 'Change password' : 'Add a password';
+    $('acc-pw-label').textContent = me.hasPassword ? 'New password (10 or more characters)' : 'Password (10 or more characters)';
+    const ago = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    $('acc-devices').replaceChildren(...me.sessions.map((s) => row(
+      `${s.device}${s.current ? ' (this one)' : ''}, last used ${ago.format(s.last)}`, s.current ? '' : 'Sign out',
+      async () => { await account.request('POST', '/auth/sessions/revoke', { id: s.id }); renderAccount(); }, `Sign ${s.device} out`)));
+  }
+
+  function openAccount() {
+    $('menu').open = false;
+    closePopups();
+    if (!$('account').open) $('account').showModal();
+    $('account-code').hidden = true;
+    setAccountMode(accountMode);
+    showAccountView();
+  }
+
+  async function finishSignIn(res) {
+    if (!res.ok) { accountStatus(res.message, true); return; }
+    $('acc-pass').value = '';
+    $('acc-newpass').value = '';
+    refreshStatus();
+    if (res.recovery) {
+      $('acc-recovery').textContent = res.recovery;
+      $('account-code').hidden = false;
+      $('account-out').hidden = true;
+      $('account-in').hidden = true;
+      accountStatus('Account ready.');
+    } else showAccountView();
+    syncNow({ manual: true });
+  }
+
+  const busyWhile = async (buttons, work) => {
+    buttons.forEach((b) => { b.disabled = true; });
+    try { return await work(); } finally { buttons.forEach((b) => { b.disabled = false; }); }
+  };
+  const enteredName = () => {
+    const name = $('acc-name').value.trim().toLowerCase();
+    if (!NAME_OK.test(name)) { accountStatus('The name needs 3 to 32 letters, numbers, dashes or underscores.', true); $('acc-name').focus(); return ''; }
+    return name;
+  };
+
+  $('opt-account').addEventListener('click', openAccount);
+  $('account-close').addEventListener('click', () => $('account').close());
+  $('acc-tab-in').addEventListener('click', () => setAccountMode('in'));
+  $('acc-tab-new').addEventListener('click', () => setAccountMode('new'));
+  $('acc-forgot').addEventListener('click', () => { $('acc-recover').hidden = !$('acc-recover').hidden; });
+  $('acc-passkey').addEventListener('click', () => {
+    const name = enteredName();
+    if (!name) return;
+    busyWhile([$('acc-passkey'), $('acc-password')], async () => finishSignIn(accountMode === 'new'
+      ? await account.signUpWithPasskey(name, window.Account.deviceName())
+      : await account.signInWithPasskey(name, window.Account.deviceName())));
+  });
+  $('acc-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = enteredName();
+    if (!name) return;
+    if (!$('acc-pass').value) { accountStatus('Enter a password, or use Face ID or Touch ID.', true); $('acc-pass').focus(); return; }
+    busyWhile([$('acc-passkey'), $('acc-password')], async () => finishSignIn(accountMode === 'new'
+      ? await account.signUpWithPassword(name, $('acc-pass').value, window.Account.deviceName())
+      : await account.signInWithPassword(name, $('acc-pass').value, window.Account.deviceName())));
+  });
+  $('acc-recover').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = enteredName();
+    if (!name) return;
+    busyWhile([...$('acc-recover').querySelectorAll('button')], async () =>
+      finishSignIn(await account.recover(name, $('acc-code').value, $('acc-newpass').value, window.Account.deviceName())));
+  });
+  $('acc-code-done').addEventListener('click', () => {
+    $('acc-recovery').textContent = '';
+    $('account-code').hidden = true;
+    showAccountView();
+  });
+  $('acc-sync').addEventListener('click', () => syncNow({ manual: true }));
+  $('acc-signout').addEventListener('click', async () => {
+    await account.signOut();
+    setAccountMode('in');
+    refreshStatus();
+    showAccountView();
+    accountStatus('Signed out. Plans on this iPad stay.');
+  });
+  $('acc-addkey').addEventListener('click', () => busyWhile([$('acc-addkey')], async () => {
+    const res = await account.addPasskey(window.Account.deviceName());
+    if (res.ok) renderAccount(); else accountStatus(res.message, true);
+  }));
+  $('acc-setpw').addEventListener('submit', (e) => {
+    e.preventDefault();
+    busyWhile([$('acc-setpw-go')], async () => {
+      const res = await account.request('POST', '/auth/password/set', { password: $('acc-setpass').value });
+      if (res.status !== 200) { accountStatus(res.error, true); return; }
+      $('acc-setpass').value = '';
+      if (res.recovery) {
+        $('acc-recovery').textContent = res.recovery;
+        $('account-code').hidden = false;
+        $('account-in').hidden = true;
+      } else accountStatus('Password saved.');
+      renderAccount();
+    });
+  });
+  $('acc-delete').addEventListener('submit', (e) => {
+    e.preventDefault();
+    busyWhile([...$('acc-delete').querySelectorAll('button')], async () => {
+      const res = await account.request('POST', '/auth/delete', { confirm: $('acc-del-name').value.trim().toLowerCase() });
+      if (res.status !== 200) { accountStatus(res.error, true); return; }
+      account.set(null);
+      account.saveMeta({ owner: null, map: {} });
+      $('acc-del-name').value = '';
+      accountStatus('Account deleted. The plans on this iPad stay.');
+      refreshStatus();
+      showAccountView();
+    });
+  });
+  account.onchange(() => { refreshStatus(); if ($('account').open && $('account-code').hidden) showAccountView(); });
+  window.addEventListener('online', () => syncNow());
 
   /* ---------- 3D view ---------- */
 
@@ -3190,6 +3534,7 @@
 
   const firstVisit = !localStorage.getItem(STORE);
   load();
+  settleFetched();
   state.snap = state.snap > 0 ? state.snap : 0.1;
   view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
@@ -3208,6 +3553,8 @@
   zoomAt({ x: 0, y: 0 }, 1);
   changed();
   remind();
+  refreshStatus();
+  syncNow();
   // ask the browser not to clear this site when it needs space
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (firstVisit) {

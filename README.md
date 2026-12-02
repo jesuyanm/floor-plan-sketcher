@@ -77,6 +77,10 @@ or choose **Top view**. **Wall height** is kept with the project. A window's sil
   has had no such copy for a week.
 - Restoring that file adds its projects alongside the ones you have.
 
+## Account and sync
+
+Options > Account makes an account with a name and either a passkey (Face ID or Touch ID) or a password of 10 or more characters; you can add the other later. A password account gets a recovery code, shown once, since there is no email to reset by. The device stays signed in for 30 days after it was last used. Plans then sync: changes go up a few seconds after you stop drawing, and come down when you open the app. A plan changed on two devices is kept as two plans. The server is `worker/account.mjs` (one Durable Object per account name); tests are in `tests/account.test.mjs`.
+
 ## Import
 
 **Options > Import** takes:

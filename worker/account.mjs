@@ -1,0 +1,449 @@
+/* One Durable Object per account name. It holds the sign-in details, the signed-in
+   devices and the synced plans, so a name can only be taken once and every change is
+   applied in order. Passkeys are checked here with WebCrypto; no library is needed. */
+
+const enc = new TextEncoder();
+const DAY = 86400000;
+const SESSION_DAYS = 30;
+const MAX_PLANS = 100;
+const MAX_PLAN = 8_000_000;
+const CHUNK = 500_000;
+const MAX_SESSIONS = 20;
+
+export const NAME = /^[a-z0-9_-]{3,32}$/;
+
+/* ---------- small helpers ---------- */
+
+export const b64u = {
+  enc: (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  dec: (text) => Uint8Array.from(atob(String(text).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)),
+};
+const random = (n) => crypto.getRandomValues(new Uint8Array(n));
+const sha256 = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? enc.encode(data) : data));
+const same = (a, b) => a.length === b.length && a.reduce((diff, v, i) => diff | (v ^ b[i]), 0) === 0;
+const join = (...parts) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+};
+
+class Refused extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+const refuse = (status, message) => { throw new Refused(status, message); };
+
+/* Workers allow at most 100,000 rounds. */
+async function stretch(secret, salt) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, key, 256));
+}
+
+const ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
+function recoveryCode() {
+  const letters = [...random(20)].map((v) => ALPHABET[v % ALPHABET.length]);
+  return [0, 5, 10, 15].map((i) => letters.slice(i, i + 5).join('')).join('-');
+}
+const cleanCode = (text) => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/* ---------- passkey checks ---------- */
+
+function derToRaw(sig) {
+  let at = 2;
+  if (sig[0] !== 0x30) throw new Error('signature');
+  if (sig[1] & 0x80) at = 2 + (sig[1] & 0x7f);
+  const part = () => {
+    if (sig[at] !== 2) throw new Error('signature');
+    const length = sig[at + 1];
+    let value = sig.slice(at + 2, at + 2 + length);
+    at += 2 + length;
+    while (value.length > 32 && value[0] === 0) value = value.slice(1);
+    if (value.length > 32) throw new Error('signature');
+    const out = new Uint8Array(32);
+    out.set(value, 32 - value.length);
+    return out;
+  };
+  const r = part(), s = part();
+  return join(r, s);
+}
+
+/* The browser's description of what was asked and who asked it. */
+function clientData(raw, type, challenge, origin) {
+  let data;
+  try { data = JSON.parse(new TextDecoder().decode(b64u.dec(raw))); } catch { refuse(400, 'The passkey answer was not readable.'); }
+  if (data.type !== type || data.challenge !== challenge || data.origin !== origin || data.crossOrigin) {
+    refuse(400, 'The passkey answer did not match.');
+  }
+}
+
+async function authenticatorData(raw, rpId, needVerified) {
+  const data = b64u.dec(raw);
+  if (data.length < 37 || !same(data.slice(0, 32), await sha256(rpId))) refuse(400, 'The passkey answer did not match.');
+  if (!(data[32] & 1)) refuse(400, 'The passkey was not confirmed.');
+  if (needVerified && !(data[32] & 4)) refuse(400, 'Face ID, Touch ID or the passcode was not used.');
+  return data;
+}
+
+const publicKeyOf = (spki) => crypto.subtle.importKey('spki', b64u.dec(spki), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+
+/* ---------- the object ---------- */
+
+export class Account {
+  constructor(state, env) {
+    this.storage = state.storage;
+    this.env = env;
+  }
+
+  get origin() { return this.env.ALLOWED_ORIGIN; }
+  get rpId() { return new URL(this.origin).hostname; }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const op = `${request.method} ${url.pathname}`;
+    try {
+      const body = ['POST', 'PUT'].includes(request.method) ? await request.json().catch(() => ({})) : {};
+      if (typeof body.username === 'string') body.username = body.username.toLowerCase();
+      if ('username' in body && !NAME.test(body.username)) refuse(400, 'Use 3 to 32 letters, numbers, dashes or underscores for the name.');
+      const result = await this.route(op, body, url, request.headers.get('Authorization') || '');
+      return Response.json(result ?? {});
+    } catch (error) {
+      if (error instanceof Refused) return Response.json({ error: error.message, ...(error.extra || {}) }, { status: error.status });
+      return Response.json({ error: 'Something went wrong. Try again.' }, { status: 500 });
+    }
+  }
+
+  async route(op, body, url, header) {
+    switch (op) {
+      case 'POST /auth/register/options': return this.registerOptions(body);
+      case 'POST /auth/register/passkey': return this.registerPasskey(body);
+      case 'POST /auth/register/password': return this.registerPassword(body);
+      case 'POST /auth/login/options': return this.loginOptions();
+      case 'POST /auth/login/passkey': return this.loginPasskey(body);
+      case 'POST /auth/login/password': return this.loginPassword(body);
+      case 'POST /auth/recover': return this.recover(body);
+      default: break;
+    }
+    const session = await this.signedIn(header);
+    switch (op) {
+      case 'GET /auth/me': return this.me(session);
+      case 'POST /auth/logout': await this.storage.delete(`sess:${session.key}`); return {};
+      case 'POST /auth/sessions/revoke': return this.revoke(body, session);
+      case 'POST /auth/passkey/options': return this.passkeyOptions();
+      case 'POST /auth/passkey/add': return this.passkeyAdd(body);
+      case 'POST /auth/passkey/remove': return this.passkeyRemove(body);
+      case 'POST /auth/password/set': return this.passwordSet(body);
+      case 'POST /auth/delete': return this.deleteAccount(body);
+      case 'GET /sync/plans': return this.plans();
+      case 'GET /sync/plan': return this.plan(url.searchParams.get('id'));
+      case 'PUT /sync/plan': return this.putPlan(body);
+      case 'DELETE /sync/plan': return this.deletePlan(url.searchParams.get('id'), Number(url.searchParams.get('base')) || 0);
+      default: return refuse(404, 'Not found.');
+    }
+  }
+
+  /* ---------- the person ---------- */
+
+  async user() { return (await this.storage.get('user')) || null; }
+
+  async mustHave() {
+    const user = await this.user();
+    return user || refuse(401, 'Sign in again.');
+  }
+
+  async challenge(kind) {
+    const now = Date.now();
+    const old = await this.storage.list({ prefix: 'chal:' });
+    for (const [key, value] of old) if (value.expires < now) await this.storage.delete(key);
+    const id = b64u.enc(random(12)), challenge = b64u.enc(random(32));
+    await this.storage.put(`chal:${id}`, { challenge, kind, expires: now + 5 * 60000 });
+    return { id, challenge };
+  }
+
+  /* Each challenge works once. */
+  async spend(id, kind) {
+    const key = `chal:${String(id)}`;
+    const held = await this.storage.get(key);
+    await this.storage.delete(key);
+    if (!held || held.kind !== kind || held.expires < Date.now()) refuse(400, 'That took too long. Try again.');
+    return held.challenge;
+  }
+
+  async startSession(device) {
+    const now = Date.now();
+    const sessions = [...(await this.storage.list({ prefix: 'sess:' }))];
+    sessions.sort((a, b) => a[1].last - b[1].last);
+    for (const [key] of sessions.slice(0, Math.max(0, sessions.length - MAX_SESSIONS + 1))) await this.storage.delete(key);
+    const user = await this.user();
+    const token = `${user.username}~${b64u.enc(random(32))}`;
+    const hash = b64u.enc(await sha256(token));
+    await this.storage.put(`sess:${hash}`, {
+      id: b64u.enc(random(6)), device: String(device || 'A device').slice(0, 40),
+      created: now, last: now, expires: now + SESSION_DAYS * DAY,
+    });
+    return token;
+  }
+
+  async signedIn(header) {
+    const token = (header.match(/^Bearer (\S+)$/) || [])[1];
+    if (!token) refuse(401, 'Sign in again.');
+    const key = b64u.enc(await sha256(token));
+    const held = await this.storage.get(`sess:${key}`);
+    const now = Date.now();
+    if (!held || held.expires < now) {
+      if (held) await this.storage.delete(`sess:${key}`);
+      refuse(401, 'Sign in again.');
+    }
+    // stays valid for 30 days after the last visit
+    if (now - held.last > 3600000) await this.storage.put(`sess:${key}`, { ...held, last: now, expires: now + SESSION_DAYS * DAY });
+    return { key, id: held.id };
+  }
+
+  async granted(username, device, extra = {}) {
+    return { token: await this.startSession(device), username, ...extra };
+  }
+
+  /* ---------- creating an account ---------- */
+
+  async mustBeFree() {
+    if (await this.user()) refuse(409, 'That name is taken. Try another.');
+  }
+
+  async registerOptions({ username }) {
+    await this.mustBeFree();
+    const { id, challenge } = await this.challenge('register');
+    return { challengeId: id, challenge, rp: { id: this.rpId, name: 'Floor Plan Sketcher' }, user: { id: b64u.enc(await sha256(`user:${username}`)), name: username } };
+  }
+
+  async checkNewPasskey(credential, challenge) {
+    const { id, clientDataJSON, authenticatorData: auth, publicKey } = credential || {};
+    if (![id, clientDataJSON, auth, publicKey].every((v) => typeof v === 'string')) refuse(400, 'The passkey answer was not readable.');
+    clientData(clientDataJSON, 'webauthn.create', challenge, this.origin);
+    await authenticatorData(auth, this.rpId, true);
+    try { await publicKeyOf(publicKey); } catch { refuse(400, 'This passkey type is not supported.'); }
+    return { id, key: publicKey, counter: 0 };
+  }
+
+  async registerPasskey({ username, challengeId, credential, device }) {
+    await this.mustBeFree();
+    const passkey = await this.checkNewPasskey(credential, await this.spend(challengeId, 'register'));
+    await this.storage.put('user', { username, created: Date.now(), pw: null, recovery: null, passkeys: [{ ...passkey, name: String(device || 'Passkey').slice(0, 40), created: Date.now() }], failures: { count: 0, until: 0 } });
+    return this.granted(username, device);
+  }
+
+  passwordProblem(password) {
+    if (typeof password !== 'string' || password.length < 10) return 'Use at least 10 characters.';
+    if (password.length > 200) return 'That password is too long.';
+    return '';
+  }
+
+  async makePassword(password) {
+    const salt = random(16);
+    return { salt: b64u.enc(salt), hash: b64u.enc(await stretch(password, salt)) };
+  }
+
+  async registerPassword({ username, password, device }) {
+    const problem = this.passwordProblem(password);
+    if (problem) refuse(400, problem);
+    await this.mustBeFree();
+    const recovery = recoveryCode();
+    await this.storage.put('user', {
+      username, created: Date.now(), pw: await this.makePassword(password),
+      recovery: b64u.enc(await sha256(cleanCode(recovery))), passkeys: [], failures: { count: 0, until: 0 },
+    });
+    return this.granted(username, device, { recovery });
+  }
+
+  /* ---------- signing in ---------- */
+
+  async loginOptions() {
+    const user = await this.user();
+    const { id, challenge } = await this.challenge('login');
+    return { challengeId: id, challenge, rpId: this.rpId, allow: user ? user.passkeys.map((p) => p.id) : [] };
+  }
+
+  async loginPasskey({ challengeId, credential, device }) {
+    const user = await this.user();
+    const challenge = await this.spend(challengeId, 'login');
+    const { id, clientDataJSON, authenticatorData: auth, signature } = credential || {};
+    const known = user && user.passkeys.find((p) => p.id === id);
+    if (!known || ![clientDataJSON, auth, signature].every((v) => typeof v === 'string')) refuse(401, 'That passkey is not on this account.');
+    clientData(clientDataJSON, 'webauthn.get', challenge, this.origin);
+    const data = await authenticatorData(auth, this.rpId, true);
+    const signed = join(data, await sha256(b64u.dec(clientDataJSON)));
+    let good = false;
+    try {
+      good = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await publicKeyOf(known.key), derToRaw(b64u.dec(signature)), signed);
+    } catch { good = false; }
+    if (!good) refuse(401, 'The passkey did not check out.');
+    const counter = new DataView(data.buffer, data.byteOffset + 33, 4).getUint32(0);
+    if ((counter || known.counter) && counter <= known.counter) refuse(401, 'This passkey looks copied. Sign in another way.');
+    known.counter = counter;
+    await this.storage.put('user', user);
+    return this.granted(user.username, device);
+  }
+
+  /* Five wrong tries in a row wait fifteen minutes, whatever the address. */
+  async guess(user, test) {
+    const now = Date.now();
+    if (user.failures.until > now) refuse(429, 'Too many wrong tries. Wait 15 minutes.');
+    const right = await test();
+    if (right) {
+      if (user.failures.count) { user.failures = { count: 0, until: 0 }; await this.storage.put('user', user); }
+      return;
+    }
+    user.failures.count += 1;
+    if (user.failures.count >= 5) user.failures = { count: 0, until: now + 15 * 60000 };
+    await this.storage.put('user', user);
+    refuse(401, 'That name and password do not match.');
+  }
+
+  async loginPassword({ username, password, device }) {
+    const user = await this.user();
+    if (!user || !user.pw) {
+      await stretch(String(password || ''), random(16)); // takes as long as a real check
+      refuse(401, 'That name and password do not match.');
+    }
+    await this.guess(user, async () => same(b64u.dec(user.pw.hash), await stretch(String(password || ''), b64u.dec(user.pw.salt))));
+    return this.granted(username, device);
+  }
+
+  async recover({ username, recovery, password, device }) {
+    const problem = this.passwordProblem(password);
+    if (problem) refuse(400, problem);
+    const user = await this.user();
+    if (!user || !user.recovery) refuse(401, 'That name and recovery code do not match.');
+    await this.guess(user, async () => same(b64u.dec(user.recovery), await sha256(cleanCode(recovery))));
+    const fresh = recoveryCode();
+    user.pw = await this.makePassword(password);
+    user.recovery = b64u.enc(await sha256(cleanCode(fresh)));
+    await this.storage.put('user', user);
+    // anyone who had the old password is signed out
+    for (const [key] of await this.storage.list({ prefix: 'sess:' })) await this.storage.delete(key);
+    return this.granted(username, device, { recovery: fresh });
+  }
+
+  /* ---------- the signed-in person ---------- */
+
+  async me(session) {
+    const user = await this.mustHave();
+    const sessions = [...(await this.storage.list({ prefix: 'sess:' }))].map(([key, v]) => ({
+      id: v.id, device: v.device, created: v.created, last: v.last, current: key === `sess:${session.key}`,
+    })).sort((a, b) => b.last - a.last);
+    return {
+      username: user.username, hasPassword: !!user.pw, created: user.created,
+      passkeys: user.passkeys.map((p) => ({ id: p.id, name: p.name, created: p.created })), sessions,
+    };
+  }
+
+  async revoke({ id }, session) {
+    for (const [key, value] of await this.storage.list({ prefix: 'sess:' })) {
+      if (value.id === id && key !== `sess:${session.key}`) await this.storage.delete(key);
+    }
+    return {};
+  }
+
+  async passkeyOptions() {
+    const user = await this.mustHave();
+    const { id, challenge } = await this.challenge('add');
+    return {
+      challengeId: id, challenge, rp: { id: this.rpId, name: 'Floor Plan Sketcher' },
+      user: { id: b64u.enc(await sha256(`user:${user.username}`)), name: user.username }, exclude: user.passkeys.map((p) => p.id),
+    };
+  }
+
+  async passkeyAdd({ challengeId, credential, name }) {
+    const user = await this.mustHave();
+    const passkey = await this.checkNewPasskey(credential, await this.spend(challengeId, 'add'));
+    if (user.passkeys.some((p) => p.id === passkey.id)) refuse(409, 'That passkey is already added.');
+    if (user.passkeys.length >= 10) refuse(400, 'There are already 10 passkeys.');
+    user.passkeys.push({ ...passkey, name: String(name || 'Passkey').slice(0, 40), created: Date.now() });
+    await this.storage.put('user', user);
+    return {};
+  }
+
+  async passkeyRemove({ id }) {
+    const user = await this.mustHave();
+    if (!user.pw && user.passkeys.length <= 1) refuse(400, 'Add a password or another passkey first, or you could not sign in again.');
+    user.passkeys = user.passkeys.filter((p) => p.id !== id);
+    await this.storage.put('user', user);
+    return {};
+  }
+
+  async passwordSet({ password }) {
+    const problem = this.passwordProblem(password);
+    if (problem) refuse(400, problem);
+    const user = await this.mustHave();
+    user.pw = await this.makePassword(password);
+    const out = {};
+    if (!user.recovery) {
+      out.recovery = recoveryCode();
+      user.recovery = b64u.enc(await sha256(cleanCode(out.recovery)));
+    }
+    await this.storage.put('user', user);
+    return out;
+  }
+
+  async deleteAccount({ confirm }) {
+    const user = await this.mustHave();
+    if (confirm !== user.username) refuse(400, 'Type your account name to confirm.');
+    await this.storage.deleteAll();
+    return {};
+  }
+
+  /* ---------- plans ---------- */
+
+  planKey = (id) => (/^[A-Za-z0-9_-]{6,40}$/.test(String(id)) ? String(id) : refuse(400, 'Bad plan id.'));
+
+  async plans() {
+    const all = await this.storage.list({ prefix: 'plan:' });
+    return { plans: [...all.values()].map(({ id, name, rev, updated, size, deleted }) => ({ id, name, rev, updated, size, deleted: !!deleted })) };
+  }
+
+  async chunks(id, meta) {
+    const keys = Array.from({ length: meta.chunks }, (_, i) => `data:${id}:${i}`);
+    const found = await this.storage.get(keys);
+    return keys.map((k) => found.get(k) || '').join('');
+  }
+
+  async plan(rawId) {
+    const id = this.planKey(rawId);
+    const meta = await this.storage.get(`plan:${id}`);
+    if (!meta) refuse(404, 'No such plan.');
+    return { ...meta, data: meta.deleted ? '' : await this.chunks(id, meta) };
+  }
+
+  async putPlan({ id: rawId, name, base, data }) {
+    const id = this.planKey(rawId);
+    if (typeof data !== 'string' || data[0] !== '{' || data.length > MAX_PLAN) refuse(413, 'This plan is too big to sync.');
+    const meta = await this.storage.get(`plan:${id}`);
+    if (meta && meta.rev !== (Number(base) || 0)) {
+      const error = new Refused(409, 'This plan changed on another device.');
+      error.extra = { rev: meta.rev, name: meta.name, deleted: !!meta.deleted, data: meta.deleted ? '' : await this.chunks(id, meta) };
+      throw error;
+    }
+    if (!meta && [...(await this.storage.list({ prefix: 'plan:' })).values()].filter((p) => !p.deleted).length >= MAX_PLANS) {
+      refuse(400, `Accounts hold up to ${MAX_PLANS} plans.`);
+    }
+    const pieces = [];
+    for (let at = 0; at < data.length; at += CHUNK) pieces.push(data.slice(at, at + CHUNK));
+    const next = {
+      id, name: String(name || 'My plan').slice(0, 40), rev: (meta ? meta.rev : 0) + 1,
+      updated: Date.now(), size: data.length, chunks: pieces.length, deleted: false,
+    };
+    const writes = { [`plan:${id}`]: next };
+    pieces.forEach((piece, i) => { writes[`data:${id}:${i}`] = piece; });
+    await this.storage.put(writes);
+    for (let i = pieces.length; meta && i < meta.chunks; i++) await this.storage.delete(`data:${id}:${i}`);
+    return { rev: next.rev, updated: next.updated };
+  }
+
+  async deletePlan(rawId, base) {
+    const id = this.planKey(rawId);
+    const meta = await this.storage.get(`plan:${id}`);
+    if (!meta || meta.deleted) return {};
+    if (meta.rev !== base) refuse(409, 'This plan changed on another device.');
+    await this.storage.put(`plan:${id}`, { ...meta, rev: meta.rev + 1, updated: Date.now(), size: 0, chunks: 0, deleted: true });
+    for (let i = 0; i < meta.chunks; i++) await this.storage.delete(`data:${id}:${i}`);
+    return {};
+  }
+}

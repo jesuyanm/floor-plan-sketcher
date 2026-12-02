@@ -63,6 +63,7 @@
         <button type="button" id="opt-import">Import…</button>
         <button type="button" id="opt-export">Export…</button>
         <button type="button" id="opt-backups">Backups…</button>
+        <button type="button" id="opt-account">Account…</button>
         <button type="button" id="save-file">Save file</button>
         <button type="button" id="open-file">Open file</button>
         <hr>
@@ -138,7 +139,7 @@
       <button type="button" id="project-scale">Scale, grid and walls</button>
       <button type="button" id="projects-close" class="quiet">Close</button>
     </div>
-    <p class="note">Projects are kept in this browser. Use Options, Save file, to keep a copy.</p>
+    <p class="note">Projects are kept in this browser, and in your account if you are signed in (Options, Account).</p>
   </dialog>
 
   <dialog id="setup" class="sheet" aria-labelledby="setup-title">
@@ -226,6 +227,80 @@
     <ul id="backup-list"></ul>
     <div class="actions">
       <button type="button" id="backups-close" class="quiet">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="account" class="sheet" aria-labelledby="account-title">
+    <h2 id="account-title">Account</h2>
+    <p id="account-status" role="status"></p>
+
+    <div id="account-out">
+      <div class="tabs" role="group" aria-label="Sign in or create an account">
+        <button type="button" id="acc-tab-in" aria-pressed="true">Sign in</button>
+        <button type="button" id="acc-tab-new" aria-pressed="false">Create account</button>
+      </div>
+      <form id="acc-form" autocomplete="on">
+        <label>Account name
+          <input type="text" id="acc-name" name="username" autocomplete="username webauthn" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="32" required>
+        </label>
+        <label>Password
+          <input type="password" id="acc-pass" name="password" autocomplete="current-password" maxlength="200">
+        </label>
+        <p class="note" id="acc-hint"></p>
+        <div class="actions">
+          <button type="button" id="acc-passkey" class="primary">Continue with Face ID or Touch ID</button>
+          <button type="submit" id="acc-password">Sign in with password</button>
+        </div>
+      </form>
+      <button type="button" id="acc-forgot" class="quiet">Forgot password?</button>
+      <form id="acc-recover" hidden autocomplete="off">
+        <label>Recovery code
+          <input type="text" id="acc-code" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+        </label>
+        <label>New password
+          <input type="password" id="acc-newpass" autocomplete="new-password" maxlength="200">
+        </label>
+        <div class="actions"><button type="submit">Set new password</button></div>
+      </form>
+    </div>
+
+    <div id="account-code" hidden>
+      <h3>Your recovery code</h3>
+      <p class="note">If you forget your password, this code is the only way back in. Write it down or save it in your password manager. It is not shown again.</p>
+      <p><strong id="acc-recovery" class="code"></strong></p>
+      <div class="actions"><button type="button" id="acc-code-done" class="primary">I have saved it</button></div>
+    </div>
+
+    <div id="account-in" hidden>
+      <p>Signed in as <strong id="acc-user"></strong>. Your plans are saved to this account and stay signed in on this device for 30 days after you last open the app.</p>
+      <div class="actions">
+        <button type="button" id="acc-sync" class="primary">Sync now</button>
+        <button type="button" id="acc-signout">Sign out</button>
+      </div>
+      <h3>Passkeys</h3>
+      <ul id="acc-keys"></ul>
+      <div class="actions"><button type="button" id="acc-addkey">Add a passkey on this device</button></div>
+      <h3 id="acc-pw-title">Password</h3>
+      <form id="acc-setpw" autocomplete="off">
+        <label><span id="acc-pw-label">New password</span>
+          <input type="password" id="acc-setpass" autocomplete="new-password" maxlength="200">
+        </label>
+        <div class="actions"><button type="submit" id="acc-setpw-go">Save password</button></div>
+      </form>
+      <h3>Devices signed in</h3>
+      <ul id="acc-devices"></ul>
+      <h3>Delete account</h3>
+      <form id="acc-delete" autocomplete="off">
+        <p class="note">This removes the account and every plan saved to it. Plans on this iPad stay.</p>
+        <label>Type your account name to confirm
+          <input type="text" id="acc-del-name" autocapitalize="none" autocorrect="off" spellcheck="false">
+        </label>
+        <div class="actions"><button type="submit" class="danger">Delete account</button></div>
+      </form>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="account-close" class="quiet">Close</button>
     </div>
   </dialog>
 
@@ -471,6 +546,7 @@
   <script src="js/export.js"></script>
   <script src="js/lineedit.js"></script>
   <script src="js/backup.js"></script>
+  <script src="js/account.js"></script>
   <script src="js/dxfread.js"></script>
   <script src="js/mesh3d.js"></script>
   <script src="js/view3d.js"></script>
