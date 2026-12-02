@@ -733,7 +733,12 @@
     $('sel-type').value = type in M.TYPE_NAMES ? type : '';
     const styles = L.variants(el);
     const current = L.match(el);
-    $('sel-style').replaceChildren(...styles.map((entry) => new Option(entry.name, L.ITEMS.indexOf(entry), false, entry === current)));
+    $('sel-style').replaceChildren(...styles.map((entry) => {
+      const pick = control('button', { type: 'button', title: entry.name, 'aria-label': entry.name, 'aria-pressed': String(entry === current) });
+      pick.append(thumbnailCopy(entry));
+      pick.addEventListener('click', () => updateSelected((el) => L.restyle(el, entry)));
+      return pick;
+    }));
 
     if (!shapes) $('sel-w-name').textContent = `${linear ? 'Length' : 'Width'} (${state.units})`;
     if (!shapes) $('sel-h-name').textContent = `Depth (${state.units})`;
@@ -1037,7 +1042,6 @@
     });
     refreshInspector();
   });
-  $('sel-style').addEventListener('change', (e) => updateSelected((el) => L.restyle(el, L.ITEMS[Number(e.target.value)])));
 
   const lengthText = (m) => U.formatLength(m, state.units, state.precision).replace(/ m$/, '').replace('′', "'").replace('″', '"');
   const metres = (input) => U.parseLength(input.value, state.units);
@@ -1570,6 +1574,18 @@
     { x: size / 2 + dx * scale, y: size / 2 + dy * scale, scale, dpr: 2 }, size, size, { grid: false });
     out.setAttribute('aria-hidden', 'true');
     return out;
+  }
+
+  /* The inspector shows the same small drawings; each is made once. */
+  const thumbs = new Map();
+  function thumbnailCopy(entry) {
+    if (!thumbs.has(entry)) thumbs.set(entry, thumbnail(entry));
+    const source = thumbs.get(entry), copy = document.createElement('canvas');
+    copy.width = source.width;
+    copy.height = source.height;
+    copy.getContext('2d').drawImage(source, 0, 0);
+    copy.setAttribute('aria-hidden', 'true');
+    return copy;
   }
 
   let libraryBuilt = false;

@@ -466,7 +466,10 @@
       <p id="sel-many" hidden>Drag any of them to move all. Click one to pick just that one.</p>
       <label id="sel-label-row">Label <input type="text" id="sel-label" maxlength="60"></label>
       <label id="sel-type-row">Type <select id="sel-type"></select></label>
-      <label id="sel-style-row">Style <select id="sel-style"></select></label>
+      <div id="sel-style-row" class="choice">
+        <span id="sel-style-name">Style</span>
+        <div id="sel-style" class="styles" role="group" aria-labelledby="sel-style-name"></div>
+      </div>
       <div id="sel-inside-row" class="choice">
         <span>Select</span>
         <div>
