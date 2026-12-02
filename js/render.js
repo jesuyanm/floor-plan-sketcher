@@ -56,14 +56,11 @@
     return full.replace(/′ 0″$/, '′').replace(/^(-?)0′ /, '$1').replace(/^0″$/, '0');
   }
 
-  /* Numbered rulers along the top and left, counted from the plan's top left
-     corner. Zoom in and the squares split into halves, quarters and so on. */
+  /* Numbered rulers along the top and left, counted from the page's 0, 0 corner. Zoom in and the squares split into halves, quarters and so on. */
   const RULER = 24;
   function drawRulers(ctx, state, view, width, height) {
-    const walls = state.elements.filter((e) => ['wall', 'room', 'curve'].includes(e.type));
-    const box = walls.length ? G.bbox(walls.flatMap(M.outline)) : { minX: 0, minY: 0 };
     const { square } = gridSteps(view, state);
-    const origin = { x: box.minX, y: box.minY };
+    const origin = { x: 0, y: 0 }; // fixed at the page corner, so moving a room never moves the rulers
     const feet = state.units === 'ft';
     // numbers go every so many squares, or every half, quarter ... of one when zoomed right in
     let labelEvery = square;

@@ -218,7 +218,7 @@
     const walls = state.elements.filter((e) => ['wall', 'room', 'curve'].includes(e.type)).flatMap(M.outline);
     const pts = visible().flatMap(M.outline).concat(walls.length ? [] : [{ x: 0, y: 0 }]);
     if (!pts.length) return;
-    const least = G.bbox(pts), inset = 64; // room for the ruler and the sizes written outside a wall
+    const found = G.bbox(pts), least = { minX: Math.min(0, found.minX), minY: Math.min(0, found.minY) }, inset = 64; // room for the ruler and the sizes written outside a wall
     view.x = Math.min(view.x, inset - least.minX * view.scale);
     view.y = Math.min(view.y, inset - least.minY * view.scale);
   }
