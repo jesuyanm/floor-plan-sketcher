@@ -171,6 +171,8 @@
       kept(await api.request('POST', '/auth/login/password', { username, password, device }));
     api.recover = async (username, recovery, password, device) =>
       kept(await api.request('POST', '/auth/recover', { username, recovery, password, device }));
+    api.reset = async (username, code, password, device) =>
+      kept(await api.request('POST', '/auth/reset/confirm', { username, code, password, device }));
     api.addPasskey = async (name) => {
       try {
         const options = await api.request('POST', '/auth/passkey/options', {});

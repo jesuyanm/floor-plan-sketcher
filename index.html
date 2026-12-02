@@ -199,6 +199,7 @@
     <div class="actions">
       <button type="button" id="export-save" class="primary">Download</button>
       <button type="button" id="export-share" hidden>Share…</button>
+      <button type="button" id="export-mail" hidden>Email to me</button>
       <button type="button" id="export-close" class="quiet">Close</button>
     </div>
   </dialog>
@@ -240,11 +241,14 @@
         <button type="button" id="acc-tab-new" aria-pressed="false">Create account</button>
       </div>
       <form id="acc-form" autocomplete="on">
-        <label>Account name
+        <label><span id="acc-name-label">Account name or email</span>
           <input type="text" id="acc-name" name="username" autocomplete="username webauthn" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="32" required>
         </label>
         <label>Password
           <input type="password" id="acc-pass" name="password" autocomplete="current-password" maxlength="200">
+        </label>
+        <label id="acc-email-row" hidden>Email (optional, for resetting your password)
+          <input type="email" id="acc-email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="120">
         </label>
         <p class="note" id="acc-hint"></p>
         <div class="actions">
@@ -254,8 +258,10 @@
       </form>
       <button type="button" id="acc-forgot" class="quiet">Forgot password?</button>
       <form id="acc-recover" hidden autocomplete="off">
-        <label>Recovery code
-          <input type="text" id="acc-code" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+        <p class="note">Type your account name or email above, then ask for a code. Or use the recovery code you saved when you made the account.</p>
+        <div class="actions"><button type="button" id="acc-sendcode">Email me a code</button></div>
+        <label>Code from the email, or your recovery code
+          <input type="text" id="acc-code" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text">
         </label>
         <label>New password
           <input type="password" id="acc-newpass" autocomplete="new-password" maxlength="200">
@@ -280,6 +286,23 @@
       <h3>Passkeys</h3>
       <ul id="acc-keys"></ul>
       <div class="actions"><button type="button" id="acc-addkey">Add a passkey on this device</button></div>
+      <h3>Email</h3>
+      <p id="acc-email-status" class="note"></p>
+      <form id="acc-emailform" autocomplete="off">
+        <label><span id="acc-email-label">Email address</span>
+          <input type="email" id="acc-emailin" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="120">
+        </label>
+        <div class="actions">
+          <button type="submit" id="acc-emailgo">Send a code</button>
+          <button type="button" id="acc-emailrm" hidden>Remove email</button>
+        </div>
+      </form>
+      <form id="acc-verify" hidden autocomplete="off">
+        <label>Code from the email
+          <input type="text" id="acc-verifycode" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+        </label>
+        <div class="actions"><button type="submit">Confirm address</button></div>
+      </form>
       <h3 id="acc-pw-title">Password</h3>
       <form id="acc-setpw" autocomplete="off">
         <label><span id="acc-pw-label">New password</span>

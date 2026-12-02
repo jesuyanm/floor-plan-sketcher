@@ -46,6 +46,41 @@ function recoveryCode() {
 }
 const cleanCode = (text) => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+/* ---------- email ---------- */
+
+export const EMAIL = /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/;
+const MAX_EMAIL = 120;
+const addressKey = async (address) => `email:${b64u.enc(await sha256(address))}`;
+
+/* Which account holds each verified address. One object for the whole site. */
+export class Directory {
+  constructor(state) { this.storage = state.storage; }
+
+  async fetch(request) {
+    const { op, address, username } = await request.json();
+    const key = await addressKey(address);
+    const held = await this.storage.get(key);
+    if (op === 'find') return Response.json({ username: held || null });
+    if (op === 'claim') {
+      if (held && held !== username) return Response.json({ ok: false });
+      await this.storage.put(key, username);
+      return Response.json({ ok: true });
+    }
+    if (op === 'release' && held === username) await this.storage.delete(key);
+    return Response.json({ ok: true });
+  }
+}
+
+/* Sending goes through Cloudflare Email Service when it is set up; until then, email features say so. */
+async function sendMail(env, message) {
+  if (!env.EMAIL || !env.MAIL_FROM) refuse(503, 'Email is not set up yet.');
+  try {
+    await env.EMAIL.send({ from: env.MAIL_FROM, ...message });
+  } catch { refuse(502, 'The email could not be sent. Try again later.'); }
+}
+
+const sixDigits = () => String(new Uint32Array(random(4).buffer)[0] % 1000000).padStart(6, '0');
+
 /* ---------- passkey checks ---------- */
 
 function derToRaw(sig) {
@@ -121,6 +156,8 @@ export class Account {
       case 'POST /auth/login/passkey': return this.loginPasskey(body);
       case 'POST /auth/login/password': return this.loginPassword(body);
       case 'POST /auth/recover': return this.recover(body);
+      case 'POST /auth/reset/request': return this.resetRequest();
+      case 'POST /auth/reset/confirm': return this.resetConfirm(body);
       default: break;
     }
     const session = await this.signedIn(header);
@@ -132,6 +169,10 @@ export class Account {
       case 'POST /auth/passkey/add': return this.passkeyAdd(body);
       case 'POST /auth/passkey/remove': return this.passkeyRemove(body);
       case 'POST /auth/password/set': return this.passwordSet(body);
+      case 'POST /auth/email/add': return this.emailAdd(body);
+      case 'POST /auth/email/verify': return this.emailVerify(body);
+      case 'POST /auth/email/remove': return this.emailRemove();
+      case 'POST /auth/email/send': return this.emailPlan(body);
       case 'POST /auth/delete': return this.deleteAccount(body);
       case 'GET /sync/plans': return this.plans();
       case 'GET /sync/plan': return this.plan(url.searchParams.get('id'));
@@ -283,7 +324,7 @@ export class Account {
   }
 
   /* Five wrong tries in a row wait fifteen minutes, whatever the address. */
-  async guess(user, test) {
+  async guess(user, test, wrong = 'That name and password do not match.') {
     const now = Date.now();
     if (user.failures.until > now) refuse(429, 'Too many wrong tries. Wait 15 minutes.');
     const right = await test();
@@ -294,7 +335,7 @@ export class Account {
     user.failures.count += 1;
     if (user.failures.count >= 5) user.failures = { count: 0, until: now + 15 * 60000 };
     await this.storage.put('user', user);
-    refuse(401, 'That name and password do not match.');
+    refuse(401, wrong);
   }
 
   async loginPassword({ username, password, device }) {
@@ -331,6 +372,8 @@ export class Account {
     })).sort((a, b) => b.last - a.last);
     return {
       username: user.username, hasPassword: !!user.pw, created: user.created,
+      email: user.email ? { address: user.email, verified: true } : null,
+      pendingEmail: user.pending ? user.pending.address : null,
       passkeys: user.passkeys.map((p) => ({ id: p.id, name: p.name, created: p.created })), sessions,
     };
   }
@@ -386,8 +429,135 @@ export class Account {
   async deleteAccount({ confirm }) {
     const user = await this.mustHave();
     if (confirm !== user.username) refuse(400, 'Type your account name to confirm.');
+    if (user.email) await this.directory('release', user.email, user.username);
     await this.storage.deleteAll();
     return {};
+  }
+
+  /* ---------- email ---------- */
+
+  async directory(op, address, username) {
+    const res = await this.env.DIRECTORY.get(this.env.DIRECTORY.idFromName('all')).fetch(new Request('https://directory/', {
+      method: 'POST', body: JSON.stringify({ op, address, username }),
+    }));
+    return res.json();
+  }
+
+  /* No more than three codes an hour per account, so this cannot be used to flood an inbox. */
+  async allowCode(user) {
+    const now = Date.now();
+    user.sent = (user.sent || []).filter((t) => now - t < 3600000);
+    if (user.sent.length >= 3) refuse(429, 'Too many emails. Try again in an hour.');
+    user.sent.push(now);
+  }
+
+  async makeCode(user, purpose, extra = {}) {
+    const code = sixDigits();
+    const held = { codeHash: b64u.enc(await sha256(`${purpose}:${user.username}:${code}`)), expires: Date.now() + 15 * 60000, tries: 0, ...extra };
+    return { code, held };
+  }
+
+  async checkCode(held, purpose, username, code) {
+    if (!held || held.expires < Date.now() || held.tries >= 5) refuse(400, 'That code has expired. Ask for a new one.');
+    held.tries += 1;
+    const right = same(b64u.dec(held.codeHash), await sha256(`${purpose}:${username}:${String(code || '').replace(/\D/g, '')}`));
+    return right;
+  }
+
+  async emailAdd({ email }) {
+    const user = await this.mustHave();
+    const address = String(email || '').trim().toLowerCase();
+    if (address.length > MAX_EMAIL || !EMAIL.test(address)) refuse(400, 'That does not look like an email address.');
+    await this.allowCode(user);
+    const { code, held } = await this.makeCode(user, 'verify', { address });
+    await sendMail(this.env, {
+      to: address, subject: `Your Floor Plan Sketcher code: ${code}`,
+      text: `Your code is ${code}. Enter it in the app to confirm this email address for the account "${user.username}". It works for 15 minutes.\n\nIf you did not ask for this, ignore this email.`,
+    });
+    user.pending = held;
+    await this.storage.put('user', user);
+    return {};
+  }
+
+  async emailVerify({ code }) {
+    const user = await this.mustHave();
+    const held = user.pending;
+    const right = await this.checkCode(held, 'verify', user.username, code);
+    if (!right) { await this.storage.put('user', user); refuse(400, 'That code is not right.'); }
+    const claim = await this.directory('claim', held.address, user.username);
+    if (!claim.ok) { user.pending = null; await this.storage.put('user', user); refuse(409, 'That address is already used by another account.'); }
+    if (user.email && user.email !== held.address) await this.directory('release', user.email, user.username);
+    user.email = held.address;
+    user.pending = null;
+    await this.storage.put('user', user);
+    return {};
+  }
+
+  async emailRemove() {
+    const user = await this.mustHave();
+    if (!user.pw && !user.passkeys.length) refuse(400, 'Keep a way to sign in first.');
+    if (user.email) await this.directory('release', user.email, user.username);
+    user.email = null;
+    user.pending = null;
+    await this.storage.put('user', user);
+    return {};
+  }
+
+  /* A plan goes only to the account's own confirmed address, so this cannot be used to mail other people. */
+  async emailPlan({ name, filename, type, content }) {
+    const user = await this.mustHave();
+    if (!user.email) refuse(400, 'Add and confirm an email address first.');
+    if (typeof content !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(content) || content.length > 7_000_000) refuse(413, 'That file is too big to email.');
+    if (!/^[\w .()-]{1,80}$/.test(String(filename))) refuse(400, 'Bad file name.');
+    if (!['application/pdf', 'application/json', 'image/svg+xml', 'application/dxf', 'image/png', 'image/jpeg', 'text/csv'].includes(type)) refuse(400, 'That file type cannot be emailed.');
+    const now = Date.now();
+    user.mailed = (user.mailed || []).filter((t) => now - t < 3600000);
+    if (user.mailed.length >= 10) refuse(429, 'Too many emails. Try again in an hour.');
+    user.mailed.push(now);
+    await sendMail(this.env, {
+      to: user.email, subject: `Floor plan: ${String(name || 'My plan').slice(0, 40)}`,
+      text: 'Your floor plan is attached.',
+      attachments: [{ content, filename, type, disposition: 'attachment' }],
+    });
+    await this.storage.put('user', user);
+    return {};
+  }
+
+  /* Forgot password: a code goes to the confirmed address. The answer is the same whether or not one exists. */
+  async resetRequest() {
+    const user = await this.user();
+    if (user && user.email) {
+      try {
+        await this.allowCode(user);
+        const { code, held } = await this.makeCode(user, 'reset');
+        await sendMail(this.env, {
+          to: user.email, subject: `Your Floor Plan Sketcher reset code: ${code}`,
+          text: `Your code to set a new password for "${user.username}" is ${code}. It works for 15 minutes.\n\nIf you did not ask for this, ignore this email. Your password has not changed.`,
+        });
+        user.reset = held;
+        await this.storage.put('user', user);
+      } catch (error) {
+        if (error instanceof Refused && error.status === 503) throw error;
+      }
+    } else if (!this.env.EMAIL || !this.env.MAIL_FROM) refuse(503, 'Email is not set up yet.');
+    return {};
+  }
+
+  async resetConfirm({ username, code, password, device }) {
+    const problem = this.passwordProblem(password);
+    if (problem) refuse(400, problem);
+    const user = await this.user();
+    if (!user || !user.reset) refuse(400, 'That code is not right or has expired.');
+    await this.guess(user, async () => {
+      return this.checkCode(user.reset, 'reset', user.username, code);
+    }, 'That code is not right.');
+    user.reset = null;
+    user.pw = await this.makePassword(password);
+    const out = {};
+    if (!user.recovery) { out.recovery = recoveryCode(); user.recovery = b64u.enc(await sha256(cleanCode(out.recovery))); }
+    await this.storage.put('user', user);
+    for (const [key] of await this.storage.list({ prefix: 'sess:' })) await this.storage.delete(key);
+    return this.granted(username, device, out);
   }
 
   /* ---------- plans ---------- */

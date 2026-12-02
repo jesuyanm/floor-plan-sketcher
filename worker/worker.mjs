@@ -2,8 +2,8 @@
    It is deliberately narrow: it only ranks floor plan options, so it is of no
    use as a free general-purpose DeepSeek endpoint. */
 
-import { Account, NAME } from './account.mjs';
-export { Account };
+import { Account, Directory, NAME, EMAIL } from './account.mjs';
+export { Account, Directory };
 
 const KINDS = ['wall', 'room', 'door', 'sliding', 'opening', 'window', 'column', 'table', 'bed', 'sofa',
   'toilet', 'sink', 'bath', 'shower', 'wardrobe', 'counter', 'stove', 'fridge', 'stairs', 'lift',
@@ -38,7 +38,7 @@ async function accounts(request, env, path, visitor, headers) {
   const reply = (status, body) => Response.json(body, { status, headers: { ...headers, 'Cache-Control': 'no-store' } });
   const signedIn = (request.headers.get('Authorization') || '').match(/^Bearer ([a-z0-9_-]{3,32})~[A-Za-z0-9_-]{20,64}$/);
   // a made-up Authorization header must not buy more sign-in tries
-  const open = /^\/auth\/(register|login|recover)/.test(path);
+  const open = /^\/auth\/(register|login|recover|reset)/.test(path);
   const limiter = open ? env.AUTH_LIMITER : env.SYNC_LIMITER;
   if (!(await limiter.limit({ key: visitor })).success) return reply(429, { error: 'Too many tries. Wait a minute.' });
 
@@ -50,7 +50,19 @@ async function accounts(request, env, path, visitor, headers) {
   if (!open && !signedIn) return reply(401, { error: 'Sign in again.' });
   let name = !open && signedIn && signedIn[1];
   if (!name) {
-    try { name = String(JSON.parse(body).username || '').toLowerCase(); } catch { name = ''; }
+    let who = '';
+    try { who = String(JSON.parse(body).username || '').trim().toLowerCase(); } catch { who = ''; }
+    name = who;
+    // an email address stands in for the account name when signing in or resetting
+    if (who.includes('@') && /^\/auth\/(login|recover|reset)/.test(path)) {
+      if (!EMAIL.test(who) || !env.DIRECTORY) return reply(400, { error: 'That does not look like an email address.' });
+      const found = await (await env.DIRECTORY.get(env.DIRECTORY.idFromName('all')).fetch(new Request('https://directory/', {
+        method: 'POST', body: JSON.stringify({ op: 'find', address: who }),
+      }))).json();
+      // an address nobody has confirmed gets the same answers as a wrong password
+      name = found.username || 'nobody-here';
+      body = JSON.stringify({ ...JSON.parse(body), username: name });
+    }
   }
   if (!NAME.test(name)) return reply(400, { error: 'Use 3 to 32 letters, numbers, dashes or underscores for the name.' });
 

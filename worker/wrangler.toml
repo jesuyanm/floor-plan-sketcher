@@ -31,6 +31,10 @@ class_name = "DailyCap"
 name = "ACCOUNT"
 class_name = "Account"
 
+[[durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "Directory"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DailyCap"]
@@ -38,3 +42,14 @@ new_sqlite_classes = ["DailyCap"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Account"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Directory"]
+
+# Email is switched on by adding the two lines below once the sending domain is set up
+# in Cloudflare (Email Service). Until then the app says email is not set up yet.
+# [[send_email]]
+# name = "EMAIL"
+#
+# and under [vars]:  MAIL_FROM = "Floor Plan Sketcher <noreply@yanmife.ca>"

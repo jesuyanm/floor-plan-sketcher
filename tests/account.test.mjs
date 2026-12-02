@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import worker from '../worker/worker.mjs';
-import { Account, b64u } from '../worker/account.mjs';
+import { Account, Directory, b64u } from '../worker/account.mjs';
 
 const ORIGIN = 'https://jesuyanm.github.io';
 const RP = 'jesuyanm.github.io';
@@ -19,10 +19,14 @@ function fakeStorage() {
   };
 }
 
-function setup() {
+function setup({ mail = true } = {}) {
   const accounts = new Map();
+  const sent = [];
+  const directory = new Directory({ storage: fakeStorage() });
   const env = {
     ALLOWED_ORIGIN: ORIGIN,
+    DIRECTORY: { idFromName: (n) => n, get: () => ({ fetch: (r) => directory.fetch(r) }) },
+    ...(mail ? { EMAIL: { send: async (m) => { sent.push(m); } }, MAIL_FROM: 'Floor Plan Sketcher <noreply@yanmife.ca>' } : {}),
     AUTH_LIMITER: { limit: async () => ({ success: true }) },
     SYNC_LIMITER: { limit: async () => ({ success: true }) },
     ACCOUNT: {
@@ -40,7 +44,7 @@ function setup() {
     const res = await worker.fetch(new Request(`https://w.example${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
     return { status: res.status, ...(await res.json()) };
   };
-  return { call, accounts, env };
+  return { call, accounts, env, sent };
 }
 
 /* A pretend Face ID: makes and uses real P-256 passkeys. */
@@ -124,7 +128,7 @@ test('a passkey account: create, sign in, and refuse replays, wrong sites and un
   const opts = await call('POST', '/auth/register/options', { username: 'pat' });
   assert.equal(opts.rp.id, RP);
   const made = await call('POST', '/auth/register/passkey', { username: 'pat', challengeId: opts.challengeId, credential: await phone.create(opts.challenge), device: 'iPad' });
-  assert.equal(made.status, 200, JSON.stringify(made));
+  assert.equal(made.status, 200);
   assert.equal(made.recovery, undefined);
   const replay = await call('POST', '/auth/register/passkey', { username: 'pat', challengeId: opts.challengeId, credential: await phone.create(opts.challenge) });
   assert.equal(replay.status, 409);
@@ -322,4 +326,116 @@ test('fingerprints change when anything changes', () => {
   assert.equal(Client.hash('abc'), Client.hash('abc'));
   assert.notEqual(Client.hash('abc'), Client.hash('abd'));
   assert.notEqual(Client.hash('abc'), Client.hash('acb'));
+});
+
+/* ---------- email ---------- */
+
+const codeIn = (message) => message.text.match(/\b(\d{6})\b/)[1];
+
+test('an email address is confirmed with a code, then works as a way to sign in', async () => {
+  const { call, sent } = setup();
+  const { token } = await call('POST', '/auth/register/password', { username: 'eve', password: PASSWORD });
+  assert.equal((await call('POST', '/auth/email/add', { email: 'not an email' }, token)).status, 400);
+  assert.equal((await call('POST', '/auth/email/add', { email: 'Eve@Example.com' }, token)).status, 200);
+  assert.equal(sent[0].to, 'eve@example.com');
+  assert.equal(sent[0].from, 'Floor Plan Sketcher <noreply@yanmife.ca>');
+  let me = await call('GET', '/auth/me', undefined, token);
+  assert.equal(me.email, null);
+  assert.equal(me.pendingEmail, 'eve@example.com');
+  assert.equal((await call('POST', '/auth/login/password', { username: 'eve@example.com', password: PASSWORD })).status, 401, 'not usable before it is confirmed');
+  assert.equal((await call('POST', '/auth/email/verify', { code: '000000' }, token)).status, 400);
+  assert.equal((await call('POST', '/auth/email/verify', { code: codeIn(sent[0]) }, token)).status, 200);
+  me = await call('GET', '/auth/me', undefined, token);
+  assert.deepEqual(me.email, { address: 'eve@example.com', verified: true });
+  const byEmail = await call('POST', '/auth/login/password', { username: 'EVE@example.com', password: PASSWORD });
+  assert.equal(byEmail.status, 200);
+  assert.equal(byEmail.username, 'eve', 'the account name still works too');
+  assert.equal((await call('POST', '/auth/login/password', { username: 'eve', password: PASSWORD })).status, 200);
+  assert.equal((await call('POST', '/auth/login/password', { username: 'nobody@example.com', password: PASSWORD })).status, 401);
+});
+
+test('a code stops working after five wrong tries, and an address belongs to one account', async () => {
+  const { call, sent } = setup();
+  const one = await call('POST', '/auth/register/password', { username: 'one', password: PASSWORD });
+  const two = await call('POST', '/auth/register/password', { username: 'two', password: PASSWORD });
+  await call('POST', '/auth/email/add', { email: 'shared@example.com' }, one.token);
+  for (let i = 0; i < 5; i++) await call('POST', '/auth/email/verify', { code: '111111' }, one.token);
+  assert.equal((await call('POST', '/auth/email/verify', { code: codeIn(sent[0]) }, one.token)).status, 400, 'locked out of that code');
+  await call('POST', '/auth/email/add', { email: 'shared@example.com' }, one.token);
+  assert.equal((await call('POST', '/auth/email/verify', { code: codeIn(sent[1]) }, one.token)).status, 200);
+  await call('POST', '/auth/email/add', { email: 'shared@example.com' }, two.token);
+  assert.equal((await call('POST', '/auth/email/verify', { code: codeIn(sent[2]) }, two.token)).status, 409);
+  // no more than three emails an hour
+  const three = await call('POST', '/auth/register/password', { username: 'three', password: PASSWORD });
+  for (let i = 0; i < 3; i++) assert.equal((await call('POST', '/auth/email/add', { email: `x${i}@example.com` }, three.token)).status, 200);
+  assert.equal((await call('POST', '/auth/email/add', { email: 'x9@example.com' }, three.token)).status, 429);
+});
+
+test('forgot password: a code by email sets a new password, once, and signs out other devices', async () => {
+  const { call, sent } = setup();
+  const made = await call('POST', '/auth/register/password', { username: 'fay', password: PASSWORD });
+  await call('POST', '/auth/email/add', { email: 'fay@example.com' }, made.token);
+  await call('POST', '/auth/email/verify', { code: codeIn(sent[0]) }, made.token);
+  const count = sent.length;
+  // an unknown address looks the same and sends nothing
+  assert.equal((await call('POST', '/auth/reset/request', { username: 'ghost@example.com' })).status, 200);
+  assert.equal(sent.length, count);
+  assert.equal((await call('POST', '/auth/reset/request', { username: 'fay@example.com' })).status, 200);
+  assert.equal(sent.length, count + 1);
+  const code = codeIn(sent[count]);
+  assert.equal((await call('POST', '/auth/reset/confirm', { username: 'fay', code: '000000', password: 'a brand new one' })).status, 401);
+  const back = await call('POST', '/auth/reset/confirm', { username: 'fay@example.com', code, password: 'a brand new one', device: 'iPad' });
+  assert.equal(back.status, 200, JSON.stringify(back));
+  assert.equal((await call('GET', '/auth/me', undefined, made.token)).status, 401);
+  assert.equal((await call('POST', '/auth/login/password', { username: 'fay', password: 'a brand new one' })).status, 200);
+  assert.equal((await call('POST', '/auth/reset/confirm', { username: 'fay', code, password: 'once more please' })).status, 400, 'single use');
+});
+
+test('a passkey-only account can add and remove an email, and it can be signed into by email', async () => {
+  const { call, sent } = setup();
+  const key = await authenticator();
+  const opts = await call('POST', '/auth/register/options', { username: 'pky' });
+  const made = await call('POST', '/auth/register/passkey', { username: 'pky', challengeId: opts.challengeId, credential: await key.create(opts.challenge) });
+  assert.equal((await call('POST', '/auth/email/add', { email: 'pk@example.com' }, made.token)).status, 200);
+  await call('POST', '/auth/email/verify', { code: codeIn(sent[0]) }, made.token);
+  const step = await call('POST', '/auth/login/options', { username: 'pk@example.com' });
+  assert.deepEqual(step.allow, [key.id]);
+  assert.equal((await call('POST', '/auth/login/passkey', { username: 'pk@example.com', challengeId: step.challengeId, credential: await key.get(step.challenge) })).status, 200);
+  assert.equal((await call('POST', '/auth/email/remove', {}, made.token)).status, 200);
+  assert.equal((await call('POST', '/auth/login/password', { username: 'pk@example.com', password: PASSWORD })).status, 401);
+});
+
+test('a plan can be emailed only to your own confirmed address', async () => {
+  const { call, sent } = setup();
+  const { token } = await call('POST', '/auth/register/password', { username: 'pia', password: PASSWORD });
+  const file = { name: 'House', filename: 'House.pdf', type: 'application/pdf', content: Buffer.from('%PDF-1.4').toString('base64') };
+  assert.equal((await call('POST', '/auth/email/send', file, token)).status, 400, 'no confirmed address yet');
+  await call('POST', '/auth/email/add', { email: 'pia@example.com' }, token);
+  await call('POST', '/auth/email/verify', { code: codeIn(sent[0]) }, token);
+  assert.equal((await call('POST', '/auth/email/send', { ...file, to: 'someone@else.com' }, token)).status, 200);
+  const mail = sent[sent.length - 1];
+  assert.equal(mail.to, 'pia@example.com');
+  assert.equal(mail.attachments[0].filename, 'House.pdf');
+  assert.equal((await call('POST', '/auth/email/send', { ...file, type: 'text/html' }, token)).status, 400);
+  assert.equal((await call('POST', '/auth/email/send', { ...file, filename: '../x' }, token)).status, 400);
+  assert.equal((await call('POST', '/auth/email/send', { ...file, content: '<script>' }, token)).status, 413);
+});
+
+test('without a mail sender set up, email features say so and nothing else breaks', async () => {
+  const { call } = setup({ mail: false });
+  const { token } = await call('POST', '/auth/register/password', { username: 'nom', password: PASSWORD });
+  assert.equal((await call('POST', '/auth/email/add', { email: 'nom@example.com' }, token)).status, 503);
+  assert.equal((await call('POST', '/auth/reset/request', { username: 'nom' })).status, 503);
+  assert.equal((await call('POST', '/auth/login/password', { username: 'nom', password: PASSWORD })).status, 200);
+});
+
+test('deleting an account frees its email address', async () => {
+  const { call, sent } = setup();
+  const a = await call('POST', '/auth/register/password', { username: 'del', password: PASSWORD });
+  await call('POST', '/auth/email/add', { email: 'del@example.com' }, a.token);
+  await call('POST', '/auth/email/verify', { code: codeIn(sent[0]) }, a.token);
+  await call('POST', '/auth/delete', { confirm: 'del' }, a.token);
+  const b = await call('POST', '/auth/register/password', { username: 'new', password: PASSWORD });
+  await call('POST', '/auth/email/add', { email: 'del@example.com' }, b.token);
+  assert.equal((await call('POST', '/auth/email/verify', { code: codeIn(sent[1]) }, b.token)).status, 200);
 });

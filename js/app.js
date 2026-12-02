@@ -2589,6 +2589,7 @@
     if (state.units === 'm' && !$('export').dataset.seen) $('export-paper').value = 'a4';
     $('export').dataset.seen = 'yes';
     $('export-share').hidden = !canShare();
+    $('export-mail').hidden = !(account.signedIn() && sync.mail);
     refreshExport();
     $('export').showModal();
   });
@@ -2614,6 +2615,20 @@
     } catch (error) {
       if (error.name !== 'AbortError') explain(error); // closing the share sheet is not a fault
     }
+  });
+
+  $('export-mail').addEventListener('click', async () => {
+    const button = $('export-mail');
+    try {
+      const file = makeFile();
+      if (file.size > 5e6) throw new Error('That file is too big to email. Use Download.');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let text = '';
+      for (let i = 0; i < bytes.length; i += 30000) text += String.fromCharCode(...bytes.subarray(i, i + 30000));
+      button.disabled = true;
+      const res = await account.request('POST', '/auth/email/send', { name: projects.current().name, filename: file.name, type: file.type, content: btoa(text) });
+      $('export-note').textContent = res.status === 200 ? 'Sent to your email address.' : (res.error || 'The email could not be sent.');
+    } catch (error) { explain(error); } finally { button.disabled = false; }
   });
 
   $('save-file').addEventListener('click', () => {
@@ -3333,7 +3348,7 @@
   /* ---------- the account window ---------- */
 
   let accountMode = 'in';
-  const NAME_OK = /^[a-z0-9_-]{3,32}$/;
+  const NAME_OK = /^[a-z0-9_-]{3,32}$/, EMAIL_OK = /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/;
 
   function setAccountMode(mode) {
     accountMode = mode;
@@ -3348,6 +3363,8 @@
       : 'Your plans on this iPad stay as they are. Plans in the account are added next to them.';
     $('acc-passkey').hidden = !account.passkeys();
     $('acc-forgot').hidden = joining;
+    $('acc-email-row').hidden = !joining;
+    $('acc-name-label').textContent = joining ? 'Account name' : 'Account name or email';
     $('acc-recover').hidden = true;
   }
 
@@ -3379,6 +3396,13 @@
       const res = await account.request('POST', '/auth/passkey/remove', { id: k.id });
       if (res.status === 200) renderAccount(); else accountStatus(res.error, true);
     }, `Remove passkey ${k.name}`)) : [row('None yet.')]));
+    const mailing = me.email && me.email.address;
+    $('acc-email-status').textContent = me.pendingEmail ? `Waiting for you to confirm ${me.pendingEmail}. Enter the code from the email below.`
+      : mailing ? `${me.email.address} is confirmed. You can sign in with it, reset your password by email, and email plans to yourself.` : 'No email yet. Add one to reset your password by email and to email plans to yourself.';
+    $('acc-email-label').textContent = mailing ? 'Change email address' : 'Email address';
+    $('acc-emailrm').hidden = !mailing && !me.pendingEmail;
+    $('acc-verify').hidden = !me.pendingEmail;
+    sync.mail = !!mailing;
     $('acc-pw-title').textContent = me.hasPassword ? 'Change password' : 'Add a password';
     $('acc-pw-label').textContent = me.hasPassword ? 'New password (10 or more characters)' : 'Password (10 or more characters)';
     const ago = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -3398,6 +3422,13 @@
 
   async function finishSignIn(res) {
     if (!res.ok) { accountStatus(res.message, true); return; }
+    const email = accountMode === 'new' ? $('acc-email').value.trim() : '';
+    $('acc-email').value = '';
+    let emailNote = '';
+    if (email) {
+      const sent = await account.request('POST', '/auth/email/add', { email });
+      emailNote = sent.status === 200 ? `A code was sent to ${email}. Enter it under Email.` : (sent.error || 'The email could not be sent.');
+    }
     $('acc-pass').value = '';
     $('acc-newpass').value = '';
     refreshStatus();
@@ -3406,8 +3437,8 @@
       $('account-code').hidden = false;
       $('account-out').hidden = true;
       $('account-in').hidden = true;
-      accountStatus('Account ready.');
-    } else showAccountView();
+      accountStatus(`Account ready. ${emailNote}`.trim());
+    } else { showAccountView(); if (emailNote) accountStatus(emailNote); }
     syncNow({ manual: true });
   }
 
@@ -3417,6 +3448,7 @@
   };
   const enteredName = () => {
     const name = $('acc-name').value.trim().toLowerCase();
+    if (name.includes('@') && (accountMode === 'in' || !$('acc-recover').hidden) && EMAIL_OK.test(name)) return name;
     if (!NAME_OK.test(name)) { accountStatus('The name needs 3 to 32 letters, numbers, dashes or underscores.', true); $('acc-name').focus(); return ''; }
     return name;
   };
@@ -3442,13 +3474,50 @@
       ? await account.signUpWithPassword(name, $('acc-pass').value, window.Account.deviceName())
       : await account.signInWithPassword(name, $('acc-pass').value, window.Account.deviceName())));
   });
+  $('acc-sendcode').addEventListener('click', () => {
+    const who = enteredName();
+    if (!who) return;
+    busyWhile([$('acc-sendcode')], async () => {
+      const res = await account.request('POST', '/auth/reset/request', { username: who });
+      accountStatus(res.status === 200 ? 'If that account has a confirmed email, a code is on its way. It works for 15 minutes.' : (res.error || 'That did not work.'), res.status !== 200);
+    });
+  });
   $('acc-recover').addEventListener('submit', (e) => {
     e.preventDefault();
     const name = enteredName();
     if (!name) return;
-    busyWhile([...$('acc-recover').querySelectorAll('button')], async () =>
-      finishSignIn(await account.recover(name, $('acc-code').value, $('acc-newpass').value, window.Account.deviceName())));
+    const code = $('acc-code').value.trim();
+    const emailed = /^\d{6}$/.test(code.replace(/\s/g, ''));
+    busyWhile([...$('acc-recover').querySelectorAll('button')], async () => finishSignIn(emailed
+      ? await account.reset(name, code, $('acc-newpass').value, window.Account.deviceName())
+      : await account.recover(name, code, $('acc-newpass').value, window.Account.deviceName())));
   });
+  $('acc-emailform').addEventListener('submit', (e) => {
+    e.preventDefault();
+    busyWhile([$('acc-emailgo')], async () => {
+      const res = await account.request('POST', '/auth/email/add', { email: $('acc-emailin').value });
+      if (res.status !== 200) { accountStatus(res.error || 'That did not work.', true); return; }
+      $('acc-emailin').value = '';
+      await renderAccount();
+      accountStatus('A code is on its way. Enter it below.');
+    });
+  });
+  $('acc-verify').addEventListener('submit', (e) => {
+    e.preventDefault();
+    busyWhile([...$('acc-verify').querySelectorAll('button')], async () => {
+      const res = await account.request('POST', '/auth/email/verify', { code: $('acc-verifycode').value });
+      if (res.status !== 200) { accountStatus(res.error || 'That did not work.', true); return; }
+      $('acc-verifycode').value = '';
+      await renderAccount();
+      accountStatus('Email confirmed.');
+    });
+  });
+  $('acc-emailrm').addEventListener('click', () => busyWhile([$('acc-emailrm')], async () => {
+    const res = await account.request('POST', '/auth/email/remove', {});
+    if (res.status !== 200) { accountStatus(res.error || 'That did not work.', true); return; }
+    await renderAccount();
+    accountStatus('Email removed.');
+  }));
   $('acc-code-done').addEventListener('click', () => {
     $('acc-recovery').textContent = '';
     $('account-code').hidden = true;
@@ -3555,6 +3624,7 @@
   remind();
   refreshStatus();
   syncNow();
+  if (account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
   // ask the browser not to clear this site when it needs space
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (firstVisit) {
