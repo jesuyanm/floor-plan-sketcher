@@ -375,7 +375,7 @@
      hug: screen px from which a pushed wall catches on furniture. */
   const SNAPPING = {
     off: { wall: 0, least: 0, most: 0, grid: 0, ease: 0.35, corner: 0, hug: 0 },
-    light: { wall: 4, least: 0.02, most: 0.06, grid: 0.1, ease: 0.7, corner: 4, hug: 4 },
+    light: { wall: 4, least: 0.02, most: 0.06, grid: 0.1, ease: 1, corner: 4, hug: 4 },
     strong: { wall: 14, least: 0.08, most: 0.2, grid: 0.5, ease: 1, corner: 9, hug: 12 },
   };
   const snapFeel = () => SNAPPING[state.snapping] || SNAPPING.light;

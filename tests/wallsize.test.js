@@ -17,3 +17,13 @@ for (const side of ['inside', 'outside', 'centre']) {
     assert.ok(Math.abs(W.wallLength({ pts }, 1, 'centre', 0.2) - 3) < 1e-9);
   });
 }
+test('a line drawn near an existing wall takes its direction or its square', () => {
+  const { recognize } = require('../js/recognizer.js');
+  const wall = { id: 'w', type: 'wall', a: { x: 0, y: 0 }, b: { x: 4, y: 1 }, thick: 0.15 };
+  const line = (a, b) => Array.from({ length: 30 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / 29, y: a.y + ((b.y - a.y) * i) / 29 }));
+  const angle = (r) => { const e = r.candidates[0].elements[0]; return Math.atan2(e.b.y - e.a.y, e.b.x - e.a.x); };
+  const same = recognize(line({ x: 0, y: 3 }, { x: 4, y: 3.9 }), { elements: [wall], scale: 60 });
+  assert.ok(Math.abs(angle(same) - Math.atan2(1, 4)) < 1e-6);
+  const square = recognize(line({ x: 0, y: 3 }, { x: -1, y: 7.2 }), { elements: [wall], scale: 60 });
+  assert.ok(Math.abs(Math.abs(angle(square) - Math.atan2(1, 4)) - Math.PI / 2) < 1e-6);
+});

@@ -33,16 +33,43 @@
     return best ? best.point : null;
   }
 
+  /* A line that leans a little from an existing wall's direction, or from square to it, takes that
+     direction, so walls drawn one at a time stay parallel and square to each other. */
+  function alignToWalls(from, to, walls, degrees) {
+    const d = G.sub(to, from), length = G.len(d);
+    if (length < 1e-9) return to;
+    const ang = Math.atan2(d.y, d.x);
+    let best = null;
+    for (const w of walls) {
+      const base = Math.atan2(w.b.y - w.a.y, w.b.x - w.a.x);
+      if (G.dist(w.a, w.b) < 0.3) continue;
+      for (let k = 0; k < 4; k++) {
+        const target = base + (k * Math.PI) / 2;
+        let off = Math.atan2(Math.sin(ang - target), Math.cos(ang - target));
+        off = Math.abs(off);
+        if (off < (degrees * Math.PI) / 180 && (!best || off < best.off)) best = { off, target };
+      }
+    }
+    if (!best || best.off < 1e-9) return to;
+    return { x: from.x + Math.cos(best.target) * length, y: from.y + Math.sin(best.target) * length };
+  }
+
   function cleanChain(vertices, walls, tol) {
     const out = [snapToWalls(vertices[0], walls, tol) || gridPoint(vertices[0])];
     for (let i = 1; i < vertices.length; i++) {
       const prev = out[i - 1];
       const hit = i === vertices.length - 1 ? snapToWalls(vertices[i], walls, tol) : null;
-      let next = hit || G.snapAngle(prev, vertices[i], 14 * EASE);
+      const lean = 14 * Math.max(EASE, 1);
+      let next = hit;
+      if (!hit && i === 1) {
+        const like = alignToWalls(prev, vertices[i], walls, lean);
+        if (like !== vertices[i]) next = like;
+      }
+      if (!next) next = G.snapAngle(prev, vertices[i], lean);
       // a corner that is nearly square becomes square, whichever way the walls lean
       if (!hit && i > 1) {
         const before = G.unit(G.sub(prev, out[i - 2])), now = G.sub(next, prev);
-        if (Math.abs(G.dot(before, G.unit(now))) < Math.sin((22 * EASE * Math.PI) / 180)) {
+        if (Math.abs(G.dot(before, G.unit(now))) < Math.sin((25 * Math.max(EASE, 1) * Math.PI) / 180)) {
           const across = { x: -before.y, y: before.x };
           next = G.add(prev, G.mul(across, G.dot(now, across)));
         }
