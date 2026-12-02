@@ -42,7 +42,7 @@
       // a corner that is nearly square becomes square, whichever way the walls lean
       if (!hit && i > 1) {
         const before = G.unit(G.sub(prev, out[i - 2])), now = G.sub(next, prev);
-        if (Math.abs(G.dot(before, G.unit(now))) < Math.sin((15 * EASE * Math.PI) / 180)) {
+        if (Math.abs(G.dot(before, G.unit(now))) < Math.sin((22 * EASE * Math.PI) / 180)) {
           const across = { x: -before.y, y: before.x };
           next = G.add(prev, G.mul(across, G.dot(now, across)));
         }
@@ -59,7 +59,7 @@
   }
 
   /* Make near-horizontal and near-vertical edges of a closed polygon exact. */
-  function squareUp(vertices) {
+  function squareUp(vertices, { limit = 20, grid = true } = {}) {
     const n = vertices.length;
     const solve = (axis) => {
       const parent = vertices.map((_, i) => i);
@@ -69,23 +69,49 @@
         const d = G.sub(vertices[j], vertices[i]);
         const along = Math.abs(axis === 'x' ? d.x : d.y);
         const across = Math.abs(axis === 'x' ? d.y : d.x);
-        if (along < across * Math.tan((20 * Math.max(0.7, EASE) * Math.PI) / 180)) parent[find(i)] = find(j);
+        if (along < across * Math.tan((limit * Math.max(0.7, EASE) * Math.PI) / 180)) parent[find(i)] = find(j);
       }
       const groups = {};
       vertices.forEach((v, i) => (groups[find(i)] = groups[find(i)] || []).push(v[axis]));
       return vertices.map((_, i) => {
         const g = groups[find(i)];
-        return onGrid(g.reduce((s, v) => s + v, 0) / g.length);
+        const mean = g.reduce((s, v) => s + v, 0) / g.length;
+        return grid ? onGrid(mean) : mean;
       });
     };
     const xs = solve('x'), ys = solve('y');
     return vertices.map((_, i) => ({ x: xs[i], y: ys[i] }));
   }
 
+  /* Every corner of a hand-drawn outline made square. The outline is turned until its longest
+     edges are level (or left as drawn if it leans a lot), squared, then turned back. */
+  function rectify(vertices) {
+    const n = vertices.length;
+    let sx = 0, sy = 0;
+    for (let i = 0; i < n; i++) {
+      const d = G.sub(vertices[(i + 1) % n], vertices[i]);
+      const len = Math.hypot(d.x, d.y);
+      sx += len * Math.cos(4 * Math.atan2(d.y, d.x));
+      sy += len * Math.sin(4 * Math.atan2(d.y, d.x));
+    }
+    let theta = Math.atan2(sy, sx) / 4; // how far the outline leans from level, within a quarter turn
+    if (Math.abs(theta) < (20 * Math.max(0.7, EASE) * Math.PI) / 180) theta = 0;
+    const centre = vertices.reduce((c, v) => ({ x: c.x + v.x / n, y: c.y + v.y / n }), { x: 0, y: 0 });
+    const turn = (p, a) => ({
+      x: centre.x + (p.x - centre.x) * Math.cos(a) - (p.y - centre.y) * Math.sin(a),
+      y: centre.y + (p.x - centre.x) * Math.sin(a) + (p.y - centre.y) * Math.cos(a),
+    });
+    const level = vertices.map((p) => turn(p, -theta));
+    const flat = squareUp(level, { limit: 30, grid: theta === 0 });
+    const back = theta === 0 ? flat : flat.map((p) => turn(p, theta));
+    // corners that landed on each other leave no edge between them
+    return back.filter((p, i) => G.dist(p, back[(i + 1) % back.length]) > 1e-6);
+  }
+
   function cleanBox(points) {
     const r = G.minAreaRect(points);
     let angle = r.angle, w = r.w, h = r.h;
-    if (Math.abs(angle) < (12 * EASE * Math.PI) / 180) angle = 0;
+    if (Math.abs(angle) < (20 * EASE * Math.PI) / 180) angle = 0;
     else if (Math.abs(Math.abs(angle) - Math.PI / 4) < (8 * EASE * Math.PI) / 180) {
       angle = Math.sign(angle) * (Math.PI / 4);
     }
@@ -325,10 +351,11 @@
     }
 
     if (v.length >= 3 && v.length <= 12) {
-      const poly = squareUp(v);
-      const square = poly.every((p, i) => {
-        const q = poly[(i + 1) % poly.length];
-        return Math.abs(p.x - q.x) < 1e-6 || Math.abs(p.y - q.y) < 1e-6;
+      const poly = rectify(v);
+      // every corner a right angle
+      const square = poly.length >= 4 && poly.every((p, i) => {
+        const a = G.sub(p, poly[(i + poly.length - 1) % poly.length]), b = G.sub(poly[(i + 1) % poly.length], p);
+        return Math.abs(G.dot(G.unit(a), G.unit(b))) < 1e-6;
       });
       const room = cand('room', 'Room with this outline', roomFrom(poly));
       const candidates = [room, cand('rect', 'Plain rectangle room', roomFromBox(box)), sketchCand(raw)];

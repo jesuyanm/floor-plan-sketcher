@@ -873,3 +873,45 @@ test('DXF writes blocks that are placed by name, with y upwards', () => {
   assert.ok(text.endsWith('EOF\r\n'));
   assert.strictEqual(Out.dxfName('Bed, king (US)'), 'BED_KING_US');
 });
+
+/* ---------- every corner of a room or box is a right angle ---------- */
+
+const rightAngles = (pts) => pts.every((p, i) => {
+  const a = { x: p.x - pts[(i + pts.length - 1) % pts.length].x, y: p.y - pts[(i + pts.length - 1) % pts.length].y };
+  const b = { x: pts[(i + 1) % pts.length].x - p.x, y: pts[(i + 1) % pts.length].y - p.y };
+  return Math.abs(a.x * b.x + a.y * b.y) / (Math.hypot(a.x, a.y) * Math.hypot(b.x, b.y)) < 1e-6;
+});
+
+for (const seed of [3, 11, 58]) {
+  const draw = sketcher(seed);
+  const asRoom = (r) => top(r).find((e) => e.type === 'room');
+
+  test(`a leaning four-sided room gets right-angle corners (seed ${seed})`, () => {
+    // 80 and 100 degree corners, like a quick sketch
+    const r = recognize(draw([[1, 1], [5, 1], [5.7, 4], [1.7, 4], [1, 1]], 0.05));
+    const found = asRoom(r);
+    assert.ok(found, 'a room is offered');
+    assert.equal(found.pts.length, 4);
+    assert.ok(rightAngles(found.pts), JSON.stringify(found.pts));
+  });
+
+  test(`a room drawn about 30 degrees off level keeps its tilt but has right angles (seed ${seed})`, () => {
+    const c = Math.cos(0.52), s = Math.sin(0.52);
+    const turn = ([x, y]) => [3 + x * c - y * s, 3 + x * s + y * c];
+    const r = recognize(draw([[0, 0], [5, 0], [5, 3], [0, 3], [0, 0]].map(turn), 0.05));
+    const found = asRoom(r);
+    assert.ok(found && rightAngles(found.pts), 'right angles');
+  });
+
+  test(`a lopsided L-shaped outline has only right angles (seed ${seed})`, () => {
+    const r = recognize(draw([[0, 0], [6, 0.5], [5.6, 2.2], [3, 2.0], [3.4, 5], [0.3, 5.4], [0, 0.1]], 0.04));
+    const found = asRoom(r);
+    assert.ok(found && found.pts.length === 6 && rightAngles(found.pts), found && JSON.stringify(found.pts));
+  });
+
+  test(`a box drawn slightly tilted is levelled (seed ${seed})`, () => {
+    const r = recognize(draw([[1, 1], [3.5, 1.7], [3.1, 3.2], [0.6, 2.5], [1, 1]], 0.03));
+    const found = asRoom(r);
+    assert.ok(found && rightAngles(found.pts));
+  });
+}
