@@ -64,6 +64,7 @@
         <button type="button" id="opt-export">Export…</button>
         <button type="button" id="opt-backups">Backups…</button>
         <button type="button" id="opt-account">Account…</button>
+        <button type="button" id="opt-start">Start screen…</button>
         <button type="button" id="save-file">Save file</button>
         <button type="button" id="open-file">Open file</button>
         <hr>
@@ -228,6 +229,26 @@
     <ul id="backup-list"></ul>
     <div class="actions">
       <button type="button" id="backups-close" class="quiet">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="start" class="sheet" aria-labelledby="start-title">
+    <h2 id="start-title">Floor Plan Sketcher</h2>
+    <div id="start-account" class="start-box">
+      <p id="start-who"></p>
+      <div class="actions"><button type="button" id="start-account-btn"></button></div>
+    </div>
+    <div id="start-continue-box">
+      <button type="button" id="start-continue" class="primary"></button>
+    </div>
+    <div class="actions">
+      <button type="button" id="start-new"></button>
+      <button type="button" id="start-file">Open a file</button>
+      <button type="button" id="start-backups">Backups</button>
+    </div>
+    <div id="start-recent-box">
+      <h3>Your other projects</h3>
+      <ul id="start-recent"></ul>
     </div>
   </dialog>
 

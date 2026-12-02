@@ -2165,7 +2165,7 @@
   $('zoom-level').addEventListener('click', fit);
 
   window.addEventListener('keydown', (e) => {
-    if ($('three').open || $('backups').open || $('account').open) return; // shortcuts must not change the plan behind them
+    if ($('three').open || $('backups').open || $('account').open || $('start').open) return; // shortcuts must not change the plan behind them
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
     if (e.key === 'Escape') {
       clearTimeout(wordTimer);
@@ -3214,6 +3214,7 @@
     return sync.last ? `Saved to your account at ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(sync.last)}.` : 'Not synced yet.';
   }
   function refreshStatus() {
+    if ($('start').open) renderStart();
     $('opt-account').textContent = account.signedIn() ? `Account (${account.user()})…` : 'Account…';
     if ($('account').open && account.signedIn() && $('account-code').hidden) accountStatus(syncStatusText(), !!sync.problem);
     if ($('backups').open) showBackupStatus();
@@ -3581,6 +3582,48 @@
   account.onchange(() => { refreshStatus(); if ($('account').open && $('account-code').hidden) showAccountView(); });
   window.addEventListener('online', () => syncNow());
 
+
+  /* ---------- start screen ---------- */
+
+  let starting = false; // the very first visit has no plan to carry on with
+
+  function renderStart() {
+    const { current, items } = projects.list();
+    const now = items.find((p) => p.id === current);
+    const signed = account.signedIn();
+    $('start-who').textContent = signed ? `Signed in as ${account.user()}. ${syncStatusText()}` : 'Sign in to keep your plans safe online and open them on other devices.';
+    $('start-account-btn').textContent = signed ? 'Account' : 'Sign in or create account';
+    $('start-continue-box').hidden = starting;
+    $('start-continue').textContent = `Continue “${now.name}”`;
+    $('start-new').textContent = starting ? 'Start a plan' : 'New project';
+    $('start-new').classList.toggle('primary', starting);
+    $('start-recent-box').hidden = starting || items.length < 2;
+    $('start-recent').replaceChildren(...items.filter((p) => p.id !== current).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 6).map((p) => {
+      const row = control('li', {});
+      const open = control('button', { type: 'button', textContent: p.name });
+      open.addEventListener('click', () => switchProject(p.id));
+      row.append(open);
+      return row;
+    }));
+  }
+
+  function openStart(first = false) {
+    $('menu').open = false;
+    closePopups();
+    starting = first;
+    renderStart();
+    if (!$('start').open) $('start').showModal();
+    (first ? $('start-new') : $('start-continue')).focus();
+  }
+
+  $('opt-start').addEventListener('click', () => openStart());
+  $('start-continue').addEventListener('click', () => $('start').close());
+  $('start-new').addEventListener('click', () => { $('start').close(); openSetup(starting ? 'first' : 'new'); });
+  $('start-file').addEventListener('click', () => { $('start').close(); $('file').click(); });
+  $('start-backups').addEventListener('click', () => { $('start').close(); openBackups(); });
+  $('start-account-btn').addEventListener('click', () => { $('start').close(); openAccount(); });
+  $('start').addEventListener('cancel', (e) => { if (starting) e.preventDefault(); });
+
   /* ---------- 3D view ---------- */
 
   let three = null;
@@ -3643,14 +3686,14 @@
   if (account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
   // ask the browser not to clear this site when it needs space
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  openStart(firstVisit);
   if (firstVisit) {
-    openSetup('first');
     // the plan is gone but copies of it are still here: offer them
     backups.list().then((versions) => {
       if (!versions.length) return;
-      $('setup').close();
+      $('start').close();
       // closed without restoring: carry on with the usual first questions
-      $('backups').addEventListener('close', () => { if (!switching && !state.elements.length) openSetup('first'); }, { once: true });
+      $('backups').addEventListener('close', () => { if (!switching && !state.elements.length) openStart(true); }, { once: true });
       openBackups('Your saved plan was missing, but there are automatic copies below.');
     }, () => {});
   }
