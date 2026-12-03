@@ -320,18 +320,22 @@
     const sconce = (x, z0) => { box(x - 0.03, -fr, 0.06, 0.03, z0, z0 + 0.3, GOLD); box(x - 0.025, -fr + 0.03, 0.05, 0.05, z0 + 0.05, z0 + 0.25, C.pillow); };
     const counterTop = 0.74;
     if (style === 'builtinvanity' || style === 'builtinvanityl') {
-      const bank = Math.min(w * 0.26, 0.5), both = style === 'builtinvanity';
-      marbleTop(-hw, -fr, w, h + 0.02, counterTop, counterTop + 0.04);
-      marbleTop(-hw, -fr, w, 0.02, counterTop + 0.04, counterTop + 0.2); // the backsplash
-      cabinetBank(-hw, bank, 3, counterTop);
-      if (both) cabinetBank(hw - bank, bank, 3, counterTop);
-      else box(hw - 0.04, -fr, 0.04, h, 0.08, counterTop, CAB); // an end panel on the open side
+      const bank = Math.min(w * 0.26, 0.5), both = style === 'builtinvanity', g = k.group;
+      g('top', () => {
+        marbleTop(-hw, -fr, w, h + 0.02, counterTop, counterTop + 0.04);
+        marbleTop(-hw, -fr, w, 0.02, counterTop + 0.04, counterTop + 0.2); // the backsplash
+      });
+      g('left', () => cabinetBank(-hw, bank, 3, counterTop));
+      if (both) g('right', () => cabinetBank(hw - bank, bank, 3, counterTop));
+      else g('end', () => box(hw - 0.04, -fr, 0.04, h, 0.08, counterTop, CAB)); // an end panel on the open side
       const from = -hw + bank, span = (both ? w - 2 * bank : w - bank - 0.04);
       box(from, -fr, span, 0.02, 0.08, counterTop, CAB); // the back of the knee space
-      box(from, fr - 0.02, span, 0.02, counterTop - 0.1, counterTop, CAB); // a shallow drawer above the knees
-      box(from + span * 0.4, fr - 0.034, span * 0.2, 0.014, counterTop - 0.06, counterTop - 0.048, GOLD);
-      wallMirror(-w * 0.3, w * 0.6, counterTop + 0.22, counterTop + 1.25);
-      sconce(-hw + w * 0.07, counterTop + 0.7); sconce(hw - w * 0.07, counterTop + 0.7);
+      g('knee', () => {
+        box(from, fr - 0.02, span, 0.02, counterTop - 0.1, counterTop, CAB); // a shallow drawer above the knees
+        box(from + span * 0.4, fr - 0.034, span * 0.2, 0.014, counterTop - 0.06, counterTop - 0.048, GOLD);
+      });
+      g('mirror', () => wallMirror(-w * 0.3, w * 0.6, counterTop + 0.22, counterTop + 1.25));
+      g('lights', () => { sconce(-hw + w * 0.07, counterTop + 0.7); sconce(hw - w * 0.07, counterTop + 0.7); });
       return true;
     }
     if (style === 'floatvanity') { // hangs off the wall; the item's lift is how high the underside is

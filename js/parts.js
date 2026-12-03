@@ -1,0 +1,47 @@
+/* The separate pieces that some items are made of, so each can be taken away, recoloured or given another material.
+   A piece is named here and drawn by the item's own 2D and 3D drawing, which asks "is this piece on?" before it draws it.
+   An item keeps its changes in `parts`: { pieceId: { off: true, fill: '#rrggbb', mat: 'stone' } }. */
+(function (root) {
+  'use strict';
+
+  const CATALOG = {
+    execdesk: [
+      ['top', 'Counter'], ['left', 'Left cabinet'], ['right', 'Right cabinet'], ['screen', 'Monitor and keyboard'], ['chairs', 'Chairs'],
+    ],
+    builtindesk: [
+      ['top', 'Counter'], ['left', 'Left cabinet'], ['right', 'Right cabinet'], ['chair', 'Chair'],
+    ],
+    builtinvanity: [
+      ['top', 'Counter and backsplash'], ['left', 'Left drawers'], ['right', 'Right drawers'], ['knee', 'Knee space drawer'], ['mirror', 'Mirror'], ['lights', 'Wall lights'],
+    ],
+    builtinvanityl: [
+      ['top', 'Counter and backsplash'], ['left', 'Drawers'], ['end', 'End panel'], ['knee', 'Knee space drawer'], ['mirror', 'Mirror'], ['lights', 'Wall lights'],
+    ],
+  };
+
+  const MATERIALS = [['', 'As drawn'], ['plain', 'Painted'], ['grain', 'Wood grain'], ['stone', 'Stone'], ['metal', 'Metal'], ['gloss', 'Glass or gloss'], ['weave', 'Fabric']];
+
+  const list = (style) => (CATALOG[style] || []).map(([id, name]) => ({ id, name }));
+  const has = (style) => !!CATALOG[style];
+  const get = (el, id) => (el && el.parts && el.parts[id]) || {};
+  const on = (el, id) => !get(el, id).off;
+  const colour = (el, id) => (/^#[0-9a-f]{6}$/i.test(get(el, id).fill) ? get(el, id).fill : null);
+
+  /* the item with one piece changed; a piece back to normal leaves no trace */
+  function patch(el, id, change) {
+    const now = { ...get(el, id), ...change };
+    for (const key of Object.keys(now)) if (now[key] === undefined || now[key] === false || now[key] === '') delete now[key];
+    const parts = { ...(el.parts || {}) };
+    if (Object.keys(now).length) parts[id] = now; else delete parts[id];
+    const next = { ...el, parts };
+    if (!Object.keys(parts).length) delete next.parts;
+    return next;
+  }
+
+  const reset = (el) => { const next = { ...el }; delete next.parts; return next; };
+  const changed = (el) => !!(el && el.parts && Object.keys(el.parts).length);
+
+  const Parts = { list, has, get, on, colour, patch, reset, changed, MATERIALS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Parts;
+  else root.Parts = Parts;
+})(this);

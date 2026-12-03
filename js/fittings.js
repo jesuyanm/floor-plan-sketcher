@@ -1100,11 +1100,10 @@
   });
   add('execdesk', (k) => {
     const { x, y, w, h } = k, s = Math.min(0.55, h * 0.28);
-    k.rect(x, y + h * 0.26, w, h * 0.44, 0.04);
-    for (const left of [x, x + w * 0.76]) { fine(k, () => k.rect(left + 0.04, y + h * 0.29, w * 0.24 - 0.08, h * 0.38, 0.015)); }
-    keyboard(k, 0, y + h * 0.55);
-    screen(k, 0, y + h * 0.4, Math.min(0.55, w * 0.3));
-    k.chair(0, y + h - s / 2, s, 0); k.chair(-w * 0.22, y + s / 2, s * 0.9, Math.PI); k.chair(w * 0.22, y + s / 2, s * 0.9, Math.PI);
+    if (k.on('top')) k.rect(x, y + h * 0.26, w, h * 0.44, 0.04);
+    for (const [id, left] of [['left', x], ['right', x + w * 0.76]]) if (k.on(id)) fine(k, () => k.rect(left + 0.04, y + h * 0.29, w * 0.24 - 0.08, h * 0.38, 0.015));
+    if (k.on('screen')) { keyboard(k, 0, y + h * 0.55); screen(k, 0, y + h * 0.4, Math.min(0.55, w * 0.3)); }
+    if (k.on('chairs')) { k.chair(0, y + h - s / 2, s, 0); k.chair(-w * 0.22, y + s / 2, s * 0.9, Math.PI); k.chair(w * 0.22, y + s / 2, s * 0.9, Math.PI); }
   });
   add('printer', (k) => {
     const { x, y, w, h } = k;
@@ -1594,9 +1593,9 @@
   });
   add('builtindesk', (k) => {
     const side = Math.min(0.45, k.w * 0.22);
-    k.rect(k.x, k.y, k.w, k.h * 0.6);
-    for (const left of [k.x, -k.x - side]) { k.rect(left, k.y, side, k.h * 0.6); line(k, left, k.y + k.h * 0.3, left + side, k.y + k.h * 0.3); }
-    k.chair(0, k.y + k.h * 0.75, Math.min(0.5, k.h * 0.45), 0);
+    if (k.on('top')) k.rect(k.x, k.y, k.w, k.h * 0.6);
+    for (const [id, left] of [['left', k.x], ['right', -k.x - side]]) if (k.on(id)) { k.rect(left, k.y, side, k.h * 0.6); line(k, left, k.y + k.h * 0.3, left + side, k.y + k.h * 0.3); }
+    if (k.on('chair')) k.chair(0, k.y + k.h * 0.75, Math.min(0.5, k.h * 0.45), 0);
   });
 
   /* ---------- pools ---------- */
@@ -1823,17 +1822,18 @@
   const kneeSpace = (k, x, y, w, h) => { fine(k, () => k.rect(x, y, w, h * 0.22, 0.01)); dashed(k, () => k.rect(x + 0.03, y + h * 0.3, w - 0.06, h * 0.62, 0.01)); };
   add('builtinvanity', (k) => {
     const { x, y, w, h } = k, bank = Math.min(w * 0.26, 0.5);
-    k.rect(x, y, w, h, 0.012);
-    rounded(k, x + w * 0.2, y + 0.012, w * 0.6, Math.min(0.03, h * 0.07), 0.01); // mirror on the wall behind
-    drawerBank(k, x, y, bank, h); drawerBank(k, x + w - bank, y, bank, h);
-    kneeSpace(k, x + bank, y, w - 2 * bank, h);
+    if (k.on('top')) k.rect(x, y, w, h, 0.012);
+    if (k.on('mirror')) rounded(k, x + w * 0.2, y + 0.012, w * 0.6, Math.min(0.03, h * 0.07), 0.01); // mirror on the wall behind
+    if (k.on('left')) drawerBank(k, x, y, bank, h);
+    if (k.on('right')) drawerBank(k, x + w - bank, y, bank, h);
+    if (k.on('knee')) kneeSpace(k, x + bank, y, w - 2 * bank, h);
   });
   add('builtinvanityl', (k) => {
     const { x, y, w, h } = k, bank = Math.min(w * 0.3, 0.5);
-    k.rect(x, y, w, h, 0.012);
-    rounded(k, x + w * 0.2, y + 0.012, w * 0.6, Math.min(0.03, h * 0.07), 0.01);
-    drawerBank(k, x, y, bank, h);
-    kneeSpace(k, x + bank, y, w - bank, h);
+    if (k.on('top')) k.rect(x, y, w, h, 0.012);
+    if (k.on('mirror')) rounded(k, x + w * 0.2, y + 0.012, w * 0.6, Math.min(0.03, h * 0.07), 0.01);
+    if (k.on('left')) drawerBank(k, x, y, bank, h);
+    if (k.on('knee')) kneeSpace(k, x + bank, y, w - bank, h);
   });
   add('floatvanity', (k) => {
     const { x, y, w, h } = k;
@@ -1895,6 +1895,7 @@
 
   function draw(style, kit) {
     const shape = STYLES[style];
+    if (!kit.on) kit.on = () => true;
     if (shape) shape(kit);
     else kit.rect(kit.x, kit.y, kit.w, kit.h);
   }

@@ -8,6 +8,7 @@
   const W = node ? require('./walls.js') : root.Walls;
   const D = node ? require('./detail3d.js') : root.Detail3D;
   const F = node ? require('./fixtures3d.js') : root.Fixtures3D;
+  const P = node ? require('./parts.js') : root.Parts;
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -347,11 +348,27 @@
     const base = el.lift > 0 ? el.lift : 0;
     const colour = (usual) => (/^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : usual);
     // a box in the item's own axes, from its top left
-    const box = (x, y, bw, bh, y0, y1, c, o) => b3.prism([at(x, y), at(x + bw, y), at(x + bw, y + bh), at(x, y + bh)], base + y0, base + y1, colour(c), o);
-    const round = (x, y, rx, ry, y0, y1, c, o) => b3.prism(Array.from({ length: 20 }, (_, i) => {
-      const a = (i / 20) * Math.PI * 2;
-      return at(x + Math.cos(a) * rx, y + Math.sin(a) * ry);
-    }), base + y0, base + y1, colour(c), o);
+    // inside group(id, draw) a piece can be left out, recoloured or given another material
+    let piece = null;
+    const group = (id, draw) => { const before = piece; piece = id; try { draw(); } finally { piece = before; } };
+    const dressed = (c, o) => {
+      if (!piece) return [colour(c), o];
+      const mine = P.colour(el, piece) || colour(c), mat = P.get(el, piece).mat;
+      return [mine, mat ? { ...o, mat } : o];
+    };
+    const box = (x, y, bw, bh, y0, y1, c, o) => {
+      if (piece && !P.on(el, piece)) return;
+      const [col, opt] = dressed(c, o);
+      return b3.prism([at(x, y), at(x + bw, y), at(x + bw, y + bh), at(x, y + bh)], base + y0, base + y1, col, opt);
+    };
+    const round = (x, y, rx, ry, y0, y1, c, o) => {
+      if (piece && !P.on(el, piece)) return;
+      const [col, opt] = dressed(c, o);
+      return b3.prism(Array.from({ length: 20 }, (_, i) => {
+        const a = (i / 20) * Math.PI * 2;
+        return at(x + Math.cos(a) * rx, y + Math.sin(a) * ry);
+      }), base + y0, base + y1, col, opt);
+    };
     const whole = (y0, y1, c, o) => (el.round ? round(0, 0, w / 2, h / 2, y0, y1, c, o) : box(-w / 2, -h / 2, w, h, y0, y1, c, o));
     const legs = (top, c) => {
       const t = Math.min(0.06, w / 8, h / 8);
@@ -368,7 +385,7 @@
 
     {
       const kind = style || el.type, usual = high(TALL[kind] || 0.6);
-      const k = { style: kind, el, w, h, box, round, C, high, top: usual, at, b3, base, tall };
+      const k = { style: kind, el, w, h, box, round, C, high, top: usual, at, b3, base, tall, group };
       if (F.detail(k) || D.detail(k)) return;
     }
     if (M.isGround(el)) {

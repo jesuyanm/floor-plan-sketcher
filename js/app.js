@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const G = window.Geo, M = window.Model, R = window.Render, { recognize } = window.Recognizer;
-  const E = window.Edit, L = window.Library, H = window.Handwriting, S = window.Symbols;
+  const E = window.Edit, P = window.Parts, L = window.Library, H = window.Handwriting, S = window.Symbols;
   const U = window.Units, W = window.Walls, projects = window.Projects.create();
   const $ = (id) => document.getElementById(id);
 
@@ -704,6 +704,7 @@
     show('sel-label-row', !many && !['ink', 'image', 'measure'].includes(type));
     show('sel-type-row', !many && !['text', 'ink', 'image', 'measure'].includes(type));
     show('sel-style-row', !many && L.variants(el).length > 1);
+    show('sel-parts-row', !many && el.type === 'furniture' && P.has(el.style));
     const wall = pickedWall();
     const shapes = wall ? null : shapeSelected();
     show('sel-w-row', (linear && type !== 'wall') || boxed || !!shapes);
@@ -764,12 +765,36 @@
     $('sel-type').value = type in M.TYPE_NAMES ? type : '';
     const styles = L.variants(el);
     const current = L.match(el);
+    $('sel-parts-reset').onclick = () => updateSelected((e) => P.reset(e));
     $('sel-style').replaceChildren(...styles.map((entry) => {
       const pick = control('button', { type: 'button', 'aria-pressed': String(entry === current) });
       pick.append(control('span', { textContent: entry.name }), thumbnailCopy(entry));
       pick.addEventListener('click', () => updateSelected((el) => L.restyle(el, entry)));
       return pick;
     }));
+
+    if (P.has(el.style) && el.type === 'furniture') {
+      $('sel-parts').replaceChildren(...P.list(el.style).map((piece) => {
+        const now = P.get(el, piece.id), gone = !!now.off;
+        const row = control('div', { className: 'piece' });
+        const name = control('span', { textContent: piece.name });
+        const toggle = control('button', { type: 'button', textContent: gone ? 'Put back' : 'Remove', 'aria-pressed': String(gone) });
+        toggle.setAttribute('aria-label', `${gone ? 'Put back' : 'Remove'} ${piece.name}`);
+        toggle.addEventListener('click', () => updateSelected((e) => P.patch(e, piece.id, { off: !gone })));
+        const colour = control('input', { type: 'color', value: P.colour(el, piece.id) || '#b08a62', disabled: gone });
+        colour.setAttribute('aria-label', `Colour of ${piece.name}`);
+        colour.addEventListener('change', () => updateSelected((e) => P.patch(e, piece.id, { fill: colour.value })));
+        const finish = control('select', { disabled: gone });
+        finish.setAttribute('aria-label', `Material of ${piece.name}`);
+        for (const [value, label] of P.MATERIALS) finish.append(control('option', { value, textContent: label, selected: value === (now.mat || '') }));
+        finish.addEventListener('change', () => updateSelected((e) => P.patch(e, piece.id, { mat: finish.value })));
+        const plain = control('button', { type: 'button', textContent: 'Colour as drawn', hidden: !now.fill || gone });
+        plain.addEventListener('click', () => updateSelected((e) => P.patch(e, piece.id, { fill: '' })));
+        row.append(name, toggle, colour, finish, plain);
+        return row;
+      }));
+      $('sel-parts-reset').hidden = !P.changed(el);
+    }
 
     if (!shapes) $('sel-w-name').textContent = `${linear ? 'Length' : 'Width'} (${state.units})`;
     if (!shapes) $('sel-h-name').textContent = `Depth (${state.units})`;

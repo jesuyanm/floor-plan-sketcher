@@ -8,6 +8,20 @@
   function detail(k) {
     const { style, el, w, h, box, round, C, high, b3, at, base } = k;
     const front = h / 2, top = k.top, hw = w / 2;
+    const deskCabinet = (x, y, bw, bd, topY, rowsN) => {
+      box(x, y, bw, bd, 0, topY, C.wood || C.darkwood);
+      const dh = (topY - 0.04) / rowsN;
+      for (let r = 0; r < rowsN; r++) {
+        const z = 0.02 + r * dh;
+        box(x + 0.01, y + bd - 0.015, bw - 0.02, 0.015, z + 0.005, z + dh - 0.005, C.wood || C.darkwood);
+        box(x + bw * 0.3, y + bd - 0.03, bw * 0.4, 0.015, z + dh / 2, z + dh / 2 + 0.012, C.metal);
+      }
+    };
+    const deskChair = (cx, cy, s) => {
+      box(cx - s / 2, cy - s / 2, s, s, 0.42, 0.47, C.black);
+      box(cx - s / 2, cy + s / 2 - 0.05, s, 0.05, 0.47, 0.9, C.black);
+      box(cx - 0.03, cy - 0.03, 0.06, 0.06, 0, 0.42, C.metal);
+    };
     const hung = (usual) => (el.lift > 0 ? 0 : usual); // wall things hang at their usual height unless the item says otherwise
     const rad = Math.min(w, h) / 2;
     const pole = (x, y, r, y0, y1, c, o) => round(x, y, r, r, y0, y1, c, o);
@@ -433,6 +447,21 @@
       steelcolumn: () => { box(-hw, -front, w, h * 0.12, 0, k.tall, C.metal); box(-hw, front - h * 0.12, w, h * 0.12, 0, k.tall, C.metal); box(-w * 0.06, -front, w * 0.12, h, 0, k.tall, C.metal); },
       chimney: () => { box(-hw, -front, w, h, 0, top + 0.3, C.pot); box(-hw - 0.05, -front - 0.05, w + 0.1, h + 0.1, top + 0.3, top + 0.4, C.paving); },
 
+      execdesk: () => {
+        const g = k.group, y0 = -front + h * 0.26, dy = h * 0.44, cab = w * 0.24, wood = C.wood || C.darkwood;
+        g('top', () => box(-hw, y0, w, dy, 0.70, 0.74, wood, { mat: 'grain' }));
+        g('left', () => deskCabinet(-hw + 0.02, y0 + 0.02, cab - 0.04, dy - 0.04, 0.70, 3));
+        g('right', () => deskCabinet(hw - cab + 0.02, y0 + 0.02, cab - 0.04, dy - 0.04, 0.70, 3));
+        g('screen', () => { box(-0.2, y0 + dy * 0.35, 0.4, 0.02, 0.74, 0.76, C.black); box(-0.015, y0 + dy * 0.35, 0.03, 0.03, 0.76, 0.86, C.black); box(-0.26, y0 + dy * 0.4, 0.52, 0.03, 0.86, 1.14, C.black); });
+        g('chairs', () => { deskChair(0, front - 0.4, 0.55); deskChair(-w * 0.22, -front + 0.3, 0.5); deskChair(w * 0.22, -front + 0.3, 0.5); });
+      },
+      builtindesk: () => {
+        const g = k.group, side = Math.min(0.45, w * 0.22), dy = h * 0.6, y0 = -front;
+        g('top', () => box(-hw, y0, w, dy, 0.70, 0.74, C.wood || C.darkwood, { mat: 'grain' }));
+        g('left', () => deskCabinet(-hw, y0, side, dy, 0.70, 2));
+        g('right', () => deskCabinet(hw - side, y0, side, dy, 0.70, 2));
+        g('chair', () => deskChair(0, y0 + h * 0.8, Math.min(0.5, h * 0.4)));
+      },
       wallmirror: () => panel(C.darkwood, rectOutline(T(1.0))),
       roundmirror: () => panel(GOLD, ring(hw, T(0.7) / 2, T(0.7) / 2)),
       ovalmirror: () => panel(C.darkwood, ring(hw, T(0.9) / 2, T(0.9) / 2)),
