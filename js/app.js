@@ -1659,6 +1659,11 @@
   }
 
   function placeItem(entry, at) {
+    if (entry.picture && !Mo.isLoaded(entry.model)) { // wait for the model to arrive, so it never shows as an empty box
+      say(`Fetching ${entry.name}…`);
+      Mo.ensure(entry.model).then((m) => { if (m) placeItem(entry, at); else say(`${entry.name} could not be loaded. Check the connection and try again.`); });
+      return;
+    }
     noteRecent(entry.name);
     if (entry.type === 'set') { placeSet(entry, at); return; }
     let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(at, 0.05)) });
@@ -1707,11 +1712,18 @@
       return null;
     }
   }
-  const thumbnail = (entry) => (libraryView === '3d' && thumbnail3d(entry)) || thumbnail2d(entry);
+  const thumbnail = (entry) => (libraryView === '3d' && !(entry.picture && !Mo.isLoaded(entry.model)) && thumbnail3d(entry)) || thumbnail2d(entry);
 
   function thumbnail2d(entry) {
     const size = 56, out = document.createElement('canvas');
     out.width = out.height = size * 2;
+    if (entry.picture) { // a model that ships with the app has its small plan view ready made
+      const image = new Image();
+      image.onload = () => { const c = out.getContext('2d'), k = Math.min(out.width / image.width, out.height / image.height); c.drawImage(image, (out.width - image.width * k) / 2, (out.height - image.height * k) / 2, image.width * k, image.height * k); };
+      image.src = entry.picture;
+      out.setAttribute('aria-hidden', 'true');
+      return out;
+    }
     if (entry.type === 'set') {
       const elements = L.build(entry, { x: 0, y: 0 }).map((part, i) => ({ id: `t${i}`, layer: 't', ...part, label: '' }));
       const fit = (size - 4) / (Math.max(entry.w, entry.h) + 0.3);
@@ -1868,7 +1880,7 @@
       if (!layer.visible || layer.locked) { say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`); return; }
       placeItem(entry, centreOfView());
     });
-    if (entry.model) {
+    if (entry.model && !entry.picture) {
       const x = control('b', { className: 'model-x', textContent: '×', title: 'Remove this model' });
       x.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1937,9 +1949,14 @@
   const Mo = window.Models;
   let importing = null;
   const entryOf = (m) => ({ group: 'My models', name: m.name, type: 'furniture', style: 'model', model: m.id, w: m.w, h: m.h, tall: m.tall, words: ['import', '3d', 'model', 'mine'] });
+  const SHIPPED_GROUP = 'Sweet Home 3D models';
+  let shippedEntries = [];
+  const shippedEntryOf = (e) => ({ group: SHIPPED_GROUP, name: e.name, type: 'furniture', style: 'model', model: `scopia-${e.id}`, w: e.w, h: e.d, tall: e.h,
+    picture: `models/scopia/${e.id}.png`, words: [...(e.words || []), '3d', 'model', 'detailed', 'sweet home', 'scopia'] });
   const sizes = new Map(); // id -> { w, h, tall } the user chose
   function syncModelEntries() {
     for (let i = L.ITEMS.length - 1; i >= 0; i--) if (L.ITEMS[i].model) L.ITEMS.splice(i, 1);
+    for (const e of shippedEntries) L.ITEMS.push({ ...e, ...(JSON.parse(localStorage.getItem(`floorplan.model.${e.model}`) || 'null') || {}) });
     for (const m of Mo.all()) {
       const s = sizes.get(m.id) || JSON.parse(localStorage.getItem(`floorplan.model.${m.id}`) || 'null') || { w: m.dims.w, h: m.dims.d, tall: m.dims.h };
       L.ITEMS.push(entryOf({ ...m, ...s }));
@@ -1947,7 +1964,11 @@
     libraryBuilt = false;
     if (!$('library').hidden) { buildLibrary(); filterLibrary(); }
   }
-  if (Mo) { Mo.onChange(syncModelEntries); Mo.load(); }
+  if (Mo) {
+    Mo.onChange(syncModelEntries); Mo.load();
+    Mo.onArrival(() => draw()); // a model that was still on its way is now ready to draw
+    Mo.shippedList().then((list) => { shippedEntries = list.map(shippedEntryOf); if (shippedEntries.length) syncModelEntries(); });
+  }
 
   function paintImport() {
     const m = importing.model;
@@ -2025,7 +2046,15 @@
     const grid = control('div', { className: 'library-grid' });
     grid.append(...entries.map(itemButton));
     out.dataset.group = name;
-    out.append(control('h3', { textContent: name }), grid);
+    out.append(control('h3', { textContent: name }));
+    if (name === SHIPPED_GROUP) {
+      const credit = control('p', { className: 'library-credit' });
+      credit.append('3D models by ', control('a', { href: 'https://www.scopia.es', target: '_blank', rel: 'noopener', textContent: 'Scopia Visual Interfaces Systems, s.l.' }),
+        ' and Space Mushrooms, shared under ', control('a', { href: 'https://creativecommons.org/licenses/by/3.0/', target: '_blank', rel: 'noopener', textContent: 'Creative Commons Attribution' }),
+        '. Taken from ', control('a', { href: 'https://www.sweethome3d.com/freeModels.jsp', target: '_blank', rel: 'noopener', textContent: 'sweethome3d.com' }), '. Their image textures are replaced by plain colours. ', control('a', { href: 'https://github.com/jesuyanm/floor-plan-sketcher/blob/main/CREDITS.md', target: '_blank', rel: 'noopener', textContent: 'Every model and licence' }), '.');
+      out.append(credit);
+    }
+    out.append(grid);
     return out;
   }
 

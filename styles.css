@@ -523,3 +523,6 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .piece input[type="color"] { width: 44px; height: 36px; padding: 0; }
 .piece button[hidden] { display: none; }
 #sel-parts-reset { margin-top: 6px; }
+
+.library-credit { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; color: var(--muted, #59646a); }
+.library-credit a { color: inherit; }

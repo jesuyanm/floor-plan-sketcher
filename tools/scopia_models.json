@@ -1,0 +1,326 @@
+[
+ {
+  "id": "fireplace1",
+  "file": "fireplace1",
+  "name": "Fireplace (detailed)",
+  "words": [
+   "fireplace",
+   "hearth"
+  ]
+ },
+ {
+  "id": "beige_sofa",
+  "file": "beige_sofa",
+  "name": "Sofa, three seats",
+  "words": [
+   "sofa",
+   "couch"
+  ]
+ },
+ {
+  "id": "leather_sofa",
+  "file": "leather_sofa",
+  "name": "Leather sofa",
+  "words": [
+   "sofa",
+   "couch",
+   "leather"
+  ]
+ },
+ {
+  "id": "modern_armchair",
+  "file": "modern_armchair",
+  "name": "Modern armchair",
+  "words": [
+   "armchair",
+   "chair"
+  ]
+ },
+ {
+  "id": "armchair",
+  "file": "armchair",
+  "name": "Armchair",
+  "words": [
+   "armchair",
+   "chair"
+  ]
+ },
+ {
+  "id": "office_chair",
+  "file": "office_chair",
+  "name": "Office chair, detailed",
+  "words": [
+   "office",
+   "chair",
+   "desk"
+  ]
+ },
+ {
+  "id": "bar_chair",
+  "file": "bar_chair",
+  "name": "Bar chair",
+  "words": [
+   "bar",
+   "stool",
+   "chair"
+  ]
+ },
+ {
+  "id": "coffee_table",
+  "file": "coffee_table",
+  "name": "Coffee table, detailed",
+  "words": [
+   "coffee",
+   "table"
+  ]
+ },
+ {
+  "id": "round-table",
+  "file": "round-table",
+  "name": "Round table, detailed",
+  "words": [
+   "round",
+   "table"
+  ]
+ },
+ {
+  "id": "wooden_office_teak_table",
+  "file": "wooden_office_teak_table",
+  "name": "Teak desk",
+  "words": [
+   "desk",
+   "table",
+   "teak",
+   "office"
+  ]
+ },
+ {
+  "id": "dressing-table",
+  "file": "dressing-table",
+  "name": "Dressing table, detailed",
+  "words": [
+   "dressing",
+   "table",
+   "vanity"
+  ]
+ },
+ {
+  "id": "crib",
+  "file": "crib",
+  "name": "Baby crib, detailed",
+  "words": [
+   "crib",
+   "cot",
+   "nursery",
+   "baby"
+  ]
+ },
+ {
+  "id": "iron_bed",
+  "file": "iron_bed",
+  "name": "Iron bed",
+  "words": [
+   "bed",
+   "iron"
+  ]
+ },
+ {
+  "id": "futon",
+  "file": "futon",
+  "name": "Futon",
+  "words": [
+   "futon",
+   "bed"
+  ]
+ },
+ {
+  "id": "dishwasher",
+  "file": "dishwasher",
+  "name": "Dishwasher, detailed",
+  "words": [
+   "dishwasher",
+   "kitchen"
+  ]
+ },
+ {
+  "id": "clothes_washing_machine",
+  "file": "clothes_washing_machine",
+  "name": "Washing machine, detailed",
+  "words": [
+   "washing",
+   "machine",
+   "laundry"
+  ]
+ },
+ {
+  "id": "chest-freezer",
+  "file": "chest-freezer",
+  "name": "Chest freezer",
+  "words": [
+   "freezer",
+   "chest"
+  ]
+ },
+ {
+  "id": "double_vanity",
+  "file": "double_vanity",
+  "name": "Double vanity, detailed",
+  "words": [
+   "double",
+   "vanity",
+   "bathroom",
+   "sink"
+  ]
+ },
+ {
+  "id": "corner_bathtub",
+  "file": "corner_bathtub",
+  "name": "Corner bathtub, detailed",
+  "words": [
+   "corner",
+   "bath",
+   "tub"
+  ]
+ },
+ {
+  "id": "islandBath",
+  "file": "islandBath",
+  "name": "Freestanding island bath",
+  "words": [
+   "island",
+   "bath",
+   "tub",
+   "freestanding"
+  ]
+ },
+ {
+  "id": "jacuzzi",
+  "file": "jacuzzi",
+  "name": "Jacuzzi, detailed",
+  "words": [
+   "jacuzzi",
+   "hot",
+   "tub",
+   "spa"
+  ]
+ },
+ {
+  "id": "table_lamp",
+  "file": "table_lamp",
+  "name": "Table lamp",
+  "words": [
+   "lamp",
+   "light"
+  ]
+ },
+ {
+  "id": "tv",
+  "file": "tv",
+  "name": "Television, detailed",
+  "words": [
+   "tv",
+   "television"
+  ],
+  "fit": {
+   "w": 1.1
+  }
+ },
+ {
+  "id": "wall-flat-tv",
+  "file": "wall-flat-tv",
+  "name": "Wall flat TV",
+  "words": [
+   "tv",
+   "television",
+   "wall"
+  ]
+ },
+ {
+  "id": "aquarium",
+  "file": "aquarium",
+  "name": "Aquarium, detailed",
+  "words": [
+   "aquarium",
+   "fish",
+   "tank"
+  ]
+ },
+ {
+  "id": "bonsai-tree",
+  "file": "bonsai-tree",
+  "name": "Bonsai tree",
+  "words": [
+   "bonsai",
+   "plant",
+   "tree"
+  ]
+ },
+ {
+  "id": "hammock",
+  "file": "hammock",
+  "name": "Hammock",
+  "words": [
+   "hammock",
+   "garden"
+  ]
+ },
+ {
+  "id": "rattanSofa",
+  "file": "rattanSofa",
+  "name": "Rattan sofa",
+  "words": [
+   "rattan",
+   "sofa",
+   "outdoor"
+  ]
+ },
+ {
+  "id": "beach_chair",
+  "file": "beach_chair",
+  "name": "Beach chair",
+  "words": [
+   "beach",
+   "chair",
+   "lounger"
+  ]
+ },
+ {
+  "id": "bicycle",
+  "file": "bicycle",
+  "name": "Bicycle",
+  "words": [
+   "bicycle",
+   "bike"
+  ]
+ },
+ {
+  "id": "step-ladder-metal",
+  "file": "step-ladder-metal",
+  "name": "Step ladder",
+  "words": [
+   "ladder",
+   "steps"
+  ]
+ },
+ {
+  "id": "baby_high_chair",
+  "file": "baby_high_chair",
+  "name": "Baby high chair",
+  "words": [
+   "high",
+   "chair",
+   "baby"
+  ]
+ },
+ {
+  "id": "indoor-bike",
+  "file": "indoor-bike",
+  "name": "Indoor exercise bike",
+  "words": [
+   "exercise",
+   "bike",
+   "gym",
+   "spin"
+  ]
+ }
+]

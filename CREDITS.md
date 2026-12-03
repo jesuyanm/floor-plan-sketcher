@@ -1,0 +1,55 @@
+# Credits and licences
+
+## 3D models in the library ("Sweet Home 3D models")
+
+The models in `models/scopia/` were made by **Scopia Visual Interfaces Systems, s.l.** (https://www.scopia.es), with
+Space Mushrooms (https://www.spacemushrooms.it), and are shared on https://www.sweethome3d.com/freeModels.jsp
+under the **Creative Commons Attribution** licence (version 3.0 Unported; some files also carry the older 2.5 Spain text).
+That licence lets anyone copy, change, redistribute and use the models commercially, as long as the author is credited:
+
+> 3D models by Scopia Visual Interfaces Systems, s.l. (https://www.scopia.es), licensed CC BY
+> (https://creativecommons.org/licenses/by/3.0/).
+
+Each model's own `LICENSE.TXT` inside the downloaded zip was read before it was added; every one named CC BY and none
+carried a NonCommercial, NoDerivatives or ShareAlike term. What was changed: the image textures were replaced by the
+average colour of each texture, models were set on the floor and centred, sized to real-world dimensions where the original
+was not, and packed into a compact binary (`tools/pack_scopia.py`). A picture of each model from above was drawn for the library.
+
+Not used on purpose: the "Contributions" libraries (Free Art License, which asks that changed copies share the same
+licence), Archibit models (NonCommercial) and anything on Trimble 3D Warehouse (cannot be redistributed).
+
+| Model | Source file | Licence |
+| --- | --- | --- |
+| Fireplace (detailed) | fireplace1.zip | CC BY 3.0 |
+| Sofa, three seats | beige_sofa.zip | CC BY 3.0 |
+| Leather sofa | leather_sofa.zip | CC BY 3.0 |
+| Modern armchair | modern_armchair.zip | CC BY 3.0 |
+| Armchair | armchair.zip | CC BY 3.0 |
+| Office chair, detailed | office_chair.zip | CC BY 3.0 |
+| Bar chair | bar_chair.zip | CC BY 3.0 |
+| Coffee table, detailed | coffee_table.zip | CC BY 3.0 |
+| Round table, detailed | round-table.zip | CC BY 3.0 |
+| Teak desk | wooden_office_teak_table.zip | CC BY 3.0 |
+| Dressing table, detailed | dressing-table.zip | CC BY 3.0 |
+| Baby crib, detailed | crib.zip | CC BY 2.5 / 3.0 |
+| Iron bed | iron_bed.zip | CC BY 3.0 |
+| Futon | futon.zip | CC BY 3.0 |
+| Dishwasher, detailed | dishwasher.zip | CC BY 3.0 |
+| Washing machine, detailed | clothes_washing_machine.zip | CC BY 3.0 |
+| Chest freezer | chest-freezer.zip | CC BY 3.0 |
+| Double vanity, detailed | double_vanity.zip | CC BY 2.5 / 3.0 |
+| Corner bathtub, detailed | corner_bathtub.zip | CC BY 2.5 / 3.0 |
+| Freestanding island bath | islandBath.zip | CC BY 3.0 |
+| Jacuzzi, detailed | jacuzzi.zip | CC BY 3.0 |
+| Table lamp | table_lamp.zip | CC BY 2.5 / 3.0 |
+| Television, detailed | tv.zip | CC BY 3.0 |
+| Wall flat TV | wall-flat-tv.zip | CC BY 3.0 |
+| Aquarium, detailed | aquarium.zip | CC BY 3.0 |
+| Bonsai tree | bonsai-tree.zip | CC BY 3.0 |
+| Hammock | hammock.zip | CC BY 3.0 |
+| Rattan sofa | rattanSofa.zip | CC BY 3.0 |
+| Beach chair | beach_chair.zip | CC BY 2.5 / 3.0 |
+| Bicycle | bicycle.zip | CC BY 3.0 |
+| Step ladder | step-ladder-metal.zip | CC BY 3.0 |
+| Baby high chair | baby_high_chair.zip | CC BY 3.0 |
+| Indoor exercise bike | indoor-bike.zip | CC BY 3.0 |

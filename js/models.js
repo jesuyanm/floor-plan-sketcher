@@ -293,9 +293,54 @@
     try { await done((await store('readwrite')).delete(id)); } catch { /* already gone */ }
   }
 
+  /* ---------- the models that come with the app ---------- */
+  /* Scopia's models (Creative Commons Attribution), packed by tools/pack_scopia.py and fetched the first time they are wanted. */
+  const BASE = 'models/scopia/';
+  const packed = new Map(), pending = new Map(), arrivals = [];
+  let listing = null;
+  const shipped = (id) => String(id).startsWith('scopia-');
+
+  function unpack(buffer, entry) {
+    const view = new DataView(buffer), n = view.getUint32(0, true);
+    const dims = { w: view.getFloat32(4, true), h: view.getFloat32(8, true), d: view.getFloat32(12, true) };
+    const mins = [0, 1, 2].map((i) => view.getFloat32(16 + i * 4, true)), range = [dims.w, dims.h, dims.d];
+    const pos = new Float32Array(n * 9), col = new Uint8Array(n * 3);
+    for (let i = 0; i < n * 9; i++) pos[i] = ((view.getInt16(40 + i * 2, true) + 32768) / 65535) * range[i % 3] + mins[i % 3];
+    col.set(new Uint8Array(buffer, 40 + n * 18, n * 3));
+    return { id: `scopia-${entry.id}`, name: entry.name, dims, pos, col, edges: featureEdges(pos, dims) };
+  }
+  /* what ships: [{ id, name, w, d, h, words, ... }] */
+  function shippedList() {
+    if (!listing) listing = (typeof fetch === 'function' ? fetch(`${BASE}index.json`).then((r) => (r.ok ? r.json() : [])) : Promise.resolve([])).catch(() => []);
+    return listing;
+  }
+  function ensure(id) {
+    if (packed.has(id)) return Promise.resolve(packed.get(id));
+    if (!shipped(id) || typeof fetch !== 'function') return Promise.resolve(null);
+    if (!pending.has(id)) {
+      const key = id.slice(7);
+      pending.set(id, shippedList().then(async (all) => {
+        const entry = all.find((e) => e.id === key);
+        if (!entry) return null;
+        const reply = await fetch(`${BASE}${key}.bin`);
+        if (!reply.ok) return null;
+        const model = unpack(await reply.arrayBuffer(), entry);
+        packed.set(id, model);
+        arrivals.forEach((fn) => fn(model));
+        return model;
+      }).catch(() => null));
+    }
+    return pending.get(id);
+  }
+  const lookup = (id) => {
+    const found = models.get(id) || packed.get(id);
+    if (!found && shipped(id)) ensure(id);
+    return found || null;
+  };
+
   const Models = {
     readFiles, normalise, topView, load, add, remove, stage, parseObj, parseMtl, parseGltf, parseGlb,
-    get: (id) => models.get(id) || null,
+    unpack, get: lookup, ensure, shippedList, shipped, onArrival: (fn) => arrivals.push(fn), isLoaded: (id) => models.has(id) || packed.has(id),
     all: () => [...models.values()],
     onChange: (fn) => listeners.push(fn),
     MAX_TRIANGLES,

@@ -242,3 +242,7 @@ Files are made on the device. **Share** appears where the browser can pass a fil
 - `js/ai.js`: optional DeepSeek suggestions
 - `js/app.js`: tools, undo, saving
 - `tests/`: run with `node --test tests/recognizer.test.js`
+
+## Credits
+
+The 3D models in the "Sweet Home 3D models" group are by Scopia (Creative Commons Attribution). See CREDITS.md for each one and what was changed. `tools/pack_scopia.py` rebuilds them from the original zips.

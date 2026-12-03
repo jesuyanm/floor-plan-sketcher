@@ -1,0 +1,455 @@
+[
+ {
+  "id": "fireplace1",
+  "name": "Fireplace (detailed)",
+  "w": 1.154,
+  "d": 0.351,
+  "h": 1.05,
+  "triangles": 752,
+  "bytes": 15832,
+  "words": [
+   "fireplace",
+   "hearth"
+  ]
+ },
+ {
+  "id": "beige_sofa",
+  "name": "Sofa, three seats",
+  "w": 2.234,
+  "d": 0.74,
+  "h": 0.879,
+  "triangles": 35496,
+  "bytes": 745456,
+  "words": [
+   "sofa",
+   "couch"
+  ]
+ },
+ {
+  "id": "leather_sofa",
+  "name": "Leather sofa",
+  "w": 1.925,
+  "d": 0.903,
+  "h": 1.001,
+  "triangles": 26924,
+  "bytes": 565444,
+  "words": [
+   "sofa",
+   "couch",
+   "leather"
+  ]
+ },
+ {
+  "id": "modern_armchair",
+  "name": "Modern armchair",
+  "w": 0.805,
+  "d": 0.675,
+  "h": 0.919,
+  "triangles": 13344,
+  "bytes": 280264,
+  "words": [
+   "armchair",
+   "chair"
+  ]
+ },
+ {
+  "id": "armchair",
+  "name": "Armchair",
+  "w": 0.585,
+  "d": 0.657,
+  "h": 1.001,
+  "triangles": 5232,
+  "bytes": 109912,
+  "words": [
+   "armchair",
+   "chair"
+  ]
+ },
+ {
+  "id": "office_chair",
+  "name": "Office chair, detailed",
+  "w": 0.735,
+  "d": 0.759,
+  "h": 1.194,
+  "triangles": 9336,
+  "bytes": 196096,
+  "words": [
+   "office",
+   "chair",
+   "desk"
+  ]
+ },
+ {
+  "id": "bar_chair",
+  "name": "Bar chair",
+  "w": 0.447,
+  "d": 0.486,
+  "h": 1.078,
+  "triangles": 3636,
+  "bytes": 76396,
+  "words": [
+   "bar",
+   "stool",
+   "chair"
+  ]
+ },
+ {
+  "id": "coffee_table",
+  "name": "Coffee table, detailed",
+  "w": 0.896,
+  "d": 0.472,
+  "h": 0.475,
+  "triangles": 358,
+  "bytes": 7558,
+  "words": [
+   "coffee",
+   "table"
+  ]
+ },
+ {
+  "id": "round-table",
+  "name": "Round table, detailed",
+  "w": 1.1,
+  "d": 1.1,
+  "h": 0.757,
+  "triangles": 392,
+  "bytes": 8272,
+  "words": [
+   "round",
+   "table"
+  ]
+ },
+ {
+  "id": "wooden_office_teak_table",
+  "name": "Teak desk",
+  "w": 1.6,
+  "d": 1.2,
+  "h": 0.754,
+  "triangles": 3596,
+  "bytes": 75556,
+  "words": [
+   "desk",
+   "table",
+   "teak",
+   "office"
+  ]
+ },
+ {
+  "id": "dressing-table",
+  "name": "Dressing table, detailed",
+  "w": 0.857,
+  "d": 0.465,
+  "h": 1.359,
+  "triangles": 2235,
+  "bytes": 46975,
+  "words": [
+   "dressing",
+   "table",
+   "vanity"
+  ]
+ },
+ {
+  "id": "crib",
+  "name": "Baby crib, detailed",
+  "w": 0.728,
+  "d": 1.243,
+  "h": 1.109,
+  "triangles": 20156,
+  "bytes": 423316,
+  "words": [
+   "crib",
+   "cot",
+   "nursery",
+   "baby"
+  ]
+ },
+ {
+  "id": "iron_bed",
+  "name": "Iron bed",
+  "w": 1.297,
+  "d": 2.149,
+  "h": 1.159,
+  "triangles": 23610,
+  "bytes": 495850,
+  "words": [
+   "bed",
+   "iron"
+  ]
+ },
+ {
+  "id": "futon",
+  "name": "Futon",
+  "w": 1.42,
+  "d": 2.113,
+  "h": 0.182,
+  "triangles": 5008,
+  "bytes": 105208,
+  "words": [
+   "futon",
+   "bed"
+  ]
+ },
+ {
+  "id": "dishwasher",
+  "name": "Dishwasher, detailed",
+  "w": 0.45,
+  "d": 0.6,
+  "h": 0.845,
+  "triangles": 4420,
+  "bytes": 92860,
+  "words": [
+   "dishwasher",
+   "kitchen"
+  ]
+ },
+ {
+  "id": "clothes_washing_machine",
+  "name": "Washing machine, detailed",
+  "w": 0.59,
+  "d": 0.602,
+  "h": 0.842,
+  "triangles": 1624,
+  "bytes": 34144,
+  "words": [
+   "washing",
+   "machine",
+   "laundry"
+  ]
+ },
+ {
+  "id": "chest-freezer",
+  "name": "Chest freezer",
+  "w": 1.0,
+  "d": 0.608,
+  "h": 0.616,
+  "triangles": 272,
+  "bytes": 5752,
+  "words": [
+   "freezer",
+   "chest"
+  ]
+ },
+ {
+  "id": "double_vanity",
+  "name": "Double vanity, detailed",
+  "w": 1.852,
+  "d": 0.68,
+  "h": 2.254,
+  "triangles": 30906,
+  "bytes": 649066,
+  "words": [
+   "double",
+   "vanity",
+   "bathroom",
+   "sink"
+  ]
+ },
+ {
+  "id": "corner_bathtub",
+  "name": "Corner bathtub, detailed",
+  "w": 1.6,
+  "d": 1.6,
+  "h": 0.803,
+  "triangles": 19267,
+  "bytes": 404647,
+  "words": [
+   "corner",
+   "bath",
+   "tub"
+  ]
+ },
+ {
+  "id": "islandBath",
+  "name": "Freestanding island bath",
+  "w": 1.696,
+  "d": 0.937,
+  "h": 1.081,
+  "triangles": 23390,
+  "bytes": 491230,
+  "words": [
+   "island",
+   "bath",
+   "tub",
+   "freestanding"
+  ]
+ },
+ {
+  "id": "jacuzzi",
+  "name": "Jacuzzi, detailed",
+  "w": 2.28,
+  "d": 2.28,
+  "h": 0.948,
+  "triangles": 4334,
+  "bytes": 91054,
+  "words": [
+   "jacuzzi",
+   "hot",
+   "tub",
+   "spa"
+  ]
+ },
+ {
+  "id": "table_lamp",
+  "name": "Table lamp",
+  "w": 0.2,
+  "d": 0.2,
+  "h": 0.501,
+  "triangles": 14008,
+  "bytes": 294208,
+  "words": [
+   "lamp",
+   "light"
+  ]
+ },
+ {
+  "id": "tv",
+  "name": "Television, detailed",
+  "w": 1.1,
+  "d": 0.226,
+  "h": 0.894,
+  "triangles": 2732,
+  "bytes": 57412,
+  "words": [
+   "tv",
+   "television"
+  ]
+ },
+ {
+  "id": "wall-flat-tv",
+  "name": "Wall flat TV",
+  "w": 1.028,
+  "d": 0.109,
+  "h": 0.659,
+  "triangles": 392,
+  "bytes": 8272,
+  "words": [
+   "tv",
+   "television",
+   "wall"
+  ]
+ },
+ {
+  "id": "aquarium",
+  "name": "Aquarium, detailed",
+  "w": 0.702,
+  "d": 0.302,
+  "h": 0.52,
+  "triangles": 5622,
+  "bytes": 118102,
+  "words": [
+   "aquarium",
+   "fish",
+   "tank"
+  ]
+ },
+ {
+  "id": "bonsai-tree",
+  "name": "Bonsai tree",
+  "w": 0.445,
+  "d": 0.383,
+  "h": 0.429,
+  "triangles": 8128,
+  "bytes": 170728,
+  "words": [
+   "bonsai",
+   "plant",
+   "tree"
+  ]
+ },
+ {
+  "id": "hammock",
+  "name": "Hammock",
+  "w": 3.505,
+  "d": 1.643,
+  "h": 1.585,
+  "triangles": 21956,
+  "bytes": 461116,
+  "words": [
+   "hammock",
+   "garden"
+  ]
+ },
+ {
+  "id": "rattanSofa",
+  "name": "Rattan sofa",
+  "w": 1.285,
+  "d": 0.724,
+  "h": 0.787,
+  "triangles": 2068,
+  "bytes": 43468,
+  "words": [
+   "rattan",
+   "sofa",
+   "outdoor"
+  ]
+ },
+ {
+  "id": "beach_chair",
+  "name": "Beach chair",
+  "w": 0.696,
+  "d": 1.935,
+  "h": 1.081,
+  "triangles": 12784,
+  "bytes": 268504,
+  "words": [
+   "beach",
+   "chair",
+   "lounger"
+  ]
+ },
+ {
+  "id": "bicycle",
+  "name": "Bicycle",
+  "w": 0.46,
+  "d": 1.492,
+  "h": 0.843,
+  "triangles": 3976,
+  "bytes": 83536,
+  "words": [
+   "bicycle",
+   "bike"
+  ]
+ },
+ {
+  "id": "step-ladder-metal",
+  "name": "Step ladder",
+  "w": 0.578,
+  "d": 0.759,
+  "h": 1.8,
+  "triangles": 1704,
+  "bytes": 35824,
+  "words": [
+   "ladder",
+   "steps"
+  ]
+ },
+ {
+  "id": "baby_high_chair",
+  "name": "Baby high chair",
+  "w": 0.6,
+  "d": 0.644,
+  "h": 1.04,
+  "triangles": 3948,
+  "bytes": 82948,
+  "words": [
+   "high",
+   "chair",
+   "baby"
+  ]
+ },
+ {
+  "id": "indoor-bike",
+  "name": "Indoor exercise bike",
+  "w": 0.718,
+  "d": 1.012,
+  "h": 1.313,
+  "triangles": 4054,
+  "bytes": 85174,
+  "words": [
+   "exercise",
+   "bike",
+   "gym",
+   "spin"
+  ]
+ }
+]
