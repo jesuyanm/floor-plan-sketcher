@@ -115,6 +115,82 @@
     ctx.restore();
   }
 
+  /* Soft colours by material, so a plan reads at a glance: fabric, wood, water, appliances, plants. */
+  const TINTS = [
+    [/toilet|sink|basin|bath|shower|tub|bidet|urinal|jacuzzi|spa/, '#e3eff5'],
+    [/fridge|refrig|stove|oven|cooktop|hob|dishwasher|washer|dryer|microwave|freezer|hood|heater|boiler|water ?heater|furnace/, '#e8ebed'],
+    [/plant|tree|shrub|bush|hedge|flower|garden|lawn|planter|pot/, '#e1eeda'],
+    [/sofa|couch|bed|chair|armchair|stool|bench|ottoman|cushion|recliner|crib|cot|mattress|seat/, '#efe7dd'],
+    [/table|desk|wardrobe|cabinet|cupboard|shelf|shelves|bookcase|dresser|drawer|counter|island|sideboard|pantry|vanity|closet|tv|stand/, '#f2e4d0'],
+  ];
+  function tint(el) {
+    const key = `${el.type} ${el.style || ''} ${el.item || ''}`.toLowerCase();
+    for (const [pattern, colour] of TINTS) if (pattern.test(key)) return colour;
+    return '#ffffff';
+  }
+
+  /* A faint shadow under standing furniture, so it lifts off the floor. Skipped in exports. */
+  function drawShadow(ctx, el) {
+    if (ctx.beginGroup || el.lift > 0 || M.isGround(el) || el.type === 'column') return;
+    ctx.save();
+    ctx.translate(el.c.x, el.c.y);
+    ctx.rotate(el.angle);
+    ctx.shadowColor = 'rgba(28, 35, 38, 0.26)';
+    ctx.shadowBlur = 7; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(-el.w / 2, -el.h / 2, el.w, el.h, Math.min(0.06, el.w / 4, el.h / 4));
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* A floor finish suggested by the room's name: tiles in wet rooms, boards elsewhere. */
+  function floorKind(label) {
+    const name = String(label || '').toLowerCase();
+    if (/bath|wc|toilet|shower|kitchen|laundry|utility|pantry|ensuite|powder|mud/.test(name)) return 'tile';
+    if (/bed|living|lounge|dining|office|study|hall|corridor|landing|nook|library|den|family|guest|nursery|studio/.test(name)) return 'wood';
+    if (/garage|storage|plant|workshop|balcony|patio|terrace|porch/.test(name)) return 'slab';
+    return null;
+  }
+
+  function drawFloor(ctx, view, el) {
+    const kind = floorKind(el.label);
+    if (!kind || ctx.beginGroup) return;
+    const pts = M.outline(el), box = G.bbox(pts);
+    const px = view ? view.scale : 60;
+    ctx.save();
+    path(ctx, pts, true);
+    ctx.clip();
+    ctx.lineWidth = 1 / px;
+    ctx.strokeStyle = 'rgba(70, 90, 96, 0.16)';
+    ctx.beginPath();
+    if (kind === 'tile') {
+      const t = 0.3;
+      if (t * px >= 6) {
+        for (let x = Math.floor(box.minX / t) * t; x <= box.maxX; x += t) { ctx.moveTo(x, box.minY); ctx.lineTo(x, box.maxY); }
+        for (let y = Math.floor(box.minY / t) * t; y <= box.maxY; y += t) { ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y); }
+      }
+    } else if (kind === 'wood') {
+      const plank = 0.18, run = 1.2;
+      if (plank * px >= 5) {
+        let row = 0;
+        for (let y = Math.floor(box.minY / plank) * plank; y <= box.maxY; y += plank, row++) {
+          ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y);
+          const shift = (row * 0.37) % run;
+          for (let x = Math.floor(box.minX / run) * run + shift; x <= box.maxX; x += run) { ctx.moveTo(x, y); ctx.lineTo(x, y + plank); }
+        }
+      }
+    } else if (kind === 'slab') {
+      const t = 1.2;
+      if (t * px >= 10) {
+        for (let x = Math.floor(box.minX / t) * t; x <= box.maxX; x += t) { ctx.moveTo(x, box.minY); ctx.lineTo(x, box.maxY); }
+        for (let y = Math.floor(box.minY / t) * t; y <= box.maxY; y += t) { ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y); }
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   const HUNG = ['wallcab', 'cabinet', 'bookshelf', 'closetshelf', 'pantry', 'dresser', 'sideboard', 'basecab', 'hood'];
 
   /* Symbols are drawn in the box's own axes, centred on 0,0. */
@@ -125,7 +201,7 @@
     ctx.rotate(el.angle);
     if (el.flip) ctx.scale(-1, 1);
     ctx.lineWidth = line * 1.5;
-    ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : '#ffffff';
+    ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : tint(el);
     if (el.lift >= 1.2 && HUNG.includes(el.style)) { // overhead cupboards are dashed, as on a drawing
       ctx.setLineDash([line * 5, line * 4]);
       ctx.fillStyle = 'rgba(0, 0, 0, 0)';
@@ -734,6 +810,7 @@
       path(ctx, M.outline(el), true);
       ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(el.fill) ? `${el.fill}b3` : ROOM_FILL;
       ctx.fill();
+      drawFloor(ctx, view, el);
     }
 
     const usual = state.wallThickness || WALL;
@@ -774,7 +851,7 @@
 
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
-    for (const el of of(...M.BOXED)) if (!M.isGround(el)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line)); }
+    for (const el of of(...M.BOXED)) if (!M.isGround(el)) { ctx.strokeStyle = INK; drawShadow(ctx, el); grouped(el, () => drawSymbol(ctx, el, line)); }
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
