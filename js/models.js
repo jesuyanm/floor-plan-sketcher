@@ -160,7 +160,8 @@
   }
   const numbers = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).map(Number);
 
-  function parseDae(source) {
+  /* `pixels(name)` may return { w, h, data } (RGBA) for a texture picture, so each triangle can take the colour its picture has there. */
+  function parseDae(source, pixels) {
     const doc = parseXml(source), ids = new Map();
     const index = (n) => { if (n.attrs.id) ids.set(n.attrs.id, n); n.kids.forEach(index); };
     index(doc);
@@ -171,17 +172,34 @@
     if (!collada) throw new Error('That is not a Collada (.dae) file.');
     const asset = kid(collada, 'asset'), unitNode = asset && kid(asset, 'unit'), upNode = asset && kid(asset, 'up_axis');
     const unit = unitNode && Number(unitNode.attrs.meter) > 0 ? Number(unitNode.attrs.meter) : 1, up = upNode ? upNode.text.trim() : 'Y_UP';
+    const base = (path) => String(path || '').split(/[\\/]/).pop().toLowerCase();
+    const rgb = (t) => { const c = numbers(t); return c.length >= 3 ? [0, 1, 2].map((i) => Math.round(Math.min(1, Math.max(0, c[i])) * 255)) : null; };
 
-    const colours = new Map();
-    const effectColour = (materialId) => {
-      if (colours.has(materialId)) return colours.get(materialId);
-      let out = GREY;
+    /* A material's look: a flat colour and, when it has one, the picture its diffuse takes. */
+    const looks = new Map();
+    const look = (materialId) => {
+      if (looks.has(materialId)) return looks.get(materialId);
+      let out = { colour: GREY, image: null, uv: null };
       const material = ids.get(materialId), inst = material && kid(material, 'instance_effect'), effect = inst && ref(inst.attrs.url);
       const shader = effect && ['phong', 'lambert', 'blinn', 'constant'].map((t) => deep(effect, t)).find(Boolean);
       const diffuse = shader && (kid(shader, 'diffuse') || kid(shader, 'emission'));
-      const color = diffuse && kid(diffuse, 'color');
-      if (color) { const c = numbers(color.text); if (c.length >= 3) out = [0, 1, 2].map((i) => Math.round(Math.min(1, Math.max(0, c[i])) * 255)); }
-      colours.set(materialId, out);
+      if (diffuse) {
+        const color = kid(diffuse, 'color'), texture = kid(diffuse, 'texture'), param = kid(diffuse, 'param');
+        if (color) out.colour = rgb(color.text) || GREY;
+        else if (param) { const np = effect.kids.concat(...effect.kids.map((k) => k.kids), ...effect.kids.map((k) => k.kids.flatMap((j) => j.kids))).find((n) => n.tag === 'newparam' && n.attrs.sid === param.attrs.ref); const c = np && kid(np, 'float4'); if (c) out.colour = rgb(c.text) || GREY; }
+        if (texture) {
+          // the texture names a sampler, which names a surface, which names an image; Collada 1.5 names the image directly
+          const find = (sid) => { let hit = null; const walk = (n) => { if (n.tag === 'newparam' && n.attrs.sid === sid) hit = n; n.kids.forEach(walk); }; walk(effect); return hit; };
+          let imageId = texture.attrs.texture;
+          const sampler = find(texture.attrs.texture), sam = sampler && kid(sampler, 'sampler2D');
+          if (sam) { const src = kid(sam, 'source'), surf = src && find(src.text.trim()), surface = surf && kid(surf, 'surface'), init = surface && kid(surface, 'init_from'); if (init) imageId = init.text.trim(); else if (src) imageId = src.text.trim(); }
+          const image = ids.get(imageId), file = image && (kid(image, 'init_from') || deep(image, 'init_from'));
+          out.image = file ? base(file.text) : null;
+          out.uv = texture.attrs.texcoord || null;
+          if (out.image && !(pixels && pixels(out.image))) out.image = null;
+        }
+      }
+      looks.set(materialId, out);
       return out;
     };
 
@@ -208,21 +226,43 @@
       if (!mesh) return;
       const source = (url) => { const n = ref(url), arr = n && kid(n, 'float_array'), acc = n && deep(n, 'accessor'); return arr ? { data: numbers(arr.text), stride: acc && Number(acc.attrs.stride) > 0 ? Number(acc.attrs.stride) : 3 } : null; };
       const vertexSource = (id) => { const v = ids.get(id), input = v && kids(v, 'input').find((i) => i.attrs.semantic === 'POSITION'); return input && source(input.attrs.source); };
-      for (const prim of mesh.kids.filter((k) => ['triangles', 'polylist', 'polygons'].includes(k.tag))) {
+      for (const prim of mesh.kids.filter((k) => ['triangles', 'polylist', 'polygons', 'trifans', 'tristrips'].includes(k.tag))) {
         const inputs = kids(prim, 'input'), stride = Math.max(...inputs.map((i) => Number(i.attrs.offset) || 0)) + 1;
         const vin = inputs.find((i) => i.attrs.semantic === 'VERTEX');
         if (!vin) continue;
         const positions = vertexSource(String(vin.attrs.source).replace(/^#/, ''));
         if (!positions) continue;
-        const offset = Number(vin.attrs.offset) || 0, target = binding[prim.attrs.material], colour = target ? effectColour(target) : GREY;
+        const offset = Number(vin.attrs.offset) || 0, bound = binding[prim.attrs.material], target = bound && bound.target, mat = target ? look(target) : { colour: GREY, image: null };
+        // the picture's coordinates: the set this material's texture asks for, else the first
+        let uvs = null, uvOffset = 0, picture = null;
+        if (mat.image) {
+          const wanted = bound.uv && mat.uv && bound.uv[mat.uv] !== undefined ? String(bound.uv[mat.uv]) : null;
+          const sets = inputs.filter((i) => i.attrs.semantic === 'TEXCOORD'), pick = (wanted !== null && sets.find((i) => String(i.attrs.set || 0) === wanted)) || sets[0];
+          if (pick) { uvs = source(pick.attrs.source); uvOffset = Number(pick.attrs.offset) || 0; picture = pixels(mat.image); }
+        }
+        const faces = []; // each: the index tuples of one polygon (or strip/fan, already split into triangles)
+        const tuple = (p, at) => { const o = at * stride; return [p[o + offset], uvs ? p[o + uvOffset] : 0]; };
         const polygons = [];
-        if (prim.tag === 'triangles') { const p = numbers(kid(prim, 'p') && kid(prim, 'p').text), n = Math.floor(p.length / stride / 3); for (let t = 0; t < n; t++) polygons.push([0, 1, 2].map((k) => p[(t * 3 + k) * stride + offset])); }
-        else if (prim.tag === 'polylist') { const vc = numbers(kid(prim, 'vcount') && kid(prim, 'vcount').text), p = numbers(kid(prim, 'p') && kid(prim, 'p').text); let at = 0; for (const c of vc) { const f = []; for (let k = 0; k < c; k++) f.push(p[(at + k) * stride + offset]); polygons.push(f); at += c; } }
-        else for (const pn of kids(prim, 'p')) { const p = numbers(pn.text), f = []; for (let k = 0; k < p.length / stride; k++) f.push(p[k * stride + offset]); polygons.push(f); }
+        if (prim.tag === 'triangles') { const p = numbers(kid(prim, 'p') && kid(prim, 'p').text), n = Math.floor(p.length / stride / 3); for (let t = 0; t < n; t++) polygons.push([0, 1, 2].map((k) => tuple(p, t * 3 + k))); }
+        else if (prim.tag === 'polylist') { const vc = numbers(kid(prim, 'vcount') && kid(prim, 'vcount').text), p = numbers(kid(prim, 'p') && kid(prim, 'p').text); let at = 0; for (const c of vc) { const f = []; for (let k = 0; k < c; k++) f.push(tuple(p, at + k)); polygons.push(f); at += c; } }
+        else if (prim.tag === 'polygons') for (const pn of kids(prim, 'p')) { const p = numbers(pn.text), f = []; for (let k = 0; k < Math.floor(p.length / stride); k++) f.push(tuple(p, k)); polygons.push(f); }
+        else for (const pn of kids(prim, 'p')) {
+          const p = numbers(pn.text), n = Math.floor(p.length / stride);
+          for (let k = 2; k < n; k++) polygons.push(prim.tag === 'trifans' ? [tuple(p, 0), tuple(p, k - 1), tuple(p, k)] : (k % 2 ? [tuple(p, k - 1), tuple(p, k - 2), tuple(p, k)] : [tuple(p, k - 2), tuple(p, k - 1), tuple(p, k)]));
+        }
         for (const f of polygons) for (let k = 1; k + 1 < f.length; k++) {
-          for (const vi of [f[0], f[k], f[k + 1]]) {
+          const tri = [f[0], f[k], f[k + 1]];
+          for (const [vi] of tri) {
             const o = vi * positions.stride, x = positions.data[o], y = positions.data[o + 1], z = positions.data[o + 2];
             pos.push(matrix[0] * x + matrix[1] * y + matrix[2] * z + matrix[3], matrix[4] * x + matrix[5] * y + matrix[6] * z + matrix[7], matrix[8] * x + matrix[9] * y + matrix[10] * z + matrix[11]);
+          }
+          let colour = mat.colour;
+          if (picture && uvs) {
+            let u = 0, v = 0;
+            for (const [, ti] of tri) { u += uvs.data[ti * uvs.stride]; v += uvs.data[ti * uvs.stride + 1]; }
+            u = ((u / 3) % 1 + 1) % 1; v = ((v / 3) % 1 + 1) % 1; // the picture repeats; Collada's v counts up from the bottom
+            const px = (Math.min(picture.h - 1, Math.floor((1 - v) * picture.h)) * picture.w + Math.min(picture.w - 1, Math.floor(u * picture.w))) * 4;
+            colour = [picture.data[px], picture.data[px + 1], picture.data[px + 2]];
           }
           col.push(colour[0], colour[1], colour[2]);
           if (col.length / 3 > MAX_TRIANGLES) throw new Error(tooBig(col.length / 3));
@@ -234,8 +274,12 @@
       const m = mul(matrix, local(node));
       for (const k of node.kids) {
         if (k.tag === 'instance_geometry') {
-          const binding = {};
-          for (const im of k.kids.length ? (deep(k, 'technique_common') ? kids(deep(k, 'technique_common'), 'instance_material') : []) : []) binding[im.attrs.symbol] = String(im.attrs.target || '').replace(/^#/, '');
+          const binding = {}, common = deep(k, 'technique_common');
+          for (const im of common ? kids(common, 'instance_material') : []) {
+            const uv = {};
+            for (const bv of kids(im, 'bind_vertex_input')) if (bv.attrs.input_semantic === 'TEXCOORD') uv[bv.attrs.semantic] = bv.attrs.input_set;
+            binding[im.attrs.symbol] = { target: String(im.attrs.target || '').replace(/^#/, ''), uv };
+          }
           const g = ref(k.attrs.url); if (g) addGeometry(g, m, binding);
         } else if (k.tag === 'instance_node') { const n = ref(k.attrs.url); if (n) instances(n, m, depth + 1); }
         else if (k.tag === 'node') instances(k, m, depth + 1);
@@ -247,7 +291,7 @@
     // set upright (Y up) and in metres
     for (let i = 0; i < pos.length; i += 3) {
       let x = pos[i], y = pos[i + 1], z = pos[i + 2];
-      if (up === 'Z_UP') [y, z] = [z, -y]; else if (up === 'X_UP') [x, y] = [y, -x];
+      if (up === 'Z_UP') [y, z] = [z, -y]; else if (up === 'X_UP') [x, y] = [-y, x];
       pos[i] = x * unit; pos[i + 1] = y * unit; pos[i + 2] = z * unit;
     }
     return { pos: Float32Array.from(pos), col: Uint8Array.from(col) };
@@ -268,7 +312,7 @@
       const method = view.getUint16(at + 10, true), size = view.getUint32(at + 20, true), nameLen = view.getUint16(at + 28, true), extraLen = view.getUint16(at + 30, true), noteLen = view.getUint16(at + 32, true), head = view.getUint32(at + 42, true);
       const name = decoder.decode(u8.subarray(at + 46, at + 46 + nameLen));
       at += 46 + nameLen + extraLen + noteLen;
-      if (name.endsWith('/') || !/\.(dae|obj|mtl|glb|gltf|bin)$/i.test(name)) continue;
+      if (name.endsWith('/') || !/\.(dae|obj|mtl|glb|gltf|bin|jpe?g|png)$/i.test(name)) continue;
       const start = head + 30 + view.getUint16(head + 26, true) + view.getUint16(head + 28, true);
       let data = u8.slice(start, start + size);
       if (method === 8) {
@@ -298,7 +342,18 @@
     const kind = ext(main.name);
     let raw;
     if (kind === 'dae') {
-      raw = parseDae(await text(main));
+      const pictures = new Map();
+      if (root.document && root.createImageBitmap) {
+        for (const f of list.filter((f) => ['jpg', 'jpeg', 'png'].includes(ext(f.name)))) {
+          try {
+            const bmp = await root.createImageBitmap(new Blob([await bytes(f)])), size = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+            const cv = root.document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * size)); cv.height = Math.max(1, Math.round(bmp.height * size));
+            const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+            pictures.set(f.name.toLowerCase(), { w: cv.width, h: cv.height, data: cx.getImageData(0, 0, cv.width, cv.height).data });
+          } catch (_) { /* a picture that will not open leaves its flat colour */ }
+        }
+      }
+      raw = parseDae(await text(main), (name) => pictures.get(name));
     } else if (kind === 'obj') {
       const source = await text(main), mtls = {};
       for (const file of list.filter((f) => ext(f.name) === 'mtl')) Object.assign(mtls, parseMtl(await text(file)));
@@ -445,7 +500,7 @@
   /* ---------- the models that come with the app ---------- */
   /* The models that ship with the app, packed by tools/pack_scopia.py (Scopia, Creative Commons Attribution) and
      tools/pack_real.py (Poly Haven, public domain), and fetched the first time they are wanted. */
-  const PACKS = [{ prefix: 'scopia-', base: 'models/scopia/' }, { prefix: 'real-', base: 'models/real/' }, { prefix: 'built-', base: 'models/built/' }];
+  const PACKS = [{ prefix: 'scopia-', base: 'models/scopia/' }, { prefix: 'real-', base: 'models/real/' }, { prefix: 'built-', base: 'models/built/' }, { prefix: 'crowd-', base: 'models/crowd/' }];
   const packed = new Map(), pending = new Map(), arrivals = [], listings = new Map();
   const packOf = (id) => PACKS.find((p) => String(id).startsWith(p.prefix)) || null;
   const shipped = (id) => !!packOf(id);

@@ -770,6 +770,146 @@ window.RealMap = {
   "d": 4.742,
   "h": 4.142
  },
+ "Person 1": {
+  "model": "crowd-crowd_01",
+  "picture": "models/crowd/crowd_01.png",
+  "w": 0.447,
+  "d": 0.64,
+  "h": 1.806
+ },
+ "Person 2": {
+  "model": "crowd-crowd_02",
+  "picture": "models/crowd/crowd_02.png",
+  "w": 0.849,
+  "d": 0.578,
+  "h": 1.795
+ },
+ "Person 3": {
+  "model": "crowd-crowd_03",
+  "picture": "models/crowd/crowd_03.png",
+  "w": 0.591,
+  "d": 0.595,
+  "h": 1.868
+ },
+ "Person 4": {
+  "model": "crowd-crowd_04",
+  "picture": "models/crowd/crowd_04.png",
+  "w": 0.616,
+  "d": 0.506,
+  "h": 1.806
+ },
+ "Person 5": {
+  "model": "crowd-crowd_05",
+  "picture": "models/crowd/crowd_05.png",
+  "w": 0.588,
+  "d": 0.585,
+  "h": 1.863
+ },
+ "Person 6": {
+  "model": "crowd-crowd_06",
+  "picture": "models/crowd/crowd_06.png",
+  "w": 0.404,
+  "d": 0.563,
+  "h": 1.68
+ },
+ "Person 7": {
+  "model": "crowd-crowd_07",
+  "picture": "models/crowd/crowd_07.png",
+  "w": 0.402,
+  "d": 0.672,
+  "h": 1.759
+ },
+ "Person 8": {
+  "model": "crowd-crowd_08",
+  "picture": "models/crowd/crowd_08.png",
+  "w": 0.538,
+  "d": 0.467,
+  "h": 1.727
+ },
+ "Person 9": {
+  "model": "crowd-crowd_09",
+  "picture": "models/crowd/crowd_09.png",
+  "w": 0.607,
+  "d": 0.385,
+  "h": 1.716
+ },
+ "Person 10": {
+  "model": "crowd-crowd_10",
+  "picture": "models/crowd/crowd_10.png",
+  "w": 0.64,
+  "d": 0.447,
+  "h": 1.806
+ },
+ "Person 11": {
+  "model": "crowd-crowd_11",
+  "picture": "models/crowd/crowd_11.png",
+  "w": 0.605,
+  "d": 0.51,
+  "h": 1.863
+ },
+ "Person 12": {
+  "model": "crowd-crowd_12",
+  "picture": "models/crowd/crowd_12.png",
+  "w": 0.605,
+  "d": 0.51,
+  "h": 1.863
+ },
+ "Person 13": {
+  "model": "crowd-crowd_13",
+  "picture": "models/crowd/crowd_13.png",
+  "w": 0.545,
+  "d": 0.517,
+  "h": 1.704
+ },
+ "Person 14": {
+  "model": "crowd-crowd_14",
+  "picture": "models/crowd/crowd_14.png",
+  "w": 0.389,
+  "d": 0.541,
+  "h": 1.615
+ },
+ "Person 15": {
+  "model": "crowd-crowd_15",
+  "picture": "models/crowd/crowd_15.png",
+  "w": 0.599,
+  "d": 0.879,
+  "h": 1.859
+ },
+ "Person 16": {
+  "model": "crowd-crowd_16",
+  "picture": "models/crowd/crowd_16.png",
+  "w": 0.615,
+  "d": 0.599,
+  "h": 1.868
+ },
+ "Person 17": {
+  "model": "crowd-crowd_17",
+  "picture": "models/crowd/crowd_17.png",
+  "w": 0.618,
+  "d": 0.906,
+  "h": 1.875
+ },
+ "Person 18": {
+  "model": "crowd-crowd_18",
+  "picture": "models/crowd/crowd_18.png",
+  "w": 0.84,
+  "d": 0.778,
+  "h": 1.607
+ },
+ "Person 19": {
+  "model": "crowd-crowd_19",
+  "picture": "models/crowd/crowd_19.png",
+  "w": 0.639,
+  "d": 0.795,
+  "h": 1.85
+ },
+ "Person 20": {
+  "model": "crowd-crowd_20",
+  "picture": "models/crowd/crowd_20.png",
+  "w": 0.477,
+  "d": 0.546,
+  "h": 1.62
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

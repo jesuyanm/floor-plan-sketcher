@@ -109,3 +109,25 @@ test('a zip with a Collada file in it is opened, stored or compressed', async ()
 test('a SketchUp file is refused with a pointer to Collada', async () => {
   await assert.rejects(Models.readFiles([{ name: 'chair.skp' }]), /Collada/);
 });
+
+test('Collada: a texture picture gives each triangle the colour it has at its coordinates (v counts up from the bottom)', () => {
+  const dae = `<COLLADA><asset><up_axis>Y_UP</up_axis></asset>
+<library_images><image id="im"><init_from>pics/Tex.PNG</init_from></image></library_images>
+<library_effects><effect id="e"><profile_COMMON><newparam sid="surf"><surface type="2D"><init_from>im</init_from></surface></newparam><newparam sid="samp"><sampler2D><source>surf</source></sampler2D></newparam>
+<technique><phong><diffuse><texture texture="samp" texcoord="UVSET0"/></diffuse></phong></technique></profile_COMMON></effect></library_effects>
+<library_materials><material id="m"><instance_effect url="#e"/></material></library_materials>
+<library_geometries><geometry id="g"><mesh>
+<source id="p"><float_array id="pa" count="9">0 0 0 1 0 0 0 1 0</float_array><technique_common><accessor source="#pa" count="3" stride="3"/></technique_common></source>
+<source id="t"><float_array id="ta" count="6">0.1 0.9 0.3 0.9 0.1 0.7</float_array><technique_common><accessor source="#ta" count="3" stride="2"/></technique_common></source>
+<vertices id="v"><input semantic="POSITION" source="#p"/></vertices>
+<triangles material="sym" count="1"><input semantic="VERTEX" source="#v" offset="0"/><input semantic="TEXCOORD" source="#t" offset="0" set="0"/><p>0 1 2</p></triangles>
+</mesh></geometry></library_geometries>
+<library_visual_scenes><visual_scene id="s"><node><instance_geometry url="#g"><bind_material><technique_common><instance_material symbol="sym" target="#m"><bind_vertex_input semantic="UVSET0" input_semantic="TEXCOORD" input_set="0"/></instance_material></technique_common></bind_material></instance_geometry></node></visual_scene></library_visual_scenes>
+<scene><instance_visual_scene url="#s"/></scene></COLLADA>`;
+  // a 2 x 2 picture: top row red, green; bottom row blue, white. The triangle's centre is at u 0.17, v 0.83: near the top left.
+  const data = Uint8ClampedArray.from([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255]);
+  const raw = Models.parseDae(dae, (name) => (name === 'tex.png' ? { w: 2, h: 2, data } : null));
+  assert.deepStrictEqual(Array.from(raw.col), [255, 0, 0]);
+  const bottom = Models.parseDae(dae.replace('0.1 0.9 0.3 0.9 0.1 0.7', '0.1 0.1 0.3 0.1 0.1 0.3'), (name) => ({ w: 2, h: 2, data }));
+  assert.deepStrictEqual(Array.from(bottom.col), [0, 0, 255]);
+});
