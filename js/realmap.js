@@ -1078,6 +1078,90 @@ window.RealMap = {
   "d": 0.651,
   "h": 2.15
  },
+ "Open base cabinet, 80 cm": {
+  "model": "furn-kit_cab_base80",
+  "picture": "models/furniture/kit_cab_base80.png",
+  "w": 0.8,
+  "d": 0.588,
+  "h": 0.76
+ },
+ "Base cabinet, 80 cm, with drawer opening": {
+  "model": "furn-kit_cab_base80_drawer",
+  "picture": "models/furniture/kit_cab_base80_drawer.png",
+  "w": 0.8,
+  "d": 0.588,
+  "h": 0.76
+ },
+ "Open base cabinet, 60 cm": {
+  "model": "furn-kit_cab_base60",
+  "picture": "models/furniture/kit_cab_base60.png",
+  "w": 0.6,
+  "d": 0.588,
+  "h": 0.76
+ },
+ "Open base cabinet, 40 cm": {
+  "model": "furn-kit_cab_base40",
+  "picture": "models/furniture/kit_cab_base40.png",
+  "w": 0.4,
+  "d": 0.588,
+  "h": 0.76
+ },
+ "Open base cabinet, 20 cm": {
+  "model": "furn-kit_cab_base20",
+  "picture": "models/furniture/kit_cab_base20.png",
+  "w": 0.2,
+  "d": 0.37,
+  "h": 0.76
+ },
+ "Tall open cabinet, 50 cm": {
+  "model": "furn-kit_cab_tall50",
+  "picture": "models/furniture/kit_cab_tall50.png",
+  "w": 0.5,
+  "d": 0.588,
+  "h": 2.15
+ },
+ "Open wall cabinet, 70 cm": {
+  "model": "furn-kit_cab_wall70",
+  "picture": "models/furniture/kit_cab_wall70.png",
+  "w": 0.7,
+  "d": 0.318,
+  "h": 0.74
+ },
+ "Wall cabinet, 110 cm, with lift-up door": {
+  "model": "furn-kit_cab_wall110",
+  "picture": "models/furniture/kit_cab_wall110.png",
+  "w": 1.1,
+  "d": 0.318,
+  "h": 0.74
+ },
+ "Base cabinet, 100 cm, with two drawers": {
+  "model": "furn-kit_cab_isl100",
+  "picture": "models/furniture/kit_cab_isl100.png",
+  "w": 0.992,
+  "d": 0.482,
+  "h": 0.946
+ },
+ "Base cabinet, 45 cm, with shelves": {
+  "model": "furn-kit_cab_isl45",
+  "picture": "models/furniture/kit_cab_isl45.png",
+  "w": 0.45,
+  "d": 0.464,
+  "h": 0.946
+ },
+ "Island worktop with end panel, 3 m": {
+  "model": "furn-kit_top_island3m",
+  "picture": "models/furniture/kit_top_island3m.png",
+  "w": 3.0,
+  "d": 0.9,
+  "h": 1.1
+ },
+ "Kitchen tap, spring spout": {
+  "model": "furn-kit_tap_spring",
+  "picture": "models/furniture/kit_tap_spring.png",
+  "w": 0.118,
+  "d": 0.255,
+  "h": 0.427
+ },
  "Kitchen tap, pull-down": {
   "model": "furn-kit_tap_pull",
   "picture": "models/furniture/kit_tap_pull.png",

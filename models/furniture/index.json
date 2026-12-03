@@ -139,8 +139,7 @@
   "triangles": 3030,
   "bytes": 63670,
   "words": [
-   "island",
-   "kitchen"
+   "island with hob"
   ],
   "for": [
    "Kitchen island, 3 m, with drawers"
@@ -171,12 +170,192 @@
   "triangles": 3488,
   "bytes": 73288,
   "words": [
-   "tall cabinet",
-   "oven",
-   "kitchen"
+   "tall cabinet with appliance"
   ],
   "for": [
    "Tall cabinet with built-in appliance, 60 cm"
+  ]
+ },
+ {
+  "id": "kit_cab_base80",
+  "name": "Open base cabinet, 80 cm",
+  "w": 0.8,
+  "d": 0.588,
+  "h": 0.76,
+  "triangles": 144,
+  "bytes": 3064,
+  "words": [
+   "open base cabinet"
+  ],
+  "for": [
+   "Open base cabinet, 80 cm"
+  ]
+ },
+ {
+  "id": "kit_cab_base80_drawer",
+  "name": "Base cabinet, 80 cm, with drawer opening",
+  "w": 0.8,
+  "d": 0.588,
+  "h": 0.76,
+  "triangles": 176,
+  "bytes": 3736,
+  "words": [
+   "base cabinet with drawer opening"
+  ],
+  "for": [
+   "Base cabinet, 80 cm, with drawer opening"
+  ]
+ },
+ {
+  "id": "kit_cab_base60",
+  "name": "Open base cabinet, 60 cm",
+  "w": 0.6,
+  "d": 0.588,
+  "h": 0.76,
+  "triangles": 120,
+  "bytes": 2560,
+  "words": [
+   "open base cabinet 60"
+  ],
+  "for": [
+   "Open base cabinet, 60 cm"
+  ]
+ },
+ {
+  "id": "kit_cab_base40",
+  "name": "Open base cabinet, 40 cm",
+  "w": 0.4,
+  "d": 0.588,
+  "h": 0.76,
+  "triangles": 120,
+  "bytes": 2560,
+  "words": [
+   "open base cabinet 40"
+  ],
+  "for": [
+   "Open base cabinet, 40 cm"
+  ]
+ },
+ {
+  "id": "kit_cab_base20",
+  "name": "Open base cabinet, 20 cm",
+  "w": 0.2,
+  "d": 0.37,
+  "h": 0.76,
+  "triangles": 96,
+  "bytes": 2056,
+  "words": [
+   "open base cabinet 20"
+  ],
+  "for": [
+   "Open base cabinet, 20 cm"
+  ]
+ },
+ {
+  "id": "kit_cab_tall50",
+  "name": "Tall open cabinet, 50 cm",
+  "w": 0.5,
+  "d": 0.588,
+  "h": 2.15,
+  "triangles": 120,
+  "bytes": 2560,
+  "words": [
+   "tall open cabinet"
+  ],
+  "for": [
+   "Tall open cabinet, 50 cm"
+  ]
+ },
+ {
+  "id": "kit_cab_wall70",
+  "name": "Open wall cabinet, 70 cm",
+  "w": 0.7,
+  "d": 0.318,
+  "h": 0.74,
+  "triangles": 120,
+  "bytes": 2560,
+  "words": [
+   "open wall cabinet"
+  ],
+  "for": [
+   "Open wall cabinet, 70 cm"
+  ]
+ },
+ {
+  "id": "kit_cab_wall110",
+  "name": "Wall cabinet, 110 cm, with lift-up door",
+  "w": 1.1,
+  "d": 0.318,
+  "h": 0.74,
+  "triangles": 320,
+  "bytes": 6760,
+  "words": [
+   "wall cabinet with lift-up door"
+  ],
+  "for": [
+   "Wall cabinet, 110 cm, with lift-up door"
+  ]
+ },
+ {
+  "id": "kit_cab_isl100",
+  "name": "Base cabinet, 100 cm, with two drawers",
+  "w": 0.992,
+  "d": 0.482,
+  "h": 0.946,
+  "triangles": 156,
+  "bytes": 3316,
+  "words": [
+   "base cabinet with two drawers"
+  ],
+  "for": [
+   "Base cabinet, 100 cm, with two drawers"
+  ]
+ },
+ {
+  "id": "kit_cab_isl45",
+  "name": "Base cabinet, 45 cm, with shelves",
+  "w": 0.45,
+  "d": 0.464,
+  "h": 0.946,
+  "triangles": 144,
+  "bytes": 3064,
+  "words": [
+   "base cabinet with shelves"
+  ],
+  "for": [
+   "Base cabinet, 45 cm, with shelves"
+  ]
+ },
+ {
+  "id": "kit_top_island3m",
+  "name": "Island worktop with end panel, 3 m",
+  "w": 3.0,
+  "d": 0.9,
+  "h": 1.1,
+  "triangles": 222,
+  "bytes": 4702,
+  "words": [
+   "island worktop",
+   "countertop"
+  ],
+  "for": [
+   "Island worktop with end panel, 3 m"
+  ]
+ },
+ {
+  "id": "kit_tap_spring",
+  "name": "Kitchen tap, spring spout",
+  "w": 0.118,
+  "d": 0.255,
+  "h": 0.427,
+  "triangles": 59998,
+  "bytes": 1259998,
+  "words": [
+   "spring tap",
+   "tap"
+  ],
+  "for": [
+   "Kitchen tap, spring spout"
   ]
  },
  {
@@ -501,8 +680,7 @@
   "triangles": 6410,
   "bytes": 134650,
   "words": [
-   "island",
-   "kitchen"
+   "island with hob"
   ],
   "for": [
    "Kitchen island with breakfast bar, 3.7 m, with hob"
@@ -533,8 +711,7 @@
   "triangles": 38615,
   "bytes": 810955,
   "words": [
-   "island",
-   "kitchen"
+   "island with hob"
   ],
   "for": [
    "Kitchen island with rail, 3.7 m, with hob"
@@ -611,9 +788,7 @@
   "triangles": 60000,
   "bytes": 1260040,
   "words": [
-   "kitchen",
-   "whole kitchen",
-   "cabinets"
+   "whole kitchen"
   ],
   "for": [
    "Kitchen, 4.5 m cabinet run with island, hood and stools"

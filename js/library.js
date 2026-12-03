@@ -250,6 +250,18 @@
   f("Knife, fork and spoon", 'appliance', 0.38, 0.39, "cutlery|fork|knife");
   f("Drinking glass", 'appliance', 0.12, 0.12, "glass");
   f("Kitchen, 4.5 m cabinet run with island, hood and stools", 'appliance', 5.6, 3.95, "whole kitchen");
+  f("Open base cabinet, 80 cm", 'appliance', 0.8, 0.59, "open base cabinet");
+  f("Base cabinet, 80 cm, with drawer opening", 'appliance', 0.8, 0.59, "base cabinet with drawer opening");
+  f("Open base cabinet, 60 cm", 'appliance', 0.6, 0.59, "open base cabinet 60");
+  f("Open base cabinet, 40 cm", 'appliance', 0.4, 0.59, "open base cabinet 40");
+  f("Open base cabinet, 20 cm", 'appliance', 0.2, 0.37, "open base cabinet 20");
+  f("Tall open cabinet, 50 cm", 'appliance', 0.5, 0.59, "tall open cabinet");
+  f("Open wall cabinet, 70 cm", 'appliance', 0.7, 0.32, "open wall cabinet", { lift: 1.52, keepReal: true });
+  f("Wall cabinet, 110 cm, with lift-up door", 'appliance', 1.1, 0.32, "wall cabinet with lift-up door", { lift: 1.52, keepReal: true });
+  f("Base cabinet, 100 cm, with two drawers", 'appliance', 0.99, 0.48, "base cabinet with two drawers");
+  f("Base cabinet, 45 cm, with shelves", 'appliance', 0.45, 0.46, "base cabinet with shelves");
+  f("Island worktop with end panel, 3 m", 'appliance', 3.0, 0.9, "island worktop|countertop");
+  f("Kitchen tap, spring spout", 'appliance', 0.12, 0.25, "spring tap|tap", { lift: 0.91, keepReal: true });
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
