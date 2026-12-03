@@ -306,7 +306,12 @@ void main() {
     /* Standing inside the plan: a spot on the floor, which way you face, and how high your eyes are. */
     const eye = { x: 0, z: 0, yaw: 0, pitch: 0, height: 1.55 };
     let mode = 'orbit', tour = null, held = {}, last = 0, running = false;
-    const camera = () => (mode === 'eye'
+    /* At eye level you can follow a person walking about (default) or see through their eyes. */
+    let follow = true;
+    const walk = { phase: 0, amp: 0, lx: null, lz: null };
+    const camera = () => (mode === 'eye' && follow
+      ? { target: [eye.x, eye.height * 0.72, eye.z], turn: eye.yaw, tilt: Math.max(0.15, Math.min(1.2, 0.62 - eye.pitch * 0.6)), far: 3.4, near: 0.1, end: 400, fov: 0.62 }
+      : mode === 'eye'
       ? { target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.62 }
       : orbit);
 
@@ -348,7 +353,7 @@ void main() {
       program = derivs ? link(VERTEX, FRAGMENT(true)) : null;
       if (!program) { derivs = null; program = link(VERTEX, FRAGMENT(false)); }
       if (!program) throw new Error('This browser cannot show 3D.');
-      buffers = { solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer() };
+      buffers = { solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer(), walker: gl.createBuffer(), walkerClear: gl.createBuffer() };
       shadow = null;
       if (!small && gl.getExtension('WEBGL_depth_texture')) { // a map of what the sun can see, for shadows
         shadowProgram = link(SHADOW_VERTEX, SHADOW_FRAGMENT);
@@ -556,6 +561,23 @@ void main() {
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
+    /* The walking person, rebuilt each frame at the spot they stand. */
+    let figure = null;
+    function placeFigure() {
+      figure = null;
+      if (mode !== 'eye' || !follow || overhead || small || !window.Walker) return;
+      const moved = walk.lx === null ? 0 : Math.hypot(eye.x - walk.lx, eye.z - walk.lz);
+      walk.lx = eye.x; walk.lz = eye.z;
+      if (moved > 1e-4) { walk.phase += moved * 4.2; walk.amp = Math.min(0.65, walk.amp + 0.25); } else walk.amp = 0;
+      figure = window.Walker.build({ x: eye.x, z: eye.z }, { height: eye.height / 0.94, phase: walk.phase, amp: walk.amp, yaw: eye.yaw });
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.walker); gl.bufferData(gl.ARRAY_BUFFER, figure.solid, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.walkerClear); gl.bufferData(gl.ARRAY_BUFFER, figure.clear, gl.DYNAMIC_DRAW);
+    }
+    const drawFigure = (key) => {
+      const data = figure && figure[key === 'walker' ? 'solid' : 'clear'];
+      if (!data || !data.length) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]); point(); gl.drawArrays(gl.TRIANGLES, 0, data.length / 10);
+    };
     const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     function blankTexture() {
       if (!dummy) {
@@ -613,6 +635,7 @@ void main() {
         gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2);
         if (outdoors) paintGround();
         if (mesh.solid.length) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers.solid); point(); gl.drawArrays(gl.TRIANGLES, 0, mesh.solid.length / 10); }
+        drawFigure('walker');
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       });
     }
@@ -628,6 +651,7 @@ void main() {
       if (!lined && shadowDirty) castShadows();
       const cam = overhead ? { target: [overhead.x, 0, overhead.z], turn: 0, tilt: Math.PI / 2 - 1e-4, far: 30 } : camera();
       if (!lined && post) sizePost(width, height);
+      placeFigure();
       let chosen = [];
       if (!lined && !small && !overhead && planes.length) {
         const at = frame(cam).eye;
@@ -698,11 +722,13 @@ void main() {
       gl.uniform1f(gl.getUniformLocation(program, 'fogFrom'), outdoors ? Math.max(60, (cam.far || 0) * 2.5) : 1e9);
       if (outdoors) paintGround();
       draw('solid');
+      drawFigure('walker');
       // glass, water and leaves are drawn after, and do not hide each other
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       draw('clear');
+      drawFigure('walkerClear');
       if (finishing) finishPicture(width, height, cam);
     }
 
@@ -877,6 +903,7 @@ void main() {
 
     /* Stand in the first room, looking along it. `high` is the height of the eyes in metres. */
     function stand(high) {
+      walk.lx = null;
       if (high > 0) eye.height = high;
       if (mode !== 'eye') {
         const first = (mesh.spots && mesh.spots[0]) || [(mesh.min[0] + mesh.max[0]) / 2, (mesh.min[2] + mesh.max[2]) / 2];
@@ -905,7 +932,7 @@ void main() {
     /* 'lines' (black on white, the default) or 'colour'. */
     const look = (next) => { if (next) { drawing = next; redraw(); } return drawing; };
 
-    return { show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye };
+    return { show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, following: () => follow, follow: (on) => { follow = !!on; walk.lx = null; redraw(); } };
   }
 
   root.View3D = { create, matrix };

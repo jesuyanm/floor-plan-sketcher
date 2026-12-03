@@ -4296,7 +4296,7 @@
   const PERSON_KEY = 'floorplan.person.v1';
   const eyeOf = (person) => person * 0.94;
   const showEye = (on) => {
-    for (const id of ['three-eye-row', 'three-tour', 'three-pad']) $(id).hidden = !on;
+    for (const id of ['three-eye-row', 'three-tour', 'three-pad', 'three-follow']) $(id).hidden = !on;
     $('three-eye').setAttribute('aria-pressed', String(on));
     $('three-tour').setAttribute('aria-pressed', 'false');
     $('three-tour').textContent = 'Walk through';
@@ -4336,6 +4336,12 @@
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, stop);
   }
+  $('three-follow').addEventListener('click', () => {
+    const on = !three.following();
+    three.follow(on);
+    $('three-follow').setAttribute('aria-pressed', String(on));
+    $('three-follow').textContent = on ? 'Watch them walk' : 'See through their eyes';
+  });
   $('three-corner').addEventListener('click', () => { three.frameAll(false); showEye(false); });
   $('three-top').addEventListener('click', () => { three.frameAll(true); showEye(false); });
   $('three-in').addEventListener('click', () => three.zoom(0.8));
