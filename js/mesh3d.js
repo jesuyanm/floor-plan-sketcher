@@ -13,7 +13,7 @@
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const C = {
-    wall: '#e9e6df', top: '#3a4245', floor: '#d6c3a5', ground: '#c9cdc4', door: '#9a6b45', frame: '#f4f2ee',
+    wall: '#e9e6df', top: '#9ca1a4', floor: '#d6c3a5', ground: '#c9cdc4', door: '#9a6b45', frame: '#f4f2ee',
     glass: '#8fc4e8', wood: '#b08a62', darkwood: '#7d5a3c', white: '#f3f3f1', fabric: '#7f93a8', pillow: '#eef0f2',
     metal: '#aab2b8', black: '#2b3033', leaf: '#4f8a55', pot: '#b8765a', water: '#5fb6d9', lawn: '#8cb56a',
     paving: '#bdb9b0', deck: '#b99873', rug: '#b9a5b8', grey: '#c8ccd0',
@@ -218,6 +218,13 @@
       if (to - from < 0.005) return;
       b3.prism([on(faces[0], from), on(faces[0], to), on(faces[1], to), on(faces[1], from)], y0, y1, C.wall,
         { top: y1 >= tall - 1e-3 ? C.top : C.wall });
+      if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) { // a skirting board along the foot of each face
+        const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
+        faces.forEach((f, k) => {
+          const push = G.mul(side, (k === 0 ? -across : across) * 0.014), A = on(f, from), B = on(f, to);
+          b3.prism([A, B, G.add(B, push), G.add(A, push)], 0, 0.11, C.frame);
+        });
+      }
     };
     let at = 0;
     for (const gap of gapsIn(a, b, thickness, openings)) {
@@ -275,13 +282,17 @@
     const [low, high] = heights(el, tall);
     const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(n, k));
     // the lining around the opening: a jamb each side and a head, with a sill under a window
-    const jamb = Math.min(0.05, width / 6);
+    const jamb = Math.min(0.07, width / 6);
     const frameColour = FRAMES[el.frame] || C.frame, doorColour = el.frame === 'wood' || !FRAMES[el.frame] ? C.door : FRAMES[el.frame];
     if (el.style !== 'garage' && width > 0.2) {
-      slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), 0.13, low, high, frameColour);
-      slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, 0.13, low, high, frameColour);
-      slab(b3, G.add(el.a, G.mul(u, jamb)), G.sub(el.b, G.mul(u, jamb)), 0.13, high - 0.05, high, frameColour);
-      if (el.type === 'window') slab(b3, G.sub(el.a, G.mul(u, 0.03)), G.add(el.b, G.mul(u, 0.03)), 0.2, low - 0.03, low + 0.02, frameColour);
+      const depth = 0.17; // the casing stands a little proud of the wall on both sides
+      slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, high + 0.02, frameColour);
+      slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, depth, low, high + 0.02, frameColour);
+      slab(b3, G.sub(el.a, G.mul(u, 0.02)), G.add(el.b, G.mul(u, 0.02)), depth + 0.01, high, high + 0.045, frameColour);
+      if (el.type === 'window') {
+        slab(b3, G.sub(el.a, G.mul(u, 0.05)), G.add(el.b, G.mul(u, 0.05)), 0.24, low - 0.03, low + 0.02, frameColour); // the sill
+        slab(b3, G.sub(el.a, G.mul(u, 0.02)), G.add(el.b, G.mul(u, 0.02)), depth, low - 0.09, low - 0.03, frameColour); // the apron under it
+      }
     }
     if (el.type === 'opening') return;
     if (el.type === 'window') {
@@ -314,6 +325,12 @@
     const swung = (hinge, radius, along) => {
       const tip = G.add(hinge, G.add(G.mul(u, along * radius * Math.cos(turned)), G.mul(n, side * radius * Math.sin(turned))));
       leaf(b3, hinge, tip, 0.045, 0.01, high, el, doorColour);
+      if (radius > 0.4) { // a lever handle near the free edge, and two hinges
+        const run = G.unit(G.sub(tip, hinge)), grip = G.sub(tip, G.mul(run, 0.07)), nx = { x: -run.y, y: run.x };
+        slab(b3, G.sub(grip, G.mul(run, 0.07)), G.add(grip, G.mul(run, 0.07)), 0.085, 1.0, 1.03, C.metal);
+        slab(b3, G.sub(grip, G.mul(nx, 0.01)), G.add(grip, G.mul(nx, 0.01)), 0.075, 0.99, 1.04, C.metal);
+        for (const hy of [0.25, high - 0.25]) slab(b3, hinge, G.add(hinge, G.mul(run, 0.03)), 0.055, hy, hy + 0.1, C.metal);
+      }
     };
     if (el.style === 'double' || el.style === 'french') { swung(el.a, width / 2, 1); swung(el.b, width / 2, -1); return; }
     if (el.style === 'pocket') { leaf(b3, at(Math.min(share, 0.95)), at(1), 0.045, 0.01, high, el, doorColour); return; }
