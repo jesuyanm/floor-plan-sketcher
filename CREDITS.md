@@ -61,3 +61,7 @@ https://polyhaven.com/license). They were thinned to a few thousand triangles an
 `tools/pack_real.py`. Each stands in for the matching built-in shape; `js/realmap.js` says which. The authors
 credited on Poly Haven include Kirill Sannikov and others; no credit is required, and the list of models is in
 `tools/real_models.json`.
+
+The kitchen, bathroom, bed and sofa models named `q_*` in `models/real/` are from **Quaternius' Ultimate House Interior Pack**
+(https://quaternius.com), also CC0 (https://creativecommons.org/publicdomain/zero/1.0/), fetched through poly.pizza by
+`tools/pack_quaternius.py` and rescaled to real-world sizes.

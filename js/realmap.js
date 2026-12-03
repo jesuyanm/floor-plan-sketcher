@@ -336,6 +336,174 @@ window.RealMap = {
   "d": 0.593,
   "h": 0.856
  },
+ "Basin": {
+  "model": "real-q_bathroom_sink",
+  "picture": "models/real/q_bathroom_sink.png",
+  "w": 0.814,
+  "d": 0.478,
+  "h": 0.848
+ },
+ "Pedestal basin": {
+  "model": "real-q_bathroom_sink",
+  "picture": "models/real/q_bathroom_sink.png",
+  "w": 0.814,
+  "d": 0.478,
+  "h": 0.848
+ },
+ "Toilet": {
+  "model": "real-q_toilet",
+  "picture": "models/real/q_toilet.png",
+  "w": 0.491,
+  "d": 0.693,
+  "h": 0.779
+ },
+ "One-piece toilet": {
+  "model": "real-q_toilet",
+  "picture": "models/real/q_toilet.png",
+  "w": 0.491,
+  "d": 0.693,
+  "h": 0.779
+ },
+ "Round-front toilet": {
+  "model": "real-q_toilet",
+  "picture": "models/real/q_toilet.png",
+  "w": 0.491,
+  "d": 0.693,
+  "h": 0.779
+ },
+ "Bathtub": {
+  "model": "real-q_bathtub",
+  "picture": "models/real/q_bathtub.png",
+  "w": 1.7,
+  "d": 0.701,
+  "h": 0.549
+ },
+ "Kitchen sink with drainer": {
+  "model": "real-q_kitchen_sink",
+  "picture": "models/real/q_kitchen_sink.png",
+  "w": 0.606,
+  "d": 0.672,
+  "h": 1.155
+ },
+ "Fridge": {
+  "model": "real-q_fridge",
+  "picture": "models/real/q_fridge.png",
+  "w": 0.706,
+  "d": 0.708,
+  "h": 1.8
+ },
+ "French door fridge": {
+  "model": "real-q_fridge",
+  "picture": "models/real/q_fridge.png",
+  "w": 0.706,
+  "d": 0.708,
+  "h": 1.8
+ },
+ "Range, six burners": {
+  "model": "real-q_oven",
+  "picture": "models/real/q_oven.png",
+  "w": 0.761,
+  "d": 0.696,
+  "h": 1.035
+ },
+ "Single bed": {
+  "model": "real-q_bed_single",
+  "picture": "models/real/q_bed_single.png",
+  "w": 0.98,
+  "d": 1.95,
+  "h": 0.671
+ },
+ "Twin XL bed": {
+  "model": "real-q_bed_single",
+  "picture": "models/real/q_bed_single.png",
+  "w": 0.98,
+  "d": 1.95,
+  "h": 0.671
+ },
+ "King bed": {
+  "model": "real-q_bed_king",
+  "picture": "models/real/q_bed_king.png",
+  "w": 1.55,
+  "d": 2.0,
+  "h": 0.615
+ },
+ "Queen bed": {
+  "model": "real-q_bed_king",
+  "picture": "models/real/q_bed_king.png",
+  "w": 1.55,
+  "d": 2.0,
+  "h": 0.615
+ },
+ "California king bed": {
+  "model": "real-q_bed_king",
+  "picture": "models/real/q_bed_king.png",
+  "w": 1.55,
+  "d": 2.0,
+  "h": 0.615
+ },
+ "Bunk bed": {
+  "model": "real-q_bunk_bed",
+  "picture": "models/real/q_bunk_bed.png",
+  "w": 1.084,
+  "d": 1.999,
+  "h": 1.515
+ },
+ "Four-seat sofa": {
+  "model": "real-q_couch_large",
+  "picture": "models/real/q_couch_large.png",
+  "w": 2.601,
+  "d": 0.946,
+  "h": 1.001
+ },
+ "L-shaped sofa": {
+  "model": "real-q_l_couch",
+  "picture": "models/real/q_l_couch.png",
+  "w": 2.695,
+  "d": 2.077,
+  "h": 1.085
+ },
+ "Cactus": {
+  "model": "real-q_cactus",
+  "picture": "models/real/q_cactus.png",
+  "w": 0.206,
+  "d": 0.203,
+  "h": 0.507
+ },
+ "Monstera": {
+  "model": "real-q_houseplant",
+  "picture": "models/real/q_houseplant.png",
+  "w": 0.376,
+  "d": 0.376,
+  "h": 0.577
+ },
+ "Fiddle-leaf fig": {
+  "model": "real-q_houseplant",
+  "picture": "models/real/q_houseplant.png",
+  "w": 0.376,
+  "d": 0.376,
+  "h": 0.577
+ },
+ "Flowering pot plant": {
+  "model": "real-q_houseplant",
+  "picture": "models/real/q_houseplant.png",
+  "w": 0.376,
+  "d": 0.376,
+  "h": 0.577
+ },
+ "Floor lamp": {
+  "model": "real-q_floor_light",
+  "picture": "models/real/q_floor_light.png",
+  "w": 0.72,
+  "d": 0.758,
+  "h": 1.61
+ },
+ "Bin": {
+  "model": "real-q_trashcan",
+  "picture": "models/real/q_trashcan.png",
+  "w": 0.329,
+  "d": 0.43,
+  "h": 0.597
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

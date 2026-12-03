@@ -745,5 +745,258 @@
    "clock"
   ],
   "for": []
+ },
+ {
+  "id": "q_bathroom_sink",
+  "name": "Bathroom sink",
+  "w": 0.814,
+  "d": 0.478,
+  "h": 0.848,
+  "triangles": 350,
+  "bytes": 7390,
+  "words": [
+   "sink",
+   "basin"
+  ],
+  "for": [
+   "Basin",
+   "Pedestal basin"
+  ]
+ },
+ {
+  "id": "q_toilet",
+  "name": "Toilet",
+  "w": 0.491,
+  "d": 0.693,
+  "h": 0.779,
+  "triangles": 402,
+  "bytes": 8482,
+  "words": [
+   "toilet",
+   "wc"
+  ],
+  "for": [
+   "Toilet",
+   "One-piece toilet",
+   "Round-front toilet"
+  ]
+ },
+ {
+  "id": "q_bathtub",
+  "name": "Bathtub",
+  "w": 1.7,
+  "d": 0.701,
+  "h": 0.549,
+  "triangles": 248,
+  "bytes": 5248,
+  "words": [
+   "bath",
+   "tub"
+  ],
+  "for": [
+   "Bathtub"
+  ]
+ },
+ {
+  "id": "q_kitchen_sink",
+  "name": "Kitchen sink",
+  "w": 0.606,
+  "d": 0.672,
+  "h": 1.155,
+  "triangles": 444,
+  "bytes": 9364,
+  "words": [
+   "sink",
+   "kitchen"
+  ],
+  "for": [
+   "Kitchen sink with drainer"
+  ]
+ },
+ {
+  "id": "q_fridge",
+  "name": "Fridge",
+  "w": 0.706,
+  "d": 0.708,
+  "h": 1.8,
+  "triangles": 404,
+  "bytes": 8524,
+  "words": [
+   "fridge",
+   "refrigerator"
+  ],
+  "for": [
+   "Fridge",
+   "French door fridge"
+  ]
+ },
+ {
+  "id": "q_oven",
+  "name": "Oven and hob",
+  "w": 0.761,
+  "d": 0.696,
+  "h": 1.035,
+  "triangles": 528,
+  "bytes": 11128,
+  "words": [
+   "oven",
+   "range",
+   "stove"
+  ],
+  "for": [
+   "Range, six burners"
+  ]
+ },
+ {
+  "id": "q_bed_single",
+  "name": "Single bed",
+  "w": 0.98,
+  "d": 1.95,
+  "h": 0.671,
+  "triangles": 536,
+  "bytes": 11296,
+  "words": [
+   "bed",
+   "single"
+  ],
+  "for": [
+   "Single bed",
+   "Twin XL bed"
+  ]
+ },
+ {
+  "id": "q_bed_king",
+  "name": "King bed",
+  "w": 1.55,
+  "d": 2.0,
+  "h": 0.615,
+  "triangles": 676,
+  "bytes": 14236,
+  "words": [
+   "bed",
+   "king",
+   "queen"
+  ],
+  "for": [
+   "King bed",
+   "Queen bed",
+   "California king bed"
+  ]
+ },
+ {
+  "id": "q_bunk_bed",
+  "name": "Bunk bed",
+  "w": 1.084,
+  "d": 1.999,
+  "h": 1.515,
+  "triangles": 960,
+  "bytes": 20200,
+  "words": [
+   "bunk",
+   "bed"
+  ],
+  "for": [
+   "Bunk bed"
+  ]
+ },
+ {
+  "id": "q_couch_large",
+  "name": "Large couch",
+  "w": 2.601,
+  "d": 0.946,
+  "h": 1.001,
+  "triangles": 1460,
+  "bytes": 30700,
+  "words": [
+   "sofa",
+   "couch"
+  ],
+  "for": [
+   "Four-seat sofa"
+  ]
+ },
+ {
+  "id": "q_l_couch",
+  "name": "L-shaped couch",
+  "w": 2.695,
+  "d": 2.077,
+  "h": 1.085,
+  "triangles": 1423,
+  "bytes": 29923,
+  "words": [
+   "sofa",
+   "couch",
+   "corner"
+  ],
+  "for": [
+   "L-shaped sofa"
+  ]
+ },
+ {
+  "id": "q_cactus",
+  "name": "Cactus",
+  "w": 0.206,
+  "d": 0.203,
+  "h": 0.507,
+  "triangles": 412,
+  "bytes": 8692,
+  "words": [
+   "cactus",
+   "plant"
+  ],
+  "for": [
+   "Cactus"
+  ]
+ },
+ {
+  "id": "q_houseplant",
+  "name": "Houseplant",
+  "w": 0.376,
+  "d": 0.376,
+  "h": 0.577,
+  "triangles": 324,
+  "bytes": 6844,
+  "words": [
+   "plant",
+   "houseplant"
+  ],
+  "for": [
+   "Monstera",
+   "Fiddle-leaf fig",
+   "Flowering pot plant"
+  ]
+ },
+ {
+  "id": "q_floor_light",
+  "name": "Floor lamp",
+  "w": 0.72,
+  "d": 0.758,
+  "h": 1.61,
+  "triangles": 244,
+  "bytes": 5164,
+  "words": [
+   "lamp",
+   "floor",
+   "light"
+  ],
+  "for": [
+   "Floor lamp"
+  ]
+ },
+ {
+  "id": "q_trashcan",
+  "name": "Trash can",
+  "w": 0.329,
+  "d": 0.43,
+  "h": 0.597,
+  "triangles": 739,
+  "bytes": 15559,
+  "words": [
+   "bin",
+   "trash"
+  ],
+  "for": [
+   "Bin"
+  ]
  }
 ]

@@ -1,0 +1,225 @@
+[
+ {
+  "id": "q_bathroom_sink",
+  "from": "Bathroom Sink",
+  "name": "Bathroom sink",
+  "for": [
+   "Basin",
+   "Pedestal basin"
+  ],
+  "words": [
+   "sink",
+   "basin"
+  ],
+  "scale": 0.586,
+  "turn": 0
+ },
+ {
+  "id": "q_toilet",
+  "from": "Toilet",
+  "name": "Toilet",
+  "for": [
+   "Toilet",
+   "One-piece toilet",
+   "Round-front toilet"
+  ],
+  "words": [
+   "toilet",
+   "wc"
+  ],
+  "scale": 0.41,
+  "turn": 0
+ },
+ {
+  "id": "q_bathtub",
+  "from": "Bathtub",
+  "name": "Bathtub",
+  "for": [
+   "Bathtub"
+  ],
+  "words": [
+   "bath",
+   "tub"
+  ],
+  "scale": 0.436,
+  "turn": 1
+ },
+ {
+  "id": "q_kitchen_sink",
+  "from": "Kitchen Sink",
+  "name": "Kitchen sink",
+  "for": [
+   "Kitchen sink with drainer"
+  ],
+  "words": [
+   "sink",
+   "kitchen"
+  ],
+  "scale": 0.6,
+  "turn": 0
+ },
+ {
+  "id": "q_fridge",
+  "from": "Kitchen Fridge",
+  "name": "Fridge",
+  "for": [
+   "Fridge",
+   "French door fridge"
+  ],
+  "words": [
+   "fridge",
+   "refrigerator"
+  ],
+  "scale": 0.544,
+  "turn": 0
+ },
+ {
+  "id": "q_oven",
+  "from": "Oven",
+  "name": "Oven and hob",
+  "for": [
+   "Range, six burners"
+  ],
+  "words": [
+   "oven",
+   "range",
+   "stove"
+  ],
+  "scale": 0.65,
+  "turn": 0
+ },
+ {
+  "id": "q_bed_single",
+  "from": "Bed Single",
+  "name": "Single bed",
+  "for": [
+   "Single bed",
+   "Twin XL bed"
+  ],
+  "words": [
+   "bed",
+   "single"
+  ],
+  "scale": 0.495,
+  "turn": 0
+ },
+ {
+  "id": "q_bed_king",
+  "from": "Bed King",
+  "name": "King bed",
+  "for": [
+   "King bed",
+   "Queen bed",
+   "California king bed"
+  ],
+  "words": [
+   "bed",
+   "king",
+   "queen"
+  ],
+  "scale": 0.506,
+  "turn": 0
+ },
+ {
+  "id": "q_bunk_bed",
+  "from": "Bunk Bed",
+  "name": "Bunk bed",
+  "for": [
+   "Bunk bed"
+  ],
+  "words": [
+   "bunk",
+   "bed"
+  ],
+  "scale": 0.5,
+  "turn": 0
+ },
+ {
+  "id": "q_couch_large",
+  "from": "Couch Large",
+  "name": "Large couch",
+  "for": [
+   "Four-seat sofa"
+  ],
+  "words": [
+   "sofa",
+   "couch"
+  ],
+  "scale": 0.475,
+  "turn": 0
+ },
+ {
+  "id": "q_l_couch",
+  "from": "L Couch",
+  "name": "L-shaped couch",
+  "for": [
+   "L-shaped sofa"
+  ],
+  "words": [
+   "sofa",
+   "couch",
+   "corner"
+  ],
+  "scale": 0.48,
+  "turn": 0
+ },
+ {
+  "id": "q_cactus",
+  "from": "Cactus",
+  "name": "Cactus",
+  "for": [
+   "Cactus"
+  ],
+  "words": [
+   "cactus",
+   "plant"
+  ],
+  "scale": 0.6,
+  "turn": 0
+ },
+ {
+  "id": "q_houseplant",
+  "from": "Houseplant",
+  "name": "Houseplant",
+  "for": [
+   "Monstera",
+   "Fiddle-leaf fig",
+   "Flowering pot plant"
+  ],
+  "words": [
+   "plant",
+   "houseplant"
+  ],
+  "scale": 1.5,
+  "turn": 0
+ },
+ {
+  "id": "q_floor_light",
+  "from": "Light Floor",
+  "name": "Floor lamp",
+  "for": [
+   "Floor lamp"
+  ],
+  "words": [
+   "lamp",
+   "floor",
+   "light"
+  ],
+  "scale": 1.8,
+  "turn": 0
+ },
+ {
+  "id": "q_trashcan",
+  "from": "Trashcan",
+  "name": "Trash can",
+  "for": [
+   "Bin"
+  ],
+  "words": [
+   "bin",
+   "trash"
+  ],
+  "scale": 0.27,
+  "turn": 0
+ }
+]

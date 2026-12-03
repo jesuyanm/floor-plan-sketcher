@@ -57,6 +57,10 @@ def accessor(g, i):
     rows = np.lib.stride_tricks.as_strided(raw[base:], shape=(a.count, size), strides=(stride, 1))
     return np.frombuffer(np.ascontiguousarray(rows).tobytes(), dtype=dt).reshape(a.count, comps)
 
+def srgb(v):
+    v = np.clip(np.array(v, dtype=float), 0, 1)
+    return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(v, 1 / 2.4) - 0.055)  # glTF colour factors are linear
+
 def load(path):
     g = GLTF2().load(path); folder = os.path.dirname(path)
     images = {}
@@ -83,9 +87,9 @@ def load(path):
                     c = uv[idx].mean(axis=1)
                     h, w = image.shape[:2]
                     px = image[(np.mod(c[:, 1], 1) * (h - 1)).astype(int), (np.mod(c[:, 0], 1) * (w - 1)).astype(int)] / 255.0
-                    rgb = px * np.array(factor[:3])
+                    rgb = px * srgb(factor[:3])
                 else:
-                    rgb = np.tile(np.array(factor[:3]), (len(idx), 1))
+                    rgb = np.tile(srgb(factor[:3]), (len(idx), 1))
                 base = sum(len(p) for p in P)
                 P.append(pos); F.append(idx + base); C.append(rgb)
         for c in n.children or []: walk(c, m)
