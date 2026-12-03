@@ -1814,8 +1814,60 @@
       canvas.dataset.cursor = 'scale';
       $('hint').textContent = `Tap where the ${entry.name.toLowerCase()} goes. Esc cancels.`;
     });
+    dragFromLibrary(button, entry);
     seen.observe(button);
     return button;
+  }
+
+  /* Drag an item out of the library and drop it on the plan. A pen or mouse can go any way; a finger drags
+     sideways, because up and down scrolls the list. */
+  let dragged = null, justDragged = false;
+  function dragFromLibrary(button, entry) {
+    button.addEventListener('pointerdown', (e) => {
+      if (e.button > 0 || dragged) return;
+      dragged = { id: e.pointerId, x: e.clientX, y: e.clientY, live: false, touch: e.pointerType === 'touch', ghost: null };
+    });
+    button.addEventListener('pointermove', (e) => {
+      if (!dragged || dragged.id !== e.pointerId) return;
+      const dx = e.clientX - dragged.x, dy = e.clientY - dragged.y;
+      if (!dragged.live) {
+        const far = Math.hypot(dx, dy) > (dragged.touch ? 14 : 8);
+        if (!far || (dragged.touch && Math.abs(dx) < Math.abs(dy))) return;
+        dragged.live = true;
+        try { button.setPointerCapture(e.pointerId); } catch { /* already gone */ }
+        const ghost = control('div', { className: 'drag-ghost' });
+        const picture = button.querySelector('canvas');
+        if (picture) { const copy = document.createElement('canvas'); copy.width = picture.width; copy.height = picture.height; copy.getContext('2d').drawImage(picture, 0, 0); ghost.append(copy); }
+        ghost.append(control('span', { textContent: entry.name }));
+        document.body.append(ghost);
+        dragged.ghost = ghost;
+        $('library').classList.add('dragging');
+      }
+      dragged.ghost.style.transform = `translate(${e.clientX - 40}px, ${e.clientY - 40}px)`;
+      const over = document.elementFromPoint(e.clientX, e.clientY);
+      dragged.ghost.classList.toggle('ok', !!over && over === canvas);
+      e.preventDefault();
+    });
+    const finish = (e, drop) => {
+      if (!dragged || dragged.id !== e.pointerId) return;
+      const { live, ghost } = dragged;
+      dragged = null;
+      if (!live) return;
+      ghost.remove();
+      $('library').classList.remove('dragging');
+      justDragged = true;
+      setTimeout(() => { justDragged = false; }, 0);
+      const over = drop && document.elementFromPoint(e.clientX, e.clientY);
+      if (over !== canvas) return;
+      const layer = activeLayer();
+      if (!layer.visible || layer.locked) { say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`); return; }
+      const rect = canvas.getBoundingClientRect();
+      showLibrary(false);
+      placeItem(entry, toWorld({ x: e.clientX - rect.left, y: e.clientY - rect.top }));
+    };
+    button.addEventListener('pointerup', (e) => finish(e, true));
+    button.addEventListener('pointercancel', (e) => finish(e, false));
+    button.addEventListener('click', (e) => { if (justDragged) e.stopImmediatePropagation(); }, true);
   }
 
   function section(name, entries) {

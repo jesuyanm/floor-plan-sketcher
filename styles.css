@@ -492,3 +492,10 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .oe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .oe-grid label[hidden] { display: none; }
 @media (max-width: 480px) { .oe-grid { grid-template-columns: 1fr; } }
+
+/* dragging an item out of the library */
+.library-grid button { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.library.dragging { opacity: 0.25; transition: opacity 120ms ease-out; }
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 60; width: 96px; padding: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); pointer-events: none; text-align: center; font-size: 12px; opacity: 0.8; will-change: transform; }
+.drag-ghost.ok { opacity: 1; outline: 2px solid #1a73e8; }
+.drag-ghost canvas { width: 100%; height: auto; display: block; }
