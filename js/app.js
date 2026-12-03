@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const G = window.Geo, M = window.Model, R = window.Render, { recognize } = window.Recognizer;
-  const E = window.Edit, P = window.Parts, L = window.Library, H = window.Handwriting, S = window.Symbols;
+  const E = window.Edit, P = window.Parts, Mg = window.Merge, L = window.Library, H = window.Handwriting, S = window.Symbols;
   const U = window.Units, W = window.Walls, projects = window.Projects.create();
   const $ = (id) => document.getElementById(id);
 
@@ -696,6 +696,9 @@
     const items = state.elements.filter((e) => selected.has(e.id));
     const oneNote = items.length > 0 && items[0].note && items.every((e) => e.note === items[0].note);
     $('sel-many').hidden = !many || oneNote;
+    const nRooms = items.filter((e) => e.type === 'room').length, nWalls = items.filter((e) => e.type === 'wall').length;
+    $('sel-merge').hidden = !(many && (nRooms > 1 || nWalls > 1));
+    $('sel-merge').textContent = nRooms > 1 ? 'Merge into one room' : 'Join into one wall';
     $('sel-title').textContent = oneNote ? 'Handwritten label' : many ? `${selected.size} items selected` : nameOf(el);
 
     const type = many ? '' : el.type;
@@ -952,6 +955,17 @@
     refreshInspector();
     say(beside ? 'Copied to the right. Drag the copy where you want it.' : 'Copied. Drag the copy where you want it.');
   }
+
+  $('sel-merge').addEventListener('click', () => {
+    const ids = new Set(selected);
+    const rooms = state.elements.filter((e) => ids.has(e.id) && e.type === 'room').length > 1;
+    const result = rooms ? Mg.rooms(state.elements, ids, Math.max(0.35, state.wallThickness * 2)) : Mg.walls(state.elements, ids, Math.max(0.35, state.wallThickness * 2));
+    if (result.error) { say(result.error); return; }
+    commit(result.elements);
+    select(result.id ? result.elements.filter((e) => e.id === result.id) : result.elements.filter((e) => ids.has(e.id)));
+    refreshInspector();
+    say(rooms ? `Merged into one room${result.removedOpenings ? `. ${result.removedOpenings} door or window in the shared wall was removed` : ''}.` : 'Walls joined.');
+  });
 
   function groupSelected(on) {
     const group = on ? M.uid() : null;
@@ -2379,7 +2393,17 @@
       if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d, state.snap, fineStep(), gridReach(),
           snapFeel().hug ? { reach: within(snapFeel().hug), thickness: state.wallThickness } : null); draw(); return; }
       const lone = action.originals.size === 1 ? [...action.originals.values()][0] : null;
+      const raw = d;
       d = lone && M.BOXED.includes(lone.type) ? G.snapPoint(d, fineStep()) : loosely(d); // furniture ignores the grid
+      // rooms and walls click onto the edges and corners of their neighbours, ahead of the grid
+      const shapes = [...action.originals.values()].filter((e) => e.type === 'room' || e.type === 'wall');
+      if (shapes.length && snapFeel().corner) {
+        const reach = Math.min(0.5, Math.max(0.1, (snapFeel().corner * 2.5) / view.scale));
+        const mine = shapes.flatMap((e) => Mg.cornersOf(e).map((p) => ({ x: p.x + raw.x, y: p.y + raw.y })));
+        const near = visible().filter((e) => !action.originals.has(e.id)).map(Mg.cornersOf);
+        const fit = Mg.snapShift(mine, near, reach);
+        d = { x: fit.dx === null ? d.x : raw.x + fit.dx, y: fit.dy === null ? d.y : raw.y + fit.dy };
+      }
       const single = action.originals.size === 1;
       const rest = single ? visible().filter((el) => !action.originals.has(el.id)) : [];
       state.elements = state.elements.map((el) => {
