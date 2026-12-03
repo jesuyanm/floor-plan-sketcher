@@ -293,10 +293,22 @@ vec3 clean(vec2 p) {
   float lb = luma(b);
   return (lb < lo || lb > hi) ? a : b;
 }
+/* Ink: a dark line wherever the surface turns a corner or one thing stands in front of another. Depth seen from the eye bends
+   along a flat surface but its reciprocal does not, so any bend in the reciprocal is a real edge, whatever the angle. */
+float ink(vec2 p) {
+  if (texture2D(depthMap, p).r > 0.99999) return 0.0;
+  vec2 o = pixel * 1.6;
+  float c = 1.0 / straight(p);
+  float bx = abs(1.0 / straight(p + vec2(o.x, 0.0)) + 1.0 / straight(p - vec2(o.x, 0.0)) - 2.0 * c);
+  float by = abs(1.0 / straight(p + vec2(0.0, o.y)) + 1.0 / straight(p - vec2(0.0, o.y)) - 2.0 * c);
+  return smoothstep(0.012, 0.04, max(bx, by) / c);
+}
 void main() {
   float d = straight(uv);
   float dark = texture2D(depthMap, uv).r > 0.99999 ? 1.0 : soft(d);
-  gl_FragColor = vec4(clean(uv) * mix(1.0, dark, strength), 1.0);
+  vec3 colour = clean(uv) * mix(1.0, dark, strength);
+  colour = mix(colour, vec3(0.10, 0.09, 0.09), ink(uv) * 0.92);
+  gl_FragColor = vec4(colour, 1.0);
 }`;
 
   function create(canvas, options = {}) {

@@ -107,3 +107,28 @@ def tilted(m, fn, ax=0.0, about=(0, 0, 0)):
     y = p[..., 1] * ca - p[..., 2] * sa; z = p[..., 1] * sa + p[..., 2] * ca
     p[..., 1], p[..., 2] = y, z
     m.t.append(p + a); m.c.append(c)
+
+def limb(m, x, z, y1, y0, r1, r0, col, seg=12, az=1.0):
+    """A tapered tube from y1 (top, radius r1) down to y0 (radius r0), rounded at both ends."""
+    p = [(0, y0 - r0 * 0.9), (r0 * 0.55, y0 - r0 * 0.7), (r0 * 0.9, y0 - r0 * 0.3), (r0, y0)]
+    for k in range(1, 5): p.append((r0 + (r1 - r0) * k / 5, y0 + (y1 - y0) * k / 5))
+    p += [(r1 * 0.9, y1 + r1 * 0.3), (r1 * 0.55, y1 + r1 * 0.7), (0, y1 + r1 * 0.95)]
+    lathe(m, x, z, p, col, 1.0, az, seg)
+
+def hang(m, fn, angle, py, pz=0.0):
+    """Swing what `fn` builds forward about the x axis at height py (a limb from its joint)."""
+    tilted(m, fn, angle, (0, py, pz))
+
+def spin(m, fn, yaw, about=(0, 0)):
+    """Turn what `fn` builds about the vertical axis through `about`."""
+    s = Mesh(); fn(s); t, c = s.done()
+    p = t.copy(); p[..., 0] -= about[0]; p[..., 2] -= about[1]
+    ca, sa = np.cos(yaw), np.sin(yaw)
+    x = p[..., 0] * ca + p[..., 2] * sa; z = -p[..., 0] * sa + p[..., 2] * ca
+    p[..., 0], p[..., 2] = x + about[0], z + about[1]
+    m.t.append(p); m.c.append(c)
+
+def jitter(m, amount=0.04, seed=3):
+    """Vary each triangle's brightness a little, so a plain colour reads as cloth, fur or skin and not a flat fill."""
+    rng = np.random.default_rng(seed)
+    m.c = [np.clip(c * (1 + rng.uniform(-amount, amount, (len(c), 1))), 0, 1) for c in m.c]

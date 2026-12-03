@@ -1,0 +1,312 @@
+[
+ {
+  "id": "man",
+  "name": "Man",
+  "w": 0.538,
+  "d": 0.29,
+  "h": 1.818,
+  "triangles": 3608,
+  "bytes": 75808,
+  "words": [
+   "man",
+   "person",
+   "adult"
+  ],
+  "for": [
+   "Man standing",
+   "Person for scale"
+  ]
+ },
+ {
+  "id": "woman",
+  "name": "Woman",
+  "w": 0.442,
+  "d": 0.28,
+  "h": 1.703,
+  "triangles": 3704,
+  "bytes": 77824,
+  "words": [
+   "woman",
+   "person",
+   "adult"
+  ],
+  "for": [
+   "Woman standing"
+  ]
+ },
+ {
+  "id": "woman_dress",
+  "name": "Woman in a dress",
+  "w": 0.437,
+  "d": 0.304,
+  "h": 1.674,
+  "triangles": 3368,
+  "bytes": 70768,
+  "words": [
+   "woman",
+   "dress",
+   "person"
+  ],
+  "for": [
+   "Woman in a dress"
+  ]
+ },
+ {
+  "id": "teen",
+  "name": "Teenager",
+  "w": 0.444,
+  "d": 0.257,
+  "h": 1.645,
+  "triangles": 3608,
+  "bytes": 75808,
+  "words": [
+   "teen",
+   "teenager",
+   "person"
+  ],
+  "for": [
+   "Teenager"
+  ]
+ },
+ {
+  "id": "child",
+  "name": "Child",
+  "w": 0.314,
+  "d": 0.243,
+  "h": 1.26,
+  "triangles": 3608,
+  "bytes": 75808,
+  "words": [
+   "child",
+   "kid",
+   "person"
+  ],
+  "for": [
+   "Child"
+  ]
+ },
+ {
+  "id": "toddler",
+  "name": "Toddler",
+  "w": 0.3,
+  "d": 0.311,
+  "h": 0.879,
+  "triangles": 3608,
+  "bytes": 75808,
+  "words": [
+   "toddler",
+   "child",
+   "baby"
+  ],
+  "for": [
+   "Toddler"
+  ]
+ },
+ {
+  "id": "baby",
+  "name": "Baby crawling",
+  "w": 0.221,
+  "d": 0.435,
+  "h": 0.345,
+  "triangles": 1536,
+  "bytes": 32296,
+  "words": [
+   "baby",
+   "infant"
+  ],
+  "for": [
+   "Baby crawling"
+  ]
+ },
+ {
+  "id": "man_walking",
+  "name": "Man walking",
+  "w": 0.532,
+  "d": 0.656,
+  "h": 1.772,
+  "triangles": 3608,
+  "bytes": 75808,
+  "words": [
+   "walking",
+   "man",
+   "person"
+  ],
+  "for": [
+   "Man walking"
+  ]
+ },
+ {
+  "id": "man_sitting",
+  "name": "Person sitting",
+  "w": 0.532,
+  "d": 0.734,
+  "h": 1.799,
+  "triangles": 3608,
+  "bytes": 75808,
+  "words": [
+   "sitting",
+   "person"
+  ],
+  "for": [
+   "Person sitting"
+  ]
+ },
+ {
+  "id": "dog_large",
+  "name": "Large dog",
+  "w": 0.224,
+  "d": 1.05,
+  "h": 0.608,
+  "triangles": 4432,
+  "bytes": 93112,
+  "words": [
+   "dog",
+   "labrador"
+  ],
+  "for": [
+   "Dog",
+   "Large dog"
+  ]
+ },
+ {
+  "id": "dog_small",
+  "name": "Small dog",
+  "w": 0.104,
+  "d": 0.55,
+  "h": 0.283,
+  "triangles": 4432,
+  "bytes": 93112,
+  "words": [
+   "small dog",
+   "terrier"
+  ],
+  "for": [
+   "Small dog"
+  ]
+ },
+ {
+  "id": "puppy",
+  "name": "Puppy",
+  "w": 0.089,
+  "d": 0.42,
+  "h": 0.228,
+  "triangles": 4432,
+  "bytes": 93112,
+  "words": [
+   "puppy"
+  ],
+  "for": [
+   "Puppy"
+  ]
+ },
+ {
+  "id": "dog_sleeping",
+  "name": "Sleeping dog",
+  "w": 0.555,
+  "d": 0.699,
+  "h": 0.24,
+  "triangles": 1120,
+  "bytes": 23560,
+  "words": [
+   "sleeping dog",
+   "dog"
+  ],
+  "for": [
+   "Sleeping dog"
+  ]
+ },
+ {
+  "id": "cat_sit",
+  "name": "Cat sitting",
+  "w": 0.197,
+  "d": 0.299,
+  "h": 0.433,
+  "triangles": 1832,
+  "bytes": 38512,
+  "words": [
+   "cat"
+  ],
+  "for": [
+   "Cat",
+   "Cat sitting"
+  ]
+ },
+ {
+  "id": "cat_walk",
+  "name": "Cat standing",
+  "w": 0.092,
+  "d": 0.5,
+  "h": 0.289,
+  "triangles": 4048,
+  "bytes": 85048,
+  "words": [
+   "cat"
+  ],
+  "for": [
+   "Cat standing"
+  ]
+ },
+ {
+  "id": "kitten",
+  "name": "Kitten",
+  "w": 0.06,
+  "d": 0.32,
+  "h": 0.183,
+  "triangles": 4048,
+  "bytes": 85048,
+  "words": [
+   "kitten"
+  ],
+  "for": [
+   "Kitten"
+  ]
+ },
+ {
+  "id": "rabbit",
+  "name": "Rabbit",
+  "w": 0.097,
+  "d": 0.4,
+  "h": 0.291,
+  "triangles": 4440,
+  "bytes": 93280,
+  "words": [
+   "rabbit",
+   "bunny"
+  ],
+  "for": [
+   "Rabbit"
+  ]
+ },
+ {
+  "id": "horse",
+  "name": "Horse",
+  "w": 0.501,
+  "d": 2.4,
+  "h": 1.487,
+  "triangles": 5168,
+  "bytes": 108568,
+  "words": [
+   "horse",
+   "pony"
+  ],
+  "for": [
+   "Horse"
+  ]
+ },
+ {
+  "id": "chicken",
+  "name": "Chicken",
+  "w": 0.217,
+  "d": 0.455,
+  "h": 0.509,
+  "triangles": 1556,
+  "bytes": 32716,
+  "words": [
+   "chicken",
+   "hen"
+  ],
+  "for": [
+   "Chicken"
+  ]
+ }
+]

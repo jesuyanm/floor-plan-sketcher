@@ -511,6 +511,160 @@ window.RealMap = {
   "d": 0.469,
   "h": 0.9
  },
+ "Man standing": {
+  "model": "built-man",
+  "picture": "models/built/man.png",
+  "w": 0.538,
+  "d": 0.29,
+  "h": 1.818
+ },
+ "Person for scale": {
+  "model": "built-man",
+  "picture": "models/built/man.png",
+  "w": 0.538,
+  "d": 0.29,
+  "h": 1.818
+ },
+ "Woman standing": {
+  "model": "built-woman",
+  "picture": "models/built/woman.png",
+  "w": 0.442,
+  "d": 0.28,
+  "h": 1.703
+ },
+ "Woman in a dress": {
+  "model": "built-woman_dress",
+  "picture": "models/built/woman_dress.png",
+  "w": 0.437,
+  "d": 0.304,
+  "h": 1.674
+ },
+ "Teenager": {
+  "model": "built-teen",
+  "picture": "models/built/teen.png",
+  "w": 0.444,
+  "d": 0.257,
+  "h": 1.645
+ },
+ "Child": {
+  "model": "built-child",
+  "picture": "models/built/child.png",
+  "w": 0.314,
+  "d": 0.243,
+  "h": 1.26
+ },
+ "Toddler": {
+  "model": "built-toddler",
+  "picture": "models/built/toddler.png",
+  "w": 0.3,
+  "d": 0.311,
+  "h": 0.879
+ },
+ "Baby crawling": {
+  "model": "built-baby",
+  "picture": "models/built/baby.png",
+  "w": 0.221,
+  "d": 0.435,
+  "h": 0.345
+ },
+ "Man walking": {
+  "model": "built-man_walking",
+  "picture": "models/built/man_walking.png",
+  "w": 0.532,
+  "d": 0.656,
+  "h": 1.772
+ },
+ "Person sitting": {
+  "model": "built-man_sitting",
+  "picture": "models/built/man_sitting.png",
+  "w": 0.532,
+  "d": 0.734,
+  "h": 1.799
+ },
+ "Dog": {
+  "model": "built-dog_large",
+  "picture": "models/built/dog_large.png",
+  "w": 0.224,
+  "d": 1.05,
+  "h": 0.608
+ },
+ "Large dog": {
+  "model": "built-dog_large",
+  "picture": "models/built/dog_large.png",
+  "w": 0.224,
+  "d": 1.05,
+  "h": 0.608
+ },
+ "Small dog": {
+  "model": "built-dog_small",
+  "picture": "models/built/dog_small.png",
+  "w": 0.104,
+  "d": 0.55,
+  "h": 0.283
+ },
+ "Puppy": {
+  "model": "built-puppy",
+  "picture": "models/built/puppy.png",
+  "w": 0.089,
+  "d": 0.42,
+  "h": 0.228
+ },
+ "Sleeping dog": {
+  "model": "built-dog_sleeping",
+  "picture": "models/built/dog_sleeping.png",
+  "w": 0.555,
+  "d": 0.699,
+  "h": 0.24
+ },
+ "Cat": {
+  "model": "built-cat_sit",
+  "picture": "models/built/cat_sit.png",
+  "w": 0.197,
+  "d": 0.299,
+  "h": 0.433
+ },
+ "Cat sitting": {
+  "model": "built-cat_sit",
+  "picture": "models/built/cat_sit.png",
+  "w": 0.197,
+  "d": 0.299,
+  "h": 0.433
+ },
+ "Cat standing": {
+  "model": "built-cat_walk",
+  "picture": "models/built/cat_walk.png",
+  "w": 0.092,
+  "d": 0.5,
+  "h": 0.289
+ },
+ "Kitten": {
+  "model": "built-kitten",
+  "picture": "models/built/kitten.png",
+  "w": 0.06,
+  "d": 0.32,
+  "h": 0.183
+ },
+ "Rabbit": {
+  "model": "built-rabbit",
+  "picture": "models/built/rabbit.png",
+  "w": 0.097,
+  "d": 0.4,
+  "h": 0.291
+ },
+ "Horse": {
+  "model": "built-horse",
+  "picture": "models/built/horse.png",
+  "w": 0.501,
+  "d": 2.4,
+  "h": 1.487
+ },
+ "Chicken": {
+  "model": "built-chicken",
+  "picture": "models/built/chicken.png",
+  "w": 0.217,
+  "d": 0.455,
+  "h": 0.509
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

@@ -534,6 +534,27 @@
   f('Pottery wheel', 'potterywheel', 0.7, 0.6, 'pottery wheel|ceramics wheel');
   f('Kiln', 'kiln', 0.8, 0.8, 'kiln|pottery kiln', { round: true });
 
+  group = 'People and pets';
+  f('Man standing', 'person', 0.54, 0.3, 'man|person|adult|people');
+  f('Woman standing', 'person', 0.45, 0.28, 'woman|person|adult|people');
+  f('Woman in a dress', 'person', 0.45, 0.3, 'woman|dress|person');
+  f('Teenager', 'person', 0.45, 0.27, 'teen|teenager|person');
+  f('Child', 'person', 0.32, 0.25, 'child|kid|person');
+  f('Toddler', 'person', 0.3, 0.31, 'toddler|child|baby');
+  f('Baby crawling', 'person', 0.22, 0.44, 'baby|infant|crawling');
+  f('Man walking', 'person', 0.53, 0.66, 'walking|man|person');
+  f('Person sitting', 'person', 0.53, 0.73, 'sitting|person');
+  f('Large dog', 'dog', 0.3, 1.05, 'dog|labrador|large dog');
+  f('Small dog', 'dog', 0.2, 0.55, 'small dog|terrier|dog');
+  f('Puppy', 'dog', 0.15, 0.42, 'puppy|dog');
+  f('Sleeping dog', 'dog', 0.56, 0.7, 'sleeping dog|dog');
+  f('Cat sitting', 'cat', 0.2, 0.3, 'cat');
+  f('Cat standing', 'cat', 0.15, 0.5, 'cat');
+  f('Kitten', 'cat', 0.12, 0.32, 'kitten|cat');
+  f('Rabbit', 'cat', 0.14, 0.4, 'rabbit|bunny');
+  f('Chicken', 'cat', 0.22, 0.45, 'chicken|hen');
+  f('Horse', 'dog', 0.5, 2.4, 'horse|pony');
+
   group = 'Plan symbols';
   f('North arrow', 'north', 1.0, 1.0, 'north|north arrow|compass');
   f('Direction arrow', 'arrow', 1.2, 0.4, 'arrow');
