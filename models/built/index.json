@@ -308,5 +308,360 @@
   "for": [
    "Chicken"
   ]
+ },
+ {
+  "id": "tree",
+  "name": "Tree",
+  "w": 2.957,
+  "d": 2.951,
+  "h": 5.524,
+  "triangles": 7956,
+  "bytes": 167116,
+  "words": [
+   "tree"
+  ],
+  "for": [
+   "Tree"
+  ]
+ },
+ {
+  "id": "tree_small",
+  "name": "Small tree",
+  "w": 1.433,
+  "d": 1.424,
+  "h": 3.285,
+  "triangles": 4932,
+  "bytes": 103612,
+  "words": [
+   "small tree"
+  ],
+  "for": [
+   "Small tree"
+  ]
+ },
+ {
+  "id": "tree_pine",
+  "name": "Pine tree",
+  "w": 2.115,
+  "d": 2.114,
+  "h": 5.666,
+  "triangles": 14592,
+  "bytes": 306472,
+  "words": [
+   "pine",
+   "fir"
+  ],
+  "for": [
+   "Pine tree"
+  ]
+ },
+ {
+  "id": "tree_palm",
+  "name": "Palm tree",
+  "w": 2.203,
+  "d": 2.221,
+  "h": 4.3,
+  "triangles": 3356,
+  "bytes": 70516,
+  "words": [
+   "palm"
+  ],
+  "for": [
+   "Palm tree"
+  ]
+ },
+ {
+  "id": "tree_leafy",
+  "name": "Leafy tree",
+  "w": 3.8,
+  "d": 3.586,
+  "h": 6.852,
+  "triangles": 9468,
+  "bytes": 198868,
+  "words": [
+   "leafy tree",
+   "oak"
+  ],
+  "for": [
+   "Leafy tree"
+  ]
+ },
+ {
+  "id": "tree_flower",
+  "name": "Flowering tree",
+  "w": 2.973,
+  "d": 2.902,
+  "h": 4.875,
+  "triangles": 8676,
+  "bytes": 182236,
+  "words": [
+   "flowering tree",
+   "blossom"
+  ],
+  "for": [
+   "Flowering tree"
+  ]
+ },
+ {
+  "id": "tree_fruit",
+  "name": "Fruit tree",
+  "w": 2.845,
+  "d": 3.004,
+  "h": 4.204,
+  "triangles": 8172,
+  "bytes": 171652,
+  "words": [
+   "fruit tree",
+   "apple"
+  ],
+  "for": [
+   "Fruit tree"
+  ]
+ },
+ {
+  "id": "tree_willow",
+  "name": "Willow tree",
+  "w": 3.908,
+  "d": 3.781,
+  "h": 6.56,
+  "triangles": 9036,
+  "bytes": 189796,
+  "words": [
+   "willow"
+  ],
+  "for": [
+   "Willow tree"
+  ]
+ },
+ {
+  "id": "tree_bare",
+  "name": "Bare tree",
+  "w": 1.74,
+  "d": 1.753,
+  "h": 5.16,
+  "triangles": 4212,
+  "bytes": 88492,
+  "words": [
+   "bare tree",
+   "winter"
+  ],
+  "for": [
+   "Bare tree"
+  ]
+ },
+ {
+  "id": "shrub",
+  "name": "Shrub",
+  "w": 0.931,
+  "d": 0.927,
+  "h": 0.9,
+  "triangles": 3528,
+  "bytes": 74128,
+  "words": [
+   "shrub",
+   "bush"
+  ],
+  "for": [
+   "Shrub"
+  ]
+ },
+ {
+  "id": "shrub_flower",
+  "name": "Flowering shrub",
+  "w": 1.034,
+  "d": 1.03,
+  "h": 1.007,
+  "triangles": 4392,
+  "bytes": 92272,
+  "words": [
+   "flowering shrub"
+  ],
+  "for": [
+   "Flowering shrub"
+  ]
+ },
+ {
+  "id": "boxwood",
+  "name": "Boxwood ball",
+  "w": 0.6,
+  "d": 0.591,
+  "h": 0.622,
+  "triangles": 612,
+  "bytes": 12892,
+  "words": [
+   "boxwood",
+   "topiary"
+  ],
+  "for": [
+   "Boxwood ball"
+  ]
+ },
+ {
+  "id": "hedge",
+  "name": "Hedge",
+  "w": 2.663,
+  "d": 0.69,
+  "h": 1.248,
+  "triangles": 720,
+  "bytes": 15160,
+  "words": [
+   "hedge"
+  ],
+  "for": [
+   "Hedge"
+  ]
+ },
+ {
+  "id": "fern",
+  "name": "Fern",
+  "w": 0.307,
+  "d": 0.385,
+  "h": 0.561,
+  "triangles": 2016,
+  "bytes": 42376,
+  "words": [
+   "fern"
+  ],
+  "for": [
+   "Fern"
+  ]
+ },
+ {
+  "id": "snake_plant",
+  "name": "Snake plant",
+  "w": 0.42,
+  "d": 0.414,
+  "h": 0.838,
+  "triangles": 1548,
+  "bytes": 32548,
+  "words": [
+   "snake plant"
+  ],
+  "for": [
+   "Snake plant"
+  ]
+ },
+ {
+  "id": "bamboo",
+  "name": "Bamboo",
+  "w": 0.897,
+  "d": 0.764,
+  "h": 3.658,
+  "triangles": 10260,
+  "bytes": 215500,
+  "words": [
+   "bamboo"
+  ],
+  "for": [
+   "Bamboo"
+  ]
+ },
+ {
+  "id": "olive_pot",
+  "name": "Olive tree in a pot",
+  "w": 0.86,
+  "d": 0.854,
+  "h": 1.643,
+  "triangles": 4428,
+  "bytes": 93028,
+  "words": [
+   "olive"
+  ],
+  "for": [
+   "Olive tree in a pot"
+  ]
+ },
+ {
+  "id": "palm_pot",
+  "name": "Potted palm",
+  "w": 1.14,
+  "d": 1.14,
+  "h": 1.013,
+  "triangles": 2060,
+  "bytes": 43300,
+  "words": [
+   "potted palm"
+  ],
+  "for": [
+   "Potted palm"
+  ]
+ },
+ {
+  "id": "trailing",
+  "name": "Trailing plant",
+  "w": 0.574,
+  "d": 0.57,
+  "h": 0.872,
+  "triangles": 3852,
+  "bytes": 80932,
+  "words": [
+   "trailing plant",
+   "pothos"
+  ],
+  "for": [
+   "Trailing plant"
+  ]
+ },
+ {
+  "id": "herb_box",
+  "name": "Herb box",
+  "w": 0.943,
+  "d": 0.25,
+  "h": 0.442,
+  "triangles": 3804,
+  "bytes": 79924,
+  "words": [
+   "herbs"
+  ],
+  "for": [
+   "Herb box"
+  ]
+ },
+ {
+  "id": "grass",
+  "name": "Ornamental grass",
+  "w": 0.616,
+  "d": 0.692,
+  "h": 0.911,
+  "triangles": 5760,
+  "bytes": 121000,
+  "words": [
+   "grass"
+  ],
+  "for": [
+   "Ornamental grass"
+  ]
+ },
+ {
+  "id": "rock",
+  "name": "Rock",
+  "w": 0.873,
+  "d": 0.698,
+  "h": 0.55,
+  "triangles": 282,
+  "bytes": 5962,
+  "words": [
+   "rock",
+   "boulder"
+  ],
+  "for": [
+   "Rock"
+  ]
+ },
+ {
+  "id": "grove",
+  "name": "Group of trees",
+  "w": 5.785,
+  "d": 4.742,
+  "h": 4.142,
+  "triangles": 21744,
+  "bytes": 456664,
+  "words": [
+   "trees",
+   "grove"
+  ],
+  "for": [
+   "Group of trees"
+  ]
  }
 ]

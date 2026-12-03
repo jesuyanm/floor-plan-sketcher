@@ -665,6 +665,167 @@ window.RealMap = {
   "d": 0.455,
   "h": 0.509
  },
+ "Tree": {
+  "model": "built-tree",
+  "picture": "models/built/tree.png",
+  "w": 2.957,
+  "d": 2.951,
+  "h": 5.524
+ },
+ "Small tree": {
+  "model": "built-tree_small",
+  "picture": "models/built/tree_small.png",
+  "w": 1.433,
+  "d": 1.424,
+  "h": 3.285
+ },
+ "Pine tree": {
+  "model": "built-tree_pine",
+  "picture": "models/built/tree_pine.png",
+  "w": 2.115,
+  "d": 2.114,
+  "h": 5.666
+ },
+ "Palm tree": {
+  "model": "built-tree_palm",
+  "picture": "models/built/tree_palm.png",
+  "w": 2.203,
+  "d": 2.221,
+  "h": 4.3
+ },
+ "Leafy tree": {
+  "model": "built-tree_leafy",
+  "picture": "models/built/tree_leafy.png",
+  "w": 3.8,
+  "d": 3.586,
+  "h": 6.852
+ },
+ "Flowering tree": {
+  "model": "built-tree_flower",
+  "picture": "models/built/tree_flower.png",
+  "w": 2.973,
+  "d": 2.902,
+  "h": 4.875
+ },
+ "Fruit tree": {
+  "model": "built-tree_fruit",
+  "picture": "models/built/tree_fruit.png",
+  "w": 2.845,
+  "d": 3.004,
+  "h": 4.204
+ },
+ "Willow tree": {
+  "model": "built-tree_willow",
+  "picture": "models/built/tree_willow.png",
+  "w": 3.908,
+  "d": 3.781,
+  "h": 6.56
+ },
+ "Bare tree": {
+  "model": "built-tree_bare",
+  "picture": "models/built/tree_bare.png",
+  "w": 1.74,
+  "d": 1.753,
+  "h": 5.16
+ },
+ "Shrub": {
+  "model": "built-shrub",
+  "picture": "models/built/shrub.png",
+  "w": 0.931,
+  "d": 0.927,
+  "h": 0.9
+ },
+ "Flowering shrub": {
+  "model": "built-shrub_flower",
+  "picture": "models/built/shrub_flower.png",
+  "w": 1.034,
+  "d": 1.03,
+  "h": 1.007
+ },
+ "Boxwood ball": {
+  "model": "built-boxwood",
+  "picture": "models/built/boxwood.png",
+  "w": 0.6,
+  "d": 0.591,
+  "h": 0.622
+ },
+ "Hedge": {
+  "model": "built-hedge",
+  "picture": "models/built/hedge.png",
+  "w": 2.663,
+  "d": 0.69,
+  "h": 1.248
+ },
+ "Fern": {
+  "model": "built-fern",
+  "picture": "models/built/fern.png",
+  "w": 0.307,
+  "d": 0.385,
+  "h": 0.561
+ },
+ "Snake plant": {
+  "model": "built-snake_plant",
+  "picture": "models/built/snake_plant.png",
+  "w": 0.42,
+  "d": 0.414,
+  "h": 0.838
+ },
+ "Bamboo": {
+  "model": "built-bamboo",
+  "picture": "models/built/bamboo.png",
+  "w": 0.897,
+  "d": 0.764,
+  "h": 3.658
+ },
+ "Olive tree in a pot": {
+  "model": "built-olive_pot",
+  "picture": "models/built/olive_pot.png",
+  "w": 0.86,
+  "d": 0.854,
+  "h": 1.643
+ },
+ "Potted palm": {
+  "model": "built-palm_pot",
+  "picture": "models/built/palm_pot.png",
+  "w": 1.14,
+  "d": 1.14,
+  "h": 1.013
+ },
+ "Trailing plant": {
+  "model": "built-trailing",
+  "picture": "models/built/trailing.png",
+  "w": 0.574,
+  "d": 0.57,
+  "h": 0.872
+ },
+ "Herb box": {
+  "model": "built-herb_box",
+  "picture": "models/built/herb_box.png",
+  "w": 0.943,
+  "d": 0.25,
+  "h": 0.442
+ },
+ "Ornamental grass": {
+  "model": "built-grass",
+  "picture": "models/built/grass.png",
+  "w": 0.616,
+  "d": 0.692,
+  "h": 0.911
+ },
+ "Rock": {
+  "model": "built-rock",
+  "picture": "models/built/rock.png",
+  "w": 0.873,
+  "d": 0.698,
+  "h": 0.55
+ },
+ "Group of trees": {
+  "model": "built-grove",
+  "picture": "models/built/grove.png",
+  "w": 5.785,
+  "d": 4.742,
+  "h": 4.142
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

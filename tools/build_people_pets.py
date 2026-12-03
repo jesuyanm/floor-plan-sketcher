@@ -11,8 +11,7 @@ SKINS = {'a': hexc('e0b090'), 'b': hexc('c68b63'), 'c': hexc('8d5a3c'), 'd': hex
 
 def person(h=1.78, shirt='3c6ea8', pants='39404f', skin='a', hair='3b2a20', sex='m', pose='stand', long_hair=False, dress=False, width=1.0, baby=False):
     m = Mesh(); k = h / 1.75
-    # white figures, as in an architect's drawing; the outlines and shading give them their form
-    sk = hexc('f6f5f3'); sh = hexc('f8f8f6') if not dress else hexc('f0efec'); pa = hexc('e6e6e5'); hr = hexc('9d9da0'); shoe = hexc('7e7e82')
+    sk = SKINS[skin]; sh = hexc(shirt); pa = hexc(pants); hr = hexc(hair); shoe = hexc('1e1f22')
     head_r = 0.098 * (1.5 if baby else 1.0 + (0.15 if k < 0.75 else 0)); hipY = 0.92 * k
     bw = width * (0.95 if sex == 'f' else 1.0)
     walk = 0.35 if pose == 'walk' else 0.0
@@ -66,14 +65,14 @@ def person(h=1.78, shirt='3c6ea8', pants='39404f', skin='a', hair='3b2a20', sex=
         e = a + 0.25
         hang(m, lambda s: limb(s, x, ez, ey, ey - S(0.25), S(0.04), S(0.03), sk), e, ey, ez)
         ball(m, x, ey - S(0.285), ez, S(0.033), S(0.045), S(0.026), sk, seg=10, rings=7)
-    jitter(m, 0.012)
+    jitter(m, 0.025)
     return m
 
 def baby_crawl():
-    m = Mesh(); sk = hexc('f6f5f3'); suit = hexc('eeeeed')
+    m = Mesh(); sk = SKINS['d']; suit = hexc('a9c4e0')
     ball(m, 0, 0.17, 0, 0.1, 0.09, 0.15, suit)
     ball(m, 0, 0.22, 0.2, 0.085, 0.09, 0.085, sk)
-    ball(m, 0, 0.255, 0.19, 0.088, 0.065, 0.09, hexc('a9a9ad'))
+    ball(m, 0, 0.255, 0.19, 0.088, 0.065, 0.09, hexc('c9a478'))
     for sx in (-1, 1):
         limb(m, sx * 0.08, 0.14, 0.12, 0.0, 0.032, 0.025, sk)
         limb(m, sx * 0.07, -0.12, 0.1, 0.0, 0.035, 0.028, suit)

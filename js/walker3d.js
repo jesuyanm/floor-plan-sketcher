@@ -2,8 +2,7 @@
    build() returns vertices in the 3D view's layout (position, normal, colour, alpha), already placed in the plan. */
 (function (root) {
   'use strict';
-  /* White figures with ink outlines, the way an architect's drawing shows people. */
-  const SKIN = [0.96, 0.95, 0.94], HAIR = [0.62, 0.62, 0.63], SHIRT = [0.97, 0.97, 0.96], TROUSERS = [0.9, 0.9, 0.9], SHOE = [0.5, 0.5, 0.52];
+  const SKIN = [0.85, 0.64, 0.5], HAIR = [0.23, 0.16, 0.12], SHIRT = [0.24, 0.43, 0.66], TROUSERS = [0.23, 0.26, 0.34], SHOE = [0.12, 0.12, 0.13];
 
   function build(at, { height = 1.75, phase = 0, amp = 0, yaw = 0 } = {}) {
     const out = [], clear = [], k = height / 1.75;

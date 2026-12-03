@@ -157,10 +157,14 @@
         for (const k of face.keys) { const list = at.get(k); if (list) list.push(face); else at.set(k, [face]); }
       }
       const crease = Math.cos(0.7); // about 40 degrees
+      let green = 0;
+      for (let t = 0; t < count; t++) { const r = col[t * 3], g = col[t * 3 + 1], b2 = col[t * 3 + 2]; if (g > r * 1.1 && g > b2 * 1.1) green++; }
+      const foliage = count > 0 && green / count > 0.5; // a tree or plant: its leaves get the leaf finish and a lighter outline
       for (const f of faces) {
         const c = [col[f.t * 3] / 255, col[f.t * 3 + 1] / 255, col[f.t * 3 + 2] / 255];
         const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], sat = Math.max(...c) - Math.min(...c);
-        const mat = lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
+        const leaf = foliage && c[1] > c[0] * 1.1 && c[1] > c[2] * 1.1;
+        const mat = leaf ? 11 : lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
         for (let k = 0; k < 3; k++) {
           const sum = [0, 0, 0];
           for (const g of at.get(f.keys[k])) {

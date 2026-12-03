@@ -177,6 +177,7 @@
           alpha = water ? clamp(alpha + F * 0.5, 0.0, 1.0) : 1.0;
         }
       }
+      if (m == 11.0 && shade.a >= 0.999) alpha = 0.98; // leaves: the finishing pass draws a lighter outline
       gl_FragColor = vec4(colour, alpha);
     }`;
 
@@ -297,7 +298,7 @@ vec3 clean(vec2 p) {
    along a flat surface but its reciprocal does not, so any bend in the reciprocal is a real edge, whatever the angle. */
 float ink(vec2 p) {
   if (texture2D(depthMap, p).r > 0.99999) return 0.0;
-  vec2 o = pixel * 1.6;
+  vec2 o = pixel * 1.0;
   float c = 1.0 / straight(p);
   float bx = abs(1.0 / straight(p + vec2(o.x, 0.0)) + 1.0 / straight(p - vec2(o.x, 0.0)) - 2.0 * c);
   float by = abs(1.0 / straight(p + vec2(0.0, o.y)) + 1.0 / straight(p - vec2(0.0, o.y)) - 2.0 * c);
@@ -307,7 +308,8 @@ void main() {
   float d = straight(uv);
   float dark = texture2D(depthMap, uv).r > 0.99999 ? 1.0 : soft(d);
   vec3 colour = clean(uv) * mix(1.0, dark, strength);
-  colour = mix(colour, vec3(0.10, 0.09, 0.09), ink(uv) * 0.92);
+  float leafy = texture2D(scene, uv).a < 0.99 ? 1.0 : 0.0;
+  colour = mix(colour, vec3(0.08, 0.075, 0.075), ink(uv) * mix(0.95, 0.2, leafy));
   gl_FragColor = vec4(colour, 1.0);
 }`;
 
