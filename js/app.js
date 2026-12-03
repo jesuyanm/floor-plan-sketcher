@@ -1077,6 +1077,15 @@
   }
   /* A typed length for the picked wall, on its inside face, outside face or middle. */
   for (const side of ['inside', 'outside', 'centre']) {
+    // while typing, the other two boxes show what this length would make them
+    $(`sel-wall-${side}`).addEventListener('input', (e) => {
+      const wall = pickedWall(), value = metres(e.target);
+      const pts = wall && value >= 0.01 && value <= 500 && W.setWallLength(wall.el, wall.index, side, value, state.wallThickness);
+      if (!pts) return;
+      for (const other of ['inside', 'outside', 'centre']) {
+        if (other !== side) $(`sel-wall-${other}`).value = lengthText(W.wallLength({ pts }, wall.index, other, state.wallThickness));
+      }
+    });
     $(`sel-wall-${side}`).addEventListener('change', (e) => {
       const wall = pickedWall(), value = metres(e.target);
       const pts = wall && value >= 0.01 && value <= 500 && W.setWallLength(wall.el, wall.index, side, value, state.wallThickness);
@@ -2842,11 +2851,10 @@
   const askPage = (count) => new Promise((resolve) => {
     const dialog = $('pages');
     $('pages-text').textContent = `This PDF has ${count} pages. Page number`;
-    $('pages-number').max = count;
     $('pages-number').value = 1;
     const done = () => {
       dialog.removeEventListener('close', done);
-      resolve(dialog.returnValue === 'ok' ? Number($('pages-number').value) : 0);
+      resolve(dialog.returnValue === 'ok' ? Math.min(count, Math.max(1, Math.round(Number($('pages-number').value)) || 1)) : 0);
     };
     dialog.returnValue = '';
     dialog.addEventListener('close', done);

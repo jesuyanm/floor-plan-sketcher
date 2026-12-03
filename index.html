@@ -208,7 +208,7 @@
   <dialog id="pages" class="sheet" aria-labelledby="pages-title">
     <form id="pages-form">
       <h2 id="pages-title">Which page?</h2>
-      <label><span id="pages-text"></span> <input type="number" id="pages-number" min="1" value="1" inputmode="numeric" required></label>
+      <label><span id="pages-text"></span> <input type="text" id="pages-number" value="1" inputmode="text" autocomplete="off" required></label>
       <div class="actions">
         <button type="submit" class="primary">Import page</button>
         <button type="button" id="pages-cancel" class="quiet">Cancel</button>
@@ -328,7 +328,7 @@
       </form>
       <form id="acc-verify" hidden autocomplete="off">
         <label>Code from the email
-          <input type="text" id="acc-verifycode" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+          <input type="text" id="acc-verifycode" inputmode="text" autocomplete="one-time-code" maxlength="6">
         </label>
         <div class="actions"><button type="submit">Confirm address</button></div>
       </form>
@@ -541,8 +541,8 @@
       </label>
       <label id="sel-w-row"><span id="sel-w-name"></span> <input type="text" id="sel-w"></label>
       <label id="sel-h-row"><span id="sel-h-name"></span> <input type="text" id="sel-h"></label>
-      <label id="sel-angle-row">Angle (°) <input type="number" id="sel-angle" step="5" inputmode="decimal"></label>
-      <label id="sel-sweep-row">Arc extent (°) <input type="number" id="sel-sweep" step="5" min="-270" max="270"></label>
+      <label id="sel-angle-row">Angle (°) <input type="text" id="sel-angle" inputmode="text" autocomplete="off" autocorrect="off"></label>
+      <label id="sel-sweep-row">Arc extent (°) <input type="text" id="sel-sweep" inputmode="text" autocomplete="off" autocorrect="off"></label>
       <label id="sel-radius-row"><span id="sel-radius-name"></span> <input type="text" id="sel-radius"></label>
       <div id="sel-thick-row" class="choice">
         <label><span id="sel-thick-name"></span> <input type="text" id="sel-thick"></label>
