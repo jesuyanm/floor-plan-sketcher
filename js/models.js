@@ -1,4 +1,4 @@
-/* Imported 3D models (OBJ, glTF, GLB). A model is read into flat-coloured triangles, set upright and on the floor,
+/* Imported 3D models (OBJ, glTF, GLB, Collada, and zips of them). A model is read into flat-coloured triangles, set upright and on the floor,
    and kept on this device. The plan shows it from above; the 3D view shows the solid.
    A model: { id, name, dims: { w, h, d } in metres, pos: Float32Array (9 per triangle), col: Uint8Array (3 per
    triangle), edges: Float32Array (6 per line) }. Its x is across, y is up and z is toward the front. */
@@ -136,6 +136,151 @@
     return parseGltf(json, bin ? { 0: bin } : {});
   }
 
+
+  /* ---------- Collada (.dae), the download most 3D Warehouse and SketchUp models offer ---------- */
+
+  /* A small XML reader: { tag, attrs, kids, text }. Enough for Collada; no browser parser needed. */
+  function parseXml(src) {
+    const top = { tag: '#', attrs: {}, kids: [], text: '' }, stack = [top];
+    const re = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<(\/?)([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+    let m;
+    while ((m = re.exec(src))) {
+      const at = stack[stack.length - 1];
+      if (m[1] !== undefined) at.text += m[1];
+      else if (m[3]) {
+        if (m[2]) { if (stack.length > 1) stack.pop(); continue; }
+        const attrs = {};
+        String(m[4] || '').replace(/([\w:.-]+)\s*=\s*("([^"]*)"|'([^']*)')/g, (_, k, __, a, b) => { attrs[k] = a !== undefined ? a : b; return ''; });
+        const node = { tag: m[3].replace(/^.*:/, ''), attrs, kids: [], text: '' };
+        at.kids.push(node);
+        if (!m[5]) stack.push(node);
+      } else if (m[6]) at.text += m[6];
+    }
+    return top;
+  }
+  const numbers = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).map(Number);
+
+  function parseDae(source) {
+    const doc = parseXml(source), ids = new Map();
+    const index = (n) => { if (n.attrs.id) ids.set(n.attrs.id, n); n.kids.forEach(index); };
+    index(doc);
+    const kid = (n, tag) => n.kids.find((k) => k.tag === tag), kids = (n, tag) => n.kids.filter((k) => k.tag === tag);
+    const deep = (n, tag) => { if (n.tag === tag) return n; for (const k of n.kids) { const f = deep(k, tag); if (f) return f; } return null; };
+    const ref = (url) => ids.get(String(url || '').replace(/^#/, ''));
+    const collada = kid(doc, 'COLLADA');
+    if (!collada) throw new Error('That is not a Collada (.dae) file.');
+    const asset = kid(collada, 'asset'), unitNode = asset && kid(asset, 'unit'), upNode = asset && kid(asset, 'up_axis');
+    const unit = unitNode && Number(unitNode.attrs.meter) > 0 ? Number(unitNode.attrs.meter) : 1, up = upNode ? upNode.text.trim() : 'Y_UP';
+
+    const colours = new Map();
+    const effectColour = (materialId) => {
+      if (colours.has(materialId)) return colours.get(materialId);
+      let out = GREY;
+      const material = ids.get(materialId), inst = material && kid(material, 'instance_effect'), effect = inst && ref(inst.attrs.url);
+      const shader = effect && ['phong', 'lambert', 'blinn', 'constant'].map((t) => deep(effect, t)).find(Boolean);
+      const diffuse = shader && (kid(shader, 'diffuse') || kid(shader, 'emission'));
+      const color = diffuse && kid(diffuse, 'color');
+      if (color) { const c = numbers(color.text); if (c.length >= 3) out = [0, 1, 2].map((i) => Math.round(Math.min(1, Math.max(0, c[i])) * 255)); }
+      colours.set(materialId, out);
+      return out;
+    };
+
+    const pos = [], col = [];
+    const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const mul = (a, b) => { const o = new Array(16).fill(0); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) for (let k = 0; k < 4; k++) o[r * 4 + c] += a[r * 4 + k] * b[k * 4 + c]; return o; };
+    const local = (node) => {
+      let m = identity;
+      for (const k of node.kids) {
+        const v = numbers(k.text);
+        if (k.tag === 'matrix' && v.length === 16) m = mul(m, v);
+        else if (k.tag === 'translate' && v.length >= 3) m = mul(m, [1, 0, 0, v[0], 0, 1, 0, v[1], 0, 0, 1, v[2], 0, 0, 0, 1]);
+        else if (k.tag === 'scale' && v.length >= 3) m = mul(m, [v[0], 0, 0, 0, 0, v[1], 0, 0, 0, 0, v[2], 0, 0, 0, 0, 1]);
+        else if (k.tag === 'rotate' && v.length >= 4) {
+          const l = Math.hypot(v[0], v[1], v[2]) || 1, x = v[0] / l, y = v[1] / l, z = v[2] / l, a = (v[3] * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), t = 1 - c;
+          m = mul(m, [t * x * x + c, t * x * y - s * z, t * x * z + s * y, 0, t * x * y + s * z, t * y * y + c, t * y * z - s * x, 0, t * x * z - s * y, t * y * z + s * x, t * z * z + c, 0, 0, 0, 0, 1]);
+        }
+      }
+      return m;
+    };
+
+    const addGeometry = (geometry, matrix, binding) => {
+      const mesh = kid(geometry, 'mesh');
+      if (!mesh) return;
+      const source = (url) => { const n = ref(url), arr = n && kid(n, 'float_array'), acc = n && deep(n, 'accessor'); return arr ? { data: numbers(arr.text), stride: acc && Number(acc.attrs.stride) > 0 ? Number(acc.attrs.stride) : 3 } : null; };
+      const vertexSource = (id) => { const v = ids.get(id), input = v && kids(v, 'input').find((i) => i.attrs.semantic === 'POSITION'); return input && source(input.attrs.source); };
+      for (const prim of mesh.kids.filter((k) => ['triangles', 'polylist', 'polygons'].includes(k.tag))) {
+        const inputs = kids(prim, 'input'), stride = Math.max(...inputs.map((i) => Number(i.attrs.offset) || 0)) + 1;
+        const vin = inputs.find((i) => i.attrs.semantic === 'VERTEX');
+        if (!vin) continue;
+        const positions = vertexSource(String(vin.attrs.source).replace(/^#/, ''));
+        if (!positions) continue;
+        const offset = Number(vin.attrs.offset) || 0, target = binding[prim.attrs.material], colour = target ? effectColour(target) : GREY;
+        const polygons = [];
+        if (prim.tag === 'triangles') { const p = numbers(kid(prim, 'p') && kid(prim, 'p').text), n = Math.floor(p.length / stride / 3); for (let t = 0; t < n; t++) polygons.push([0, 1, 2].map((k) => p[(t * 3 + k) * stride + offset])); }
+        else if (prim.tag === 'polylist') { const vc = numbers(kid(prim, 'vcount') && kid(prim, 'vcount').text), p = numbers(kid(prim, 'p') && kid(prim, 'p').text); let at = 0; for (const c of vc) { const f = []; for (let k = 0; k < c; k++) f.push(p[(at + k) * stride + offset]); polygons.push(f); at += c; } }
+        else for (const pn of kids(prim, 'p')) { const p = numbers(pn.text), f = []; for (let k = 0; k < p.length / stride; k++) f.push(p[k * stride + offset]); polygons.push(f); }
+        for (const f of polygons) for (let k = 1; k + 1 < f.length; k++) {
+          for (const vi of [f[0], f[k], f[k + 1]]) {
+            const o = vi * positions.stride, x = positions.data[o], y = positions.data[o + 1], z = positions.data[o + 2];
+            pos.push(matrix[0] * x + matrix[1] * y + matrix[2] * z + matrix[3], matrix[4] * x + matrix[5] * y + matrix[6] * z + matrix[7], matrix[8] * x + matrix[9] * y + matrix[10] * z + matrix[11]);
+          }
+          col.push(colour[0], colour[1], colour[2]);
+          if (col.length / 3 > MAX_TRIANGLES) throw new Error(tooBig(col.length / 3));
+        }
+      }
+    };
+    const instances = (node, matrix, depth) => {
+      if (depth > 24) return;
+      const m = mul(matrix, local(node));
+      for (const k of node.kids) {
+        if (k.tag === 'instance_geometry') {
+          const binding = {};
+          for (const im of k.kids.length ? (deep(k, 'technique_common') ? kids(deep(k, 'technique_common'), 'instance_material') : []) : []) binding[im.attrs.symbol] = String(im.attrs.target || '').replace(/^#/, '');
+          const g = ref(k.attrs.url); if (g) addGeometry(g, m, binding);
+        } else if (k.tag === 'instance_node') { const n = ref(k.attrs.url); if (n) instances(n, m, depth + 1); }
+        else if (k.tag === 'node') instances(k, m, depth + 1);
+      }
+    };
+    const scene = kid(collada, 'scene'), vs = scene && kid(scene, 'instance_visual_scene'), visual = vs && ref(vs.attrs.url);
+    if (visual) for (const n of kids(visual, 'node')) instances(n, identity, 0);
+    else for (const g of kids(kid(collada, 'library_geometries') || { kids: [] }, 'geometry')) addGeometry(g, identity, {});
+    // set upright (Y up) and in metres
+    for (let i = 0; i < pos.length; i += 3) {
+      let x = pos[i], y = pos[i + 1], z = pos[i + 2];
+      if (up === 'Z_UP') [y, z] = [z, -y]; else if (up === 'X_UP') [x, y] = [y, -x];
+      pos[i] = x * unit; pos[i + 1] = y * unit; pos[i + 2] = z * unit;
+    }
+    return { pos: Float32Array.from(pos), col: Uint8Array.from(col) };
+  }
+
+  /* ---------- zip, kmz: the Collada download comes zipped with its pictures ---------- */
+
+  async function unzip(buffer) {
+    const view = new DataView(buffer), u8 = new Uint8Array(buffer);
+    let end = -1;
+    for (let i = buffer.byteLength - 22; i >= Math.max(0, buffer.byteLength - 65600); i--) if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+    if (end < 0) throw new Error('That zip file could not be read.');
+    const count = view.getUint16(end + 10, true);
+    let at = view.getUint32(end + 16, true);
+    const out = [], decoder = new TextDecoder();
+    for (let n = 0; n < count; n++) {
+      if (view.getUint32(at, true) !== 0x02014b50) break;
+      const method = view.getUint16(at + 10, true), size = view.getUint32(at + 20, true), nameLen = view.getUint16(at + 28, true), extraLen = view.getUint16(at + 30, true), noteLen = view.getUint16(at + 32, true), head = view.getUint32(at + 42, true);
+      const name = decoder.decode(u8.subarray(at + 46, at + 46 + nameLen));
+      at += 46 + nameLen + extraLen + noteLen;
+      if (name.endsWith('/') || !/\.(dae|obj|mtl|glb|gltf|bin)$/i.test(name)) continue;
+      const start = head + 30 + view.getUint16(head + 26, true) + view.getUint16(head + 28, true);
+      let data = u8.slice(start, start + size);
+      if (method === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot open zip files. Unzip it first, then choose the model file inside.');
+        data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      } else if (method !== 0) continue;
+      const base = name.split('/').pop();
+      out.push({ name: base, text: async () => decoder.decode(data), arrayBuffer: async () => data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) });
+    }
+    return out;
+  }
+
   /* ---------- reading chosen files ---------- */
 
   const ext = (name) => String(name).toLowerCase().split('.').pop();
@@ -145,12 +290,16 @@
 
   /* Files chosen together: a model and, when it needs them, its .mtl or .bin. Returns { name, pos, col }. */
   async function readFiles(files) {
-    const list = Array.from(files);
-    const main = list.find((f) => ['obj', 'glb', 'gltf'].includes(ext(f.name)));
-    if (!main) throw new Error('Choose an OBJ, glTF or GLB file.');
+    let list = Array.from(files);
+    if (list.some((f) => ext(f.name) === 'skp')) throw new Error('SketchUp (.skp) files cannot be read here. On 3D Warehouse choose the Collada (.dae) or glTF download instead, or in SketchUp use File > Export > 3D Model and pick COLLADA.');
+    for (const zipped of list.filter((f) => ['zip', 'kmz'].includes(ext(f.name)))) list = list.filter((f) => f !== zipped).concat(await unzip(await bytes(zipped)));
+    const main = list.find((f) => ['obj', 'glb', 'gltf', 'dae'].includes(ext(f.name)));
+    if (!main) throw new Error('Choose an OBJ, glTF, GLB or Collada (.dae) file, or a zip that holds one.');
     const kind = ext(main.name);
     let raw;
-    if (kind === 'obj') {
+    if (kind === 'dae') {
+      raw = parseDae(await text(main));
+    } else if (kind === 'obj') {
       const source = await text(main), mtls = {};
       for (const file of list.filter((f) => ext(f.name) === 'mtl')) Object.assign(mtls, parseMtl(await text(file)));
       raw = parseObj(source, mtls);
@@ -342,7 +491,7 @@
   };
 
   const Models = {
-    readFiles, normalise, topView, load, add, remove, stage, parseObj, parseMtl, parseGltf, parseGlb,
+    readFiles, parseDae, unzip, normalise, topView, load, add, remove, stage, parseObj, parseMtl, parseGltf, parseGlb,
     unpack, get: lookup, ensure, shippedList, shipped, onArrival: (fn) => arrivals.push(fn), isLoaded: (id) => models.has(id) || packed.has(id),
     all: () => [...models.values()],
     onChange: (fn) => listeners.push(fn),

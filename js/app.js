@@ -2039,7 +2039,7 @@
     const files = [...e.target.files];
     e.target.value = '';
     if (!files.length || !Mo) return;
-    if (!files.some((f) => /\.(glb|gltf|obj)$/i.test(f.name))) { say('Import accepts .glb, .gltf or .obj models (an .obj can come with its .mtl and textures). Other formats such as .fbx, .stl or .usdz are not supported.'); return; }
+    if (!files.some((f) => /\.(glb|gltf|obj|dae|zip|kmz|skp)$/i.test(f.name))) { say('Import accepts .glb, .gltf, .obj and Collada .dae models, or a .zip holding one. Other formats such as .fbx, .stl or .usdz are not supported.'); return; }
     say('Reading the model…');
     try {
       const raw = await Mo.readFiles(files);

@@ -68,3 +68,44 @@ test('too many triangles are refused with a plain message', () => {
   for (let i = 0; i < 120100; i++) lines.push('f 1 2 3');
   assert.throws(() => Models.parseObj(lines.join('\n')), /triangles/);
 });
+
+const DAE = `<?xml version="1.0"?><COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema"><asset><unit name="inch" meter="0.0254"/><up_axis>Z_UP</up_axis></asset>
+<library_effects><effect id="e1"><profile_COMMON><technique><phong><diffuse><color>1 0 0 1</color></diffuse></phong></technique></profile_COMMON></effect></library_effects>
+<library_materials><material id="m1"><instance_effect url="#e1"/></material></library_materials>
+<library_geometries><geometry id="g"><mesh>
+<source id="p"><float_array id="pa" count="12">0 0 0 100 0 0 100 100 0 0 100 0</float_array><technique_common><accessor source="#pa" count="4" stride="3"/></technique_common></source>
+<vertices id="v"><input semantic="POSITION" source="#p"/></vertices>
+<polylist material="sym" count="1"><input semantic="VERTEX" source="#v" offset="0"/><vcount>4</vcount><p>0 1 2 3</p></polylist>
+</mesh></geometry></library_geometries>
+<library_visual_scenes><visual_scene id="s"><node><translate>0 0 50</translate><instance_geometry url="#g"><bind_material><technique_common><instance_material symbol="sym" target="#m1"/></technique_common></bind_material></instance_geometry></node></visual_scene></library_visual_scenes>
+<scene><instance_visual_scene url="#s"/></scene></COLLADA>`;
+
+test('Collada: a quad is split into triangles, coloured, set upright and brought to metres', () => {
+  const raw = Models.parseDae(DAE);
+  assert.strictEqual(raw.pos.length / 9, 2);
+  assert.deepStrictEqual(Array.from(raw.col.slice(0, 3)), [255, 0, 0]);
+  const ys = Array.from(raw.pos).filter((_, i) => i % 3 === 1);
+  assert.ok(Math.abs(Math.max(...ys) - 50 * 0.0254) < 1e-6); // z-up: the 50 unit lift is height
+});
+
+test('a zip with a Collada file in it is opened, stored or compressed', async () => {
+  const zlib = require('zlib');
+  const zip = (name, data, method) => {
+    const raw = Buffer.from(data), body = method === 8 ? zlib.deflateRawSync(raw) : raw, n = Buffer.from(name);
+    const local = Buffer.alloc(30 + n.length); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(method, 8); local.writeUInt32LE(body.length, 18); local.writeUInt32LE(raw.length, 22); local.writeUInt16LE(n.length, 26); n.copy(local, 30);
+    const cen = Buffer.alloc(46 + n.length); cen.writeUInt32LE(0x02014b50, 0); cen.writeUInt16LE(method, 10); cen.writeUInt32LE(body.length, 20); cen.writeUInt32LE(raw.length, 24); cen.writeUInt16LE(n.length, 28); cen.writeUInt32LE(0, 42); n.copy(cen, 46);
+    const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10); end.writeUInt32LE(cen.length, 12); end.writeUInt32LE(local.length + body.length, 16);
+    return Buffer.concat([local, body, cen, end]);
+  };
+  for (const method of [0, 8]) {
+    const buf = zip('models/chair.dae', DAE, method);
+    const file = { name: 'chair.zip', arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) };
+    const out = await Models.readFiles([file]);
+    assert.strictEqual(out.name, 'chair');
+    assert.strictEqual(out.pos.length / 9, 2);
+  }
+});
+
+test('a SketchUp file is refused with a pointer to Collada', async () => {
+  await assert.rejects(Models.readFiles([{ name: 'chair.skp' }]), /Collada/);
+});
