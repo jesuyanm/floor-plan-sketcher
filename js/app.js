@@ -1658,10 +1658,14 @@
     say(`${set.name} added. Drag it to move it. Tap one thing to change just that.`);
   }
 
+  /* The model an item is drawn from, if any: a model of its own, or the real model that stands in for a built-in shape. */
+  const shownModel = (entry) => (entry.picture ? { model: entry.model, picture: entry.picture } : entry.real ? { model: entry.real.model, picture: entry.real.picture } : null);
+
   function placeItem(entry, at) {
-    if (entry.picture && !Mo.isLoaded(entry.model)) { // wait for the model to arrive, so it never shows as an empty box
+    const shown = shownModel(entry);
+    if (shown && !Mo.isLoaded(shown.model)) { // wait for the model to arrive, so it never shows as an empty box
       say(`Fetching ${entry.name}…`);
-      Mo.ensure(entry.model).then((m) => { if (m) placeItem(entry, at); else say(`${entry.name} could not be loaded. Check the connection and try again.`); });
+      Mo.ensure(shown.model).then((m) => { if (m) placeItem(entry, at); else say(`${entry.name} could not be loaded. Check the connection and try again.`); });
       return;
     }
     noteRecent(entry.name);
@@ -1752,15 +1756,15 @@
     }
   }
   Render.setOverhead(overheadPicture);
-  const thumbnail = (entry) => (libraryView === '3d' && !(entry.picture && !Mo.isLoaded(entry.model)) && thumbnail3d(entry)) || thumbnail2d(entry);
+  const thumbnail = (entry) => (libraryView === '3d' && !(shownModel(entry) && !Mo.isLoaded(shownModel(entry).model)) && thumbnail3d(entry)) || thumbnail2d(entry);
 
   function thumbnail2d(entry) {
     const size = 56, out = document.createElement('canvas');
     out.width = out.height = size * 2;
-    if (entry.picture) { // a model that ships with the app has its small plan view ready made
+    if (shownModel(entry)) { // a model that ships with the app has its small plan view ready made
       const image = new Image();
       image.onload = () => { const c = out.getContext('2d'), k = Math.min(out.width / image.width, out.height / image.height); c.drawImage(image, (out.width - image.width * k) / 2, (out.height - image.height * k) / 2, image.width * k, image.height * k); };
-      image.src = entry.picture;
+      image.src = shownModel(entry).picture;
       out.setAttribute('aria-hidden', 'true');
       return out;
     }

@@ -53,3 +53,11 @@ licence), Archibit models (NonCommercial) and anything on Trimble 3D Warehouse (
 | Step ladder | step-ladder-metal.zip | CC BY 3.0 |
 | Baby high chair | baby_high_chair.zip | CC BY 3.0 |
 | Indoor exercise bike | indoor-bike.zip | CC BY 3.0 |
+
+## Poly Haven models (public domain)
+
+The models in `models/real/` come from **Poly Haven** (https://polyhaven.com), released under CC0 (public domain,
+https://polyhaven.com/license). They were thinned to a few thousand triangles and coloured from their textures by
+`tools/pack_real.py`. Each stands in for the matching built-in shape; `js/realmap.js` says which. The authors
+credited on Poly Haven include Kirill Sannikov and others; no credit is required, and the list of models is in
+`tools/real_models.json`.

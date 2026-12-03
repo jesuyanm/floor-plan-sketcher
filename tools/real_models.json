@@ -1,0 +1,519 @@
+[
+ {
+  "id": "sofa_02",
+  "name": "Sofa",
+  "for": [
+   "Two-seat sofa"
+  ],
+  "words": [
+   "sofa",
+   "couch"
+  ]
+ },
+ {
+  "id": "sofa_03",
+  "name": "Large sofa",
+  "for": [
+   "Three-seat sofa"
+  ],
+  "words": [
+   "sofa",
+   "couch"
+  ]
+ },
+ {
+  "id": "modern_arm_chair_01",
+  "name": "Armchair, modern",
+  "for": [
+   "Armchair"
+  ],
+  "words": [
+   "armchair",
+   "chair"
+  ]
+ },
+ {
+  "id": "mid_century_lounge_chair",
+  "name": "Lounge chair",
+  "for": [
+   "Recliner"
+  ],
+  "words": [
+   "lounge",
+   "chair",
+   "recliner"
+  ]
+ },
+ {
+  "id": "Ottoman_01",
+  "name": "Ottoman",
+  "for": [
+   "Ottoman"
+  ],
+  "words": [
+   "ottoman",
+   "footstool"
+  ]
+ },
+ {
+  "id": "Rockingchair_01",
+  "name": "Rocking chair",
+  "for": [
+   "Rocking chair"
+  ],
+  "words": [
+   "rocking",
+   "chair"
+  ]
+ },
+ {
+  "id": "vintage_day_bed",
+  "name": "Day bed",
+  "for": [
+   "Day bed"
+  ],
+  "words": [
+   "day",
+   "bed"
+  ]
+ },
+ {
+  "id": "GothicBed_01",
+  "name": "Four-poster bed, carved",
+  "for": [
+   "Four-poster bed"
+  ],
+  "words": [
+   "bed",
+   "poster"
+  ]
+ },
+ {
+  "id": "coffee_table_round_01",
+  "name": "Round coffee table",
+  "for": [
+   "Round coffee table"
+  ],
+  "words": [
+   "coffee",
+   "table",
+   "round"
+  ]
+ },
+ {
+  "id": "modern_coffee_table_01",
+  "name": "Coffee table, modern",
+  "for": [
+   "Coffee table"
+  ],
+  "words": [
+   "coffee",
+   "table"
+  ]
+ },
+ {
+  "id": "dining_table",
+  "name": "Dining table",
+  "for": [
+   "Table",
+   "Long table"
+  ],
+  "words": [
+   "dining",
+   "table"
+  ]
+ },
+ {
+  "id": "wooden_table_02",
+  "name": "Wooden table",
+  "for": [
+   "Square table"
+  ],
+  "words": [
+   "table"
+  ]
+ },
+ {
+  "id": "round_wooden_table_01",
+  "name": "Round wooden table",
+  "for": [
+   "Bare round table"
+  ],
+  "words": [
+   "round",
+   "table"
+  ]
+ },
+ {
+  "id": "side_table_01",
+  "name": "Side table",
+  "for": [
+   "Side table"
+  ],
+  "words": [
+   "side",
+   "table"
+  ]
+ },
+ {
+  "id": "ClassicConsole_01",
+  "name": "Console table",
+  "for": [
+   "Console table"
+  ],
+  "words": [
+   "console",
+   "table"
+  ]
+ },
+ {
+  "id": "painted_wooden_nightstand",
+  "name": "Nightstand",
+  "for": [
+   "Nightstand"
+  ],
+  "words": [
+   "nightstand",
+   "bedside"
+  ]
+ },
+ {
+  "id": "vintage_wooden_drawer_01",
+  "name": "Chest of drawers",
+  "for": [
+   "Dresser",
+   "Tall chest"
+  ],
+  "words": [
+   "dresser",
+   "drawers",
+   "chest"
+  ]
+ },
+ {
+  "id": "modern_wooden_cabinet",
+  "name": "Media cabinet",
+  "for": [
+   "Media cabinet",
+   "Sideboard"
+  ],
+  "words": [
+   "media",
+   "cabinet",
+   "sideboard"
+  ]
+ },
+ {
+  "id": "wooden_bookshelf_worn",
+  "name": "Bookshelf",
+  "for": [
+   "Bookshelf",
+   "Tall bookcase"
+  ],
+  "words": [
+   "bookshelf",
+   "bookcase",
+   "shelf"
+  ]
+ },
+ {
+  "id": "wooden_display_shelves_01",
+  "name": "Display shelves",
+  "for": [
+   "Display cabinet"
+  ],
+  "words": [
+   "display",
+   "cabinet",
+   "shelves"
+  ]
+ },
+ {
+  "id": "painted_wooden_cabinet",
+  "name": "Cabinet",
+  "for": [
+   "Cabinet",
+   "Linen cabinet"
+  ],
+  "words": [
+   "cabinet",
+   "cupboard"
+  ]
+ },
+ {
+  "id": "dining_chair_02",
+  "name": "Dining chair",
+  "for": [
+   "Chair"
+  ],
+  "words": [
+   "dining",
+   "chair"
+  ]
+ },
+ {
+  "id": "bar_chair_round_01",
+  "name": "Bar stool, round",
+  "for": [
+   "Bar stool"
+  ],
+  "words": [
+   "bar",
+   "stool"
+  ]
+ },
+ {
+  "id": "painted_wooden_bench",
+  "name": "Bench",
+  "for": [
+   "Bench"
+  ],
+  "words": [
+   "bench"
+  ]
+ },
+ {
+  "id": "metal_office_desk",
+  "name": "Metal office desk",
+  "for": [
+   "Standing desk"
+  ],
+  "words": [
+   "desk",
+   "office",
+   "metal"
+  ]
+ },
+ {
+  "id": "Television_01",
+  "name": "Television",
+  "for": [
+   "TV unit"
+  ],
+  "words": [
+   "tv",
+   "television"
+  ]
+ },
+ {
+  "id": "potted_plant_01",
+  "name": "Potted plant",
+  "for": [
+   "Plant"
+  ],
+  "words": [
+   "plant",
+   "pot"
+  ]
+ },
+ {
+  "id": "potted_plant_02",
+  "name": "Potted plant, tall",
+  "for": [
+   "Large plant"
+  ],
+  "words": [
+   "plant",
+   "pot"
+  ]
+ },
+ {
+  "id": "potted_plant_04",
+  "name": "Potted succulent",
+  "for": [
+   "Succulent"
+  ],
+  "words": [
+   "plant",
+   "succulent",
+   "pot"
+  ]
+ },
+ {
+  "id": "planter_box_01",
+  "name": "Planter box",
+  "for": [
+   "Planter box"
+  ],
+  "words": [
+   "planter",
+   "box"
+  ]
+ },
+ {
+  "id": "Chandelier_01",
+  "name": "Chandelier",
+  "for": [
+   "Chandelier"
+  ],
+  "words": [
+   "chandelier",
+   "light"
+  ]
+ },
+ {
+  "id": "modern_ceiling_lamp_01",
+  "name": "Ceiling lamp",
+  "for": [
+   "Ceiling light"
+  ],
+  "words": [
+   "ceiling",
+   "lamp",
+   "light"
+  ]
+ },
+ {
+  "id": "ceiling_fan",
+  "name": "Ceiling fan",
+  "for": [
+   "Ceiling fan"
+  ],
+  "words": [
+   "fan",
+   "ceiling"
+  ]
+ },
+ {
+  "id": "electric_stove",
+  "name": "Electric stove",
+  "for": [
+   "Cooker"
+  ],
+  "words": [
+   "stove",
+   "cooker",
+   "oven"
+  ]
+ },
+ {
+  "id": "vintage_microwave",
+  "name": "Microwave",
+  "for": [
+   "Microwave"
+  ],
+  "words": [
+   "microwave"
+  ]
+ },
+ {
+  "id": "wooden_picnic_table",
+  "name": "Picnic table",
+  "for": [
+   "Picnic table"
+  ],
+  "words": [
+   "picnic",
+   "table"
+  ]
+ },
+ {
+  "id": "outdoor_table_chair_set_01",
+  "name": "Patio set",
+  "for": [
+   "Patio set for 4"
+  ],
+  "words": [
+   "patio",
+   "set",
+   "outdoor"
+  ]
+ },
+ {
+  "id": "stone_fire_pit",
+  "name": "Stone fire pit",
+  "for": [
+   "Fire pit"
+  ],
+  "words": [
+   "fire",
+   "pit"
+  ]
+ },
+ {
+  "id": "street_lamp_01",
+  "name": "Street lamp",
+  "for": [
+   "Outdoor lamp post"
+  ],
+  "words": [
+   "lamp",
+   "post",
+   "street"
+  ]
+ },
+ {
+  "id": "exterior_aircon_unit",
+  "name": "Outdoor air conditioner",
+  "for": [
+   "Outdoor condenser"
+  ],
+  "words": [
+   "air",
+   "conditioner",
+   "condenser"
+  ]
+ },
+ {
+  "id": "security_camera_01",
+  "name": "Security camera",
+  "for": [
+   "Security camera"
+  ],
+  "words": [
+   "camera",
+   "security"
+  ]
+ },
+ {
+  "id": "metal_tool_chest",
+  "name": "Tool chest",
+  "for": [
+   "Tool chest"
+  ],
+  "words": [
+   "tool",
+   "chest"
+  ]
+ },
+ {
+  "id": "tool_cart",
+  "name": "Cart",
+  "for": [
+   "Serving cart"
+  ],
+  "words": [
+   "cart",
+   "trolley"
+  ]
+ },
+ {
+  "id": "barrel_stove",
+  "name": "Barrel stove",
+  "for": [
+   "Wood stove"
+  ],
+  "words": [
+   "stove",
+   "wood"
+  ]
+ },
+ {
+  "id": "ornate_mirror_01",
+  "name": "Ornate mirror",
+  "for": [
+   "Wall mirror"
+  ],
+  "words": [
+   "mirror"
+  ]
+ },
+ {
+  "id": "wall_clock",
+  "name": "Wall clock",
+  "for": [],
+  "words": [
+   "clock"
+  ]
+ }
+]

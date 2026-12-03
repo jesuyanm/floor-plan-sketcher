@@ -294,37 +294,40 @@
   }
 
   /* ---------- the models that come with the app ---------- */
-  /* Scopia's models (Creative Commons Attribution), packed by tools/pack_scopia.py and fetched the first time they are wanted. */
-  const BASE = 'models/scopia/';
-  const packed = new Map(), pending = new Map(), arrivals = [];
-  let listing = null;
-  const shipped = (id) => String(id).startsWith('scopia-');
+  /* The models that ship with the app, packed by tools/pack_scopia.py (Scopia, Creative Commons Attribution) and
+     tools/pack_real.py (Poly Haven, public domain), and fetched the first time they are wanted. */
+  const PACKS = [{ prefix: 'scopia-', base: 'models/scopia/' }, { prefix: 'real-', base: 'models/real/' }];
+  const packed = new Map(), pending = new Map(), arrivals = [], listings = new Map();
+  const packOf = (id) => PACKS.find((p) => String(id).startsWith(p.prefix)) || null;
+  const shipped = (id) => !!packOf(id);
 
-  function unpack(buffer, entry) {
+  function unpack(buffer, entry, prefix = 'scopia-') {
     const view = new DataView(buffer), n = view.getUint32(0, true);
     const dims = { w: view.getFloat32(4, true), h: view.getFloat32(8, true), d: view.getFloat32(12, true) };
     const mins = [0, 1, 2].map((i) => view.getFloat32(16 + i * 4, true)), range = [dims.w, dims.h, dims.d];
     const pos = new Float32Array(n * 9), col = new Uint8Array(n * 3);
     for (let i = 0; i < n * 9; i++) pos[i] = ((view.getInt16(40 + i * 2, true) + 32768) / 65535) * range[i % 3] + mins[i % 3];
     col.set(new Uint8Array(buffer, 40 + n * 18, n * 3));
-    return { id: `scopia-${entry.id}`, name: entry.name, dims, pos, col, edges: featureEdges(pos, dims) };
+    return { id: `${prefix}${entry.id}`, name: entry.name, dims, pos, col, edges: featureEdges(pos, dims) };
   }
-  /* what ships: [{ id, name, w, d, h, words, ... }] */
-  function shippedList() {
-    if (!listing) listing = (typeof fetch === 'function' ? fetch(`${BASE}index.json`).then((r) => (r.ok ? r.json() : [])) : Promise.resolve([])).catch(() => []);
-    return listing;
+  /* what ships in one pack: [{ id, name, w, d, h, words, ... }] */
+  function packList(pack) {
+    if (!listings.has(pack.prefix)) listings.set(pack.prefix, (typeof fetch === 'function' ? fetch(`${pack.base}index.json`).then((r) => (r.ok ? r.json() : [])) : Promise.resolve([])).catch(() => []));
+    return listings.get(pack.prefix);
   }
+  const shippedList = () => packList(PACKS[0]);
   function ensure(id) {
     if (packed.has(id)) return Promise.resolve(packed.get(id));
-    if (!shipped(id) || typeof fetch !== 'function') return Promise.resolve(null);
+    const pack = packOf(id);
+    if (!pack || typeof fetch !== 'function') return Promise.resolve(null);
     if (!pending.has(id)) {
-      const key = id.slice(7);
-      pending.set(id, shippedList().then(async (all) => {
+      const key = id.slice(pack.prefix.length);
+      pending.set(id, packList(pack).then(async (all) => {
         const entry = all.find((e) => e.id === key);
         if (!entry) return null;
-        const reply = await fetch(`${BASE}${key}.bin`);
+        const reply = await fetch(`${pack.base}${key}.bin`);
         if (!reply.ok) return null;
-        const model = unpack(await reply.arrayBuffer(), entry);
+        const model = unpack(await reply.arrayBuffer(), entry, pack.prefix);
         packed.set(id, model);
         arrivals.forEach((fn) => fn(model));
         return model;

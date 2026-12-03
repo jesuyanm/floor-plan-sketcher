@@ -1,0 +1,749 @@
+[
+ {
+  "id": "sofa_02",
+  "name": "Sofa",
+  "w": 1.807,
+  "d": 0.818,
+  "h": 0.709,
+  "triangles": 2728,
+  "bytes": 57328,
+  "words": [
+   "sofa",
+   "couch"
+  ],
+  "for": [
+   "Two-seat sofa"
+  ]
+ },
+ {
+  "id": "sofa_03",
+  "name": "Large sofa",
+  "w": 2.731,
+  "d": 0.925,
+  "h": 1.118,
+  "triangles": 8004,
+  "bytes": 168124,
+  "words": [
+   "sofa",
+   "couch"
+  ],
+  "for": [
+   "Three-seat sofa"
+  ]
+ },
+ {
+  "id": "modern_arm_chair_01",
+  "name": "Armchair, modern",
+  "w": 0.82,
+  "d": 0.987,
+  "h": 1.023,
+  "triangles": 8916,
+  "bytes": 187276,
+  "words": [
+   "armchair",
+   "chair"
+  ],
+  "for": [
+   "Armchair"
+  ]
+ },
+ {
+  "id": "mid_century_lounge_chair",
+  "name": "Lounge chair",
+  "w": 1.009,
+  "d": 1.19,
+  "h": 1.169,
+  "triangles": 6148,
+  "bytes": 129148,
+  "words": [
+   "lounge",
+   "chair",
+   "recliner"
+  ],
+  "for": [
+   "Recliner"
+  ]
+ },
+ {
+  "id": "Ottoman_01",
+  "name": "Ottoman",
+  "w": 0.885,
+  "d": 0.621,
+  "h": 0.624,
+  "triangles": 4240,
+  "bytes": 89080,
+  "words": [
+   "ottoman",
+   "footstool"
+  ],
+  "for": [
+   "Ottoman"
+  ]
+ },
+ {
+  "id": "Rockingchair_01",
+  "name": "Rocking chair",
+  "w": 0.708,
+  "d": 0.833,
+  "h": 0.995,
+  "triangles": 8999,
+  "bytes": 189019,
+  "words": [
+   "rocking",
+   "chair"
+  ],
+  "for": [
+   "Rocking chair"
+  ]
+ },
+ {
+  "id": "vintage_day_bed",
+  "name": "Day bed",
+  "w": 1.973,
+  "d": 0.855,
+  "h": 1.127,
+  "triangles": 2715,
+  "bytes": 57055,
+  "words": [
+   "day",
+   "bed"
+  ],
+  "for": [
+   "Day bed"
+  ]
+ },
+ {
+  "id": "GothicBed_01",
+  "name": "Four-poster bed, carved",
+  "w": 1.493,
+  "d": 2.04,
+  "h": 1.534,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "bed",
+   "poster"
+  ],
+  "for": [
+   "Four-poster bed"
+  ]
+ },
+ {
+  "id": "coffee_table_round_01",
+  "name": "Round coffee table",
+  "w": 1.301,
+  "d": 1.301,
+  "h": 0.491,
+  "triangles": 4044,
+  "bytes": 84964,
+  "words": [
+   "coffee",
+   "table",
+   "round"
+  ],
+  "for": [
+   "Round coffee table"
+  ]
+ },
+ {
+  "id": "modern_coffee_table_01",
+  "name": "Coffee table, modern",
+  "w": 0.6,
+  "d": 1.202,
+  "h": 0.39,
+  "triangles": 4504,
+  "bytes": 94624,
+  "words": [
+   "coffee",
+   "table"
+  ],
+  "for": [
+   "Coffee table"
+  ]
+ },
+ {
+  "id": "dining_table",
+  "name": "Dining table",
+  "w": 2.256,
+  "d": 1.39,
+  "h": 0.877,
+  "triangles": 1048,
+  "bytes": 22048,
+  "words": [
+   "dining",
+   "table"
+  ],
+  "for": [
+   "Table",
+   "Long table"
+  ]
+ },
+ {
+  "id": "wooden_table_02",
+  "name": "Wooden table",
+  "w": 1.134,
+  "d": 0.706,
+  "h": 0.8,
+  "triangles": 196,
+  "bytes": 4156,
+  "words": [
+   "table"
+  ],
+  "for": [
+   "Square table"
+  ]
+ },
+ {
+  "id": "round_wooden_table_01",
+  "name": "Round wooden table",
+  "w": 1.399,
+  "d": 1.399,
+  "h": 1.005,
+  "triangles": 8640,
+  "bytes": 181480,
+  "words": [
+   "round",
+   "table"
+  ],
+  "for": [
+   "Bare round table"
+  ]
+ },
+ {
+  "id": "side_table_01",
+  "name": "Side table",
+  "w": 0.55,
+  "d": 0.45,
+  "h": 0.551,
+  "triangles": 2756,
+  "bytes": 57916,
+  "words": [
+   "side",
+   "table"
+  ],
+  "for": [
+   "Side table"
+  ]
+ },
+ {
+  "id": "ClassicConsole_01",
+  "name": "Console table",
+  "w": 1.543,
+  "d": 0.589,
+  "h": 0.949,
+  "triangles": 7566,
+  "bytes": 158926,
+  "words": [
+   "console",
+   "table"
+  ],
+  "for": [
+   "Console table"
+  ]
+ },
+ {
+  "id": "painted_wooden_nightstand",
+  "name": "Nightstand",
+  "w": 0.505,
+  "d": 0.509,
+  "h": 0.616,
+  "triangles": 470,
+  "bytes": 9910,
+  "words": [
+   "nightstand",
+   "bedside"
+  ],
+  "for": [
+   "Nightstand"
+  ]
+ },
+ {
+  "id": "vintage_wooden_drawer_01",
+  "name": "Chest of drawers",
+  "w": 1.715,
+  "d": 1.007,
+  "h": 1.091,
+  "triangles": 5184,
+  "bytes": 108904,
+  "words": [
+   "dresser",
+   "drawers",
+   "chest"
+  ],
+  "for": [
+   "Dresser",
+   "Tall chest"
+  ]
+ },
+ {
+  "id": "modern_wooden_cabinet",
+  "name": "Media cabinet",
+  "w": 2.44,
+  "d": 0.521,
+  "h": 0.68,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "media",
+   "cabinet",
+   "sideboard"
+  ],
+  "for": [
+   "Media cabinet",
+   "Sideboard"
+  ]
+ },
+ {
+  "id": "wooden_bookshelf_worn",
+  "name": "Bookshelf",
+  "w": 1.374,
+  "d": 0.581,
+  "h": 2.063,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "bookshelf",
+   "bookcase",
+   "shelf"
+  ],
+  "for": [
+   "Bookshelf",
+   "Tall bookcase"
+  ]
+ },
+ {
+  "id": "wooden_display_shelves_01",
+  "name": "Display shelves",
+  "w": 0.372,
+  "d": 1.078,
+  "h": 1.556,
+  "triangles": 3174,
+  "bytes": 66694,
+  "words": [
+   "display",
+   "cabinet",
+   "shelves"
+  ],
+  "for": [
+   "Display cabinet"
+  ]
+ },
+ {
+  "id": "painted_wooden_cabinet",
+  "name": "Cabinet",
+  "w": 1.195,
+  "d": 0.617,
+  "h": 1.182,
+  "triangles": 2227,
+  "bytes": 46807,
+  "words": [
+   "cabinet",
+   "cupboard"
+  ],
+  "for": [
+   "Cabinet",
+   "Linen cabinet"
+  ]
+ },
+ {
+  "id": "dining_chair_02",
+  "name": "Dining chair",
+  "w": 0.432,
+  "d": 0.578,
+  "h": 0.974,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "dining",
+   "chair"
+  ],
+  "for": [
+   "Chair"
+  ]
+ },
+ {
+  "id": "bar_chair_round_01",
+  "name": "Bar stool, round",
+  "w": 0.483,
+  "d": 0.486,
+  "h": 0.751,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "bar",
+   "stool"
+  ],
+  "for": [
+   "Bar stool"
+  ]
+ },
+ {
+  "id": "painted_wooden_bench",
+  "name": "Bench",
+  "w": 1.165,
+  "d": 0.497,
+  "h": 0.889,
+  "triangles": 630,
+  "bytes": 13270,
+  "words": [
+   "bench"
+  ],
+  "for": [
+   "Bench"
+  ]
+ },
+ {
+  "id": "metal_office_desk",
+  "name": "Metal office desk",
+  "w": 2.0,
+  "d": 0.947,
+  "h": 0.788,
+  "triangles": 6898,
+  "bytes": 144898,
+  "words": [
+   "desk",
+   "office",
+   "metal"
+  ],
+  "for": [
+   "Standing desk"
+  ]
+ },
+ {
+  "id": "Television_01",
+  "name": "Television",
+  "w": 0.6,
+  "d": 0.471,
+  "h": 0.457,
+  "triangles": 1918,
+  "bytes": 40318,
+  "words": [
+   "tv",
+   "television"
+  ],
+  "for": [
+   "TV unit"
+  ]
+ },
+ {
+  "id": "potted_plant_01",
+  "name": "Potted plant",
+  "w": 0.598,
+  "d": 0.6,
+  "h": 1.35,
+  "triangles": 16091,
+  "bytes": 337951,
+  "words": [
+   "plant",
+   "pot"
+  ],
+  "for": [
+   "Plant"
+  ]
+ },
+ {
+  "id": "potted_plant_02",
+  "name": "Potted plant, tall",
+  "w": 0.701,
+  "d": 0.659,
+  "h": 0.841,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "plant",
+   "pot"
+  ],
+  "for": [
+   "Large plant"
+  ]
+ },
+ {
+  "id": "potted_plant_04",
+  "name": "Potted succulent",
+  "w": 0.168,
+  "d": 0.185,
+  "h": 0.267,
+  "triangles": 8929,
+  "bytes": 187549,
+  "words": [
+   "plant",
+   "succulent",
+   "pot"
+  ],
+  "for": [
+   "Succulent"
+  ]
+ },
+ {
+  "id": "planter_box_01",
+  "name": "Planter box",
+  "w": 0.913,
+  "d": 0.414,
+  "h": 0.425,
+  "triangles": 8094,
+  "bytes": 170014,
+  "words": [
+   "planter",
+   "box"
+  ],
+  "for": [
+   "Planter box"
+  ]
+ },
+ {
+  "id": "Chandelier_01",
+  "name": "Chandelier",
+  "w": 0.733,
+  "d": 0.798,
+  "h": 0.798,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "chandelier",
+   "light"
+  ],
+  "for": [
+   "Chandelier"
+  ]
+ },
+ {
+  "id": "modern_ceiling_lamp_01",
+  "name": "Ceiling lamp",
+  "w": 0.432,
+  "d": 0.432,
+  "h": 0.952,
+  "triangles": 5602,
+  "bytes": 117682,
+  "words": [
+   "ceiling",
+   "lamp",
+   "light"
+  ],
+  "for": [
+   "Ceiling light"
+  ]
+ },
+ {
+  "id": "ceiling_fan",
+  "name": "Ceiling fan",
+  "w": 1.463,
+  "d": 1.463,
+  "h": 0.516,
+  "triangles": 8999,
+  "bytes": 189019,
+  "words": [
+   "fan",
+   "ceiling"
+  ],
+  "for": [
+   "Ceiling fan"
+  ]
+ },
+ {
+  "id": "electric_stove",
+  "name": "Electric stove",
+  "w": 0.503,
+  "d": 0.648,
+  "h": 0.859,
+  "triangles": 8999,
+  "bytes": 189019,
+  "words": [
+   "stove",
+   "cooker",
+   "oven"
+  ],
+  "for": [
+   "Cooker"
+  ]
+ },
+ {
+  "id": "vintage_microwave",
+  "name": "Microwave",
+  "w": 1.074,
+  "d": 0.746,
+  "h": 0.526,
+  "triangles": 8120,
+  "bytes": 170560,
+  "words": [
+   "microwave"
+  ],
+  "for": [
+   "Microwave"
+  ]
+ },
+ {
+  "id": "wooden_picnic_table",
+  "name": "Picnic table",
+  "w": 2.241,
+  "d": 3.022,
+  "h": 0.746,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "picnic",
+   "table"
+  ],
+  "for": [
+   "Picnic table"
+  ]
+ },
+ {
+  "id": "outdoor_table_chair_set_01",
+  "name": "Patio set",
+  "w": 0.742,
+  "d": 1.717,
+  "h": 0.859,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "patio",
+   "set",
+   "outdoor"
+  ],
+  "for": [
+   "Patio set for 4"
+  ]
+ },
+ {
+  "id": "stone_fire_pit",
+  "name": "Stone fire pit",
+  "w": 1.448,
+  "d": 1.433,
+  "h": 0.388,
+  "triangles": 3887,
+  "bytes": 81667,
+  "words": [
+   "fire",
+   "pit"
+  ],
+  "for": [
+   "Fire pit"
+  ]
+ },
+ {
+  "id": "street_lamp_01",
+  "name": "Street lamp",
+  "w": 0.705,
+  "d": 0.387,
+  "h": 3.87,
+  "triangles": 8999,
+  "bytes": 189019,
+  "words": [
+   "lamp",
+   "post",
+   "street"
+  ],
+  "for": [
+   "Outdoor lamp post"
+  ]
+ },
+ {
+  "id": "exterior_aircon_unit",
+  "name": "Outdoor air conditioner",
+  "w": 1.8,
+  "d": 0.374,
+  "h": 0.928,
+  "triangles": 8999,
+  "bytes": 189019,
+  "words": [
+   "air",
+   "conditioner",
+   "condenser"
+  ],
+  "for": [
+   "Outdoor condenser"
+  ]
+ },
+ {
+  "id": "security_camera_01",
+  "name": "Security camera",
+  "w": 0.17,
+  "d": 0.554,
+  "h": 0.286,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "camera",
+   "security"
+  ],
+  "for": [
+   "Security camera"
+  ]
+ },
+ {
+  "id": "metal_tool_chest",
+  "name": "Tool chest",
+  "w": 0.685,
+  "d": 0.407,
+  "h": 0.652,
+  "triangles": 8999,
+  "bytes": 189019,
+  "words": [
+   "tool",
+   "chest"
+  ],
+  "for": [
+   "Tool chest"
+  ]
+ },
+ {
+  "id": "tool_cart",
+  "name": "Cart",
+  "w": 1.273,
+  "d": 0.754,
+  "h": 0.965,
+  "triangles": 8999,
+  "bytes": 189019,
+  "words": [
+   "cart",
+   "trolley"
+  ],
+  "for": [
+   "Serving cart"
+  ]
+ },
+ {
+  "id": "barrel_stove",
+  "name": "Barrel stove",
+  "w": 0.593,
+  "d": 0.593,
+  "h": 0.856,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "stove",
+   "wood"
+  ],
+  "for": [
+   "Wood stove"
+  ]
+ },
+ {
+  "id": "ornate_mirror_01",
+  "name": "Ornate mirror",
+  "w": 0.486,
+  "d": 0.026,
+  "h": 0.744,
+  "triangles": 9000,
+  "bytes": 189040,
+  "words": [
+   "mirror"
+  ],
+  "for": [
+   "Wall mirror"
+  ]
+ },
+ {
+  "id": "wall_clock",
+  "name": "Wall clock",
+  "w": 0.32,
+  "d": 0.047,
+  "h": 0.32,
+  "triangles": 3658,
+  "bytes": 76858,
+  "words": [
+   "clock"
+  ],
+  "for": []
+ }
+]

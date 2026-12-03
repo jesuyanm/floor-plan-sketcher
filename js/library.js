@@ -562,6 +562,10 @@
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
     if (entry.model) { base.model = entry.model; if (entry.tall) base.tall = entry.tall; }
+    if (entry.real) { // drawn from a real model, at that model's own size
+      const r = entry.real;
+      return { ...base, style: 'model', model: r.model, tall: r.h, item: entry.name, c, w: r.w, h: r.d, angle: 0, round: false };
+    }
     if (entry.type === 'curve') {
       // a quarter circle whose chord is about w long
       const r = entry.w / Math.SQRT2;
@@ -605,7 +609,7 @@
   /* Which item an element currently is: by the name it was made from, else by style and size. */
   function match(el) {
     const named = entryNamed(el.item);
-    if (named && named.type === el.type && (named.style || '') === (el.style || '')) return named;
+    if (named && named.type === el.type && ((named.style || '') === (el.style || '') || (named.real && el.style === 'model' && named.real.model === el.model))) return named;
     const same = ITEMS.filter((i) => i.type === el.type && (i.style || '') === (el.style || ''));
     const size = (i) => (el.a ? Math.abs(i.w - Math.hypot(el.b.x - el.a.x, el.b.y - el.a.y))
       : Math.abs(i.w - el.w) + Math.abs(i.h - el.h) + (!!i.round === !!el.round ? 0 : 10));
@@ -616,6 +620,8 @@
   function restyle(el, entry) {
     const next = { ...el, type: entry.type, style: entry.style || '' };
     delete next.open;
+    delete next.model;
+    if (entry.real) return { ...next, ...make(entry, el.c), id: el.id, layer: el.layer, label: el.label, angle: el.angle, flip: el.flip };
     if (el.a) {
       if (LINES.includes(entry.type) && entry.type !== 'wall') next.side = el.side || -1;
       return next;
@@ -792,6 +798,11 @@
     });
     return out;
   }
+
+  /* Items that have a real model (js/realmap.js, in the browser only) are drawn and placed from that model;
+     the built-in shape stays for everything else, and for anything with parts to edit. */
+  const REAL = typeof window === 'undefined' || typeof module !== 'undefined' ? null : root.RealMap;
+  if (REAL) for (const entry of ITEMS) if (REAL[entry.name] && !entry.lift) entry.real = REAL[entry.name];
 
   const Library = { ITEMS, SETS, find, make, build, variants, match, restyle };
 
