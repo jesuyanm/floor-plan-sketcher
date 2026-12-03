@@ -1,0 +1,287 @@
+/* Bathroom fixtures, vanities and chairs for the 3D view, each built to look like what it is:
+   toilets with a tank, bowl, seat and lid; baths of every kind (oval, clawfoot, slipper, soaking);
+   basins on pedestals, walls and cabinets; makeup vanities with a mirror; dining and office chairs.
+   Built in the item's own axes: x across, y deep, the front at +y, heights in metres. */
+(function (root) {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const sgn = (v) => (v < 0 ? -1 : 1);
+
+  function detail(k) {
+    const { el, w, h, box, round, C, high, at, b3, base } = k;
+    const type = el.type, style = el.style || '', item = (el.item || '').toLowerCase();
+    const hw = w / 2, fr = h / 2;
+    const poly = (pts, y0, y1, c, o) => b3.prism(pts.map(([x, y]) => at(x, y)), base + y0, base + y1, c, o);
+    /* a rounded outline: exponent 2 is an ellipse, higher is a rounded rectangle */
+    const outline = (cx, cy, rx, ry, e = 2, n = 32) => Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * TAU, c = Math.cos(a), s = Math.sin(a);
+      return [cx + rx * sgn(c) * Math.abs(c) ** (2 / e), cy + ry * sgn(s) * Math.abs(s) ** (2 / e)];
+    });
+    const pts = (list) => list.map(([x, y]) => at(x, y));
+    const solid = (cx, cy, rx, ry, e, y0, y1, c, o) => poly(outline(cx, cy, rx, ry, e), y0, y1, c, o);
+    const wall = (cx, cy, rx, ry, e, thick, y0, y1, c, o) => b3.shell(pts(outline(cx, cy, rx, ry, e)),
+      pts(outline(cx, cy, Math.max(0.01, rx - thick), Math.max(0.01, ry - thick), e)), base + y0, base + y1, c, o);
+    const tap = (x, y, y0, reach = 0.12, tall = 0.12) => {
+      round(x, y, 0.022, 0.022, y0, y0 + tall, C.metal);
+      box(x - 0.014, y, 0.028, reach, y0 + tall - 0.03, y0 + tall, C.metal);
+      round(x - 0.07, y, 0.016, 0.016, y0, y0 + 0.05, C.metal);
+      round(x + 0.07, y, 0.016, 0.016, y0, y0 + 0.05, C.metal);
+    };
+
+    /* ---------- toilets ---------- */
+    const toilet = () => {
+      const deep = Math.min(h * 0.3, 0.2 + 0.1 * (h / 0.7)), bowlLen = h - deep, cy = -fr + deep + bowlLen / 2;
+      const rx = w * 0.45, ry = bowlLen * 0.5;
+      const squareFront = style === 'square' || style === 'back';
+      const e = squareFront ? 4 : 2;
+      if (style === 'squat') {
+        box(-hw, -fr, w, h, 0, 0.04, C.white);
+        solid(0, 0, w * 0.2, h * 0.3, 2, 0.04, 0.05, C.black);
+        for (const x of [-w * 0.3, w * 0.3]) box(x - 0.06, h * 0.05, 0.12, 0.28, 0.04, 0.07, C.white);
+        return true;
+      }
+      const wallHung = style === 'wall';
+      const seat = style === 'adatoilet' || el.item === 'Accessible toilet' ? 0.47 : 0.42;
+      // the cistern, with a lid and a flush button
+      if (style === 'corner') {
+        poly([[-hw, -fr], [hw, -fr], [0, -fr + deep * 1.8]], wallHung ? 0.4 : 0.38, 0.8, C.white);
+      } else if (wallHung) {
+        box(-w * 0.3, -fr, w * 0.6, 0.06, 0.8, 1.15, C.white); // the flush plate, in the wall
+        box(-0.05, -fr + 0.06, 0.1, 0.01, 1.05, 1.1, C.metal);
+      } else {
+        box(-w * 0.45, -fr, w * 0.9, deep, 0.38, 0.78, C.white);
+        box(-w * 0.47, -fr - 0.005, w * 0.94, deep * 1.04, 0.78, 0.81, C.white);
+        box(-0.03, -fr + deep * 0.4, 0.06, 0.025, 0.81, 0.83, C.metal);
+        if (style === 'back' || style === 'smart') box(-w * 0.45, -fr, w * 0.9, deep * 1.3, 0, 0.38, C.white); // the cistern runs to the floor
+      }
+      // the bowl: wide at the rim, narrowing to the floor
+      if (style === 'skirted' || style === 'onepiece' || style === 'back' || style === 'smart') {
+        solid(0, cy, rx * 0.9, ry * 0.95, e, 0, seat - 0.04, C.white);
+      } else if (wallHung) {
+        solid(0, cy, rx * 0.8, ry * 0.9, e, 0.2, seat - 0.04, C.white);
+      } else {
+        solid(0, cy, rx * 0.5, ry * 0.5, 2, 0, 0.14, C.white); // the base
+        solid(0, cy, rx * 0.7, ry * 0.72, 2, 0.14, 0.26, C.white);
+        solid(0, cy, rx * 0.88, ry * 0.9, 2, 0.26, seat - 0.04, C.white);
+      }
+      // the seat ring and the lid, closed
+      b3.shell(pts(outline(0, cy, rx, ry, e)), pts(outline(0, cy, rx * 0.62, ry * 0.62, e)), base + seat - 0.04, base + seat, C.white);
+      solid(0, cy, rx * 0.96, ry * 0.96, e, seat, seat + 0.025, C.pillow);
+      if (style === 'smart') box(hw - 0.08, -fr + deep, 0.08, 0.18, seat - 0.1, seat + 0.02, C.black);
+      if (style === 'adatoilet' || el.item === 'Accessible toilet') {
+        for (const x of [-hw - 0.02, hw - 0.01]) box(x, -fr + 0.05, 0.03, h * 0.7, 0.72, 0.75, C.metal);
+      }
+      return true;
+    };
+
+    /* ---------- baths ---------- */
+    const bath = () => {
+      const long = w >= h, L = long ? w : h, B = long ? h : w;
+      const u = (a, b) => (long ? [a, b] : [b, a]); // along the bath, across it
+      const edge = { free: 2, soaking: 4, soak: 4, softsquare: 4, round: 2, double: 2.4, slipper: 2, claw: 2 }[style] || 8;
+      const footed = style === 'claw', lift = footed ? 0.16 : style === 'free' || style === 'slipper' || style === 'double' || style === 'round' ? 0.03 : 0;
+      const rim = high(style === 'soak' ? 0.62 : 0.56), thick = Math.min(0.07, B / 6);
+      const ring = (a, b, t, y0, y1, c, o) => {
+        const o1 = outline(0, 0, L / 2 - a, B / 2 - a, edge).map(([p, q]) => u(p, q));
+        const i1 = outline(0, 0, Math.max(0.02, L / 2 - a - t), Math.max(0.02, B / 2 - a - t), edge).map(([p, q]) => u(p, q));
+        b3.shell(pts(o1), pts(i1), base + y0, base + y1, c, o);
+      };
+      const slab = (a, y0, y1, c, o) => poly(outline(0, 0, L / 2 - a, B / 2 - a, edge).map(([p, q]) => u(p, q)), y0, y1, c, o);
+      if (style === 'whirlpool' || el.item === 'Whirlpool bath') {
+        slab(0, 0, 0.1, C.white);
+        ring(0, 0, 0.1, 0.1, rim, C.white);
+      } else if (style === 'cornerbath' || el.item === 'Corner bath') {
+        const d = Math.min(w, h) * 0.5;
+        poly([[-hw, -fr], [hw, -fr], [hw, fr - d], [hw - d, fr], [-hw, fr]], 0, rim, C.white);
+        poly([[-hw + thick, -fr + thick], [hw - thick, -fr + thick], [hw - thick, fr - d - thick * 0.4], [hw - d - thick * 0.4, fr - thick], [-hw + thick, fr - thick]], rim - 0.01, rim, C.water, { alpha: 0.55 });
+        tap(0, -fr + thick, rim, 0.1, 0.12);
+        return true;
+      } else {
+        if (footed) {
+          for (const [a, b] of [[-0.32, -0.25], [-0.32, 0.25], [0.32, -0.25], [0.32, 0.25]]) {
+            const [x, y] = u(L * a, B * b);
+            round(x, y, 0.045, 0.045, 0, lift + 0.02, C.metal); // a claw foot, with its ball
+            round(x, y, 0.065, 0.065, 0, 0.04, C.metal);
+          }
+        } else if (lift) {
+          slab(0.1, 0, lift, C.black); // a recessed plinth
+        }
+        ring(0, 0, thick, lift, rim, C.white);
+        slab(thick, lift, lift + 0.09, C.white); // the bottom of the tub
+        slab(thick + 0.02, rim - 0.12, rim - 0.115, C.water, { alpha: 0.55 });
+        if (style === 'slipper') { // one end sweeps up higher than the other
+          const back = outline(0, 0, L / 2, B / 2, edge).map(([p, q]) => u(p, q)).filter(([x, y]) => (long ? x : y) < -L * 0.12);
+          const inner = outline(0, 0, L / 2 - thick, B / 2 - thick, edge).map(([p, q]) => u(p, q)).filter(([x, y]) => (long ? x : y) < -L * 0.12);
+          if (back.length === inner.length && back.length > 2) b3.shell(pts(back), pts(inner), base + rim, base + rim + 0.2, C.white, { closed: false });
+        }
+        if (style === 'claw' || style === 'free' || style === 'slipper' || style === 'double' || style === 'soak') {
+          ring(-0.012, 0, 0.032, rim, rim + 0.025, C.white); // the rolled rim
+        }
+      }
+      // taps: at the end for most baths, a floor-standing set for freestanding ones
+      const [tx, ty] = u(-L / 2 + thick + 0.02, 0);
+      if (style === 'free' || style === 'slipper' || style === 'claw' || style === 'double') {
+        const [fx, fy] = u(-L / 2 - 0.02, 0);
+        round(fx, fy, 0.02, 0.02, lift, lift + rim + 0.25, C.metal);
+        const [rx, ry] = u(-L / 2 + 0.2, 0);
+        box(Math.min(fx, rx) - 0.015, Math.min(fy, ry) - 0.015, Math.abs(rx - fx) + 0.03, Math.abs(ry - fy) + 0.03, lift + rim + 0.22, lift + rim + 0.25, C.metal);
+      } else {
+        tap(tx, ty, rim, 0.1, 0.14);
+        if (!long) box(tx - 0.014, ty, 0.028, 0.1, rim + 0.08, rim + 0.11, C.metal);
+      }
+      return true;
+    };
+
+    /* ---------- basins and vanities ---------- */
+    const bowl = (cx, cy, rx, ry, e, top, depth = 0.04) => { // a basin sunk into a top
+      solid(cx, cy, rx, ry, e, top, top + 0.004, C.white);
+      solid(cx, cy, rx * 0.86, ry * 0.86, e, top + 0.004, top + 0.006, C.grey);
+      solid(cx, cy, 0.025, 0.025, 2, top + 0.006, top + 0.008, C.metal); // the plug
+      return depth;
+    };
+    const cabinet = (top, doors, c = C.wood) => {
+      box(-hw, -fr, w, h - 0.02, 0.1, top, c);
+      box(-hw + 0.03, -fr + 0.03, w - 0.06, h - 0.08, 0, 0.1, C.black); // the toe kick
+      const dw = w / doors;
+      for (let i = 0; i < doors; i++) {
+        box(-hw + i * dw + 0.006, fr - 0.02, dw - 0.012, 0.02, 0.12, top - 0.03, c);
+        box(i % 2 ? -hw + i * dw + 0.05 : -hw + (i + 1) * dw - 0.06, fr - 0.034, 0.012, 0.014, top * 0.55, top * 0.55 + 0.12, C.metal);
+      }
+    };
+    const vanityCabinet = (count, rect) => {
+      const top = 0.85, depthSlab = 0.035;
+      cabinet(top - depthSlab, Math.max(2, count * 2));
+      box(-hw - 0.012, -fr - 0.012, w + 0.024, h + 0.012, top - depthSlab, top, C.grey, { top: C.white }); // the stone top, a little proud
+      box(-hw, -fr, w, 0.025, top, top + 0.1, C.grey); // the splashback
+      for (let i = 0; i < count; i++) {
+        const cx = -hw + (w * (i + 0.5)) / count;
+        bowl(cx, 0.02, Math.min(w / count * 0.36, 0.26), Math.min(h * 0.32, 0.2), rect ? 4 : 2, top);
+        tap(cx, -fr + 0.08, top, 0.1, 0.13);
+      }
+    };
+    const basinOnly = () => {
+      const top = high(0.85), rx = w / 2 - 0.02, ry = h / 2 - 0.02;
+      const rectangular = style === 'square' || style === 'trough' || /square|rectangular/.test(item);
+      const e = rectangular ? 5 : 2;
+      if (style === 'trough') {
+        box(-hw, -fr, w, h, top - 0.14, top, C.white);
+        for (let i = 0; i < 2; i++) bowl(-hw + (w * (i + 0.5)) / 2, 0.02, w * 0.18, h * 0.3, 4, top);
+        box(-hw + 0.04, -fr + 0.04, 0.03, 0.03, 0, top - 0.14, C.metal);
+        for (let i = 0; i < 2; i++) tap(-hw + (w * (i + 0.5)) / 2, -fr + 0.07, top, 0.1, 0.12);
+        return true;
+      }
+      if (style === 'wallhung') {
+        box(-hw, -fr, w, h, top - 0.16, top, C.white);
+        box(-hw * 0.6, -fr, w * 0.6, 0.04, top - 0.3, top - 0.16, C.white); // the trap cover
+        bowl(0, 0.03, rx * 0.8, ry * 0.75, 2, top);
+        tap(0, -fr + 0.06, top, 0.1, 0.12);
+        return true;
+      }
+      if (style === 'vessel' || style === 'ovalvessel') {
+        box(-hw, -fr, w, h, 0, 0.1, C.wood);
+        round(0, 0, w * 0.09, w * 0.09, 0.1, 0.82, C.metal);
+        wall(0, 0.02, rx, ry, 2, 0.025, 0.82, 0.96, C.white);
+        solid(0, 0.02, rx - 0.02, ry - 0.02, 2, 0.82, 0.9, C.white);
+        tap(0, -fr + 0.03, 0.96, 0.1, 0.18);
+        return true;
+      }
+      // a basin on a pedestal
+      round(0, -h * 0.12, Math.max(0.05, w * 0.12), Math.max(0.05, h * 0.12), 0, top - 0.14, C.white);
+      round(0, -h * 0.1, w * 0.2, h * 0.2, top - 0.18, top - 0.1, C.white);
+      solid(0, 0, rx, ry, e, top - 0.14, top - 0.02, C.white);
+      b3.shell(pts(outline(0, 0, rx, ry, e)), pts(outline(0, 0, rx - 0.035, ry - 0.035, e)), base + top - 0.02, base + top, C.white);
+      solid(0, 0, rx - 0.035, ry - 0.035, e, top - 0.03, top - 0.025, C.grey);
+      tap(0, -fr + 0.05, top - 0.01, 0.1, 0.12);
+      return true;
+    };
+    const kitchenSink = () => {
+      const top = high(0.9), count = /double/.test(style) || /double/.test(item) ? 2 : 1;
+      box(-hw, -fr, w, h, top - 0.05, top, C.metal, { top: C.metal });
+      for (let i = 0; i < count; i++) {
+        const cx = -hw + (w * (i + 0.5)) / count;
+        const d = style === 'drainsink' ? 0.5 : 0.8;
+        solid(cx, 0.01, (w / count) * 0.36 * (style === 'drainsink' ? 0.85 : 1), h * 0.32, /square|rect/.test(style + item) ? 8 : 4, top, top + 0.004, C.black);
+        solid(cx, 0.01, (w / count) * 0.3, h * 0.26, /square|rect/.test(style + item) ? 8 : 4, top + 0.004, top + 0.006, C.grey);
+      }
+      tap(0, -fr + 0.05, top, 0.14, 0.22);
+      return true;
+    };
+
+    /* ---------- makeup vanity with a mirror ---------- */
+    const makeupVanity = () => {
+      const stoolR = Math.min(0.17, w * 0.18), deskDeep = h - stoolR * 2 - 0.1;
+      const topY = 0.76, c = C.wood;
+      box(-hw, -fr, w, deskDeep, topY - 0.04, topY, c, { top: C.white });
+      for (const x of [-hw, hw - w * 0.22]) { // a bank of drawers either side, an open space between
+        box(x, -fr, w * 0.22, deskDeep, 0.08, topY - 0.04, c);
+        for (let r = 0; r < 3; r++) box(x + w * 0.04, -fr + deskDeep - 0.01, w * 0.14, 0.014, 0.12 + r * 0.19, 0.12 + r * 0.19 + 0.016, C.metal);
+      }
+      box(-hw + w * 0.22, -fr, w * 0.56, 0.02, 0.08, topY - 0.04, c); // the back panel
+      // the mirror: a frame around a pane, standing on the desk
+      box(-w * 0.3, -fr + 0.02, w * 0.6, 0.035, topY, topY + 0.72, C.darkwood);
+      box(-w * 0.3 + 0.025, -fr + 0.05, w * 0.6 - 0.05, 0.01, topY + 0.03, topY + 0.69, C.glass, { alpha: 0.7 });
+      for (let i = 0; i < 5; i++) round(-w * 0.26 + (i * w * 0.52) / 4, -fr + 0.045, 0.012, 0.012, topY + 0.7, topY + 0.72, C.pillow); // the bulbs along the top
+      // the stool in front: a round seat on four legs
+      const sy = fr - stoolR - 0.02;
+      round(0, sy, stoolR, stoolR, 0.4, 0.46, C.fabric);
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) round(dx * stoolR * 0.6, sy + dy * stoolR * 0.6, 0.015, 0.015, 0, 0.4, C.darkwood);
+      return true;
+    };
+
+    /* ---------- chairs ---------- */
+    const diningChair = () => {
+      const seat = 0.45, s = Math.min(w, h), post = Math.max(0.03, s * 0.08), backTop = high(0.92);
+      // front legs end at the seat, back legs carry on up as the posts of the back
+      for (const x of [-hw, hw - post]) box(x, -fr, post, post, 0, seat, C.darkwood);
+      for (const x of [-hw, hw - post]) box(x, fr - post, post, post, 0, backTop, C.darkwood);
+      box(-hw, -fr, w, h - post, seat - 0.05, seat, C.wood); // the seat frame
+      box(-hw + 0.02, -fr + 0.02, w - 0.04, h - post - 0.03, seat, seat + 0.04, C.fabric); // the cushion
+      box(-hw + post, fr - post * 0.8, w - 2 * post, post * 0.6, seat + 0.2, backTop - 0.05, C.wood); // the back panel
+      box(-hw, fr - post, w, post, backTop - 0.06, backTop, C.darkwood); // the top rail
+      box(-hw + post, fr - post, w - 2 * post, post * 0.6, seat + 0.1, seat + 0.14, C.darkwood); // a lower rail
+      return true;
+    };
+    const officeChair = () => {
+      const r = Math.min(w, h) / 2;
+      for (let i = 0; i < 5; i++) { // five legs on casters
+        const a = (i / 5) * TAU + 0.3, x = Math.cos(a) * r * 0.75, y = Math.sin(a) * r * 0.75;
+        box(Math.min(0, x) - 0.015, Math.min(0, y) - 0.015, Math.abs(x) + 0.03, Math.abs(y) + 0.03, 0.05, 0.08, C.black);
+        round(x, y, 0.03, 0.03, 0, 0.05, C.black);
+      }
+      round(0, 0, 0.035, 0.035, 0.08, 0.42, C.metal); // the gas lift
+      box(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6, 0.42, 0.5, C.black);
+      box(-r * 0.72, r * 0.45, r * 1.44, 0.07, 0.5, 0.98, C.black); // the back
+      box(-r * 0.2, r * 0.38, r * 0.4, 0.08, 0.5, 0.56, C.metal);
+      for (const x of [-r * 0.82, r * 0.72]) box(x, -r * 0.3, 0.05, r * 0.9, 0.62, 0.66, C.black); // the arms
+      for (const x of [-r * 0.82, r * 0.72]) box(x + 0.01, r * 0.3, 0.03, 0.03, 0.5, 0.62, C.black);
+      return true;
+    };
+    const swivelChair = () => {
+      const r = Math.min(w, h) / 2;
+      round(0, 0, r * 0.45, r * 0.45, 0, 0.04, C.metal);
+      round(0, 0, 0.04, 0.04, 0.04, 0.4, C.metal);
+      solid(0, 0, r * 0.85, r * 0.85, 2, 0.4, 0.55, C.fabric);
+      const arcOut = outline(0, 0, r * 0.95, r * 0.95, 2, 36).filter(([x, y]) => y > r * 0.1);
+      const arcIn = outline(0, 0, r * 0.8, r * 0.8, 2, 36).filter(([x, y]) => y > r * 0.1);
+      if (arcOut.length === arcIn.length && arcOut.length > 2) b3.shell(pts(arcOut), pts(arcIn), base + 0.55, base + 0.9, C.fabric, { closed: false });
+      return true;
+    };
+
+    if (type === 'toilet' || style === 'adatoilet') return toilet();
+    if (type === 'bath' || style === 'cornerbath' || style === 'whirlpool') return bath();
+    if (style === 'vanity') return makeupVanity();
+    if (['basin', 'basinrect'].includes(style)) { vanityCabinet(1, style === 'basinrect'); return true; }
+    if (['basins', 'basinsrect'].includes(style)) { vanityCabinet(2, style === 'basinsrect'); return true; }
+    if (type === 'sink') return /sink/.test(item) && !/basin/.test(item) ? kitchenSink() : basinOnly();
+    if (style === 'pedestal' || style === 'cornersink') return basinOnly();
+    if (style === 'drainsink') return kitchenSink();
+    if (style === 'office') return officeChair();
+    if (style === 'swivel') return swivelChair();
+    if (type === 'chair') return diningChair();
+    return false;
+  }
+
+  const Fixtures3D = { detail };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Fixtures3D;
+  else root.Fixtures3D = Fixtures3D;
+})(this);
