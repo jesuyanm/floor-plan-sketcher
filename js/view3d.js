@@ -6,40 +6,67 @@
      The pattern is worked out from where the surface is in the world, so it never stretches. */
   const VERTEX = `
     attribute vec3 position; attribute vec3 normal; attribute vec4 colour;
-    uniform mat4 camera; uniform float plain; uniform vec4 paint;
-    varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 base;
+    uniform mat4 camera; uniform mat4 lightCamera; uniform float plain; uniform vec4 paint; uniform vec3 sunDir;
+    varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
     void main() {
-      // light from above and to one side, the same from either face
-      float lit = 0.62 + 0.28 * max(normal.y, 0.0) + 0.16 * abs(dot(normal, normalize(vec3(0.7, 0.2, 0.45))));
       float solid = colour.a >= 1.0 ? 1.0 : 0.0;
       stuff = solid > 0.5 ? floor(colour.a - 0.5) : 0.0;
       float alpha = solid > 0.5 ? 1.0 : colour.a;
-      base = colour.rgb * min(lit, 1.05);
-      shade = plain > 0.5 ? paint : vec4(base, alpha);
+      albedo = colour.rgb;
+      shade = plain > 0.5 ? paint : vec4(colour.rgb, alpha);
       where = position;
       facing = normal;
+      // nudged toward the sun, so a surface does not shadow itself
+      lightAt = lightCamera * vec4(position + normal * (dot(normal, sunDir) < 0.0 ? -0.025 : 0.025), 1.0);
       gl_Position = camera * vec4(position, 1.0);
     }`;
-  const FRAGMENT = `
+  const SHADOW_VERTEX = `
+    attribute vec3 position; attribute vec3 normal; attribute vec4 colour;
+    uniform mat4 lightCamera;
+    void main() { gl_Position = lightCamera * vec4(position, 1.0) + vec4(normal * 0.0, 0.0) + vec4(colour.rgb * 0.0, 0.0); }`;
+  const SHADOW_FRAGMENT = `
+    precision mediump float;
+    void main() { gl_FragColor = vec4(1.0); }`;
+  /* Light and surface: the sun with soft shadows, sky light from every side, a sky reflection in anything glossy,
+     small bumps in boards, tile, stone and cloth, then a film-like tone curve. */
+  const FRAGMENT = (derivatives) => `
+    ${derivatives ? '#extension GL_OES_standard_derivatives : enable' : ''}
     #ifdef GL_FRAGMENT_PRECISION_HIGH
     precision highp float;
     #else
     precision mediump float;
     #endif
-    varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 base;
-    uniform float plain; uniform float finish; uniform vec3 eyeAt;
+    varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
+    uniform float plain; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir;
+    uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
       vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
     }
+    vec3 sky(vec3 d) {
+      vec3 horizon = vec3(0.78, 0.83, 0.88), zenith = vec3(0.30, 0.48, 0.80), ground = vec3(0.26, 0.24, 0.22);
+      return d.y > 0.0 ? mix(horizon, zenith, pow(d.y, 0.55)) : mix(horizon * 0.8, ground, pow(-d.y, 0.45));
+    }
+    float lit(float ndl) {
+      if (hasShadow < 0.5) return 1.0;
+      vec3 c = lightAt.xyz / lightAt.w * 0.5 + 0.5;
+      if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0 || c.z > 1.0) return 1.0;
+      float bias = 0.0004 + 0.0016 * (1.0 - ndl), seen = 0.0, step = 1.6 / shadowSize;
+      for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+        float depth = texture2D(shadowMap, c.xy + vec2(float(i), float(j)) * step).r;
+        seen += (c.z - bias > depth) ? 0.0 : 1.0;
+      }
+      return seen / 25.0;
+    }
     void main() {
       if (plain > 0.5 || finish < 0.5) { gl_FragColor = shade; return; }
-      vec3 n = normalize(facing);
+      vec3 n = normalize(facing), toEye = normalize(eyeAt - where);
+      if (dot(n, toEye) < 0.0) n = -n;
       bool level = abs(n.y) > 0.5;
       // a flat patch of the surface, in metres: along the floor, or up the wall
       vec2 uv = level ? where.xz : (abs(n.x) > abs(n.z) ? vec2(where.z, where.y) : vec2(where.x, where.y));
-      float m = floor(stuff + 0.5), tone = 1.0, gloss = 0.0;
+      float m = floor(stuff + 0.5), tone = 1.0, gloss = 0.0, relief = 0.0;
       if (m == 1.0) { // floor boards, each its own tone, ends staggered
         float row = floor(uv.y / 0.14);
         float x = uv.x / 1.3 + hash(vec2(row, 3.0));
@@ -47,53 +74,90 @@
         tone = 0.93 + 0.12 * hash(vec2(board, row));
         vec2 cell = vec2(fract(x) * 1.3, fract(uv.y / 0.14) * 0.14);
         float seam = min(min(cell.x, 1.3 - cell.x) < 0.004 ? 1.0 : 0.0, 1.0) + (cell.y < 0.003 ? 1.0 : 0.0);
-        tone *= 1.0 - 0.22 * min(seam, 1.0);
+        tone *= 1.0 - 0.3 * min(seam, 1.0);
         tone *= 0.97 + 0.05 * noise(vec2(uv.x * 6.0, uv.y * 60.0));
-        gloss = 0.1;
+        relief = -0.0016 * min(seam, 1.0) + 0.0004 * noise(vec2(uv.x * 9.0, uv.y * 90.0));
+        gloss = 0.32;
       } else if (m == 2.0) { // tile with grout
         vec2 t = uv / 0.3, f = fract(t), id = floor(t);
         float grout = (f.x < 0.02 || f.y < 0.02) ? 1.0 : 0.0;
-        tone = (0.95 + 0.07 * hash(id)) * (1.0 - 0.2 * grout);
-        gloss = 0.28 * (1.0 - grout);
+        tone = (0.95 + 0.07 * hash(id)) * (1.0 - 0.25 * grout);
+        relief = -0.0015 * grout;
+        gloss = 0.7 * (1.0 - grout);
       } else if (m == 3.0) { // carpet pile
         tone = 0.94 + 0.1 * hash(floor(uv * 260.0));
+        relief = 0.003 * noise(uv * 160.0);
       } else if (m == 4.0) { // wood grain, running along the longer way
         float g = noise(vec2(uv.x * 3.0, uv.y * 14.0)) * 5.0 + uv.y * 40.0;
         tone = 0.93 + 0.08 * sin(g) + 0.04 * noise(vec2(uv.x * 20.0, uv.y * 80.0));
-        gloss = 0.12;
+        relief = 0.0003 * sin(g);
+        gloss = 0.4;
       } else if (m == 5.0) { // woven cloth
         tone = 0.95 + 0.05 * sin(uv.x * 420.0) * sin(uv.y * 420.0) + 0.02 * noise(uv * 90.0);
-      } else if (m == 6.0) { // brushed metal, with a bright streak
+        relief = 0.0005 * sin(uv.x * 420.0) * sin(uv.y * 420.0);
+      } else if (m == 6.0) { // brushed metal
         tone = 0.96 + 0.07 * noise(vec2(uv.x * 4.0, uv.y * 220.0));
-        gloss = 0.55;
+        gloss = 0.85;
       } else if (m == 7.0) { // glazed ceramic
-        gloss = 0.6;
+        gloss = 0.9;
       } else if (m == 8.0) { // grass
         tone = 0.88 + 0.2 * noise(uv * 55.0) + 0.06 * noise(uv * 6.0);
+        relief = 0.012 * noise(uv * 70.0);
       } else if (m == 9.0) { // concrete and stone flecks
         tone = 0.93 + 0.1 * noise(uv * 40.0) + 0.04 * noise(uv * 4.0);
+        relief = 0.0012 * noise(uv * 45.0);
       } else if (m == 10.0) { // deck boards
         float row = floor(uv.y / 0.14);
         float board = floor(uv.x / 2.0 + hash(vec2(row, 7.0)));
-        vec2 cell = vec2(fract(uv.y / 0.14) * 0.14, 0.0);
-        tone = (0.92 + 0.12 * hash(vec2(board, row))) * (cell.x < 0.008 ? 0.72 : 1.0) * (0.96 + 0.06 * noise(vec2(uv.x * 5.0, uv.y * 90.0)));
+        float gap = fract(uv.y / 0.14) * 0.14 < 0.008 ? 1.0 : 0.0;
+        tone = (0.92 + 0.12 * hash(vec2(board, row))) * (gap > 0.5 ? 0.72 : 1.0) * (0.96 + 0.06 * noise(vec2(uv.x * 5.0, uv.y * 90.0)));
+        relief = -0.003 * gap;
       } else if (m == 11.0) { // leaves
         tone = 0.82 + 0.3 * noise(where.xz * 14.0 + where.y * 9.0);
+        relief = 0.004 * noise(where.xz * 30.0);
       } else if (m == 12.0) { // a woven rug with a border
         vec2 w = abs(fract(uv * 2.0) - 0.5);
         tone = 0.93 + 0.1 * step(0.38, max(w.x, w.y)) + 0.04 * hash(floor(uv * 180.0));
+        relief = 0.004 * noise(uv * 150.0);
       } else if (m == 13.0) { // stone
         tone = 0.92 + 0.14 * noise(uv * 26.0) + 0.05 * noise(uv * 3.0);
-        gloss = 0.2;
+        relief = 0.0006 * noise(uv * 30.0);
+        gloss = 0.55;
       }
-      vec3 colour = base * tone;
-      // darker where a wall or leg meets the floor, so things sit on it
-      if (!level) colour *= 0.8 + 0.2 * smoothstep(0.0, 0.45, where.y);
-      // a soft shine from the sun side
-      vec3 toEye = normalize(eyeAt - where), sun = normalize(vec3(0.7, 0.8, 0.45));
-      float shine = pow(max(dot(n * (dot(n, toEye) < 0.0 ? -1.0 : 1.0), normalize(sun + toEye)), 0.0), 36.0);
-      colour += vec3(shine * gloss);
-      gl_FragColor = vec4(colour, shade.a);
+      ${derivatives ? `
+      if (relief != 0.0) { // bumps: lean the surface the way the relief slopes
+        vec3 px = dFdx(where), py = dFdy(where);
+        vec3 r1 = cross(py, n), r2 = cross(n, px);
+        float det = dot(px, r1);
+        if (abs(det) > 1e-12) n = normalize(abs(det) * n - sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2) * 3.0);
+      }` : ''}
+      bool glass = stuff < 0.5 && shade.a < 0.999;
+      if (glass) gloss = 0.95;
+      float metal = m == 6.0 ? 1.0 : 0.0;
+      float rough = clamp(1.0 - gloss, 0.06, 0.92);
+      vec3 base = pow(albedo, vec3(2.2)) * tone;
+      float ndl = max(dot(n, sunDir), 0.0), ndv = max(dot(n, toEye), 0.0);
+      float sun = ndl * lit(ndl);
+      // sky light from above and bounce from the floor, less in low corners and under things
+      float open = level ? 1.0 : 0.72 + 0.28 * smoothstep(0.0, 0.5, where.y);
+      vec3 ambient = mix(vec3(0.30, 0.27, 0.24), vec3(0.40, 0.48, 0.62), n.y * 0.5 + 0.5) * open;
+      vec3 sunLight = vec3(1.55, 1.36, 1.12);
+      vec3 colour = base * (1.0 - 0.85 * metal) * (sunLight * sun + ambient);
+      // a bright spot where the sun mirrors toward the eye, and the sky seen in anything glossy
+      vec3 h = normalize(sunDir + toEye);
+      float nh = max(dot(n, h), 0.0), vh = max(dot(toEye, h), 0.0), a2 = pow(rough, 4.0);
+      float d = a2 / (3.14159 * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
+      vec3 f0 = mix(vec3(glass ? 0.06 : 0.04), base, metal);
+      vec3 fresnel = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0);
+      colour += sunLight * fresnel * d * 0.25 / max(vh * vh, 0.15) * sun;
+      vec3 env = sky(reflect(-toEye, n));
+      vec3 fe = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0) * (1.0 - rough);
+      colour += env * fe * (1.0 - rough) * (1.0 - rough) * 0.9 * open;
+      colour *= 0.88;
+      colour = (colour * (2.51 * colour + 0.03)) / (colour * (2.43 * colour + 0.59) + 0.14);
+      colour = pow(clamp(colour, 0.0, 1.0), vec3(1.0 / 2.2));
+      float alpha = glass ? clamp(shade.a + (fe.r) * 0.6, 0.0, 1.0) : shade.a;
+      gl_FragColor = vec4(colour, alpha);
     }`;
 
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -125,7 +189,8 @@
     return new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column])));
   }
 
-  function create(canvas) {
+  function create(canvas, options = {}) {
+    const small = !!options.small; // little pictures: no shadows
     let gl = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
     const orbit = { target: [0, 0, 0], turn: 0, tilt: 0.85, far: 10 };
     /* Standing inside the plan: a spot on the floor, which way you face, and how high your eyes are. */
@@ -135,21 +200,62 @@
       ? { target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.62 }
       : orbit);
 
+    const SUN = unit([0.7, 0.8, 0.45]);
+    const SHADOW_SIZE = 2048;
+    let shadow = null, shadowDirty = true, shadowProgram = null, derivs = null;
+    /* The matrix that looks along the sun's rays and fits the whole plan in view, for the shadow map. */
+    function sunMatrix() {
+      const f = [-SUN[0], -SUN[1], -SUN[2]], right = unit(cross(f, [0, 1, 0])), up = cross(right, f);
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (const x of [mesh.min[0], mesh.max[0]]) for (const y of [mesh.min[1], mesh.max[1]]) for (const z of [mesh.min[2], mesh.max[2]]) {
+        [dot(right, [x, y, z]), dot(up, [x, y, z]), dot(f, [x, y, z])].forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
+      }
+      const pad = 0.4, span = lo.map((v, i) => hi[i] - v + 2 * pad);
+      const rows = [right, up, f].map((axis, i) => [axis[0] * (2 / span[i]), axis[1] * (2 / span[i]), axis[2] * (2 / span[i]), -(2 * (lo[i] - pad)) / span[i] - 1]);
+      return new Float32Array([0, 1, 2, 3].flatMap((c) => [rows[0][c], rows[1][c], rows[2][c], c === 3 ? 1 : 0]));
+    }
+
     function start() {
       gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
       if (!gl) throw new Error('This browser cannot show 3D.');
-      const compile = (type, source) => {
-        const shader = gl.createShader(type);
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        return shader;
+      const link = (vertex, fragment) => {
+        const compile = (type, source) => {
+          const part = gl.createShader(type);
+          gl.shaderSource(part, source);
+          gl.compileShader(part);
+          return part;
+        };
+        const made = gl.createProgram();
+        gl.attachShader(made, compile(gl.VERTEX_SHADER, vertex));
+        gl.attachShader(made, compile(gl.FRAGMENT_SHADER, fragment));
+        ['position', 'normal', 'colour'].forEach((name, i) => gl.bindAttribLocation(made, i, name));
+        gl.linkProgram(made);
+        return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
       };
-      program = gl.createProgram();
-      gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('This browser cannot show 3D.');
+      derivs = gl.getExtension('OES_standard_derivatives');
+      program = derivs ? link(VERTEX, FRAGMENT(true)) : null;
+      if (!program) { derivs = null; program = link(VERTEX, FRAGMENT(false)); }
+      if (!program) throw new Error('This browser cannot show 3D.');
       buffers = { solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer() };
+      shadow = null;
+      if (!small && gl.getExtension('WEBGL_depth_texture')) { // a map of what the sun can see, for shadows
+        shadowProgram = link(SHADOW_VERTEX, SHADOW_FRAGMENT);
+        const depth = gl.createTexture(), colour = gl.createTexture(), frame = gl.createFramebuffer();
+        gl.bindTexture(gl.TEXTURE_2D, depth);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+        for (const [pname, value] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, pname, value);
+        gl.bindTexture(gl.TEXTURE_2D, colour);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHADOW_SIZE, SHADOW_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colour, 0);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+        const ok = shadowProgram && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        if (ok) shadow = { depth, frame, ready: false };
+      }
+      shadowDirty = true;
+      for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
     }
 
     function upload() {
@@ -157,6 +263,31 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
         gl.bufferData(gl.ARRAY_BUFFER, mesh[key], gl.STATIC_DRAW);
       }
+      shadowDirty = true;
+    }
+
+    const point = () => { gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24); };
+
+    /* What the sun can see, drawn once for each new plan. */
+    function castShadows() {
+      shadowDirty = false;
+      if (!shadow || !mesh.solid.length) { if (shadow) shadow.ready = false; return; }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.frame);
+      gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+      gl.clearColor(1, 1, 1, 1);
+      gl.depthMask(true);
+      gl.enable(gl.DEPTH_TEST);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(shadowProgram);
+      gl.uniformMatrix4fv(gl.getUniformLocation(shadowProgram, 'lightCamera'), false, shadow.matrix = sunMatrix());
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1.5, 3);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.solid);
+      point();
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.solid.length / 10);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      shadow.ready = true;
     }
 
     function paint() {
@@ -172,19 +303,26 @@
       gl.depthMask(true);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
+      if (!lined && shadowDirty) { castShadows(); gl.viewport(0, 0, width, height); gl.clearColor(0.93, 0.945, 0.95, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
       gl.useProgram(program);
       gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, matrix(camera(), width / height));
+      const shaded = !lined && shadow && shadow.ready;
+      if (shaded) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, shadow.depth);
+        gl.uniform1i(gl.getUniformLocation(program, 'shadowMap'), 0);
+        gl.uniformMatrix4fv(gl.getUniformLocation(program, 'lightCamera'), false, shadow.matrix);
+      }
+      gl.uniform1f(gl.getUniformLocation(program, 'hasShadow'), shaded ? 1 : 0);
+      gl.uniform1f(gl.getUniformLocation(program, 'shadowSize'), SHADOW_SIZE);
+      gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), SUN);
       const plain = gl.getUniformLocation(program, 'plain'), paint = gl.getUniformLocation(program, 'paint');
       gl.uniform1f(gl.getUniformLocation(program, 'finish'), lined ? 0 : 1);
       gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), frame(camera()).eye);
       const draw = (key, kind = gl.TRIANGLES) => {
         if (!mesh[key] || !mesh[key].length) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
-        [['position', 3, 0], ['normal', 3, 12], ['colour', 4, 24]].forEach(([name, size, offset]) => {
-          const at = gl.getAttribLocation(program, name);
-          gl.enableVertexAttribArray(at);
-          gl.vertexAttribPointer(at, size, gl.FLOAT, false, 40, offset);
-        });
+        point();
         gl.drawArrays(kind, 0, mesh[key].length / 10);
       };
       gl.disable(gl.BLEND);

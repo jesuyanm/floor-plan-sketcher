@@ -1701,7 +1701,7 @@
         thumbGlCanvas.className = 'thumb3d';
         thumbGlCanvas.setAttribute('aria-hidden', 'true');
         document.body.append(thumbGlCanvas);
-        thumbGl = window.View3D.create(thumbGlCanvas);
+        thumbGl = window.View3D.create(thumbGlCanvas, { small: true });
         thumbGl.look('colour');
       }
       const parts = entry.type === 'set'
