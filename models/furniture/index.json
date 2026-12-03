@@ -1,0 +1,50 @@
+[
+ {
+  "id": "fridgeb_01",
+  "name": "Fridge, white",
+  "w": 0.908,
+  "d": 0.686,
+  "h": 1.978,
+  "triangles": 3920,
+  "bytes": 82360,
+  "words": [
+   "fridge",
+   "refrigerator"
+  ],
+  "for": [
+   "Fridge, white"
+  ]
+ },
+ {
+  "id": "fridgec_01",
+  "name": "Fridge, double door",
+  "w": 1.62,
+  "d": 0.726,
+  "h": 1.764,
+  "triangles": 1668,
+  "bytes": 35068,
+  "words": [
+   "fridge",
+   "refrigerator"
+  ],
+  "for": [
+   "Fridge, double door"
+  ]
+ },
+ {
+  "id": "fridgea_01",
+  "name": "Fridge, top freezer",
+  "w": 0.61,
+  "d": 0.634,
+  "h": 1.729,
+  "triangles": 784,
+  "bytes": 16504,
+  "words": [
+   "fridge",
+   "refrigerator"
+  ],
+  "for": [
+   "Fridge, top freezer"
+  ]
+ }
+]

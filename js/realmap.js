@@ -922,27 +922,27 @@ window.RealMap = {
   "picture": "models/crowd/seated_01.png",
   "w": 0.452,
   "d": 0.765,
-  "h": 1.262
+  "h": 1.261
  },
  "Seated person 2": {
   "model": "crowd-seated_02",
   "picture": "models/crowd/seated_02.png",
-  "w": 0.624,
-  "d": 0.642,
-  "h": 1.488
+  "w": 0.623,
+  "d": 0.641,
+  "h": 1.487
  },
  "Seated person 3": {
   "model": "crowd-seated_03",
   "picture": "models/crowd/seated_03.png",
-  "w": 0.956,
+  "w": 0.955,
   "d": 0.956,
-  "h": 1.395
+  "h": 1.396
  },
  "Seated person 4": {
   "model": "crowd-seated_04",
   "picture": "models/crowd/seated_04.png",
   "w": 0.732,
-  "d": 0.951,
+  "d": 0.952,
   "h": 1.208
  },
  "Seated person 5": {
@@ -956,7 +956,7 @@ window.RealMap = {
   "model": "crowd-seated_06",
   "picture": "models/crowd/seated_06.png",
   "w": 0.625,
-  "d": 0.683,
+  "d": 0.682,
   "h": 1.245
  },
  "Seated person 7": {
@@ -969,21 +969,21 @@ window.RealMap = {
  "Seated person 8": {
   "model": "crowd-seated_08",
   "picture": "models/crowd/seated_08.png",
-  "w": 1.104,
+  "w": 1.105,
   "d": 0.757,
   "h": 1.236
  },
  "Seated person 9": {
   "model": "crowd-seated_09",
   "picture": "models/crowd/seated_09.png",
-  "w": 0.613,
+  "w": 0.612,
   "d": 0.798,
   "h": 1.452
  },
  "Seated person 10": {
   "model": "crowd-seated_10",
   "picture": "models/crowd/seated_10.png",
-  "w": 0.503,
+  "w": 0.504,
   "d": 0.979,
   "h": 1.276
  },
@@ -992,14 +992,35 @@ window.RealMap = {
   "picture": "models/crowd/seated_11.png",
   "w": 0.592,
   "d": 0.857,
-  "h": 1.24
+  "h": 1.241
  },
  "Seated person 12": {
   "model": "crowd-seated_12",
   "picture": "models/crowd/seated_12.png",
-  "w": 0.743,
+  "w": 0.744,
   "d": 0.791,
   "h": 1.156
+ },
+ "Fridge, white": {
+  "model": "furn-fridgeb_01",
+  "picture": "models/furniture/fridgeb_01.png",
+  "w": 0.908,
+  "d": 0.686,
+  "h": 1.978
+ },
+ "Fridge, double door": {
+  "model": "furn-fridgec_01",
+  "picture": "models/furniture/fridgec_01.png",
+  "w": 1.62,
+  "d": 0.726,
+  "h": 1.764
+ },
+ "Fridge, top freezer": {
+  "model": "furn-fridgea_01",
+  "picture": "models/furniture/fridgea_01.png",
+  "w": 0.61,
+  "d": 0.634,
+  "h": 1.729
  },
  "Fireplace": {
   "model": "scopia-fireplace1",

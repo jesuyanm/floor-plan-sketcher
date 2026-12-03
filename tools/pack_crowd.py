@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import pack_real as PR
 
 NS = '{http://www.collada.org/2005/11/COLLADASchema}'
-MAX_TRIS = 15000
+MAX_TRIS = 60000  # per model: enough to keep nearly all the detail, few enough that several can be placed on an iPad
 
 def nums(t, dt=float): return np.array(t.split(), dtype=dt) if t and t.strip() else np.array([], dtype=dt)
 
@@ -175,6 +175,7 @@ if __name__ == '__main__':
     ap.add_argument('--whole', action='store_true', help='the whole scene is one model, not a crowd')
     ap.add_argument('--min-h', type=float, default=1.3); ap.add_argument('--max-h', type=float, default=2.1)
     ap.add_argument('--words', default='person,people,crowd')
+    ap.add_argument('--min-x', type=float, default=None, help='drop triangles whose centre lies below this x (stray pieces in the scene)')
     a = ap.parse_args()
     sc = Scene(a.folder); os.makedirs(a.out, exist_ok=True)
     seen = {}; index = []
@@ -184,7 +185,10 @@ if __name__ == '__main__':
     for name, n in todo:
         got = sc.collect(n)
         if got is None: continue
-        T, C = got; lo, hi = T.reshape(-1, 3).min(axis=0), T.reshape(-1, 3).max(axis=0)
+        T, C = got
+        if a.min_x is not None:
+            keep = T[:, :, 0].mean(axis=1) > a.min_x; T, C = T[keep], C[keep]
+        lo, hi = T.reshape(-1, 3).min(axis=0), T.reshape(-1, 3).max(axis=0)
         if not (a.min_h < hi[1] - lo[1] < a.max_h): continue
         key = (len(T), tuple(np.round(hi - lo, 1)))
         if key in seen: continue  # the same one placed again

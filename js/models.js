@@ -500,7 +500,7 @@
   /* ---------- the models that come with the app ---------- */
   /* The models that ship with the app, packed by tools/pack_scopia.py (Scopia, Creative Commons Attribution) and
      tools/pack_real.py (Poly Haven, public domain), and fetched the first time they are wanted. */
-  const PACKS = [{ prefix: 'scopia-', base: 'models/scopia/' }, { prefix: 'real-', base: 'models/real/' }, { prefix: 'built-', base: 'models/built/' }, { prefix: 'crowd-', base: 'models/crowd/' }];
+  const PACKS = [{ prefix: 'scopia-', base: 'models/scopia/' }, { prefix: 'real-', base: 'models/real/' }, { prefix: 'built-', base: 'models/built/' }, { prefix: 'crowd-', base: 'models/crowd/' }, { prefix: 'furn-', base: 'models/furniture/' }];
   const packed = new Map(), pending = new Map(), arrivals = [], listings = new Map();
   const packOf = (id) => PACKS.find((p) => String(id).startsWith(p.prefix)) || null;
   const shipped = (id) => !!packOf(id);

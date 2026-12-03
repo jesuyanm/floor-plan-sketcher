@@ -13,8 +13,8 @@ test('every item with a real model names a library item and a model that ships',
   assert.ok(Object.keys(map).length > 40);
   for (const [name, r] of Object.entries(map)) {
     assert.ok(L.ITEMS.some((i) => i.name === name), `${name} is not in the library`);
-    const folder = r.model.startsWith('real-') ? 'real' : r.model.startsWith('built-') ? 'built' : r.model.startsWith('crowd-') ? 'crowd' : 'scopia';
-    const id = r.model.replace(/^(real|scopia|built|crowd)-/, '');
+    const folder = r.model.startsWith('real-') ? 'real' : r.model.startsWith('built-') ? 'built' : r.model.startsWith('crowd-') ? 'crowd' : r.model.startsWith('furn-') ? 'furniture' : 'scopia';
+    const id = r.model.replace(/^(real|scopia|built|crowd|furn)-/, '');
     assert.ok(fs.existsSync(path.join(root, 'models', folder, `${id}.bin`)), `${r.model} has no file`);
     assert.ok(fs.existsSync(path.join(root, r.picture)), `${r.picture} is missing`);
     assert.ok(r.w > 0.05 && r.d > 0.05 && r.h > 0.02 && Math.max(r.w, r.d, r.h) < 8, `${name} has an odd size`);

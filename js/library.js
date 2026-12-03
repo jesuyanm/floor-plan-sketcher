@@ -212,6 +212,9 @@
   f('Wall oven', 'walloven', 0.75, 0.65, 'wall oven');
   f('Range hood', 'hood', 0.9, 0.5, 'hood|range hood', { lift: 1.7 });
   item('Fridge', 'fridge', 0.7, 0.7, typed('fridge|refrigerator'));
+  f('Fridge, top freezer', 'appliance', 0.62, 0.64, 'top freezer fridge|fridge');
+  f('Fridge, white', 'appliance', 0.91, 0.69, 'white fridge|fridge');
+  f('Fridge, double door', 'frenchfridge', 1.62, 0.73, 'double door fridge|fridge');
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
