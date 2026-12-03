@@ -21,6 +21,10 @@
   const FINGER = 'floorplan.finger.v1';
   let fingerMoves = true; // fingers move the page and the Pencil draws, unless switched off in Options
   try { fingerMoves = localStorage.getItem(FINGER) !== 'off'; } catch { /* keep the default */ }
+  const COLOUR_KEY = 'floorplan.colour.v1';
+  let colour = false; // the plan is black and white unless switched to colour
+  try { colour = localStorage.getItem(COLOUR_KEY) === 'on'; } catch { /* keep the default */ }
+  Render.setColour(colour);
   let penSeen = fingerMoves; // fingers only move the page
   const view = { x: 40, y: 40, scale: 60, dpr: 1 };
   const history = { past: [], future: [] };
@@ -2259,6 +2263,12 @@
     try { localStorage.setItem(FINGER, fingerMoves ? 'on' : 'off'); } catch { /* not kept */ }
     say(fingerMoves ? 'Fingers move the page. The Pencil draws.' : 'Fingers draw too.');
   });
+  $('opt-colour').addEventListener('change', (e) => {
+    colour = e.target.checked;
+    Render.setColour(colour);
+    try { localStorage.setItem(COLOUR_KEY, colour ? 'on' : 'off'); } catch { /* not kept */ }
+    draw();
+  });
   $('opt-hold').addEventListener('change', (e) => {
     state.holdOrigin = e.target.checked;
     save();
@@ -3736,6 +3746,7 @@
   $('opt-lock').checked = state.lockWalls;
   $('opt-hold').checked = state.holdOrigin;
   $('opt-finger').checked = fingerMoves;
+  $('opt-colour').checked = colour;
   $('opt-snap').value = SNAPPING[state.snapping] ? state.snapping : 'light';
   $('opt-together').checked = state.together;
   $('opt-doubletap').checked = state.doubleTap;

@@ -115,43 +115,46 @@
     ctx.restore();
   }
 
+  let COLOUR = false; // plans are black and white unless colour is switched on
+  const setColour = (on) => { COLOUR = !!on; };
+
   /* Soft colours by material, so a plan reads at a glance: fabric, wood, water, appliances, plants. */
   const TINTS = [
-    [/toilet|sink|basin|bath|shower|tub|bidet|urinal|jacuzzi|spa/, '#e3eff5'],
-    [/fridge|refrig|stove|oven|cooktop|hob|dishwasher|washer|dryer|microwave|freezer|hood|heater|boiler|water ?heater|furnace/, '#e8ebed'],
-    [/plant|tree|shrub|bush|hedge|flower|garden|lawn|planter|pot/, '#e1eeda'],
-    [/sofa|couch|bed|chair|armchair|stool|bench|ottoman|cushion|recliner|crib|cot|mattress|seat/, '#efe7dd'],
-    [/table|desk|wardrobe|cabinet|cupboard|shelf|shelves|bookcase|dresser|drawer|counter|island|sideboard|pantry|vanity|closet|tv|stand/, '#f2e4d0'],
+    [/pool|pond|fountain|aquarium|birdbath|bird bath|hot ?tub|whirlpool|jacuzzi|water feature/, '#d3eaf4'],
+    [/toilet|sink|basin|bath|shower|tub|bidet|urinal|spa|trough/, '#e3eff5'],
+    [/fridge|refrig|stove|cooker|oven|range|cooktop|hob|dishwasher|washer|dryer|microwave|freezer|hood|heater|boiler|furnace|softener|icemaker|ice maker|wine ?cooler|printer|copier|server|safe|vending|atm|condenser|acunit|radiator|exhaust|grill/, '#e8ebed'],
+    [/fireplace|chimney|firepit|fire pit|pizza|woodstove|wood stove|hearth|brick/, '#ecdad1'],
+    [/lawn|grass|turf|plant|tree|shrub|bush|hedge|flower|garden|planter|pot|fern|cactus|succulent|bamboo|monstera|palm|olive|fig|herb|vegetable|willow|pine|boxwood|ornamental/, '#e0edd8'],
+    [/rug|carpet|yoga|runner/, '#f1ddd6'],
+    [/glass|greenhouse|conservatory|skylight|window/, '#e4f1f1'],
+    [/deck|pergola|gazebo|picnic|porch|swing set|sandbox|playhouse/, '#ecdcc4'],
+    [/paving|pavers|patio|driveway|parking|gravel|stepping|path|slab/, '#e6e4dd'],
+    [/piano|speaker|screen|tv|television|monitor|camera/, '#e2e3e7'],
+    [/car|suv|truck|pickup|motorcycle|bicycle|golf cart|boat|trailer|mower|wheelchair|ev charger/, '#e3e8ee'],
+    [/sofa|couch|bed|chair|stool|bench|ottoman|cushion|recliner|crib|cot|mattress|seat|bean|playpen|toddler|trundle|banquette|booth|nook|chaise|massage|hospital|hammock|lounge|waiting/, '#efe7dd'],
+    [/table|desk|wardrobe|cabinet|cupboard|shelf|shelves|bookcase|dresser|drawer|counter|island|sideboard|pantry|vanity|closet|stand|chest|console|workbench|cart|rack|locker|cubicle|reception|checkout|bar|dining|roundset|round set|oval|conference|drafting|valet|coat|divider|sauna|shed|dog ?house/, '#f2e4d0'],
   ];
   function tint(el) {
+    if (!COLOUR) return '#ffffff';
     const key = `${el.type} ${el.style || ''} ${el.item || ''}`.toLowerCase();
     for (const [pattern, colour] of TINTS) if (pattern.test(key)) return colour;
     return '#ffffff';
   }
 
-  /* A faint shadow under standing furniture, so it lifts off the floor. Skipped in exports. */
-  function drawShadow(ctx, el) {
-    if (ctx.beginGroup || el.lift > 0 || M.isGround(el) || el.type === 'column') return;
-    ctx.save();
-    ctx.translate(el.c.x, el.c.y);
-    ctx.rotate(el.angle);
-    ctx.shadowColor = 'rgba(28, 35, 38, 0.26)';
-    ctx.shadowBlur = 7; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 3;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.roundRect(-el.w / 2, -el.h / 2, el.w, el.h, Math.min(0.06, el.w / 4, el.h / 4));
-    ctx.fill();
-    ctx.restore();
-  }
-
-  /* A floor finish suggested by the room's name: tiles in wet rooms, boards elsewhere. */
+  /* A floor finish suggested by the room's name. */
   function floorKind(label) {
     const name = String(label || '').toLowerCase();
-    if (/bath|wc|toilet|shower|kitchen|laundry|utility|pantry|ensuite|powder|mud/.test(name)) return 'tile';
-    if (/bed|living|lounge|dining|office|study|hall|corridor|landing|nook|library|den|family|guest|nursery|studio/.test(name)) return 'wood';
-    if (/garage|storage|plant|workshop|balcony|patio|terrace|porch/.test(name)) return 'slab';
+    if (/pool|pond/.test(name)) return 'water';
+    if (/garden|yard|lawn|park|field|orchard/.test(name)) return 'grass';
+    if (/deck|pergola|terrace|patio|porch|balcony/.test(name)) return 'deck';
+    if (/bath|wc|toilet|shower|kitchen|laundry|utility|pantry|ensuite|powder|mud|scullery/.test(name)) return 'tile';
+    if (/bed|living|lounge|dining|office|study|hall|corridor|landing|nook|library|den|family|guest|nursery|studio|room|reception|entry|foyer/.test(name)) return 'wood';
+    if (/garage|storage|plant|workshop|store|cellar|basement|shed/.test(name)) return 'slab';
     return null;
   }
+
+  const FLOOR_COLOUR = { tile: '#e8f0f2', wood: '#f4e8d6', slab: '#ececea', grass: '#e2eed9', deck: '#efdfc6', water: '#d8ecf5' };
+  const hashed = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
   function drawFloor(ctx, view, el) {
     const kind = floorKind(el.label);
@@ -161,33 +164,89 @@
     ctx.save();
     path(ctx, pts, true);
     ctx.clip();
-    ctx.lineWidth = 1 / px;
-    ctx.strokeStyle = 'rgba(70, 90, 96, 0.16)';
-    ctx.beginPath();
+    if (COLOUR) { ctx.fillStyle = FLOOR_COLOUR[kind]; ctx.fillRect(box.minX, box.minY, box.w, box.h); }
+    const ink = (a) => (COLOUR ? `rgba(95, 70, 40, ${a})` : `rgba(40, 52, 58, ${a})`);
+    const hair = 1 / px;
+    ctx.lineWidth = hair;
+    const grid = (t, shade) => {
+      ctx.strokeStyle = ink(shade);
+      ctx.beginPath();
+      for (let x = Math.floor(box.minX / t) * t; x <= box.maxX; x += t) { ctx.moveTo(x, box.minY); ctx.lineTo(x, box.maxY); }
+      for (let y = Math.floor(box.minY / t) * t; y <= box.maxY; y += t) { ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y); }
+      ctx.stroke();
+    };
+    const boards = (plank, run, seam) => {
+      ctx.strokeStyle = ink(seam);
+      ctx.beginPath();
+      let row = 0;
+      for (let y = Math.floor(box.minY / plank) * plank; y <= box.maxY; y += plank, row++) {
+        ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y);
+        const shift = hashed(row, 1) * run;
+        for (let x = Math.floor(box.minX / run) * run + shift; x <= box.maxX + run; x += run) { ctx.moveTo(x, y); ctx.lineTo(x, y + plank); }
+      }
+      ctx.stroke();
+      // every board a slightly different tone, with a faint grain line down it
+      row = 0;
+      for (let y = Math.floor(box.minY / plank) * plank; y <= box.maxY; y += plank, row++) {
+        const shift = hashed(row, 1) * run;
+        for (let x = Math.floor(box.minX / run) * run + shift - run; x <= box.maxX; x += run) {
+          const tone = hashed(Math.round(x * 10), row);
+          ctx.fillStyle = ink(0.015 + tone * 0.05);
+          ctx.fillRect(x, y, run, plank);
+          if (plank * px >= 9) {
+            ctx.strokeStyle = ink(0.07);
+            ctx.beginPath();
+            ctx.moveTo(x + run * 0.08, y + plank * (0.3 + tone * 0.4)); ctx.lineTo(x + run * (0.5 + tone * 0.4), y + plank * (0.3 + tone * 0.4));
+            ctx.stroke();
+          }
+        }
+      }
+    };
     if (kind === 'tile') {
       const t = 0.3;
       if (t * px >= 6) {
-        for (let x = Math.floor(box.minX / t) * t; x <= box.maxX; x += t) { ctx.moveTo(x, box.minY); ctx.lineTo(x, box.maxY); }
-        for (let y = Math.floor(box.minY / t) * t; y <= box.maxY; y += t) { ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y); }
+        for (let i = 0, x = Math.floor(box.minX / t) * t; x <= box.maxX; x += t, i++) {
+          for (let j = 0, y = Math.floor(box.minY / t) * t; y <= box.maxY; y += t, j++) {
+            if ((Math.round(x / t) + Math.round(y / t)) % 2) { ctx.fillStyle = ink(0.035); ctx.fillRect(x, y, t, t); }
+          }
+        }
+        grid(t, 0.2);
       }
     } else if (kind === 'wood') {
-      const plank = 0.18, run = 1.2;
-      if (plank * px >= 5) {
-        let row = 0;
-        for (let y = Math.floor(box.minY / plank) * plank; y <= box.maxY; y += plank, row++) {
-          ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y);
-          const shift = (row * 0.37) % run;
-          for (let x = Math.floor(box.minX / run) * run + shift; x <= box.maxX; x += run) { ctx.moveTo(x, y); ctx.lineTo(x, y + plank); }
+      if (0.18 * px >= 5) boards(0.18, 1.2, 0.2);
+    } else if (kind === 'deck') {
+      if (0.14 * px >= 5) boards(0.14, 2.4, 0.26);
+    } else if (kind === 'slab') {
+      if (1.2 * px >= 10) grid(1.2, 0.18);
+      if (px >= 20) { // concrete speckle
+        ctx.fillStyle = ink(0.2);
+        for (let i = 0; i < Math.min(900, box.w * box.h * 14); i++) {
+          const x = box.minX + hashed(i, 3) * box.w, y = box.minY + hashed(i, 9) * box.h;
+          ctx.fillRect(x, y, hair * 1.5, hair * 1.5);
         }
       }
-    } else if (kind === 'slab') {
-      const t = 1.2;
-      if (t * px >= 10) {
-        for (let x = Math.floor(box.minX / t) * t; x <= box.maxX; x += t) { ctx.moveTo(x, box.minY); ctx.lineTo(x, box.maxY); }
-        for (let y = Math.floor(box.minY / t) * t; y <= box.maxY; y += t) { ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y); }
+    } else if (kind === 'grass') {
+      if (px >= 12) {
+        ctx.strokeStyle = COLOUR ? 'rgba(60, 120, 50, 0.4)' : ink(0.3);
+        ctx.beginPath();
+        const n = Math.min(1400, box.w * box.h * 9);
+        for (let i = 0; i < n; i++) {
+          const x = box.minX + hashed(i, 5) * box.w, y = box.minY + hashed(i, 7) * box.h;
+          ctx.moveTo(x - 0.04, y); ctx.lineTo(x, y - 0.08); ctx.lineTo(x + 0.04, y);
+        }
+        ctx.stroke();
       }
+    } else if (kind === 'water') {
+      ctx.strokeStyle = COLOUR ? 'rgba(40, 110, 160, 0.35)' : ink(0.25);
+      ctx.beginPath();
+      for (let y = Math.floor(box.minY / 0.5) * 0.5; y <= box.maxY; y += 0.5) {
+        for (let x = box.minX - 0.5; x <= box.maxX; x += 0.8) {
+          const dx = hashed(Math.round(x * 5), Math.round(y * 5)) * 0.4;
+          ctx.moveTo(x + dx, y); ctx.bezierCurveTo(x + dx + 0.1, y - 0.09, x + dx + 0.2, y + 0.09, x + dx + 0.3, y);
+        }
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
     ctx.restore();
   }
 
@@ -206,6 +265,38 @@
       ctx.setLineDash([line * 5, line * 4]);
       ctx.fillStyle = 'rgba(0, 0, 0, 0)';
     }
+
+    // surfaces get their material's texture, laid over every shape filled in the base colour
+    const material = !ctx.beginGroup && !(el.lift >= 1.2 && HUNG.includes(el.style)) && root.Texture ? root.Texture.materialOf(el) : null;
+    const plain = ctx.fillStyle;
+    const plainFill = ctx.fill;
+    // in colour, standing furniture casts a faint shadow from its outline
+    let shadowed = !(COLOUR && !ctx.beginGroup && !(el.lift > 0) && !M.isGround(el) && el.type !== 'column');
+    const leafy = COLOUR && !ctx.beginGroup && tint(el) === '#e0edd8'; // in colour, foliage is green not black
+    if (material || !shadowed || leafy) {
+      ctx.fill = function (...args) {
+        if (leafy && ctx.fillStyle === '#1c2326') {
+          ctx.fillStyle = '#3f7a3a'; plainFill.apply(ctx, args); ctx.fillStyle = '#1c2326';
+          return;
+        }
+        if (!shadowed && ctx.fillStyle === plain) {
+          shadowed = true;
+          ctx.save();
+          ctx.shadowColor = 'rgba(28, 35, 38, 0.28)';
+          ctx.shadowBlur = 7; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 3;
+          plainFill.apply(ctx, args);
+          ctx.restore();
+        }
+        plainFill.apply(ctx, args);
+        if (!material || ctx.fillStyle !== plain) return;
+        const pat = root.Texture.pattern(ctx, material, COLOUR, h > w * 1.4 && material === 'wood');
+        if (!pat) return;
+        ctx.fillStyle = pat;
+        plainFill.apply(ctx, args);
+        ctx.fillStyle = plain;
+      };
+    }
+    const done = () => { delete ctx.fill; };
 
     const rect = (rx, ry, rw, rh, radius = 0) => {
       ctx.beginPath();
@@ -274,13 +365,13 @@
           ctx.stroke();
         }
       }
-      ctx.restore();
+      done(); ctx.restore();
       return;
     }
 
     if (el.type === 'furniture') {
       root.Fittings.draw(el.style, { ctx, line, x, y, w, h, s: Math.min(w, h), rect, oval, stroke, shape, chair, mark });
-      ctx.restore();
+      done(); ctx.restore();
       return;
     }
     // beds, seating, fixtures and the like, drawn like furniture
@@ -292,10 +383,10 @@
       const W = across ? h : w, H = across ? w : h;
       if (across) ctx.rotate(Math.PI / 2);
       root.Fittings.draw(drawn, { ctx, line, x: -W / 2, y: -H / 2, w: W, h: H, s: Math.min(W, H), rect, oval, stroke, shape, chair, mark });
-      ctx.restore();
+      done(); ctx.restore();
       return;
     }
-    if (styledSymbol()) { ctx.restore(); return; }
+    if (styledSymbol()) { done(); ctx.restore(); return; }
 
     // Variants that differ too much from the basic symbol to share it.
     function styledSymbol() {
@@ -382,6 +473,7 @@
         rect(x, y, w, h);
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.stroke();
     }
+    done();
     ctx.restore();
   }
 
@@ -393,6 +485,13 @@
     ctx.lineWidth = WALL + line * 2;
     path(ctx, [el.a, el.b]); ctx.stroke();
 
+    if (COLOUR && ['window'].includes(el.type) && !ctx.beginGroup) { // glass
+      ctx.fillStyle = 'rgba(150, 200, 225, 0.55)';
+      ctx.beginPath();
+      [G.add(el.a, G.mul(n, WALL / 2)), G.add(el.b, G.mul(n, WALL / 2)), G.sub(el.b, G.mul(n, WALL / 2)), G.sub(el.a, G.mul(n, WALL / 2))]
+        .forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+      ctx.closePath(); ctx.fill();
+    }
     ctx.strokeStyle = INK;
     ctx.lineWidth = line * 1.5;
     const jamb = (p) => path(ctx, [G.add(p, G.mul(n, WALL / 2)), G.sub(p, G.mul(n, WALL / 2))]);
@@ -409,6 +508,18 @@
       ctx.arc(hinge.x, hinge.y, radius, from, from + angle * turn, turn < 0);
       ctx.stroke();
     };
+    // a door leaf has thickness and a hinge pin; a thin sill line marks the floor across the opening
+    const door = (hinge, tip) => {
+      const run = G.unit(G.sub(tip, hinge)), side2 = { x: -run.y * 0.022, y: run.x * 0.022 };
+      ctx.fillStyle = PAPER;
+      ctx.lineWidth = line * 1.2;
+      ctx.beginPath();
+      [G.add(hinge, side2), G.add(tip, side2), G.sub(tip, side2), G.sub(hinge, side2)].forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.arc(hinge.x, hinge.y, 0.025, 0, Math.PI * 2); ctx.fill();
+    };
+    const threshold = () => { ctx.lineWidth = line * 0.8; path(ctx, [el.a, el.b]); ctx.stroke(); };
     const heading = Math.atan2(u.y, u.x);
     const open = root.Model.doorOpen(el);
     const turned = (open * Math.PI) / 180, share = open / 100;
@@ -493,8 +604,9 @@
       return;
     }
     if (el.style === 'double') {
-      trace([el.a, leaf(el.a, width / 2, 1)], 2.5); swing(el.a, width / 2, heading, side, turned);
-      trace([el.b, leaf(el.b, width / 2, -1)], 2.5); swing(el.b, width / 2, heading + Math.PI, -side, turned);
+      door(el.a, leaf(el.a, width / 2, 1)); swing(el.a, width / 2, heading, side, turned);
+      door(el.b, leaf(el.b, width / 2, -1)); swing(el.b, width / 2, heading + Math.PI, -side, turned);
+      threshold();
       return;
     }
     if (el.style === 'pocket') {
@@ -560,8 +672,9 @@
       }
       return;
     }
-    trace([el.a, leaf(el.a, width, 1)], 2.5);
+    door(el.a, leaf(el.a, width, 1));
     swing(el.a, width, heading, side, turned);
+    threshold();
   }
 
   function strokeElement(ctx, el, color, width) {
@@ -851,7 +964,7 @@
 
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
-    for (const el of of(...M.BOXED)) if (!M.isGround(el)) { ctx.strokeStyle = INK; drawShadow(ctx, el); grouped(el, () => drawSymbol(ctx, el, line)); }
+    for (const el of of(...M.BOXED)) if (!M.isGround(el)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line)); }
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -923,7 +1036,7 @@
   }
 
   root.Render = {
-    drawScene, drawSymbol, drawOpening, annotate, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
+    drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);
