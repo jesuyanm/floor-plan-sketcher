@@ -3690,6 +3690,9 @@
     $('three').showModal();
     try {
       if (!three) three = window.View3D.create($('three-canvas'));
+      three.look('lines'); // black lines on white each time it opens
+      $('three-look').setAttribute('aria-pressed', 'false');
+      $('three-look').textContent = 'In colour';
       three.show(model3d());
     } catch (error) {
       $('three').close();
@@ -3700,6 +3703,12 @@
     state.wallHeight = Number(e.target.value);
     save();
     three.show(model3d(), true);
+  });
+  $('three-look').addEventListener('click', () => {
+    const colour = three.look() === 'lines';
+    three.look(colour ? 'colour' : 'lines');
+    $('three-look').setAttribute('aria-pressed', String(colour));
+    $('three-look').textContent = colour ? 'As lines' : 'In colour';
   });
   $('three-corner').addEventListener('click', () => three.frameAll(false));
   $('three-top').addEventListener('click', () => three.frameAll(true));

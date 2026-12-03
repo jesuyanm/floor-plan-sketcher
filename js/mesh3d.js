@@ -50,7 +50,10 @@
   }
 
   function builder() {
-    const solid = [], clear = [];
+    const solid = [], clear = [], lines = [], clearLines = [];
+    const edge = (to, a, b) => {
+      for (const p of [a, b]) to.push(p[0], p[1], p[2], 0, 1, 0, 0, 0, 0, 1);
+    };
     // each vertex: position, normal, colour with alpha
     const tri = (to, a, b, c, normal, colour, alpha) => {
       for (const p of [a, b, c]) to.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], colour[0], colour[1], colour[2], alpha);
@@ -60,6 +63,16 @@
       if (!(y1 - y0 > 1e-4) || polygon.length < 3) return;
       const to = alpha < 1 ? clear : solid, side = rgb(colour), cap = rgb(top);
       const turn = area(polygon) < 0 ? -1 : 1;
+      // the outline: top, bottom (not on the ground) and an upright line wherever the side turns a corner
+      const pen = alpha < 1 ? clearLines : lines, count = polygon.length;
+      polygon.forEach((p, i) => {
+        const q = polygon[(i + 1) % count], o = polygon[(i + count - 1) % count];
+        if (G.dist(p, q) < 1e-6) return;
+        edge(pen, [p.x, y1, p.y], [q.x, y1, q.y]);
+        if (y0 > 0.01) edge(pen, [p.x, y0, p.y], [q.x, y0, q.y]);
+        const before = G.unit(G.sub(p, o)), after = G.unit(G.sub(q, p));
+        if (G.dist(p, o) < 1e-6 || G.dot(before, after) < 0.87) edge(pen, [p.x, y0, p.y], [p.x, y1, p.y]);
+      });
       polygon.forEach((p, i) => {
         const q = polygon[(i + 1) % polygon.length];
         const d = G.sub(q, p), length = G.len(d);
@@ -73,7 +86,7 @@
         if (y0 > 0.01) tri(to, [a.x, y0, a.y], [b.x, y0, b.y], [c.x, y0, c.y], [0, -1, 0], cap, alpha);
       }
     }
-    return { prism, solid, clear };
+    return { prism, solid, clear, lines, clearLines };
   }
 
   /* ---------- walls ---------- */
@@ -136,10 +149,18 @@
 
   /* The leaf of a door or the pane of a window, standing in its opening. */
   function filling(b3, el, tall) {
-    if (el.type === 'opening') return;
     const d = G.sub(el.b, el.a), width = G.len(d), u = G.unit(d), n = { x: -u.y, y: u.x };
     const [low, high] = heights(el, tall);
     const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(n, k));
+    // the lining around the opening: a jamb each side and a head, with a sill under a window
+    const jamb = Math.min(0.05, width / 6);
+    if (el.style !== 'garage' && width > 0.2) {
+      slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), 0.13, low, high, C.frame);
+      slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, 0.13, low, high, C.frame);
+      slab(b3, G.add(el.a, G.mul(u, jamb)), G.sub(el.b, G.mul(u, jamb)), 0.13, high - 0.05, high, C.frame);
+      if (el.type === 'window') slab(b3, G.sub(el.a, G.mul(u, 0.03)), G.add(el.b, G.mul(u, 0.03)), 0.2, low - 0.03, low + 0.02, C.frame);
+    }
+    if (el.type === 'opening') return;
     if (el.type === 'window') {
       slab(b3, el.a, el.b, 0.02, low, high, C.glass, { alpha: 0.4 });
       slab(b3, el.a, el.b, 0.07, low, low + 0.05, C.frame);
@@ -255,10 +276,13 @@
       const lengthways = w > h, bw = lengthways ? h : w, bh = lengthways ? w : h;
       const part = (x, y, pw, ph, y0, y1, c) => (lengthways ? box(-y - ph, x, ph, pw, y0, y1, c) : box(x, y, pw, ph, y0, y1, c));
       if (style === 'roundbed') { round(0, 0, w / 2, h / 2, 0, 0.5, C.white); return; }
-      part(-bw / 2, -bh / 2, bw, bh, 0, 0.3, C.darkwood);
-      part(-bw / 2 + 0.03, -bh / 2 + 0.06, bw - 0.06, bh - 0.09, 0.3, 0.5, C.white);
-      part(-bw / 2, -bh / 2, bw, 0.07, 0, high(0.95), C.darkwood);
-      part(-bw / 2 + 0.03, -bh / 2 + bh * 0.38, bw - 0.06, bh * 0.59, 0.5, 0.53, C.fabric);
+      for (const x of [-bw / 2, bw / 2 - 0.06]) for (const y of [-bh / 2, bh / 2 - 0.06]) part(x, y, 0.06, 0.06, 0, 0.2, C.darkwood); // legs
+      part(-bw / 2, -bh / 2, bw, bh, 0.2, 0.3, C.darkwood); // the frame
+      part(-bw / 2 + 0.03, -bh / 2 + 0.06, bw - 0.06, bh - 0.09, 0.3, 0.5, C.white); // the mattress
+      part(-bw / 2, -bh / 2, bw, 0.07, 0, high(0.95), C.darkwood); // the headboard
+      part(-bw / 2, bh / 2 - 0.05, bw, 0.05, 0.2, 0.45, C.darkwood); // the footboard
+      part(-bw / 2 + 0.01, -bh / 2 + bh * 0.38, bw - 0.02, bh * 0.6, 0.5, 0.54, C.fabric); // the cover, hanging a little over the sides
+      part(-bw / 2 + 0.01, -bh / 2 + bh * 0.38, bw - 0.02, 0.08, 0.54, 0.56, C.fabric); // its folded top
       const pillows = bw > 1.1 ? 2 : 1, pw = (bw - 0.16) / pillows - 0.08;
       for (let i = 0; i < pillows; i++) part(-bw / 2 + 0.12 + i * (pw + 0.08), -bh / 2 + 0.14, pw, 0.34, 0.5, 0.62, C.pillow);
       if (style === 'bunk') { part(-bw / 2, -bh / 2, bw, bh, 1.35, 1.55, C.white); legs(1.75, C.darkwood); }
@@ -267,29 +291,50 @@
     if (el.type === 'sofa' || SEATS.includes(style)) {
       const sw = long ? w : h, sh = long ? h : w;
       const part = (x, y, pw, ph, y0, y1, c) => (long ? box(x, y, pw, ph, y0, y1, c) : box(-y - ph, x, ph, pw, y0, y1, c));
-      const back = Math.min(0.22, sh * 0.28), arm = Math.min(0.18, sw * 0.14);
-      part(-sw / 2, -sh / 2, sw, sh, 0.05, 0.42, C.fabric);
-      part(-sw / 2, -sh / 2, sw, back, 0.42, high(0.85), C.fabric);
-      for (const x of [-sw / 2, sw / 2 - arm]) part(x, -sh / 2 + back, arm, sh - back, 0.42, 0.62, C.fabric);
+      const back = Math.min(0.22, sh * 0.28), arm = Math.min(0.18, sw * 0.14), top = high(0.85);
+      for (const x of [-sw / 2 + 0.03, sw / 2 - 0.07]) for (const y of [-sh / 2 + 0.03, sh / 2 - 0.07]) part(x, y, 0.04, 0.04, 0, 0.1, C.darkwood);
+      part(-sw / 2, -sh / 2, sw, sh, 0.1, 0.28, C.fabric);
+      const seats = Math.max(1, Math.round((sw - 2 * arm) / 0.7)), cw = (sw - 2 * arm) / seats;
+      for (let i = 0; i < seats; i++) {
+        part(-sw / 2 + arm + i * cw + 0.006, -sh / 2 + back, cw - 0.012, sh - back, 0.28, 0.42, C.fabric); // seat cushion
+        part(-sw / 2 + arm + i * cw + 0.006, -sh / 2, cw - 0.012, back, 0.28, top, C.fabric); // back cushion
+      }
+      for (const x of [-sw / 2, sw / 2 - arm]) part(x, -sh / 2, arm, sh, 0.28, 0.62, C.fabric);
       return;
     }
     if (el.type === 'chair' || style === 'office' || style === 'deckchair' || style === 'highchair') {
       legs(0.42, C.darkwood);
       box(-w / 2, -h / 2, w, h, 0.42, 0.47, C.wood);
-      box(-w / 2, h / 2 - 0.05, w, 0.05, 0.47, high(0.9), C.wood); // its back is at the lower edge of the symbol
+      // its back is at the lower edge of the symbol: two posts, a top rail and slats between
+      const top = high(0.9), post = Math.min(0.05, w / 6);
+      for (const x of [-w / 2, w / 2 - post]) box(x, h / 2 - 0.05, post, 0.05, 0.47, top, C.wood);
+      box(-w / 2, h / 2 - 0.05, w, 0.05, top - 0.07, top, C.wood);
+      const slats = w > 0.35 ? 3 : 2, gap = (w - 2 * post) / (slats + 1);
+      for (let i = 1; i <= slats; i++) box(-w / 2 + post + gap * i - 0.015, h / 2 - 0.04, 0.03, 0.03, 0.5, top - 0.07, C.wood);
       return;
     }
     if (el.type === 'table' || TABLES.includes(style)) {
       const top = high(style === 'side' ? 0.55 : /coffee/i.test(el.item || '') ? 0.45 : 0.75);
-      whole(top - 0.05, top, C.wood);
-      if (el.round) round(0, 0, Math.min(0.08, w / 4), Math.min(0.08, h / 4), 0, top - 0.05, C.darkwood);
-      else legs(top - 0.05, C.darkwood);
+      whole(top - 0.04, top, C.wood);
+      if (el.round) {
+        round(0, 0, Math.min(0.07, w / 4), Math.min(0.07, h / 4), 0.03, top - 0.04, C.darkwood);
+        round(0, 0, Math.min(0.3, w / 3), Math.min(0.3, h / 3), 0, 0.03, C.darkwood);
+      } else {
+        legs(top - 0.04, C.darkwood);
+        if (w > 0.5 && h > 0.5) box(-w / 2 + 0.07, -h / 2 + 0.07, w - 0.14, h - 0.14, top - 0.12, top - 0.04, C.darkwood); // the apron under the top
+      }
       return;
     }
     if (el.type === 'toilet' || style === 'adatoilet') {
-      const deep = h * 0.27;
-      box(-w * 0.45, -h / 2, w * 0.9, deep, 0, 0.78, C.white);
-      round(0, -h / 2 + deep + (h - deep) / 2, w * 0.42, (h - deep) / 2, 0, 0.42, C.white);
+      const deep = h * 0.27, cy = -h / 2 + deep + (h - deep) / 2;
+      box(-w * 0.45, -h / 2, w * 0.9, deep, 0.38, 0.78, C.white); // the cistern
+      box(-w * 0.47, -h / 2 - 0.0, w * 0.94, deep * 1.02, 0.78, 0.81, C.white); // its lid
+      box(-0.025, -h / 2 + deep * 0.4, 0.05, 0.02, 0.81, 0.83, C.metal); // the flush button
+      box(-w * 0.2, -h / 2, w * 0.4, deep, 0, 0.38, C.white); // the pedestal
+      round(0, cy, w * 0.2, (h - deep) * 0.3, 0, 0.38, C.white);
+      round(0, cy, w * 0.42, (h - deep) / 2, 0.38, 0.42, C.white); // the bowl
+      round(0, cy, w * 0.38, (h - deep) * 0.46, 0.42, 0.44, C.pillow); // the seat
+      round(0, cy, w * 0.34, (h - deep) * 0.42, 0.44, 0.46, C.white); // the lid, down
       return;
     }
     if (el.type === 'bath' || style === 'cornerbath' || style === 'whirlpool') {
@@ -300,20 +345,44 @@
       box(-w / 2, -h / 2 + rim, rim, h - 2 * rim, 0.12, top, C.white);
       box(w / 2 - rim, -h / 2 + rim, rim, h - 2 * rim, 0.12, top, C.white);
       box(-w / 2 + rim, -h / 2 + rim, w - 2 * rim, h - 2 * rim, 0.13, top - 0.12, C.water, { alpha: 0.5 });
+      box(-0.03, -h / 2, 0.06, 0.1, top, top + 0.12, C.metal); // the tap at one end
       return;
     }
     if (el.type === 'shower' || style === 'walkin' || style === 'roundshower') {
-      whole(0, 0.08, C.white);
-      whole(0.08, high(2), C.glass, { alpha: 0.18 });
+      const top = high(2);
+      whole(0, 0.08, C.white); // the tray
+      whole(0.08, top, C.glass, { alpha: 0.18 });
+      const post = 0.03;
+      for (const x of [-w / 2, w / 2 - post]) for (const y of [-h / 2, h / 2 - post]) box(x, y, post, post, 0.08, top, C.metal);
+      box(-w / 2, -h / 2, w, post, top - 0.03, top, C.metal);
+      box(-0.03, -h / 2 + 0.03, 0.06, 0.18, 1.95, 1.98, C.metal); // the shower head and its arm
+      round(0, -h / 2 + 0.2, 0.08, 0.08, 1.9, 1.95, C.metal);
       return;
     }
     if (el.type === 'sink' || /^basin|^pedestal|^cornersink/.test(style)) {
-      box(-w * 0.15, -h * 0.35, w * 0.3, h * 0.3, 0, 0.72, C.white);
-      whole(0.72, high(0.87), C.white);
+      const top = high(0.87), rim = Math.min(0.05, w / 6, h / 6);
+      box(-w * 0.15, -h * 0.35, w * 0.3, h * 0.3, 0, 0.72, C.white); // the pedestal
+      whole(0.72, 0.78, C.white);
+      box(-w / 2, -h / 2, w, rim, 0.78, top, C.white);
+      box(-w / 2, h / 2 - rim, w, rim, 0.78, top, C.white);
+      box(-w / 2, -h / 2 + rim, rim, h - 2 * rim, 0.78, top, C.white);
+      box(w / 2 - rim, -h / 2 + rim, rim, h - 2 * rim, 0.78, top, C.white);
+      box(-0.02, -h / 2 + rim, 0.04, 0.05, top, top + 0.1, C.metal); // the tap
+      box(-0.02, -h / 2 + rim, 0.04, 0.012, top + 0.08, top + 0.1, C.metal);
       return;
     }
     if (el.type === 'column') return whole(0, high(tall), C.wall, { top: C.top });
-    if (el.type === 'wardrobe') return box(-w / 2, -h / 2, w, h, 0, high(2.1), C.wood);
+    if (el.type === 'wardrobe') {
+      const top = high(2.1), doors = Math.max(2, Math.min(5, Math.round(w / 0.5))), dw = w / doors;
+      box(-w / 2, -h / 2, w, h - 0.02, 0.06, top, C.wood);
+      box(-w / 2 + 0.02, -h / 2, w - 0.04, h, 0, 0.06, C.darkwood); // the plinth
+      for (let i = 0; i < doors; i++) {
+        box(-w / 2 + i * dw + 0.004, h / 2 - 0.02, dw - 0.008, 0.02, 0.07, top - 0.01, C.wood);
+        const edge = i % 2 ? -w / 2 + i * dw + 0.05 : -w / 2 + (i + 1) * dw - 0.06;
+        box(edge, h / 2 - 0.03, 0.012, 0.012, 0.95, 1.2, C.metal); // the handle
+      }
+      return;
+    }
     if (el.type === 'counter') {
       if (style === 'l') {
         const d = Math.min(0.6, w * 0.5, h * 0.5);
@@ -321,14 +390,38 @@
           0, high(0.9), colour(C.grey), { top: C.darkwood });
         return;
       }
-      return whole(0, high(0.9), C.grey, { top: C.darkwood });
+      const top = high(0.9);
+      whole(0, 0.1, C.black); // the toe kick
+      whole(0.1, top - 0.04, C.grey);
+      return whole(top - 0.04, top, C.grey, { top: C.darkwood }); // the worktop
     }
-    if (el.type === 'stove') { whole(0, high(0.9), C.metal, { top: C.black }); return; }
-    if (el.type === 'fridge') return whole(0, high(1.8), C.metal);
+    if (el.type === 'stove') {
+      const top = high(0.9);
+      whole(0, top, C.metal, { top: C.black });
+      const rx = Math.min(w, h) * 0.17;
+      for (const [x, y] of [[-w / 4, -h / 4 - 0.03], [w / 4, -h / 4 - 0.03], [-w / 4, h / 4 - 0.06], [w / 4, h / 4 - 0.06]]) {
+        round(x, y, rx, rx, top, top + 0.015, C.metal); // a burner
+        round(x, y, rx * 0.5, rx * 0.5, top + 0.015, top + 0.025, C.black);
+      }
+      for (let i = 0; i < 4; i++) round(-w * 0.3 + i * w * 0.2, h / 2 - 0.015, 0.02, 0.012, top - 0.12, top - 0.08, C.black); // the knobs
+      box(-w * 0.4, h / 2 - 0.03, w * 0.8, 0.03, top * 0.55, top * 0.55 + 0.025, C.metal); // the oven door handle
+      return;
+    }
+    if (el.type === 'fridge') {
+      const top = high(1.8), split = top * 0.68;
+      box(-w / 2, -h / 2, w, h - 0.03, 0, top, C.metal);
+      box(-w / 2 + 0.004, h / 2 - 0.03, w - 0.008, 0.03, 0.02, split - 0.006, C.metal); // the fridge door
+      box(-w / 2 + 0.004, h / 2 - 0.03, w - 0.008, 0.03, split + 0.006, top, C.metal); // the freezer door
+      box(w / 2 - 0.07, h / 2 - 0.045, 0.02, 0.015, split - 0.5, split - 0.1, C.black);
+      box(w / 2 - 0.07, h / 2 - 0.045, 0.02, 0.015, split + 0.1, split + 0.4, C.black);
+      return;
+    }
     if (el.type === 'lift') return whole(0, tall, C.metal, { alpha: 0.35 });
     if (el.type === 'tv') {
       box(-w / 2, -h / 2, w, h, 0, 0.5, C.darkwood);
-      box(-w * 0.4, -0.03, w * 0.8, 0.05, 0.55, 1.2, C.black);
+      box(-w * 0.1, -0.05, w * 0.2, 0.1, 0.5, 0.56, C.black); // the foot
+      box(-w * 0.4, -0.03, w * 0.8, 0.04, 0.56, 1.2, C.black); // the screen
+      box(-w * 0.38, 0.01, w * 0.76, 0.005, 0.6, 1.16, C.grey);
       return;
     }
     if (el.type === 'stairs' || style === 'lstairs' || style === 'winder') {
@@ -350,8 +443,12 @@
     }
     if (el.type === 'plant') {
       const r = Math.min(w, h) / 2;
-      round(0, 0, r * 0.5, r * 0.5, 0, 0.35, C.pot);
-      round(0, 0, r, r, 0.35, high(0.35 + r * 1.4), C.leaf, { alpha: 0.85 });
+      round(0, 0, r * 0.5, r * 0.5, 0, 0.32, C.pot);
+      round(0, 0, r * 0.56, r * 0.56, 0.32, 0.37, C.pot); // the rim
+      const top = high(0.35 + r * 1.4);
+      round(0, 0, r * 0.12, r * 0.12, 0.37, top * 0.6, C.darkwood);
+      round(0, 0, r, r, 0.35 + (top - 0.35) * 0.3, top, C.leaf, { alpha: 0.85 });
+      for (const [x, y] of [[0.5, 0.2], [-0.45, 0.3], [0.1, -0.5]]) round(x * r, y * r, r * 0.55, r * 0.55, top * 0.5, top * 0.85, C.leaf, { alpha: 0.85 });
       return;
     }
     if (TREES.includes(style)) {
@@ -408,7 +505,8 @@
       }
     }
     if (!Number.isFinite(min[0])) { min = [-3, 0, -3]; max = [3, 0, 3]; }
-    return { solid: new Float32Array(b3.solid), clear: new Float32Array(b3.clear), min, max };
+    return { solid: new Float32Array(b3.solid), clear: new Float32Array(b3.clear), lines: new Float32Array(b3.lines),
+      clearLines: new Float32Array(b3.clearLines), min, max };
   }
 
   const Mesh3D = { build, triangulate, heights, gapsIn };

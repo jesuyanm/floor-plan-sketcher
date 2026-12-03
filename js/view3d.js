@@ -4,12 +4,12 @@
 
   const VERTEX = `
     attribute vec3 position; attribute vec3 normal; attribute vec4 colour;
-    uniform mat4 camera;
+    uniform mat4 camera; uniform float plain; uniform vec4 paint;
     varying vec4 shade;
     void main() {
       // light from above and to one side, the same from either face
       float lit = 0.62 + 0.28 * max(normal.y, 0.0) + 0.16 * abs(dot(normal, normalize(vec3(0.7, 0.2, 0.45))));
-      shade = vec4(colour.rgb * min(lit, 1.05), colour.a);
+      shade = plain > 0.5 ? paint : vec4(colour.rgb * min(lit, 1.05), colour.a);
       gl_Position = camera * vec4(position, 1.0);
     }`;
   const FRAGMENT = `
@@ -47,7 +47,7 @@
   }
 
   function create(canvas) {
-    let gl = null, program = null, buffers = null, mesh = null, queued = false;
+    let gl = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
     const orbit = { target: [0, 0, 0], turn: 0, tilt: 0.85, far: 10 };
 
     function start() {
@@ -64,11 +64,11 @@
       gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
       gl.linkProgram(program);
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('This browser cannot show 3D.');
-      buffers = { solid: gl.createBuffer(), clear: gl.createBuffer() };
+      buffers = { solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer() };
     }
 
     function upload() {
-      for (const key of ['solid', 'clear']) {
+      for (const key of ['solid', 'clear', 'lines', 'clearLines']) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
         gl.bufferData(gl.ARRAY_BUFFER, mesh[key], gl.STATIC_DRAW);
       }
@@ -82,23 +82,40 @@
       if (!width || !height) return;
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       gl.viewport(0, 0, width, height);
-      gl.clearColor(0.93, 0.945, 0.95, 1);
+      const lined = drawing === 'lines';
+      if (lined) gl.clearColor(1, 1, 1, 1); else gl.clearColor(0.93, 0.945, 0.95, 1);
       gl.depthMask(true);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.useProgram(program);
       gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, matrix(orbit, width / height));
-      const draw = (key) => {
-        if (!mesh[key].length) return;
+      const plain = gl.getUniformLocation(program, 'plain'), paint = gl.getUniformLocation(program, 'paint');
+      const draw = (key, kind = gl.TRIANGLES) => {
+        if (!mesh[key] || !mesh[key].length) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
         [['position', 3, 0], ['normal', 3, 12], ['colour', 4, 24]].forEach(([name, size, offset]) => {
           const at = gl.getAttribLocation(program, name);
           gl.enableVertexAttribArray(at);
           gl.vertexAttribPointer(at, size, gl.FLOAT, false, 40, offset);
         });
-        gl.drawArrays(gl.TRIANGLES, 0, mesh[key].length / 10);
+        gl.drawArrays(kind, 0, mesh[key].length / 10);
       };
       gl.disable(gl.BLEND);
+      if (lined) {
+        // white faces hide what is behind them; the drawn lines sit on top, black
+        gl.uniform1f(plain, 1);
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(1, 1);
+        gl.uniform4f(paint, 1, 1, 1, 1);
+        draw('solid');
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.uniform4f(paint, 0.08, 0.08, 0.08, 1);
+        draw('lines', gl.LINES);
+        gl.uniform4f(paint, 0.5, 0.5, 0.52, 1); // glass, water and leaves: lighter lines you can see through
+        draw('clearLines', gl.LINES);
+        return;
+      }
+      gl.uniform1f(plain, 0);
       draw('solid');
       // glass, water and leaves are drawn after, and do not hide each other
       gl.enable(gl.BLEND);
@@ -186,7 +203,10 @@
     canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
     canvas.addEventListener('webglcontextrestored', () => { gl = null; start(); upload(); redraw(); });
 
-    return { show, frameAll, zoom, redraw, orbit };
+    /* 'lines' (black on white, the default) or 'colour'. */
+    const look = (next) => { if (next) { drawing = next; redraw(); } return drawing; };
+
+    return { show, frameAll, zoom, redraw, orbit, look };
   }
 
   root.View3D = { create, matrix };
