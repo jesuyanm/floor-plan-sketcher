@@ -565,6 +565,8 @@
   f('Chicken', 'cat', 0.22, 0.45, 'chicken|hen');
   f('Horse', 'dog', 0.5, 2.4, 'horse|pony');
   for (let i = 1; i <= 20; i++) f(`Person ${i}`, 'person', 0.55, 0.3, 'person|people|crowd'); // real people from a scanned crowd, in their own colours
+  for (let i = 1; i <= 12; i++) f(`Seated person ${i}`, 'person', 0.6, 0.7, 'person|people|sitting|seated');
+  f('Figure M-03X', 'person', 0.4, 0.42, 'figure|person|model');
 
   group = 'Plan symbols';
   f('North arrow', 'north', 1.0, 1.0, 'north|north arrow|compass');

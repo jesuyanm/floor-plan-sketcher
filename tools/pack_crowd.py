@@ -167,21 +167,34 @@ def pack_one(T, C, out, pid):
     return dims, len(tris), len(buf)
 
 if __name__ == '__main__':
-    folder, out = sys.argv[1], sys.argv[2]
-    sc = Scene(folder); os.makedirs(out, exist_ok=True)
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('folder'); ap.add_argument('out')
+    ap.add_argument('--prefix', default='crowd', help='id prefix for the packed models')
+    ap.add_argument('--label', default='Person', help='name given to each: "<label> 1", "<label> 2"...')
+    ap.add_argument('--whole', action='store_true', help='the whole scene is one model, not a crowd')
+    ap.add_argument('--min-h', type=float, default=1.3); ap.add_argument('--max-h', type=float, default=2.1)
+    ap.add_argument('--words', default='person,people,crowd')
+    a = ap.parse_args()
+    sc = Scene(a.folder); os.makedirs(a.out, exist_ok=True)
     seen = {}; index = []
-    for name, n in units(sc):
+    if a.whole:
+        vs = sc.root.find(NS + 'library_visual_scenes')[0]; todo = [('scene', vs.find(NS + 'node'))]
+    else: todo = units(sc)
+    for name, n in todo:
         got = sc.collect(n)
         if got is None: continue
         T, C = got; lo, hi = T.reshape(-1, 3).min(axis=0), T.reshape(-1, 3).max(axis=0)
-        if not (1.3 < hi[1] - lo[1] < 2.1): continue  # people only
+        if not (a.min_h < hi[1] - lo[1] < a.max_h): continue
         key = (len(T), tuple(np.round(hi - lo, 1)))
-        if key in seen: continue  # the same person placed again
+        if key in seen: continue  # the same one placed again
         seen[key] = name
-        pid = f'crowd_{len(index) + 1:02d}'
-        dims, count, size = pack_one(T, C, out, pid)
-        index.append({'id': pid, 'name': f'Person {len(index) + 1}', 'w': round(float(dims[0]), 3), 'd': round(float(dims[2]), 3), 'h': round(float(dims[1]), 3),
-                      'triangles': count, 'bytes': size, 'words': ['person', 'people', 'crowd'], 'for': [f'Person {len(index) + 1}']})
-        print(f'{pid} from {name:12} {count:5} tris {size // 1024:4} KB  {dims[0]:.2f} x {dims[2]:.2f} x {dims[1]:.2f} m')
-    json.dump(index, open(os.path.join(out, 'index.json'), 'w', encoding='utf8'), indent=1)
-    print(len(index), 'people packed')
+        k = len(index) + 1; pid = f'{a.prefix}_{k:02d}'; title = f'{a.label} {k}' if not a.whole else a.label
+        dims, count, size = pack_one(T, C, a.out, pid)
+        index.append({'id': pid, 'name': title, 'w': round(float(dims[0]), 3), 'd': round(float(dims[2]), 3), 'h': round(float(dims[1]), 3),
+                      'triangles': count, 'bytes': size, 'words': a.words.split(','), 'for': [title]})
+        print(f'{pid} from {name:24} {count:5} tris {size // 1024:4} KB  {dims[0]:.2f} x {dims[2]:.2f} x {dims[1]:.2f} m', flush=True)
+    path = os.path.join(a.out, 'index.json')
+    old = json.load(open(path, encoding='utf8')) if os.path.exists(path) else []
+    json.dump([e for e in old if not e['id'].startswith(a.prefix + '_')] + index, open(path, 'w', encoding='utf8'), indent=1)
+    print(len(index), 'packed')

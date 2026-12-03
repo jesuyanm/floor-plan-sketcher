@@ -910,6 +910,97 @@ window.RealMap = {
   "d": 0.546,
   "h": 1.62
  },
+ "Figure M-03X": {
+  "model": "crowd-m03x_01",
+  "picture": "models/crowd/m03x_01.png",
+  "w": 0.398,
+  "d": 0.419,
+  "h": 1.601
+ },
+ "Seated person 1": {
+  "model": "crowd-seated_01",
+  "picture": "models/crowd/seated_01.png",
+  "w": 0.452,
+  "d": 0.765,
+  "h": 1.262
+ },
+ "Seated person 2": {
+  "model": "crowd-seated_02",
+  "picture": "models/crowd/seated_02.png",
+  "w": 0.624,
+  "d": 0.642,
+  "h": 1.488
+ },
+ "Seated person 3": {
+  "model": "crowd-seated_03",
+  "picture": "models/crowd/seated_03.png",
+  "w": 0.956,
+  "d": 0.956,
+  "h": 1.395
+ },
+ "Seated person 4": {
+  "model": "crowd-seated_04",
+  "picture": "models/crowd/seated_04.png",
+  "w": 0.732,
+  "d": 0.951,
+  "h": 1.208
+ },
+ "Seated person 5": {
+  "model": "crowd-seated_05",
+  "picture": "models/crowd/seated_05.png",
+  "w": 0.945,
+  "d": 0.726,
+  "h": 1.372
+ },
+ "Seated person 6": {
+  "model": "crowd-seated_06",
+  "picture": "models/crowd/seated_06.png",
+  "w": 0.625,
+  "d": 0.683,
+  "h": 1.245
+ },
+ "Seated person 7": {
+  "model": "crowd-seated_07",
+  "picture": "models/crowd/seated_07.png",
+  "w": 0.385,
+  "d": 0.717,
+  "h": 1.227
+ },
+ "Seated person 8": {
+  "model": "crowd-seated_08",
+  "picture": "models/crowd/seated_08.png",
+  "w": 1.104,
+  "d": 0.757,
+  "h": 1.236
+ },
+ "Seated person 9": {
+  "model": "crowd-seated_09",
+  "picture": "models/crowd/seated_09.png",
+  "w": 0.613,
+  "d": 0.798,
+  "h": 1.452
+ },
+ "Seated person 10": {
+  "model": "crowd-seated_10",
+  "picture": "models/crowd/seated_10.png",
+  "w": 0.503,
+  "d": 0.979,
+  "h": 1.276
+ },
+ "Seated person 11": {
+  "model": "crowd-seated_11",
+  "picture": "models/crowd/seated_11.png",
+  "w": 0.592,
+  "d": 0.857,
+  "h": 1.24
+ },
+ "Seated person 12": {
+  "model": "crowd-seated_12",
+  "picture": "models/crowd/seated_12.png",
+  "w": 0.743,
+  "d": 0.791,
+  "h": 1.156
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
