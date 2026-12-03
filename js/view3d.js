@@ -2,20 +2,99 @@
 (function (root) {
   'use strict';
 
+  /* Solid faces carry what they are made of in their alpha, as 1 + a number (see MATERIAL in mesh3d.js).
+     The pattern is worked out from where the surface is in the world, so it never stretches. */
   const VERTEX = `
     attribute vec3 position; attribute vec3 normal; attribute vec4 colour;
     uniform mat4 camera; uniform float plain; uniform vec4 paint;
-    varying vec4 shade;
+    varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 base;
     void main() {
       // light from above and to one side, the same from either face
       float lit = 0.62 + 0.28 * max(normal.y, 0.0) + 0.16 * abs(dot(normal, normalize(vec3(0.7, 0.2, 0.45))));
-      shade = plain > 0.5 ? paint : vec4(colour.rgb * min(lit, 1.05), colour.a);
+      float solid = colour.a >= 1.0 ? 1.0 : 0.0;
+      stuff = solid > 0.5 ? floor(colour.a - 0.5) : 0.0;
+      float alpha = solid > 0.5 ? 1.0 : colour.a;
+      base = colour.rgb * min(lit, 1.05);
+      shade = plain > 0.5 ? paint : vec4(base, alpha);
+      where = position;
+      facing = normal;
       gl_Position = camera * vec4(position, 1.0);
     }`;
   const FRAGMENT = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
     precision mediump float;
-    varying vec4 shade;
-    void main() { gl_FragColor = shade; }`;
+    #endif
+    varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 base;
+    uniform float plain; uniform float finish; uniform vec3 eyeAt;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    void main() {
+      if (plain > 0.5 || finish < 0.5) { gl_FragColor = shade; return; }
+      vec3 n = normalize(facing);
+      bool level = abs(n.y) > 0.5;
+      // a flat patch of the surface, in metres: along the floor, or up the wall
+      vec2 uv = level ? where.xz : (abs(n.x) > abs(n.z) ? vec2(where.z, where.y) : vec2(where.x, where.y));
+      float m = floor(stuff + 0.5), tone = 1.0, gloss = 0.0;
+      if (m == 1.0) { // floor boards, each its own tone, ends staggered
+        float row = floor(uv.y / 0.14);
+        float x = uv.x / 1.3 + hash(vec2(row, 3.0));
+        float board = floor(x);
+        tone = 0.93 + 0.12 * hash(vec2(board, row));
+        vec2 cell = vec2(fract(x) * 1.3, fract(uv.y / 0.14) * 0.14);
+        float seam = min(min(cell.x, 1.3 - cell.x) < 0.004 ? 1.0 : 0.0, 1.0) + (cell.y < 0.003 ? 1.0 : 0.0);
+        tone *= 1.0 - 0.22 * min(seam, 1.0);
+        tone *= 0.97 + 0.05 * noise(vec2(uv.x * 6.0, uv.y * 60.0));
+        gloss = 0.1;
+      } else if (m == 2.0) { // tile with grout
+        vec2 t = uv / 0.3, f = fract(t), id = floor(t);
+        float grout = (f.x < 0.02 || f.y < 0.02) ? 1.0 : 0.0;
+        tone = (0.95 + 0.07 * hash(id)) * (1.0 - 0.2 * grout);
+        gloss = 0.28 * (1.0 - grout);
+      } else if (m == 3.0) { // carpet pile
+        tone = 0.94 + 0.1 * hash(floor(uv * 260.0));
+      } else if (m == 4.0) { // wood grain, running along the longer way
+        float g = noise(vec2(uv.x * 3.0, uv.y * 14.0)) * 5.0 + uv.y * 40.0;
+        tone = 0.93 + 0.08 * sin(g) + 0.04 * noise(vec2(uv.x * 20.0, uv.y * 80.0));
+        gloss = 0.12;
+      } else if (m == 5.0) { // woven cloth
+        tone = 0.95 + 0.05 * sin(uv.x * 420.0) * sin(uv.y * 420.0) + 0.02 * noise(uv * 90.0);
+      } else if (m == 6.0) { // brushed metal, with a bright streak
+        tone = 0.96 + 0.07 * noise(vec2(uv.x * 4.0, uv.y * 220.0));
+        gloss = 0.55;
+      } else if (m == 7.0) { // glazed ceramic
+        gloss = 0.6;
+      } else if (m == 8.0) { // grass
+        tone = 0.88 + 0.2 * noise(uv * 55.0) + 0.06 * noise(uv * 6.0);
+      } else if (m == 9.0) { // concrete and stone flecks
+        tone = 0.93 + 0.1 * noise(uv * 40.0) + 0.04 * noise(uv * 4.0);
+      } else if (m == 10.0) { // deck boards
+        float row = floor(uv.y / 0.14);
+        float board = floor(uv.x / 2.0 + hash(vec2(row, 7.0)));
+        vec2 cell = vec2(fract(uv.y / 0.14) * 0.14, 0.0);
+        tone = (0.92 + 0.12 * hash(vec2(board, row))) * (cell.x < 0.008 ? 0.72 : 1.0) * (0.96 + 0.06 * noise(vec2(uv.x * 5.0, uv.y * 90.0)));
+      } else if (m == 11.0) { // leaves
+        tone = 0.82 + 0.3 * noise(where.xz * 14.0 + where.y * 9.0);
+      } else if (m == 12.0) { // a woven rug with a border
+        vec2 w = abs(fract(uv * 2.0) - 0.5);
+        tone = 0.93 + 0.1 * step(0.38, max(w.x, w.y)) + 0.04 * hash(floor(uv * 180.0));
+      } else if (m == 13.0) { // stone
+        tone = 0.92 + 0.14 * noise(uv * 26.0) + 0.05 * noise(uv * 3.0);
+        gloss = 0.2;
+      }
+      vec3 colour = base * tone;
+      // darker where a wall or leg meets the floor, so things sit on it
+      if (!level) colour *= 0.8 + 0.2 * smoothstep(0.0, 0.45, where.y);
+      // a soft shine from the sun side
+      vec3 toEye = normalize(eyeAt - where), sun = normalize(vec3(0.7, 0.8, 0.45));
+      float shine = pow(max(dot(n * (dot(n, toEye) < 0.0 ? -1.0 : 1.0), normalize(sun + toEye)), 0.0), 36.0);
+      colour += vec3(shine * gloss);
+      gl_FragColor = vec4(colour, shade.a);
+    }`;
 
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -96,6 +175,8 @@
       gl.useProgram(program);
       gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, matrix(camera(), width / height));
       const plain = gl.getUniformLocation(program, 'plain'), paint = gl.getUniformLocation(program, 'paint');
+      gl.uniform1f(gl.getUniformLocation(program, 'finish'), lined ? 0 : 1);
+      gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), frame(camera()).eye);
       const draw = (key, kind = gl.TRIANGLES) => {
         if (!mesh[key] || !mesh[key].length) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);

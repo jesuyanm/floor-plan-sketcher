@@ -18,6 +18,16 @@
     paving: '#bdb9b0', deck: '#b99873', rug: '#b9a5b8', grey: '#c8ccd0',
   };
 
+  /* What each surface is made of, told apart by colour. A solid face carries it in its alpha as 1 + id, so the
+     viewer can paint boards, tile, grain, weave and gloss on it; see the fragment shader in view3d.js. */
+  const MATERIAL = { plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
+  const MAT_OF = {
+    [C.floor]: 'boards', [C.wood]: 'grain', [C.darkwood]: 'grain', [C.door]: 'grain', [C.deck]: 'deck', [C.fabric]: 'weave',
+    [C.pillow]: 'weave', [C.metal]: 'metal', [C.white]: 'gloss', [C.lawn]: 'grass', [C.paving]: 'stone', [C.leaf]: 'leaves',
+    [C.rug]: 'rug', [C.grey]: 'stone', [C.ground]: 'slab',
+  };
+  const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
+
   /* ---------- triangles ---------- */
 
   const area = (pts) => pts.reduce((sum, p, i) => sum + G.cross(p, pts[(i + 1) % pts.length]), 0) / 2;
@@ -61,9 +71,10 @@
       for (const p of [a, b, c]) to.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], colour[0], colour[1], colour[2], alpha);
     };
     /* An upright prism over a plan polygon, from height y0 to y1. */
-    function prism(polygon, y0, y1, colour, { alpha = 1, top = colour } = {}) {
+    function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat } = {}) {
       if (!(y1 - y0 > 1e-4) || polygon.length < 3) return;
       const to = alpha < 1 ? clear : solid, side = rgb(colour), cap = rgb(top);
+      const sideA = alpha < 1 ? alpha : 1 + matId(colour, mat), capA = alpha < 1 ? alpha : 1 + matId(top, mat);
       const turn = area(polygon) < 0 ? -1 : 1;
       // the outline: top, bottom (not on the ground) and an upright line wherever the side turns a corner
       const pen = alpha < 1 ? clearLines : lines, count = polygon.length;
@@ -81,30 +92,31 @@
         const d = G.sub(q, p), length = G.len(d);
         if (length < 1e-6) return;
         const n = [(d.y / length) * turn, 0, (-d.x / length) * turn];
-        tri(to, [p.x, y0, p.y], [q.x, y0, q.y], [q.x, y1, q.y], n, side, alpha);
-        tri(to, [p.x, y0, p.y], [q.x, y1, q.y], [p.x, y1, p.y], n, side, alpha);
+        tri(to, [p.x, y0, p.y], [q.x, y0, q.y], [q.x, y1, q.y], n, side, sideA);
+        tri(to, [p.x, y0, p.y], [q.x, y1, q.y], [p.x, y1, p.y], n, side, sideA);
       });
       for (const [a, b, c] of triangulate(polygon)) {
-        tri(to, [a.x, y1, a.y], [b.x, y1, b.y], [c.x, y1, c.y], [0, 1, 0], cap, alpha);
-        if (y0 > 0.01) tri(to, [a.x, y0, a.y], [b.x, y0, b.y], [c.x, y0, c.y], [0, -1, 0], cap, alpha);
+        tri(to, [a.x, y1, a.y], [b.x, y1, b.y], [c.x, y1, c.y], [0, 1, 0], cap, capA);
+        if (y0 > 0.01) tri(to, [a.x, y0, a.y], [b.x, y0, b.y], [c.x, y0, c.y], [0, -1, 0], cap, capA);
       }
     }
     /* A wall of some thickness around a hole, such as a bath or basin: `outer` and `inner` are matching
        outlines. Smooth sides, with outlines along the rim and a few upright lines. */
-    function shell(outer, inner, y0, y1, colour, { alpha = 1, top = colour, closed = true } = {}) {
+    function shell(outer, inner, y0, y1, colour, { alpha = 1, top = colour, closed = true, mat } = {}) {
       if (!(y1 - y0 > 1e-4) || outer.length < 3 || outer.length !== inner.length) return;
       const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines, side = rgb(colour), cap = rgb(top);
+      const sideA = alpha < 1 ? alpha : 1 + matId(colour, mat), capA = alpha < 1 ? alpha : 1 + matId(top, mat);
       const n = outer.length, turn = area(outer) < 0 ? -1 : 1, last = closed ? n : n - 1;
       for (let i = 0; i < last; i++) {
         const j = (i + 1) % n, a = outer[i], b = outer[j], c = inner[i], d = inner[j];
         const e = G.sub(b, a), l = G.len(e) || 1, nn = [(e.y / l) * turn, 0, (-e.x / l) * turn];
-        tri(to, [a.x, y0, a.y], [b.x, y0, b.y], [b.x, y1, b.y], nn, side, alpha);
-        tri(to, [a.x, y0, a.y], [b.x, y1, b.y], [a.x, y1, a.y], nn, side, alpha);
+        tri(to, [a.x, y0, a.y], [b.x, y0, b.y], [b.x, y1, b.y], nn, side, sideA);
+        tri(to, [a.x, y0, a.y], [b.x, y1, b.y], [a.x, y1, a.y], nn, side, sideA);
         const inward = [-nn[0], 0, -nn[2]];
-        tri(to, [c.x, y0, c.y], [d.x, y0, d.y], [d.x, y1, d.y], inward, side, alpha);
-        tri(to, [c.x, y0, c.y], [d.x, y1, d.y], [c.x, y1, c.y], inward, side, alpha);
-        tri(to, [a.x, y1, a.y], [b.x, y1, b.y], [d.x, y1, d.y], [0, 1, 0], cap, alpha);
-        tri(to, [a.x, y1, a.y], [d.x, y1, d.y], [c.x, y1, c.y], [0, 1, 0], cap, alpha);
+        tri(to, [c.x, y0, c.y], [d.x, y0, d.y], [d.x, y1, d.y], inward, side, sideA);
+        tri(to, [c.x, y0, c.y], [d.x, y1, d.y], [c.x, y1, c.y], inward, side, sideA);
+        tri(to, [a.x, y1, a.y], [b.x, y1, b.y], [d.x, y1, d.y], [0, 1, 0], cap, capA);
+        tri(to, [a.x, y1, a.y], [d.x, y1, d.y], [c.x, y1, c.y], [0, 1, 0], cap, capA);
         edge(pen, [a.x, y1, a.y], [b.x, y1, b.y]);
         edge(pen, [c.x, y1, c.y], [d.x, y1, d.y]);
         if (y0 > 0.01) edge(pen, [a.x, y0, a.y], [b.x, y0, b.y]);
@@ -511,7 +523,9 @@
       if (el.type === 'room') {
         const corners = M.ring(el);
         const f = W.faces(corners, usual);
-        b3.prism(W.ring(f.outer), -0.08, 0, C.ground, { top: /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor });
+        const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
+        const finish = { wood: [C.floor, 'boards'], tile: ['#dfe7ea', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
+        b3.prism(W.ring(f.outer), -0.08, 0, C.ground, finish ? { top: finish[0], mat: finish[1] } : { top: /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor });
         corners.forEach((p, i) => {
           const q = corners[(i + 1) % corners.length];
           wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, height, openings);

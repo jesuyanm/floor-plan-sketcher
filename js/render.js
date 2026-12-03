@@ -1042,7 +1042,7 @@
   }
 
   root.Render = {
-    drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
+    drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, floorKind, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);
