@@ -80,6 +80,12 @@
       seed = 5;
       for (let y = 0; y < n; y += 3) { c.strokeStyle = ink(0.05 + random() * 0.12); c.lineWidth = 1; c.beginPath(); c.moveTo(0, y); c.lineTo(n, y); c.stroke(); }
     } },
+    hatch: { size: 0.07, px: 32, draw(c, n, ink) { // diagonal section lines, for cut walls
+      c.strokeStyle = ink(1); c.lineWidth = 3.4; c.lineCap = 'butt';
+      c.beginPath();
+      c.moveTo(0, n); c.lineTo(n, 0); c.moveTo(-n / 2, n / 2); c.lineTo(n / 2, -n / 2); c.moveTo(n / 2, n * 1.5); c.lineTo(n * 1.5, n / 2);
+      c.stroke();
+    } },
     tile: { size: 0.1, px: 40, draw(c, n, ink) {
       c.strokeStyle = ink(0.3); c.lineWidth = 1.5; c.strokeRect(0.75, 0.75, n - 1.5, n - 1.5);
     } },
@@ -95,7 +101,7 @@
     if (!p) {
       const canvas = root.document.createElement('canvas');
       canvas.width = canvas.height = tile.px;
-      const rgb = colour ? ({ wood: '120, 78, 40', quilt: '90, 90, 130', fabric: '110, 90, 70', carpet: '150, 60, 60', stone: '70, 70, 80', brushed: '60, 70, 80', tile: '60, 110, 130' }[kind]) : '40, 48, 52';
+      const rgb = colour ? ({ wood: '120, 78, 40', quilt: '90, 90, 130', fabric: '110, 90, 70', carpet: '150, 60, 60', stone: '70, 70, 80', brushed: '60, 70, 80', tile: '60, 110, 130', hatch: '40, 48, 52' }[kind]) : '40, 48, 52';
       tile.draw(canvas.getContext('2d'), tile.px, (a) => `rgba(${rgb}, ${a})`);
       p = ctx.createPattern(canvas, 'repeat');
       cache.set(key, p);

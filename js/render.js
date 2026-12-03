@@ -117,6 +117,12 @@
 
   let COLOUR = false; // plans are black and white unless colour is switched on
   const setColour = (on) => { COLOUR = !!on; };
+  /* How the plan is drawn: cut walls solid, hatched or as outlines, and how heavy the lines are. */
+  let WALLS = 'solid', WEIGHT = 1;
+  const setDrawing = ({ walls, weight } = {}) => {
+    if (['solid', 'hatch', 'outline'].includes(walls)) WALLS = walls;
+    if (weight > 0) WEIGHT = Math.min(2.5, Math.max(0.5, weight));
+  };
 
   /* Soft colours by material, so a plan reads at a glance: fabric, wood, water, appliances, plants. */
   const TINTS = [
@@ -936,35 +942,55 @@
     ctx.lineJoin = 'miter';
     for (const el of of('furniture').filter(M.isGround)) {
       ctx.strokeStyle = el.style.endsWith('rug') || el.style === 'yogamat' ? INK : SURFACE;
-      grouped(el, () => drawSymbol(ctx, el, line));
+      grouped(el, () => drawSymbol(ctx, el, line * WEIGHT * 0.85));
     }
 
-    ctx.fillStyle = INK;
+    // cut walls: solid black, hatched with section lines, or drawn as outlines. Exports keep them solid.
+    const style = ctx.beginGroup ? 'solid' : WALLS;
+    const heavy = line * 2.2 * WEIGHT;
+    const hatching = style === 'hatch' && root.Texture ? root.Texture.pattern(ctx, 'hatch', false, false) : null;
+    const filling = style === 'outline' ? PAPER : hatching || INK;
     for (const el of of('room')) { // the solid between the two faces, so each wall can differ
       const f = Walls.faces(M.ring(el), usual);
       ctx.beginPath();
-      for (const face of [Walls.ring(f.outer), Walls.ring(f.inner)]) {
+      const rings = [Walls.ring(f.outer), Walls.ring(f.inner)];
+      for (const face of rings) {
         face.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
         ctx.closePath();
       }
+      ctx.fillStyle = style === 'solid' ? INK : filling;
       ctx.fill('evenodd');
+      if (style !== 'solid') {
+        ctx.strokeStyle = INK; ctx.lineWidth = heavy; ctx.lineJoin = 'miter';
+        for (const face of rings) { path(ctx, face, true); ctx.stroke(); }
+      }
     }
     ctx.strokeStyle = INK;
     ctx.lineCap = 'square';
     ctx.lineJoin = 'miter';
-    for (const el of of('wall', 'curve')) {
+    const free = of('wall', 'curve');
+    for (const el of free) {
       ctx.lineWidth = el.thick || usual;
       path(ctx, M.outline(el));
       ctx.stroke();
     }
+    if (style !== 'solid') { // the inside of each free wall, over the black edge lines
+      ctx.strokeStyle = filling;
+      for (const el of free) {
+        ctx.lineWidth = Math.max(line, (el.thick || usual) - 2 * heavy);
+        path(ctx, M.outline(el));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = INK;
+    }
 
     for (const el of of('door', 'sliding', 'opening', 'window')) {
-      grouped(el, () => drawOpening(ctx, el, line, Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual)));
+      grouped(el, () => drawOpening(ctx, el, line * WEIGHT, Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual)));
     }
 
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
-    for (const el of of(...M.BOXED)) if (!M.isGround(el)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line)); }
+    for (const el of of(...M.BOXED)) if (!M.isGround(el)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line * WEIGHT * 0.85)); }
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -1042,7 +1068,7 @@
   }
 
   root.Render = {
-    drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, floorKind, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
+    drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, setDrawing, floorKind, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);

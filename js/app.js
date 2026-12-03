@@ -25,6 +25,10 @@
   let colour = false; // the plan is black and white unless switched to colour
   try { colour = localStorage.getItem(COLOUR_KEY) === 'on'; } catch { /* keep the default */ }
   Render.setColour(colour);
+  const DRAWING_KEY = 'floorplan.drawing.v1';
+  let drawing = { walls: 'solid', weight: 1 };
+  try { Object.assign(drawing, JSON.parse(localStorage.getItem(DRAWING_KEY) || '{}')); } catch { /* keep the defaults */ }
+  Render.setDrawing(drawing);
   let penSeen = fingerMoves; // fingers only move the page
   const view = { x: 40, y: 40, scale: 60, dpr: 1 };
   const history = { past: [], future: [] };
@@ -2349,6 +2353,14 @@
     try { localStorage.setItem(FINGER, fingerMoves ? 'on' : 'off'); } catch { /* not kept */ }
     say(fingerMoves ? 'Fingers move the page. The Pencil draws.' : 'Fingers draw too.');
   });
+  const setDrawing = (change) => {
+    Object.assign(drawing, change);
+    Render.setDrawing(drawing);
+    try { localStorage.setItem(DRAWING_KEY, JSON.stringify(drawing)); } catch { /* not kept */ }
+    draw();
+  };
+  $('opt-walls').addEventListener('change', (e) => setDrawing({ walls: e.target.value }));
+  $('opt-weight').addEventListener('change', (e) => setDrawing({ weight: Number(e.target.value) }));
   $('opt-colour').addEventListener('change', (e) => {
     colour = e.target.checked;
     Render.setColour(colour);
@@ -3880,6 +3892,8 @@
   $('opt-hold').checked = state.holdOrigin;
   $('opt-finger').checked = fingerMoves;
   $('opt-colour').checked = colour;
+  $('opt-walls').value = drawing.walls;
+  $('opt-weight').value = String(drawing.weight);
   $('opt-snap').value = SNAPPING[state.snapping] ? state.snapping : 'light';
   $('opt-together').checked = state.together;
   $('opt-doubletap').checked = state.doubleTap;
