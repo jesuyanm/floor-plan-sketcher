@@ -1650,12 +1650,13 @@
   /* A ready-made room or yard arrives selected, so one drag puts it in place. */
   function placeSet(set, at) {
     const corner = G.snapPoint({ x: at.x - set.w / 2, y: at.y - set.h / 2 }, 0.05);
+    const group = set.grouped ? M.uid() : null;
     const parts = L.build(set, { x: corner.x + set.w / 2, y: corner.y + set.h / 2 }, state.wallThickness)
-      .map((part) => onActive({ id: M.uid(), ...part }));
+      .map((part) => onActive({ id: M.uid(), ...part, ...(group ? { group } : {}) }));
     setTool('select');
     select(parts);
     commit(state.elements.concat(parts));
-    say(`${set.name} added. Drag it to move it. Tap one thing to change just that.`);
+    say(set.grouped ? `${set.name} added as a group. Use Ungroup to move, edit or delete one part.` : `${set.name} added. Drag it to move it. Tap one thing to change just that.`);
   }
 
   /* The model an item is drawn from, if any: a model of its own, or the real model that stands in for a built-in shape. */
@@ -3793,7 +3794,10 @@
 
   /* ---------- account and sync ---------- */
 
+  /* Accounts and sign-in are switched off while the app is being tested: plans stay in this browser. Set to true to bring them back. */
+  const ACCOUNTS = false;
   const account = window.Account.create();
+  if (!ACCOUNTS) { account.signedIn = () => false; account.user = () => ''; }
   const sync = { busy: false, again: null, timer: undefined, last: 0, problem: '' };
   const SYNC_MAX = 8000000;
 
@@ -3822,6 +3826,7 @@
   }
   function refreshStatus() {
     if ($('start').open) renderStart();
+    $('opt-account').hidden = !ACCOUNTS;
     $('opt-account').textContent = account.signedIn() ? `Account (${account.user()})…` : 'Account…';
     if ($('account').open && account.signedIn() && $('account-code').hidden) accountStatus(syncStatusText(), !!sync.problem);
     if ($('backups').open) showBackupStatus();
@@ -4199,7 +4204,7 @@
 
   function renderStart() {
     const { current, items } = projects.list();
-    const gated = !account.signedIn() && !guest;
+    const gated = ACCOUNTS && !account.signedIn() && !guest;
     for (const id of ['start-gate']) $(id).hidden = !gated;
     for (const id of ['start-account', 'start-continue-box', 'start-recent-box']) if (gated) $(id).hidden = true;
     document.querySelector('#start > .actions').hidden = gated;
@@ -4207,7 +4212,7 @@
     const now = items.find((p) => p.id === current);
     const signed = account.signedIn();
     $('start-who').textContent = signed ? `Signed in as ${account.user()}. ${syncStatusText()}` : 'Sign in to keep your plans safe online and open them on other devices.';
-    $('start-account').hidden = false;
+    $('start-account').hidden = !ACCOUNTS;
     $('start-account-btn').textContent = signed ? 'Account' : 'Sign in or create account';
     $('start-continue-box').hidden = starting;
     $('start-continue').textContent = `Continue “${now.name}”`;
@@ -4229,7 +4234,7 @@
     starting = first;
     renderStart();
     if (!$('start').open) $('start').showModal();
-    const gated = !account.signedIn() && !guest;
+    const gated = ACCOUNTS && !account.signedIn() && !guest;
     (gated ? $('gate-in') : first ? $('start-new') : $('start-continue')).focus();
   }
 

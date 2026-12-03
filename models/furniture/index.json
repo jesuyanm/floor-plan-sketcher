@@ -1,6 +1,22 @@
 [
  {
-  "id": "fridgeb_01",
+  "id": "kit_fridge_grey",
+  "name": "Refrigerator, grey, top freezer",
+  "w": 0.61,
+  "d": 0.634,
+  "h": 1.729,
+  "triangles": 784,
+  "bytes": 16504,
+  "words": [
+   "fridge",
+   "refrigerator"
+  ],
+  "for": [
+   "Refrigerator, grey, top freezer"
+  ]
+ },
+ {
+  "id": "kit_fridge_white",
   "name": "Fridge, white",
   "w": 0.908,
   "d": 0.686,
@@ -16,35 +32,591 @@
   ]
  },
  {
-  "id": "fridgec_01",
-  "name": "Fridge, double door",
-  "w": 1.62,
+  "id": "kit_fridge_panasonic",
+  "name": "Panasonic NR-BW465XSVN fridge freezer",
+  "w": 0.675,
   "d": 0.726,
   "h": 1.764,
-  "triangles": 1668,
-  "bytes": 35068,
+  "triangles": 1372,
+  "bytes": 28852,
   "words": [
    "fridge",
-   "refrigerator"
+   "refrigerator",
+   "panasonic"
   ],
   "for": [
-   "Fridge, double door"
+   "Panasonic NR-BW465XSVN fridge freezer"
   ]
  },
  {
-  "id": "fridgea_01",
-  "name": "Fridge, top freezer",
-  "w": 0.61,
-  "d": 0.634,
-  "h": 1.729,
-  "triangles": 784,
-  "bytes": 16504,
+  "id": "kit_fridge_steel",
+  "name": "Fridge freezer, stainless steel",
+  "w": 0.6,
+  "d": 0.65,
+  "h": 1.755,
+  "triangles": 296,
+  "bytes": 6256,
   "words": [
    "fridge",
    "refrigerator"
   ],
   "for": [
-   "Fridge, top freezer"
+   "Fridge freezer, stainless steel"
+  ]
+ },
+ {
+  "id": "kit_fridge_alu",
+  "name": "Fridge, aluminium finish",
+  "w": 0.889,
+  "d": 0.724,
+  "h": 1.781,
+  "triangles": 1284,
+  "bytes": 27004,
+  "words": [
+   "fridge",
+   "refrigerator"
+  ],
+  "for": [
+   "Fridge, aluminium finish"
+  ]
+ },
+ {
+  "id": "kit_fridge_bosch",
+  "name": "Bosch B36CD50SNS French door fridge",
+  "w": 0.91,
+  "d": 0.771,
+  "h": 1.769,
+  "triangles": 6202,
+  "bytes": 130282,
+  "words": [
+   "fridge",
+   "refrigerator",
+   "bosch"
+  ],
+  "for": [
+   "Bosch B36CD50SNS French door fridge"
+  ]
+ },
+ {
+  "id": "kit_hood_flat",
+  "name": "Range hood, chimney, flat canopy",
+  "w": 0.9,
+  "d": 0.522,
+  "h": 1.09,
+  "triangles": 6388,
+  "bytes": 134188,
+  "words": [
+   "range hood",
+   "hood",
+   "extractor"
+  ],
+  "for": [
+   "Range hood, chimney, flat canopy"
+  ]
+ },
+ {
+  "id": "kit_cooktop_77",
+  "name": "Cooktop, 77 cm",
+  "w": 0.77,
+  "d": 0.539,
+  "h": 0.102,
+  "triangles": 648,
+  "bytes": 13648,
+  "words": [
+   "cooktop",
+   "hob"
+  ],
+  "for": [
+   "Cooktop, 77 cm"
+  ]
+ },
+ {
+  "id": "kit_island_3m",
+  "name": "Kitchen island, 3 m, with drawers",
+  "w": 3.0,
+  "d": 0.92,
+  "h": 1.1,
+  "triangles": 3030,
+  "bytes": 63670,
+  "words": [
+   "island",
+   "kitchen"
+  ],
+  "for": [
+   "Kitchen island, 3 m, with drawers"
+  ]
+ },
+ {
+  "id": "kit_stool_chrome",
+  "name": "Bar stool, chrome",
+  "w": 0.464,
+  "d": 0.523,
+  "h": 0.909,
+  "triangles": 2498,
+  "bytes": 52498,
+  "words": [
+   "bar stool",
+   "stool"
+  ],
+  "for": [
+   "Bar stool, chrome"
+  ]
+ },
+ {
+  "id": "kit_cab_oven",
+  "name": "Tall cabinet with built-in appliance, 60 cm",
+  "w": 0.6,
+  "d": 0.651,
+  "h": 2.15,
+  "triangles": 3488,
+  "bytes": 73288,
+  "words": [
+   "tall cabinet",
+   "oven",
+   "kitchen"
+  ],
+  "for": [
+   "Tall cabinet with built-in appliance, 60 cm"
+  ]
+ },
+ {
+  "id": "kit_tap_pull",
+  "name": "Kitchen tap, pull-down",
+  "w": 0.119,
+  "d": 0.128,
+  "h": 0.345,
+  "triangles": 10030,
+  "bytes": 210670,
+  "words": [
+   "tap",
+   "faucet"
+  ],
+  "for": [
+   "Kitchen tap, pull-down"
+  ]
+ },
+ {
+  "id": "kit_hob_gas",
+  "name": "Gas hob, 86 cm",
+  "w": 0.497,
+  "d": 0.857,
+  "h": 0.068,
+  "triangles": 43832,
+  "bytes": 920512,
+  "words": [
+   "hob",
+   "cooktop",
+   "gas"
+  ],
+  "for": [
+   "Gas hob, 86 cm"
+  ]
+ },
+ {
+  "id": "kit_hood_angled",
+  "name": "Range hood, chimney, angled front",
+  "w": 0.292,
+  "d": 0.9,
+  "h": 0.755,
+  "triangles": 6276,
+  "bytes": 131836,
+  "words": [
+   "range hood",
+   "hood",
+   "extractor"
+  ],
+  "for": [
+   "Range hood, chimney, angled front"
+  ]
+ },
+ {
+  "id": "kit_oven_column",
+  "name": "Built-in appliance, 57 cm, stainless",
+  "w": 0.574,
+  "d": 0.542,
+  "h": 0.977,
+  "triangles": 30520,
+  "bytes": 640960,
+  "words": [
+   "built-in",
+   "appliance"
+  ],
+  "for": [
+   "Built-in appliance, 57 cm, stainless"
+  ]
+ },
+ {
+  "id": "kit_fridge_display",
+  "name": "Fridge freezer, black and white, with display",
+  "w": 0.908,
+  "d": 0.752,
+  "h": 1.832,
+  "triangles": 23346,
+  "bytes": 490306,
+  "words": [
+   "fridge",
+   "refrigerator"
+  ],
+  "for": [
+   "Fridge freezer, black and white, with display"
+  ]
+ },
+ {
+  "id": "kit_pot_orange",
+  "name": "Casserole pot, orange",
+  "w": 0.332,
+  "d": 0.355,
+  "h": 0.199,
+  "triangles": 12924,
+  "bytes": 271444,
+  "words": [
+   "casserole",
+   "pot",
+   "cookware"
+  ],
+  "for": [
+   "Casserole pot, orange"
+  ]
+ },
+ {
+  "id": "kit_bottle_beer",
+  "name": "Beer bottle, green",
+  "w": 0.101,
+  "d": 0.075,
+  "h": 0.209,
+  "triangles": 15286,
+  "bytes": 321046,
+  "words": [
+   "beer",
+   "bottle"
+  ],
+  "for": [
+   "Beer bottle, green"
+  ]
+ },
+ {
+  "id": "kit_glass_pint",
+  "name": "Pint glass",
+  "w": 0.085,
+  "d": 0.082,
+  "h": 0.185,
+  "triangles": 9184,
+  "bytes": 192904,
+  "words": [
+   "pint",
+   "glass",
+   "beer"
+  ],
+  "for": [
+   "Pint glass"
+  ]
+ },
+ {
+  "id": "kit_bottles_wine",
+  "name": "Wine bottles, red and white, with a glass",
+  "w": 0.347,
+  "d": 0.369,
+  "h": 0.365,
+  "triangles": 12248,
+  "bytes": 257248,
+  "words": [
+   "wine",
+   "bottle"
+  ],
+  "for": [
+   "Wine bottles, red and white, with a glass"
+  ]
+ },
+ {
+  "id": "kit_board_chop",
+  "name": "Chopping board with knife and tomato, and bowl",
+  "w": 0.446,
+  "d": 0.874,
+  "h": 0.197,
+  "triangles": 40331,
+  "bytes": 846991,
+  "words": [
+   "chopping board",
+   "cutting board",
+   "bowl"
+  ],
+  "for": [
+   "Chopping board with knife and tomato, and bowl"
+  ]
+ },
+ {
+  "id": "kit_plate_meat",
+  "name": "Plate of cooked meat",
+  "w": 0.297,
+  "d": 0.297,
+  "h": 0.129,
+  "triangles": 11352,
+  "bytes": 238432,
+  "words": [
+   "plate",
+   "meat",
+   "food"
+  ],
+  "for": [
+   "Plate of cooked meat"
+  ]
+ },
+ {
+  "id": "kit_pan_sauce",
+  "name": "Saucepan with long handle",
+  "w": 0.271,
+  "d": 0.446,
+  "h": 0.174,
+  "triangles": 8462,
+  "bytes": 177742,
+  "words": [
+   "saucepan",
+   "pan",
+   "cookware"
+  ],
+  "for": [
+   "Saucepan with long handle"
+  ]
+ },
+ {
+  "id": "kit_tray_round",
+  "name": "Tray, 46 cm",
+  "w": 0.465,
+  "d": 0.465,
+  "h": 0.022,
+  "triangles": 36960,
+  "bytes": 776200,
+  "words": [
+   "tray"
+  ],
+  "for": [
+   "Tray, 46 cm"
+  ]
+ },
+ {
+  "id": "kit_tray_salt",
+  "name": "Salt bowl",
+  "w": 0.1,
+  "d": 0.1,
+  "h": 0.061,
+  "triangles": 17216,
+  "bytes": 361576,
+  "words": [
+   "salt",
+   "bowl"
+  ],
+  "for": [
+   "Salt bowl"
+  ]
+ },
+ {
+  "id": "kit_tray_pepper",
+  "name": "Pepper bowl",
+  "w": 0.112,
+  "d": 0.099,
+  "h": 0.051,
+  "triangles": 36744,
+  "bytes": 771664,
+  "words": [
+   "pepper",
+   "bowl"
+  ],
+  "for": [
+   "Pepper bowl"
+  ]
+ },
+ {
+  "id": "kit_tray_oilherb",
+  "name": "Oil bottle with herb sprigs",
+  "w": 0.071,
+  "d": 0.071,
+  "h": 0.296,
+  "triangles": 26264,
+  "bytes": 551584,
+  "words": [
+   "oil",
+   "bottle",
+   "herb"
+  ],
+  "for": [
+   "Oil bottle with herb sprigs"
+  ]
+ },
+ {
+  "id": "kit_tray_oilolive",
+  "name": "Olive oil bottle with olive",
+  "w": 0.075,
+  "d": 0.075,
+  "h": 0.324,
+  "triangles": 9112,
+  "bytes": 191392,
+  "words": [
+   "olive oil",
+   "bottle"
+  ],
+  "for": [
+   "Olive oil bottle with olive"
+  ]
+ },
+ {
+  "id": "kit_tray_cruet",
+  "name": "Oil and vinegar cruet",
+  "w": 0.088,
+  "d": 0.088,
+  "h": 0.195,
+  "triangles": 9452,
+  "bytes": 198532,
+  "words": [
+   "cruet",
+   "oil",
+   "vinegar"
+  ],
+  "for": [
+   "Oil and vinegar cruet"
+  ]
+ },
+ {
+  "id": "kit_tray_rosemary",
+  "name": "Potted rosemary",
+  "w": 0.195,
+  "d": 0.209,
+  "h": 0.345,
+  "triangles": 46226,
+  "bytes": 970786,
+  "words": [
+   "rosemary",
+   "plant",
+   "herb"
+  ],
+  "for": [
+   "Potted rosemary"
+  ]
+ },
+ {
+  "id": "kit_islA_body",
+  "name": "Kitchen island with breakfast bar, 3.7 m, with hob",
+  "w": 1.155,
+  "d": 3.68,
+  "h": 0.982,
+  "triangles": 6410,
+  "bytes": 134650,
+  "words": [
+   "island",
+   "kitchen"
+  ],
+  "for": [
+   "Kitchen island with breakfast bar, 3.7 m, with hob"
+  ]
+ },
+ {
+  "id": "kit_islA_stool",
+  "name": "Bar stool, wooden legs",
+  "w": 0.465,
+  "d": 0.428,
+  "h": 0.848,
+  "triangles": 30960,
+  "bytes": 650200,
+  "words": [
+   "stool",
+   "bar stool"
+  ],
+  "for": [
+   "Bar stool, wooden legs"
+  ]
+ },
+ {
+  "id": "kit_islB_body",
+  "name": "Kitchen island with rail, 3.7 m, with hob",
+  "w": 1.155,
+  "d": 3.68,
+  "h": 0.961,
+  "triangles": 38615,
+  "bytes": 810955,
+  "words": [
+   "island",
+   "kitchen"
+  ],
+  "for": [
+   "Kitchen island with rail, 3.7 m, with hob"
+  ]
+ },
+ {
+  "id": "kit_islB_chair",
+  "name": "Low stool, wooden legs",
+  "w": 0.465,
+  "d": 0.467,
+  "h": 0.479,
+  "triangles": 2592,
+  "bytes": 54472,
+  "words": [
+   "chair"
+  ],
+  "for": [
+   "Low stool, wooden legs"
+  ]
+ },
+ {
+  "id": "kit_set_plate",
+  "name": "Dinner plate",
+  "w": 0.297,
+  "d": 0.297,
+  "h": 0.05,
+  "triangles": 4696,
+  "bytes": 98656,
+  "words": [
+   "plate"
+  ],
+  "for": [
+   "Dinner plate"
+  ]
+ },
+ {
+  "id": "kit_set_cutlery",
+  "name": "Knife, fork and spoon",
+  "w": 0.377,
+  "d": 0.388,
+  "h": 0.037,
+  "triangles": 1952,
+  "bytes": 41032,
+  "words": [
+   "cutlery",
+   "fork",
+   "knife"
+  ],
+  "for": [
+   "Knife, fork and spoon"
+  ]
+ },
+ {
+  "id": "kit_set_glass",
+  "name": "Drinking glass",
+  "w": 0.12,
+  "d": 0.12,
+  "h": 0.12,
+  "triangles": 5852,
+  "bytes": 122932,
+  "words": [
+   "glass"
+  ],
+  "for": [
+   "Drinking glass"
+  ]
+ },
+ {
+  "id": "kit_kitchen_run_island",
+  "name": "Kitchen, 4.5 m cabinet run with island, hood and stools",
+  "w": 5.6,
+  "d": 3.951,
+  "h": 2.6,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "kitchen",
+   "whole kitchen",
+   "cabinets"
+  ],
+  "for": [
+   "Kitchen, 4.5 m cabinet run with island, hood and stools"
   ]
  }
 ]

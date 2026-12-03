@@ -336,7 +336,13 @@
   async function readFiles(files) {
     let list = Array.from(files);
     if (list.some((f) => ext(f.name) === 'skp')) throw new Error('SketchUp (.skp) files cannot be read here. On 3D Warehouse choose the Collada (.dae) or glTF download instead, or in SketchUp use File > Export > 3D Model and pick COLLADA.');
-    for (const zipped of list.filter((f) => ['zip', 'kmz'].includes(ext(f.name)))) list = list.filter((f) => f !== zipped).concat(await unzip(await bytes(zipped)));
+    // a zip is known by its first bytes too, so a download renamed to .dae that is really a zip still opens
+    const zips = [];
+    for (const f of list) {
+      if (['zip', 'kmz'].includes(ext(f.name))) { zips.push(f); continue; }
+      if (['obj', 'glb', 'gltf', 'dae'].includes(ext(f.name))) { const head = new Uint8Array(await bytes(f)).subarray(0, 4); if (head[0] === 0x50 && head[1] === 0x4b && head[2] === 3 && head[3] === 4) zips.push(f); }
+    }
+    for (const zipped of zips) list = list.filter((f) => f !== zipped).concat(await unzip(await bytes(zipped)));
     const main = list.find((f) => ['obj', 'glb', 'gltf', 'dae'].includes(ext(f.name)));
     if (!main) throw new Error('Choose an OBJ, glTF, GLB or Collada (.dae) file, or a zip that holds one.');
     const kind = ext(main.name);

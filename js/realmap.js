@@ -1001,26 +1001,271 @@ window.RealMap = {
   "d": 0.791,
   "h": 1.156
  },
+ "Refrigerator, grey, top freezer": {
+  "model": "furn-kit_fridge_grey",
+  "picture": "models/furniture/kit_fridge_grey.png",
+  "w": 0.61,
+  "d": 0.634,
+  "h": 1.729
+ },
  "Fridge, white": {
-  "model": "furn-fridgeb_01",
-  "picture": "models/furniture/fridgeb_01.png",
+  "model": "furn-kit_fridge_white",
+  "picture": "models/furniture/kit_fridge_white.png",
   "w": 0.908,
   "d": 0.686,
   "h": 1.978
  },
- "Fridge, double door": {
-  "model": "furn-fridgec_01",
-  "picture": "models/furniture/fridgec_01.png",
-  "w": 1.62,
+ "Panasonic NR-BW465XSVN fridge freezer": {
+  "model": "furn-kit_fridge_panasonic",
+  "picture": "models/furniture/kit_fridge_panasonic.png",
+  "w": 0.675,
   "d": 0.726,
   "h": 1.764
  },
- "Fridge, top freezer": {
-  "model": "furn-fridgea_01",
-  "picture": "models/furniture/fridgea_01.png",
-  "w": 0.61,
-  "d": 0.634,
-  "h": 1.729
+ "Fridge freezer, stainless steel": {
+  "model": "furn-kit_fridge_steel",
+  "picture": "models/furniture/kit_fridge_steel.png",
+  "w": 0.6,
+  "d": 0.65,
+  "h": 1.755
+ },
+ "Fridge, aluminium finish": {
+  "model": "furn-kit_fridge_alu",
+  "picture": "models/furniture/kit_fridge_alu.png",
+  "w": 0.889,
+  "d": 0.724,
+  "h": 1.781
+ },
+ "Bosch B36CD50SNS French door fridge": {
+  "model": "furn-kit_fridge_bosch",
+  "picture": "models/furniture/kit_fridge_bosch.png",
+  "w": 0.91,
+  "d": 0.771,
+  "h": 1.769
+ },
+ "Range hood, chimney, flat canopy": {
+  "model": "furn-kit_hood_flat",
+  "picture": "models/furniture/kit_hood_flat.png",
+  "w": 0.9,
+  "d": 0.522,
+  "h": 1.09
+ },
+ "Cooktop, 77 cm": {
+  "model": "furn-kit_cooktop_77",
+  "picture": "models/furniture/kit_cooktop_77.png",
+  "w": 0.77,
+  "d": 0.539,
+  "h": 0.102
+ },
+ "Kitchen island, 3 m, with drawers": {
+  "model": "furn-kit_island_3m",
+  "picture": "models/furniture/kit_island_3m.png",
+  "w": 3.0,
+  "d": 0.92,
+  "h": 1.1
+ },
+ "Bar stool, chrome": {
+  "model": "furn-kit_stool_chrome",
+  "picture": "models/furniture/kit_stool_chrome.png",
+  "w": 0.464,
+  "d": 0.523,
+  "h": 0.909
+ },
+ "Tall cabinet with built-in appliance, 60 cm": {
+  "model": "furn-kit_cab_oven",
+  "picture": "models/furniture/kit_cab_oven.png",
+  "w": 0.6,
+  "d": 0.651,
+  "h": 2.15
+ },
+ "Kitchen tap, pull-down": {
+  "model": "furn-kit_tap_pull",
+  "picture": "models/furniture/kit_tap_pull.png",
+  "w": 0.119,
+  "d": 0.128,
+  "h": 0.345
+ },
+ "Gas hob, 86 cm": {
+  "model": "furn-kit_hob_gas",
+  "picture": "models/furniture/kit_hob_gas.png",
+  "w": 0.497,
+  "d": 0.857,
+  "h": 0.068
+ },
+ "Range hood, chimney, angled front": {
+  "model": "furn-kit_hood_angled",
+  "picture": "models/furniture/kit_hood_angled.png",
+  "w": 0.292,
+  "d": 0.9,
+  "h": 0.755
+ },
+ "Built-in appliance, 57 cm, stainless": {
+  "model": "furn-kit_oven_column",
+  "picture": "models/furniture/kit_oven_column.png",
+  "w": 0.574,
+  "d": 0.542,
+  "h": 0.977
+ },
+ "Fridge freezer, black and white, with display": {
+  "model": "furn-kit_fridge_display",
+  "picture": "models/furniture/kit_fridge_display.png",
+  "w": 0.908,
+  "d": 0.752,
+  "h": 1.832
+ },
+ "Casserole pot, orange": {
+  "model": "furn-kit_pot_orange",
+  "picture": "models/furniture/kit_pot_orange.png",
+  "w": 0.332,
+  "d": 0.355,
+  "h": 0.199
+ },
+ "Beer bottle, green": {
+  "model": "furn-kit_bottle_beer",
+  "picture": "models/furniture/kit_bottle_beer.png",
+  "w": 0.101,
+  "d": 0.075,
+  "h": 0.209
+ },
+ "Pint glass": {
+  "model": "furn-kit_glass_pint",
+  "picture": "models/furniture/kit_glass_pint.png",
+  "w": 0.085,
+  "d": 0.082,
+  "h": 0.185
+ },
+ "Wine bottles, red and white, with a glass": {
+  "model": "furn-kit_bottles_wine",
+  "picture": "models/furniture/kit_bottles_wine.png",
+  "w": 0.347,
+  "d": 0.369,
+  "h": 0.365
+ },
+ "Chopping board with knife and tomato, and bowl": {
+  "model": "furn-kit_board_chop",
+  "picture": "models/furniture/kit_board_chop.png",
+  "w": 0.446,
+  "d": 0.874,
+  "h": 0.197
+ },
+ "Plate of cooked meat": {
+  "model": "furn-kit_plate_meat",
+  "picture": "models/furniture/kit_plate_meat.png",
+  "w": 0.297,
+  "d": 0.297,
+  "h": 0.129
+ },
+ "Saucepan with long handle": {
+  "model": "furn-kit_pan_sauce",
+  "picture": "models/furniture/kit_pan_sauce.png",
+  "w": 0.271,
+  "d": 0.446,
+  "h": 0.174
+ },
+ "Tray, 46 cm": {
+  "model": "furn-kit_tray_round",
+  "picture": "models/furniture/kit_tray_round.png",
+  "w": 0.465,
+  "d": 0.465,
+  "h": 0.022
+ },
+ "Salt bowl": {
+  "model": "furn-kit_tray_salt",
+  "picture": "models/furniture/kit_tray_salt.png",
+  "w": 0.1,
+  "d": 0.1,
+  "h": 0.061
+ },
+ "Pepper bowl": {
+  "model": "furn-kit_tray_pepper",
+  "picture": "models/furniture/kit_tray_pepper.png",
+  "w": 0.112,
+  "d": 0.099,
+  "h": 0.051
+ },
+ "Oil bottle with herb sprigs": {
+  "model": "furn-kit_tray_oilherb",
+  "picture": "models/furniture/kit_tray_oilherb.png",
+  "w": 0.071,
+  "d": 0.071,
+  "h": 0.296
+ },
+ "Olive oil bottle with olive": {
+  "model": "furn-kit_tray_oilolive",
+  "picture": "models/furniture/kit_tray_oilolive.png",
+  "w": 0.075,
+  "d": 0.075,
+  "h": 0.324
+ },
+ "Oil and vinegar cruet": {
+  "model": "furn-kit_tray_cruet",
+  "picture": "models/furniture/kit_tray_cruet.png",
+  "w": 0.088,
+  "d": 0.088,
+  "h": 0.195
+ },
+ "Potted rosemary": {
+  "model": "furn-kit_tray_rosemary",
+  "picture": "models/furniture/kit_tray_rosemary.png",
+  "w": 0.195,
+  "d": 0.209,
+  "h": 0.345
+ },
+ "Kitchen island with breakfast bar, 3.7 m, with hob": {
+  "model": "furn-kit_islA_body",
+  "picture": "models/furniture/kit_islA_body.png",
+  "w": 1.155,
+  "d": 3.68,
+  "h": 0.982
+ },
+ "Bar stool, wooden legs": {
+  "model": "furn-kit_islA_stool",
+  "picture": "models/furniture/kit_islA_stool.png",
+  "w": 0.465,
+  "d": 0.428,
+  "h": 0.848
+ },
+ "Kitchen island with rail, 3.7 m, with hob": {
+  "model": "furn-kit_islB_body",
+  "picture": "models/furniture/kit_islB_body.png",
+  "w": 1.155,
+  "d": 3.68,
+  "h": 0.961
+ },
+ "Low stool, wooden legs": {
+  "model": "furn-kit_islB_chair",
+  "picture": "models/furniture/kit_islB_chair.png",
+  "w": 0.465,
+  "d": 0.467,
+  "h": 0.479
+ },
+ "Dinner plate": {
+  "model": "furn-kit_set_plate",
+  "picture": "models/furniture/kit_set_plate.png",
+  "w": 0.297,
+  "d": 0.297,
+  "h": 0.05
+ },
+ "Knife, fork and spoon": {
+  "model": "furn-kit_set_cutlery",
+  "picture": "models/furniture/kit_set_cutlery.png",
+  "w": 0.377,
+  "d": 0.388,
+  "h": 0.037
+ },
+ "Drinking glass": {
+  "model": "furn-kit_set_glass",
+  "picture": "models/furniture/kit_set_glass.png",
+  "w": 0.12,
+  "d": 0.12,
+  "h": 0.12
+ },
+ "Kitchen, 4.5 m cabinet run with island, hood and stools": {
+  "model": "furn-kit_kitchen_run_island",
+  "picture": "models/furniture/kit_kitchen_run_island.png",
+  "w": 5.6,
+  "d": 3.951,
+  "h": 2.6
  },
  "Fireplace": {
   "model": "scopia-fireplace1",

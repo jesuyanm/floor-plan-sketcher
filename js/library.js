@@ -212,9 +212,44 @@
   f('Wall oven', 'walloven', 0.75, 0.65, 'wall oven');
   f('Range hood', 'hood', 0.9, 0.5, 'hood|range hood', { lift: 1.7 });
   item('Fridge', 'fridge', 0.7, 0.7, typed('fridge|refrigerator'));
-  f('Fridge, top freezer', 'appliance', 0.62, 0.64, 'top freezer fridge|fridge');
-  f('Fridge, white', 'appliance', 0.91, 0.69, 'white fridge|fridge');
-  f('Fridge, double door', 'frenchfridge', 1.62, 0.73, 'double door fridge|fridge');
+  f("Refrigerator, grey, top freezer", 'appliance', 0.61, 0.63, "fridge|refrigerator");
+  f("Fridge, white", 'appliance', 0.91, 0.69, "fridge|refrigerator");
+  f("Panasonic NR-BW465XSVN fridge freezer", 'appliance', 0.67, 0.73, "fridge|refrigerator|panasonic");
+  f("Fridge freezer, stainless steel", 'appliance', 0.6, 0.65, "fridge|refrigerator");
+  f("Fridge, aluminium finish", 'appliance', 0.89, 0.72, "fridge|refrigerator");
+  f("Bosch B36CD50SNS French door fridge", 'appliance', 0.91, 0.77, "fridge|refrigerator|bosch");
+  f("Range hood, chimney, flat canopy", 'appliance', 0.9, 0.52, "range hood|hood|extractor", { lift: 1.52, keepReal: true });
+  f("Cooktop, 77 cm", 'appliance', 0.77, 0.54, "cooktop|hob", { lift: 0.83, keepReal: true });
+  f("Kitchen island, 3 m, with drawers", 'appliance', 3.0, 0.92, "island with hob");
+  f("Bar stool, chrome", 'appliance', 0.46, 0.52, "bar stool|stool");
+  f("Tall cabinet with built-in appliance, 60 cm", 'appliance', 0.6, 0.65, "tall cabinet with appliance");
+  f("Kitchen tap, pull-down", 'appliance', 0.12, 0.13, "tap|faucet", { lift: 0.9, keepReal: true });
+  f("Gas hob, 86 cm", 'appliance', 0.5, 0.86, "hob|cooktop|gas", { lift: 0.9, keepReal: true });
+  f("Range hood, chimney, angled front", 'appliance', 0.29, 0.9, "range hood|hood|extractor", { lift: 1.45, keepReal: true });
+  f("Built-in appliance, 57 cm, stainless", 'appliance', 0.57, 0.54, "built-in|appliance", { lift: 0.88, keepReal: true });
+  f("Fridge freezer, black and white, with display", 'appliance', 0.91, 0.75, "fridge|refrigerator");
+  f("Casserole pot, orange", 'appliance', 0.33, 0.35, "casserole|pot|cookware", { lift: 0.94, keepReal: true });
+  f("Beer bottle, green", 'appliance', 0.1, 0.08, "beer|bottle", { lift: 0.9, keepReal: true });
+  f("Pint glass", 'appliance', 0.09, 0.08, "pint|glass|beer", { lift: 0.9, keepReal: true });
+  f("Wine bottles, red and white, with a glass", 'appliance', 0.35, 0.37, "wine|bottle", { lift: 0.66, keepReal: true });
+  f("Chopping board with knife and tomato, and bowl", 'appliance', 0.45, 0.87, "chopping board|cutting board|bowl", { lift: 0.89, keepReal: true });
+  f("Plate of cooked meat", 'appliance', 0.3, 0.3, "plate|meat|food", { lift: 0.9, keepReal: true });
+  f("Saucepan with long handle", 'appliance', 0.27, 0.45, "saucepan|pan|cookware", { lift: 0.96, keepReal: true });
+  f("Tray, 46 cm", 'appliance', 0.47, 0.47, "tray");
+  f("Salt bowl", 'appliance', 0.1, 0.1, "salt|bowl");
+  f("Pepper bowl", 'appliance', 0.11, 0.1, "pepper|bowl");
+  f("Oil bottle with herb sprigs", 'appliance', 0.07, 0.07, "oil|bottle|herb");
+  f("Olive oil bottle with olive", 'appliance', 0.07, 0.08, "olive oil|bottle");
+  f("Oil and vinegar cruet", 'appliance', 0.09, 0.09, "cruet|oil|vinegar");
+  f("Potted rosemary", 'appliance', 0.19, 0.21, "rosemary|plant|herb");
+  f("Kitchen island with breakfast bar, 3.7 m, with hob", 'appliance', 1.15, 3.68, "island with hob");
+  f("Bar stool, wooden legs", 'appliance', 0.46, 0.43, "stool|bar stool");
+  f("Kitchen island with rail, 3.7 m, with hob", 'appliance', 1.15, 3.68, "island with hob");
+  f("Low stool, wooden legs", 'appliance', 0.46, 0.47, "chair");
+  f("Dinner plate", 'appliance', 0.3, 0.3, "plate");
+  f("Knife, fork and spoon", 'appliance', 0.38, 0.39, "cutlery|fork|knife");
+  f("Drinking glass", 'appliance', 0.12, 0.12, "glass");
+  f("Kitchen, 4.5 m cabinet run with island, hood and stools", 'appliance', 5.6, 3.95, "whole kitchen");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
@@ -601,7 +636,7 @@
     if (entry.model) { base.model = entry.model; if (entry.tall) base.tall = entry.tall; }
     if (entry.real) { // drawn from a real model, at that model's own size
       const r = entry.real;
-      return { ...base, style: 'model', model: r.model, tall: r.h, item: entry.name, c, w: r.w, h: r.d, angle: 0, round: false };
+      return { ...base, style: 'model', model: r.model, tall: r.h, item: entry.name, c, w: r.w, h: r.d, angle: 0, round: false, ...(entry.lift ? { lift: entry.lift } : {}) };
     }
     if (entry.type === 'curve') {
       // a quarter circle whose chord is about w long
@@ -678,7 +713,8 @@
   const SETS = [];
   const end = (d) => ({ end: d });
   const on = (name, wall, place = null) => ({ name, wall, place });
-  const put = (name, x, y, turn = 0) => ({ name, x, y, turn });
+  const put = (name, x, y, turn = 0, lift = 0) => ({ name, x, y, turn, lift });
+  const kitchenSet = (name, w, h, parts) => SETS.push({ group: 'Kitchen sets', name, type: 'set', w, h, walls: false, grouped: true, parts });
   const room = (name, w, h, label, parts) => SETS.push({ group: 'Ready-made rooms', name, type: 'set', w, h, walls: true, label, parts });
   const yard = (name, w, h, parts) => SETS.push({ group: 'Ready-made yards', name, type: 'set', w, h, walls: false, parts });
 
@@ -791,6 +827,11 @@
   const AWAY = { top: 0, right: 90, bottom: 180, left: -90 };
 
   /* The elements of a ready-made set, centred on c, without ids. */
+  kitchenSet("Kitchen tray with herbs, oils and seasoning", 0.47, 0.47, [put("Tray, 46 cm", 0.23, 0.23, 0, 0.00), put("Salt bowl", 0.17, 0.33, 0, 0.00), put("Pepper bowl", 0.29, 0.33, 0, 0.00), put("Oil bottle with herb sprigs", 0.12, 0.21, 0, 0.00), put("Olive oil bottle with olive", 0.19, 0.16, 0, 0.00), put("Oil and vinegar cruet", 0.24, 0.25, 0, 0.00), put("Potted rosemary", 0.33, 0.14, 0, 0.00)]);
+  kitchenSet("Kitchen island with breakfast bar and two bar stools", 1.15, 3.68, [put("Kitchen island with breakfast bar, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put("Bar stool, wooden legs", 0.40, 1.05, 0, 0.00), put("Bar stool, wooden legs", 0.40, 0.42, 0, 0.00)]);
+  kitchenSet("Kitchen island with two low stools", 1.38, 3.68, [put("Kitchen island with rail, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put("Low stool, wooden legs", 1.14, 2.63, 0, 0.00), put("Low stool, wooden legs", 1.14, 3.30, 0, 0.00)]);
+  kitchenSet("Place settings for two", 0.41, 1.2, [put("Dinner plate", 0.15, 0.80, 0, 0.02), put("Dinner plate", 0.15, 0.17, 0, 0.02), put("Knife, fork and spoon", 0.22, 0.82, 0, 0.00), put("Knife, fork and spoon", 0.22, 0.19, 0, 0.00), put("Drinking glass", 0.29, 0.52, 0, 0.00), put("Drinking glass", 0.29, 1.14, 0, 0.00)]);
+
   function build(set, c, thickness = 0.12) {
     const origin = { x: c.x - set.w / 2, y: c.y - set.h / 2 };
     const half = thickness / 2;
@@ -805,8 +846,8 @@
       const w = entry.w, h = entry.h;
       if (!part.wall) {
         const element = make(entry, { x: origin.x + part.x, y: origin.y + part.y });
-        const surface = !set.walls && index === 0 ? { w: set.w, h: set.h } : {};
-        out.push({ ...element, angle: (part.turn * Math.PI) / 180, ...surface });
+        const surface = !set.walls && !set.grouped && index === 0 ? { w: set.w, h: set.h } : {};
+        out.push({ ...element, angle: (part.turn * Math.PI) / 180, ...(part.lift ? { lift: part.lift } : {}), ...surface });
         return;
       }
       const across = part.wall === 'top' || part.wall === 'bottom';
@@ -839,7 +880,7 @@
   /* Items that have a real model (js/realmap.js, in the browser only) are drawn and placed from that model;
      the built-in shape stays for everything else, and for anything with parts to edit. */
   const REAL = typeof window === 'undefined' || typeof module !== 'undefined' ? null : root.RealMap;
-  if (REAL) for (const entry of ITEMS) if (REAL[entry.name] && !entry.lift) entry.real = REAL[entry.name];
+  if (REAL) for (const entry of ITEMS) if (REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
 
   const Library = { ITEMS, SETS, find, make, build, variants, match, restyle };
 
