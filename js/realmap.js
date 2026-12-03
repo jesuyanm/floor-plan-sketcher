@@ -267,11 +267,11 @@ window.RealMap = {
   "h": 0.516
  },
  "Cooker": {
-  "model": "real-electric_stove",
-  "picture": "models/real/electric_stove.png",
-  "w": 0.503,
-  "d": 0.648,
-  "h": 0.859
+  "model": "real-p_stove",
+  "picture": "models/real/p_stove.png",
+  "w": 0.585,
+  "d": 0.717,
+  "h": 0.877
  },
  "Microwave": {
   "model": "real-vintage_microwave",
@@ -503,6 +503,13 @@ window.RealMap = {
   "w": 0.329,
   "d": 0.43,
   "h": 0.597
+ },
+ "Base cabinet": {
+  "model": "real-p_kitchen_cabinet",
+  "picture": "models/real/p_kitchen_cabinet.png",
+  "w": 0.9,
+  "d": 0.469,
+  "h": 0.9
  },
  "Fireplace": {
   "model": "scopia-fireplace1",

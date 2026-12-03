@@ -998,5 +998,39 @@
   "for": [
    "Bin"
   ]
+ },
+ {
+  "id": "p_kitchen_cabinet",
+  "name": "Kitchen cabinet",
+  "w": 0.9,
+  "d": 0.469,
+  "h": 0.9,
+  "triangles": 156,
+  "bytes": 3316,
+  "words": [
+   "cabinet",
+   "kitchen"
+  ],
+  "for": [
+   "Base cabinet"
+  ],
+  "by": "Kay Lousberg"
+ },
+ {
+  "id": "p_stove",
+  "name": "Stove",
+  "w": 0.585,
+  "d": 0.717,
+  "h": 0.877,
+  "triangles": 858,
+  "bytes": 18058,
+  "words": [
+   "stove",
+   "cooker"
+  ],
+  "for": [
+   "Cooker"
+  ],
+  "by": "CreativeTrio"
  }
 ]

@@ -65,3 +65,6 @@ credited on Poly Haven include Kirill Sannikov and others; no credit is required
 The kitchen, bathroom, bed and sofa models named `q_*` in `models/real/` are from **Quaternius' Ultimate House Interior Pack**
 (https://quaternius.com), also CC0 (https://creativecommons.org/publicdomain/zero/1.0/), fetched through poly.pizza by
 `tools/pack_quaternius.py` and rescaled to real-world sizes.
+
+The `p_*` models in `models/real/` are CC0 1.0 models from poly.pizza, fetched by `tools/pack_quaternius.py`: the base
+cabinet ("Kitchen Cabinet") by Kay Lousberg and the cooker ("Stove") by CreativeTrio.

@@ -70,7 +70,17 @@ def load(path):
         t = pbr.baseColorTexture if pbr else None
         if t is None: return factor, None
         src = g.textures[t.index].source
-        if src not in images: images[src] = np.asarray(Image.open(os.path.join(folder, g.images[src].uri)).convert('RGB'))
+        if src not in images:
+            im = g.images[src]
+            if im.uri is None:
+                import io
+                data = g.get_data_from_buffer_uri(im.uri) if False else bytes(g.binary_blob()[g.bufferViews[im.bufferView].byteOffset or 0:][:g.bufferViews[im.bufferView].byteLength])
+                images[src] = np.asarray(Image.open(io.BytesIO(data)).convert('RGB'))
+            elif im.uri.startswith('data:'):
+                import io, base64
+                images[src] = np.asarray(Image.open(io.BytesIO(base64.b64decode(im.uri.split(',', 1)[1]))).convert('RGB'))
+            else:
+                images[src] = np.asarray(Image.open(os.path.join(folder, im.uri)).convert('RGB'))
         return factor, images[src]
     P, F, C = [], [], []
     def walk(ni, parent):
