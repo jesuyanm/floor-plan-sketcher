@@ -274,6 +274,7 @@
   function paint(now) {
     queued = false;
     R.drawScene(ctx, state, view, stage.clientWidth, stage.clientHeight);
+    updateScrollbars();
     ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.x, view.dpr * view.y);
     const px = 1 / view.scale;
     const ink = (pts, color, alpha = 1, dash, cap = 'round') => {
@@ -2489,10 +2490,100 @@
     if (hit) openLabel(hit, world);
   });
 
+  /* A mouse wheel zooms. Two fingers sliding on a touchpad move the page, and pinching them (which arrives as a
+     wheel turn with Ctrl held) zooms. Shift with the wheel moves sideways. */
+  function panBy(dx, dy) {
+    view.x += dx; view.y += dy;
+    holdPage();
+    closeChip();
+    placePopups();
+    draw();
+  }
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    zoomAt(local(e), Math.exp(-e.deltaY * 0.0015));
+    const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+    const dx = e.deltaX * unit, dy = e.deltaY * unit;
+    if (e.ctrlKey) { zoomAt(local(e), Math.exp(-dy * 0.012)); return; } // pinch on a touchpad
+    const mouseWheel = e.deltaMode !== 0 || (dx === 0 && Math.abs(dy) >= 50 && Number.isInteger(dy));
+    if (mouseWheel && !e.shiftKey) zoomAt(local(e), Math.exp(-dy * 0.0015));
+    else panBy(-(dx || (e.shiftKey ? dy : 0)), e.shiftKey && !dx ? 0 : -dy);
   }, { passive: false });
+  // Safari on a Mac sends a pinch as a gesture instead
+  let pinched = 1;
+  canvas.addEventListener('gesturestart', (e) => { e.preventDefault(); pinched = 1; });
+  canvas.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    const box = canvas.getBoundingClientRect();
+    zoomAt({ x: (e.clientX || box.width / 2 + box.left) - box.left, y: (e.clientY || box.height / 2 + box.top) - box.top }, (e.scale || 1) / pinched);
+    pinched = e.scale || 1;
+  });
+
+  /* ---------- scroll bars ---------- */
+
+  /* Along the bottom and the right edge. Each stands for the plan plus room around it; dragging a thumb moves the
+     page, and tapping the track moves it a screenful. */
+  const bars = {};
+  for (const axis of ['x', 'y']) {
+    const track = control('div', { className: `scrollbar scroll-${axis}` });
+    const thumb = control('div', { className: 'thumb' });
+    track.append(thumb);
+    track.setAttribute('aria-hidden', 'true');
+    stage.append(track);
+    bars[axis] = { track, thumb };
+  }
+  function scrollExtent() {
+    const pts = visible().flatMap(M.outline);
+    const box = pts.length ? G.bbox(pts) : { minX: 0, minY: 0, maxX: 20, maxY: 15 };
+    const vw = stage.clientWidth / view.scale, vh = stage.clientHeight / view.scale;
+    const left = -view.x / view.scale, top = -view.y / view.scale;
+    return {
+      x: { min: Math.min(box.minX, left) - vw * 0.5, max: Math.max(box.maxX, left + vw) + vw * 0.5, view: vw, at: left },
+      y: { min: Math.min(box.minY, top) - vh * 0.5, max: Math.max(box.maxY, top + vh) + vh * 0.5, view: vh, at: top },
+    };
+  }
+  let frozenExtent = null; // while a thumb is held, its scale stays put
+  function updateScrollbars() {
+    const ext = frozenExtent || scrollExtent();
+    for (const axis of ['x', 'y']) {
+      const { track, thumb } = bars[axis], e = ext[axis];
+      const length = axis === 'x' ? track.clientWidth : track.clientHeight;
+      const size = Math.max(36, Math.min(length, (length * e.view) / (e.max - e.min)));
+      const room = Math.max(1, length - size), span = Math.max(1e-6, e.max - e.min - e.view);
+      const offset = Math.max(0, Math.min(room, ((e.at - e.min) / span) * room));
+      if (axis === 'x') { thumb.style.width = `${size}px`; thumb.style.transform = `translateX(${offset}px)`; }
+      else { thumb.style.height = `${size}px`; thumb.style.transform = `translateY(${offset}px)`; }
+      track.dataset.size = String(Math.round(size)); track.dataset.room = String(Math.round(room));
+    }
+  }
+  for (const axis of ['x', 'y']) {
+    const { track, thumb } = bars[axis];
+    let drag = null;
+    thumb.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      thumb.setPointerCapture(e.pointerId);
+      frozenExtent = scrollExtent();
+      drag = { from: axis === 'x' ? e.clientX : e.clientY, ext: frozenExtent, at: frozenExtent[axis].at };
+      track.classList.add('held');
+    });
+    thumb.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const room = Number(track.dataset.room) || 1, ext = drag.ext[axis];
+      const delta = ((axis === 'x' ? e.clientX : e.clientY) - drag.from) / room * (ext.max - ext.min - ext.view);
+      const next = drag.at + delta;
+      if (axis === 'x') view.x = -next * view.scale; else view.y = -next * view.scale;
+      holdPage(); closeChip(); placePopups(); draw();
+    });
+    const done = () => { drag = null; frozenExtent = null; track.classList.remove('held'); draw(); };
+    thumb.addEventListener('pointerup', done);
+    thumb.addEventListener('pointercancel', done);
+    track.addEventListener('pointerdown', (e) => {
+      if (e.target !== track) return;
+      const r = track.getBoundingClientRect(), p = axis === 'x' ? e.clientX - r.left : e.clientY - r.top;
+      const offset = Number(thumb.style.transform.replace(/[^0-9.]/g, '')) || 0;
+      const page = (axis === 'x' ? stage.clientWidth : stage.clientHeight) * 0.85 * (p > offset ? -1 : 1);
+      panBy(axis === 'x' ? page : 0, axis === 'y' ? page : 0);
+    });
+  }
 
   /* ---------- tools, keys, menu ---------- */
 

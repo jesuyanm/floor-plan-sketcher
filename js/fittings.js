@@ -1792,6 +1792,107 @@
     }
   });
 
+  /* ---------- mirrors ---------- */
+  const glint = (k, x1, x2, y) => fine(k, () => { line(k, x1, y, x2, y); });
+  const thinMirror = (k, extra) => { k.rect(k.x, k.y, k.w, k.h, 0.008); glint(k, k.x + k.w * 0.12, k.x + k.w * 0.88, 0); if (extra) extra(k); };
+  add('wallmirror', (k) => thinMirror(k));
+  add('roundmirror', (k) => thinMirror(k, () => fine(k, () => dot(k, 0, 0, Math.min(k.h * 0.3, 0.012)))));
+  add('ovalmirror', (k) => thinMirror(k, () => fine(k, () => { dot(k, -k.w * 0.1, 0, Math.min(k.h * 0.3, 0.012)); dot(k, k.w * 0.1, 0, Math.min(k.h * 0.3, 0.012)); })));
+  add('archmirror', (k) => thinMirror(k, () => fine(k, () => { line(k, 0, k.y, 0, k.y + k.h); })));
+  add('sunburst', (k) => thinMirror(k, () => fine(k, () => { for (let i = -2; i <= 2; i++) line(k, i * k.w * 0.14, k.y, i * k.w * 0.17, k.y - k.h * 0.8); })));
+  add('medcab', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.01); line(k, 0, k.y, 0, k.y + k.h); glint(k, k.x + k.w * 0.1, -k.w * 0.1, 0); });
+  add('ledmirror', (k) => thinMirror(k, () => dashed(k, () => line(k, k.x + 0.03, k.y + k.h + 0.025, k.x + k.w - 0.03, k.y + k.h + 0.025))));
+  add('hollywoodmirror', (k) => thinMirror(k, () => fine(k, () => { const n = Math.max(4, Math.round(k.w / 0.12)); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, k.y + k.h + 0.02, 0.014); })));
+  add('chevalmirror', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x + w * 0.04, y + h * 0.35, w * 0.92, Math.min(0.05, h * 0.12), 0.015);
+    fine(k, () => { line(k, x + w * 0.12, y + h * 0.41, x + w * 0.88, y + h * 0.41); });
+    for (const px of [x + w * 0.14, x + w * 0.86]) { line(k, px, y + h * 0.35, px, y + h * 0.05); line(k, px, y + h * 0.5, px, y + h * 0.95); }
+    line(k, x + w * 0.14, y + h * 0.05, x + w * 0.86, y + h * 0.05); line(k, x + w * 0.14, y + h * 0.95, x + w * 0.86, y + h * 0.95);
+  });
+  add('leanermirror', (k) => { k.rect(k.x, k.y, k.w, Math.min(k.h, 0.06), 0.01); fine(k, () => { line(k, k.x + k.w * 0.1, k.y + 0.03, k.x + k.w * 0.9, k.y + 0.03); for (const px of [-0.3, 0.3]) line(k, px * k.w, k.y + 0.06, px * k.w * 1.05, k.y + k.h * 0.9); }); });
+  add('mirrorrobe', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.012);
+    const n = Math.max(2, Math.round(k.w / 0.6)); columns(k, k.x, k.y, k.w, k.h, n);
+    fine(k, () => { for (let i = 0; i < n; i++) { const x0 = k.x + (k.w * i) / n; line(k, x0 + k.w / n * 0.2, k.y + k.h * 0.85, x0 + k.w / n * 0.4, k.y + k.h * 0.15); } });
+  });
+  add('tablemirror', (k) => { k.oval(0, 0, k.w / 2, k.h / 2); fine(k, () => k.oval(0, 0, k.w * 0.36, k.h * 0.34)); });
+
+  /* ---------- makeup and dressing ---------- */
+  const drawerBank = (k, x, y, w, h, rowsN = 3) => { k.rect(x, y, w, h, 0.01); fine(k, () => { rows(k, x, y, w, h, rowsN); dot(k, x + w / 2, y + h * 0.17, 0.012); }); };
+  const kneeSpace = (k, x, y, w, h) => { fine(k, () => k.rect(x, y, w, h * 0.22, 0.01)); dashed(k, () => k.rect(x + 0.03, y + h * 0.3, w - 0.06, h * 0.62, 0.01)); };
+  add('builtinvanity', (k) => {
+    const { x, y, w, h } = k, bank = Math.min(w * 0.26, 0.5);
+    k.rect(x, y, w, h, 0.012);
+    rounded(k, x + w * 0.2, y + 0.012, w * 0.6, Math.min(0.03, h * 0.07), 0.01); // mirror on the wall behind
+    drawerBank(k, x, y, bank, h); drawerBank(k, x + w - bank, y, bank, h);
+    kneeSpace(k, x + bank, y, w - 2 * bank, h);
+  });
+  add('builtinvanityl', (k) => {
+    const { x, y, w, h } = k, bank = Math.min(w * 0.3, 0.5);
+    k.rect(x, y, w, h, 0.012);
+    rounded(k, x + w * 0.2, y + 0.012, w * 0.6, Math.min(0.03, h * 0.07), 0.01);
+    drawerBank(k, x, y, bank, h);
+    kneeSpace(k, x + bank, y, w - bank, h);
+  });
+  add('floatvanity', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.02);
+    fine(k, () => { rows(k, x, y, w, h, 2); const n = Math.max(2, Math.round(w / 0.5)); columns(k, x, y, w, h, n); });
+    dashed(k, () => line(k, x + 0.02, y + 0.02, x + w - 0.02, y + 0.02));
+  });
+  add('cornervanity', (k) => {
+    const { x, y, w, h } = k, d = Math.min(0.55, h * 0.36);
+    k.shape([x, y], [x + w, y], [x + w, y + d], [x + d, y + d], [x + d, y + h], [x, y + h]);
+    fine(k, () => { rows(k, x + d, y, w - d, d, 2); columns(k, x, y + d, d, h - d, 1); line(k, x + w * 0.35, y + d * 0.5, x + w * 0.9, y + d * 0.5); });
+    dot(k, x + d + 0.25, y + d + 0.25, 0.18); // the stool at the inside corner
+  });
+  add('vanitytower', (k) => {
+    const { x, y, w, h } = k, tower = Math.min(0.55, w * 0.3);
+    k.rect(x, y, w, h, 0.012);
+    line(k, x + w - tower, y, x + w - tower, y + h);
+    cross(k, x + w - tower, y, tower, h);
+    drawerBank(k, x, y, Math.min(0.5, (w - tower) * 0.35), h);
+    kneeSpace(k, x + Math.min(0.5, (w - tower) * 0.35), y, w - tower - Math.min(0.5, (w - tower) * 0.35), h);
+  });
+  add('hollywoodvanity', (k) => {
+    const { x, y, w, h } = k;
+    k.rect(x, y, w, h, 0.02);
+    fine(k, () => { const n = Math.max(5, Math.round(w / 0.14)); for (let i = 0; i < n; i++) dot(k, x + (w * (i + 0.5)) / n, y + 0.04, 0.014); });
+    fine(k, () => { k.rect(x + w * 0.06, y + h * 0.3, w * 0.2, h * 0.55, 0.02); k.rect(x + w * 0.74, y + h * 0.3, w * 0.2, h * 0.55, 0.02); });
+  });
+  add('vstool', (k) => { dot(k, 0, 0, Math.min(k.w, k.h) * 0.46); fine(k, () => dot(k, 0, 0, Math.min(k.w, k.h) * 0.33)); dot(k, 0, 0, 0.02); });
+  add('vchair', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x + w * 0.06, y + h * 0.22, w * 0.88, h * 0.72, 0.06);
+    k.ctx.beginPath(); k.ctx.arc(0, y + h * 0.22, w * 0.46, Math.PI, 0); k.ctx.stroke(); // the curved back
+    fine(k, () => rounded(k, x + w * 0.16, y + h * 0.36, w * 0.68, h * 0.5, 0.04));
+  });
+
+  /* ---------- niche and special ---------- */
+  add('cattree', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); fine(k, () => dot(k, 0, 0, Math.min(k.w, k.h) * 0.34)); dot(k, 0, 0, 0.035); fine(k, () => { dot(k, k.w * 0.25, -k.h * 0.25, 0.07); dot(k, -k.w * 0.25, k.h * 0.25, 0.07); }); });
+  add('petbed', (k) => { rounded(k, k.x, k.y, k.w, k.h, Math.min(k.w, k.h) * 0.35); fine(k, () => rounded(k, k.x + 0.06, k.y + 0.06, k.w - 0.12, k.h - 0.12, Math.min(k.w, k.h) * 0.28)); });
+  add('dogcrate', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.01); fine(k, () => { columns(k, k.x, k.y, k.w, k.h, Math.max(6, Math.round(k.w / 0.1))); rows(k, k.x, k.y, k.w, k.h, 2); }); });
+  add('easel', (k) => {
+    const { x, y, w, h } = k;
+    line(k, x + w * 0.2, y + h * 0.95, 0, y + h * 0.15); line(k, x + w * 0.8, y + h * 0.95, 0, y + h * 0.15); line(k, 0, y + h * 0.15, 0, y + h * 0.85);
+    k.rect(x + w * 0.12, y + h * 0.42, w * 0.76, 0.03, 0.005);
+  });
+  add('recordconsole', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.012); fine(k, () => { columns(k, k.x, k.y, k.w, k.h, 3); dot(k, -k.w * 0.18, 0, k.h * 0.34); dot(k, -k.w * 0.18, 0, k.h * 0.1); }); });
+  add('sewingtable', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.012); rounded(k, k.x + k.w * 0.1, k.y + k.h * 0.18, k.w * 0.28, k.h * 0.6, 0.03); fine(k, () => { dot(k, k.x + k.w * 0.28, 0, k.h * 0.12); line(k, k.x + k.w * 0.45, k.y + k.h * 0.3, k.x + k.w * 0.9, k.y + k.h * 0.3); }); });
+  add('crafttable', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); fine(k, () => { rounded(k, k.x + 0.06, k.y + 0.06, k.w - 0.12, k.h - 0.12, 0.02); line(k, k.x + 0.06, 0, k.x + k.w - 0.06, 0); columns(k, k.x + 0.06, k.y + 0.06, k.w - 0.12, k.h - 0.12, 4); }); });
+  add('kegerator', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.012); fine(k, () => { k.rect(k.x + 0.04, k.y + 0.04, k.w - 0.08, k.h - 0.08, 0.01); }); dot(k, 0, k.y + k.h * 0.3, 0.03); line(k, 0, k.y + k.h * 0.3, 0, k.y + k.h * 0.6); });
+  add('winecooler', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.012); fine(k, () => { rows(k, k.x + 0.04, k.y + 0.04, k.w - 0.08, k.h - 0.08, 4); }); line(k, k.x + k.w - 0.07, k.y + k.h * 0.3, k.x + k.w - 0.07, k.y + k.h * 0.7); });
+  add('telescope', (k) => { for (const a of [Math.PI * 0.5, Math.PI * 1.17, Math.PI * 1.83]) line(k, 0, 0, Math.cos(a) * k.w * 0.46, Math.sin(a) * k.h * 0.46); dot(k, 0, 0, 0.035); line(k, 0, 0, k.w * 0.4, -k.h * 0.1); fine(k, () => k.rect(k.w * 0.1, -k.h * 0.16, k.w * 0.34, k.h * 0.12, 0.01)); });
+  add('lectern', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); fine(k, () => { k.rect(k.x + 0.05, k.y + 0.05, k.w - 0.1, k.h * 0.55, 0.01); line(k, k.x + 0.05, k.y + k.h * 0.75, k.x + k.w - 0.05, k.y + k.h * 0.75); }); });
+  add('plinth', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.01); fine(k, () => k.rect(k.x + 0.04, k.y + 0.04, k.w - 0.08, k.h - 0.08, 0.01)); dot(k, 0, 0, Math.min(k.w, k.h) * 0.2); });
+  add('xmastree', (k) => { const r = Math.min(k.w, k.h) / 2; dot(k, 0, 0, r); fine(k, () => { dot(k, 0, 0, r * 0.72); dot(k, 0, 0, r * 0.45); }); dot(k, 0, 0, r * 0.1); spokes(k, 0, 0, r * 0.15, r, 12, 0.2); });
+  add('zafu', (k) => { const r = Math.min(k.w, k.h) / 2; dot(k, 0, 0, r); fine(k, () => { dot(k, 0, 0, r * 0.6); spokes(k, 0, 0, r * 0.2, r * 0.95, 8); }); });
+  add('terrarium', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.012); fine(k, () => { k.rect(k.x + 0.025, k.y + 0.025, k.w - 0.05, k.h - 0.05, 0.01); dot(k, -k.w * 0.25, 0, 0.05); dot(k, k.w * 0.05, k.h * 0.05, 0.07); dot(k, k.w * 0.3, -k.h * 0.05, 0.04); }); });
+  add('mudbench', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.012); fine(k, () => { const n = Math.max(3, Math.round(k.w / 0.4)); columns(k, k.x, k.y + k.h * 0.45, k.w, k.h * 0.55, n); line(k, k.x, k.y + k.h * 0.45, k.x + k.w, k.y + k.h * 0.45); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, k.y + k.h * 0.18, 0.015); }); });
+  add('potterywheel', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); const r = Math.min(k.w, k.h) * 0.3; dot(k, -k.w * 0.1, 0, r); fine(k, () => dot(k, -k.w * 0.1, 0, r * 0.6)); fine(k, () => k.rect(k.x + k.w * 0.62, k.y + k.h * 0.18, k.w * 0.3, k.h * 0.64, 0.02)); });
+  add('kiln', (k) => { const r = Math.min(k.w, k.h) / 2; dot(k, 0, 0, r); fine(k, () => { dot(k, 0, 0, r * 0.78); dot(k, 0, 0, r * 0.2); }); line(k, -r * 0.5, r * 0.9, r * 0.5, r * 0.9); });
+
   function draw(style, kit) {
     const shape = STYLES[style];
     if (shape) shape(kit);

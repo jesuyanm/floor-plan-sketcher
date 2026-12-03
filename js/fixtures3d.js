@@ -300,6 +300,103 @@
       return true;
     };
 
+    /* ---------- built-in and wall-hung makeup vanities ---------- */
+    const GOLD = '#c9a24b', PANE = '#cfe0ea', CAB = C.darkwood;
+    const cabinetBank = (x, bw, rowsN, topY, toe = 0.08, face = 'front') => {
+      box(x, -fr, bw, h, toe, topY, CAB);
+      if (toe) box(x + 0.02, -fr + 0.02, bw - 0.04, h - 0.04, 0, toe, C.black);
+      const dh = (topY - toe - 0.04) / rowsN;
+      for (let r = 0; r < rowsN; r++) {
+        const z0 = toe + 0.02 + r * dh;
+        box(x + 0.008, fr - 0.02, bw - 0.016, 0.02, z0 + 0.004, z0 + dh - 0.004, CAB);
+        box(x + bw * 0.3, fr - 0.034, bw * 0.4, 0.014, z0 + dh / 2, z0 + dh / 2 + 0.012, GOLD);
+      }
+    };
+    const marbleTop = (x0, y0, bw, bh, z0, z1) => box(x0, y0, bw, bh, z0, z1, C.white, { mat: 'stone' });
+    const wallMirror = (x0, bw, z0, z1) => {
+      box(x0, -fr, bw, 0.03, z0, z1, GOLD);
+      box(x0 + 0.025, -fr + 0.02, bw - 0.05, 0.012, z0 + 0.025, z1 - 0.025, PANE, { mat: 'gloss' });
+    };
+    const sconce = (x, z0) => { box(x - 0.03, -fr, 0.06, 0.03, z0, z0 + 0.3, GOLD); box(x - 0.025, -fr + 0.03, 0.05, 0.05, z0 + 0.05, z0 + 0.25, C.pillow); };
+    const counterTop = 0.74;
+    if (style === 'builtinvanity' || style === 'builtinvanityl') {
+      const bank = Math.min(w * 0.26, 0.5), both = style === 'builtinvanity';
+      marbleTop(-hw, -fr, w, h + 0.02, counterTop, counterTop + 0.04);
+      marbleTop(-hw, -fr, w, 0.02, counterTop + 0.04, counterTop + 0.2); // the backsplash
+      cabinetBank(-hw, bank, 3, counterTop);
+      if (both) cabinetBank(hw - bank, bank, 3, counterTop);
+      else box(hw - 0.04, -fr, 0.04, h, 0.08, counterTop, CAB); // an end panel on the open side
+      const from = -hw + bank, span = (both ? w - 2 * bank : w - bank - 0.04);
+      box(from, -fr, span, 0.02, 0.08, counterTop, CAB); // the back of the knee space
+      box(from, fr - 0.02, span, 0.02, counterTop - 0.1, counterTop, CAB); // a shallow drawer above the knees
+      box(from + span * 0.4, fr - 0.034, span * 0.2, 0.014, counterTop - 0.06, counterTop - 0.048, GOLD);
+      wallMirror(-w * 0.3, w * 0.6, counterTop + 0.22, counterTop + 1.25);
+      sconce(-hw + w * 0.07, counterTop + 0.7); sconce(hw - w * 0.07, counterTop + 0.7);
+      return true;
+    }
+    if (style === 'floatvanity') { // hangs off the wall; the item's lift is how high the underside is
+      box(-hw, -fr, w, h, 0, 0.3, CAB);
+      const n = Math.max(2, Math.round(w / 0.5));
+      for (let i = 0; i < n; i++) {
+        const dw = w / n;
+        box(-hw + i * dw + 0.008, fr - 0.02, dw - 0.016, 0.02, 0.01, 0.29, CAB);
+        box(-hw + i * dw + dw * 0.3, fr - 0.034, dw * 0.4, 0.014, 0.15, 0.162, GOLD);
+      }
+      marbleTop(-hw - 0.01, -fr, w + 0.02, h + 0.02, 0.3, 0.34);
+      wallMirror(-w * 0.32, w * 0.64, 0.5, 1.5);
+      sconce(-hw + 0.1, 0.8); sconce(hw - 0.1, 0.8);
+      return true;
+    }
+    if (style === 'cornervanity') {
+      const d = Math.min(0.55, h * 0.36);
+      marbleTop(-hw, -fr, w, d, counterTop, counterTop + 0.04);
+      marbleTop(-hw, -fr + d, d, h - d, counterTop, counterTop + 0.04);
+      box(-hw, -fr, w, 0.02, counterTop + 0.04, counterTop + 0.2, C.white, { mat: 'stone' });
+      box(-hw, -fr + d, 0.02, h - d, counterTop + 0.04, counterTop + 0.2, C.white, { mat: 'stone' });
+      const bank = Math.min(0.5, w * 0.28);
+      box(hw - bank, -fr, bank, d, 0.08, counterTop - 0.03, CAB); // drawers at the far end of the back run
+      for (let r = 0; r < 3; r++) box(hw - bank + bank * 0.3, -fr + d - 0.034, bank * 0.4, 0.014, 0.18 + r * 0.19, 0.192 + r * 0.19, GOLD);
+      box(-hw + 0.02, -fr, bank * 0.0 + (w - bank - 0.04), 0.02, 0.08, counterTop - 0.03, CAB); // the back of the knee space
+      box(-hw, -fr + d, d, h - d, 0.08, counterTop - 0.03, CAB); // the left run is cabinets all the way
+      for (let r = 0; r < 3; r++) { const z0 = 0.1 + r * 0.19; box(-hw + d - 0.02, -fr + d + 0.01, 0.02, h - d - 0.02, z0, z0 + 0.17, CAB); box(-hw + d - 0.034, -fr + d + (h - d) * 0.3, 0.014, (h - d) * 0.4, z0 + 0.08, z0 + 0.092, GOLD); }
+      wallMirror(-w * 0.3, w * 0.6, counterTop + 0.22, counterTop + 1.25);
+      return true;
+    }
+    if (style === 'vanitytower') {
+      const tower = Math.min(0.55, w * 0.3), bank = Math.min(0.5, (w - tower) * 0.35);
+      marbleTop(-hw, -fr, w - tower, h + 0.02, counterTop, counterTop + 0.04);
+      cabinetBank(-hw, bank, 3, counterTop);
+      box(-hw + bank, -fr, w - tower - bank, 0.02, 0.08, counterTop, CAB);
+      box(-hw + bank, fr - 0.02, w - tower - bank, 0.02, counterTop - 0.1, counterTop, CAB);
+      const tall = high(2.1);
+      box(hw - tower, -fr, tower, h, 0.05, tall, C.white); // the tall cabinet
+      box(hw - tower, -fr + 0.02, tower, h - 0.04, 0, 0.05, C.black);
+      for (const [i, x] of [[0, hw - tower + 0.01], [1, hw - tower / 2 + 0.005]]) { box(x, fr - 0.02, tower / 2 - 0.015, 0.02, 0.1, tall - 0.05, C.white); box(i ? x + 0.03 : x + tower / 2 - 0.06, fr - 0.034, 0.014, 0.3, tall / 2 - 0.15, tall / 2 + 0.15, GOLD); }
+      wallMirror(-hw + 0.1, w - tower - 0.2, counterTop + 0.22, counterTop + 1.25);
+      return true;
+    }
+    if (style === 'hollywoodvanity') {
+      box(-hw, -fr, w, h, counterTop - 0.04, counterTop, C.white);
+      for (const [x, y] of [[-hw + 0.04, -fr + 0.04], [hw - 0.08, -fr + 0.04], [-hw + 0.04, fr - 0.08], [hw - 0.08, fr - 0.08]]) box(x, y, 0.04, 0.04, 0, counterTop - 0.04, GOLD);
+      for (const x of [-hw + 0.05, hw - 0.05 - w * 0.26]) { box(x, -fr + 0.03, w * 0.26, h - 0.06, counterTop - 0.26, counterTop - 0.04, C.white); box(x + w * 0.26 * 0.3, fr - 0.04, w * 0.26 * 0.4, 0.014, counterTop - 0.16, counterTop - 0.148, GOLD); }
+      // the mirror, ringed with bulbs
+      const mw = w * 0.62, mx = -mw / 2, my0 = counterTop + 0.04, my1 = counterTop + 0.85;
+      box(mx, -fr + 0.04, mw, 0.03, my0, my1, C.white);
+      box(mx + 0.05, -fr + 0.07, mw - 0.1, 0.012, my0 + 0.05, my1 - 0.05, PANE, { mat: 'gloss' });
+      const bulb = (x, z) => round(x, -fr + 0.085, 0.017, 0.017, z, z + 0.034, C.pillow);
+      for (let i = 0; i <= 8; i++) { bulb(mx + 0.025 + ((mw - 0.05) * i) / 8, my1 - 0.03); bulb(mx + 0.025 + ((mw - 0.05) * i) / 8, my0 + 0.0); }
+      for (let i = 1; i < 5; i++) { bulb(mx + 0.025, my0 + ((my1 - my0) * i) / 5); bulb(mx + mw - 0.025 - 0.0, my0 + ((my1 - my0) * i) / 5); }
+      return true;
+    }
+    if (style === 'vstool') {
+      const t = Math.min(0.04, w / 10, h / 10);
+      for (const x of [-hw + 0.05, hw - 0.05 - t]) for (const y of [-fr + 0.05, fr - 0.05 - t]) box(x, y, t, t, 0, 0.42, C.darkwood);
+      box(-hw, -fr, w, h, 0.38, 0.48, C.fabric);
+      box(-hw + 0.015, -fr + 0.015, w - 0.03, h - 0.03, 0.48, 0.5, C.pillow);
+      return true;
+    }
+    if (style === 'vchair') return diningChair();
+
     if (style === 'chairs') return tableWithChairs();
     if (style === 'roundset') return tableWithChairs(6);
     if (style === 'conference') {

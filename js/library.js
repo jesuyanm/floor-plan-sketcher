@@ -486,6 +486,54 @@
   f('Salon chair', 'salon', 0.7, 0.9, 'salon chair');
   f('Hospital bed', 'hospitalbed', 1.0, 2.2, 'hospital bed');
 
+  group = 'Mirrors';
+  f('Wall mirror', 'wallmirror', 0.8, 0.04, 'wall mirror|mirror', { lift: 0.9, tall: 1.0 });
+  f('Wide wall mirror', 'wallmirror', 1.4, 0.04, 'wide mirror|vanity mirror|bathroom mirror', { lift: 1.0, tall: 0.9 });
+  f('Full-length wall mirror', 'wallmirror', 0.6, 0.04, 'full length mirror|full-length mirror|dressing mirror', { lift: 0.1, tall: 1.8 });
+  f('Mirror wall', 'wallmirror', 3.0, 0.04, 'mirror wall|gym mirror|studio mirror|dance mirror', { tall: 2.2 });
+  f('Round wall mirror', 'roundmirror', 0.7, 0.04, 'round mirror', { lift: 1.1, tall: 0.7 });
+  f('Oval wall mirror', 'ovalmirror', 0.6, 0.04, 'oval mirror', { lift: 1.0, tall: 0.9 });
+  f('Arched mirror', 'archmirror', 0.7, 0.04, 'arched mirror|arch mirror', { lift: 0.2, tall: 1.7 });
+  f('Sunburst mirror', 'sunburst', 0.8, 0.05, 'sunburst mirror|starburst mirror', { lift: 1.2, tall: 0.8 });
+  f('Mirrored medicine cabinet', 'medcab', 0.5, 0.13, 'medicine cabinet|mirror cabinet', { lift: 1.1, tall: 0.7 });
+  f('Backlit LED mirror', 'ledmirror', 0.9, 0.05, 'led mirror|backlit mirror|lit mirror', { lift: 1.0, tall: 0.7 });
+  f('Hollywood lighted mirror', 'hollywoodmirror', 0.8, 0.06, 'hollywood mirror|vanity lights|makeup mirror', { lift: 1.0, tall: 0.8 });
+  f('Cheval mirror', 'chevalmirror', 0.7, 0.5, 'cheval mirror|swivel mirror|standing mirror');
+  f('Leaning floor mirror', 'leanermirror', 0.6, 0.4, 'leaner mirror|leaning mirror|floor mirror', { tall: 1.7 });
+  f('Mirrored wardrobe', 'mirrorrobe', 2.0, 0.6, 'mirrored wardrobe|mirror wardrobe');
+  f('Tabletop makeup mirror', 'tablemirror', 0.3, 0.18, 'tabletop mirror|makeup mirror|desk mirror', { lift: 0 });
+
+  group = 'Makeup and dressing';
+  f('Built-in makeup vanity', 'builtinvanity', 1.8, 0.55, 'built in makeup vanity|built-in makeup vanity|makeup desk|built in vanity');
+  f('Built-in makeup vanity, drawers on the left', 'builtinvanityl', 1.6, 0.55, 'makeup vanity with drawers|vanity with drawers on the left');
+  f('Floating makeup vanity', 'floatvanity', 1.4, 0.5, 'floating makeup vanity|wall hung vanity|floating vanity', { lift: 0.45 });
+  f('Corner makeup vanity', 'cornervanity', 1.6, 1.6, 'corner makeup vanity|l shaped vanity|corner vanity');
+  f('Makeup counter with tall cabinet', 'vanitytower', 1.9, 0.55, 'vanity with tall cabinet|makeup counter|vanity tower');
+  f('Hollywood vanity desk', 'hollywoodvanity', 1.1, 0.5, 'hollywood vanity|lighted vanity|vanity with lights');
+  f('Makeup vanity with stool', 'vanity', 1.1, 0.9, 'makeup vanity|vanity with stool');
+  f('Vanity stool', 'vstool', 0.5, 0.4, 'vanity stool|upholstered stool|dressing stool');
+  f('Vanity chair', 'vchair', 0.55, 0.55, 'vanity chair|curved back chair|dressing chair');
+
+  group = 'Niche and special';
+  f('Cat tree', 'cattree', 0.5, 0.5, 'cat tree|cat tower|cat condo');
+  f('Pet bed', 'petbed', 0.75, 0.55, 'pet bed|dog bed|cat bed');
+  f('Dog crate', 'dogcrate', 0.9, 0.6, 'dog crate|kennel|pet crate');
+  f('Easel', 'easel', 0.6, 0.6, 'easel|art easel|painting easel');
+  f('Record player console', 'recordconsole', 1.4, 0.4, 'record player|turntable|vinyl console|stereo console');
+  f('Sewing table', 'sewingtable', 1.2, 0.55, 'sewing table|sewing machine|sewing desk');
+  f('Craft table with storage', 'crafttable', 1.8, 0.9, 'craft table|craft island|hobby table');
+  f('Kegerator', 'kegerator', 0.6, 0.62, 'kegerator|keg fridge|beer tap');
+  f('Undercounter wine cooler', 'winecooler', 0.6, 0.6, 'wine cooler|wine fridge|beverage fridge');
+  f('Telescope on tripod', 'telescope', 0.8, 0.8, 'telescope|tripod telescope');
+  f('Lectern', 'lectern', 0.6, 0.5, 'lectern|podium|pulpit');
+  f('Display plinth', 'plinth', 0.5, 0.5, 'plinth|pedestal|sculpture stand|display stand');
+  f('Christmas tree', 'xmastree', 1.2, 1.2, 'christmas tree|holiday tree|xmas tree', { round: true });
+  f('Meditation cushion', 'zafu', 0.5, 0.5, 'meditation cushion|zafu|floor cushion', { round: true });
+  f('Terrarium', 'terrarium', 0.8, 0.4, 'terrarium|reptile tank|vivarium');
+  f('Mudroom bench with cubbies', 'mudbench', 1.4, 0.45, 'mudroom bench|shoe bench|entry bench|hall tree');
+  f('Pottery wheel', 'potterywheel', 0.7, 0.6, 'pottery wheel|ceramics wheel');
+  f('Kiln', 'kiln', 0.8, 0.8, 'kiln|pottery kiln', { round: true });
+
   group = 'Plan symbols';
   f('North arrow', 'north', 1.0, 1.0, 'north|north arrow|compass');
   f('Direction arrow', 'arrow', 1.2, 0.4, 'arrow');

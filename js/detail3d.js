@@ -6,7 +6,7 @@
   'use strict';
 
   function detail(k) {
-    const { style, el, w, h, box, round, C, high } = k;
+    const { style, el, w, h, box, round, C, high, b3, at, base } = k;
     const front = h / 2, top = k.top, hw = w / 2;
     const hung = (usual) => (el.lift > 0 ? 0 : usual); // wall things hang at their usual height unless the item says otherwise
     const rad = Math.min(w, h) / 2;
@@ -43,6 +43,36 @@
       for (let y = 0.05; y < t; y += spacing) box(-hw + side, -front + 0.012, w - 2 * side, h - 0.012, y0 + y, y0 + y + 0.022, C.wood);
       box(-hw + side, -front + 0.012, w - 2 * side, h - 0.012, y0 + t - 0.022, y0 + t, C.wood);
     };
+    /* ---------- mirrors and a few small things, shared pieces ---------- */
+    const PANE = '#cfe0ea', GOLD = '#c9a24b', T = (usual) => high(usual);
+    const rgb8 = (hex) => [1, 3, 5].map((q) => parseInt(hex.slice(q, q + 2), 16));
+    /* A thin upright plate with the outline `pts` ([across, up] pairs, convex), `d` thick, its back at depth `yy`.
+       Drawn as one smooth solid with an outline, so a round mirror is not striped. */
+    const plate = (pts, y0, yy, d, c) => {
+      const n = pts.length, mid = [pts.reduce((a, q) => a + q[0], 0) / n, pts.reduce((a, q) => a + q[1], 0) / n];
+      const pos = [], col = [], edges = [], rgbc = rgb8(c);
+      const tri = (a, b, e) => { pos.push(...a, ...b, ...e); col.push(...rgbc); };
+      const P = (q, z) => [q[0], q[1], z];
+      for (let i2 = 0; i2 < n; i2++) {
+        const q = pts[i2], r = pts[(i2 + 1) % n];
+        tri(P(mid, d / 2), P(q, d / 2), P(r, d / 2)); tri(P(mid, -d / 2), P(r, -d / 2), P(q, -d / 2));
+        tri(P(q, -d / 2), P(r, -d / 2), P(r, d / 2)); tri(P(q, -d / 2), P(r, d / 2), P(q, d / 2));
+        edges.push(q[0], q[1], d / 2, r[0], r[1], d / 2, q[0], q[1], -d / 2, r[0], r[1], -d / 2);
+      }
+      const low = Math.min(...pts.map((q) => q[1])), high2 = Math.max(...pts.map((q) => q[1]));
+      const model = { pos: Float32Array.from(pos), col: Uint8Array.from(col), edges: Float32Array.from(edges), dims: { h: low + high2 } }; // so that its middle sits at mid-height
+      b3.mesh(model, (x, y, z) => { const q = at(x, yy + d / 2 + z); return [q.x, base + y0 + y, q.y]; });
+    };
+    const ring = (rx, rz, cz, n = 36) => Array.from({ length: n }, (_, q) => { const a = (q / n) * Math.PI * 2; return [Math.cos(a) * rx, cz + Math.sin(a) * rz]; });
+    const archOutline = (tt, n = 20) => [[-hw, 0], [hw, 0], ...Array.from({ length: n + 1 }, (_, q) => { const a = (q / n) * Math.PI; return [hw * Math.cos(a), tt - hw + hw * Math.sin(a)]; })];
+    const rectOutline = (tt) => [[-hw, 0], [hw, 0], [hw, tt], [-hw, tt]];
+    const shrink = (pts, rim) => { const xs = pts.map((q) => q[0]), zs = pts.map((q) => q[1]), cx = (Math.max(...xs) + Math.min(...xs)) / 2, cz = (Math.max(...zs) + Math.min(...zs)) / 2, sx = Math.max(0.2, 1 - rim / ((Math.max(...xs) - Math.min(...xs)) / 2)), sz = Math.max(0.2, 1 - rim / ((Math.max(...zs) - Math.min(...zs)) / 2)); return pts.map((q) => [cx + (q[0] - cx) * sx, cz + (q[1] - cz) * sz]); };
+    const panel = (frameC, outline, y0 = 0) => { // a framed mirror: the frame, with the glass a hair proud of its face
+      plate(outline, y0, -front, h, frameC);
+      plate(shrink(outline, 0.035), y0, front - 0.004, 0.006, PANE);
+    };
+    const bulbs = (n, x0, x1, z) => { for (let i = 0; i <= n; i++) pole(x0 + ((x1 - x0) * i) / n, front + 0.004, 0.014, z, z + 0.028, C.pillow); };
+
     const legged = (seat, c = C.wood) => {
       const t = Math.min(0.05, w / 8, h / 8);
       for (const x of [-hw, hw - t]) for (const y of [-front, front - t]) box(x, y, t, t, 0, seat - 0.05, c);
@@ -402,6 +432,156 @@
       ramp: () => { const n = 10; for (let i = 0; i < n; i++) { const long = w >= h; if (long) box(-hw + (w / n) * i, -front, w / n, h, 0, (0.45 * (i + 1)) / n, C.paving); else box(-hw, front - (h / n) * (i + 1), w, h / n, 0, (0.45 * (i + 1)) / n, C.paving); } },
       steelcolumn: () => { box(-hw, -front, w, h * 0.12, 0, k.tall, C.metal); box(-hw, front - h * 0.12, w, h * 0.12, 0, k.tall, C.metal); box(-w * 0.06, -front, w * 0.12, h, 0, k.tall, C.metal); },
       chimney: () => { box(-hw, -front, w, h, 0, top + 0.3, C.pot); box(-hw - 0.05, -front - 0.05, w + 0.1, h + 0.1, top + 0.3, top + 0.4, C.paving); },
+
+      wallmirror: () => panel(C.darkwood, rectOutline(T(1.0))),
+      roundmirror: () => panel(GOLD, ring(hw, T(0.7) / 2, T(0.7) / 2)),
+      ovalmirror: () => panel(C.darkwood, ring(hw, T(0.9) / 2, T(0.9) / 2)),
+      archmirror: () => panel(C.black, archOutline(T(1.7))),
+      sunburst: () => {
+        const tt = T(0.8);
+        panel(GOLD, ring(hw * 0.7, tt * 0.35, tt / 2));
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, x = Math.cos(a) * hw * 0.88, z = tt / 2 + Math.sin(a) * tt * 0.44; box(x - 0.012, -front, 0.024, h, z - 0.012, z + 0.012, GOLD); }
+      },
+      medcab: () => { box(-hw, -front, w, h, 0, T(0.7), C.white); box(-hw + 0.02, front - 0.012, w / 2 - 0.025, 0.012, 0.02, T(0.7) - 0.02, PANE, { mat: 'gloss' }); box(0.005, front - 0.012, w / 2 - 0.025, 0.012, 0.02, T(0.7) - 0.02, PANE, { mat: 'gloss' }); },
+      ledmirror: () => { box(-hw, -front, w, h, 0, T(0.7), C.white); box(-hw + 0.03, front - 0.012, w - 0.06, 0.012, 0.03, T(0.7) - 0.03, PANE, { mat: 'gloss' }); box(-hw + 0.01, front - 0.002, w - 0.02, 0.004, 0.008, 0.016, C.pillow); box(-hw + 0.01, front - 0.002, w - 0.02, 0.004, T(0.7) - 0.016, T(0.7) - 0.008, C.pillow); },
+      hollywoodmirror: () => {
+        const tt = T(0.8);
+        box(-hw, -front, w, h, 0, tt, C.white); box(-hw + 0.05, front - 0.012, w - 0.1, 0.012, 0.05, tt - 0.05, PANE, { mat: 'gloss' });
+        bulbs(Math.round(w / 0.1), -hw + 0.03, hw - 0.03, 0.01); bulbs(Math.round(w / 0.1), -hw + 0.03, hw - 0.03, tt - 0.04);
+        for (let i = 1; i < 6; i++) for (const x of [-hw + 0.03, hw - 0.03]) pole(x, front + 0.004, 0.014, 0.01 + ((tt - 0.05) * i) / 6, 0.038 + ((tt - 0.05) * i) / 6, C.pillow);
+      },
+      chevalmirror: () => {
+        const tt = T(1.6);
+        for (const x of [-hw, hw - 0.04]) { box(x, -0.02, 0.04, 0.04, 0, tt, C.darkwood); box(x - 0.01, -front, 0.06, h, 0, 0.04, C.darkwood); }
+        const body = [[-hw + 0.04, 0.22], [hw - 0.04, 0.22], [hw - 0.04, tt - 0.02], [-hw + 0.04, tt - 0.02]];
+        plate(body, 0, -0.015, 0.03, C.darkwood);
+        plate(shrink(body, 0.03), 0, 0.012, 0.006, PANE); plate(shrink(body, 0.03), 0, -0.018, 0.006, PANE);
+      },
+      leanermirror: () => {
+        const tt = T(1.7);
+        plate(rectOutline(tt), 0, -front, 0.04, C.darkwood); plate(shrink(rectOutline(tt), 0.03), 0, -front + 0.04, 0.006, PANE);
+        box(-hw * 0.8, -front, 0.04, 0.16, 0, 0.03, C.darkwood); box(hw * 0.8 - 0.04, -front, 0.04, 0.16, 0, 0.03, C.darkwood);
+      },
+      mirrorrobe: () => {
+        const tt = T(2.2), n = Math.max(2, Math.round(w / 0.6)), dw = w / n;
+        box(-hw, -front, w, h, 0, tt, C.white);
+        for (let i = 0; i < n; i++) { box(-hw + i * dw + 0.02, front - 0.012, dw - 0.04, 0.012, 0.06, tt - 0.06, PANE, { mat: 'gloss' }); box(-hw + i * dw + dw - 0.02, front - 0.02, 0.01, 0.02, 0.05, tt - 0.05, C.metal); }
+      },
+      tablemirror: () => {
+        pole(0, 0, Math.min(0.07, hw * 0.5), 0, 0.02, C.metal); pole(0, 0, 0.012, 0.02, 0.1, C.metal);
+        plate(ring(hw, hw, hw), 0.1, -0.012, 0.024, GOLD);
+        plate(ring(hw - 0.02, hw - 0.02, hw), 0.1, 0.012, 0.006, PANE);
+      },
+      cattree: () => {
+        const tt = T(1.5);
+        box(-hw, -front, w, h, 0, 0.06, C.fabric);
+        pole(0, 0, 0.06, 0.06, tt - 0.1, C.wood);
+        box(-hw * 0.8, -front * 0.8, w * 0.8, h * 0.8, 0.45, 0.5, C.fabric);
+        box(-hw * 0.5, -front * 0.5, w * 0.9, h * 0.6, 0.9, 0.95, C.fabric);
+        round(0, 0, hw * 0.8, front * 0.8, tt - 0.12, tt - 0.04, C.fabric); round(0, 0, hw * 0.55, front * 0.55, tt - 0.04, tt, C.pillow);
+      },
+      petbed: () => {
+        box(-hw, -front, w, 0.12, 0, 0.18, C.fabric); box(-hw, front - 0.12, w, 0.12, 0, 0.18, C.fabric); box(-hw, -front + 0.12, 0.12, h - 0.24, 0, 0.18, C.fabric); box(hw - 0.12, -front + 0.12, 0.12, h - 0.24, 0, 0.18, C.fabric);
+        box(-hw + 0.12, -front + 0.12, w - 0.24, h - 0.24, 0, 0.08, C.pillow);
+      },
+      dogcrate: () => {
+        const tt = T(0.75), n = Math.max(4, Math.round(w / 0.08)), m = Math.max(3, Math.round(h / 0.08));
+        box(-hw, -front, w, h, 0, 0.03, C.black); box(-hw, -front, w, h, tt - 0.015, tt, C.black);
+        for (let i = 0; i <= n; i++) { const x = -hw + ((w - 0.012) * i) / n; box(x, -front, 0.012, 0.012, 0.03, tt, C.black); box(x, front - 0.012, 0.012, 0.012, 0.03, tt, C.black); }
+        for (let j = 1; j < m; j++) { const y = -front + ((h - 0.012) * j) / m; box(-hw, y, 0.012, 0.012, 0.03, tt, C.black); box(hw - 0.012, y, 0.012, 0.012, 0.03, tt, C.black); }
+        box(-hw, front - 0.012, w, 0.012, tt * 0.5, tt * 0.5 + 0.012, C.black);
+      },
+      easel: () => {
+        const tt = T(1.7);
+        for (const x of [-hw * 0.7, hw * 0.7 - 0.03]) box(x, -front * 0.3, 0.03, 0.03, 0, tt, C.wood);
+        box(-0.015, front * 0.7, 0.03, 0.03, 0, tt * 0.85, C.wood);
+        box(-hw * 0.75, -front * 0.3 + 0.03, w * 0.75, 0.03, 0.75, 0.78, C.wood);
+        box(-hw * 0.6, -front * 0.3 + 0.03, w * 1.2 * 0.6, 0.02, 0.9, 1.5, C.white); box(-hw * 0.4, -front * 0.3 + 0.05, w * 0.3, 0.004, 1.0, 1.3, C.fabric);
+        box(-hw * 0.7, -front * 0.3 + 0.03, hw * 1.4, 0.03, tt - 0.1, tt - 0.07, C.wood);
+      },
+      recordconsole: () => {
+        for (const x of [-hw + 0.04, hw - 0.08]) for (const y of [-front + 0.04, front - 0.08]) box(x, y, 0.04, 0.04, 0, 0.2, C.darkwood);
+        box(-hw, -front, w, h, 0.2, 0.55, C.wood);
+        const n = 3, dw = w / n; for (let i = 0; i < n; i++) { box(-hw + i * dw + 0.008, front - 0.02, dw - 0.016, 0.02, 0.22, 0.53, C.wood); box(-hw + i * dw + dw / 2 - 0.04, front - 0.034, 0.08, 0.014, 0.4, 0.412, C.metal); }
+        box(-hw + 0.1, -front + 0.04, w * 0.35, h - 0.08, 0.55, 0.59, C.black); round(-hw + 0.1 + w * 0.35 * 0.55, 0, 0.14, 0.14, 0.59, 0.61, C.black); round(-hw + 0.1 + w * 0.35 * 0.55, 0, 0.02, 0.02, 0.61, 0.63, C.metal);
+        box(-hw + 0.1 + w * 0.35 * 0.55 + 0.1, -front + 0.06, 0.012, 0.18, 0.59, 0.62, C.metal);
+      },
+      sewingtable: () => {
+        for (const x of [-hw + 0.04, hw - 0.08]) for (const y of [-front + 0.04, front - 0.08]) box(x, y, 0.04, 0.04, 0, 0.7, C.darkwood);
+        box(-hw, -front, w, h, 0.7, 0.74, C.wood);
+        box(-hw + 0.12, -front * 0.4, 0.42, 0.22, 0.74, 0.8, C.white); box(-hw + 0.12, -front * 0.4, 0.1, 0.22, 0.8, 0.98, C.white); box(-hw + 0.12, -front * 0.4, 0.42, 0.08, 0.96, 1.0, C.white);
+        round(-hw + 0.5, front * 0.1, 0.05, 0.05, 0.74, 0.77, C.fabric);
+      },
+      crafttable: () => {
+        box(-hw, -front, w, h, 0.08, 0.88, C.wood); box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.04, 0, 0.08, C.black);
+        const n = Math.max(3, Math.round(w / 0.45)), dw = w / n;
+        for (let i = 0; i < n; i++) for (let r = 0; r < 3; r++) { const z = 0.12 + r * 0.25; box(-hw + i * dw + 0.01, front - 0.02, dw - 0.02, 0.02, z, z + 0.23, C.wood); box(-hw + i * dw + dw / 2 - 0.04, front - 0.034, 0.08, 0.014, z + 0.11, z + 0.122, C.metal); }
+        box(-hw - 0.03, -front - 0.03, w + 0.06, h + 0.06, 0.88, 0.92, C.white, { mat: 'stone' });
+      },
+      kegerator: () => {
+        box(-hw, -front, w, h, 0.05, 0.85, C.metal); box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.04, 0, 0.05, C.black);
+        box(-hw + 0.04, front - 0.012, w - 0.08, 0.012, 0.1, 0.78, C.black);
+        box(-0.05, front - 0.12, 0.1, 0.1, 0.85, 1.02, C.metal);
+        for (const x of [-0.03, 0.03]) { pole(x, front - 0.08, 0.008, 0.95, 1.0, C.black); box(x - 0.008, front - 0.1, 0.016, 0.016, 1.0, 1.1, C.black); }
+      },
+      winecooler: () => {
+        box(-hw, -front, w, h, 0, 0.82, C.black); box(-hw + 0.03, front - 0.012, w - 0.06, 0.012, 0.04, 0.78, C.glass, { alpha: 0.45 });
+        for (let r = 0; r < 4; r++) box(-hw + 0.06, -front + 0.05, w - 0.12, h - 0.1, 0.1 + r * 0.17, 0.112 + r * 0.17, C.darkwood);
+        box(hw - 0.07, front - 0.03, 0.014, 0.014, 0.3, 0.6, C.metal);
+      },
+      telescope: () => {
+        for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.5, r = Math.min(hw, front) * 0.85; pole(Math.cos(a) * r, Math.sin(a) * r, 0.014, 0, 0.9, C.metal); }
+        round(0, 0, 0.06, 0.06, 0.9, 0.96, C.black);
+        box(-hw * 0.45, -0.05, w * 0.95, 0.1, 0.96, 1.06, C.white);
+        box(hw * 0.5 - 0.02, -0.03, 0.04, 0.06, 1.06, 1.12, C.black);
+      },
+      lectern: () => {
+        const tt = T(1.05);
+        box(-hw + 0.06, -front + 0.06, w - 0.12, h - 0.12, 0, tt - 0.12, C.wood);
+        box(-hw, -front, w, h, tt - 0.12, tt - 0.07, C.darkwood); box(-hw, -front + 0.05, w, h - 0.1, tt - 0.07, tt, C.darkwood);
+        box(-hw + 0.1, front - 0.1, w - 0.2, 0.02, tt, tt + 0.1, C.darkwood);
+      },
+      plinth: () => {
+        const tt = T(0.9);
+        box(-hw, -front, w, h, 0, tt, C.white); box(-hw - 0.02, -front - 0.02, w + 0.04, h + 0.04, tt, tt + 0.03, C.white);
+        round(0, 0, Math.min(hw, front) * 0.45, Math.min(hw, front) * 0.45, tt + 0.03, tt + 0.28, C.metal); round(0, 0, Math.min(hw, front) * 0.28, Math.min(hw, front) * 0.28, tt + 0.28, tt + 0.42, C.metal);
+      },
+      xmastree: () => {
+        const tt = T(1.9), r = Math.min(hw, front);
+        pole(0, 0, 0.05, 0, 0.3, C.darkwood);
+        for (let i = 0; i < 5; i++) round(0, 0, r * (1 - i * 0.2), r * (1 - i * 0.2), 0.2 + i * ((tt - 0.5) / 5), 0.2 + (i + 1) * ((tt - 0.5) / 5), C.leaf);
+        round(0, 0, 0.04, 0.04, tt - 0.3, tt, GOLD);
+        for (let i = 0; i < 8; i++) { const a = i * 2.4, k = 0.25 + (i % 4) * 0.18; round(Math.cos(a) * r * (1 - k) * 0.9, Math.sin(a) * r * (1 - k) * 0.9, 0.035, 0.035, 0.3 + k * (tt - 0.6), 0.37 + k * (tt - 0.6), i % 2 ? C.pot : GOLD); }
+      },
+      zafu: () => { round(0, 0, rad, rad, 0, 0.09, C.fabric); round(0, 0, rad * 0.86, rad * 0.86, 0.09, 0.14, C.fabric); round(0, 0, rad * 0.6, rad * 0.6, 0.14, 0.15, C.pillow); },
+      terrarium: () => {
+        box(-hw, -front, w, h, 0, 0.07, C.black); box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.04, 0.07, 0.12, C.darkwood);
+        box(-hw, -front, w, h, 0.07, 0.5, C.glass, { alpha: 0.3 });
+        round(-hw * 0.5, 0, 0.1, 0.1, 0.12, 0.3, C.leaf); round(hw * 0.2, front * 0.2, 0.14, 0.14, 0.12, 0.22, C.paving); round(hw * 0.55, -front * 0.2, 0.08, 0.08, 0.12, 0.36, C.leaf);
+        box(-hw, -front, w, h, 0.5, 0.53, C.black);
+      },
+      mudbench: () => {
+        const n = Math.max(3, Math.round(w / 0.4)), dw = w / n;
+        box(-hw, -front, w, h, 0, 0.04, C.black);
+        box(-hw, -front, 0.03, h, 0.04, 0.42, C.wood); box(hw - 0.03, -front, 0.03, h, 0.04, 0.42, C.wood);
+        for (let i = 1; i < n; i++) box(-hw + i * dw - 0.01, -front, 0.02, h, 0.04, 0.42, C.wood);
+        box(-hw, -front, w, 0.02, 0.04, 0.42, C.wood);
+        box(-hw, -front, w, h, 0.42, 0.47, C.fabric);
+        box(-hw, -front, w, 0.03, 0.47, 1.55, C.wood); box(-hw, -front, w, 0.16, 1.5, 1.55, C.wood);
+        for (let i = 0; i < n; i++) { const x = -hw + (w * (i + 0.5)) / n; pole(x, -front + 0.07, 0.012, 1.2, 1.24, C.metal); box(x - 0.008, -front + 0.03, 0.016, 0.06, 1.2, 1.215, C.metal); }
+      },
+      potterywheel: () => {
+        for (const x of [-hw + 0.04, hw - 0.08]) for (const y of [-front + 0.04, front - 0.08]) box(x, y, 0.04, 0.04, 0, 0.7, C.metal);
+        box(-hw, -front, w, h, 0.62, 0.7, C.metal);
+        round(-hw * 0.2, 0, 0.26, 0.26, 0.7, 0.76, C.white); round(-hw * 0.2, 0, 0.16, 0.16, 0.76, 0.8, C.grey);
+        box(hw * 0.4, -front * 0.6, hw * 0.5, front * 1.2, 0.7, 0.86, C.metal);
+      },
+      kiln: () => {
+        round(0, 0, hw, front, 0, 0.06, C.black);
+        round(0, 0, hw * 0.94, front * 0.94, 0.06, 0.9, C.paving);
+        round(0, 0, hw * 0.85, front * 0.85, 0.9, 1.02, C.paving); round(0, 0, hw * 0.4, front * 0.4, 1.02, 1.08, C.black);
+        box(hw * 0.55, front * 0.5, 0.1, 0.08, 0.3, 0.5, C.black);
+      },
       lift: () => null,
     };
 
