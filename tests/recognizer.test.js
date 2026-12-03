@@ -425,8 +425,20 @@ test('projects are kept apart', () => {
   projects.open(first);
   assert.strictEqual(data.get('floorplan.v1'), 'first');
   assert.strictEqual(projects.list().items.length, 2);
-  projects.remove(first);
+  // clearing a project that is not open keeps it but empties it
+  const second = projects.list().items.find((q) => q.id !== first).id;
+  assert.strictEqual(projects.clear(first), false);
+  assert.strictEqual(projects.clear(second), true);
   assert.strictEqual(projects.list().items.length, 2);
+  // deleting the open one opens the other; deleting the only one leaves a blank plan
+  data.removeItem = undefined;
+  storage.removeItem = (k) => data.delete(k);
+  assert.strictEqual(projects.remove(first), 'switched');
+  assert.strictEqual(projects.current().id, second);
+  assert.strictEqual(projects.list().items.length, 1);
+  assert.strictEqual(projects.remove(second), 'reset');
+  assert.strictEqual(projects.list().items.length, 1);
+  assert.strictEqual(data.get('floorplan.v1'), undefined);
 });
 
 const Walls = require('../js/walls.js');

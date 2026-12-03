@@ -724,7 +724,7 @@
      measured from the top left. */
   const SETS = [];
   const end = (d) => ({ end: d });
-  const on = (name, wall, place = null) => ({ name, wall, place });
+  const on = (name, wall, place = null, lift = 0) => ({ name, wall, place, lift });
   const put = (name, x, y, turn = 0, lift = 0) => ({ name, x, y, turn, lift });
   const kitchenSet = (name, w, h, parts) => SETS.push({ group: 'Kitchen sets', name, type: 'set', w, h, walls: false, grouped: true, parts });
   const room = (name, w, h, label, parts) => SETS.push({ group: 'Ready-made rooms', name, type: 'set', w, h, walls: true, label, parts });
@@ -755,26 +755,44 @@
   room('Powder room', 1.6, 1.5, 'Powder room', [
     on('Narrow door', 'bottom'), on('Toilet', 'top', 0.25), on('Wall-hung basin', 'right', 0.15),
   ]);
-  room('Kitchen, one wall', 3.8, 2.8, 'Kitchen', [
-    on('Single door', 'bottom', end(0.2)), on('Window', 'top', 1.2),
-    on('Fridge', 'top', 0), on('Base cabinet', 'top', 0.7), on('Kitchen sink with drainer', 'top', 1.3),
-    on('Dishwasher', 'top', 2.3), on('Cooker', 'top', 2.9),
+  room('Kitchen, one wall', 4.4, 2.8, 'Kitchen', [
+    on('Single door', 'bottom', end(0.2)), on('Window', 'top', 1.5),
+    on('Fridge freezer, stainless steel', 'top', 0),
+    on('Base cabinet, 45 cm, with shelves', 'top', 0.62), on('Kitchen sink with drainer', 'top', 1.1),
+    on('Open base cabinet, 60 cm', 'top', 2.1), on('Cooktop, 77 cm', 'top', 2.7, 0.83),
+    on('Open base cabinet, 80 cm', 'top', 2.7), on('Base cabinet, 45 cm, with shelves', 'top', 3.5),
+    on('Open wall cabinet, 70 cm', 'top', 0.62, 1.52), on('Range hood, chimney, flat canopy', 'top', 2.62, 1.52),
+    on('Open wall cabinet, 70 cm', 'top', end(0), 1.52),
   ]);
-  room('Kitchen, L-shaped', 3.6, 3.2, 'Kitchen', [
-    on('Single door', 'left', end(0.15)), on('Window', 'top', 1.2),
-    on('Fridge', 'top', 0), on('Dishwasher', 'top', 0.7), on('Kitchen sink with drainer', 'top', 1.3),
-    on('Short counter', 'top', end(0)), on('Cooker', 'right', 0.6), on('Short counter', 'right', 1.2), put('Table', 1.5, 2.2),
+  room('Kitchen, L-shaped', 3.8, 3.4, 'Kitchen', [
+    on('Single door', 'left', end(0.15)), on('Window', 'top', 1.4),
+    on('Fridge freezer, stainless steel', 'top', 0), on('Base cabinet, 80 cm, with drawer opening', 'top', 0.62),
+    on('Kitchen sink with drainer', 'top', 1.45), on('Open base cabinet, 60 cm', 'top', 2.5),
+    on('Open base cabinet, 40 cm', 'top', end(0)),
+    on('Cooktop, 77 cm', 'right', 0.65, 0.83), on('Open base cabinet, 80 cm', 'right', 0.65),
+    on('Open base cabinet, 60 cm', 'right', 1.5), on('Base cabinet, 45 cm, with shelves', 'right', 2.15),
+    on('Range hood, chimney, angled front', 'right', 0.58, 1.45),
+    on('Open wall cabinet, 70 cm', 'top', 0.62, 1.52), put('Table', 1.7, 2.4),
   ]);
-  room('Kitchen, galley', 3.6, 2.4, 'Kitchen', [
+  room('Kitchen, galley', 3.8, 2.6, 'Kitchen', [
     on('Open doorway', 'left'), on('Open doorway', 'right'),
-    on('Fridge', 'top', 0.1), on('Base cabinet', 'top', 0.8), on('Kitchen sink with drainer', 'top', 1.4), on('Short counter', 'top', 2.4),
-    on('Dishwasher', 'bottom', 0.6), on('Cooker', 'bottom', 1.7), on('Short counter', 'bottom', 2.3),
+    on('Fridge freezer, stainless steel', 'top', 0.1), on('Open base cabinet, 60 cm', 'top', 0.75),
+    on('Kitchen sink with drainer', 'top', 1.4), on('Open base cabinet, 80 cm', 'top', 2.45),
+    on('Wall cabinet, 110 cm, with lift-up door', 'top', 0.75, 1.52),
+    on('Dishwasher', 'bottom', 0.6), on('Cooktop, 77 cm', 'bottom', 1.2, 0.83), on('Open base cabinet, 80 cm', 'bottom', 1.2),
+    on('Range hood, chimney, flat canopy', 'bottom', 1.15, 1.52), on('Open base cabinet, 60 cm', 'bottom', 2.1),
+    on('Base cabinet, 45 cm, with shelves', 'bottom', 2.75),
   ]);
-  room('Kitchen with island', 4.6, 3.8, 'Kitchen', [
-    on('Wide opening', 'bottom'), on('Wide window', 'top', 1.3),
-    on('French door fridge', 'top', 0), on('Short counter', 'top', 0.9), on('Double sink', 'top', 1.8),
-    on('Dishwasher', 'top', 2.8), on('Range, six burners', 'top', 3.4), put('Island with stools', 2.3, 2.15),
+  room('Kitchen with island', 5.2, 4.4, 'Kitchen', [
+    on('Wide opening', 'bottom'), on('Wide window', 'top', 1.8),
+    on('Fridge, aluminium finish', 'top', 0), on('Tall cabinet with built-in appliance, 60 cm', 'top', 0.95),
+    on('Open base cabinet, 80 cm', 'top', 1.6), on('Double sink', 'top', 2.45),
+    on('Open base cabinet, 60 cm', 'top', 3.5), on('Cooktop, 77 cm', 'top', 4.1, 0.83),
+    on('Open base cabinet, 80 cm', 'top', 4.1),
+    on('Range hood, chimney, flat canopy', 'top', 4.03, 1.52),
+    put('Kitchen island, 3 m, with drawers', 2.6, 2.7), put('Bar stool, chrome', 1.7, 3.5), put('Bar stool, chrome', 2.6, 3.5), put('Bar stool, chrome', 3.5, 3.5),
   ]);
+
   room('Living room', 5.0, 4.0, 'Living room', [
     on('Single door', 'right', end(0.2)), on('Wide window', 'left'),
     put('Rug', 2.5, 2.1), put('Coffee table', 2.5, 2.1), on('TV unit', 'top'),
@@ -878,7 +896,7 @@
       };
       const element = make(entry, centre);
       if (!line) {
-        out.push({ ...element, angle: (AWAY[part.wall] * Math.PI) / 180 });
+        out.push({ ...element, angle: (AWAY[part.wall] * Math.PI) / 180, ...(part.lift ? { lift: part.lift } : {}) });
         return;
       }
       // run clockwise round the room, so that side 1 opens into it

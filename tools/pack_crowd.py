@@ -19,6 +19,14 @@ MAX_TRIS = 60000  # per model: enough to keep nearly all the detail, few enough 
 
 def nums(t, dt=float): return np.array(t.split(), dtype=dt) if t and t.strip() else np.array([], dtype=dt)
 
+SPLIT_TEXELS = 24   # a triangle covering more picture than this many pixels is cut into four
+MAX_SPLIT = 4
+
+def split4(T):
+    """Each triangle (or its picture coordinates) cut into four by its edge midpoints."""
+    a, b, c = T[:, 0], T[:, 1], T[:, 2]; ab, bc, ca = (a + b) / 2, (b + c) / 2, (c + a) / 2
+    return np.concatenate([np.stack(t, axis=1) for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))])
+
 class Scene:
     def __init__(self, folder):
         self.folder = folder
@@ -93,9 +101,21 @@ class Scene:
             for idx, uidx in polys:
                 w = (np.c_[P[idx.reshape(-1)], np.ones(idx.size)] @ M.T)[:, :3].reshape(-1, 3, 3)
                 if uv is not None and uidx is not None:
-                    c = uv[0][uidx.reshape(-1)].reshape(-1, 3, 2).mean(axis=1); img = look['image']; h, wd = img.shape[:2]
-                    col = img[np.minimum(h - 1, np.floor((1 - np.mod(c[:, 1], 1)) * h).astype(int)), np.minimum(wd - 1, np.floor(np.mod(c[:, 0], 1) * wd).astype(int))] / 255.0
-                else: col = np.tile(look['colour'], (len(idx), 1))
+                    # a large triangle holding a face or a pattern is cut into smaller ones, so each gets the colour of its own bit of the picture
+                    img = look['image']; h, wd = img.shape[:2]; tu = uv[0][uidx.reshape(-1)].reshape(-1, 3, 2)
+                    e1 = (tu[:, 1] - tu[:, 0]) * [wd, h]; e2 = (tu[:, 2] - tu[:, 0]) * [wd, h]
+                    texels = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]) / 2
+                    level = np.clip(np.ceil(np.log(np.maximum(texels, 1) / SPLIT_TEXELS) / np.log(4)), 0, MAX_SPLIT).astype(int)
+                    for L in range(MAX_SPLIT + 1):
+                        m = level == L
+                        if not m.any(): continue
+                        W, U = w[m], tu[m]
+                        for _ in range(L): W, U = split4(W), split4(U)
+                        c = U.mean(axis=1)
+                        col = img[np.minimum(h - 1, np.floor((1 - np.mod(c[:, 1], 1)) * h).astype(int)), np.minimum(wd - 1, np.floor(np.mod(c[:, 0], 1) * wd).astype(int))] / 255.0
+                        out.append((W, col))
+                    continue
+                col = np.tile(look['colour'], (len(idx), 1))
                 out.append((w, col))
     def node(self, n, M, out, depth=0):
         if depth > 24: return

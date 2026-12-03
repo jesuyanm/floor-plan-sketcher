@@ -304,7 +304,7 @@
       ctx.restore();
     }
     if (action && action.kind === 'measure') R.drawMeasure(ctx, view, state, { a: action.from, b: action.to });
-    if (selected.size && selecting() && !(action && action.kind === 'lasso')) drawHandles(px);
+    if (selected.size && selecting() && !(action && action.kind === 'lasso')) { drawFront(px); drawHandles(px); }
     if (action && action.kind === 'lasso' && action.pts.length > 1) ink(action.pts, R.ACCENT, 1, [8, 7], 'butt'); // square ends keep the gaps open
     if (action && action.kind === 'box') {
       const { from, to } = action;
@@ -1507,15 +1507,33 @@
     const box = E.bounds(items);
     const only1 = items.length === 1 ? items[0] : null;
     const resizable = only1 && (M.BOXED.includes(only1.type) || only1.type === 'image');
-    const above = items.some((el) => el.type === 'door') ? 44 : resizable ? 46 : 30;
+    const above = items.some((el) => el.type === 'door') ? 44 : resizable ? (tiny ? 60 : 46) : 30;
+    const tiny = resizable && Math.min(only1.w, only1.h) * view.scale < 44; // small things keep only corner knobs, pushed clear of the body
     if (resizable) { // square knobs on every corner and side, each moving that side or corner only
-      const gap = 13 / view.scale;
-      for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const gap = (tiny ? 18 : 13) / view.scale;
+      for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]].filter(([sx, sy]) => !tiny || (sx && sy))) {
         const out = G.rotate({ x: sx * (only1.w / 2 + gap), y: sy * (only1.h / 2 + gap) }, only1.angle);
         points.push({ id: only1.id, kind: 'size', sx, sy, p: G.add(only1.c, out) });
       }
     }
     return [...points, { kind: 'turn', p: { x: box.cx, y: box.minY - above / view.scale }, pivot: { x: box.cx, y: box.cy } }];
+  }
+
+  /* A small arrow on the front edge (the bottom of the drawing, before it is turned), so front, back, left and right can be read. */
+  function drawFront(px) {
+    const items = chosen();
+    const el = items.length === 1 ? items[0] : null;
+    if (!el || !M.BOXED.includes(el.type) || M.isGround(el) || ['door', 'window', 'sliding'].includes(el.type)) return;
+    const size = Math.min(el.w, el.h, 0.9 * 40 * px);
+    const tip = G.add(el.c, G.rotate({ x: 0, y: el.h / 2 + 7 * px }, el.angle));
+    const base = (dx) => G.add(el.c, G.rotate({ x: dx, y: el.h / 2 - 3 * px }, el.angle));
+    const half = Math.max(4 * px, Math.min(size / 3, 8 * px));
+    ctx.save();
+    ctx.fillStyle = R.ACCENT;
+    ctx.beginPath();
+    ctx.moveTo(tip.x, tip.y); ctx.lineTo(base(-half).x, base(-half).y); ctx.lineTo(base(half).x, base(half).y);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
   }
 
   function drawHandles(px) {
@@ -2199,7 +2217,19 @@
 
   /* ---------- pointer input ---------- */
 
-  const hitAt = (world, interior) => M.hitTest(pickable(), world, 10 / view.scale, interior);
+  const hitAt = (world, interior) => {
+    const hit = M.hitTest(pickable(), world, 10 / view.scale, interior);
+    if (hit && hit.type !== 'room' && !M.isGround(hit)) return hit;
+    // a small item is easy to miss with a fingertip: the nearest one within a thumb's reach is taken
+    const reach = 22 / view.scale;
+    let near = null, best = Infinity;
+    for (const el of pickable()) {
+      if (!M.BOXED.includes(el.type) || M.isGround(el) || Math.max(el.w, el.h) * view.scale > 60) continue;
+      const d = G.dist(el.c, world) - Math.min(el.w, el.h) / 2;
+      if (d < reach && d < best) { best = d; near = el; }
+    }
+    return near || hit;
+  };
 
   const inkElement = (pts) => ({ type: 'ink', pts, brush: brush.type, color: brush.color,
     pressure: state.pressure && brush.type === 'pen',
@@ -3647,20 +3677,34 @@
       open.disabled = p.id === current;
       open.addEventListener('click', () => switchProject(p.id));
       row.append(open);
-      if (p.id !== current) {
-        const remove = control('button', { type: 'button', textContent: 'Delete', className: 'danger' });
-        remove.addEventListener('click', () => {
-          if (!confirm(`Delete “${p.name}” from this device? This cannot be undone.`)) return;
-          projects.remove(p.id);
-          listProjects();
-        });
-        row.append(remove);
-      }
+      const clear = control('button', { type: 'button', textContent: 'Clear' });
+      clear.addEventListener('click', () => {
+        if (!confirm(`Clear everything in “${p.name}”? The project stays, but its drawing is emptied.`)) return;
+        if (p.id === current) {
+          commit([]);
+          $('projects').close();
+          say('Project cleared. Undo brings it back.');
+          return;
+        }
+        projects.clear(p.id);
+        listProjects();
+      });
+      const remove = control('button', { type: 'button', textContent: 'Delete', className: 'danger' });
+      remove.addEventListener('click', () => {
+        if (!confirm(`Delete “${p.name}” from this device? This cannot be undone.`)) return;
+        const result = projects.remove(p.id);
+        if (result === 'removed') { listProjects(); return; }
+        switching = true;
+        location.reload();
+      });
+      row.append(clear, remove);
       return row;
     }));
   }
 
-  $('project-button').addEventListener('click', () => { closePopups(); listProjects(); $('projects').showModal(); });
+  const openHome = () => { closePopups(); listProjects(); $('projects').showModal(); };
+  $('project-button').addEventListener('click', openHome);
+  $('home-button').addEventListener('click', openHome);
   $('projects-close').addEventListener('click', () => $('projects').close());
   $('project-new').addEventListener('click', () => openSetup('new'));
   $('project-scale').addEventListener('click', () => openSetup('edit'));
@@ -4393,7 +4437,7 @@
   if (account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
   // ask the browser not to clear this site when it needs space
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  openStart(firstVisit);
+  if (firstVisit) openStart(true); // a plan that was open before the page reloaded simply stays open
   if (firstVisit) {
     // the plan is gone but copies of it are still here: offer them
     backups.list().then((versions) => {

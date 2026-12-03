@@ -528,3 +528,8 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .library-credit a { color: inherit; }
 
 .library-types { margin: 0; padding: 6px 10px; font-size: 12px; color: var(--muted, #5b6770); border-bottom: 1px solid var(--line); }
+
+/* the app name is the way home to the list of projects */
+h1 #home-button { all: unset; cursor: pointer; font: inherit; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; }
+h1 #home-button:hover { background: rgba(11, 99, 206, 0.08); }
+h1 #home-button:focus-visible { outline: 2px solid #0b63ce; outline-offset: 1px; }

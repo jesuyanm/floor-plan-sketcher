@@ -16,7 +16,7 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Floor Plan Sketcher</h1>
+    <h1><button type="button" id="home-button" title="Home: all your projects">Floor Plan Sketcher</button></h1>
     <button type="button" id="project-button" title="Projects"><span id="project-name">My plan</span> ▾</button>
     <div class="group">
       <button type="button" id="undo" title="Undo (Ctrl+Z)">Undo</button>
@@ -140,7 +140,7 @@
   </nav>
 
   <dialog id="projects" class="sheet" aria-labelledby="projects-title">
-    <h2 id="projects-title">Projects</h2>
+    <h2 id="projects-title">Your projects</h2>
     <ul id="project-list"></ul>
     <div class="actions">
       <button type="button" id="project-new" class="primary">New project</button>

@@ -63,12 +63,37 @@
         write(storage, list);
         return true;
       },
-      /* Only a plan that is not open can be deleted. */
+      /* Delete a project. If it is the open one, the most recently used other project opens in its place,
+         or, when it was the only one, a blank plan takes over. Returns 'switched' or 'reset' for the open one. */
       remove(id) {
         const list = read(storage);
-        if (id === list.current) return;
-        list.items = list.items.filter((p) => p.id !== id);
+        if (id !== list.current) {
+          list.items = list.items.filter((p) => p.id !== id);
+          write(storage, list);
+          return 'removed';
+        }
+        const others = list.items.filter((p) => p.id !== id).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+        if (!others.length) {
+          storage.removeItem(STORE);
+          list.items = [{ id: 'p1', name: 'My plan', updated: Date.now() }]; list.current = 'p1';
+          write(storage, list);
+          return 'reset';
+        }
+        const next = others[0];
+        storage.setItem(STORE, next.data || '');
+        list.items = list.items.filter((p) => p.id !== id).map((p) => (p === next ? (({ data, ...rest }) => rest)(p) : p));
+        list.current = next.id;
         write(storage, list);
+        return 'switched';
+      },
+      /* Empty a project that is not open, keeping its name. */
+      clear(id) {
+        const list = read(storage);
+        const item = list.items.find((p) => p.id === id);
+        if (!item || id === list.current) return false;
+        item.data = ''; item.updated = Date.now();
+        write(storage, list);
+        return true;
       },
     };
     return api;

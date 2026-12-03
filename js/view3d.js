@@ -314,15 +314,7 @@ float ink(vec2 p, float width) {
   float c = 1.0 / straight(p);
   float bx = abs(1.0 / straight(p + vec2(o.x, 0.0)) + 1.0 / straight(p - vec2(o.x, 0.0)) - 2.0 * c);
   float by = abs(1.0 / straight(p + vec2(0.0, o.y)) + 1.0 / straight(p - vec2(0.0, o.y)) - 2.0 * c);
-  float line = sketch > 0.5 ? smoothstep(0.006, 0.022, max(bx, by) / c) : smoothstep(0.012, 0.04, max(bx, by) / c);
-  if (sketch > 0.5) {
-    // outlines get a heavier stroke: the same edge test over a wider reach, which ignores flat slopes
-    vec2 w = pixel * (width + 1.6);
-    float c2 = 1.0 / straight(p);
-    float jx = abs(1.0 / straight(p + vec2(w.x, 0.0)) + 1.0 / straight(p - vec2(w.x, 0.0)) - 2.0 * c2);
-    float jy = abs(1.0 / straight(p + vec2(0.0, w.y)) + 1.0 / straight(p - vec2(0.0, w.y)) - 2.0 * c2);
-    line = max(line, smoothstep(0.012, 0.03, max(jx, jy) / c2));
-  }
+  float line = smoothstep(0.012, 0.04, max(bx, by) / c); // the same fine line in both looks
   return line;
 }
 void main() {
@@ -337,7 +329,7 @@ void main() {
     if (an > 0.5 && an < 0.96) drawn = 1.0;
   }
   vec3 colour = clean(uv) * mix(1.0, dark, strength * (1.0 - 0.9 * drawn));
-  colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 2.0, drawn)) * mix(0.95, 0.2, leafy));
+  colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 1.3, drawn)) * mix(0.95, 0.2, leafy));
   gl_FragColor = vec4(colour, 1.0);
 }`;
 
