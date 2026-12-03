@@ -125,10 +125,13 @@
       }
       if (!closed) for (const i of [0, n - 1]) edge(pen, [outer[i].x, y1, outer[i].y], [inner[i].x, y1, inner[i].y]);
     }
-    /* An imported model: its triangles, placed by `place` (model x, y, z to world), shaded flat in its own colours,
-       with its sharp edges drawn as lines. */
+    /* An imported model: its triangles, placed by `place` (model x, y, z to world), in its own colours. Faces that meet at a
+       gentle angle share smoothed corner normals, so curved parts look round instead of faceted; sharp creases stay sharp.
+       Very dark parts are glossy and plain grey ones metallic. Its sharp edges are drawn as lines. */
     function mesh(model, place) {
       const { pos, col, edges } = model, count = pos.length / 9;
+      const mid = place(0, model.dims.h / 2, 0), faces = [], at = new Map();
+      const key = (q) => `${Math.round(q[0] * 2000)},${Math.round(q[1] * 2000)},${Math.round(q[2] * 2000)}`;
       for (let t = 0; t < count; t++) {
         const o = t * 9, p = [0, 1, 2].map((k) => place(pos[o + k * 3], pos[o + k * 3 + 1], pos[o + k * 3 + 2]));
         const u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], v = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
@@ -137,9 +140,26 @@
         if (l < 1e-12) continue;
         n = n.map((x) => x / l);
         // point the face away from the middle of the model, whichever way the file wound it
-        const mid = place(0, model.dims.h / 2, 0), out = [(p[0][0] + p[1][0] + p[2][0]) / 3 - mid[0], (p[0][1] + p[1][1] + p[2][1]) / 3 - mid[1], (p[0][2] + p[1][2] + p[2][2]) / 3 - mid[2]];
+        const out = [(p[0][0] + p[1][0] + p[2][0]) / 3 - mid[0], (p[0][1] + p[1][1] + p[2][1]) / 3 - mid[1], (p[0][2] + p[1][2] + p[2][2]) / 3 - mid[2]];
         if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map((x) => -x);
-        tri(solid, p[0], p[1], p[2], n, [col[t * 3] / 255, col[t * 3 + 1] / 255, col[t * 3 + 2] / 255], 1);
+        const face = { t, p, n, area: l, keys: p.map(key) };
+        faces.push(face);
+        for (const k of face.keys) { const list = at.get(k); if (list) list.push(face); else at.set(k, [face]); }
+      }
+      const crease = Math.cos(0.7); // about 40 degrees
+      for (const f of faces) {
+        const c = [col[f.t * 3] / 255, col[f.t * 3 + 1] / 255, col[f.t * 3 + 2] / 255];
+        const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], sat = Math.max(...c) - Math.min(...c);
+        const mat = lum < 0.16 ? 7 : sat < 0.07 && lum > 0.35 && lum < 0.78 ? 6 : 0;
+        for (let k = 0; k < 3; k++) {
+          const sum = [0, 0, 0];
+          for (const g of at.get(f.keys[k])) {
+            if (g.n[0] * f.n[0] + g.n[1] * f.n[1] + g.n[2] * f.n[2] < crease) continue;
+            sum[0] += g.n[0] * g.area; sum[1] += g.n[1] * g.area; sum[2] += g.n[2] * g.area;
+          }
+          const m = Math.hypot(sum[0], sum[1], sum[2]) || 1, vn = [sum[0] / m, sum[1] / m, sum[2] / m];
+          solid.push(f.p[k][0], f.p[k][1], f.p[k][2], vn[0], vn[1], vn[2], c[0], c[1], c[2], 1 + mat);
+        }
       }
       for (let i = 0; i + 5 < edges.length; i += 6) edge(lines, place(edges[i], edges[i + 1], edges[i + 2]), place(edges[i + 3], edges[i + 4], edges[i + 5]));
     }

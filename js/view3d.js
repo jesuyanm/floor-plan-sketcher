@@ -189,9 +189,84 @@
     return new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column])));
   }
 
+  /* After the scene is drawn: darken creases and contact points (ambient occlusion), then smooth jagged edges (FXAA). */
+  const QUAD = `attribute vec2 position; varying vec2 uv;
+void main() { uv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }`;
+
+  const OCCLUDE = `precision highp float;
+varying vec2 uv;
+uniform sampler2D depthMap;
+uniform vec2 texel;
+uniform vec2 lens;   /* aspect, tan(fov) */
+uniform vec2 clip;   /* near, far */
+uniform float reach; /* metres */
+float straight(vec2 p) { float z = texture2D(depthMap, p).r * 2.0 - 1.0; return 2.0 * clip.x * clip.y / (clip.y + clip.x - z * (clip.y - clip.x)); }
+vec3 at(vec2 p, float d) { return vec3((p * 2.0 - 1.0) * vec2(lens.x, 1.0) * lens.y * d, d); }
+void main() {
+  if (texture2D(depthMap, uv).r > 0.99999) { gl_FragColor = vec4(1.0); return; }
+  float d = straight(uv);
+  vec3 here = at(uv, d);
+  vec2 e = texel * 3.0;
+  float dr = straight(uv + vec2(e.x, 0.0)), dl = straight(uv - vec2(e.x, 0.0)), du = straight(uv + vec2(0.0, e.y)), dd = straight(uv - vec2(0.0, e.y));
+  vec3 px = abs(dr - d) < abs(dl - d) ? at(uv + vec2(e.x, 0.0), dr) - here : here - at(uv - vec2(e.x, 0.0), dl);
+  vec3 py = abs(du - d) < abs(dd - d) ? at(uv + vec2(0.0, e.y), du) - here : here - at(uv - vec2(0.0, e.y), dd);
+  vec3 n = normalize(cross(px, py));
+  if (dot(n, here) > 0.0) n = -n;
+  float rad = min(reach / (d * lens.y * 2.0), 0.3);
+  float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+  float sum = 0.0;
+  for (int i = 0; i < 14; i++) {
+    float a = turn + float(i) * 2.399963;
+    float r = sqrt((float(i) + 0.5) / 14.0) * rad;
+    vec2 p = uv + vec2(cos(a) / lens.x, sin(a)) * r;
+    vec3 v = at(p, straight(p)) - here;
+    float len = length(v) + 0.0001;
+    sum += max(dot(n, v) / len - 0.3, 0.0) * clamp(1.0 - len / reach, 0.0, 1.0);
+  }
+  gl_FragColor = vec4(vec3(clamp(1.0 - sum / 14.0 * 4.0, 0.0, 1.0)), 1.0);
+}`;
+
+  const COMPOSE = `precision highp float;
+varying vec2 uv;
+uniform sampler2D scene, occlusion, depthMap;
+uniform vec2 pixel, aoPixel, clip;
+uniform float strength;
+float straight(vec2 p) { float z = texture2D(depthMap, p).r * 2.0 - 1.0; return 2.0 * clip.x * clip.y / (clip.y + clip.x - z * (clip.y - clip.x)); }
+float soft(float centre) {
+  float sum = 0.0, weight = 0.0;
+  for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) {
+    vec2 p = uv + (vec2(float(x), float(y)) - 1.5) * aoPixel;
+    float w = exp(-abs(straight(p) - centre) / (centre * 0.02 + 0.02));
+    sum += texture2D(occlusion, p).r * w;
+    weight += w;
+  }
+  return sum / max(weight, 0.0001);
+}
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+vec3 clean(vec2 p) {
+  vec3 nw = texture2D(scene, p + vec2(-1.0, -1.0) * pixel).rgb, ne = texture2D(scene, p + vec2(1.0, -1.0) * pixel).rgb;
+  vec3 sw = texture2D(scene, p + vec2(-1.0, 1.0) * pixel).rgb, se = texture2D(scene, p + vec2(1.0, 1.0) * pixel).rgb;
+  vec3 m = texture2D(scene, p).rgb;
+  float lnw = luma(nw), lne = luma(ne), lsw = luma(sw), lse = luma(se), lm = luma(m);
+  float lo = min(lm, min(min(lnw, lne), min(lsw, lse))), hi = max(lm, max(max(lnw, lne), max(lsw, lse)));
+  vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), (lnw + lsw) - (lne + lse));
+  float cut = max((lnw + lne + lsw + lse) * 0.25 * 0.125, 1.0 / 128.0);
+  float inv = 1.0 / (min(abs(dir.x), abs(dir.y)) + cut);
+  dir = clamp(dir * inv, vec2(-8.0), vec2(8.0)) * pixel;
+  vec3 a = 0.5 * (texture2D(scene, p + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(scene, p + dir * (2.0 / 3.0 - 0.5)).rgb);
+  vec3 b = a * 0.5 + 0.25 * (texture2D(scene, p + dir * -0.5).rgb + texture2D(scene, p + dir * 0.5).rgb);
+  float lb = luma(b);
+  return (lb < lo || lb > hi) ? a : b;
+}
+void main() {
+  float d = straight(uv);
+  float dark = texture2D(depthMap, uv).r > 0.99999 ? 1.0 : soft(d);
+  gl_FragColor = vec4(clean(uv) * mix(1.0, dark, strength), 1.0);
+}`;
+
   function create(canvas, options = {}) {
     const small = !!options.small; // little pictures: no shadows
-    let gl = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
+    let gl = null, post = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
     const orbit = { target: [0, 0, 0], turn: 0, tilt: 0.85, far: 10 };
     /* Standing inside the plan: a spot on the floor, which way you face, and how high your eyes are. */
     const eye = { x: 0, z: 0, yaw: 0, pitch: 0, height: 1.55 };
@@ -223,6 +298,7 @@
           const part = gl.createShader(type);
           gl.shaderSource(part, source);
           gl.compileShader(part);
+          if (!gl.getShaderParameter(part, gl.COMPILE_STATUS)) console.warn('3D shader', gl.getShaderInfoLog(part));
           return part;
         };
         const made = gl.createProgram();
@@ -230,6 +306,7 @@
         gl.attachShader(made, compile(gl.FRAGMENT_SHADER, fragment));
         ['position', 'normal', 'colour'].forEach((name, i) => gl.bindAttribLocation(made, i, name));
         gl.linkProgram(made);
+        if (!gl.getProgramParameter(made, gl.LINK_STATUS)) console.warn('3D link', gl.getProgramInfoLog(made), [...made.__s || []]);
         return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
       };
       derivs = gl.getExtension('OES_standard_derivatives');
@@ -253,6 +330,16 @@
         const ok = shadowProgram && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         if (ok) shadow = { depth, frame, ready: false };
+      }
+      post = null;
+      if (!small && gl.getExtension('WEBGL_depth_texture')) {
+        const occlude = link(QUAD, OCCLUDE), compose = link(QUAD, COMPOSE);
+        if (occlude && compose) {
+          const quad = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+          post = { occlude, compose, quad, sceneFrame: gl.createFramebuffer(), occlusionFrame: gl.createFramebuffer(), colour: gl.createTexture(), depth: gl.createTexture(), occlusion: gl.createTexture(), w: 0, h: 0 };
+        }
       }
       shadowDirty = true;
       for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
@@ -290,6 +377,71 @@
       shadow.ready = true;
     }
 
+    /* Size the off-screen pictures the scene is drawn into before the finishing pass. */
+    function sizePost(width, height) {
+      if (post.w === width && post.h === height) return;
+      post.w = width; post.h = height;
+      const aw = Math.max(1, width >> 1), ah = Math.max(1, height >> 1);
+      const make = (texture, w, h, format, type, filter) => {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, format, type, null);
+        for (const [pname, value] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, pname, value);
+      };
+      make(post.colour, width, height, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+      make(post.depth, width, height, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+      make(post.occlusion, aw, ah, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, post.sceneFrame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, post.colour, 0);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, post.depth, 0);
+      const sceneOk = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, post.occlusionFrame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, post.occlusion, 0);
+      const occlusionOk = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      post.ok = sceneOk && occlusionOk;
+      if (!post.ok) console.warn('3D post framebuffers', sceneOk, occlusionOk);
+    }
+
+    /* Crease shading from the depth picture, then the scene with that shading and smoothed edges, onto the screen. */
+    function finishPicture(width, height, cam) {
+      const near = cam.near || Math.max(0.05, cam.far / 200), end = cam.end || cam.far * 6 + 100;
+      const lens = [width / height, Math.tan(cam.fov || 0.35)];
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.depthMask(false);
+      gl.disableVertexAttribArray(1);
+      gl.disableVertexAttribArray(2);
+      gl.bindBuffer(gl.ARRAY_BUFFER, post.quad);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const put = (program, name, ...v) => gl[`uniform${v.length}f`](gl.getUniformLocation(program, name), ...v);
+      const unit = (n, texture) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, texture); };
+      gl.bindFramebuffer(gl.FRAMEBUFFER, post.occlusionFrame);
+      gl.viewport(0, 0, Math.max(1, width >> 1), Math.max(1, height >> 1));
+      gl.useProgram(post.occlude);
+      unit(0, post.depth);
+      gl.uniform1i(gl.getUniformLocation(post.occlude, 'depthMap'), 0);
+      put(post.occlude, 'texel', 1 / width, 1 / height);
+      put(post.occlude, 'lens', lens[0], lens[1]);
+      put(post.occlude, 'clip', near, end);
+      put(post.occlude, 'reach', 0.55);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, width, height);
+      gl.useProgram(post.compose);
+      unit(0, post.colour); unit(1, post.occlusion); unit(2, post.depth);
+      ['scene', 'occlusion', 'depthMap'].forEach((name, i) => gl.uniform1i(gl.getUniformLocation(post.compose, name), i));
+      put(post.compose, 'pixel', 1 / width, 1 / height);
+      put(post.compose, 'aoPixel', 1 / Math.max(1, width >> 1), 1 / Math.max(1, height >> 1));
+      put(post.compose, 'clip', near, end);
+      put(post.compose, 'strength', 0.9);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.enableVertexAttribArray(1);
+      gl.enableVertexAttribArray(2);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+    }
+
     function paint() {
       queued = false;
       if (!gl || !mesh || gl.isContextLost()) return;
@@ -297,15 +449,19 @@
       const width = Math.round(canvas.clientWidth * dpr), height = Math.round(canvas.clientHeight * dpr);
       if (!width || !height) return;
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-      gl.viewport(0, 0, width, height);
       const lined = drawing === 'lines';
+      if (!lined && shadowDirty) castShadows();
+      const cam = camera();
+      if (!lined && post) sizePost(width, height);
+      const finishing = !lined && post && post.ok;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, finishing ? post.sceneFrame : null);
+      gl.viewport(0, 0, width, height);
       if (lined) gl.clearColor(1, 1, 1, 1); else gl.clearColor(0.93, 0.945, 0.95, 1);
       gl.depthMask(true);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
-      if (!lined && shadowDirty) { castShadows(); gl.viewport(0, 0, width, height); gl.clearColor(0.93, 0.945, 0.95, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(program);
-      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, matrix(camera(), width / height));
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, matrix(cam, width / height));
       const shaded = !lined && shadow && shadow.ready;
       if (shaded) {
         gl.activeTexture(gl.TEXTURE0);
@@ -318,7 +474,7 @@
       gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), SUN);
       const plain = gl.getUniformLocation(program, 'plain'), paint = gl.getUniformLocation(program, 'paint');
       gl.uniform1f(gl.getUniformLocation(program, 'finish'), lined ? 0 : 1);
-      gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), frame(camera()).eye);
+      gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), frame(cam).eye);
       const draw = (key, kind = gl.TRIANGLES) => {
         if (!mesh[key] || !mesh[key].length) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
@@ -347,6 +503,7 @@
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       draw('clear');
+      if (finishing) finishPicture(width, height, cam);
     }
 
     const redraw = () => {
