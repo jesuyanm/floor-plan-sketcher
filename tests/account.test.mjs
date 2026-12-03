@@ -439,3 +439,17 @@ test('deleting an account frees its email address', async () => {
   await call('POST', '/auth/email/add', { email: 'del@example.com' }, b.token);
   assert.equal((await call('POST', '/auth/email/verify', { code: codeIn(sent[1]) }, b.token)).status, 200);
 });
+
+test('changing RESET_EPOCH wipes an account the next time it is used', async () => {
+  const { call, env, accounts } = setup();
+  const made = await call('POST', '/auth/register/password', { username: 'fresh1', password: 'a long enough password' });
+  assert.equal(made.status, 200);
+  env.RESET_EPOCH = 'one';
+  const again = await call('POST', '/auth/login/password', { username: 'fresh1', password: 'a long enough password' });
+  assert.notEqual(again.status, 200);
+  const remade = await call('POST', '/auth/register/password', { username: 'fresh1', password: 'another long password' });
+  assert.equal(remade.status, 200);
+  env.RESET_EPOCH = 'two';
+  const wiped = await call('POST', '/auth/login/password', { username: 'fresh1', password: 'another long password' });
+  assert.notEqual(wiped.status, 200);
+});

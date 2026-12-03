@@ -3614,11 +3614,20 @@
 
   let starting = false; // the very first visit has no plan to carry on with
 
+  let guest = false;     // chose to go on without an account, until the page is next opened
+  let gateFlow = false;  // the account sheet was opened from the start screen
+
   function renderStart() {
     const { current, items } = projects.list();
+    const gated = !account.signedIn() && !guest;
+    for (const id of ['start-gate']) $(id).hidden = !gated;
+    for (const id of ['start-account', 'start-continue-box', 'start-recent-box']) if (gated) $(id).hidden = true;
+    document.querySelector('#start > .actions').hidden = gated;
+    if (gated) return;
     const now = items.find((p) => p.id === current);
     const signed = account.signedIn();
     $('start-who').textContent = signed ? `Signed in as ${account.user()}. ${syncStatusText()}` : 'Sign in to keep your plans safe online and open them on other devices.';
+    $('start-account').hidden = false;
     $('start-account-btn').textContent = signed ? 'Account' : 'Sign in or create account';
     $('start-continue-box').hidden = starting;
     $('start-continue').textContent = `Continue “${now.name}”`;
@@ -3640,8 +3649,19 @@
     starting = first;
     renderStart();
     if (!$('start').open) $('start').showModal();
-    (first ? $('start-new') : $('start-continue')).focus();
+    const gated = !account.signedIn() && !guest;
+    (gated ? $('gate-in') : first ? $('start-new') : $('start-continue')).focus();
   }
+
+  const gateTo = (mode) => { gateFlow = true; $('start').close(); setAccountMode(mode); openAccount(); };
+  $('gate-in').addEventListener('click', () => gateTo('in'));
+  $('gate-new').addEventListener('click', () => gateTo('new'));
+  $('gate-guest').addEventListener('click', () => { guest = true; renderStart(); $(starting ? 'start-new' : 'start-continue').focus(); });
+  $('account').addEventListener('close', () => {
+    if (!gateFlow) return;
+    gateFlow = false;
+    openStart(starting);
+  });
 
   $('opt-start').addEventListener('click', () => openStart());
   $('start-continue').addEventListener('click', () => $('start').close());

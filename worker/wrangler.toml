@@ -6,6 +6,7 @@ compatibility_date = "2026-11-01"
 
 [vars]
 ALLOWED_ORIGIN = "https://jesuyanm.github.io"
+RESET_EPOCH = "2026-12-02"      # change this date to wipe every account and plan and start fresh
 DAILY_LIMIT = "200"            # questions per day, for all visitors together
 
 [[ratelimits]]

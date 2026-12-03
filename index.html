@@ -235,6 +235,14 @@
 
   <dialog id="start" class="sheet" aria-labelledby="start-title">
     <h2 id="start-title">Floor Plan Sketcher</h2>
+    <div id="start-gate" class="start-box" hidden>
+      <p>Sign in to keep your plans safe online and open them on your other devices. Or use it without an account: your plans stay in this browser only.</p>
+      <div class="actions">
+        <button type="button" id="gate-in" class="primary">Sign in</button>
+        <button type="button" id="gate-new">Create an account</button>
+        <button type="button" id="gate-guest">Continue without an account</button>
+      </div>
+    </div>
     <div id="start-account" class="start-box">
       <p id="start-who"></p>
       <div class="actions"><button type="button" id="start-account-btn"></button></div>
@@ -584,6 +592,7 @@
     <p id="toast" class="toast" role="status" aria-live="polite"></p>
   </main>
 
+  <script src="js/fresh.js"></script>
   <script src="js/geometry.js"></script>
   <script src="js/units.js"></script>
   <script src="js/projects.js"></script>

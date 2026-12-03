@@ -53,10 +53,20 @@ const MAX_EMAIL = 120;
 const addressKey = async (address) => `email:${b64u.enc(await sha256(address))}`;
 
 /* Which account holds each verified address. One object for the whole site. */
+/* Changing RESET_EPOCH in wrangler.toml wipes every account, plan and address: each object
+   empties itself the next time it is used, so everyone starts fresh. */
+async function startFresh(storage, env) {
+  const epoch = env && env.RESET_EPOCH;
+  if (!epoch || (await storage.get('epoch')) === epoch) return;
+  await storage.deleteAll();
+  await storage.put('epoch', epoch);
+}
+
 export class Directory {
-  constructor(state) { this.storage = state.storage; }
+  constructor(state, env) { this.storage = state.storage; this.env = env; }
 
   async fetch(request) {
+    await startFresh(this.storage, this.env);
     const { op, address, username } = await request.json();
     const key = await addressKey(address);
     const held = await this.storage.get(key);
@@ -133,6 +143,7 @@ export class Account {
   get rpId() { return new URL(this.origin).hostname; }
 
   async fetch(request) {
+    await startFresh(this.storage, this.env);
     const url = new URL(request.url);
     const op = `${request.method} ${url.pathname}`;
     try {
