@@ -3,6 +3,7 @@
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2;
+  const Parts = typeof module !== 'undefined' && module.exports ? require('./parts.js') : root.Parts;
 
   /* k carries the canvas, the box (x, y, w, h) and the drawing helpers. */
   const STYLES = {};
@@ -200,8 +201,12 @@
   /* ---------- kitchen ---------- */
   add('ucounter', (k) => {
     const { x, y, w, h } = k, d = Math.min(0.6, w * 0.3, h * 0.45);
-    k.shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x + d, y + d], [x + d, y + h], [x, y + h]);
-    k.stroke([x + d * 0.85, y + h], [x + d * 0.85, y + d * 0.85], [x + w - d * 0.85, y + d * 0.85], [x + w - d * 0.85, y + h]);
+    const arms = [['left', x, y, d, h], ['back', x + d, y, w - 2 * d, d], ['right', x + w - d, y, d, h]];
+    if (k.on('top')) {
+      k.shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x + d, y + d], [x + d, y + h], [x, y + h]);
+      k.stroke([x + d * 0.85, y + h], [x + d * 0.85, y + d * 0.85], [x + w - d * 0.85, y + d * 0.85], [x + w - d * 0.85, y + h]);
+      for (const [id, ax, ay, aw, ah] of arms) if (!k.on(id)) dashed(k, () => k.rect(ax, ay, aw, ah));
+    } else for (const [id, ax, ay, aw, ah] of arms) if (k.on(id)) k.rect(ax, ay, aw, ah);
   });
   add('basecab', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, k.y + k.h * 0.88, -k.x, k.y + k.h * 0.88); dot(k, 0, k.y + k.h * 0.94, 0.015); });
   add('wallcab', (k) => { k.rect(k.x, k.y, k.w, k.h); cross(k, k.x, k.y, k.w, k.h); });
@@ -1043,16 +1048,17 @@
     }
   };
   add('wardrobe:', (k) => {
-    k.rect(k.x, k.y, k.w, k.h, 0.012);
-    fine(k, () => k.rect(k.x + 0.03, k.y + 0.03, k.w - 0.06, k.h - 0.06));
-    hangers(k, k.x + 0.03, k.w - 0.06, k.h);
+    if (k.on('carcass')) { k.rect(k.x, k.y, k.w, k.h, 0.012); fine(k, () => k.rect(k.x + 0.03, k.y + 0.03, k.w - 0.06, k.h - 0.06)); }
+    if (k.on('rail')) hangers(k, k.x + 0.03, k.w - 0.06, k.h);
+    const n = Parts.doorCount(k.el), dw = k.w / n;
+    for (let i = 0; i < n; i++) if (k.on(`d${i + 1}`)) k.rect(k.x + i * dw + 0.004, k.y + k.h - 0.03, dw - 0.008, 0.03);
   });
   add('wardrobe:sliding', (k) => {
     const { x, y, w, h } = k, door = 0.035;
-    k.rect(x, y, w, h, 0.012);
-    hangers(k, x + 0.03, w - 0.06, h * 0.72);
-    k.rect(x, y + h - door * 2, w * 0.53, door);
-    k.rect(x + w * 0.47, y + h - door, w * 0.53, door);
+    if (k.on('carcass')) k.rect(x, y, w, h, 0.012);
+    if (k.on('rail')) hangers(k, x + 0.03, w - 0.06, h * 0.72);
+    if (k.on('d1')) k.rect(x, y + h - door * 2, w * 0.53, door);
+    if (k.on('d2')) k.rect(x + w * 0.47, y + h - door, w * 0.53, door);
   });
 
   /* ---------- desks and office ---------- */

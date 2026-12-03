@@ -17,8 +17,8 @@ test('a piece can be removed, recoloured and put back without leaving a trace', 
 });
 
 test('only items with named pieces offer them, and a new style forgets the old pieces', () => {
-  assert.ok(Parts.list('execdesk').length >= 4);
-  assert.strictEqual(Parts.has('sofa'), false);
+  assert.ok(Parts.list({ type: 'furniture', style: 'execdesk' }).length >= 4);
+  assert.strictEqual(Parts.has({ type: 'furniture', style: 'sofa' }), false);
   const entry = Lib.ITEMS.find((i) => i.style === 'builtindesk');
   const el = Parts.patch({ type: 'furniture', style: 'execdesk', c: { x: 0, y: 0 }, w: 2, h: 1.7 }, 'left', { off: true });
   assert.ok(!('parts' in Lib.restyle(el, entry)));

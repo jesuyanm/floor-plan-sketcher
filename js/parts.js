@@ -19,10 +19,27 @@
     ],
   };
 
+  /* a run of cabinets is one unit for about every 60 cm of its length; a wardrobe has a door for about every 50 cm */
+  const runUnits = (el) => Math.max(1, Math.min(8, Math.round(Math.max(el.w, el.h) / 0.6)));
+  const doorCount = (el) => (el.style === 'sliding' ? 2 : Math.max(2, Math.min(5, Math.round(el.w / 0.5))));
+  const numbered = (n, id, name) => Array.from({ length: n }, (_, i) => [`${id}${i + 1}`, n > 1 ? `${name} ${i + 1}` : name]);
+  const straight = (el) => [['top', 'Worktop'], ['toe', 'Toe kick'], ...numbered(runUnits(el), 'u', 'Cabinet')];
+  const wardrobe = (el) => [['carcass', 'Sides, top and back'], ['plinth', 'Plinth'], ['shelf', 'Shelf'], ['rail', 'Hanging rail'],
+    ...numbered(doorCount(el), 'd', 'Door'), ['handles', 'Handles']];
+  CATALOG['counter:'] = straight;
+  CATALOG['counter:island'] = straight;
+  CATALOG['counter:l'] = [['top', 'Worktop'], ['run', 'Long run'], ['return', 'Short return']];
+  CATALOG.ucounter = [['top', 'Worktop'], ['left', 'Left run'], ['back', 'Back run'], ['right', 'Right run']];
+  CATALOG['wardrobe:'] = wardrobe;
+  CATALOG['wardrobe:sliding'] = wardrobe;
+
+  const keyOf = (el) => (typeof el === 'string' ? el : el.type === 'furniture' ? el.style || '' : `${el.type}:${el.style || ''}`);
+  const entry = (el) => CATALOG[keyOf(el)];
+
   const MATERIALS = [['', 'As drawn'], ['plain', 'Painted'], ['grain', 'Wood grain'], ['stone', 'Stone'], ['metal', 'Metal'], ['gloss', 'Glass or gloss'], ['weave', 'Fabric']];
 
-  const list = (style) => (CATALOG[style] || []).map(([id, name]) => ({ id, name }));
-  const has = (style) => !!CATALOG[style];
+  const list = (el) => { const found = entry(el); return (typeof found === 'function' ? found(el) : found || []).map(([id, name]) => ({ id, name })); };
+  const has = (el) => !!entry(el);
   const get = (el, id) => (el && el.parts && el.parts[id]) || {};
   const on = (el, id) => !get(el, id).off;
   const colour = (el, id) => (/^#[0-9a-f]{6}$/i.test(get(el, id).fill) ? get(el, id).fill : null);
@@ -41,7 +58,7 @@
   const reset = (el) => { const next = { ...el }; delete next.parts; return next; };
   const changed = (el) => !!(el && el.parts && Object.keys(el.parts).length);
 
-  const Parts = { list, has, get, on, colour, patch, reset, changed, MATERIALS };
+  const Parts = { runUnits, doorCount, list, has, get, on, colour, patch, reset, changed, MATERIALS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Parts;
   else root.Parts = Parts;
 })(this);

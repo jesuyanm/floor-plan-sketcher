@@ -501,27 +501,40 @@
     }
     if (el.type === 'column') return whole(0, high(tall), C.wall, { top: C.top });
     if (el.type === 'wardrobe') {
-      const top = high(2.1), doors = Math.max(2, Math.min(5, Math.round(w / 0.5))), dw = w / doors;
-      box(-w / 2, -h / 2, w, h - 0.02, 0.06, top, C.wood);
-      box(-w / 2 + 0.02, -h / 2, w - 0.04, h, 0, 0.06, C.darkwood); // the plinth
-      for (let i = 0; i < doors; i++) {
-        box(-w / 2 + i * dw + 0.004, h / 2 - 0.02, dw - 0.008, 0.02, 0.07, top - 0.01, C.wood);
-        const edge = i % 2 ? -w / 2 + i * dw + 0.05 : -w / 2 + (i + 1) * dw - 0.06;
-        box(edge, h / 2 - 0.03, 0.012, 0.012, 0.95, 1.2, C.metal); // the handle
-      }
+      const top = high(2.1), doors = P.doorCount(el), dw = w / doors, deep = h - 0.02;
+      group('carcass', () => {
+        box(-w / 2, -h / 2, 0.02, deep, 0.06, top, C.wood); box(w / 2 - 0.02, -h / 2, 0.02, deep, 0.06, top, C.wood); // the sides
+        box(-w / 2, -h / 2, w, deep, top - 0.02, top, C.wood); box(-w / 2, -h / 2, w, 0.02, 0.06, top, C.wood); // the top and back
+        box(-w / 2, -h / 2, w, deep, 0.06, 0.08, C.wood);
+      });
+      group('plinth', () => box(-w / 2 + 0.02, -h / 2, w - 0.04, h, 0, 0.06, C.darkwood));
+      group('shelf', () => box(-w / 2 + 0.02, -h / 2 + 0.02, w - 0.04, deep - 0.04, top - 0.38, top - 0.36, C.wood));
+      group('rail', () => box(-w / 2 + 0.03, -h / 2 + deep / 2 - 0.012, w - 0.06, 0.024, top - 0.5, top - 0.476, C.metal));
+      for (let i = 0; i < doors; i++) group(`d${i + 1}`, () => box(-w / 2 + i * dw + 0.004, h / 2 - 0.02, dw - 0.008, 0.02, 0.07, top - 0.01, C.wood));
+      group('handles', () => {
+        for (let i = 0; i < doors; i++) {
+          const edge = i % 2 ? -w / 2 + i * dw + 0.05 : -w / 2 + (i + 1) * dw - 0.06;
+          box(edge, h / 2 - 0.03, 0.012, 0.012, 0.95, 1.2, C.metal);
+        }
+      });
       return;
     }
     if (el.type === 'counter') {
+      const top = high(0.9);
       if (style === 'l') {
         const d = Math.min(0.6, w * 0.5, h * 0.5);
-        b3.prism([at(-w / 2, -h / 2), at(w / 2, -h / 2), at(w / 2, h / 2), at(w / 2 - d, h / 2), at(w / 2 - d, -h / 2 + d), at(-w / 2, -h / 2 + d)],
-          0, high(0.9), colour(C.grey), { top: C.darkwood });
+        group('top', () => { box(-w / 2, -h / 2, w, d, top - 0.04, top, C.darkwood); box(w / 2 - d, -h / 2 + d, d, h - d, top - 0.04, top, C.darkwood); });
+        group('run', () => box(-w / 2, -h / 2, w, d, 0, top - 0.04, C.grey));
+        group('return', () => box(w / 2 - d, -h / 2 + d, d, h - d, 0, top - 0.04, C.grey));
         return;
       }
-      const top = high(0.9);
-      whole(0, 0.1, C.black); // the toe kick
-      whole(0.1, top - 0.04, C.grey);
-      return whole(top - 0.04, top, C.grey, { top: C.darkwood }); // the worktop
+      const units = P.runUnits(el), alongX = w >= h, len = alongX ? w : h, gap = 0.003;
+      group('toe', () => whole(0, 0.1, C.black));
+      for (let i = 0; i < units; i++) {
+        const from = -len / 2 + (i * len) / units + gap, size = len / units - 2 * gap;
+        group(`u${i + 1}`, () => (alongX ? box(from, -h / 2, size, h, 0.1, top - 0.04, C.grey) : box(-w / 2, from, w, size, 0.1, top - 0.04, C.grey)));
+      }
+      return group('top', () => whole(top - 0.04, top, C.grey, { top: C.darkwood })); // the worktop
     }
     if (el.type === 'stove') {
       const top = high(0.9);

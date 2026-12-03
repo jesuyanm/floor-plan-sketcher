@@ -230,8 +230,11 @@
       laundrysink: () => { box(-hw, -front, w, h, 0, 0.55, C.wood); box(-hw, -front, w, h, 0.55, 0.85, C.white); box(-hw + 0.04, -front + 0.04, w - 0.08, h - 0.08, 0.6, 0.85, C.water, { alpha: 0.3 }); box(-0.02, -front, 0.04, 0.05, 0.85, 1.0, C.metal); },
       ucounter: () => {
         const d = Math.min(0.6, w * 0.3, h * 0.45), t = top;
-        box(-hw, -front, w, d, 0, t, C.grey); box(-hw, -front, d, h, 0, t, C.grey); box(hw - d, -front, d, h, 0, t, C.grey);
-        box(-hw, -front, w, d, t, t + 0.03, C.darkwood); box(-hw, -front + d, d, h - d, t, t + 0.03, C.darkwood); box(hw - d, -front + d, d, h - d, t, t + 0.03, C.darkwood);
+        const g = k.group;
+        g('back', () => box(-hw + d, -front, w - 2 * d, d, 0, t, C.grey));
+        g('left', () => box(-hw, -front, d, h, 0, t, C.grey));
+        g('right', () => box(hw - d, -front, d, h, 0, t, C.grey));
+        g('top', () => { box(-hw, -front, w, d, t, t + 0.03, C.darkwood); box(-hw, -front + d, d, h - d, t, t + 0.03, C.darkwood); box(hw - d, -front + d, d, h - d, t, t + 0.03, C.darkwood); });
       },
       bar: () => {
         const bar = h * 0.45;

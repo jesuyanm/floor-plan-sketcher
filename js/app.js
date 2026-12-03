@@ -704,7 +704,7 @@
     show('sel-label-row', !many && !['ink', 'image', 'measure'].includes(type));
     show('sel-type-row', !many && !['text', 'ink', 'image', 'measure'].includes(type));
     show('sel-style-row', !many && L.variants(el).length > 1);
-    show('sel-parts-row', !many && el.type === 'furniture' && P.has(el.style));
+    show('sel-parts-row', !many && P.has(el));
     const wall = pickedWall();
     const shapes = wall ? null : shapeSelected();
     show('sel-w-row', (linear && type !== 'wall') || boxed || !!shapes);
@@ -773,8 +773,8 @@
       return pick;
     }));
 
-    if (P.has(el.style) && el.type === 'furniture') {
-      $('sel-parts').replaceChildren(...P.list(el.style).map((piece) => {
+    if (P.has(el)) {
+      $('sel-parts').replaceChildren(...P.list(el).map((piece) => {
         const now = P.get(el, piece.id), gone = !!now.off;
         const row = control('div', { className: 'piece' });
         const name = control('span', { textContent: piece.name });

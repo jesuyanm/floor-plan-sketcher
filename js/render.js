@@ -303,6 +303,19 @@
       };
     }
     const done = () => { delete ctx.fill; };
+    const on = (id) => !(el.parts && el.parts[id] && el.parts[id].off);
+    // the cabinets under a straight counter, side by side along its long edge
+    const runCells = (long, deep, turned) => {
+      const n = root.Parts.runUnits(el), cw = long / n;
+      if (n < 2 && on('u1') && !on('top')) { ctx.save(); if (turned) ctx.rotate(Math.PI / 2); rect(-long / 2, -deep / 2, long, deep); ctx.restore(); return; }
+      ctx.save(); if (turned) ctx.rotate(Math.PI / 2);
+      for (let i = 0; i < n; i++) {
+        const cell = () => rect(-long / 2 + i * cw, -deep / 2, cw, deep);
+        if (on(`u${i + 1}`)) { if (n > 1 || !on('top')) cell(); } else if (on('top')) ghost(cell);
+      }
+      ctx.restore();
+    };
+    const ghost = (draw) => { ctx.save(); ctx.setLineDash([line * 4, line * 3]); draw(); ctx.restore(); }; // where a piece was taken away
 
     if (el.style === 'model') { // an imported model, seen from above
       const model = root.Models && root.Models.get(el.model);
@@ -388,7 +401,7 @@
     }
 
     if (el.type === 'furniture') {
-      root.Fittings.draw(el.style, { ctx, line, x, y, w, h, s: Math.min(w, h), rect, oval, stroke, shape, chair, mark, on: (id) => !(el.parts && el.parts[id] && el.parts[id].off) });
+      root.Fittings.draw(el.style, { ctx, line, x, y, w, h, s: Math.min(w, h), rect, oval, stroke, shape, chair, mark, el, on: (id) => !(el.parts && el.parts[id] && el.parts[id].off) });
       done(); ctx.restore();
       return;
     }
@@ -400,7 +413,7 @@
       const across = (['bath', 'sofa', 'wardrobe'].includes(el.type) && h > w) || (['toilet', 'bed'].includes(el.type) && w > h);
       const W = across ? h : w, H = across ? w : h;
       if (across) ctx.rotate(Math.PI / 2);
-      root.Fittings.draw(drawn, { ctx, line, x: -W / 2, y: -H / 2, w: W, h: H, s: Math.min(W, H), rect, oval, stroke, shape, chair, mark });
+      root.Fittings.draw(drawn, { ctx, line, x: -W / 2, y: -H / 2, w: W, h: H, s: Math.min(W, H), rect, oval, stroke, shape, chair, mark, el, on });
       done(); ctx.restore();
       return;
     }
@@ -411,10 +424,15 @@
       const kind = `${el.type}:${el.style || ''}`;
       if (kind === 'counter:l') {
         const d = Math.min(0.6, w * 0.5, h * 0.5);
-        shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
-        stroke([x, y + d * 0.15], [x + w - d * 0.15, y + d * 0.15], [x + w - d * 0.15, y + h]);
+        const arms = [['run', x, y, w, d], ['return', x + w - d, y + d, d, h - d]];
+        if (on('top')) {
+          shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
+          stroke([x, y + d * 0.15], [x + w - d * 0.15, y + d * 0.15], [x + w - d * 0.15, y + h]);
+          for (const [id, ax, ay, aw, ah] of arms) if (!on(id)) ghost(() => rect(ax, ay, aw, ah));
+        } else for (const [id, ax, ay, aw, ah] of arms) if (on(id)) rect(ax, ay, aw, ah);
       } else if (kind === 'counter:island') {
-        rect(x, y, w, h, 0.05); rect(x + 0.08, y + 0.08, w - 0.16, h - 0.16, 0.03);
+        if (on('top')) { rect(x, y, w, h, 0.05); rect(x + 0.08, y + 0.08, w - 0.16, h - 0.16, 0.03); }
+        runCells(w >= h ? w : h, w >= h ? h : w, w < h);
       } else if (kind === 'table:chairs' && el.round) {
         const s = Math.min(w, h) * 0.24, reach = Math.min(w, h) / 2 - s / 2;
         for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; chair(Math.sin(a) * reach, -Math.cos(a) * reach, s, a + Math.PI); }
@@ -463,8 +481,11 @@
         }
         break;
       case 'counter':
-        rect(X, Y, W, H);
-        ctx.beginPath(); ctx.moveTo(X, Y + H * 0.85); ctx.lineTo(X + W, Y + H * 0.85); ctx.stroke();
+        if (on('top')) {
+          rect(X, Y, W, H);
+          ctx.beginPath(); ctx.moveTo(X, Y + H * 0.85); ctx.lineTo(X + W, Y + H * 0.85); ctx.stroke();
+        }
+        runCells(W, H, false);
         break;
       case 'lift':
         rect(x, y, w, h);
