@@ -4269,6 +4269,7 @@
     $('three').showModal();
     try {
       if (!three) three = window.View3D.create($('three-canvas'));
+      if (typeof applyStyle === 'function') { let drawn = true; try { drawn = localStorage.getItem('floorplan.style3d.v1') !== 'real'; } catch { /* default */ } applyStyle(drawn); }
       three.look('lines'); // black lines on white each time it opens
       $('three-look').setAttribute('aria-pressed', 'false');
       $('three-look').textContent = 'In colour';
@@ -4284,6 +4285,14 @@
     save();
     three.show(model3d(), true);
   });
+  const STYLE_KEY = 'floorplan.style3d.v1';
+  const applyStyle = (on) => {
+    three.style(on);
+    $('three-style').setAttribute('aria-pressed', String(on));
+    $('three-style').textContent = on ? 'Drawn look' : 'Realistic';
+    try { localStorage.setItem(STYLE_KEY, on ? 'drawn' : 'real'); } catch { /* not kept */ }
+  };
+  $('three-style').addEventListener('click', () => applyStyle(!three.style()));
   $('three-look').addEventListener('click', () => {
     const colour = three.look() === 'lines';
     three.look(colour ? 'colour' : 'lines');

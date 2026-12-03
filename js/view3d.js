@@ -37,7 +37,7 @@
     precision mediump float;
     #endif
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
-    uniform float plain; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
+    uniform float sketch; uniform float plain; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
     uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
     uniform vec4 clipPlane; uniform float clipOn; uniform sampler2D reflA; uniform sampler2D reflB; uniform sampler2D reflC; uniform vec4 planeA; uniform vec4 planeB; uniform vec4 planeC; uniform vec2 viewSize; uniform float reflOn;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -147,6 +147,11 @@
       vec3 base = pow(albedo, vec3(2.2)) * tone;
       float ndl = max(dot(n, sunDir), 0.0), ndv = max(dot(n, toEye), 0.0);
       float sun = ndl * lit(ndl);
+      if (sketch > 0.5 && !glass) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
+        float lightv = 0.64 + 0.28 * sun + 0.08 * (n.y * 0.5 + 0.5);
+        gl_FragColor = vec4(min(vec3(1.0), albedo * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.1), m == 11.0 && shade.a >= 0.999 ? 0.98 : 1.0);
+        return;
+      }
       // sky light from above and bounce from the floor, less in low corners and under things
       float open = level ? 1.0 : 0.72 + 0.28 * smoothstep(0.0, 0.5, where.y);
       vec3 ambient = mix(vec3(0.30, 0.27, 0.24), vec3(0.40, 0.48, 0.62), n.y * 0.5 + 0.5) * open;
@@ -273,7 +278,7 @@ void main() {
 varying vec2 uv;
 uniform sampler2D scene, occlusion, depthMap;
 uniform vec2 pixel, aoPixel, clip;
-uniform float strength;
+uniform float strength; uniform float sketch;
 float straight(vec2 p) { float z = texture2D(depthMap, p).r * 2.0 - 1.0; return 2.0 * clip.x * clip.y / (clip.y + clip.x - z * (clip.y - clip.x)); }
 float soft(float centre) {
   float sum = 0.0, weight = 0.0;
@@ -309,7 +314,7 @@ float ink(vec2 p, float width) {
   float c = 1.0 / straight(p);
   float bx = abs(1.0 / straight(p + vec2(o.x, 0.0)) + 1.0 / straight(p - vec2(o.x, 0.0)) - 2.0 * c);
   float by = abs(1.0 / straight(p + vec2(0.0, o.y)) + 1.0 / straight(p - vec2(0.0, o.y)) - 2.0 * c);
-  return smoothstep(0.012, 0.04, max(bx, by) / c);
+  return sketch > 0.5 ? smoothstep(0.006, 0.022, max(bx, by) / c) : smoothstep(0.012, 0.04, max(bx, by) / c);
 }
 void main() {
   float d = straight(uv);
@@ -503,7 +508,8 @@ void main() {
       put(post.compose, 'pixel', 1 / width, 1 / height);
       put(post.compose, 'aoPixel', 1 / Math.max(1, width >> 1), 1 / Math.max(1, height >> 1));
       put(post.compose, 'clip', near, end);
-      put(post.compose, 'strength', 0.9);
+      put(post.compose, 'strength', sketchOn ? 0.3 : 0.9);
+      put(post.compose, 'sketch', sketchOn ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.activeTexture(gl.TEXTURE0);
       gl.enableVertexAttribArray(1);
@@ -535,7 +541,7 @@ void main() {
     let overhead = null;
     /* Mirrors and water: flat reflective faces found in the glass buffer, each drawn again, mirrored, for a true reflection. */
     const MIRROR = [0.81, 0.84, 0.855], WATER = [0.373, 0.714, 0.851];
-    let planes = [], reflect = null, dummy = null;
+    let planes = [], reflect = null, dummy = null, sketchOn = true;
     const near = (c, k) => Math.abs(c[0] - k[0]) + Math.abs(c[1] - k[1]) + Math.abs(c[2] - k[2]) < 0.07;
     function findPlanes() {
       planes = [];
@@ -652,7 +658,7 @@ void main() {
         const lift = 2 * (dot(pl.n, eyeAt) + pl.d);
         gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), [eyeAt[0] - lift * pl.n[0], eyeAt[1] - lift * pl.n[1], eyeAt[2] - lift * pl.n[2]]);
         gl.uniform4f(gl.getUniformLocation(program, 'clipPlane'), pl.n[0], pl.n[1], pl.n[2], pl.d);
-        put('clipOn', 1); put('reflOn', 0); put('plain', 0); put('finish', 1);
+        put('clipOn', 1); put('sketch', sketchOn ? 1 : 0); put('reflOn', 0); put('plain', 0); put('finish', 1);
         put('fogFrom', outdoors ? Math.max(60, (cam.far || 0) * 2.5) : 1e9);
         const shaded = shadow && shadow.ready;
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, blankTexture());
@@ -714,6 +720,7 @@ void main() {
       gl.useProgram(program);
       gl.uniformMatrix4fv(gl.getUniformLocation(program, 'mirrorM'), false, IDENT);
       gl.uniform1f(gl.getUniformLocation(program, 'clipOn'), 0);
+      gl.uniform1f(gl.getUniformLocation(program, 'sketch'), sketchOn ? 1 : 0);
       gl.uniform1f(gl.getUniformLocation(program, 'reflOn'), chosen.length ? 1 : 0);
       gl.uniform2f(gl.getUniformLocation(program, 'viewSize'), width, height);
       for (let i = 0; i < 3; i++) {
@@ -973,7 +980,7 @@ void main() {
     /* 'lines' (black on white, the default) or 'colour'. */
     const look = (next) => { if (next) { drawing = next; redraw(); } return drawing; };
 
-    return { show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, following: () => follow, follow: (on) => { follow = !!on; walk.lx = null; redraw(); } };
+    return { show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, following: () => follow, follow: (on) => { follow = !!on; walk.lx = null; redraw(); } };
   }
 
   root.View3D = { create, matrix };
