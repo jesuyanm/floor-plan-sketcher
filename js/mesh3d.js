@@ -6,6 +6,7 @@
   const G = node ? require('./geometry.js') : root.Geo;
   const M = node ? require('./model.js') : root.Model;
   const W = node ? require('./walls.js') : root.Walls;
+  const D = node ? require('./detail3d.js') : root.Detail3D;
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -260,6 +261,10 @@
     const high = (usual) => (el.tall > 0 ? el.tall : usual);
     const long = w >= h; // which way a sofa or stair runs
 
+    {
+      const kind = style || el.type, usual = high(TALL[kind] || 0.6);
+      if (D.detail({ style: kind, el, w, h, box, round, C, high, top: usual, at, b3, base, tall })) return;
+    }
     if (M.isGround(el)) {
       const rug = style.endsWith('rug') || style === 'yogamat';
       const lift = rug ? 0.02 : 0.012;
