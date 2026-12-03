@@ -368,6 +368,9 @@
       <h2 id="three-title">3D view</h2>
       <label>Wall height <select id="three-height"></select></label>
       <button type="button" id="three-look" aria-pressed="false">In colour</button>
+      <button type="button" id="three-eye" aria-pressed="false" title="Stand inside the plan and look around">Eye level</button>
+      <label id="three-eye-row" hidden>Your height <select id="three-person"></select></label>
+      <button type="button" id="three-tour" aria-pressed="false" hidden>Walk through</button>
       <button type="button" id="three-corner">Corner view</button>
       <button type="button" id="three-top">Top view</button>
       <button type="button" id="three-out" aria-label="Zoom out">−</button>
@@ -375,6 +378,12 @@
       <button type="button" id="three-close" class="primary">Back to plan</button>
     </div>
     <canvas id="three-canvas" tabindex="0" aria-label="3D view of the plan. Drag to turn, use two fingers to move and zoom, or use the arrow keys."></canvas>
+    <div class="three-pad" id="three-pad" hidden aria-label="Walk">
+      <button type="button" data-walk="up" aria-label="Walk forward">▲</button>
+      <button type="button" data-walk="turnLeft" aria-label="Turn left">◀</button>
+      <button type="button" data-walk="down" aria-label="Walk back">▼</button>
+      <button type="button" data-walk="turnRight" aria-label="Turn right">▶</button>
+    </div>
     <p class="three-hint">Drag to turn. Two fingers move and zoom.</p>
   </dialog>
 

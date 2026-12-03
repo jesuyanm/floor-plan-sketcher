@@ -466,3 +466,15 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .shows { margin: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line); }
 .shows legend { padding: 2px 4px; font-weight: 600; }
 .shows .row { min-height: 32px; }
+
+.three-pad { position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 64px);
+  grid-template-rows: repeat(2, 64px); gap: 8px; touch-action: none; }
+.three-pad[hidden] { display: none; }
+.three-pad button { min-width: 64px; min-height: 64px; font-size: 24px; border-radius: 12px; border: 1px solid #b8c0c6; background: rgba(255,255,255,0.92);
+  touch-action: none; -webkit-user-select: none; user-select: none; }
+.three-pad button:active, .three-pad button.held { background: #dbe8f7; }
+.three-pad [data-walk="up"] { grid-column: 2; grid-row: 1; }
+.three-pad [data-walk="turnLeft"] { grid-column: 1; grid-row: 2; }
+.three-pad [data-walk="down"] { grid-column: 2; grid-row: 2; }
+.three-pad [data-walk="turnRight"] { grid-column: 3; grid-row: 2; }
+.three-bar [hidden] { display: none; }

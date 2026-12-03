@@ -34,7 +34,7 @@
   /* Column-major perspective times view. */
   function matrix(orbit, aspect) {
     const { eye, right, up, back } = frame(orbit);
-    const f = 1 / Math.tan(0.35), near = Math.max(0.05, orbit.far / 200), end = orbit.far * 6 + 100;
+    const f = 1 / Math.tan(orbit.fov || 0.35), near = orbit.near || Math.max(0.05, orbit.far / 200), end = orbit.end || orbit.far * 6 + 100;
     const a = (end + near) / (near - end), b = (2 * end * near) / (near - end);
     const view = [right, up, back].map((axis) => [axis[0], axis[1], axis[2], -dot(axis, eye)]);
     const rows = [
@@ -49,6 +49,12 @@
   function create(canvas) {
     let gl = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
     const orbit = { target: [0, 0, 0], turn: 0, tilt: 0.85, far: 10 };
+    /* Standing inside the plan: a spot on the floor, which way you face, and how high your eyes are. */
+    const eye = { x: 0, z: 0, yaw: 0, pitch: 0, height: 1.55 };
+    let mode = 'orbit', tour = null, held = {}, last = 0, running = false;
+    const camera = () => (mode === 'eye'
+      ? { target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.62 }
+      : orbit);
 
     function start() {
       gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
@@ -88,7 +94,7 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.useProgram(program);
-      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, matrix(orbit, width / height));
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, matrix(camera(), width / height));
       const plain = gl.getUniformLocation(program, 'plain'), paint = gl.getUniformLocation(program, 'paint');
       const draw = (key, kind = gl.TRIANGLES) => {
         if (!mesh[key] || !mesh[key].length) return;
@@ -132,6 +138,8 @@
 
     /* Look at the whole plan, from a corner or straight down. */
     function frameAll(top) {
+      stopMoving();
+      mode = 'orbit';
       const size = sub(mesh.max, mesh.min);
       orbit.target = [(mesh.min[0] + mesh.max[0]) / 2, top ? 0 : mesh.max[1] * 0.2, (mesh.min[2] + mesh.max[2]) / 2];
       const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
@@ -158,14 +166,22 @@
       const x = all.reduce((s, p) => s + p.x, 0) / all.length, y = all.reduce((s, p) => s + p.y, 0) / all.length;
       return { x, y, spread: all.length > 1 ? Math.hypot(all[0].x - all[1].x, all[0].y - all[1].y) : 0 };
     };
-    const zoom = (factor) => { orbit.far = Math.max(1, Math.min(500, orbit.far * factor)); redraw(); };
+    const zoom = (factor) => { if (mode === 'eye') return; orbit.far = Math.max(1, Math.min(500, orbit.far * factor)); redraw(); };
     const slide = (dx, dy) => {
+      if (mode === 'eye') { step(dy * 0.012, -dx * 0.012); return; } // two fingers walk
       const { right, up } = frame(orbit);
       const per = (orbit.far * 0.73) / (canvas.clientHeight || 1);
       orbit.target = orbit.target.map((v, i) => v - right[i] * dx * per + up[i] * dy * per);
       redraw();
     };
     const spin = (dx, dy) => {
+      if (mode === 'eye') {
+        stopTour();
+        eye.yaw += dx * 0.005;
+        eye.pitch = Math.max(-1.3, Math.min(1.3, eye.pitch + dy * 0.004));
+        redraw();
+        return;
+      }
       orbit.turn -= dx * 0.008;
       orbit.tilt = Math.max(0.08, Math.min(1.569, orbit.tilt + dy * 0.006));
       redraw();
@@ -193,6 +209,10 @@
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0015)); }, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('keydown', (e) => {
+      if (mode === 'eye') {
+        const keys = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', a: 'left', A: 'left', d: 'right', D: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight' };
+        if (keys[e.key]) { hold(keys[e.key], true); e.preventDefault(); return; }
+      }
       const turns = { ArrowLeft: [30, 0], ArrowRight: [-30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key];
       if (turns) spin(...turns);
       else if (e.key === '+' || e.key === '=') zoom(0.85);
@@ -200,13 +220,95 @@
       else return;
       e.preventDefault();
     });
+    canvas.addEventListener('keyup', (e) => {
+      const keys = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', a: 'left', A: 'left', d: 'right', D: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight' };
+      if (keys[e.key]) hold(keys[e.key], false);
+    });
+    canvas.addEventListener('blur', () => { held = {}; });
     canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
     canvas.addEventListener('webglcontextrestored', () => { gl = null; start(); upload(); redraw(); });
+
+    /* ---------- walking about inside ---------- */
+
+    const stopTour = () => { tour = null; };
+    const stopMoving = () => { held = {}; tour = null; };
+    /* Move `ahead` metres the way you face and `aside` to your right. */
+    function step(ahead, aside) {
+      stopTour();
+      eye.x += -Math.sin(eye.yaw) * ahead + Math.cos(eye.yaw) * aside;
+      eye.z += -Math.cos(eye.yaw) * ahead - Math.sin(eye.yaw) * aside;
+      redraw();
+    }
+    const SPEED = 1.4; // a walking pace, metres a second
+    function tick(now) {
+      const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
+      last = now;
+      if (mode !== 'eye') { running = false; return; }
+      const ahead = (held.up ? 1 : 0) - (held.down ? 1 : 0), aside = (held.right ? 1 : 0) - (held.left ? 1 : 0), turn = (held.turnRight ? 1 : 0) - (held.turnLeft ? 1 : 0);
+      if (ahead || aside || turn) {
+        eye.yaw -= turn * 1.6 * dt;
+        const x = eye.x, z = eye.z;
+        step(ahead * SPEED * dt, aside * SPEED * dt);
+        if (x === eye.x && z === eye.z && !turn) redraw();
+      } else if (tour) {
+        const goal = tour.spots[tour.at];
+        const dx = goal[0] - eye.x, dz = goal[1] - eye.z, d = Math.hypot(dx, dz);
+        if (tour.wait > 0) {
+          tour.wait -= dt;
+          eye.yaw += Math.sin(now / 900) * 0.0015; // a slow look about while standing in a room
+        } else if (d < 0.1) {
+          tour.at = (tour.at + 1) % tour.spots.length;
+          tour.wait = 1.6;
+        } else {
+          const want = Math.atan2(-dx, -dz);
+          let gap = want - eye.yaw;
+          gap = Math.atan2(Math.sin(gap), Math.cos(gap));
+          eye.yaw += Math.max(-1.8 * dt, Math.min(1.8 * dt, gap));
+          eye.pitch += (0 - eye.pitch) * Math.min(1, 3 * dt);
+          if (Math.abs(gap) < 0.5) {
+            const go = Math.min(d, SPEED * dt);
+            eye.x += (dx / d) * go; eye.z += (dz / d) * go;
+          }
+        }
+        paint();
+      }
+      if (Object.values(held).some(Boolean) || tour) requestAnimationFrame(tick); else running = false;
+    }
+    const kick = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
+    /* Hold a direction: up, down, left, right (sidestep), turnLeft, turnRight. */
+    function hold(name, on) { held[name] = on; if (on) { tour = null; kick(); } }
+
+    /* Stand in the first room, looking along it. `high` is the height of the eyes in metres. */
+    function stand(high) {
+      if (high > 0) eye.height = high;
+      if (mode !== 'eye') {
+        const first = (mesh.spots && mesh.spots[0]) || [(mesh.min[0] + mesh.max[0]) / 2, (mesh.min[2] + mesh.max[2]) / 2];
+        Object.assign(eye, { x: first[0], z: first[1], pitch: 0 });
+        const next = mesh.spots && mesh.spots[1];
+        eye.yaw = next ? Math.atan2(-(next[0] - first[0]), -(next[1] - first[1])) : Math.PI;
+        mode = 'eye';
+      }
+      redraw();
+    }
+    const eyeHeight = (high) => { if (high > 0) { eye.height = high; redraw(); } return eye.height; };
+    /* Walk from room to room by itself; call again to stop. */
+    function walkthrough(on = !tour) {
+      if (!on) { tour = null; return false; }
+      if (mode !== 'eye') stand();
+      const spots = (mesh.spots || []).slice();
+      if (spots.length < 2) { const mid = [(mesh.min[0] + mesh.max[0]) / 2, (mesh.min[2] + mesh.max[2]) / 2]; spots.push(mid, [mesh.min[0] + 0.8, mesh.min[2] + 0.8], [mesh.max[0] - 0.8, mesh.max[2] - 0.8]); }
+      let at = 0, best = Infinity;
+      spots.forEach((p, i) => { const d = Math.hypot(p[0] - eye.x, p[1] - eye.z); if (d < best) { best = d; at = i; } });
+      tour = { spots, at: (at + 1) % spots.length, wait: 0 };
+      kick();
+      return true;
+    }
+    const inside = () => mode === 'eye';
 
     /* 'lines' (black on white, the default) or 'colour'. */
     const look = (next) => { if (next) { drawing = next; redraw(); } return drawing; };
 
-    return { show, frameAll, zoom, redraw, orbit, look };
+    return { show, frameAll, zoom, redraw, orbit, look, stand, eyeHeight, hold, walkthrough, inside, eye };
   }
 
   root.View3D = { create, matrix };

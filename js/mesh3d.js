@@ -536,7 +536,21 @@
       }
     }
     if (!Number.isFinite(min[0])) { min = [-3, 0, -3]; max = [3, 0, 3]; }
-    return { solid: new Float32Array(b3.solid), clear: new Float32Array(b3.clear), lines: new Float32Array(b3.lines),
+    // the middle of each room, nearest first, for standing in and walking through
+    const spots = [];
+    for (const el of elements) {
+      if (el.type !== 'room') continue;
+      const ring = M.ring(el);
+      if (ring.length) spots.push([ring.reduce((t, p) => t + p.x, 0) / ring.length, ring.reduce((t, p) => t + p.y, 0) / ring.length]);
+    }
+    const route = spots.length ? [spots.shift()] : [];
+    while (spots.length) {
+      const from = route[route.length - 1];
+      let best = 0;
+      spots.forEach((p, i) => { if (Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.hypot(spots[best][0] - from[0], spots[best][1] - from[1])) best = i; });
+      route.push(spots.splice(best, 1)[0]);
+    }
+    return { spots: route, solid: new Float32Array(b3.solid), clear: new Float32Array(b3.clear), lines: new Float32Array(b3.lines),
       clearLines: new Float32Array(b3.clearLines), min, max };
   }
 

@@ -3745,6 +3745,7 @@
       three.look('lines'); // black lines on white each time it opens
       $('three-look').setAttribute('aria-pressed', 'false');
       $('three-look').textContent = 'In colour';
+      showEye(false);
       three.show(model3d());
     } catch (error) {
       $('three').close();
@@ -3762,8 +3763,54 @@
     $('three-look').setAttribute('aria-pressed', String(colour));
     $('three-look').textContent = colour ? 'As lines' : 'In colour';
   });
-  $('three-corner').addEventListener('click', () => three.frameAll(false));
-  $('three-top').addEventListener('click', () => three.frameAll(true));
+  /* Standing inside: your height sets how high the eyes are, a little under the top of the head. */
+  const PEOPLE = { ft: [['4 ft (child)', 1.2192], ['5 ft', 1.524], ['5 ft 6 in', 1.6764], ['6 ft', 1.8288], ['6 ft 6 in', 1.9812]],
+    m: [['1.2 m (child)', 1.2], ['1.5 m', 1.5], ['1.65 m', 1.65], ['1.8 m', 1.8], ['2 m', 2]] };
+  const PERSON_KEY = 'floorplan.person.v1';
+  const eyeOf = (person) => person * 0.94;
+  const showEye = (on) => {
+    for (const id of ['three-eye-row', 'three-tour', 'three-pad']) $(id).hidden = !on;
+    $('three-eye').setAttribute('aria-pressed', String(on));
+    $('three-tour').setAttribute('aria-pressed', 'false');
+    $('three-tour').textContent = 'Walk through';
+    document.querySelector('.three-hint').textContent = on
+      ? 'Drag to look. Hold the arrows to walk, or use W A S D. Two fingers also walk.'
+      : 'Drag to turn. Two fingers move and zoom.';
+  };
+  $('three-eye').addEventListener('click', () => {
+    if (three.inside()) { three.frameAll(false); showEye(false); return; }
+    const choices = PEOPLE[state.units];
+    $('three-person').replaceChildren(...choices.map(([name, v]) => new Option(name, v)));
+    const saved = Number(localStorage.getItem(PERSON_KEY)) || choices[2][1];
+    $('three-person').value = choices.reduce((best, c) => (Math.abs(c[1] - saved) < Math.abs(best[1] - saved) ? c : best))[1];
+    showEye(true);
+    three.stand(eyeOf(Number($('three-person').value)));
+    $('three-canvas').focus();
+  });
+  $('three-person').addEventListener('change', (e) => {
+    localStorage.setItem(PERSON_KEY, e.target.value);
+    three.eyeHeight(eyeOf(Number(e.target.value)));
+  });
+  $('three-tour').addEventListener('click', () => {
+    const on = three.walkthrough();
+    $('three-tour').setAttribute('aria-pressed', String(on));
+    $('three-tour').textContent = on ? 'Stop walking' : 'Walk through';
+  });
+  for (const button of $('three-pad').querySelectorAll('button')) {
+    const name = button.dataset.walk;
+    const stop = () => { three.hold(name, false); button.classList.remove('held'); };
+    button.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      three.hold(name, true);
+      button.classList.add('held');
+      $('three-tour').setAttribute('aria-pressed', 'false');
+      $('three-tour').textContent = 'Walk through';
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, stop);
+  }
+  $('three-corner').addEventListener('click', () => { three.frameAll(false); showEye(false); });
+  $('three-top').addEventListener('click', () => { three.frameAll(true); showEye(false); });
   $('three-in').addEventListener('click', () => three.zoom(0.8));
   $('three-out').addEventListener('click', () => three.zoom(1.25));
   $('three-close').addEventListener('click', () => $('three').close());
