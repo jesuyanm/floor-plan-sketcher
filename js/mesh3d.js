@@ -583,7 +583,18 @@
       group('toe', () => whole(0, 0.1, C.black));
       for (let i = 0; i < units; i++) {
         const from = -len / 2 + (i * len) / units + gap, size = len / units - 2 * gap;
-        group(`u${i + 1}`, () => (alongX ? box(from, -h / 2, size, h, 0.1, top - 0.04, C.grey) : box(-w / 2, from, w, size, 0.1, top - 0.04, C.grey)));
+        group(`u${i + 1}`, () => {
+          if (!alongX) return box(-w / 2, from, w, size, 0.1, top - 0.04, C.grey);
+          box(from, -h / 2, size, h - 0.02, 0.1, top - 0.04, C.grey);
+          // a door front with a gap round it and a handle, so each unit reads as a cupboard or drawer
+          const door = (y0, y1, bar) => {
+            box(from + 0.006, h / 2 - 0.02, size - 0.012, 0.02, y0, y1, '#e3dccf');
+            if (bar) box(from + size / 2 - 0.06, h / 2 - 0.03, 0.12, 0.012, y1 - 0.06, y1 - 0.048, C.metal);
+            else box(from + size - 0.07, h / 2 - 0.03, 0.012, 0.012, y0 + (y1 - y0) / 2 - 0.08, y0 + (y1 - y0) / 2 + 0.08, C.metal);
+          };
+          const drawerTop = top - 0.04, mid = drawerTop - 0.17;
+          if (size > 0.45) { door(0.11, mid - 0.006, false); door(mid + 0.006, drawerTop - 0.004, true); } else door(0.11, drawerTop - 0.004, false);
+        });
       }
       return group('top', () => whole(top - 0.04, top, C.grey, { top: C.darkwood })); // the worktop
     }
@@ -601,9 +612,9 @@
     }
     if (el.type === 'fridge') {
       const top = high(1.8), split = top * 0.68;
-      box(-w / 2, -h / 2, w, h - 0.03, 0, top, C.metal);
-      box(-w / 2 + 0.004, h / 2 - 0.03, w - 0.008, 0.03, 0.02, split - 0.006, C.metal); // the fridge door
-      box(-w / 2 + 0.004, h / 2 - 0.03, w - 0.008, 0.03, split + 0.006, top, C.metal); // the freezer door
+      box(-w / 2, -h / 2, w, h - 0.03, 0, top, '#c9cdd0'); // the body, a little darker so the door edges read
+      box(-w / 2 + 0.004, h / 2 - 0.03, w - 0.008, 0.03, 0.02, split - 0.006, C.white); // the fridge door
+      box(-w / 2 + 0.004, h / 2 - 0.03, w - 0.008, 0.03, split + 0.006, top, C.white); // the freezer door
       box(w / 2 - 0.07, h / 2 - 0.045, 0.02, 0.015, split - 0.5, split - 0.1, C.black);
       box(w / 2 - 0.07, h / 2 - 0.045, 0.02, 0.015, split + 0.1, split + 0.4, C.black);
       return;

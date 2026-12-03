@@ -70,20 +70,6 @@ window.RealMap = {
   "d": 1.202,
   "h": 0.39
  },
- "Table": {
-  "model": "real-dining_table",
-  "picture": "models/real/dining_table.png",
-  "w": 2.256,
-  "d": 1.39,
-  "h": 0.877
- },
- "Long table": {
-  "model": "real-dining_table",
-  "picture": "models/real/dining_table.png",
-  "w": 2.256,
-  "d": 1.39,
-  "h": 0.877
- },
  "Square table": {
   "model": "real-wooden_table_02",
   "picture": "models/real/wooden_table_02.png",
@@ -335,118 +321,6 @@ window.RealMap = {
   "w": 0.593,
   "d": 0.593,
   "h": 0.856
- },
- "Basin": {
-  "model": "real-q_bathroom_sink",
-  "picture": "models/real/q_bathroom_sink.png",
-  "w": 0.814,
-  "d": 0.478,
-  "h": 0.848
- },
- "Pedestal basin": {
-  "model": "real-q_bathroom_sink",
-  "picture": "models/real/q_bathroom_sink.png",
-  "w": 0.814,
-  "d": 0.478,
-  "h": 0.848
- },
- "Toilet": {
-  "model": "real-q_toilet",
-  "picture": "models/real/q_toilet.png",
-  "w": 0.491,
-  "d": 0.693,
-  "h": 0.779
- },
- "One-piece toilet": {
-  "model": "real-q_toilet",
-  "picture": "models/real/q_toilet.png",
-  "w": 0.491,
-  "d": 0.693,
-  "h": 0.779
- },
- "Round-front toilet": {
-  "model": "real-q_toilet",
-  "picture": "models/real/q_toilet.png",
-  "w": 0.491,
-  "d": 0.693,
-  "h": 0.779
- },
- "Bathtub": {
-  "model": "real-q_bathtub",
-  "picture": "models/real/q_bathtub.png",
-  "w": 1.7,
-  "d": 0.701,
-  "h": 0.549
- },
- "Kitchen sink with drainer": {
-  "model": "real-q_kitchen_sink",
-  "picture": "models/real/q_kitchen_sink.png",
-  "w": 0.606,
-  "d": 0.672,
-  "h": 1.155
- },
- "Fridge": {
-  "model": "real-q_fridge",
-  "picture": "models/real/q_fridge.png",
-  "w": 0.706,
-  "d": 0.708,
-  "h": 1.8
- },
- "French door fridge": {
-  "model": "real-q_fridge",
-  "picture": "models/real/q_fridge.png",
-  "w": 0.706,
-  "d": 0.708,
-  "h": 1.8
- },
- "Range, six burners": {
-  "model": "real-q_oven",
-  "picture": "models/real/q_oven.png",
-  "w": 0.761,
-  "d": 0.696,
-  "h": 1.035
- },
- "Single bed": {
-  "model": "real-q_bed_single",
-  "picture": "models/real/q_bed_single.png",
-  "w": 0.98,
-  "d": 1.95,
-  "h": 0.671
- },
- "Twin XL bed": {
-  "model": "real-q_bed_single",
-  "picture": "models/real/q_bed_single.png",
-  "w": 0.98,
-  "d": 1.95,
-  "h": 0.671
- },
- "King bed": {
-  "model": "real-q_bed_king",
-  "picture": "models/real/q_bed_king.png",
-  "w": 1.55,
-  "d": 2.0,
-  "h": 0.615
- },
- "Queen bed": {
-  "model": "real-q_bed_king",
-  "picture": "models/real/q_bed_king.png",
-  "w": 1.55,
-  "d": 2.0,
-  "h": 0.615
- },
- "California king bed": {
-  "model": "real-q_bed_king",
-  "picture": "models/real/q_bed_king.png",
-  "w": 1.55,
-  "d": 2.0,
-  "h": 0.615
- },
- "Bunk bed": {
-  "model": "real-q_bunk_bed",
-  "picture": "models/real/q_bunk_bed.png",
-  "w": 1.084,
-  "d": 1.999,
-  "h": 1.515
  },
  "Four-seat sofa": {
   "model": "real-q_couch_large",

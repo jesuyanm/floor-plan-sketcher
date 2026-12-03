@@ -10,9 +10,11 @@ def add(prefix, folder, wants):
         e = index[mid]
         for name in names:
             out[name] = {'model': prefix + mid, 'picture': f'models/{folder}/{mid}.png', 'w': e['w'], 'd': e['d'], 'h': e['h']}
+# game-style low-poly or broken models: the built-in drawing of these is more detailed and sits better in the drawn look
+SKIP = {'dining_table', 'q_toilet', 'q_bathroom_sink', 'q_bathtub', 'q_kitchen_sink', 'q_fridge', 'q_oven', 'q_bed_single', 'q_bed_king', 'q_bunk_bed'}
 HUNG = {'ornate_mirror_01', 'wall_clock', 'security_camera_01'}  # these hang on a wall; a model stands on the floor
 real = json.load(open(os.path.join(root, 'models', 'real', 'index.json'), encoding='utf8'))
-add('real-', 'real', {e['id']: e.get('for', []) for e in real if e['id'] not in HUNG})
+add('real-', 'real', {e['id']: e.get('for', []) for e in real if e['id'] not in HUNG | SKIP})
 built = json.load(open(os.path.join(root, 'models', 'built', 'index.json'), encoding='utf8'))
 add('built-', 'built', {e['id']: e.get('for', []) for e in built})
 add('scopia-', 'scopia', json.load(open(os.path.join(here, 'scopia_for.json'), encoding='utf8')))
