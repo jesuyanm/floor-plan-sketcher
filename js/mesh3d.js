@@ -164,7 +164,7 @@
         const c = [col[f.t * 3] / 255, col[f.t * 3 + 1] / 255, col[f.t * 3 + 2] / 255];
         const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], sat = Math.max(...c) - Math.min(...c);
         const leaf = foliage && c[1] > c[0] * 1.1 && c[1] > c[2] * 1.1;
-        const mat = leaf ? 11 : lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
+        const mat = model.toon ? 14 : leaf ? 11 : lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
         for (let k = 0; k < 3; k++) {
           const sum = [0, 0, 0];
           for (const g of at.get(f.keys[k])) {

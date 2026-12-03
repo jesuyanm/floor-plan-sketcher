@@ -537,6 +537,16 @@
   group = 'People and pets';
   f('Man standing', 'person', 0.54, 0.3, 'man|person|adult|people');
   f('Woman standing', 'person', 0.45, 0.28, 'woman|person|adult|people');
+  f('Black man', 'person', 0.56, 0.3, 'man|person|black');
+  f('Asian man', 'person', 0.5, 0.3, 'man|person|asian');
+  f('Latino man', 'person', 0.52, 0.3, 'man|person|latino');
+  f('South Asian man', 'person', 0.5, 0.3, 'man|person|indian');
+  f('Black woman', 'person', 0.5, 0.3, 'woman|person|black');
+  f('Asian woman', 'person', 0.44, 0.3, 'woman|person|asian');
+  f('Latina woman', 'person', 0.48, 0.3, 'woman|person|latina');
+  f('Woman in a skirt', 'person', 0.45, 0.3, 'woman|skirt|person');
+  f('Girl', 'person', 0.3, 0.3, 'girl|child|kid');
+  f('Woman walking', 'person', 0.5, 0.3, 'walking|woman|person');
   f('Woman in a dress', 'person', 0.45, 0.3, 'woman|dress|person');
   f('Teenager', 'person', 0.45, 0.27, 'teen|teenager|person');
   f('Child', 'person', 0.32, 0.25, 'child|kid|person');

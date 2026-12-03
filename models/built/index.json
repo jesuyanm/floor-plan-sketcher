@@ -2,11 +2,11 @@
  {
   "id": "man",
   "name": "Man",
-  "w": 0.538,
-  "d": 0.29,
-  "h": 1.818,
-  "triangles": 3608,
-  "bytes": 75808,
+  "w": 0.56,
+  "d": 0.295,
+  "h": 1.79,
+  "triangles": 5664,
+  "bytes": 118984,
   "words": [
    "man",
    "person",
@@ -15,16 +15,88 @@
   "for": [
    "Man standing",
    "Person for scale"
-  ]
+  ],
+  "toon": true
+ },
+ {
+  "id": "man_black",
+  "name": "Black man",
+  "w": 0.572,
+  "d": 0.301,
+  "h": 1.827,
+  "triangles": 5678,
+  "bytes": 119278,
+  "words": [
+   "man",
+   "person",
+   "black"
+  ],
+  "for": [
+   "Black man"
+  ],
+  "toon": true
+ },
+ {
+  "id": "man_asian",
+  "name": "Asian man",
+  "w": 0.541,
+  "d": 0.285,
+  "h": 1.734,
+  "triangles": 6656,
+  "bytes": 139816,
+  "words": [
+   "man",
+   "person",
+   "asian"
+  ],
+  "for": [
+   "Asian man"
+  ],
+  "toon": true
+ },
+ {
+  "id": "man_latin",
+  "name": "Latino man",
+  "w": 0.547,
+  "d": 0.413,
+  "h": 1.753,
+  "triangles": 5830,
+  "bytes": 122470,
+  "words": [
+   "man",
+   "person",
+   "latino"
+  ],
+  "for": [
+   "Latino man"
+  ],
+  "toon": true
+ },
+ {
+  "id": "man_indian",
+  "name": "South Asian man",
+  "w": 0.535,
+  "d": 0.282,
+  "h": 1.716,
+  "triangles": 6560,
+  "bytes": 137800,
+  "words": [
+   "man",
+   "person"
+  ],
+  "for": [
+   "South Asian man"
+  ],
+  "toon": true
  },
  {
   "id": "woman",
   "name": "Woman",
-  "w": 0.442,
-  "d": 0.28,
-  "h": 1.703,
-  "triangles": 3704,
-  "bytes": 77824,
+  "w": 0.455,
+  "d": 0.291,
+  "h": 1.68,
+  "triangles": 6208,
+  "bytes": 130408,
   "words": [
    "woman",
    "person",
@@ -32,16 +104,70 @@
   ],
   "for": [
    "Woman standing"
-  ]
+  ],
+  "toon": true
+ },
+ {
+  "id": "woman_black",
+  "name": "Black woman",
+  "w": 0.527,
+  "d": 0.321,
+  "h": 1.743,
+  "triangles": 6160,
+  "bytes": 129400,
+  "words": [
+   "woman",
+   "person",
+   "black"
+  ],
+  "for": [
+   "Black woman"
+  ],
+  "toon": true
+ },
+ {
+  "id": "woman_asian",
+  "name": "Asian woman",
+  "w": 0.432,
+  "d": 0.323,
+  "h": 1.623,
+  "triangles": 6328,
+  "bytes": 132928,
+  "words": [
+   "woman",
+   "person",
+   "asian"
+  ],
+  "for": [
+   "Asian woman"
+  ],
+  "toon": true
+ },
+ {
+  "id": "woman_latin",
+  "name": "Latina woman",
+  "w": 0.511,
+  "d": 0.299,
+  "h": 1.652,
+  "triangles": 7138,
+  "bytes": 149938,
+  "words": [
+   "woman",
+   "person"
+  ],
+  "for": [
+   "Latina woman"
+  ],
+  "toon": true
  },
  {
   "id": "woman_dress",
   "name": "Woman in a dress",
-  "w": 0.437,
-  "d": 0.304,
-  "h": 1.674,
-  "triangles": 3368,
-  "bytes": 70768,
+  "w": 0.45,
+  "d": 0.292,
+  "h": 1.679,
+  "triangles": 5776,
+  "bytes": 121336,
   "words": [
    "woman",
    "dress",
@@ -49,16 +175,35 @@
   ],
   "for": [
    "Woman in a dress"
-  ]
+  ],
+  "toon": true
+ },
+ {
+  "id": "woman_skirt",
+  "name": "Woman in a skirt",
+  "w": 0.455,
+  "d": 0.302,
+  "h": 1.68,
+  "triangles": 6992,
+  "bytes": 146872,
+  "words": [
+   "woman",
+   "skirt",
+   "person"
+  ],
+  "for": [
+   "Woman in a skirt"
+  ],
+  "toon": true
  },
  {
   "id": "teen",
   "name": "Teenager",
-  "w": 0.444,
-  "d": 0.257,
-  "h": 1.645,
-  "triangles": 3608,
-  "bytes": 75808,
+  "w": 0.464,
+  "d": 0.38,
+  "h": 1.623,
+  "triangles": 5830,
+  "bytes": 122470,
   "words": [
    "teen",
    "teenager",
@@ -66,16 +211,17 @@
   ],
   "for": [
    "Teenager"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "child",
   "name": "Child",
-  "w": 0.314,
-  "d": 0.243,
-  "h": 1.26,
-  "triangles": 3608,
-  "bytes": 75808,
+  "w": 0.329,
+  "d": 0.258,
+  "h": 1.249,
+  "triangles": 5664,
+  "bytes": 118984,
   "words": [
    "child",
    "kid",
@@ -83,16 +229,35 @@
   ],
   "for": [
    "Child"
-  ]
+  ],
+  "toon": true
+ },
+ {
+  "id": "child_girl",
+  "name": "Girl",
+  "w": 0.298,
+  "d": 0.324,
+  "h": 1.203,
+  "triangles": 6216,
+  "bytes": 130576,
+  "words": [
+   "girl",
+   "child",
+   "kid"
+  ],
+  "for": [
+   "Girl"
+  ],
+  "toon": true
  },
  {
   "id": "toddler",
   "name": "Toddler",
-  "w": 0.3,
-  "d": 0.311,
-  "h": 0.879,
-  "triangles": 3608,
-  "bytes": 75808,
+  "w": 0.329,
+  "d": 0.331,
+  "h": 0.871,
+  "triangles": 5664,
+  "bytes": 118984,
   "words": [
    "toddler",
    "child",
@@ -100,7 +265,8 @@
   ],
   "for": [
    "Toddler"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "baby",
@@ -116,16 +282,17 @@
   ],
   "for": [
    "Baby crawling"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "man_walking",
   "name": "Man walking",
-  "w": 0.532,
-  "d": 0.656,
-  "h": 1.772,
-  "triangles": 3608,
-  "bytes": 75808,
+  "w": 0.587,
+  "d": 0.661,
+  "h": 1.743,
+  "triangles": 5712,
+  "bytes": 119992,
   "words": [
    "walking",
    "man",
@@ -133,32 +300,52 @@
   ],
   "for": [
    "Man walking"
-  ]
+  ],
+  "toon": true
+ },
+ {
+  "id": "woman_walking",
+  "name": "Woman walking",
+  "w": 0.45,
+  "d": 0.616,
+  "h": 1.633,
+  "triangles": 6328,
+  "bytes": 132928,
+  "words": [
+   "walking",
+   "woman",
+   "person"
+  ],
+  "for": [
+   "Woman walking"
+  ],
+  "toon": true
  },
  {
   "id": "man_sitting",
   "name": "Person sitting",
-  "w": 0.532,
-  "d": 0.734,
-  "h": 1.799,
-  "triangles": 3608,
-  "bytes": 75808,
+  "w": 0.554,
+  "d": 0.729,
+  "h": 1.789,
+  "triangles": 6560,
+  "bytes": 137800,
   "words": [
    "sitting",
    "person"
   ],
   "for": [
    "Person sitting"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "dog_large",
   "name": "Large dog",
-  "w": 0.224,
-  "d": 1.05,
-  "h": 0.608,
-  "triangles": 4432,
-  "bytes": 93112,
+  "w": 0.219,
+  "d": 1.2,
+  "h": 0.62,
+  "triangles": 5528,
+  "bytes": 116128,
   "words": [
    "dog",
    "labrador"
@@ -166,38 +353,41 @@
   "for": [
    "Dog",
    "Large dog"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "dog_small",
   "name": "Small dog",
-  "w": 0.104,
-  "d": 0.55,
-  "h": 0.283,
-  "triangles": 4432,
-  "bytes": 93112,
+  "w": 0.098,
+  "d": 0.6,
+  "h": 0.28,
+  "triangles": 5528,
+  "bytes": 116128,
   "words": [
    "small dog",
    "terrier"
   ],
   "for": [
    "Small dog"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "puppy",
   "name": "Puppy",
-  "w": 0.089,
-  "d": 0.42,
-  "h": 0.228,
-  "triangles": 4432,
-  "bytes": 93112,
+  "w": 0.077,
+  "d": 0.48,
+  "h": 0.198,
+  "triangles": 5528,
+  "bytes": 116128,
   "words": [
    "puppy"
   ],
   "for": [
    "Puppy"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "dog_sleeping",
@@ -213,7 +403,8 @@
   ],
   "for": [
    "Sleeping dog"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "cat_sit",
@@ -229,69 +420,74 @@
   "for": [
    "Cat",
    "Cat sitting"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "cat_walk",
   "name": "Cat standing",
-  "w": 0.092,
-  "d": 0.5,
-  "h": 0.289,
-  "triangles": 4048,
-  "bytes": 85048,
+  "w": 0.093,
+  "d": 0.66,
+  "h": 0.306,
+  "triangles": 5368,
+  "bytes": 112768,
   "words": [
    "cat"
   ],
   "for": [
    "Cat standing"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "kitten",
   "name": "Kitten",
-  "w": 0.06,
-  "d": 0.32,
-  "h": 0.183,
-  "triangles": 4048,
-  "bytes": 85048,
+  "w": 0.057,
+  "d": 0.42,
+  "h": 0.178,
+  "triangles": 5368,
+  "bytes": 112768,
   "words": [
    "kitten"
   ],
   "for": [
    "Kitten"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "rabbit",
   "name": "Rabbit",
-  "w": 0.097,
-  "d": 0.4,
-  "h": 0.291,
-  "triangles": 4440,
-  "bytes": 93280,
+  "w": 0.09,
+  "d": 0.46,
+  "h": 0.259,
+  "triangles": 5464,
+  "bytes": 114784,
   "words": [
    "rabbit",
    "bunny"
   ],
   "for": [
    "Rabbit"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "horse",
   "name": "Horse",
-  "w": 0.501,
-  "d": 2.4,
-  "h": 1.487,
-  "triangles": 5168,
-  "bytes": 108568,
+  "w": 0.543,
+  "d": 2.5,
+  "h": 1.632,
+  "triangles": 6936,
+  "bytes": 145696,
   "words": [
    "horse",
    "pony"
   ],
   "for": [
    "Horse"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "chicken",
@@ -307,7 +503,8 @@
   ],
   "for": [
    "Chicken"
-  ]
+  ],
+  "toon": true
  },
  {
   "id": "tree",
@@ -322,7 +519,8 @@
   ],
   "for": [
    "Tree"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "tree_small",
@@ -337,7 +535,8 @@
   ],
   "for": [
    "Small tree"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "tree_pine",
@@ -353,7 +552,8 @@
   ],
   "for": [
    "Pine tree"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "tree_palm",
@@ -368,7 +568,8 @@
   ],
   "for": [
    "Palm tree"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "tree_leafy",
@@ -384,7 +585,8 @@
   ],
   "for": [
    "Leafy tree"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "tree_flower",
@@ -400,7 +602,8 @@
   ],
   "for": [
    "Flowering tree"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "tree_fruit",
@@ -416,7 +619,8 @@
   ],
   "for": [
    "Fruit tree"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "tree_willow",
@@ -431,7 +635,8 @@
   ],
   "for": [
    "Willow tree"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "tree_bare",
@@ -447,7 +652,8 @@
   ],
   "for": [
    "Bare tree"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "shrub",
@@ -463,7 +669,8 @@
   ],
   "for": [
    "Shrub"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "shrub_flower",
@@ -478,7 +685,8 @@
   ],
   "for": [
    "Flowering shrub"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "boxwood",
@@ -494,7 +702,8 @@
   ],
   "for": [
    "Boxwood ball"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "hedge",
@@ -509,7 +718,8 @@
   ],
   "for": [
    "Hedge"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "fern",
@@ -524,7 +734,8 @@
   ],
   "for": [
    "Fern"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "snake_plant",
@@ -539,7 +750,8 @@
   ],
   "for": [
    "Snake plant"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "bamboo",
@@ -554,7 +766,8 @@
   ],
   "for": [
    "Bamboo"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "olive_pot",
@@ -569,7 +782,8 @@
   ],
   "for": [
    "Olive tree in a pot"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "palm_pot",
@@ -584,7 +798,8 @@
   ],
   "for": [
    "Potted palm"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "trailing",
@@ -600,7 +815,8 @@
   ],
   "for": [
    "Trailing plant"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "herb_box",
@@ -615,7 +831,8 @@
   ],
   "for": [
    "Herb box"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "grass",
@@ -630,7 +847,8 @@
   ],
   "for": [
    "Ornamental grass"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "rock",
@@ -646,7 +864,8 @@
   ],
   "for": [
    "Rock"
-  ]
+  ],
+  "toon": false
  },
  {
   "id": "grove",
@@ -662,6 +881,7 @@
   ],
   "for": [
    "Group of trees"
-  ]
+  ],
+  "toon": false
  }
 ]

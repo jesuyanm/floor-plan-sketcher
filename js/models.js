@@ -308,7 +308,7 @@
     const pos = new Float32Array(n * 9), col = new Uint8Array(n * 3);
     for (let i = 0; i < n * 9; i++) pos[i] = ((view.getInt16(40 + i * 2, true) + 32768) / 65535) * range[i % 3] + mins[i % 3];
     col.set(new Uint8Array(buffer, 40 + n * 18, n * 3));
-    return { id: `${prefix}${entry.id}`, name: entry.name, dims, pos, col, edges: featureEdges(pos, dims) };
+    return { id: `${prefix}${entry.id}`, name: entry.name, dims, pos, col, edges: featureEdges(pos, dims), toon: !!entry.toon };
   }
   /* what ships in one pack: [{ id, name, w, d, h, words, ... }] */
   function packList(pack) {

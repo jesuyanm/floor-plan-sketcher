@@ -22,7 +22,7 @@
     const push = (to, p, n, c, a, swing) => { const q = place(p, swing), m = turn(n, swing); to.push(q[0], q[1], q[2], m[0], m[1], m[2], c[0], c[1], c[2], a); };
     const box = (cx, y0, cz, sx, sy2, sz, c, swing) => {
       const hx = sx / 2, hz = sz / 2, y1 = y0 + sy2;
-      const quad = (n, a, b, d, e) => { for (const p of [a, b, d, a, d, e]) push(out, p, n, c, 1, swing); };
+      const quad = (n, a, b, d, e) => { for (const p of [a, b, d, a, d, e]) push(out, p, n, c, 15, swing); };
       quad([0, 0, 1], [cx - hx, y0, cz + hz], [cx + hx, y0, cz + hz], [cx + hx, y1, cz + hz], [cx - hx, y1, cz + hz]);
       quad([0, 0, -1], [cx + hx, y0, cz - hz], [cx - hx, y0, cz - hz], [cx - hx, y1, cz - hz], [cx + hx, y1, cz - hz]);
       quad([1, 0, 0], [cx + hx, y0, cz + hz], [cx + hx, y0, cz - hz], [cx + hx, y1, cz - hz], [cx + hx, y1, cz + hz]);
@@ -35,7 +35,7 @@
       for (let i = 0; i < seg; i++) for (let j = 0; j < rings; j++) {
         const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
         const unitN = (v) => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-        for (const t of [[0, 1, 2], [0, 2, 3]]) for (const m of t) push(out, q[m][0], unitN(q[m][1]), c, 1, swing);
+        for (const t of [[0, 1, 2], [0, 2, 3]]) for (const m of t) push(out, q[m][0], unitN(q[m][1]), c, 15, swing);
       }
     };
 
@@ -53,7 +53,7 @@
       };
       for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < seg; j++) {
         const q = [P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)];
-        for (const t of [[0, 1, 2], [0, 2, 3]]) for (const m of t) push(out, q[m][0], q[m][1], c, 1, swing);
+        for (const t of [[0, 1, 2], [0, 2, 3]]) for (const m of t) push(out, q[m][0], q[m][1], c, 15, swing);
       }
     };
     /* A limb: a tapered tube hanging from y1 down to y0 with rounded ends. */

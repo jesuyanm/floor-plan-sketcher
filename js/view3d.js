@@ -39,7 +39,7 @@
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
     uniform float plain; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
     uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
-    uniform vec4 clipPlane; uniform float clipOn; uniform sampler2D reflA; uniform sampler2D reflB; uniform vec4 planeA; uniform vec4 planeB; uniform vec2 viewSize; uniform float reflOn;
+    uniform vec4 clipPlane; uniform float clipOn; uniform sampler2D reflA; uniform sampler2D reflB; uniform sampler2D reflC; uniform vec4 planeA; uniform vec4 planeB; uniform vec4 planeC; uniform vec2 viewSize; uniform float reflOn;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
       vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -69,6 +69,13 @@
       // a flat patch of the surface, in metres: along the floor, or up the wall
       vec2 uv = level ? where.xz : (abs(n.x) > abs(n.z) ? vec2(where.z, where.y) : vec2(where.x, where.y));
       float m = floor(stuff + 0.5), tone = 1.0, gloss = 0.0, relief = 0.0;
+      if (m == 14.0) { // comic finish for people and animals: flat colour in three bands of light
+        float ndl0 = max(dot(n, sunDir), 0.0);
+        float t = 0.6 * ndl0 * lit(ndl0) + 0.4 * (n.y * 0.5 + 0.5);
+        float band = t < 0.3 ? 0.74 : (t < 0.62 ? 0.88 : 1.0);
+        gl_FragColor = vec4(albedo * band, 0.93);
+        return;
+      }
       if (m == 1.0) { // floor boards, each its own tone, ends staggered
         float row = floor(uv.y / 0.14);
         float x = uv.x / 1.3 + hash(vec2(row, 3.0));
@@ -163,14 +170,14 @@
       float alpha = glass ? clamp(shade.a + (fe.r) * 0.6, 0.0, 1.0) : shade.a;
       if (glass && reflOn > 0.5) {
         vec2 suv = gl_FragCoord.xy / viewSize;
-        for (int k = 0; k < 2; k++) {
-          vec4 pl = k == 0 ? planeA : planeB;
+        for (int k = 0; k < 3; k++) {
+          vec4 pl = k == 0 ? planeA : (k == 1 ? planeB : planeC);
           if (pl.w > 1e5) continue;
           if (abs(dot(pl.xyz, where) + pl.w) > 0.03 || abs(dot(pl.xyz, n)) < 0.93) continue;
           bool water = abs(pl.y) > 0.5;
           vec2 q = suv;
           if (water) q += (vec2(noise(where.xz * 7.0), noise(where.xz * 7.0 + 9.7)) - 0.5) * 0.012;
-          vec3 seen = k == 0 ? texture2D(reflA, q).rgb : texture2D(reflB, q).rgb;
+          vec3 seen = k == 0 ? texture2D(reflA, q).rgb : (k == 1 ? texture2D(reflB, q).rgb : texture2D(reflC, q).rgb);
           float F = water ? 0.2 + 0.75 * pow(1.0 - ndv, 4.0) : 0.9;
           seen = water ? seen * vec3(0.86, 0.95, 1.0) : seen * vec3(0.94, 0.97, 0.98);
           colour = mix(colour, seen, F);
@@ -296,9 +303,9 @@ vec3 clean(vec2 p) {
 }
 /* Ink: a dark line wherever the surface turns a corner or one thing stands in front of another. Depth seen from the eye bends
    along a flat surface but its reciprocal does not, so any bend in the reciprocal is a real edge, whatever the angle. */
-float ink(vec2 p) {
+float ink(vec2 p, float width) {
   if (texture2D(depthMap, p).r > 0.99999) return 0.0;
-  vec2 o = pixel * 1.0;
+  vec2 o = pixel * width;
   float c = 1.0 / straight(p);
   float bx = abs(1.0 / straight(p + vec2(o.x, 0.0)) + 1.0 / straight(p - vec2(o.x, 0.0)) - 2.0 * c);
   float by = abs(1.0 / straight(p + vec2(0.0, o.y)) + 1.0 / straight(p - vec2(0.0, o.y)) - 2.0 * c);
@@ -307,9 +314,16 @@ float ink(vec2 p) {
 void main() {
   float d = straight(uv);
   float dark = texture2D(depthMap, uv).r > 0.99999 ? 1.0 : soft(d);
-  vec3 colour = clean(uv) * mix(1.0, dark, strength);
-  float leafy = texture2D(scene, uv).a < 0.99 ? 1.0 : 0.0;
-  colour = mix(colour, vec3(0.08, 0.075, 0.075), ink(uv) * mix(0.95, 0.2, leafy));
+  float a0 = texture2D(scene, uv).a;
+  float leafy = a0 >= 0.96 && a0 < 0.99 ? 1.0 : 0.0;
+  float drawn = a0 > 0.5 && a0 < 0.96 ? 1.0 : 0.0; // people and animals get a bolder, comic-book line
+  for (int k = 0; k < 4; k++) {
+    vec2 s = k == 0 ? vec2(2.5, 0.0) : (k == 1 ? vec2(-2.5, 0.0) : (k == 2 ? vec2(0.0, 2.5) : vec2(0.0, -2.5)));
+    float an = texture2D(scene, uv + s * pixel).a;
+    if (an > 0.5 && an < 0.96) drawn = 1.0;
+  }
+  vec3 colour = clean(uv) * mix(1.0, dark, strength * (1.0 - 0.9 * drawn));
+  colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 2.0, drawn)) * mix(0.95, 0.2, leafy));
   gl_FragColor = vec4(colour, 1.0);
 }`;
 
@@ -537,8 +551,9 @@ void main() {
         const a = cross(sub([v[i + 10], v[i + 11], v[i + 12]], [v[i], v[i + 1], v[i + 2]]), sub([v[i + 20], v[i + 21], v[i + 22]], [v[i], v[i + 1], v[i + 2]]));
         const area = Math.hypot(...a) / 2;
         let e = found.get(key);
-        if (!e) found.set(key, e = { n, d, area: 0, at: [0, 0, 0], water });
+        if (!e) found.set(key, e = { n, d, area: 0, at: [0, 0, 0], water, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] });
         e.area += area;
+        for (const o of [0, 10, 20]) for (let k = 0; k < 3; k++) { e.lo[k] = Math.min(e.lo[k], v[i + o + k]); e.hi[k] = Math.max(e.hi[k], v[i + o + k]); }
         for (let k = 0; k < 3; k++) e.at[k] += (v[i + k] + v[i + 10 + k] + v[i + 20 + k]) / 3 * area;
       }
       planes = [...found.values()].filter((e) => e.area > 0.05).map((e) => ({ ...e, at: e.at.map((x) => x / e.area) }));
@@ -579,7 +594,7 @@ void main() {
     let figure = null;
     function placeFigure() {
       figure = null;
-      if (mode !== 'eye' || !follow || overhead || small || !window.Walker) return;
+      if (mode !== 'eye' || overhead || small || !window.Walker) return;
       const moved = walk.lx === null ? 0 : Math.hypot(eye.x - walk.lx, eye.z - walk.lz);
       walk.lx = eye.x; walk.lz = eye.z;
       if (moved > 1e-4) { walk.phase += moved * 4.2; walk.amp = Math.min(0.65, walk.amp + 0.25); } else walk.amp = 0;
@@ -607,7 +622,7 @@ void main() {
       const rw = Math.max(1, width >> 1), rh = Math.max(1, height >> 1);
       if (!reflect || reflect.w !== rw || reflect.h !== rh) {
         if (reflect) for (const r of reflect.items) { gl.deleteTexture(r.tex); gl.deleteFramebuffer(r.frame); gl.deleteRenderbuffer(r.depth); }
-        reflect = { w: rw, h: rh, items: [0, 1].map(() => {
+        reflect = { w: rw, h: rh, items: [0, 1, 2].map(() => {
           const tex = gl.createTexture(), frame = gl.createFramebuffer(), depth = gl.createRenderbuffer();
           gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, rw, rh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -642,11 +657,12 @@ void main() {
         const shaded = shadow && shadow.ready;
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, blankTexture());
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, blankTexture());
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, blankTexture());
         gl.activeTexture(gl.TEXTURE0);
         if (shaded) { gl.bindTexture(gl.TEXTURE_2D, shadow.depth); gl.uniform1i(gl.getUniformLocation(program, 'shadowMap'), 0); gl.uniformMatrix4fv(gl.getUniformLocation(program, 'lightCamera'), false, shadow.matrix); }
         put('hasShadow', shaded ? 1 : 0); put('shadowSize', SHADOW_SIZE);
         gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), SUN);
-        gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2);
+        gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2); gl.uniform1i(gl.getUniformLocation(program, 'reflC'), 3);
         if (outdoors) paintGround();
         if (mesh.solid.length) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers.solid); point(); gl.drawArrays(gl.TRIANGLES, 0, mesh.solid.length / 10); }
         drawFigure('walker');
@@ -669,9 +685,20 @@ void main() {
       let chosen = [];
       if (!lined && !small && !overhead && planes.length) {
         const at = frame(cam).eye;
-        chosen = planes.filter((p) => dot(p.n, at) + p.d > 0.03)
-          .map((p) => ({ ...p, score: p.area / (1 + (p.at[0] - at[0]) ** 2 + (p.at[1] - at[1]) ** 2 + (p.at[2] - at[2]) ** 2) }))
-          .sort((a, b) => b.score - a.score).slice(0, 2);
+        const cm = matrix(cam, width / height);
+        const seen = (p) => { // false only when the whole box around the mirror is off one side of the screen or behind us
+          const out = [0, 0, 0, 0, 0];
+          for (let c = 0; c < 8; c++) {
+            const x = c & 1 ? p.hi[0] : p.lo[0], y = c & 2 ? p.hi[1] : p.lo[1], z = c & 4 ? p.hi[2] : p.lo[2];
+            const cx = cm[0] * x + cm[4] * y + cm[8] * z + cm[12], cy = cm[1] * x + cm[5] * y + cm[9] * z + cm[13], cw = cm[3] * x + cm[7] * y + cm[11] * z + cm[15];
+            if (cw < 0.01) { out[4]++; continue; }
+            if (cx < -cw) out[0]++; if (cx > cw) out[1]++; if (cy < -cw) out[2]++; if (cy > cw) out[3]++;
+          }
+          return !out.some((k) => k === 8) && out[4] < 8;
+        };
+        chosen = planes.filter((p) => dot(p.n, at) + p.d > 0.03 && seen(p))
+          .map((p) => ({ ...p, score: p.area / (1 + Math.hypot(p.at[0] - at[0], p.at[1] - at[1], p.at[2] - at[2])) }))
+          .sort((a, b) => b.score - a.score).slice(0, 3);
         if (chosen.length) reflections(cam, width, height, chosen, !!sky);
         chosen = chosen.filter((p) => !p.skip);
       }
@@ -689,14 +716,14 @@ void main() {
       gl.uniform1f(gl.getUniformLocation(program, 'clipOn'), 0);
       gl.uniform1f(gl.getUniformLocation(program, 'reflOn'), chosen.length ? 1 : 0);
       gl.uniform2f(gl.getUniformLocation(program, 'viewSize'), width, height);
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         const pl = chosen[i];
-        gl.uniform4f(gl.getUniformLocation(program, i ? 'planeB' : 'planeA'), pl ? pl.n[0] : 0, pl ? pl.n[1] : 0, pl ? pl.n[2] : 0, pl ? pl.d : 1e6);
+        gl.uniform4f(gl.getUniformLocation(program, ['planeA', 'planeB', 'planeC'][i]), pl ? pl.n[0] : 0, pl ? pl.n[1] : 0, pl ? pl.n[2] : 0, pl ? pl.d : 1e6);
         gl.activeTexture(gl.TEXTURE1 + i);
         gl.bindTexture(gl.TEXTURE_2D, pl ? reflect.items[i].tex : blankTexture());
       }
       gl.activeTexture(gl.TEXTURE0);
-      gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2);
+      gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2); gl.uniform1i(gl.getUniformLocation(program, 'reflC'), 3);
       gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, overhead ? straightDown(cam, overhead) : matrix(cam, width / height));
       const shaded = !lined && shadow && shadow.ready;
       if (shaded) {
@@ -736,13 +763,13 @@ void main() {
       gl.uniform1f(gl.getUniformLocation(program, 'fogFrom'), outdoors ? Math.max(60, (cam.far || 0) * 2.5) : 1e9);
       if (outdoors) paintGround();
       draw('solid');
-      drawFigure('walker');
+      if (follow) drawFigure('walker');
       // glass, water and leaves are drawn after, and do not hide each other
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       draw('clear');
-      drawFigure('walkerClear');
+      if (follow) drawFigure('walkerClear');
       if (finishing) finishPicture(width, height, cam);
     }
 

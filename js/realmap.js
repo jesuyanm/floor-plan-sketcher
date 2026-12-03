@@ -514,51 +514,114 @@ window.RealMap = {
  "Man standing": {
   "model": "built-man",
   "picture": "models/built/man.png",
-  "w": 0.538,
-  "d": 0.29,
-  "h": 1.818
+  "w": 0.56,
+  "d": 0.295,
+  "h": 1.79
  },
  "Person for scale": {
   "model": "built-man",
   "picture": "models/built/man.png",
-  "w": 0.538,
-  "d": 0.29,
-  "h": 1.818
+  "w": 0.56,
+  "d": 0.295,
+  "h": 1.79
+ },
+ "Black man": {
+  "model": "built-man_black",
+  "picture": "models/built/man_black.png",
+  "w": 0.572,
+  "d": 0.301,
+  "h": 1.827
+ },
+ "Asian man": {
+  "model": "built-man_asian",
+  "picture": "models/built/man_asian.png",
+  "w": 0.541,
+  "d": 0.285,
+  "h": 1.734
+ },
+ "Latino man": {
+  "model": "built-man_latin",
+  "picture": "models/built/man_latin.png",
+  "w": 0.547,
+  "d": 0.413,
+  "h": 1.753
+ },
+ "South Asian man": {
+  "model": "built-man_indian",
+  "picture": "models/built/man_indian.png",
+  "w": 0.535,
+  "d": 0.282,
+  "h": 1.716
  },
  "Woman standing": {
   "model": "built-woman",
   "picture": "models/built/woman.png",
-  "w": 0.442,
-  "d": 0.28,
-  "h": 1.703
+  "w": 0.455,
+  "d": 0.291,
+  "h": 1.68
+ },
+ "Black woman": {
+  "model": "built-woman_black",
+  "picture": "models/built/woman_black.png",
+  "w": 0.527,
+  "d": 0.321,
+  "h": 1.743
+ },
+ "Asian woman": {
+  "model": "built-woman_asian",
+  "picture": "models/built/woman_asian.png",
+  "w": 0.432,
+  "d": 0.323,
+  "h": 1.623
+ },
+ "Latina woman": {
+  "model": "built-woman_latin",
+  "picture": "models/built/woman_latin.png",
+  "w": 0.511,
+  "d": 0.299,
+  "h": 1.652
  },
  "Woman in a dress": {
   "model": "built-woman_dress",
   "picture": "models/built/woman_dress.png",
-  "w": 0.437,
-  "d": 0.304,
-  "h": 1.674
+  "w": 0.45,
+  "d": 0.292,
+  "h": 1.679
+ },
+ "Woman in a skirt": {
+  "model": "built-woman_skirt",
+  "picture": "models/built/woman_skirt.png",
+  "w": 0.455,
+  "d": 0.302,
+  "h": 1.68
  },
  "Teenager": {
   "model": "built-teen",
   "picture": "models/built/teen.png",
-  "w": 0.444,
-  "d": 0.257,
-  "h": 1.645
+  "w": 0.464,
+  "d": 0.38,
+  "h": 1.623
  },
  "Child": {
   "model": "built-child",
   "picture": "models/built/child.png",
-  "w": 0.314,
-  "d": 0.243,
-  "h": 1.26
+  "w": 0.329,
+  "d": 0.258,
+  "h": 1.249
+ },
+ "Girl": {
+  "model": "built-child_girl",
+  "picture": "models/built/child_girl.png",
+  "w": 0.298,
+  "d": 0.324,
+  "h": 1.203
  },
  "Toddler": {
   "model": "built-toddler",
   "picture": "models/built/toddler.png",
-  "w": 0.3,
-  "d": 0.311,
-  "h": 0.879
+  "w": 0.329,
+  "d": 0.331,
+  "h": 0.871
  },
  "Baby crawling": {
   "model": "built-baby",
@@ -570,44 +633,51 @@ window.RealMap = {
  "Man walking": {
   "model": "built-man_walking",
   "picture": "models/built/man_walking.png",
-  "w": 0.532,
-  "d": 0.656,
-  "h": 1.772
+  "w": 0.587,
+  "d": 0.661,
+  "h": 1.743
+ },
+ "Woman walking": {
+  "model": "built-woman_walking",
+  "picture": "models/built/woman_walking.png",
+  "w": 0.45,
+  "d": 0.616,
+  "h": 1.633
  },
  "Person sitting": {
   "model": "built-man_sitting",
   "picture": "models/built/man_sitting.png",
-  "w": 0.532,
-  "d": 0.734,
-  "h": 1.799
+  "w": 0.554,
+  "d": 0.729,
+  "h": 1.789
  },
  "Dog": {
   "model": "built-dog_large",
   "picture": "models/built/dog_large.png",
-  "w": 0.224,
-  "d": 1.05,
-  "h": 0.608
+  "w": 0.219,
+  "d": 1.2,
+  "h": 0.62
  },
  "Large dog": {
   "model": "built-dog_large",
   "picture": "models/built/dog_large.png",
-  "w": 0.224,
-  "d": 1.05,
-  "h": 0.608
+  "w": 0.219,
+  "d": 1.2,
+  "h": 0.62
  },
  "Small dog": {
   "model": "built-dog_small",
   "picture": "models/built/dog_small.png",
-  "w": 0.104,
-  "d": 0.55,
-  "h": 0.283
+  "w": 0.098,
+  "d": 0.6,
+  "h": 0.28
  },
  "Puppy": {
   "model": "built-puppy",
   "picture": "models/built/puppy.png",
-  "w": 0.089,
-  "d": 0.42,
-  "h": 0.228
+  "w": 0.077,
+  "d": 0.48,
+  "h": 0.198
  },
  "Sleeping dog": {
   "model": "built-dog_sleeping",
@@ -633,30 +703,30 @@ window.RealMap = {
  "Cat standing": {
   "model": "built-cat_walk",
   "picture": "models/built/cat_walk.png",
-  "w": 0.092,
-  "d": 0.5,
-  "h": 0.289
+  "w": 0.093,
+  "d": 0.66,
+  "h": 0.306
  },
  "Kitten": {
   "model": "built-kitten",
   "picture": "models/built/kitten.png",
-  "w": 0.06,
-  "d": 0.32,
-  "h": 0.183
+  "w": 0.057,
+  "d": 0.42,
+  "h": 0.178
  },
  "Rabbit": {
   "model": "built-rabbit",
   "picture": "models/built/rabbit.png",
-  "w": 0.097,
-  "d": 0.4,
-  "h": 0.291
+  "w": 0.09,
+  "d": 0.46,
+  "h": 0.259
  },
  "Horse": {
   "model": "built-horse",
   "picture": "models/built/horse.png",
-  "w": 0.501,
-  "d": 2.4,
-  "h": 1.487
+  "w": 0.543,
+  "d": 2.5,
+  "h": 1.632
  },
  "Chicken": {
   "model": "built-chicken",

@@ -132,3 +132,15 @@ def jitter(m, amount=0.04, seed=3):
     """Vary each triangle's brightness a little, so a plain colour reads as cloth, fur or skin and not a flat fill."""
     rng = np.random.default_rng(seed)
     m.c = [np.clip(c * (1 + rng.uniform(-amount, amount, (len(c), 1))), 0, 1) for c in m.c]
+
+def tube(m, a, b, ra, rb, col, seg=10, az=1.0):
+    """A tapered rounded tube between any two points (radius ra at a, rb at b)."""
+    a = np.asarray(a, float); b = np.asarray(b, float); d = b - a; L = float(np.linalg.norm(d))
+    if L < 1e-6: return
+    y = d / L
+    s = Mesh(); limb(s, 0, 0, L, 0, rb, ra, col, seg, az); t, c = s.done()
+    up = np.array([0.0, 1.0, 0.0]); v = np.cross(up, y); cs = float(np.dot(up, y))
+    if np.linalg.norm(v) < 1e-9: R = np.eye(3) if cs > 0 else np.diag([1.0, -1.0, -1.0])
+    else:
+        vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R = np.eye(3) + vx + vx @ vx / (1 + cs)
+    m.t.append(t @ R.T + a); m.c.append(c)
