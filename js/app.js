@@ -1621,7 +1621,40 @@
   }
 
   /* A small drawing of each item, made with the same code that draws the plan. */
-  function thumbnail(entry) {
+  const LIBVIEW_KEY = 'floorplan.libview.v1';
+  let libraryView = localStorage.getItem(LIBVIEW_KEY) === '3d' ? '3d' : '2d';
+  let thumbGl = null, thumbGlCanvas = null;
+  /* The same item as a small solid shape, from the corner, drawn on one shared hidden canvas. */
+  function thumbnail3d(entry) {
+    try {
+      if (!window.View3D || !window.Mesh3D) return null;
+      if (!thumbGl) {
+        thumbGlCanvas = document.createElement('canvas');
+        thumbGlCanvas.className = 'thumb3d';
+        thumbGlCanvas.setAttribute('aria-hidden', 'true');
+        document.body.append(thumbGlCanvas);
+        thumbGl = window.View3D.create(thumbGlCanvas);
+        thumbGl.look('colour');
+      }
+      const parts = entry.type === 'set'
+        ? L.build(entry, { x: 0, y: 0 }).map((part, i) => ({ id: `t${i}`, layer: 't', ...part, label: '' }))
+        : [{ id: 't', layer: 't', ...L.make(entry, { x: 0, y: 0 }) }];
+      const mesh = window.Mesh3D.build(parts, { height: 2.4, usual: 0.1 });
+      if (!mesh.solid.length && !mesh.clear.length) return null;
+      thumbGl.show(mesh, false, true);
+      thumbGl.paintNow();
+      const out = document.createElement('canvas');
+      out.width = out.height = 112;
+      out.getContext('2d').drawImage(thumbGlCanvas, 0, 0, 112, 112);
+      out.setAttribute('aria-hidden', 'true');
+      return out;
+    } catch (error) {
+      return null;
+    }
+  }
+  const thumbnail = (entry) => (libraryView === '3d' && thumbnail3d(entry)) || thumbnail2d(entry);
+
+  function thumbnail2d(entry) {
     const size = 56, out = document.createElement('canvas');
     out.width = out.height = size * 2;
     if (entry.type === 'set') {
@@ -1648,7 +1681,7 @@
   /* The inspector shows the same small drawings; each is made once. */
   const thumbs = new Map();
   function thumbnailCopy(entry) {
-    if (!thumbs.has(entry)) thumbs.set(entry, thumbnail(entry));
+    if (!thumbs.has(entry)) thumbs.set(entry, thumbnail2d(entry));
     const source = thumbs.get(entry), copy = document.createElement('canvas');
     copy.width = source.width;
     copy.height = source.height;
@@ -1754,6 +1787,25 @@
     $('library-list').scrollTop = 0;
   });
 
+  /* 2D or 3D previews, chosen before picking. */
+  const markLibraryView = () => {
+    for (const [id, view] of [['library-2d', '2d'], ['library-3d', '3d']]) $(id).setAttribute('aria-pressed', String(libraryView === view));
+  };
+  const setLibraryView = (view) => {
+    if (view === libraryView) return;
+    libraryView = view;
+    localStorage.setItem(LIBVIEW_KEY, view);
+    markLibraryView();
+    for (const button of $('library-list').querySelectorAll('button')) {
+      const first = button.firstElementChild;
+      if (first && first.tagName === 'CANVAS') first.replaceWith(control('i', { className: 'blank' }));
+      seen.unobserve(button);
+      seen.observe(button);
+    }
+  };
+  $('library-2d').addEventListener('click', () => setLibraryView('2d'));
+  $('library-3d').addEventListener('click', () => setLibraryView('3d'));
+  markLibraryView();
   $('library-toggle').addEventListener('click', () => showLibrary($('library').hidden));
   $('library-close').addEventListener('click', () => showLibrary(false));
   $('library-search').addEventListener('input', filterLibrary);

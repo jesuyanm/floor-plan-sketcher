@@ -137,25 +137,25 @@
     };
 
     /* Look at the whole plan, from a corner or straight down. */
-    function frameAll(top) {
+    function frameAll(top, tight) {
       stopMoving();
       mode = 'orbit';
       const size = sub(mesh.max, mesh.min);
-      orbit.target = [(mesh.min[0] + mesh.max[0]) / 2, top ? 0 : mesh.max[1] * 0.2, (mesh.min[2] + mesh.max[2]) / 2];
+      orbit.target = [(mesh.min[0] + mesh.max[0]) / 2, top ? 0 : mesh.max[1] * (tight ? 0.4 : 0.2), (mesh.min[2] + mesh.max[2]) / 2];
       const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
-      const reach = Math.max(size[0] / Math.min(aspect, 1.6), size[2], 3);
-      orbit.far = reach * (top ? 1.55 : 1.7) + mesh.max[1];
+      const reach = Math.max(size[0] / Math.min(aspect, 1.6), size[2], tight ? 0.2 : 3);
+      orbit.far = tight ? reach * 1.1 + mesh.max[1] * 1.1 : reach * (top ? 1.55 : 1.7) + mesh.max[1];
       orbit.turn = top ? 0 : 0.55;
       orbit.tilt = top ? 1.569 : 0.98;
       redraw();
     }
 
-    function show(next, keepView) {
+    function show(next, keepView, tight) {
       if (!gl) start();
       mesh = next;
       upload();
       if (keepView) redraw();
-      else frameAll(false);
+      else frameAll(false, tight);
     }
 
     /* ---------- one finger turns, two move and zoom ---------- */
@@ -308,7 +308,7 @@
     /* 'lines' (black on white, the default) or 'colour'. */
     const look = (next) => { if (next) { drawing = next; redraw(); } return drawing; };
 
-    return { show, frameAll, zoom, redraw, orbit, look, stand, eyeHeight, hold, walkthrough, inside, eye };
+    return { show, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye };
   }
 
   root.View3D = { create, matrix };
