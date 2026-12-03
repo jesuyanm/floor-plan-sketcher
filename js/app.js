@@ -2356,7 +2356,8 @@
   });
 
   $('forget').addEventListener('click', () => {
-    $('menu').open = false;
+    if (!confirm('Forget every answer you have given, and everything learned from your writing? This cannot be undone.')) return;
+    $('account-advanced').open = false;
     memory = [];
     writing = [];
     localStorage.removeItem(WRITING);
