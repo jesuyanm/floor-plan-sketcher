@@ -524,7 +524,7 @@
       return entry.type === 'wall' ? line : { ...line, side: -1 };
     }
     return { ...base, item: entry.name, c, w: entry.w, h: entry.h, angle: 0, round: !!entry.round,
-      ...(entry.lift ? { lift: entry.lift } : {}) };
+      ...(entry.lift ? { lift: entry.lift } : {}), ...(entry.tall && !entry.model ? { tall: entry.tall } : {}) };
   }
 
   const DOORS = ['door', 'sliding', 'opening'];
@@ -535,9 +535,23 @@
   function variants(el) {
     if (['wall', 'curve'].includes(el.type)) return [];
     if (DOORS.includes(el.type)) return ITEMS.filter((i) => DOORS.includes(i.type));
-    if (el.type !== 'furniture') return ITEMS.filter((i) => i.type === el.type);
     const mine = match(el);
-    return mine ? ITEMS.filter((i) => i.group === mine.group && !LINES.includes(i.type) && i.type !== 'curve') : [];
+    if (el.type !== 'furniture') return ITEMS.filter((i) => i.type === el.type && (!mine || kind(i) === kind(mine)));
+    return mine ? ITEMS.filter((i) => kind(i) === kind(mine) && !LINES.includes(i.type) && i.type !== 'curve') : [];
+  }
+
+  /* What an item is, finely enough that a toilet is offered other toilets, a bathroom vanity other bathroom
+     vanities, and a makeup vanity other makeup vanities. Anything else is kept with its part of the library. */
+  const MAKEUP = ['vanity', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity', 'vanitytower', 'hollywoodvanity'];
+  const MIRRORS = ['mirror', 'wallmirror', 'roundmirror', 'ovalmirror', 'archmirror', 'sunburst', 'medcab', 'ledmirror', 'hollywoodmirror', 'chevalmirror', 'leanermirror', 'mirrorrobe', 'tablemirror'];
+  function kind(i) {
+    const s = i.style || '';
+    if (i.type !== 'furniture') return i.type;
+    if (/^basins?(rect)?$/.test(s)) return 'bathroom vanity';
+    if (MAKEUP.includes(s)) return 'makeup vanity';
+    if (['vstool', 'vchair'].includes(s)) return 'vanity seat';
+    if (MIRRORS.includes(s)) return 'mirror';
+    return `group:${i.group}`;
   }
 
   /* Which item an element currently is: by the name it was made from, else by style and size. */
@@ -560,7 +574,8 @@
     }
     delete next.lift;
     delete next.lines;
-    return { ...next, item: entry.name, w: entry.w, h: entry.h, round: !!entry.round, ...(entry.lift ? { lift: entry.lift } : {}) };
+    delete next.tall;
+    return { ...next, item: entry.name, w: entry.w, h: entry.h, round: !!entry.round, ...(entry.lift ? { lift: entry.lift } : {}), ...(entry.tall ? { tall: entry.tall } : {}) };
   }
 
   /* ---------- ready-made rooms and yards ----------

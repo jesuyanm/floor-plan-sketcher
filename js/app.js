@@ -1806,16 +1806,27 @@
     document.querySelectorAll('.tools [data-tool]').forEach((b) => b.setAttribute('aria-pressed', String(!on && b.dataset.tool === tool)));
   }
 
+  /* The middle of the part of the plan that can be seen: not under the library or the item's own panel. Each
+     further item added there steps aside a little so they do not pile up. */
+  function centreOfView() {
+    const box = canvas.getBoundingClientRect();
+    let left = box.left, right = box.right;
+    const lib = $('library');
+    if (!lib.hidden) { const r = lib.getBoundingClientRect(); if (r.left < box.left + box.width / 2) left = Math.max(left, r.right); else right = Math.min(right, r.left); }
+    const at = toWorld({ x: (left + right) / 2 - box.left, y: box.height / 2 });
+    let n = 0;
+    while (n < 12 && state.elements.some((e) => e.c && G.dist(e.c, { x: at.x + 0.35 * n, y: at.y + 0.35 * n }) < 0.2)) n++;
+    return { x: at.x + 0.35 * n, y: at.y + 0.35 * n };
+  }
+
   function itemButton(entry) {
     const button = control('button', { type: 'button' });
     button.entry = entry;
     button.append(control('i', { className: 'blank' }), control('span', { textContent: entry.name }));
     button.addEventListener('click', () => {
-      setTool('draw');
-      placing = entry;
-      markLibrary();
-      canvas.dataset.cursor = 'scale';
-      $('hint').textContent = `Tap where the ${entry.name.toLowerCase()} goes, or drag it there. The library stays open; Close shuts it.`;
+      const layer = activeLayer();
+      if (!layer.visible || layer.locked) { say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`); return; }
+      placeItem(entry, centreOfView());
     });
     if (entry.model) {
       const x = control('b', { className: 'model-x', textContent: '×', title: 'Remove this model' });
