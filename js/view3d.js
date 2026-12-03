@@ -37,7 +37,7 @@
     precision mediump float;
     #endif
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
-    uniform float plain; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir;
+    uniform float plain; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
     uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
@@ -101,8 +101,8 @@
       } else if (m == 7.0) { // glazed ceramic
         gloss = 0.9;
       } else if (m == 8.0) { // grass
-        tone = 0.88 + 0.2 * noise(uv * 55.0) + 0.06 * noise(uv * 6.0);
-        relief = 0.012 * noise(uv * 70.0);
+        tone = 0.9 + 0.08 * noise(uv * 55.0) + 0.1 * noise(uv * 3.0) + 0.05 * noise(uv * 0.4);
+        relief = 0.006 * noise(uv * 70.0);
       } else if (m == 9.0) { // concrete and stone flecks
         tone = 0.93 + 0.1 * noise(uv * 40.0) + 0.04 * noise(uv * 4.0);
         relief = 0.0012 * noise(uv * 45.0);
@@ -156,6 +156,8 @@
       colour *= 0.88;
       colour = (colour * (2.51 * colour + 0.03)) / (colour * (2.43 * colour + 0.59) + 0.14);
       colour = pow(clamp(colour, 0.0, 1.0), vec3(1.0 / 2.2));
+      // far ground melts into the haze at the horizon
+      colour = mix(colour, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
       float alpha = glass ? clamp(shade.a + (fe.r) * 0.6, 0.0, 1.0) : shade.a;
       gl_FragColor = vec4(colour, alpha);
     }`;
@@ -188,6 +190,21 @@
     ];
     return new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column])));
   }
+
+
+  const SKY = `precision highp float;
+varying vec2 uv;
+uniform vec3 right, up, back, sunDir;
+uniform vec2 lens;
+void main() {
+  vec2 q = uv * 2.0 - 1.0;
+  vec3 d = normalize(right * q.x * lens.x * lens.y + up * q.y * lens.y - back);
+  vec3 horizon = vec3(0.80, 0.85, 0.90), zenith = vec3(0.38, 0.57, 0.86);
+  vec3 c = mix(horizon, zenith, pow(clamp(d.y, 0.0, 1.0), 0.5));
+  float s = max(dot(d, sunDir), 0.0);
+  c += vec3(1.0, 0.86, 0.62) * (pow(s, 12.0) * 0.18 + pow(s, 600.0) * 1.2);
+  gl_FragColor = vec4(c, 1.0);
+}`;
 
   /* After the scene is drawn: darken creases and contact points (ambient occlusion), then smooth jagged edges (FXAA). */
   const QUAD = `attribute vec2 position; varying vec2 uv;
@@ -266,7 +283,7 @@ void main() {
 
   function create(canvas, options = {}) {
     const small = !!options.small; // little pictures: no shadows
-    let gl = null, post = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
+    let gl = null, sky = null, ground = null, post = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
     const orbit = { target: [0, 0, 0], turn: 0, tilt: 0.85, far: 10 };
     /* Standing inside the plan: a spot on the floor, which way you face, and how high your eyes are. */
     const eye = { x: 0, z: 0, yaw: 0, pitch: 0, height: 1.55 };
@@ -291,7 +308,7 @@ void main() {
     }
 
     function start() {
-      gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+      gl = canvas.getContext('webgl', { antialias: true, alpha: !!options.alpha, premultipliedAlpha: true, preserveDrawingBuffer: true });
       if (!gl) throw new Error('This browser cannot show 3D.');
       const link = (vertex, fragment) => {
         const compile = (type, source) => {
@@ -331,6 +348,8 @@ void main() {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         if (ok) shadow = { depth, frame, ready: false };
       }
+      sky = small ? null : link(QUAD, SKY);
+      ground = gl.createBuffer();
       post = null;
       if (!small && gl.getExtension('WEBGL_depth_texture')) {
         const occlude = link(QUAD, OCCLUDE), compose = link(QUAD, COMPOSE);
@@ -442,6 +461,53 @@ void main() {
       gl.depthMask(true);
     }
 
+    /* The sky behind everything, with the sun in it. */
+    function paintSky(cam, aspect) {
+      const { right, up, back } = frame(cam);
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.disableVertexAttribArray(1);
+      gl.disableVertexAttribArray(2);
+      gl.bindBuffer(gl.ARRAY_BUFFER, post ? post.quad : quadBuffer());
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.useProgram(sky);
+      for (const [name, v] of [['right', right], ['up', up], ['back', back], ['sunDir', SUN]]) gl.uniform3fv(gl.getUniformLocation(sky, name), v);
+      gl.uniform2f(gl.getUniformLocation(sky, 'lens'), aspect, Math.tan(cam.fov || 0.35));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enableVertexAttribArray(1);
+      gl.enableVertexAttribArray(2);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+    }
+    /* Looking straight down with no perspective, so a picture lines up with the item's outline exactly. */
+    let overhead = null;
+    function straightDown(cam, { w, h }) {
+      const { eye, right, up, back } = frame(cam);
+      const view = [right, up, back].map((axis) => [axis[0], axis[1], axis[2], -dot(axis, eye)]);
+      const rows = [view[0].map((v) => (v * 2) / w), view[1].map((v) => (v * 2) / h), view[2].map((v, i) => (-v - (i === 3 ? 30.5 : 0)) / 29.5), [0, 0, 0, 1]];
+      return new Float32Array([0, 1, 2, 3].flatMap((column) => rows.map((row) => row[column])));
+    }
+    function lookDown(next) { overhead = next; }
+    let plainQuad = null;
+    function quadBuffer() {
+      if (!plainQuad) {
+        plainQuad = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, plainQuad);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      }
+      return plainQuad;
+    }
+
+    /* A wide lawn under the whole plan, so it sits on a site instead of floating in a void. */
+    function paintGround() {
+      const y = Math.min(-0.03, mesh.min[1] - 0.02), cx = (mesh.min[0] + mesh.max[0]) / 2, cz = (mesh.min[2] + mesh.max[2]) / 2, r = 1500;
+      const corner = (x, z) => [cx + x, y, cz + z, 0, 1, 0, 0.36, 0.44, 0.27, 9];
+      gl.bindBuffer(gl.ARRAY_BUFFER, ground);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([corner(-r, -r), corner(r, -r), corner(r, r), corner(-r, -r), corner(r, r), corner(-r, r)].flat()), gl.DYNAMIC_DRAW);
+      point();
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
     function paint() {
       queued = false;
       if (!gl || !mesh || gl.isContextLost()) return;
@@ -451,17 +517,19 @@ void main() {
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       const lined = drawing === 'lines';
       if (!lined && shadowDirty) castShadows();
-      const cam = camera();
+      const cam = overhead ? { target: [overhead.x, 0, overhead.z], turn: 0, tilt: Math.PI / 2 - 1e-4, far: 30 } : camera();
       if (!lined && post) sizePost(width, height);
       const finishing = !lined && post && post.ok;
       gl.bindFramebuffer(gl.FRAMEBUFFER, finishing ? post.sceneFrame : null);
       gl.viewport(0, 0, width, height);
-      if (lined) gl.clearColor(1, 1, 1, 1); else gl.clearColor(0.93, 0.945, 0.95, 1);
+      if (lined) gl.clearColor(1, 1, 1, 1); else if (options.alpha) gl.clearColor(0, 0, 0, 0); else gl.clearColor(0.93, 0.945, 0.95, 1);
       gl.depthMask(true);
       gl.enable(gl.DEPTH_TEST);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const outdoors = !lined && !small && sky;
+      if (outdoors) paintSky(cam, width / height);
       gl.useProgram(program);
-      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, matrix(cam, width / height));
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, overhead ? straightDown(cam, overhead) : matrix(cam, width / height));
       const shaded = !lined && shadow && shadow.ready;
       if (shaded) {
         gl.activeTexture(gl.TEXTURE0);
@@ -497,6 +565,8 @@ void main() {
         return;
       }
       gl.uniform1f(plain, 0);
+      gl.uniform1f(gl.getUniformLocation(program, 'fogFrom'), outdoors ? Math.max(60, (cam.far || 0) * 2.5) : 1e9);
+      if (outdoors) paintGround();
       draw('solid');
       // glass, water and leaves are drawn after, and do not hide each other
       gl.enable(gl.BLEND);
@@ -704,7 +774,7 @@ void main() {
     /* 'lines' (black on white, the default) or 'colour'. */
     const look = (next) => { if (next) { drawing = next; redraw(); } return drawing; };
 
-    return { show, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye };
+    return { show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye };
   }
 
   root.View3D = { create, matrix };

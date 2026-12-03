@@ -77,6 +77,8 @@
       const to = alpha < 1 ? clear : solid, side = rgb(colour), cap = rgb(top);
       const sideA = alpha < 1 ? alpha : 1 + matId(colour, mat), capA = alpha < 1 ? alpha : 1 + matId(top, mat);
       const turn = area(polygon) < 0 ? -1 : 1;
+      const xs = polygon.map((q) => q.x), zs = polygon.map((q) => q.y), reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+      const round = alpha >= 1 && y1 - y0 > 0.05 && y1 - y0 < 2.2 && reach < 3.5 ? Math.min(0.014, (y1 - y0) * 0.3) : 0; // furniture-sized things get softened edges, walls do not
       // the outline: top, bottom (not on the ground) and an upright line wherever the side turns a corner
       const pen = alpha < 1 ? clearLines : lines, count = polygon.length;
       polygon.forEach((p, i) => {
@@ -93,6 +95,14 @@
         const d = G.sub(q, p), length = G.len(d);
         if (length < 1e-6) return;
         const n = [(d.y / length) * turn, 0, (-d.x / length) * turn];
+        if (round > 0) { // a rounded top edge: a thin band whose normals roll from the side up toward the top
+          const yb = y1 - round, roll = [n[0] * 0.7071, 0.7071, n[2] * 0.7071];
+          tri(to, [p.x, y0, p.y], [q.x, y0, q.y], [q.x, yb, q.y], n, side, sideA);
+          tri(to, [p.x, y0, p.y], [q.x, yb, q.y], [p.x, yb, p.y], n, side, sideA);
+          const put = (x, y, z, nn) => to.push(x, y, z, nn[0], nn[1], nn[2], side[0], side[1], side[2], sideA);
+          for (const [x, z, h, nn] of [[p.x, p.y, yb, n], [q.x, q.y, yb, n], [q.x, q.y, y1, roll], [p.x, p.y, yb, n], [q.x, q.y, y1, roll], [p.x, p.y, y1, roll]]) put(x, h, z, nn);
+          return;
+        }
         tri(to, [p.x, y0, p.y], [q.x, y0, q.y], [q.x, y1, q.y], n, side, sideA);
         tri(to, [p.x, y0, p.y], [q.x, y1, q.y], [p.x, y1, p.y], n, side, sideA);
       });

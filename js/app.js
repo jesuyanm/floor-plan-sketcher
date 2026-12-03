@@ -1712,6 +1712,46 @@
       return null;
     }
   }
+
+  /* In colour, each piece of furniture is drawn on the plan as a lit picture of the real thing seen from straight above,
+     made from the same 3D shape as the 3D view. Pictures are kept until the piece changes. */
+  let overheadGl = null, overheadCanvas = null;
+  const overheadCache = new Map();
+  function overheadPicture(el) {
+    try {
+      if (!window.View3D || !window.Mesh3D || !(el.w > 0.05) || !(el.h > 0.05)) return null;
+      const { c, angle, id, layer, label, flip, ...rest } = el;
+      const key = JSON.stringify(rest);
+      if (overheadCache.has(key)) return overheadCache.get(key);
+      if (!overheadGl) {
+        overheadCanvas = document.createElement('canvas');
+        overheadCanvas.className = 'thumb3d';
+        overheadCanvas.setAttribute('aria-hidden', 'true');
+        document.body.append(overheadCanvas);
+        overheadGl = window.View3D.create(overheadCanvas, { small: true, alpha: true });
+        overheadGl.look('colour');
+      }
+      const mesh = window.Mesh3D.build([{ ...el, id: 'o', layer: 'o', c: { x: 0, y: 0 }, angle: 0, flip: false }], { height: 2.4, usual: state.wallThickness || 0.1 });
+      let picture = null;
+      if (mesh.solid.length || mesh.clear.length) {
+        const per = Math.min(180, 640 / Math.max(el.w, el.h)), dpr = Math.min(2, window.devicePixelRatio || 1);
+        overheadCanvas.style.width = `${(el.w * per) / dpr}px`;
+        overheadCanvas.style.height = `${(el.h * per) / dpr}px`;
+        overheadGl.show(mesh, true);
+        overheadGl.lookDown({ x: 0, z: 0, w: el.w, h: el.h });
+        overheadGl.paintNow();
+        picture = document.createElement('canvas');
+        picture.width = overheadCanvas.width; picture.height = overheadCanvas.height;
+        picture.getContext('2d').drawImage(overheadCanvas, 0, 0);
+      }
+      if (overheadCache.size > 300) overheadCache.clear();
+      overheadCache.set(key, picture);
+      return picture;
+    } catch (error) {
+      return null;
+    }
+  }
+  Render.setOverhead(overheadPicture);
   const thumbnail = (entry) => (libraryView === '3d' && !(entry.picture && !Mo.isLoaded(entry.model)) && thumbnail3d(entry)) || thumbnail2d(entry);
 
   function thumbnail2d(entry) {

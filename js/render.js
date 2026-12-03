@@ -117,6 +117,8 @@
 
   let COLOUR = false; // plans are black and white unless colour is switched on
   const setColour = (on) => { COLOUR = !!on; };
+  let overheadOf = null; // gives a rendered top-down picture of an item, or null
+  const setOverhead = (fn) => { overheadOf = fn; };
   /* How the plan is drawn: cut walls solid, hatched or as outlines, and how heavy the lines are. */
   let WALLS = 'solid', WEIGHT = 1;
   const setDrawing = ({ walls, weight } = {}) => {
@@ -316,6 +318,19 @@
       ctx.restore();
     };
     const ghost = (draw) => { ctx.save(); ctx.setLineDash([line * 4, line * 3]); draw(); ctx.restore(); }; // where a piece was taken away
+
+    // in colour, furniture is drawn as a lit, textured picture of the real piece seen from above
+    if (COLOUR && overheadOf && !ctx.beginGroup && el.style !== 'model' && el.type !== 'column' && !(el.lift >= 1.2 && HUNG.includes(el.style)) && !M.isGround(el)) {
+      const picture = overheadOf(el);
+      if (picture) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(28, 35, 38, 0.32)'; ctx.shadowBlur = 8; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 3;
+        ctx.drawImage(picture, x, y, w, h);
+        ctx.restore();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0)'; // the drawn outline and detail lines stay on top, softly, so arms and cushions still read
+        ctx.globalAlpha = 0.5;
+      }
+    }
 
     if (el.style === 'model') { // an imported model, seen from above
       const model = root.Models && root.Models.get(el.model);
@@ -1120,7 +1135,7 @@
   }
 
   root.Render = {
-    drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, setDrawing, floorKind, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
+    drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, setOverhead, setDrawing, floorKind, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);
