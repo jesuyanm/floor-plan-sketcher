@@ -185,7 +185,40 @@
     return Math.abs(wallLength({ pts }, index, side, fallback) - target) < 1e-4 ? pts : null;
   }
 
-  const Walls = { DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, targets, snapMeasure };
+  /* ---------- a single wall standing between other walls ---------- */
+
+  /* The thickness of the wall that this end of a free wall runs into, or null when the end is free.
+     Another wall counts when the end lies on its middle line, or on its end, whichever wall was made first. */
+  function adjoining(el, elements, p, fallback) {
+    let best = null;
+    for (const e of elements) {
+      if (e === el || e.id === el.id || e.layer !== el.layer) continue;
+      let lines = [], t = 0;
+      if (e.type === 'wall') { lines = [[e.a, e.b]]; t = at(e.thick, fallback); }
+      else if (e.type === 'room') {
+        e.pts.forEach((q, i) => { const line = M.wallLine(e, i); for (let k = 1; k < line.length; k++) lines.push([line[k - 1], line[k], at(q.t, fallback)]); });
+      } else continue;
+      for (const [a, b, own] of lines) {
+        const thick = own || t;
+        if (G.projectOnSegment(p, a, b).distance <= thick / 2 + 0.03) best = Math.max(best || 0, thick);
+      }
+    }
+    return best;
+  }
+
+  /* Centre, inside and outside length of a free wall. Inside is between the faces of the walls it
+     meets; outside reaches their far faces. A free end counts its own square tip on the outside. */
+  function freeLengths(el, elements, fallback) {
+    const centre = G.dist(el.a, el.b), own = at(el.thick, fallback);
+    let inside = centre, outside = centre;
+    for (const end of [el.a, el.b]) {
+      const t = adjoining(el, elements, end, fallback);
+      if (t) { inside -= t / 2; outside += t / 2; } else outside += own / 2;
+    }
+    return { centre, inside: Math.max(0, inside), outside };
+  }
+
+  const Walls = { adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, targets, snapMeasure };
 
   if (node && module.exports) module.exports = Walls;
   else root.Walls = Walls;

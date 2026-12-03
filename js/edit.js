@@ -365,6 +365,46 @@
     });
   }
 
+  /* A free wall made `centre` long, its start staying put. Where its far end meets another wall,
+     that wall slides along with it and the walls beside it stretch, so everything stays joined.
+     With `carry` off only this wall changes, and it comes away from what it met. */
+  function lengthenWall(elements, el, centre, carry = true) {
+    const u = G.unit(G.sub(el.b, el.a)), end = G.add(el.a, G.mul(u, centre));
+    const swap = (list) => list.map((e) => (e.id === el.id ? { ...e, b: end } : e));
+    if (!carry) return swap(elements);
+    const by = G.sub(end, el.b);
+    const meets = (q) => G.dist(q, el.b) < 0.02;
+    // walls and rooms with a corner right here simply follow it
+    let out = elements.map((e) => {
+      if (e.id === el.id || e.layer !== el.layer) return e;
+      if (e.type === 'wall') {
+        if (!meets(e.a) && !meets(e.b)) return e;
+        // a wall square to this one slides along with it, so it stays square and its far end stays on the wall it met
+        if (Math.abs(G.cross(u, G.unit(G.sub(e.b, e.a)))) > 0.97) return { ...e, a: G.add(e.a, by), b: G.add(e.b, by) };
+        return { ...e, a: meets(e.a) ? end : e.a, b: meets(e.b) ? end : e.b };
+      }
+      if (e.type === 'room' && e.pts.some(meets)) return { ...e, pts: e.pts.map((q) => (meets(q) ? { ...q, x: end.x, y: end.y } : q)) };
+      return e;
+    });
+    const touched = elements.some((e) => e.id !== el.id && e.layer === el.layer && ((e.type === 'wall' && (meets(e.a) || meets(e.b))) || (e.type === 'room' && e.pts.some(meets))));
+    if (!touched) {
+      // otherwise the end sits partway along another wall: slide that whole wall
+      let hit = null, best = Infinity;
+      for (const e of elements) {
+        if (e.id === el.id || e.layer !== el.layer) continue;
+        const lines = e.type === 'wall' ? [[e.a, e.b, { id: e.id, index: 0 }]]
+          : e.type === 'room' ? e.pts.map((q, i) => [q, e.pts[(i + 1) % e.pts.length], { id: e.id, index: i }]) : [];
+        for (const [a, b, edge] of lines) {
+          const d = G.projectOnSegment(el.b, a, b).distance;
+          const across = Math.abs(G.cross(u, G.unit(G.sub(b, a))));
+          if (d < 0.1 && d < best && across > 0.2) { best = d; hit = edge; }
+        }
+      }
+      if (hit) out = pushEdge(out, hit, by, 1e-4, 1e-4, 0);
+    }
+    return swap(out);
+  }
+
   const cornersOf = (e) => (e.type === 'room' ? e.pts : e.type === 'wall' ? [e.a, e.b] : []);
   const extentOf = (e) => (e.type === 'room' ? M.ring(e) : cornersOf(e));
   /* Close enough to a wall to belong to it; a curved one is allowed a little more. */
@@ -568,7 +608,7 @@
     });
   }
 
-  const Edit = { rotate, mirror, bounds, arcThrough, bend, setExtent, extentThrough, bendEdge, endsOf, resizeBox, align, duplicate, handles, dragHandle, removePoint, snapToWall, lasso, edgeAt, pushEdge, sizeOf, resizeShape, openingsOn, contentsOf };
+  const Edit = { rotate, mirror, bounds, arcThrough, bend, setExtent, extentThrough, bendEdge, endsOf, resizeBox, align, duplicate, handles, dragHandle, removePoint, snapToWall, lasso, edgeAt, pushEdge, lengthenWall, sizeOf, resizeShape, openingsOn, contentsOf };
 
   if (node && module.exports) module.exports = Edit;
   else root.Edit = Edit;

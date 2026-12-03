@@ -627,6 +627,17 @@
     return { el, index: wallPick.index, line: M.wallLine(el, wallPick.index) };
   }
 
+  const sizeHint = () => (state.units === 'ft' ? 'Type a size such as 12\' 6 1/2".' : 'Type a size such as 3.25 or 325 cm.');
+
+  /* A single free wall that is the only thing selected, with its three lengths. */
+  function freeWall() {
+    const el = only();
+    if (!el || el.type !== 'wall') return null;
+    const now = W.freeLengths(el, state.elements, state.wallThickness);
+    return { el, now, extra: { inside: now.inside - now.centre, outside: now.outside - now.centre, centre: 0 } };
+  }
+  const wallTarget = () => pickedWall() || freeWall();
+
   const thickTargets = () => chosen().filter((e) => ['wall', 'room', 'curve'].includes(e.type));
 
   /* The thickness shown in the panel: the shared one, or null when they differ. */
@@ -690,11 +701,13 @@
     show('sel-style-row', !many && L.variants(el).length > 1);
     const wall = pickedWall();
     const shapes = wall ? null : shapeSelected();
-    show('sel-w-row', linear || boxed || !!shapes);
+    show('sel-w-row', (linear && type !== 'wall') || boxed || !!shapes);
     show('sel-h-row', boxed || !!shapes);
     show('sel-size-as-row', !!shapes);
     show('sel-sizes', !!shapes);
-    show('sel-wall-row', !!wall && !wall.el.pts.some((q) => Number.isFinite(q.arc) && Math.abs(q.arc) >= 1));
+    const free = freeWall();
+    show('sel-wall-row', (!!wall && !wall.el.pts.some((q) => Number.isFinite(q.arc) && Math.abs(q.arc) >= 1)) || !!free);
+    if (free) for (const side of ['inside', 'outside', 'centre']) $(`sel-wall-${side}`).value = lengthText(free.now[side]);
     refreshInside(items);
     show('sel-drag-row', tool === 'select' && (type === 'room' || type === 'wall'));
     for (const mode of ['move', 'pull', 'bend']) $(`drag-${mode}`).setAttribute('aria-pressed', String(dragMode === mode));
@@ -1083,7 +1096,15 @@
   for (const side of ['inside', 'outside', 'centre']) {
     // while typing, the other two boxes show what this length would make them
     $(`sel-wall-${side}`).addEventListener('input', (e) => {
-      const wall = pickedWall(), value = metres(e.target);
+      const value = metres(e.target), free = freeWall();
+      if (free) {
+        if (!(value > 0.01 && value <= 500)) return;
+        const centre = value - free.extra[side];
+        if (!(centre > 0.01)) return;
+        for (const other of ['inside', 'outside', 'centre']) if (other !== side) $(`sel-wall-${other}`).value = lengthText(centre + free.extra[other]);
+        return;
+      }
+      const wall = pickedWall();
       const pts = wall && value >= 0.01 && value <= 500 && W.setWallLength(wall.el, wall.index, side, value, state.wallThickness);
       if (!pts) return;
       for (const other of ['inside', 'outside', 'centre']) {
@@ -1091,10 +1112,23 @@
       }
     });
     $(`sel-wall-${side}`).addEventListener('change', (e) => {
-      const wall = pickedWall(), value = metres(e.target);
+      const value = metres(e.target), free = freeWall();
+      if (free) {
+        const centre = value - free.extra[side];
+        if (!(value > 0.01 && value <= 500 && centre > 0.01)) {
+          say(value > 0.01 ? 'That wall cannot be that length.' : sizeHint());
+          refreshInspector();
+          return;
+        }
+        // the walls it meets slide along with it, unless Auto-correct is off
+        commit(E.lengthenWall(state.elements, free.el, centre, state.autocorrect));
+        refreshInspector();
+        return;
+      }
+      const wall = pickedWall();
       const pts = wall && value >= 0.01 && value <= 500 && W.setWallLength(wall.el, wall.index, side, value, state.wallThickness);
       if (!pts) {
-        say(wall && value >= 0.01 ? 'That wall cannot be that length.' : state.units === 'ft' ? 'Type a size such as 12\' 6 1/2".' : 'Type a size such as 3.25 or 325 cm.');
+        say(wall && value >= 0.01 ? 'That wall cannot be that length.' : sizeHint());
         refreshInspector();
         return;
       }

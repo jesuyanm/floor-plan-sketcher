@@ -988,7 +988,13 @@
     if (show.angles) drawAngles(ctx, view, elements, usual);
     if (lengths) {
       for (const el of of('wall')) {
-        drawDimension(ctx, view, el.a, el.b, state.units, null, state.precision, (el.thick || usual) / 2 + 11 / view.scale);
+        // between other walls a wall has an inside size (face to face), an outside size and a middle one
+        const sizes = Walls.freeLengths(el, state.elements, usual), half = (el.thick || usual) / 2;
+        const d = G.sub(el.b, el.a), n = G.unit({ x: -d.y, y: d.x }), m = G.mid(el.a, el.b);
+        const side = (sign, length, gap) => drawDimension(ctx, view, el.a, el.b, state.units, G.sub(m, G.mul(n, sign)), state.precision, gap, length);
+        if (show.inside) side(1, sizes.inside, half + 11 / view.scale);
+        if (show.outside) side(-1, sizes.outside, half + 11 / view.scale);
+        if (show.centre) side(1, sizes.centre, half + (show.inside ? 25 : 11) / view.scale);
       }
       for (const el of of('curve')) { // length along the curve
         const around = M.outline(el), half = around.length >> 1;

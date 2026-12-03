@@ -45,3 +45,23 @@ test('a line that ends just beside the end of another wall lines up with it', ()
   const e = recognize(pts, { elements: [wall], scale: 60 }).candidates[0].elements[0];
   assert.ok(Math.abs(e.b.y - e.a.y) < 1e-9);
 });
+test('a free wall between two walls shows inside, outside and centre lengths, whichever was drawn first', () => {
+  const E = require('../js/edit.js');
+  const wall = (id, a, b) => ({ id, type: 'wall', a, b, thick: 0.15, layer: 'L' });
+  const els = [wall('v', { x: 3, y: 0 }, { x: 3, y: 4 }), wall('h1', { x: 0, y: 0 }, { x: 10, y: 0 }), wall('h2', { x: 0, y: 4 }, { x: 10, y: 4 })];
+  const l = W.freeLengths(els[0], els, 0.15);
+  assert.ok(Math.abs(l.centre - 4) < 1e-9 && Math.abs(l.inside - 3.85) < 1e-9 && Math.abs(l.outside - 4.15) < 1e-9);
+  const same = W.freeLengths(els[0], [els[1], els[2], els[0]], 0.15);
+  assert.ok(Math.abs(same.inside - 3.85) < 1e-9);
+  // a wall with a free end counts its own tip on the outside
+  const lone = wall('x', { x: 0, y: 0 }, { x: 2, y: 0 });
+  const k = W.freeLengths(lone, [lone], 0.15);
+  assert.ok(Math.abs(k.inside - 2) < 1e-9 && Math.abs(k.outside - 2.15) < 1e-9);
+  // typing a longer length slides the far wall along
+  const longer = E.lengthenWall(els, els[0], 5, true);
+  assert.ok(Math.abs(longer.find((e) => e.id === 'h2').a.y - 5) < 1e-6);
+  assert.ok(Math.abs(longer.find((e) => e.id === 'v').b.y - 5) < 1e-6);
+  // with auto-correct off only that wall changes
+  const alone = E.lengthenWall(els, els[0], 5, false);
+  assert.equal(alone.find((e) => e.id === 'h2').a.y, 4);
+});

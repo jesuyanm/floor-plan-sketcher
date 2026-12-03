@@ -71,12 +71,37 @@
     return G.dot(G.sub(next, from), G.sub(to, from)) > 0 ? next : to; // never turn the wall back on itself
   }
 
+  /* A line that ends on a wall should still run level, upright or square to the line before it. The end
+     slides along the wall it meets to where such a line would land. */
+  function trueHit(prev, hit, walls, degrees, before) {
+    const d = G.sub(hit, prev), length = G.len(d);
+    if (length < 1e-9) return hit;
+    const dirs = [{ x: 1, y: 0 }, { x: 0, y: 1 }];
+    if (before) dirs.push(before, { x: -before.y, y: before.x });
+    let best = null;
+    for (const dir of dirs) {
+      const cos = G.dot(G.unit(d), dir);
+      if (Math.abs(cos) < Math.cos((degrees * Math.PI) / 180)) continue;
+      const u = cos < 0 ? G.mul(dir, -1) : dir;
+      for (const w of walls) {
+        const v = G.sub(w.b, w.a), turn = G.cross(u, v);
+        if (Math.abs(turn) < 1e-9) continue;
+        const along = G.cross(G.sub(w.a, prev), v) / turn, across = G.cross(G.sub(w.a, prev), u) / turn;
+        if (along <= 0 || across < -1e-6 || across > 1 + 1e-6) continue;
+        const point = G.add(prev, G.mul(u, along)), miss = G.dist(point, hit);
+        if (miss < Math.max(0.25, length * 0.1) && (!best || miss < best.miss)) best = { point, miss };
+      }
+    }
+    return best ? best.point : hit;
+  }
+
   function cleanChain(vertices, walls, tol) {
     const reach = tol * 1.5; // a wall's end is easy to miss by a finger's width, so ends catch from further off
     const out = [snapToWalls(vertices[0], walls, reach) || gridPoint(vertices[0])];
     for (let i = 1; i < vertices.length; i++) {
       const prev = out[i - 1];
-      const hit = snapToWalls(vertices[i], walls, i === vertices.length - 1 ? reach : tol);
+      let hit = snapToWalls(vertices[i], walls, i === vertices.length - 1 ? reach : tol);
+      if (hit && !(hit.x === prev.x && hit.y === prev.y)) hit = trueHit(prev, hit, walls, 18 * Math.max(EASE, 1), i > 1 ? G.unit(G.sub(prev, out[i - 2])) : null);
       const lean = 18 * Math.max(EASE, 1);
       let next = hit;
       if (!hit && i === 1) {
