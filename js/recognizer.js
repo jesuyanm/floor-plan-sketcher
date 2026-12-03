@@ -54,12 +54,30 @@
     return { x: from.x + Math.cos(best.target) * length, y: from.y + Math.sin(best.target) * length };
   }
 
+  /* A level or upright line that finishes just short of lining up with the end of another wall
+     is nudged so that it lines up. */
+  function lineUp(from, to, walls, tol) {
+    const level = Math.abs(to.y - from.y) < 1e-6, upright = Math.abs(to.x - from.x) < 1e-6;
+    if (!level && !upright) return to;
+    let best = null;
+    for (const w of walls) {
+      for (const end of [w.a, w.b]) {
+        const d = Math.abs(level ? end.x - to.x : end.y - to.y);
+        if (d < tol * 0.9 && (!best || d < best.d)) best = { d, end };
+      }
+    }
+    if (!best) return to;
+    const next = level ? { x: best.end.x, y: to.y } : { x: to.x, y: best.end.y };
+    return G.dot(G.sub(next, from), G.sub(to, from)) > 0 ? next : to; // never turn the wall back on itself
+  }
+
   function cleanChain(vertices, walls, tol) {
-    const out = [snapToWalls(vertices[0], walls, tol) || gridPoint(vertices[0])];
+    const reach = tol * 1.5; // a wall's end is easy to miss by a finger's width, so ends catch from further off
+    const out = [snapToWalls(vertices[0], walls, reach) || gridPoint(vertices[0])];
     for (let i = 1; i < vertices.length; i++) {
       const prev = out[i - 1];
-      const hit = i === vertices.length - 1 ? snapToWalls(vertices[i], walls, tol) : null;
-      const lean = 14 * Math.max(EASE, 1);
+      const hit = snapToWalls(vertices[i], walls, i === vertices.length - 1 ? reach : tol);
+      const lean = 18 * Math.max(EASE, 1);
       let next = hit;
       if (!hit && i === 1) {
         const like = alignToWalls(prev, vertices[i], walls, lean);
@@ -79,6 +97,7 @@
         const l = G.dist(prev, next);
         const rounded = Math.max(FINE, onGrid(l));
         next = G.add(prev, G.mul(G.unit(G.sub(next, prev)), rounded));
+        next = lineUp(prev, next, walls, tol);
       }
       out.push(next);
     }

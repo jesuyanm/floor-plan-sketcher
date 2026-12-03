@@ -27,3 +27,21 @@ test('a line drawn near an existing wall takes its direction or its square', () 
   const square = recognize(line({ x: 0, y: 3 }, { x: -1, y: 7.2 }), { elements: [wall], scale: 60 });
   assert.ok(Math.abs(Math.abs(angle(square) - Math.atan2(1, 4)) - Math.PI / 2) < 1e-6);
 });
+test('a shaky freehand line becomes level or upright, and a clear diagonal stays', () => {
+  const { recognize } = require('../js/recognizer.js');
+  const line = (a, b) => Array.from({ length: 30 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / 29, y: a.y + ((b.y - a.y) * i) / 29 }));
+  const el = (a, b) => recognize(line(a, b), { elements: [], scale: 60 }).candidates[0].elements[0];
+  const level = el({ x: 0, y: 0 }, { x: 4, y: 0.7 });
+  assert.ok(Math.abs(level.a.y - level.b.y) < 1e-9);
+  const upright = el({ x: 0, y: 0 }, { x: -0.6, y: 4 });
+  assert.ok(Math.abs(upright.a.x - upright.b.x) < 1e-9);
+  const diag = el({ x: 0, y: 0 }, { x: 3, y: 3 });
+  assert.ok(Math.abs(diag.b.x - diag.a.x) > 0.5 && Math.abs(diag.b.y - diag.a.y) > 0.5);
+});
+test('a line that ends just beside the end of another wall lines up with it', () => {
+  const { recognize } = require('../js/recognizer.js');
+  const wall = { id: 'w', type: 'wall', a: { x: 4.2, y: 2 }, b: { x: 4.2, y: 6 }, thick: 0.15 };
+  const pts = Array.from({ length: 30 }, (_, i) => ({ x: (3.9 * i) / 29, y: 0 }));
+  const e = recognize(pts, { elements: [wall], scale: 60 }).candidates[0].elements[0];
+  assert.ok(Math.abs(e.b.y - e.a.y) < 1e-9);
+});
