@@ -369,6 +369,38 @@
     </div>
   </dialog>
 
+  <dialog id="opening-edit" class="sheet opening-edit" aria-labelledby="oe-title">
+    <h2 id="oe-title">Door</h2>
+    <div class="oe-previews">
+      <canvas id="oe-plan" width="224" height="224" aria-label="The door or window on the plan"></canvas>
+      <canvas id="oe-solid" width="224" height="224" aria-label="The door or window in 3D"></canvas>
+    </div>
+    <div class="oe-grid">
+      <label>Width <input type="text" id="oe-width" autocomplete="off" autocorrect="off"></label>
+      <label>Height <input type="text" id="oe-height" autocomplete="off" autocorrect="off" placeholder="Usual"></label>
+      <label id="oe-sill-row">Height off the floor <input type="text" id="oe-sill" autocomplete="off" autocorrect="off" placeholder="Usual"></label>
+      <label>Frame
+        <select id="oe-frame"><option value="">Usual</option><option value="white">White</option><option value="wood">Wood</option><option value="black">Black</option><option value="metal">Aluminium</option></select>
+      </label>
+      <label id="oe-panes-row">Panes across
+        <select id="oe-panes"><option value="">Usual</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+      </label>
+      <label id="oe-glaze-row">Glass
+        <select id="oe-glaze"><option value="">Single</option><option value="double">Double glazed</option><option value="triple">Triple glazed</option></select>
+      </label>
+      <label id="oe-bars-row">Bars in the glass
+        <select id="oe-bars"><option value="">None</option><option value="cross">One cross</option><option value="grid">Grid of small panes</option></select>
+      </label>
+      <label id="oe-leaf-row">Door leaf
+        <select id="oe-leaf"><option value="">Solid</option><option value="panel">Panelled</option><option value="half">Half glass</option><option value="glass">Full glass</option></select>
+      </label>
+    </div>
+    <div class="actions">
+      <button type="button" id="oe-ok" class="primary">Done</button>
+      <button type="button" id="oe-cancel" class="quiet">Cancel</button>
+    </div>
+  </dialog>
+
   <dialog id="three" class="three" aria-labelledby="three-title">
     <div class="three-bar">
       <h2 id="three-title">3D view</h2>
@@ -599,6 +631,7 @@
         <button type="button" id="sel-rotate">Rotate 90°</button>
         <button type="button" id="sel-mirror-x">Mirror ↔</button>
         <button type="button" id="sel-mirror-y">Mirror ↕</button>
+        <button type="button" id="sel-opening">Edit door or window…</button>
         <button type="button" id="sel-flip">Swing other side</button>
         <button type="button" id="sel-hinge">Move hinge</button>
         <button type="button" id="sel-bend">Make curved</button>

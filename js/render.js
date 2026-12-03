@@ -483,6 +483,21 @@
     ctx.restore();
   }
 
+  /* What the window editor adds on the plan: a mullion where panes meet, and an extra pane line for double and triple glazing. */
+  function windowExtras(ctx, el, line, wall) {
+    if (el.type !== 'window' || (!(el.panes > 1) && !['double', 'triple'].includes(el.glaze))) return;
+    const u = G.unit(G.sub(el.b, el.a)), n = { x: -u.y, y: u.x }, width = G.dist(el.a, el.b);
+    const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(n, k));
+    ctx.save();
+    ctx.strokeStyle = INK; ctx.lineWidth = line * 1.2; ctx.lineCap = 'butt'; ctx.setLineDash([]);
+    const draw = (pts) => { path(ctx, pts); ctx.stroke(); };
+    const panes = Math.min(6, Math.max(1, Math.round(el.panes) || 1));
+    for (let i = 1; i < panes; i++) draw([at(i / panes, -wall / 2), at(i / panes, wall / 2)]);
+    const lines = el.glaze === 'triple' ? [-wall / 6, 0, wall / 6] : el.glaze === 'double' ? [-wall / 6, wall / 6] : [];
+    for (const k of lines) draw([at(0.04, k), at(0.96, k)]);
+    ctx.restore();
+  }
+
   function drawOpening(ctx, el, line, WALL) {
     const d = G.sub(el.b, el.a), width = G.len(d), u = G.unit(d), n = { x: -u.y, y: u.x };
     // clear the wall underneath
@@ -985,7 +1000,11 @@
     }
 
     for (const el of of('door', 'sliding', 'opening', 'window')) {
-      grouped(el, () => drawOpening(ctx, el, line * WEIGHT, Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual)));
+      grouped(el, () => {
+        const thick = Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual);
+        drawOpening(ctx, el, line * WEIGHT, thick);
+        windowExtras(ctx, el, line * WEIGHT, thick);
+      });
     }
 
     ctx.strokeStyle = INK;

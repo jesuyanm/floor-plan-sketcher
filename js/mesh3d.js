@@ -185,6 +185,37 @@
     b3.prism([G.add(a, n), G.add(b, n), G.sub(b, n), G.sub(a, n)], y0, y1, colour, options);
   }
 
+  const FRAMES = { white: C.frame, wood: C.wood, black: C.black, metal: C.metal };
+  /* A door leaf: solid, with raised panels, half glazed or all glass. */
+  function leaf(b3, a, b, thickness, y0, y1, el, colour) {
+    const kind = el.leaf || 'solid', span = G.dist(a, b);
+    if (kind === 'glass' && span > 0.2) {
+      const u = G.unit(G.sub(b, a)), edge = Math.min(0.07, span / 5);
+      slab(b3, a, G.add(a, G.mul(u, edge)), thickness, y0, y1, colour);
+      slab(b3, G.sub(b, G.mul(u, edge)), b, thickness, y0, y1, colour);
+      slab(b3, a, b, thickness, y0, y0 + edge, colour);
+      slab(b3, a, b, thickness, y1 - edge, y1, colour);
+      slab(b3, a, b, 0.012, y0 + edge, y1 - edge, C.glass, { alpha: 0.4 });
+      return;
+    }
+    if (kind === 'half') {
+      const cut = y0 + (y1 - y0) * 0.5;
+      slab(b3, a, b, thickness, y0, cut, colour);
+      slab(b3, a, b, thickness, y1 - 0.08, y1, colour);
+      slab(b3, a, b, thickness * 0.9, y1 - 0.08, y1, colour);
+      slab(b3, a, b, 0.012, cut, y1 - 0.08, C.glass, { alpha: 0.4 });
+      return;
+    }
+    slab(b3, a, b, thickness, y0, y1, colour);
+    if (kind === 'panel' && span > 0.3) { // two raised panels on each face
+      const u = G.unit(G.sub(b, a)), inset = Math.min(0.1, span / 6), rise = y1 - y0;
+      for (const [lo, hi] of [[0.08, 0.46], [0.54, 0.94]]) {
+        const from = G.add(a, G.mul(u, inset)), to = G.sub(b, G.mul(u, inset));
+        slab(b3, from, to, thickness + 0.016, y0 + rise * lo, y0 + rise * hi, colour);
+      }
+    }
+  }
+
   /* The leaf of a door or the pane of a window, standing in its opening. */
   function filling(b3, el, tall) {
     const d = G.sub(el.b, el.a), width = G.len(d), u = G.unit(d), n = { x: -u.y, y: u.x };
@@ -192,18 +223,31 @@
     const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(n, k));
     // the lining around the opening: a jamb each side and a head, with a sill under a window
     const jamb = Math.min(0.05, width / 6);
+    const frameColour = FRAMES[el.frame] || C.frame, doorColour = el.frame === 'wood' || !FRAMES[el.frame] ? C.door : FRAMES[el.frame];
     if (el.style !== 'garage' && width > 0.2) {
-      slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), 0.13, low, high, C.frame);
-      slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, 0.13, low, high, C.frame);
-      slab(b3, G.add(el.a, G.mul(u, jamb)), G.sub(el.b, G.mul(u, jamb)), 0.13, high - 0.05, high, C.frame);
-      if (el.type === 'window') slab(b3, G.sub(el.a, G.mul(u, 0.03)), G.add(el.b, G.mul(u, 0.03)), 0.2, low - 0.03, low + 0.02, C.frame);
+      slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), 0.13, low, high, frameColour);
+      slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, 0.13, low, high, frameColour);
+      slab(b3, G.add(el.a, G.mul(u, jamb)), G.sub(el.b, G.mul(u, jamb)), 0.13, high - 0.05, high, frameColour);
+      if (el.type === 'window') slab(b3, G.sub(el.a, G.mul(u, 0.03)), G.add(el.b, G.mul(u, 0.03)), 0.2, low - 0.03, low + 0.02, frameColour);
     }
     if (el.type === 'opening') return;
     if (el.type === 'window') {
-      slab(b3, el.a, el.b, 0.02, low, high, C.glass, { alpha: 0.4 });
-      slab(b3, el.a, el.b, 0.07, low, low + 0.05, C.frame);
-      slab(b3, el.a, el.b, 0.07, high - 0.05, high, C.frame);
-      for (const t of width > 0.9 ? [0, 0.5, 1] : [0, 1]) slab(b3, at(t - 0.02 / width), at(t + 0.02 / width), 0.07, low, high, C.frame);
+      const frame = FRAMES[el.frame] || C.frame, glazed = { double: 0.48, triple: 0.56 }[el.glaze] || 0.4;
+      const panes = el.panes >= 1 ? Math.min(6, Math.round(el.panes)) : width > 0.9 ? 2 : 1;
+      slab(b3, el.a, el.b, el.glaze === 'triple' ? 0.05 : el.glaze === 'double' ? 0.035 : 0.02, low, high, C.glass, { alpha: glazed });
+      slab(b3, el.a, el.b, 0.07, low, low + 0.05, frame);
+      slab(b3, el.a, el.b, 0.07, high - 0.05, high, frame);
+      for (let i = 0; i <= panes; i++) {
+        const t = i / panes, half = 0.02 / width;
+        slab(b3, at(Math.max(0, t - half)), at(Math.min(1, t + half)), 0.07, low, high, frame);
+      }
+      // bars across the glass: one cross, or a grid of small panes
+      const rows = el.bars === 'grid' ? 3 : el.bars === 'cross' ? 2 : 1, columns = el.bars === 'grid' ? 3 : 1;
+      for (let r = 1; r < rows; r++) slab(b3, el.a, el.b, 0.05, low + ((high - low) * r) / rows - 0.012, low + ((high - low) * r) / rows + 0.012, frame);
+      for (let p = 0; p < panes; p++) for (let c = 1; c < columns; c++) {
+        const t = (p + c / columns) / panes, half = 0.012 / width;
+        slab(b3, at(t - half), at(t + half), 0.05, low, high, frame);
+      }
       return;
     }
     if (el.type === 'sliding') {
@@ -216,16 +260,16 @@
     // hinged at `hinge`, closed along the wall (`along` 1 or -1), swung to `side`
     const swung = (hinge, radius, along) => {
       const tip = G.add(hinge, G.add(G.mul(u, along * radius * Math.cos(turned)), G.mul(n, side * radius * Math.sin(turned))));
-      slab(b3, hinge, tip, 0.045, 0.01, high, C.door);
+      leaf(b3, hinge, tip, 0.045, 0.01, high, el, doorColour);
     };
     if (el.style === 'double' || el.style === 'french') { swung(el.a, width / 2, 1); swung(el.b, width / 2, -1); return; }
-    if (el.style === 'pocket') { slab(b3, at(Math.min(share, 0.95)), at(1), 0.045, 0.01, high, C.door); return; }
-    if (el.style === 'barn') { slab(b3, at(share, 0.16), at(1 + share, 0.16), 0.045, 0.01, high + 0.05, C.door); return; }
+    if (el.style === 'pocket') { leaf(b3, at(Math.min(share, 0.95)), at(1), 0.045, 0.01, high, el, doorColour); return; }
+    if (el.style === 'barn') { leaf(b3, at(share, 0.16), at(1 + share, 0.16), 0.045, 0.01, high + 0.05, el, doorColour); return; }
     if (el.style === 'garage') { slab(b3, el.a, el.b, 0.06, 0, high, C.grey); return; }
     if (el.style === 'bifold') {
       const fold = share * 1.45, reach = 0.25 * Math.cos(fold), deep = width * 0.25 * Math.sin(fold) * side;
       for (const [x, y] of [[el.a, at(reach, deep)], [at(reach, deep), at(2 * reach)], [el.b, at(1 - reach, deep)], [at(1 - reach, deep), at(1 - 2 * reach)]]) {
-        slab(b3, x, y, 0.035, 0.01, high, C.door);
+        leaf(b3, x, y, 0.035, 0.01, high, el, doorColour);
       }
       return;
     }
@@ -244,8 +288,8 @@
     if (el.style === 'pivot') {
       const hinge = at(0.25);
       swung(hinge, width * 0.75, 1);
-      slab(b3, hinge, G.add(hinge, G.mul({ x: u.x * Math.cos(turned) + n.x * side * Math.sin(turned),
-        y: u.y * Math.cos(turned) + n.y * side * Math.sin(turned) }, -width * 0.25)), 0.045, 0.01, high, C.door);
+      leaf(b3, hinge, G.add(hinge, G.mul({ x: u.x * Math.cos(turned) + n.x * side * Math.sin(turned),
+        y: u.y * Math.cos(turned) + n.y * side * Math.sin(turned) }, -width * 0.25)), 0.045, 0.01, high, el, doorColour);
       return;
     }
     swung(el.a, width, 1);

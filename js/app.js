@@ -726,6 +726,7 @@
     show('sel-radius-row', type === 'curve');
     show('sel-flip', type === 'door' || type === 'window');
     show('sel-hinge', type === 'door');
+    show('sel-opening', type === 'door' || type === 'window' || type === 'sliding');
     show('sel-bend', type === 'wall');
     show('sel-split', type === 'room');
     show('sel-lines', boxed);
@@ -1629,6 +1630,20 @@
   let libraryView = localStorage.getItem(LIBVIEW_KEY) === '3d' ? '3d' : '2d';
   let thumbGl = null, thumbGlCanvas = null;
   /* The same item as a small solid shape, from the corner, drawn on one shared hidden canvas. */
+  /* Draw some elements as a small solid picture; null when there is nothing solid to show. */
+  function solidThumb(parts, into) {
+    const mesh = window.Mesh3D.build(parts, { height: 2.4, usual: state.wallThickness || 0.1 });
+    if (!mesh.solid.length && !mesh.clear.length) return null;
+    thumbGl.show(mesh, false, true);
+    thumbGl.paintNow();
+    const out = into || document.createElement('canvas');
+    if (!into) out.width = out.height = 112;
+    const c = out.getContext('2d');
+    c.clearRect(0, 0, out.width, out.height);
+    c.drawImage(thumbGlCanvas, 0, 0, out.width, out.height);
+    out.setAttribute('aria-hidden', 'true');
+    return out;
+  }
   function thumbnail3d(entry) {
     try {
       if (!window.View3D || !window.Mesh3D) return null;
@@ -1643,15 +1658,7 @@
       const parts = entry.type === 'set'
         ? L.build(entry, { x: 0, y: 0 }).map((part, i) => ({ id: `t${i}`, layer: 't', ...part, label: '' }))
         : [{ id: 't', layer: 't', ...L.make(entry, { x: 0, y: 0 }) }];
-      const mesh = window.Mesh3D.build(parts, { height: 2.4, usual: 0.1 });
-      if (!mesh.solid.length && !mesh.clear.length) return null;
-      thumbGl.show(mesh, false, true);
-      thumbGl.paintNow();
-      const out = document.createElement('canvas');
-      out.width = out.height = 112;
-      out.getContext('2d').drawImage(thumbGlCanvas, 0, 0, 112, 112);
-      out.setAttribute('aria-hidden', 'true');
-      return out;
+      return solidThumb(parts);
     } catch (error) {
       return null;
     }
@@ -1693,6 +1700,87 @@
     copy.setAttribute('aria-hidden', 'true');
     return copy;
   }
+
+  /* ---------- door and window editor ---------- */
+
+  const OE_KEYS = ['frame', 'panes', 'glaze', 'bars', 'leaf'];
+  let editing = null;
+  function ensureThumbGl() {
+    if (thumbGl) return;
+    thumbnail3d({ type: 'set', w: 0, h: 0, name: '' }); // creates the shared canvas; the result is not used
+  }
+  function paintOpeningPreview() {
+    const d = editing.draft, wall = state.wallThickness || 0.15;
+    // the opening alone, drawn the way the plan draws it, and standing in a short piece of wall
+    const plan = $('oe-plan'), pc = plan.getContext('2d');
+    const size = 224, reach = Math.max(G.dist(d.a, d.b) * 1.5, 1.2), scale = size / (reach * 1.7);
+    const mid = G.mid(d.a, d.b);
+    pc.setTransform(1, 0, 0, 1, 0, 0);
+    pc.fillStyle = '#fbfbf8'; pc.fillRect(0, 0, size, size);
+    const u = G.unit(G.sub(d.b, d.a));
+    const piece = { id: 'oe-wall', layer: 't', type: 'wall', thick: wall, a: G.sub(d.a, G.mul(u, 0.6)), b: G.add(d.b, G.mul(u, 0.6)) };
+    R.drawScene(pc, { elements: [piece, { ...d, layer: 't' }], layers: [{ id: 't', visible: true, opacity: 1 }], images: {}, units: state.units, wallThickness: wall },
+      { x: size / 2 - mid.x * scale, y: size / 2 - mid.y * scale, scale, dpr: 1 }, size, size, { grid: false });
+    try {
+      ensureThumbGl();
+      if (!solidThumb([piece, { ...d, layer: 't' }], $('oe-solid'))) { const c = $('oe-solid').getContext('2d'); c.clearRect(0, 0, 224, 224); }
+    } catch (error) { /* the 3D picture is a nicety */ }
+  }
+  function openOpeningEditor() {
+    const el = only();
+    if (!el || !['door', 'window', 'sliding'].includes(el.type)) return;
+    editing = { id: el.id, draft: { ...el } };
+    const d = editing.draft, window_ = d.type === 'window';
+    $('oe-title').textContent = window_ ? 'Window' : d.type === 'sliding' ? 'Sliding door' : 'Door';
+    $('oe-width').value = lengthText(G.dist(d.a, d.b));
+    $('oe-height').value = optionalLength(d.tall);
+    $('oe-sill').value = optionalLength(d.lift);
+    for (const key of OE_KEYS) $(`oe-${key}`).value = d[key] != null ? String(d[key]) : '';
+    $('oe-sill-row').hidden = !window_;
+    $('oe-panes-row').hidden = !window_;
+    $('oe-glaze-row').hidden = !window_;
+    $('oe-bars-row').hidden = !window_;
+    $('oe-leaf-row').hidden = window_ || d.type === 'sliding';
+    $('opening-edit').showModal();
+    paintOpeningPreview();
+  }
+  function opening(change) {
+    if (!editing) return;
+    editing.draft = change(editing.draft);
+    paintOpeningPreview();
+  }
+  const sizeField = (id, key) => $(id).addEventListener('input', (e) => {
+    const typed = e.target.value.trim(), value = typed ? U.parseLength(typed, state.units) : 0;
+    if (typed && !(value > 0.02 && value <= 20)) return;
+    opening((d) => { const next = { ...d }; if (value > 0) next[key] = value; else delete next[key]; return next; });
+  });
+  sizeField('oe-height', 'tall');
+  sizeField('oe-sill', 'lift');
+  $('oe-width').addEventListener('input', (e) => {
+    const value = U.parseLength(e.target.value.trim(), state.units);
+    if (!(value >= 0.2 && value <= 20)) return;
+    opening((d) => ({ ...d, b: G.add(d.a, G.mul(G.unit(G.sub(d.b, d.a)), value)) }));
+  });
+  for (const key of OE_KEYS) {
+    $(`oe-${key}`).addEventListener('change', (e) => opening((d) => {
+      const next = { ...d };
+      if (!e.target.value) delete next[key];
+      else next[key] = key === 'panes' ? Number(e.target.value) : e.target.value;
+      return next;
+    }));
+  }
+  $('oe-ok').addEventListener('click', () => {
+    if (editing) {
+      const { id, draft } = editing;
+      replaceElement(id, draft);
+      say('Updated.');
+    }
+    editing = null;
+    $('opening-edit').close();
+  });
+  $('oe-cancel').addEventListener('click', () => { editing = null; $('opening-edit').close(); });
+  $('opening-edit').addEventListener('close', () => { editing = null; });
+  $('sel-opening').addEventListener('click', openOpeningEditor);
 
   let libraryBuilt = false;
   let category = 'All';

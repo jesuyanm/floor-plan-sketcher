@@ -485,3 +485,10 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .library-head .seg button:first-child { border-radius: 8px 0 0 8px; }
 .library-head .seg button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
 .library-head .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.opening-edit { width: min(520px, calc(100% - 24px)); }
+.oe-previews { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; }
+.oe-previews canvas { width: 112px; height: 112px; border: 1px solid #d3d9dc; border-radius: 8px; background: #f7f8f6; }
+.oe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.oe-grid label[hidden] { display: none; }
+@media (max-width: 480px) { .oe-grid { grid-template-columns: 1fr; } }
