@@ -219,7 +219,7 @@
       box(-hw + w * 0.22, -fr, w * 0.56, 0.02, 0.08, topY - 0.04, c); // the back panel
       // the mirror: a frame around a pane, standing on the desk
       box(-w * 0.3, -fr + 0.02, w * 0.6, 0.035, topY, topY + 0.72, C.darkwood);
-      box(-w * 0.3 + 0.025, -fr + 0.05, w * 0.6 - 0.05, 0.01, topY + 0.03, topY + 0.69, C.glass, { alpha: 0.7 });
+      box(-w * 0.3 + 0.025, -fr + 0.05, w * 0.6 - 0.05, 0.01, topY + 0.03, topY + 0.69, PANE, { alpha: 0.95 });
       for (let i = 0; i < 5; i++) round(-w * 0.26 + (i * w * 0.52) / 4, -fr + 0.045, 0.012, 0.012, topY + 0.7, topY + 0.72, C.pillow); // the bulbs along the top
       // the stool in front: a round seat on four legs
       const sy = fr - stoolR - 0.02;
@@ -301,7 +301,7 @@
     };
 
     /* ---------- built-in and wall-hung makeup vanities ---------- */
-    const GOLD = '#c9a24b', PANE = '#cfe0ea', CAB = C.darkwood;
+    const GOLD = '#c9a24b', PANE = '#cfd6da', CAB = C.darkwood;
     const cabinetBank = (x, bw, rowsN, topY, toe = 0.08, face = 'front') => {
       box(x, -fr, bw, h, toe, topY, CAB);
       if (toe) box(x + 0.02, -fr + 0.02, bw - 0.04, h - 0.04, 0, toe, C.black);
@@ -315,7 +315,7 @@
     const marbleTop = (x0, y0, bw, bh, z0, z1) => box(x0, y0, bw, bh, z0, z1, C.white, { mat: 'stone' });
     const wallMirror = (x0, bw, z0, z1) => {
       box(x0, -fr, bw, 0.03, z0, z1, GOLD);
-      box(x0 + 0.025, -fr + 0.02, bw - 0.05, 0.012, z0 + 0.025, z1 - 0.025, PANE, { mat: 'gloss' });
+      box(x0 + 0.025, -fr + 0.02, bw - 0.05, 0.012, z0 + 0.025, z1 - 0.025, PANE, { alpha: 0.95 });
     };
     const sconce = (x, z0) => { box(x - 0.03, -fr, 0.06, 0.03, z0, z0 + 0.3, GOLD); box(x - 0.025, -fr + 0.03, 0.05, 0.05, z0 + 0.05, z0 + 0.25, C.pillow); };
     const counterTop = 0.74;
@@ -386,7 +386,7 @@
       // the mirror, ringed with bulbs
       const mw = w * 0.62, mx = -mw / 2, my0 = counterTop + 0.04, my1 = counterTop + 0.85;
       box(mx, -fr + 0.04, mw, 0.03, my0, my1, C.white);
-      box(mx + 0.05, -fr + 0.07, mw - 0.1, 0.012, my0 + 0.05, my1 - 0.05, PANE, { mat: 'gloss' });
+      box(mx + 0.05, -fr + 0.07, mw - 0.1, 0.012, my0 + 0.05, my1 - 0.05, PANE, { alpha: 0.95 });
       const bulb = (x, z) => round(x, -fr + 0.085, 0.017, 0.017, z, z + 0.034, C.pillow);
       for (let i = 0; i <= 8; i++) { bulb(mx + 0.025 + ((mw - 0.05) * i) / 8, my1 - 0.03); bulb(mx + 0.025 + ((mw - 0.05) * i) / 8, my0 + 0.0); }
       for (let i = 1; i < 5; i++) { bulb(mx + 0.025, my0 + ((my1 - my0) * i) / 5); bulb(mx + mw - 0.025 - 0.0, my0 + ((my1 - my0) * i) / 5); }

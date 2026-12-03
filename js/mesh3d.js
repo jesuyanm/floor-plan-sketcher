@@ -168,10 +168,10 @@
             sum[0] += g.n[0] * g.area; sum[1] += g.n[1] * g.area; sum[2] += g.n[2] * g.area;
           }
           const m = Math.hypot(sum[0], sum[1], sum[2]) || 1, vn = [sum[0] / m, sum[1] / m, sum[2] / m];
-          solid.push(f.p[k][0], f.p[k][1], f.p[k][2], vn[0], vn[1], vn[2], c[0], c[1], c[2], 1 + mat);
+          (model.alpha ? clear : solid).push(f.p[k][0], f.p[k][1], f.p[k][2], vn[0], vn[1], vn[2], c[0], c[1], c[2], model.alpha || 1 + mat);
         }
       }
-      for (let i = 0; i + 5 < edges.length; i += 6) edge(lines, place(edges[i], edges[i + 1], edges[i + 2]), place(edges[i + 3], edges[i + 4], edges[i + 5]));
+      if (!model.alpha) for (let i = 0; i + 5 < edges.length; i += 6) edge(lines, place(edges[i], edges[i + 1], edges[i + 2]), place(edges[i + 3], edges[i + 4], edges[i + 5]));
     }
     return { prism, shell, mesh, solid, clear, lines, clearLines };
   }

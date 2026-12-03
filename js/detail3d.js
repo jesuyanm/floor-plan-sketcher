@@ -58,11 +58,12 @@
       box(-hw + side, -front + 0.012, w - 2 * side, h - 0.012, y0 + t - 0.022, y0 + t, C.wood);
     };
     /* ---------- mirrors and a few small things, shared pieces ---------- */
-    const PANE = '#cfe0ea', GOLD = '#c9a24b', T = (usual) => high(usual);
+    const PANE = '#cfd6da', GOLD = '#c9a24b', T = (usual) => high(usual);
     const rgb8 = (hex) => [1, 3, 5].map((q) => parseInt(hex.slice(q, q + 2), 16));
     /* A thin upright plate with the outline `pts` ([across, up] pairs, convex), `d` thick, its back at depth `yy`.
        Drawn as one smooth solid with an outline, so a round mirror is not striped. */
     const plate = (pts, y0, yy, d, c) => {
+      const glassy = c === PANE;
       const n = pts.length, mid = [pts.reduce((a, q) => a + q[0], 0) / n, pts.reduce((a, q) => a + q[1], 0) / n];
       const pos = [], col = [], edges = [], rgbc = rgb8(c);
       const tri = (a, b, e) => { pos.push(...a, ...b, ...e); col.push(...rgbc); };
@@ -74,7 +75,7 @@
         edges.push(q[0], q[1], d / 2, r[0], r[1], d / 2, q[0], q[1], -d / 2, r[0], r[1], -d / 2);
       }
       const low = Math.min(...pts.map((q) => q[1])), high2 = Math.max(...pts.map((q) => q[1]));
-      const model = { pos: Float32Array.from(pos), col: Uint8Array.from(col), edges: Float32Array.from(edges), dims: { h: low + high2 } }; // so that its middle sits at mid-height
+      const model = { pos: Float32Array.from(pos), col: Uint8Array.from(col), edges: Float32Array.from(edges), dims: { h: low + high2 }, alpha: glassy ? 0.95 : 0 }; // so that its middle sits at mid-height
       b3.mesh(model, (x, y, z) => { const q = at(x, yy + d / 2 + z); return [q.x, base + y0 + y, q.y]; });
     };
     const ring = (rx, rz, cz, n = 36) => Array.from({ length: n }, (_, q) => { const a = (q / n) * Math.PI * 2; return [Math.cos(a) * rx, cz + Math.sin(a) * rz]; });
@@ -269,7 +270,7 @@
         for (const x of [-hw + 0.05, hw - 0.09]) for (const y of [-front + 0.05, front - 0.09]) box(x, y, 0.04, 0.04, 0, 0.08, C.darkwood);
       },
       beanbag: () => { round(0, 0, rad, rad, 0, 0.18, C.fabric); round(0, 0, rad * 0.85, rad * 0.85, 0.18, 0.34, C.fabric); round(0, 0, rad * 0.55, rad * 0.55, 0.34, 0.42, C.fabric); },
-      mirror: () => { box(-hw, -front, w, h, 0, 0.04, C.darkwood); box(-0.02, -0.02, 0.04, 0.04, 0, 0.2, C.darkwood); box(-hw, -0.02, w, 0.04, 0.1, top, C.darkwood); box(-hw + 0.04, 0.02, w - 0.08, 0.005, 0.14, top - 0.04, C.glass, { alpha: 0.5 }); },
+      mirror: () => { box(-hw, -front, w, h, 0, 0.04, C.darkwood); box(-0.02, -0.02, 0.04, 0.04, 0, 0.2, C.darkwood); box(-hw, -0.02, w, 0.04, 0.1, top, C.darkwood); box(-hw + 0.04, 0.02, w - 0.08, 0.005, 0.14, top - 0.04, PANE, { alpha: 0.95 }); },
       valet: () => { box(-hw, -front, w, h, 0, 0.03, C.darkwood); pole(0, 0, 0.012, 0.03, 1.0, C.darkwood); box(-hw * 0.7, -0.01, w * 0.7, 0.02, 1.0, 1.02, C.darkwood); box(-hw * 0.4, -0.01, w * 0.4, 0.02, 0.6, 0.62, C.darkwood); },
       loft: () => {
         for (const x of [-hw, hw - 0.05]) for (const y of [-front, front - 0.05]) box(x, y, 0.05, 0.05, 0, 1.6, C.darkwood);
@@ -474,11 +475,11 @@
         panel(GOLD, ring(hw * 0.7, tt * 0.35, tt / 2));
         for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, x = Math.cos(a) * hw * 0.88, z = tt / 2 + Math.sin(a) * tt * 0.44; box(x - 0.012, -front, 0.024, h, z - 0.012, z + 0.012, GOLD); }
       },
-      medcab: () => { box(-hw, -front, w, h, 0, T(0.7), C.white); box(-hw + 0.02, front - 0.012, w / 2 - 0.025, 0.012, 0.02, T(0.7) - 0.02, PANE, { mat: 'gloss' }); box(0.005, front - 0.012, w / 2 - 0.025, 0.012, 0.02, T(0.7) - 0.02, PANE, { mat: 'gloss' }); },
-      ledmirror: () => { box(-hw, -front, w, h, 0, T(0.7), C.white); box(-hw + 0.03, front - 0.012, w - 0.06, 0.012, 0.03, T(0.7) - 0.03, PANE, { mat: 'gloss' }); box(-hw + 0.01, front - 0.002, w - 0.02, 0.004, 0.008, 0.016, C.pillow); box(-hw + 0.01, front - 0.002, w - 0.02, 0.004, T(0.7) - 0.016, T(0.7) - 0.008, C.pillow); },
+      medcab: () => { box(-hw, -front, w, h, 0, T(0.7), C.white); box(-hw + 0.02, front - 0.012, w / 2 - 0.025, 0.012, 0.02, T(0.7) - 0.02, PANE, { alpha: 0.95 }); box(0.005, front - 0.012, w / 2 - 0.025, 0.012, 0.02, T(0.7) - 0.02, PANE, { alpha: 0.95 }); },
+      ledmirror: () => { box(-hw, -front, w, h, 0, T(0.7), C.white); box(-hw + 0.03, front - 0.012, w - 0.06, 0.012, 0.03, T(0.7) - 0.03, PANE, { alpha: 0.95 }); box(-hw + 0.01, front - 0.002, w - 0.02, 0.004, 0.008, 0.016, C.pillow); box(-hw + 0.01, front - 0.002, w - 0.02, 0.004, T(0.7) - 0.016, T(0.7) - 0.008, C.pillow); },
       hollywoodmirror: () => {
         const tt = T(0.8);
-        box(-hw, -front, w, h, 0, tt, C.white); box(-hw + 0.05, front - 0.012, w - 0.1, 0.012, 0.05, tt - 0.05, PANE, { mat: 'gloss' });
+        box(-hw, -front, w, h, 0, tt, C.white); box(-hw + 0.05, front - 0.012, w - 0.1, 0.012, 0.05, tt - 0.05, PANE, { alpha: 0.95 });
         bulbs(Math.round(w / 0.1), -hw + 0.03, hw - 0.03, 0.01); bulbs(Math.round(w / 0.1), -hw + 0.03, hw - 0.03, tt - 0.04);
         for (let i = 1; i < 6; i++) for (const x of [-hw + 0.03, hw - 0.03]) pole(x, front + 0.004, 0.014, 0.01 + ((tt - 0.05) * i) / 6, 0.038 + ((tt - 0.05) * i) / 6, C.pillow);
       },
@@ -497,7 +498,7 @@
       mirrorrobe: () => {
         const tt = T(2.2), n = Math.max(2, Math.round(w / 0.6)), dw = w / n;
         box(-hw, -front, w, h, 0, tt, C.white);
-        for (let i = 0; i < n; i++) { box(-hw + i * dw + 0.02, front - 0.012, dw - 0.04, 0.012, 0.06, tt - 0.06, PANE, { mat: 'gloss' }); box(-hw + i * dw + dw - 0.02, front - 0.02, 0.01, 0.02, 0.05, tt - 0.05, C.metal); }
+        for (let i = 0; i < n; i++) { box(-hw + i * dw + 0.02, front - 0.012, dw - 0.04, 0.012, 0.06, tt - 0.06, PANE, { alpha: 0.95 }); box(-hw + i * dw + dw - 0.02, front - 0.02, 0.01, 0.02, 0.05, tt - 0.05, C.metal); }
       },
       tablemirror: () => {
         pole(0, 0, Math.min(0.07, hw * 0.5), 0, 0.02, C.metal); pole(0, 0, 0.012, 0.02, 0.1, C.metal);

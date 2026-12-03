@@ -6,7 +6,7 @@
      The pattern is worked out from where the surface is in the world, so it never stretches. */
   const VERTEX = `
     attribute vec3 position; attribute vec3 normal; attribute vec4 colour;
-    uniform mat4 camera; uniform mat4 lightCamera; uniform float plain; uniform vec4 paint; uniform vec3 sunDir;
+    uniform mat4 camera; uniform mat4 mirrorM; uniform mat4 lightCamera; uniform float plain; uniform vec4 paint; uniform vec3 sunDir;
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
     void main() {
       float solid = colour.a >= 1.0 ? 1.0 : 0.0;
@@ -18,7 +18,7 @@
       facing = normal;
       // nudged toward the sun, so a surface does not shadow itself
       lightAt = lightCamera * vec4(position + normal * (dot(normal, sunDir) < 0.0 ? -0.025 : 0.025), 1.0);
-      gl_Position = camera * vec4(position, 1.0);
+      gl_Position = camera * mirrorM * vec4(position, 1.0);
     }`;
   const SHADOW_VERTEX = `
     attribute vec3 position; attribute vec3 normal; attribute vec4 colour;
@@ -39,6 +39,7 @@
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
     uniform float plain; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
     uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
+    uniform vec4 clipPlane; uniform float clipOn; uniform sampler2D reflA; uniform sampler2D reflB; uniform vec4 planeA; uniform vec4 planeB; uniform vec2 viewSize; uniform float reflOn;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
       vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -60,6 +61,7 @@
       return seen / 25.0;
     }
     void main() {
+      if (clipOn > 0.5 && dot(clipPlane.xyz, where) + clipPlane.w < 0.004) discard;
       if (plain > 0.5 || finish < 0.5) { gl_FragColor = shade; return; }
       vec3 n = normalize(facing), toEye = normalize(eyeAt - where);
       if (dot(n, toEye) < 0.0) n = -n;
@@ -159,6 +161,22 @@
       // far ground melts into the haze at the horizon
       colour = mix(colour, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
       float alpha = glass ? clamp(shade.a + (fe.r) * 0.6, 0.0, 1.0) : shade.a;
+      if (glass && reflOn > 0.5) {
+        vec2 suv = gl_FragCoord.xy / viewSize;
+        for (int k = 0; k < 2; k++) {
+          vec4 pl = k == 0 ? planeA : planeB;
+          if (pl.w > 1e5) continue;
+          if (abs(dot(pl.xyz, where) + pl.w) > 0.03 || abs(dot(pl.xyz, n)) < 0.93) continue;
+          bool water = abs(pl.y) > 0.5;
+          vec2 q = suv;
+          if (water) q += (vec2(noise(where.xz * 7.0), noise(where.xz * 7.0 + 9.7)) - 0.5) * 0.012;
+          vec3 seen = k == 0 ? texture2D(reflA, q).rgb : texture2D(reflB, q).rgb;
+          float F = water ? 0.2 + 0.75 * pow(1.0 - ndv, 4.0) : 0.9;
+          seen = water ? seen * vec3(0.86, 0.95, 1.0) : seen * vec3(0.94, 0.97, 0.98);
+          colour = mix(colour, seen, F);
+          alpha = water ? clamp(alpha + F * 0.5, 0.0, 1.0) : 1.0;
+        }
+      }
       gl_FragColor = vec4(colour, alpha);
     }`;
 
@@ -462,8 +480,9 @@ void main() {
     }
 
     /* The sky behind everything, with the sun in it. */
-    function paintSky(cam, aspect) {
-      const { right, up, back } = frame(cam);
+    function paintSky(cam, aspect, plane) {
+      let { right, up, back } = frame(cam);
+      if (plane) { const flip = (v) => { const k = 2 * dot(v, plane.n); return [v[0] - k * plane.n[0], v[1] - k * plane.n[1], v[2] - k * plane.n[2]]; }; right = flip(right); up = flip(up); back = flip(back); }
       gl.disable(gl.DEPTH_TEST);
       gl.depthMask(false);
       gl.disableVertexAttribArray(1);
@@ -481,6 +500,35 @@ void main() {
     }
     /* Looking straight down with no perspective, so a picture lines up with the item's outline exactly. */
     let overhead = null;
+    /* Mirrors and water: flat reflective faces found in the glass buffer, each drawn again, mirrored, for a true reflection. */
+    const MIRROR = [0.81, 0.84, 0.855], WATER = [0.373, 0.714, 0.851];
+    let planes = [], reflect = null, dummy = null;
+    const near = (c, k) => Math.abs(c[0] - k[0]) + Math.abs(c[1] - k[1]) + Math.abs(c[2] - k[2]) < 0.07;
+    function findPlanes() {
+      planes = [];
+      const v = mesh && mesh.clear;
+      if (!v || small) return;
+      const found = new Map();
+      for (let i = 0; i + 30 <= v.length; i += 30) {
+        const c = [v[i + 6], v[i + 7], v[i + 8]], mirror = near(c, MIRROR), water = near(c, WATER);
+        if (!mirror && !water) continue;
+        const n = unit([v[i + 3], v[i + 4], v[i + 5]]);
+        const d = -dot(n, [v[i], v[i + 1], v[i + 2]]);
+        const key = [n.map((x) => Math.round(x * 25)).join(','), Math.round(d * 40)].join('|');
+        const a = cross(sub([v[i + 10], v[i + 11], v[i + 12]], [v[i], v[i + 1], v[i + 2]]), sub([v[i + 20], v[i + 21], v[i + 22]], [v[i], v[i + 1], v[i + 2]]));
+        const area = Math.hypot(...a) / 2;
+        let e = found.get(key);
+        if (!e) found.set(key, e = { n, d, area: 0, at: [0, 0, 0], water });
+        e.area += area;
+        for (let k = 0; k < 3; k++) e.at[k] += (v[i + k] + v[i + 10 + k] + v[i + 20 + k]) / 3 * area;
+      }
+      planes = [...found.values()].filter((e) => e.area > 0.05).map((e) => ({ ...e, at: e.at.map((x) => x / e.area) }));
+    }
+    const mirrorMatrix = (n, d) => new Float32Array([
+      1 - 2 * n[0] * n[0], -2 * n[0] * n[1], -2 * n[0] * n[2], 0,
+      -2 * n[1] * n[0], 1 - 2 * n[1] * n[1], -2 * n[1] * n[2], 0,
+      -2 * n[2] * n[0], -2 * n[2] * n[1], 1 - 2 * n[2] * n[2], 0,
+      -2 * d * n[0], -2 * d * n[1], -2 * d * n[2], 1]);
     function straightDown(cam, { w, h }) {
       const { eye, right, up, back } = frame(cam);
       const view = [right, up, back].map((axis) => [axis[0], axis[1], axis[2], -dot(axis, eye)]);
@@ -508,6 +556,67 @@ void main() {
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
+    const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    function blankTexture() {
+      if (!dummy) {
+        dummy = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, dummy);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 210, 220, 255]));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      }
+      return dummy;
+    }
+    /* Draw the scene again as seen in each chosen mirror or pool, into a picture the glass then shows. */
+    function reflections(cam, width, height, chosen, outdoors) {
+      const rw = Math.max(1, width >> 1), rh = Math.max(1, height >> 1);
+      if (!reflect || reflect.w !== rw || reflect.h !== rh) {
+        if (reflect) for (const r of reflect.items) { gl.deleteTexture(r.tex); gl.deleteFramebuffer(r.frame); gl.deleteRenderbuffer(r.depth); }
+        reflect = { w: rw, h: rh, items: [0, 1].map(() => {
+          const tex = gl.createTexture(), frame = gl.createFramebuffer(), depth = gl.createRenderbuffer();
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, rw, rh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+          gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+          gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, rw, rh);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+          gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+          return { tex, frame, depth, ok: gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE };
+        }) };
+      }
+      const eyeAt = frame(cam).eye, aspect = width / height, camMatrix = matrix(cam, aspect);
+      const put = (name, ...v) => gl[v.length === 1 ? 'uniform1f' : `uniform${v.length}f`](gl.getUniformLocation(program, name), ...v);
+      chosen.forEach((pl, i) => {
+        const r = reflect.items[i];
+        if (!r.ok) { pl.skip = true; return; }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, r.frame);
+        gl.viewport(0, 0, rw, rh);
+        gl.clearColor(0.93, 0.945, 0.95, 1);
+        gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        if (outdoors) paintSky(cam, aspect, pl);
+        gl.useProgram(program);
+        gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, camMatrix);
+        gl.uniformMatrix4fv(gl.getUniformLocation(program, 'mirrorM'), false, mirrorMatrix(pl.n, pl.d));
+        const lift = 2 * (dot(pl.n, eyeAt) + pl.d);
+        gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), [eyeAt[0] - lift * pl.n[0], eyeAt[1] - lift * pl.n[1], eyeAt[2] - lift * pl.n[2]]);
+        gl.uniform4f(gl.getUniformLocation(program, 'clipPlane'), pl.n[0], pl.n[1], pl.n[2], pl.d);
+        put('clipOn', 1); put('reflOn', 0); put('plain', 0); put('finish', 1);
+        put('fogFrom', outdoors ? Math.max(60, (cam.far || 0) * 2.5) : 1e9);
+        const shaded = shadow && shadow.ready;
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, blankTexture());
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, blankTexture());
+        gl.activeTexture(gl.TEXTURE0);
+        if (shaded) { gl.bindTexture(gl.TEXTURE_2D, shadow.depth); gl.uniform1i(gl.getUniformLocation(program, 'shadowMap'), 0); gl.uniformMatrix4fv(gl.getUniformLocation(program, 'lightCamera'), false, shadow.matrix); }
+        put('hasShadow', shaded ? 1 : 0); put('shadowSize', SHADOW_SIZE);
+        gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), SUN);
+        gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2);
+        if (outdoors) paintGround();
+        if (mesh.solid.length) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers.solid); point(); gl.drawArrays(gl.TRIANGLES, 0, mesh.solid.length / 10); }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      });
+    }
+
     function paint() {
       queued = false;
       if (!gl || !mesh || gl.isContextLost()) return;
@@ -519,6 +628,15 @@ void main() {
       if (!lined && shadowDirty) castShadows();
       const cam = overhead ? { target: [overhead.x, 0, overhead.z], turn: 0, tilt: Math.PI / 2 - 1e-4, far: 30 } : camera();
       if (!lined && post) sizePost(width, height);
+      let chosen = [];
+      if (!lined && !small && !overhead && planes.length) {
+        const at = frame(cam).eye;
+        chosen = planes.filter((p) => dot(p.n, at) + p.d > 0.03)
+          .map((p) => ({ ...p, score: p.area / (1 + (p.at[0] - at[0]) ** 2 + (p.at[1] - at[1]) ** 2 + (p.at[2] - at[2]) ** 2) }))
+          .sort((a, b) => b.score - a.score).slice(0, 2);
+        if (chosen.length) reflections(cam, width, height, chosen, !!sky);
+        chosen = chosen.filter((p) => !p.skip);
+      }
       const finishing = !lined && post && post.ok;
       gl.bindFramebuffer(gl.FRAMEBUFFER, finishing ? post.sceneFrame : null);
       gl.viewport(0, 0, width, height);
@@ -529,6 +647,18 @@ void main() {
       const outdoors = !lined && !small && sky;
       if (outdoors) paintSky(cam, width / height);
       gl.useProgram(program);
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'mirrorM'), false, IDENT);
+      gl.uniform1f(gl.getUniformLocation(program, 'clipOn'), 0);
+      gl.uniform1f(gl.getUniformLocation(program, 'reflOn'), chosen.length ? 1 : 0);
+      gl.uniform2f(gl.getUniformLocation(program, 'viewSize'), width, height);
+      for (let i = 0; i < 2; i++) {
+        const pl = chosen[i];
+        gl.uniform4f(gl.getUniformLocation(program, i ? 'planeB' : 'planeA'), pl ? pl.n[0] : 0, pl ? pl.n[1] : 0, pl ? pl.n[2] : 0, pl ? pl.d : 1e6);
+        gl.activeTexture(gl.TEXTURE1 + i);
+        gl.bindTexture(gl.TEXTURE_2D, pl ? reflect.items[i].tex : blankTexture());
+      }
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2);
       gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, overhead ? straightDown(cam, overhead) : matrix(cam, width / height));
       const shaded = !lined && shadow && shadow.ready;
       if (shaded) {
@@ -599,6 +729,7 @@ void main() {
     function show(next, keepView, tight) {
       if (!gl) start();
       mesh = next;
+      findPlanes();
       upload();
       if (keepView) redraw();
       else frameAll(false, tight);

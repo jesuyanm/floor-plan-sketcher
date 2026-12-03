@@ -526,3 +526,5 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 
 .library-credit { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; color: var(--muted, #59646a); }
 .library-credit a { color: inherit; }
+
+.library-types { margin: 0; padding: 6px 10px; font-size: 12px; color: var(--muted, #5b6770); border-bottom: 1px solid var(--line); }
