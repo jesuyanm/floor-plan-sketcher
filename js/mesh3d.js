@@ -124,7 +124,25 @@
       }
       if (!closed) for (const i of [0, n - 1]) edge(pen, [outer[i].x, y1, outer[i].y], [inner[i].x, y1, inner[i].y]);
     }
-    return { prism, shell, solid, clear, lines, clearLines };
+    /* An imported model: its triangles, placed by `place` (model x, y, z to world), shaded flat in its own colours,
+       with its sharp edges drawn as lines. */
+    function mesh(model, place) {
+      const { pos, col, edges } = model, count = pos.length / 9;
+      for (let t = 0; t < count; t++) {
+        const o = t * 9, p = [0, 1, 2].map((k) => place(pos[o + k * 3], pos[o + k * 3 + 1], pos[o + k * 3 + 2]));
+        const u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], v = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
+        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const l = Math.hypot(n[0], n[1], n[2]);
+        if (l < 1e-12) continue;
+        n = n.map((x) => x / l);
+        // point the face away from the middle of the model, whichever way the file wound it
+        const mid = place(0, model.dims.h / 2, 0), out = [(p[0][0] + p[1][0] + p[2][0]) / 3 - mid[0], (p[0][1] + p[1][1] + p[2][1]) / 3 - mid[1], (p[0][2] + p[1][2] + p[2][2]) / 3 - mid[2]];
+        if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map((x) => -x);
+        tri(solid, p[0], p[1], p[2], n, [col[t * 3] / 255, col[t * 3 + 1] / 255, col[t * 3 + 2] / 255], 1);
+      }
+      for (let i = 0; i + 5 < edges.length; i += 6) edge(lines, place(edges[i], edges[i + 1], edges[i + 2]), place(edges[i + 3], edges[i + 4], edges[i + 5]));
+    }
+    return { prism, shell, mesh, solid, clear, lines, clearLines };
   }
 
   /* ---------- walls ---------- */
@@ -341,6 +359,12 @@
     };
     const high = (usual) => (el.tall > 0 ? el.tall : usual);
     const long = w >= h; // which way a sofa or stair runs
+    if (style === 'model') {
+      const model = root.Models && root.Models.get(el.model);
+      if (!model) return box(-w / 2, -h / 2, w, h, 0, high(0.5), C.grey);
+      const sx = w / model.dims.w, sz = h / model.dims.d, sy = el.tall > 0 ? el.tall / model.dims.h : Math.sqrt(sx * sz);
+      return b3.mesh(model, (x, y, z) => { const q = at(x * sx, z * sz); return [q.x, base + y * sy, q.y]; });
+    }
 
     {
       const kind = style || el.type, usual = high(TALL[kind] || 0.6);

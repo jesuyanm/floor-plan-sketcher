@@ -304,6 +304,18 @@
     }
     const done = () => { delete ctx.fill; };
 
+    if (el.style === 'model') { // an imported model, seen from above
+      const model = root.Models && root.Models.get(el.model);
+      const picture = model && !ctx.beginGroup ? root.Models.topView(model, COLOUR) : null;
+      if (picture) ctx.drawImage(picture, x, y, w, h);
+      else { ctx.fillStyle = 'rgba(0, 0, 0, 0)'; ctx.setLineDash(model ? [] : [line * 5, line * 4]); }
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.stroke();
+      if (!model) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.stroke(); }
+      done();
+      ctx.restore();
+      return;
+    }
+
     const rect = (rx, ry, rw, rh, radius = 0) => {
       ctx.beginPath();
       ctx.roundRect(rx, ry, rw, rh, Math.min(radius, rw / 2, rh / 2));

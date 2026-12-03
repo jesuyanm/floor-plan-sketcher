@@ -1814,6 +1814,15 @@
       canvas.dataset.cursor = 'scale';
       $('hint').textContent = `Tap where the ${entry.name.toLowerCase()} goes. Esc cancels.`;
     });
+    if (entry.model) {
+      const x = control('b', { className: 'model-x', textContent: '×', title: 'Remove this model' });
+      x.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (confirm(`Remove ${entry.name} from this iPad? Any copies on a plan will show as an empty box.`)) { window.Models.remove(entry.model); localStorage.removeItem(`floorplan.model.${entry.model}`); }
+      });
+      x.addEventListener('pointerdown', (e) => e.stopPropagation());
+      button.append(x);
+    }
     dragFromLibrary(button, entry);
     seen.observe(button);
     return button;
@@ -1869,6 +1878,94 @@
     button.addEventListener('pointercancel', (e) => finish(e, false));
     button.addEventListener('click', (e) => { if (justDragged) e.stopImmediatePropagation(); }, true);
   }
+
+  /* ---------- imported 3D models ---------- */
+
+  const Mo = window.Models;
+  let importing = null;
+  const entryOf = (m) => ({ group: 'My models', name: m.name, type: 'furniture', style: 'model', model: m.id, w: m.w, h: m.h, tall: m.tall, words: ['import', '3d', 'model', 'mine'] });
+  const sizes = new Map(); // id -> { w, h, tall } the user chose
+  function syncModelEntries() {
+    for (let i = L.ITEMS.length - 1; i >= 0; i--) if (L.ITEMS[i].model) L.ITEMS.splice(i, 1);
+    for (const m of Mo.all()) {
+      const s = sizes.get(m.id) || JSON.parse(localStorage.getItem(`floorplan.model.${m.id}`) || 'null') || { w: m.dims.w, h: m.dims.d, tall: m.dims.h };
+      L.ITEMS.push(entryOf({ ...m, ...s }));
+    }
+    libraryBuilt = false;
+    if (!$('library').hidden) { buildLibrary(); filterLibrary(); }
+  }
+  if (Mo) { Mo.onChange(syncModelEntries); Mo.load(); }
+
+  function paintImport() {
+    const m = importing.model;
+    const pc = $('mi-plan').getContext('2d');
+    pc.clearRect(0, 0, 224, 224); pc.fillStyle = '#fbfbf8'; pc.fillRect(0, 0, 224, 224);
+    const top = Mo.topView(m, true), k = Math.min(200 / top.width, 200 / top.height);
+    pc.drawImage(top, (224 - top.width * k) / 2, (224 - top.height * k) / 2, top.width * k, top.height * k);
+    try {
+      ensureThumbGl();
+      const part = { id: 'mi', layer: 't', type: 'furniture', style: 'model', model: m.id, c: { x: 0, y: 0 }, w: m.dims.w, h: m.dims.d, tall: m.dims.h, angle: 0 };
+      if (!solidThumb([part], $('mi-solid'))) $('mi-solid').getContext('2d').clearRect(0, 0, 224, 224);
+    } catch (error) { /* the 3D picture is a nicety */ }
+    const k2 = importing.width / m.dims.w;
+    $('mi-size').textContent = `${lengthText(importing.width)} wide, ${lengthText(m.dims.d * k2)} deep, ${lengthText(m.dims.h * k2)} high`;
+  }
+  function rebuildImport() {
+    const m = Mo.normalise(importing.raw, { zUp: $('mi-up').value === 'z', front: $('mi-front').value, name: importing.name, id: importing.id });
+    importing.model = m;
+    Mo.stage(m);
+    paintImport();
+  }
+  $('library-import').addEventListener('click', () => $('library-file').click());
+  $('library-file').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    if (!files.length || !Mo) return;
+    say('Reading the model…');
+    try {
+      const raw = await Mo.readFiles(files);
+      const m0 = Mo.normalise(raw, {});
+      importing = { raw, id: m0.id, name: raw.name.slice(0, 40), model: m0, width: Math.round(Math.max(0.05, m0.dims.w) * 100) / 100 };
+      $('mi-name').value = importing.name;
+      $('mi-up').value = 'y'; $('mi-front').value = '+z';
+      $('mi-width').value = lengthText(importing.width);
+      $('mi-note').textContent = `${raw.pos.length / 9 > 20000 ? 'A detailed model: ' : ''}${Math.round(raw.pos.length / 9).toLocaleString()} triangles. Check which way is up and which way is the front.`;
+      $('mi-note').classList.remove('bad');
+      Mo.stage(m0);
+      $('model-import').showModal();
+      paintImport();
+      say('');
+    } catch (error) {
+      say(error.message || 'That model could not be read.');
+    }
+  });
+  $('mi-up').addEventListener('change', rebuildImport);
+  $('mi-front').addEventListener('change', rebuildImport);
+  $('mi-name').addEventListener('input', (e) => { if (importing) importing.name = e.target.value.trim().slice(0, 40) || 'Model'; });
+  $('mi-width').addEventListener('input', (e) => {
+    const v = U.parseLength(e.target.value.trim(), state.units);
+    if (!importing || !(v >= 0.02 && v <= 100)) return;
+    importing.width = v;
+    paintImport();
+  });
+  $('mi-ok').addEventListener('click', async () => {
+    if (!importing) return;
+    const { model, width, name } = importing, k = width / model.dims.w;
+    const size = { w: width, h: model.dims.d * k, tall: model.dims.h * k };
+    sizes.set(model.id, size);
+    localStorage.setItem(`floorplan.model.${model.id}`, JSON.stringify(size));
+    importing = null;
+    $('model-import').close();
+    await Mo.add({ ...model, name });
+    showLibrary(true);
+    category = 'My models';
+    $('library-group').value = 'My models';
+    filterLibrary();
+    say(`${name} is in My models. Drag it onto the plan.`);
+  });
+  const dropImport = () => { if (importing) { Mo.remove(importing.id); importing = null; } };
+  $('mi-cancel').addEventListener('click', () => $('model-import').close());
+  $('model-import').addEventListener('close', dropImport);
 
   function section(name, entries) {
     const out = control('section', {});

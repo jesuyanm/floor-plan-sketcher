@@ -513,6 +513,7 @@
   function make(entry, c) {
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
+    if (entry.model) { base.model = entry.model; if (entry.tall) base.tall = entry.tall; }
     if (entry.type === 'curve') {
       // a quarter circle whose chord is about w long
       const r = entry.w / Math.SQRT2;

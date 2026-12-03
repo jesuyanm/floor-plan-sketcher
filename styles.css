@@ -499,3 +499,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .drag-ghost { position: fixed; left: 0; top: 0; z-index: 60; width: 96px; padding: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22); pointer-events: none; text-align: center; font-size: 12px; opacity: 0.8; will-change: transform; }
 .drag-ghost.ok { opacity: 1; outline: 2px solid #1a73e8; }
 .drag-ghost canvas { width: 100%; height: auto; display: block; }
+.mi-note, .mi-size { margin: 0 0 8px; font-size: 13px; color: #4a5559; text-align: center; }
+.mi-note.bad { color: #b3261e; }
+.library-grid button { position: relative; }
+.model-x { position: absolute; top: 0; right: 0; width: 32px; height: 32px; display: grid; place-items: center; font-size: 18px; font-weight: 400; color: #6a767b; }

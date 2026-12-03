@@ -369,6 +369,30 @@
     </div>
   </dialog>
 
+  <dialog id="model-import" class="sheet opening-edit" aria-labelledby="mi-title">
+    <h2 id="mi-title">Import a 3D model</h2>
+    <p class="mi-note" id="mi-note">From above, and from the front.</p>
+    <div class="oe-previews">
+      <canvas id="mi-plan" width="224" height="224" aria-label="The model seen from above"></canvas>
+      <canvas id="mi-solid" width="224" height="224" aria-label="The model in 3D"></canvas>
+    </div>
+    <div class="oe-grid">
+      <label>Name <input type="text" id="mi-name" maxlength="40" autocomplete="off"></label>
+      <label>Width <input type="text" id="mi-width" autocomplete="off" autocorrect="off"></label>
+      <label>Up is
+        <select id="mi-up"><option value="y">Y (most files)</option><option value="z">Z (CAD and Blender exports)</option></select>
+      </label>
+      <label>Front faces
+        <select id="mi-front"><option value="+z">Toward me</option><option value="-z">Away</option><option value="+x">Right</option><option value="-x">Left</option></select>
+      </label>
+    </div>
+    <p class="mi-size" id="mi-size"></p>
+    <div class="actions">
+      <button type="button" id="mi-ok" class="primary">Add to My models</button>
+      <button type="button" id="mi-cancel" class="quiet">Cancel</button>
+    </div>
+  </dialog>
+
   <dialog id="opening-edit" class="sheet opening-edit" aria-labelledby="oe-title">
     <h2 id="oe-title">Door</h2>
     <div class="oe-previews">
@@ -502,6 +526,8 @@
           <button type="button" id="library-2d" aria-pressed="true">2D</button>
           <button type="button" id="library-3d" aria-pressed="false">3D</button>
         </div>
+        <button type="button" id="library-import" title="Bring in an OBJ, glTF or GLB file from this iPad">Import 3D…</button>
+        <input type="file" id="library-file" accept=".obj,.mtl,.gltf,.glb,.bin" multiple hidden>
         <button type="button" id="library-close">Close</button>
       </div>
       <select id="library-group" aria-label="Part of the library"></select>
@@ -664,6 +690,7 @@
   <script src="js/symbols.js"></script>
   <script src="js/fittings.js"></script>
   <script src="js/texture.js"></script>
+  <script src="js/models.js"></script>
   <script src="js/render.js"></script>
   <script src="js/export.js"></script>
   <script src="js/lineedit.js"></script>
