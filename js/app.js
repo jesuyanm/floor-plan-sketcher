@@ -1807,12 +1807,11 @@
     button.entry = entry;
     button.append(control('i', { className: 'blank' }), control('span', { textContent: entry.name }));
     button.addEventListener('click', () => {
-      showLibrary(false);
       setTool('draw');
       placing = entry;
       markLibrary();
       canvas.dataset.cursor = 'scale';
-      $('hint').textContent = `Tap where the ${entry.name.toLowerCase()} goes. Esc cancels.`;
+      $('hint').textContent = `Tap where the ${entry.name.toLowerCase()} goes, or drag it there. The library stays open; Close shuts it.`;
     });
     if (entry.model) {
       const x = control('b', { className: 'model-x', textContent: '×', title: 'Remove this model' });
@@ -1871,7 +1870,6 @@
       const layer = activeLayer();
       if (!layer.visible || layer.locked) { say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`); return; }
       const rect = canvas.getBoundingClientRect();
-      showLibrary(false);
       placeItem(entry, toWorld({ x: e.clientX - rect.left, y: e.clientY - rect.top }));
     };
     button.addEventListener('pointerup', (e) => finish(e, true));
@@ -2157,7 +2155,6 @@
     if (pointers.size === 2) { startPinch(); draw(); return; }
     if (pointers.size > 2) return;
     submitLabel();
-    showLibrary(false);
     canvas.focus({ preventScroll: true });
 
     if (e.button === 1 || e.button === 2 || spaceDown || tool === 'pan' || (penSeen && e.pointerType === 'touch')) {
