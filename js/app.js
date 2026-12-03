@@ -18,7 +18,10 @@
   let switching = false; // another project is about to load; this one must not save over it
   const brush = { type: 'pen', color: '#1c2326', size: 3 };
   let fingerDown = null; // where a finger tap began
-  let penSeen = false; // once a stylus is used, fingers only move the page
+  const FINGER = 'floorplan.finger.v1';
+  let fingerMoves = true; // fingers move the page and the Pencil draws, unless switched off in Options
+  try { fingerMoves = localStorage.getItem(FINGER) !== 'off'; } catch { /* keep the default */ }
+  let penSeen = fingerMoves; // fingers only move the page
   const view = { x: 40, y: 40, scale: 60, dpr: 1 };
   const history = { past: [], future: [] };
   let memory = [];
@@ -1804,7 +1807,7 @@
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const p = local(e), world = toWorld(p);
-    if (e.pointerType === 'pen') penSeen = true;
+    if (e.pointerType === 'pen' && fingerMoves) penSeen = true;
     // only a lone finger can be a tap; a second one means the page is being pinched
     if (e.pointerType === 'touch') fingerDown = pointers.size ? null : { x: p.x, y: p.y, time: e.timeStamp };
     // a palm resting on the glass must not disturb the stylus
@@ -2242,6 +2245,11 @@
     });
   }
   $('opt-snap').addEventListener('change', (e) => { state.snapping = e.target.value; save(); });
+  $('opt-finger').addEventListener('change', (e) => {
+    fingerMoves = penSeen = e.target.checked;
+    try { localStorage.setItem(FINGER, fingerMoves ? 'on' : 'off'); } catch { /* not kept */ }
+    say(fingerMoves ? 'Fingers move the page. The Pencil draws.' : 'Fingers draw too.');
+  });
   $('opt-hold').addEventListener('change', (e) => {
     state.holdOrigin = e.target.checked;
     save();
@@ -3689,6 +3697,7 @@
   for (const box of document.querySelectorAll('[data-show]')) box.checked = !!state.show[box.dataset.show];
   $('opt-lock').checked = state.lockWalls;
   $('opt-hold').checked = state.holdOrigin;
+  $('opt-finger').checked = fingerMoves;
   $('opt-snap').value = SNAPPING[state.snapping] ? state.snapping : 'light';
   $('opt-together').checked = state.together;
   $('opt-doubletap').checked = state.doubleTap;
