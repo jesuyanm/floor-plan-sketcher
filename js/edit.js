@@ -126,6 +126,29 @@
     return { ...el, w, h, c: G.add(corner, G.rotate({ x: w / 2, y: h / 2 }, el.angle)) };
   }
 
+  /* Drag one edge or corner of a box (sx, sy each -1, 0 or 1: which side moves on that axis) while the opposite
+     edge stays where it is. Round things and pictures keep their shape. */
+  function resizeSides(el, p, sx, sy, step = 0.05) {
+    const q = G.rotate(G.sub(p, el.c), -el.angle);
+    const least = Math.min(0.1, el.w, el.h);
+    let left = -el.w / 2, right = el.w / 2, top = -el.h / 2, bottom = el.h / 2;
+    if (sx > 0) right = left + Math.max(least, G.roundTo(q.x - left, step));
+    if (sx < 0) left = right - Math.max(least, G.roundTo(right - q.x, step));
+    if (sy > 0) bottom = top + Math.max(least, G.roundTo(q.y - top, step));
+    if (sy < 0) top = bottom - Math.max(least, G.roundTo(bottom - q.y, step));
+    let w = right - left, h = bottom - top;
+    if (el.round || el.type === 'image') {
+      const k = el.round ? Math.max(w / el.w, h / el.h) : (sx && sy ? Math.max(w / el.w, h / el.h) : sx ? w / el.w : h / el.h);
+      const nw = el.w * k, nh = el.h * k;
+      // the moved side keeps its anchor; the other axis stays centred
+      if (sx > 0) right = left + nw; else if (sx < 0) left = right - nw; else { left = -nw / 2; right = nw / 2; }
+      if (sy > 0) bottom = top + nh; else if (sy < 0) top = bottom - nh; else { top = -nh / 2; bottom = nh / 2; }
+      w = nw; h = nh;
+    }
+    const mid = { x: (left + right) / 2, y: (top + bottom) / 2 };
+    return { ...el, w, h, c: G.add(el.c, G.rotate(mid, el.angle)) };
+  }
+
   /* Things that move as one when lining up: a group, a written word, or one item. */
   function bundles(elements, ids) {
     const out = new Map();
@@ -608,7 +631,7 @@
     });
   }
 
-  const Edit = { rotate, mirror, bounds, arcThrough, bend, setExtent, extentThrough, bendEdge, endsOf, resizeBox, align, duplicate, handles, dragHandle, removePoint, snapToWall, lasso, edgeAt, pushEdge, lengthenWall, sizeOf, resizeShape, openingsOn, contentsOf };
+  const Edit = { rotate, mirror, bounds, arcThrough, bend, setExtent, extentThrough, bendEdge, endsOf, resizeBox, resizeSides, align, duplicate, handles, dragHandle, removePoint, snapToWall, lasso, edgeAt, pushEdge, lengthenWall, sizeOf, resizeShape, openingsOn, contentsOf };
 
   if (node && module.exports) module.exports = Edit;
   else root.Edit = Edit;

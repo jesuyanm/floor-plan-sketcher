@@ -287,7 +287,27 @@
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       canvas.addEventListener(type, (e) => fingers.delete(e.pointerId));
     }
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0015)); }, { passive: false });
+    /* A mouse wheel zooms (or walks, at eye level). A touchpad's two-finger slide turns the view, and its pinch,
+       which arrives as a wheel turn with Ctrl held, zooms. Shift slides the view sideways. */
+    const reach = (factor) => { // zoom in or out; at eye level that is a step forward or back
+      if (mode === 'eye') { stopTour(); step(-Math.log(factor) * 3, 0); return; }
+      zoom(factor);
+    };
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+      const dx = e.deltaX * unit, dy = e.deltaY * unit;
+      if (e.ctrlKey) { reach(Math.exp(dy * 0.012)); return; } // pinch on a touchpad
+      const mouseWheel = e.deltaMode !== 0 || (dx === 0 && Math.abs(dy) >= 50 && Number.isInteger(dy));
+      if (mouseWheel) reach(Math.exp(dy * 0.0015));
+      else if (e.shiftKey || e.altKey) slide(-(dx || dy), -(dx ? dy : 0));
+      else spin(-dx, -dy);
+    }, { passive: false });
+    // Safari on a Mac sends a pinch as a gesture instead
+    let pinched = 1;
+    canvas.addEventListener('gesturestart', (e) => { e.preventDefault(); pinched = 1; });
+    canvas.addEventListener('gesturechange', (e) => { e.preventDefault(); reach(pinched / (e.scale || 1)); pinched = e.scale || 1; });
+    canvas.addEventListener('gestureend', (e) => e.preventDefault());
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('keydown', (e) => {
       if (mode === 'eye') {

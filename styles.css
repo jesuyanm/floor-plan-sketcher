@@ -503,3 +503,5 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .mi-note.bad { color: #b3261e; }
 .library-grid button { position: relative; }
 .model-x { position: absolute; top: 0; right: 0; width: 32px; height: 32px; display: grid; place-items: center; font-size: 18px; font-weight: 400; color: #6a767b; }
+.library-head { flex-wrap: wrap; }
+.library-head input[type="search"] { flex: 1 1 100%; min-width: 0; }

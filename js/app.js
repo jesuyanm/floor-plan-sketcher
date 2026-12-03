@@ -1465,11 +1465,15 @@
       ? items.filter((el) => items.length === 1 || ['wall', 'room', 'curve'].includes(el.type)).flatMap(E.handles)
       : [];
     const box = E.bounds(items);
-    const above = items.some((el) => el.type === 'door') ? 44 : 30;
     const only1 = items.length === 1 ? items[0] : null;
-    if (only1 && (M.BOXED.includes(only1.type) || only1.type === 'image')) { // a square knob that resizes
-      const out = G.rotate({ x: only1.w / 2 + 13 / view.scale, y: only1.h / 2 + 13 / view.scale }, only1.angle);
-      points.push({ id: only1.id, kind: 'size', p: G.add(only1.c, out) });
+    const resizable = only1 && (M.BOXED.includes(only1.type) || only1.type === 'image');
+    const above = items.some((el) => el.type === 'door') ? 44 : resizable ? 46 : 30;
+    if (resizable) { // square knobs on every corner and side, each moving that side or corner only
+      const gap = 13 / view.scale;
+      for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const out = G.rotate({ x: sx * (only1.w / 2 + gap), y: sy * (only1.h / 2 + gap) }, only1.angle);
+        points.push({ id: only1.id, kind: 'size', sx, sy, p: G.add(only1.c, out) });
+      }
     }
     return [...points, { kind: 'turn', p: { x: box.cx, y: box.minY - above / view.scale }, pivot: { x: box.cx, y: box.cy } }];
   }
@@ -1561,9 +1565,9 @@
       const step = Math.min(state.snap, state.units === 'ft' ? U.INCH : 0.05);
       state.elements = action.elements.map((e) => {
         if (e.id !== h.id) return e;
-        // the pen holds the knob, which sits a little outside the corner it moves
-        const gap = G.rotate({ x: 13 / view.scale, y: 13 / view.scale }, e.angle);
-        return E.resizeBox(e, G.sub(world, gap), step);
+        // the pen holds the knob, which sits a little outside the side or corner it moves
+        const gap = G.rotate({ x: h.sx * 13 / view.scale, y: h.sy * 13 / view.scale }, e.angle);
+        return E.resizeSides(e, G.sub(world, gap), h.sx, h.sy, step);
       });
       refreshInspector();
       return;
@@ -4072,8 +4076,8 @@
     $('three-tour').setAttribute('aria-pressed', 'false');
     $('three-tour').textContent = 'Walk through';
     document.querySelector('.three-hint').textContent = on
-      ? 'Drag to look. Hold the arrows to walk, or use W A S D. Two fingers also walk.'
-      : 'Drag to turn. Two fingers move and zoom.';
+      ? 'Drag to look. Mouse wheel or pinch to walk, or hold the arrows or W A S D. A touchpad slide looks around.'
+      : 'Drag to turn. Mouse wheel or pinch to zoom. Right-drag or Shift-drag to slide. A touchpad slide turns it.';
   };
   $('three-eye').addEventListener('click', () => {
     if (three.inside()) { three.frameAll(false); showEye(false); return; }
