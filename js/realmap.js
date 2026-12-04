@@ -1463,6 +1463,55 @@ window.RealMap = {
   "d": 0.835,
   "h": 1.092
  },
+ "Kitchen sink, double bowl, with spring tap": {
+  "model": "furn-rm_sink_double_spring",
+  "picture": "models/furniture/rm_sink_double_spring.png",
+  "w": 0.46,
+  "d": 1.27,
+  "h": 0.619
+ },
+ "Microwave oven": {
+  "model": "furn-rm_microwave",
+  "picture": "models/furniture/rm_microwave.png",
+  "w": 0.612,
+  "d": 0.505,
+  "h": 0.358
+ },
+ "Fridge freezer, steel, with water dispenser": {
+  "model": "furn-rm_fridge_dispenser",
+  "picture": "models/furniture/rm_fridge_dispenser.png",
+  "w": 0.97,
+  "d": 0.739,
+  "h": 2.073
+ },
+ "Gas hob, five burners, 72 cm": {
+  "model": "furn-rm_hob_gas_72",
+  "picture": "models/furniture/rm_hob_gas_72.png",
+  "w": 0.51,
+  "d": 0.721,
+  "h": 0.101
+ },
+ "Side table with plant and books": {
+  "model": "furn-rm_side_table_plant",
+  "picture": "models/furniture/rm_side_table_plant.png",
+  "w": 0.615,
+  "d": 0.558,
+  "h": 0.811
+ },
+ "Plant in white pot on wooden stand": {
+  "model": "furn-rm_plant_wood_stand",
+  "picture": "models/furniture/rm_plant_wood_stand.png",
+  "w": 0.346,
+  "d": 0.448,
+  "h": 1.015
+ },
+ "Tray with two brown mugs": {
+  "model": "furn-rm_tray_mugs",
+  "picture": "models/furniture/rm_tray_mugs.png",
+  "w": 0.507,
+  "d": 0.584,
+  "h": 0.079
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

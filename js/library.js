@@ -277,6 +277,13 @@ f("Range hood, steel, box chimney", 'appliance', 0.661, 0.488, "range hood|hood|
   f("Corner sink, stainless, double bowl", 'appliance', 0.733, 0.734, "corner sink|kitchen sink", { lift: 0.9, keepReal: true });
   f("Kitchen tap, swan neck, chrome", 'appliance', 0.176, 0.164, "tap|faucet", { lift: 0.9, keepReal: true });
   f("Pendant lamps, wire cage, set of three", 'appliance', 1.214, 0.835, "pendant lamp|pendant|lamp|light", { lift: 1.31, keepReal: true });
+f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitchen sink|double sink|tap", { lift: 0.9, keepReal: true });
+  f("Microwave oven", 'appliance', 0.612, 0.505, "microwave|oven", { lift: 0.9, keepReal: true });
+  f("Fridge freezer, steel, with water dispenser", 'appliance', 0.97, 0.739, "fridge|refrigerator|freezer");
+  f("Gas hob, five burners, 72 cm", 'appliance', 0.51, 0.721, "hob|cooktop|gas", { lift: 0.9, keepReal: true });
+  f("Side table with plant and books", 'appliance', 0.615, 0.558, "side table|table|plant");
+  f("Plant in white pot on wooden stand", 'appliance', 0.346, 0.448, "plant|potted plant|snake plant");
+  f("Tray with two brown mugs", 'appliance', 0.507, 0.584, "tray|mug|mugs", { lift: 0.45, keepReal: true });
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

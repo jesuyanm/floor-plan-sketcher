@@ -1050,5 +1050,123 @@
   "for": [
    "Pendant lamps, wire cage, set of three"
   ]
+ },
+ {
+  "id": "rm_sink_double_spring",
+  "name": "Kitchen sink, double bowl, with spring tap",
+  "w": 0.46,
+  "d": 1.27,
+  "h": 0.619,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "kitchen sink",
+   "double sink",
+   "tap"
+  ],
+  "for": [
+   "Kitchen sink, double bowl, with spring tap"
+  ]
+ },
+ {
+  "id": "rm_microwave",
+  "name": "Microwave oven",
+  "w": 0.612,
+  "d": 0.505,
+  "h": 0.358,
+  "triangles": 24841,
+  "bytes": 521701,
+  "words": [
+   "microwave",
+   "oven"
+  ],
+  "for": [
+   "Microwave oven"
+  ]
+ },
+ {
+  "id": "rm_fridge_dispenser",
+  "name": "Fridge freezer, steel, with water dispenser",
+  "w": 0.97,
+  "d": 0.739,
+  "h": 2.073,
+  "triangles": 12979,
+  "bytes": 272599,
+  "words": [
+   "fridge",
+   "refrigerator",
+   "freezer"
+  ],
+  "for": [
+   "Fridge freezer, steel, with water dispenser"
+  ]
+ },
+ {
+  "id": "rm_hob_gas_72",
+  "name": "Gas hob, five burners, 72 cm",
+  "w": 0.51,
+  "d": 0.721,
+  "h": 0.101,
+  "triangles": 17608,
+  "bytes": 369808,
+  "words": [
+   "hob",
+   "cooktop",
+   "gas"
+  ],
+  "for": [
+   "Gas hob, five burners, 72 cm"
+  ]
+ },
+ {
+  "id": "rm_side_table_plant",
+  "name": "Side table with plant and books",
+  "w": 0.615,
+  "d": 0.558,
+  "h": 0.811,
+  "triangles": 59996,
+  "bytes": 1259956,
+  "words": [
+   "side table",
+   "table",
+   "plant"
+  ],
+  "for": [
+   "Side table with plant and books"
+  ]
+ },
+ {
+  "id": "rm_plant_wood_stand",
+  "name": "Plant in white pot on wooden stand",
+  "w": 0.346,
+  "d": 0.448,
+  "h": 1.015,
+  "triangles": 19308,
+  "bytes": 405508,
+  "words": [
+   "plant",
+   "potted plant",
+   "snake plant"
+  ],
+  "for": [
+   "Plant in white pot on wooden stand"
+  ]
+ },
+ {
+  "id": "rm_tray_mugs",
+  "name": "Tray with two brown mugs",
+  "w": 0.507,
+  "d": 0.584,
+  "h": 0.079,
+  "triangles": 26310,
+  "bytes": 552550,
+  "words": [
+   "tray",
+   "mug",
+   "mugs"
+  ],
+  "for": [
+   "Tray with two brown mugs"
+  ]
  }
 ]

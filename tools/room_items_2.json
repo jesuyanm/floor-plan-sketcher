@@ -1,0 +1,9 @@
+[
+ {"from":"n05/n05_01","id":"sink_double_spring","title":"Kitchen sink, double bowl, with spring tap","words":"kitchen sink|double sink|tap","lift":0.9},
+ {"from":"n05/n05_02","id":"microwave","title":"Microwave oven","words":"microwave|oven","lift":0.9},
+ {"from":"n05/n05_04","id":"fridge_dispenser","title":"Fridge freezer, steel, with water dispenser","words":"fridge|refrigerator|freezer"},
+ {"from":"n05/n05_06","id":"hob_gas_72","title":"Gas hob, five burners, 72 cm","words":"hob|cooktop|gas","lift":0.9},
+ {"from":"n07/n07_23","id":"side_table_plant","title":"Side table with plant and books","words":"side table|table|plant"},
+ {"from":"n07/n07_24","id":"plant_wood_stand","title":"Plant in white pot on wooden stand","words":"plant|potted plant|snake plant"},
+ {"from":"n07/n07_26","id":"tray_mugs","title":"Tray with two brown mugs","words":"tray|mug|mugs","lift":0.45}
+]
