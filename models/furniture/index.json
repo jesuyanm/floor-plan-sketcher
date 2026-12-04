@@ -1906,5 +1906,39 @@
   "for": [
    "Pendant light, branching arms with globes"
   ]
+ },
+ {
+  "id": "rm_nightstand_rose_gold",
+  "name": "Bedside table, rose-gold frame, white drawer",
+  "w": 0.48,
+  "d": 0.8,
+  "h": 0.55,
+  "triangles": 32088,
+  "bytes": 673888,
+  "words": [
+   "rose gold bedside table",
+   "gold nightstand",
+   "glass top bedside table"
+  ],
+  "for": [
+   "Bedside table, rose-gold frame, white drawer"
+  ]
+ },
+ {
+  "id": "rm_bathtub_freestanding_oval",
+  "name": "Bathtub, freestanding, oval, with overflow",
+  "w": 1.502,
+  "d": 0.702,
+  "h": 0.58,
+  "triangles": 14336,
+  "bytes": 301096,
+  "words": [
+   "freestanding tub",
+   "freestanding bath",
+   "oval bathtub"
+  ],
+  "for": [
+   "Bathtub, freestanding, oval, with overflow"
+  ]
  }
 ]

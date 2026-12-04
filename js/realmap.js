@@ -1820,6 +1820,20 @@ window.RealMap = {
   "d": 1.024,
   "h": 1.708
  },
+ "Bedside table, rose-gold frame, white drawer": {
+  "model": "furn-rm_nightstand_rose_gold",
+  "picture": "models/furniture/rm_nightstand_rose_gold.png",
+  "w": 0.48,
+  "d": 0.8,
+  "h": 0.55
+ },
+ "Bathtub, freestanding, oval, with overflow": {
+  "model": "furn-rm_bathtub_freestanding_oval",
+  "picture": "models/furniture/rm_bathtub_freestanding_oval.png",
+  "w": 1.502,
+  "d": 0.702,
+  "h": 0.58
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

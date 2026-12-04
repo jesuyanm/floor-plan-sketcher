@@ -1,3 +1,1 @@
-  f("Mirror, large, dark wood frame", 'appliance', 2.342, 0.1, "large mirror|wood frame mirror|leaning mirror");
-  f("Pot, black, round", 'appliance', 0.225, 0.225, "black pot|black vase");
-  f("Pendant light, branching arms with globes", 'appliance', 1.161, 1.024, "branch chandelier|globe pendant|sputnik light", { lift: 0.85, keepReal: true });
+  f("Bathtub, freestanding, oval, with overflow", 'appliance', 1.502, 0.702, "freestanding tub|freestanding bath|oval bathtub");
