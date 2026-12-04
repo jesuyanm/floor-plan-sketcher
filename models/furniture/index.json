@@ -1522,5 +1522,157 @@
   "for": [
    "Sofa, three-seat, grey, slim black feet"
   ]
+ },
+ {
+  "id": "rm_toilet_close_coupled",
+  "name": "Toilet, close-coupled, round seat",
+  "w": 0.387,
+  "d": 0.635,
+  "h": 0.76,
+  "triangles": 56088,
+  "bytes": 1177888,
+  "words": [
+   "toilet",
+   "wc",
+   "water closet"
+  ],
+  "for": [
+   "Toilet, close-coupled, round seat"
+  ]
+ },
+ {
+  "id": "rm_basin_round_wall_tap",
+  "name": "Round wall basin with tap and trap",
+  "w": 0.475,
+  "d": 0.494,
+  "h": 0.607,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "round basin",
+   "wall basin",
+   "wash basin"
+  ],
+  "for": [
+   "Round wall basin with tap and trap"
+  ]
+ },
+ {
+  "id": "rm_vanity_wall_wood_top",
+  "name": "Vanity unit, wood top, dark front",
+  "w": 0.8,
+  "d": 0.5,
+  "h": 0.45,
+  "triangles": 6352,
+  "bytes": 133432,
+  "words": [
+   "vanity unit",
+   "vanity",
+   "wood vanity"
+  ],
+  "for": [
+   "Vanity unit, wood top, dark front"
+  ]
+ },
+ {
+  "id": "rm_towel_radiator_ladder",
+  "name": "Towel radiator, chrome ladder",
+  "w": 0.528,
+  "d": 0.07,
+  "h": 0.65,
+  "triangles": 6064,
+  "bytes": 127384,
+  "words": [
+   "towel radiator",
+   "towel warmer",
+   "heated towel rail"
+  ],
+  "for": [
+   "Towel radiator, chrome ladder"
+  ]
+ },
+ {
+  "id": "rm_shower_column_rain",
+  "name": "Shower column with rain head and hand shower",
+  "w": 0.276,
+  "d": 0.513,
+  "h": 1.583,
+  "triangles": 58836,
+  "bytes": 1235596,
+  "words": [
+   "shower column",
+   "rain shower",
+   "shower set"
+  ],
+  "for": [
+   "Shower column with rain head and hand shower"
+  ]
+ },
+ {
+  "id": "rm_soap_dispenser_pump",
+  "name": "Soap dispenser, pump bottle",
+  "w": 0.071,
+  "d": 0.054,
+  "h": 0.172,
+  "triangles": 57158,
+  "bytes": 1200358,
+  "words": [
+   "soap dispenser",
+   "soap pump"
+  ],
+  "for": [
+   "Soap dispenser, pump bottle"
+  ]
+ },
+ {
+  "id": "rm_tissue_box_square",
+  "name": "Tissue box, square",
+  "w": 0.072,
+  "d": 0.072,
+  "h": 0.115,
+  "triangles": 58120,
+  "bytes": 1220560,
+  "words": [
+   "tissue box",
+   "tissues",
+   "kleenex"
+  ],
+  "for": [
+   "Tissue box, square"
+  ]
+ },
+ {
+  "id": "rm_basin_tap_tall",
+  "name": "Basin tap, tall single lever",
+  "w": 0.086,
+  "d": 0.279,
+  "h": 0.484,
+  "triangles": 59999,
+  "bytes": 1260019,
+  "words": [
+   "basin tap",
+   "bathroom tap",
+   "vessel tap"
+  ],
+  "for": [
+   "Basin tap, tall single lever"
+  ]
+ },
+ {
+  "id": "rm_plant_broad_leaf_glass_pot",
+  "name": "Plant, broad leaves, in a glass pot",
+  "w": 0.957,
+  "d": 1.217,
+  "h": 0.831,
+  "triangles": 59997,
+  "bytes": 1259977,
+  "words": [
+   "broad leaf plant",
+   "glass pot plant",
+   "plant"
+  ],
+  "for": [
+   "Plant, broad leaves, in a glass pot"
+  ]
  }
 ]

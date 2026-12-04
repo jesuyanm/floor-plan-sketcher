@@ -1659,6 +1659,69 @@ window.RealMap = {
   "d": 0.98,
   "h": 0.85
  },
+ "Toilet, close-coupled, round seat": {
+  "model": "furn-rm_toilet_close_coupled",
+  "picture": "models/furniture/rm_toilet_close_coupled.png",
+  "w": 0.387,
+  "d": 0.635,
+  "h": 0.76
+ },
+ "Round wall basin with tap and trap": {
+  "model": "furn-rm_basin_round_wall_tap",
+  "picture": "models/furniture/rm_basin_round_wall_tap.png",
+  "w": 0.475,
+  "d": 0.494,
+  "h": 0.607
+ },
+ "Vanity unit, wood top, dark front": {
+  "model": "furn-rm_vanity_wall_wood_top",
+  "picture": "models/furniture/rm_vanity_wall_wood_top.png",
+  "w": 0.8,
+  "d": 0.5,
+  "h": 0.45
+ },
+ "Towel radiator, chrome ladder": {
+  "model": "furn-rm_towel_radiator_ladder",
+  "picture": "models/furniture/rm_towel_radiator_ladder.png",
+  "w": 0.528,
+  "d": 0.07,
+  "h": 0.65
+ },
+ "Shower column with rain head and hand shower": {
+  "model": "furn-rm_shower_column_rain",
+  "picture": "models/furniture/rm_shower_column_rain.png",
+  "w": 0.276,
+  "d": 0.513,
+  "h": 1.583
+ },
+ "Soap dispenser, pump bottle": {
+  "model": "furn-rm_soap_dispenser_pump",
+  "picture": "models/furniture/rm_soap_dispenser_pump.png",
+  "w": 0.071,
+  "d": 0.054,
+  "h": 0.172
+ },
+ "Tissue box, square": {
+  "model": "furn-rm_tissue_box_square",
+  "picture": "models/furniture/rm_tissue_box_square.png",
+  "w": 0.072,
+  "d": 0.072,
+  "h": 0.115
+ },
+ "Basin tap, tall single lever": {
+  "model": "furn-rm_basin_tap_tall",
+  "picture": "models/furniture/rm_basin_tap_tall.png",
+  "w": 0.086,
+  "d": 0.279,
+  "h": 0.484
+ },
+ "Plant, broad leaves, in a glass pot": {
+  "model": "furn-rm_plant_broad_leaf_glass_pot",
+  "picture": "models/furniture/rm_plant_broad_leaf_glass_pot.png",
+  "w": 0.957,
+  "d": 1.217,
+  "h": 0.831
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

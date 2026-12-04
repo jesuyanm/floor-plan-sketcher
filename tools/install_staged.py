@@ -11,10 +11,11 @@ index_path = os.path.join(OUT, 'index.json'); index = json.load(open(index_path)
 have = {e['id'] for e in index}; lines = []
 for s in spec:
     scene, sid = s['from'].split('/')
-    info = next(e for e in json.load(open(os.path.join(stage, scene, scene + '.json')))['items'] if e['id'] == sid)
+    sdir = os.path.join(stage, scene) if os.path.isdir(os.path.join(stage, scene)) else stage
+    info = next(e for e in json.load(open(os.path.join(sdir, scene + '.json')))['items'] if e['id'] == sid)
     pid = 'rm_' + s['id']
-    shutil.copy(os.path.join(stage, scene, sid + '.bin'), os.path.join(OUT, pid + '.bin'))
-    shutil.copy(os.path.join(stage, scene, sid + '.png'), os.path.join(OUT, pid + '.png'))
+    shutil.copy(os.path.join(sdir, sid + '.bin'), os.path.join(OUT, pid + '.bin'))
+    shutil.copy(os.path.join(sdir, sid + '.png'), os.path.join(OUT, pid + '.png'))
     entry = {'id': pid, 'name': s['title'], 'w': info['w'], 'd': info['d'], 'h': info['h'], 'triangles': info['triangles'],
              'bytes': os.path.getsize(os.path.join(OUT, pid + '.bin')), 'words': s['words'].split('|'), 'for': [s['title']]}
     index = [e for e in index if e['id'] != pid] + [entry]

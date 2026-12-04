@@ -305,6 +305,15 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Armchair, grey, curved back, black legs", 'appliance', 0.83, 0.95, "armchair|lounge chair|chair");
   f("Arc floor lamp, marble base", 'appliance', 1.625, 1.626, "arc lamp|floor lamp|lamp");
   f("Sofa, three-seat, grey, slim black feet", 'appliance', 2.766, 0.98, "sofa|couch");
+  f("Toilet, close-coupled, round seat", 'appliance', 0.387, 0.635, "close coupled toilet|two piece toilet");
+  f("Round wall basin with tap and trap", 'appliance', 0.475, 0.494, "round basin|wall basin|wash basin");
+  f("Vanity unit, wood top, dark front", 'appliance', 0.8, 0.5, "vanity unit|vanity|wood vanity");
+  f("Towel radiator, chrome ladder", 'appliance', 0.528, 0.07, "towel radiator|towel warmer|heated towel rail");
+  f("Shower column with rain head and hand shower", 'appliance', 0.276, 0.513, "shower column|rain shower|shower set");
+  f("Soap dispenser, pump bottle", 'appliance', 0.071, 0.054, "soap dispenser|soap pump");
+  f("Tissue box, square", 'appliance', 0.072, 0.072, "tissue box|tissues|kleenex");
+  f("Basin tap, tall single lever", 'appliance', 0.086, 0.279, "basin tap|bathroom tap|vessel tap");
+  f("Plant, broad leaves, in a glass pot", 'appliance', 0.957, 1.217, "broad leaf plant|glass pot plant");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
