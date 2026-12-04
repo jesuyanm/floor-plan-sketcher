@@ -1722,6 +1722,48 @@ window.RealMap = {
   "d": 1.217,
   "h": 0.831
  },
+ "Stool, black, round seat": {
+  "model": "furn-rm_stool_black_round",
+  "picture": "models/furniture/rm_stool_black_round.png",
+  "w": 0.343,
+  "d": 0.343,
+  "h": 0.61
+ },
+ "Coffee table, oval, white top, black frame": {
+  "model": "furn-rm_coffee_table_oval_white",
+  "picture": "models/furniture/rm_coffee_table_oval_white.png",
+  "w": 0.824,
+  "d": 0.983,
+  "h": 0.557
+ },
+ "Potted tree with orange flowers, on a stand": {
+  "model": "furn-rm_potted_tree_orange_flowers",
+  "picture": "models/furniture/rm_potted_tree_orange_flowers.png",
+  "w": 0.728,
+  "d": 0.675,
+  "h": 1.625
+ },
+ "Plant, small, in a black pot": {
+  "model": "furn-rm_plant_small_black_pot",
+  "picture": "models/furniture/rm_plant_small_black_pot.png",
+  "w": 0.287,
+  "d": 0.236,
+  "h": 0.345
+ },
+ "Cushion, teal": {
+  "model": "furn-rm_cushion_teal",
+  "picture": "models/furniture/rm_cushion_teal.png",
+  "w": 0.646,
+  "d": 0.584,
+  "h": 0.412
+ },
+ "Cushion, beige, long": {
+  "model": "furn-rm_cushion_beige_long",
+  "picture": "models/furniture/rm_cushion_beige_long.png",
+  "w": 0.26,
+  "d": 0.701,
+  "h": 0.355
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

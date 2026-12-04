@@ -1,9 +1,6 @@
-  f("Toilet, close-coupled, round seat", 'appliance', 0.387, 0.635, "close coupled toilet|two piece toilet");
-  f("Round wall basin with tap and trap", 'appliance', 0.475, 0.494, "round basin|wall basin|wash basin");
-  f("Vanity unit, wood top, dark front", 'appliance', 0.8, 0.5, "vanity unit|vanity|wood vanity");
-  f("Towel radiator, chrome ladder", 'appliance', 0.528, 0.07, "towel radiator|towel warmer|heated towel rail");
-  f("Shower column with rain head and hand shower", 'appliance', 0.276, 0.513, "shower column|rain shower|shower set");
-  f("Soap dispenser, pump bottle", 'appliance', 0.071, 0.054, "soap dispenser|soap pump");
-  f("Tissue box, square", 'appliance', 0.072, 0.072, "tissue box|tissues|kleenex");
-  f("Basin tap, tall single lever", 'appliance', 0.086, 0.279, "basin tap|bathroom tap|vessel tap");
-  f("Plant, broad leaves, in a glass pot", 'appliance', 0.957, 1.217, "broad leaf plant|glass pot plant");
+  f("Stool, black, round seat", 'appliance', 0.343, 0.343, "black stool|round stool|bar stool black");
+  f("Coffee table, oval, white top, black frame", 'appliance', 0.824, 0.983, "oval coffee table|white coffee table");
+  f("Potted tree with orange flowers, on a stand", 'appliance', 0.728, 0.675, "flowering tree|orange flower plant|potted tree");
+  f("Plant, small, in a black pot", 'appliance', 0.287, 0.236, "small plant|desk plant|black pot plant");
+  f("Cushion, teal", 'appliance', 0.646, 0.584, "teal cushion|blue cushion|scatter cushion");
+  f("Cushion, beige, long", 'appliance', 0.26, 0.701, "beige cushion|bolster cushion|long cushion");

@@ -1,0 +1,38 @@
+[
+ {
+  "from": "n18/n18_12",
+  "id": "stool_black_round",
+  "title": "Stool, black, round seat",
+  "words": "black stool|round stool|bar stool black"
+ },
+ {
+  "from": "n18/n18_14",
+  "id": "coffee_table_oval_white",
+  "title": "Coffee table, oval, white top, black frame",
+  "words": "oval coffee table|white coffee table"
+ },
+ {
+  "from": "n18/n18_16",
+  "id": "potted_tree_orange_flowers",
+  "title": "Potted tree with orange flowers, on a stand",
+  "words": "flowering tree|orange flower plant|potted tree"
+ },
+ {
+  "from": "n18/n18_08",
+  "id": "plant_small_black_pot",
+  "title": "Plant, small, in a black pot",
+  "words": "small plant|desk plant|black pot plant"
+ },
+ {
+  "from": "n14/n14_22",
+  "id": "cushion_teal",
+  "title": "Cushion, teal",
+  "words": "teal cushion|blue cushion|scatter cushion"
+ },
+ {
+  "from": "n14/n14_24",
+  "id": "cushion_beige_long",
+  "title": "Cushion, beige, long",
+  "words": "beige cushion|bolster cushion|long cushion"
+ }
+]

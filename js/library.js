@@ -314,6 +314,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Tissue box, square", 'appliance', 0.072, 0.072, "tissue box|tissues|kleenex");
   f("Basin tap, tall single lever", 'appliance', 0.086, 0.279, "basin tap|bathroom tap|vessel tap");
   f("Plant, broad leaves, in a glass pot", 'appliance', 0.957, 1.217, "broad leaf plant|glass pot plant");
+  f("Stool, black, round seat", 'appliance', 0.343, 0.343, "black stool|round stool|bar stool black");
+  f("Coffee table, oval, white top, black frame", 'appliance', 0.824, 0.983, "oval coffee table|white coffee table");
+  f("Potted tree with orange flowers, on a stand", 'appliance', 0.728, 0.675, "flowering tree|orange flower plant|potted tree");
+  f("Plant, small, in a black pot", 'appliance', 0.287, 0.236, "small plant|desk plant|black pot plant");
+  f("Cushion, teal", 'appliance', 0.646, 0.584, "teal cushion|blue cushion|scatter cushion");
+  f("Cushion, beige, long", 'appliance', 0.26, 0.701, "beige cushion|bolster cushion|long cushion");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
