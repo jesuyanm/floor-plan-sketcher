@@ -2889,5 +2889,38 @@
   "for": [
    "Swivel armchair, cream boucl\u00e9, rounded"
   ]
+ },
+ {
+  "id": "rm_egg_chair_brown_leather",
+  "name": "Egg chair, brown leather, swivel base",
+  "w": 0.694,
+  "d": 0.695,
+  "h": 1.1,
+  "triangles": 55083,
+  "bytes": 1156783,
+  "words": [
+   "leather egg chair",
+   "brown egg chair"
+  ],
+  "for": [
+   "Egg chair, brown leather, swivel base"
+  ]
+ },
+ {
+  "id": "rm_dining_chair_walnut_patterned",
+  "name": "Dining chair, patterned fabric, walnut shell",
+  "w": 0.623,
+  "d": 0.654,
+  "h": 0.807,
+  "triangles": 44950,
+  "bytes": 943990,
+  "words": [
+   "walnut chair",
+   "patterned chair",
+   "fabric dining chair"
+  ],
+  "for": [
+   "Dining chair, patterned fabric, walnut shell"
+  ]
  }
 ]

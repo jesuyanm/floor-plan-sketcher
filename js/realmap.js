@@ -2233,6 +2233,20 @@ window.RealMap = {
   "d": 0.854,
   "h": 0.651
  },
+ "Egg chair, brown leather, swivel base": {
+  "model": "furn-rm_egg_chair_brown_leather",
+  "picture": "models/furniture/rm_egg_chair_brown_leather.png",
+  "w": 0.694,
+  "d": 0.695,
+  "h": 1.1
+ },
+ "Dining chair, patterned fabric, walnut shell": {
+  "model": "furn-rm_dining_chair_walnut_patterned",
+  "picture": "models/furniture/rm_dining_chair_walnut_patterned.png",
+  "w": 0.623,
+  "d": 0.654,
+  "h": 0.807
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
