@@ -1507,8 +1507,8 @@
     const box = E.bounds(items);
     const only1 = items.length === 1 ? items[0] : null;
     const resizable = only1 && (M.BOXED.includes(only1.type) || only1.type === 'image');
-    const above = items.some((el) => el.type === 'door') ? 44 : resizable ? (tiny ? 60 : 46) : 30;
     const tiny = resizable && Math.min(only1.w, only1.h) * view.scale < 44; // small things keep only corner knobs, pushed clear of the body
+    const above = items.some((el) => el.type === 'door') ? 44 : resizable ? (tiny ? 60 : 46) : 30;
     if (resizable) { // square knobs on every corner and side, each moving that side or corner only
       const gap = (tiny ? 18 : 13) / view.scale;
       for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]].filter(([sx, sy]) => !tiny || (sx && sy))) {
