@@ -1911,6 +1911,41 @@ window.RealMap = {
   "d": 0.209,
   "h": 0.34
  },
+ "Side table, round wood top, brass stem": {
+  "model": "furn-rm_bistro_table_wood",
+  "picture": "models/furniture/rm_bistro_table_wood.png",
+  "w": 0.298,
+  "d": 0.298,
+  "h": 0.5
+ },
+ "Hanging egg chair on a stand, white rattan": {
+  "model": "furn-rm_egg_chair_hanging_stand",
+  "picture": "models/furniture/rm_egg_chair_hanging_stand.png",
+  "w": 0.919,
+  "d": 1.019,
+  "h": 1.405
+ },
+ "Egg chair, woven wicker": {
+  "model": "furn-rm_egg_chair_wicker",
+  "picture": "models/furniture/rm_egg_chair_wicker.png",
+  "w": 0.962,
+  "d": 0.97,
+  "h": 1.187
+ },
+ "Pouf, round, pale yellow": {
+  "model": "furn-rm_pouf_round_yellow",
+  "picture": "models/furniture/rm_pouf_round_yellow.png",
+  "w": 0.84,
+  "d": 0.86,
+  "h": 0.515
+ },
+ "Egg chair, red wire frame, white seat": {
+  "model": "furn-rm_egg_chair_red_wire",
+  "picture": "models/furniture/rm_egg_chair_red_wire.png",
+  "w": 1.018,
+  "d": 1.141,
+  "h": 1.54
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

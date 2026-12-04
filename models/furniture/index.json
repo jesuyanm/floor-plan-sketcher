@@ -2126,5 +2126,89 @@
   "for": [
    "Vase with a pink blossom branch"
   ]
+ },
+ {
+  "id": "rm_bistro_table_wood",
+  "name": "Side table, round wood top, brass stem",
+  "w": 0.298,
+  "d": 0.298,
+  "h": 0.5,
+  "triangles": 7600,
+  "bytes": 159640,
+  "words": [
+   "bistro table",
+   "pedestal table",
+   "round side table"
+  ],
+  "for": [
+   "Side table, round wood top, brass stem"
+  ]
+ },
+ {
+  "id": "rm_egg_chair_hanging_stand",
+  "name": "Hanging egg chair on a stand, white rattan",
+  "w": 0.919,
+  "d": 1.019,
+  "h": 1.405,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "hanging egg chair",
+   "swing chair",
+   "hanging chair"
+  ],
+  "for": [
+   "Hanging egg chair on a stand, white rattan"
+  ]
+ },
+ {
+  "id": "rm_egg_chair_wicker",
+  "name": "Egg chair, woven wicker",
+  "w": 0.962,
+  "d": 0.97,
+  "h": 1.187,
+  "triangles": 59998,
+  "bytes": 1259998,
+  "words": [
+   "egg chair",
+   "wicker egg chair",
+   "cocoon chair"
+  ],
+  "for": [
+   "Egg chair, woven wicker"
+  ]
+ },
+ {
+  "id": "rm_pouf_round_yellow",
+  "name": "Pouf, round, pale yellow",
+  "w": 0.84,
+  "d": 0.86,
+  "h": 0.515,
+  "triangles": 16536,
+  "bytes": 347296,
+  "words": [
+   "pouf",
+   "pouffe",
+   "round ottoman"
+  ],
+  "for": [
+   "Pouf, round, pale yellow"
+  ]
+ },
+ {
+  "id": "rm_egg_chair_red_wire",
+  "name": "Egg chair, red wire frame, white seat",
+  "w": 1.018,
+  "d": 1.141,
+  "h": 1.54,
+  "triangles": 67324,
+  "bytes": 1413844,
+  "words": [
+   "wire egg chair",
+   "red egg chair"
+  ],
+  "for": [
+   "Egg chair, red wire frame, white seat"
+  ]
  }
 ]

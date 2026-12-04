@@ -1,1 +1,5 @@
-  f("Vase with a pink blossom branch", 'appliance', 0.229, 0.209, "blossom vase|cherry blossom|flower branch");
+  f("Side table, round wood top, brass stem", 'appliance', 0.298, 0.298, "bistro table|pedestal table|round side table");
+  f("Hanging egg chair on a stand, white rattan", 'appliance', 0.919, 1.019, "hanging egg chair|swing chair|hanging chair");
+  f("Egg chair, woven wicker", 'appliance', 0.962, 0.97, "egg chair|wicker egg chair|cocoon chair");
+  f("Pouf, round, pale yellow", 'appliance', 0.84, 0.86, "round pouf|yellow pouf|round ottoman");
+  f("Egg chair, red wire frame, white seat", 'appliance', 1.018, 1.141, "wire egg chair|red egg chair");

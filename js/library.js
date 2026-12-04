@@ -341,6 +341,11 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Three vases with white flowers", 'appliance', 0.732, 0.396, "vases with flowers|flower vases|white flowers");
   f("Clothes rail with hangers", 'appliance', 1.159, 0.438, "clothes rail|clothing rail|hanging rail");
   f("Vase with a pink blossom branch", 'appliance', 0.229, 0.209, "blossom vase|cherry blossom|flower branch");
+  f("Side table, round wood top, brass stem", 'appliance', 0.298, 0.298, "bistro table|pedestal table|round side table");
+  f("Hanging egg chair on a stand, white rattan", 'appliance', 0.919, 1.019, "hanging egg chair|swing chair|hanging chair");
+  f("Egg chair, woven wicker", 'appliance', 0.962, 0.97, "egg chair|wicker egg chair|cocoon chair");
+  f("Pouf, round, pale yellow", 'appliance', 0.84, 0.86, "round pouf|yellow pouf|round ottoman");
+  f("Egg chair, red wire frame, white seat", 'appliance', 1.018, 1.141, "wire egg chair|red egg chair");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
