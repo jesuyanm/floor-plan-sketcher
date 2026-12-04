@@ -2219,6 +2219,13 @@ window.RealMap = {
   "d": 0.2,
   "h": 2.432
  },
+ "Headboard, curved, woven tan, 2.1 m": {
+  "model": "furn-rm_headboard_curved_woven",
+  "picture": "models/furniture/rm_headboard_curved_woven.png",
+  "w": 2.136,
+  "d": 0.408,
+  "h": 0.974
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

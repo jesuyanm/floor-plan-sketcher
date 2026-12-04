@@ -2855,5 +2855,22 @@
   "for": [
    "Floor mirror, 2.4 m tall, silver frame"
   ]
+ },
+ {
+  "id": "rm_headboard_curved_woven",
+  "name": "Headboard, curved, woven tan, 2.1 m",
+  "w": 2.136,
+  "d": 0.408,
+  "h": 0.974,
+  "triangles": 59999,
+  "bytes": 1260019,
+  "words": [
+   "headboard",
+   "curved headboard",
+   "woven headboard"
+  ],
+  "for": [
+   "Headboard, curved, woven tan, 2.1 m"
+  ]
  }
 ]

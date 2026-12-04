@@ -385,6 +385,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Tall palm in a stone planter, 2.6 m", 'appliance', 0.886, 0.965, "tall palm|tall indoor palm|stone planter palm");
   f("Grass patch, long blades", 'appliance', 1.881, 2.206, "grass patch|turf patch|long grass");
   f("Floor mirror, 2.4 m tall, silver frame", 'appliance', 1.0, 0.2, "tall mirror|silver mirror|tall floor mirror");
+  f("Headboard, curved, woven tan, 2.1 m", 'appliance', 2.136, 0.408, "headboard|curved headboard|woven headboard");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
