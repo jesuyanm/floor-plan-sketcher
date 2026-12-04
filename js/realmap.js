@@ -2324,6 +2324,27 @@ window.RealMap = {
   "d": 0.574,
   "h": 0.742
  },
+ "Egg chair and footstool, patterned fabric": {
+  "model": "furn-rm_egg_chair_patterned_footstool",
+  "picture": "models/furniture/rm_egg_chair_patterned_footstool.png",
+  "w": 0.92,
+  "d": 1.417,
+  "h": 1.161
+ },
+ "Pouf, square, teal pattern": {
+  "model": "furn-rm_pouf_square_teal",
+  "picture": "models/furniture/rm_pouf_square_teal.png",
+  "w": 0.766,
+  "d": 0.774,
+  "h": 0.387
+ },
+ "Bed made up with grey bedding, 2.5 m wide": {
+  "model": "furn-rm_bed_grey_bedding",
+  "picture": "models/furniture/rm_bed_grey_bedding.png",
+  "w": 2.48,
+  "d": 2.322,
+  "h": 0.95
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

@@ -3106,5 +3106,54 @@
   "for": [
    "Lilies in a glass vase"
   ]
+ },
+ {
+  "id": "rm_egg_chair_patterned_footstool",
+  "name": "Egg chair and footstool, patterned fabric",
+  "w": 0.92,
+  "d": 1.417,
+  "h": 1.161,
+  "triangles": 47687,
+  "bytes": 1001467,
+  "words": [
+   "patterned egg chair",
+   "egg chair with footstool"
+  ],
+  "for": [
+   "Egg chair and footstool, patterned fabric"
+  ]
+ },
+ {
+  "id": "rm_pouf_square_teal",
+  "name": "Pouf, square, teal pattern",
+  "w": 0.766,
+  "d": 0.774,
+  "h": 0.387,
+  "triangles": 54075,
+  "bytes": 1135615,
+  "words": [
+   "square pouf",
+   "teal pouf"
+  ],
+  "for": [
+   "Pouf, square, teal pattern"
+  ]
+ },
+ {
+  "id": "rm_bed_grey_bedding",
+  "name": "Bed made up with grey bedding, 2.5 m wide",
+  "w": 2.48,
+  "d": 2.322,
+  "h": 0.95,
+  "triangles": 52206,
+  "bytes": 1096366,
+  "words": [
+   "grey bed",
+   "made up bed",
+   "bed with bedding"
+  ],
+  "for": [
+   "Bed made up with grey bedding, 2.5 m wide"
+  ]
  }
 ]
