@@ -60,7 +60,7 @@ if __name__ == '__main__':
     if '--whole' in sys.argv:
         try:
             got = grab(top, np.eye(4))
-            if got and len(got[0]) <= 8_000_000:
+            if got and len(got[0]) <= max(8_000_000, MAX_IN):
                 dims, n, size = pc.pack_one(got[0], got[1], stage, prefix + '_whole')
                 index.append({'id': prefix + '_whole', 'node': '(whole scene)', 'w': round(float(dims[0]), 3), 'd': round(float(dims[2]), 3), 'h': round(float(dims[1]), 3), 'source_tris': int(len(got[0])), 'triangles': int(n)})
                 print(prefix + '_whole', '%.2f x %.2f x %.2f' % tuple(dims[[0, 2, 1]]), len(got[0]), flush=True)

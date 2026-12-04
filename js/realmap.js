@@ -2247,6 +2247,27 @@ window.RealMap = {
   "d": 0.654,
   "h": 0.807
  },
+ "Dracaena in a silver pot on a brass dish": {
+  "model": "furn-rm_dracaena_silver_pot",
+  "picture": "models/furniture/rm_dracaena_silver_pot.png",
+  "w": 0.985,
+  "d": 0.806,
+  "h": 1.511
+ },
+ "Pendant lamp, layered white globe": {
+  "model": "furn-rm_pendant_layered_white_globe",
+  "picture": "models/furniture/rm_pendant_layered_white_globe.png",
+  "w": 0.676,
+  "d": 0.686,
+  "h": 1.0
+ },
+ "Ceiling fan, four grey blades": {
+  "model": "furn-rm_ceiling_fan_grey_blades",
+  "picture": "models/furniture/rm_ceiling_fan_grey_blades.png",
+  "w": 1.35,
+  "d": 1.35,
+  "h": 0.365
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

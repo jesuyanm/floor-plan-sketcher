@@ -2922,5 +2922,54 @@
   "for": [
    "Dining chair, patterned fabric, walnut shell"
   ]
+ },
+ {
+  "id": "rm_dracaena_silver_pot",
+  "name": "Dracaena in a silver pot on a brass dish",
+  "w": 0.985,
+  "d": 0.806,
+  "h": 1.511,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "dracaena",
+   "silver pot plant"
+  ],
+  "for": [
+   "Dracaena in a silver pot on a brass dish"
+  ]
+ },
+ {
+  "id": "rm_pendant_layered_white_globe",
+  "name": "Pendant lamp, layered white globe",
+  "w": 0.676,
+  "d": 0.686,
+  "h": 1.0,
+  "triangles": 17488,
+  "bytes": 367288,
+  "words": [
+   "layered pendant",
+   "white globe pendant",
+   "globe pendant lamp"
+  ],
+  "for": [
+   "Pendant lamp, layered white globe"
+  ]
+ },
+ {
+  "id": "rm_ceiling_fan_grey_blades",
+  "name": "Ceiling fan, four grey blades",
+  "w": 1.35,
+  "d": 1.35,
+  "h": 0.365,
+  "triangles": 7024,
+  "bytes": 147544,
+  "words": [
+   "grey ceiling fan",
+   "four blade fan"
+  ],
+  "for": [
+   "Ceiling fan, four grey blades"
+  ]
  }
 ]
