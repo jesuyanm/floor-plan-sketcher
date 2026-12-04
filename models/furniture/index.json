@@ -3155,5 +3155,70 @@
   "for": [
    "Bed made up with grey bedding, 2.5 m wide"
   ]
+ },
+ {
+  "id": "rm_barrel_chair_cream_dark_wood",
+  "name": "Barrel chair, cream seat, dark wood frame",
+  "w": 0.743,
+  "d": 0.732,
+  "h": 0.699,
+  "triangles": 53324,
+  "bytes": 1119844,
+  "words": [
+   "barrel chair",
+   "cream barrel chair"
+  ],
+  "for": [
+   "Barrel chair, cream seat, dark wood frame"
+  ]
+ },
+ {
+  "id": "rm_eucalyptus_white_jars",
+  "name": "Eucalyptus in white jars, set of three",
+  "w": 0.426,
+  "d": 0.389,
+  "h": 0.579,
+  "triangles": 47188,
+  "bytes": 990988,
+  "words": [
+   "eucalyptus",
+   "white jars"
+  ],
+  "for": [
+   "Eucalyptus in white jars, set of three"
+  ]
+ },
+ {
+  "id": "rm_bird_of_paradise",
+  "name": "Bird of paradise plant, 1.6 m",
+  "w": 1.068,
+  "d": 1.162,
+  "h": 1.559,
+  "triangles": 53785,
+  "bytes": 1129525,
+  "words": [
+   "bird of paradise",
+   "strelitzia",
+   "banana leaf plant"
+  ],
+  "for": [
+   "Bird of paradise plant, 1.6 m"
+  ]
+ },
+ {
+  "id": "rm_hanging_pothos_long",
+  "name": "Hanging pothos, long trails",
+  "w": 0.564,
+  "d": 0.45,
+  "h": 1.23,
+  "triangles": 58385,
+  "bytes": 1226125,
+  "words": [
+   "hanging pothos",
+   "hanging trailing plant"
+  ],
+  "for": [
+   "Hanging pothos, long trails"
+  ]
  }
 ]

@@ -403,6 +403,10 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Egg chair and footstool, patterned fabric", 'appliance', 0.92, 1.417, "patterned egg chair|egg chair with footstool");
   f("Pouf, square, teal pattern", 'appliance', 0.766, 0.774, "square pouf|teal pouf");
   f("Bed made up with grey bedding, 2.5 m wide", 'appliance', 2.48, 2.322, "grey bed|made up bed|bed with bedding");
+  f("Barrel chair, cream seat, dark wood frame", 'appliance', 0.743, 0.732, "barrel chair|cream barrel chair");
+  f("Eucalyptus in white jars, set of three", 'appliance', 0.426, 0.389, "eucalyptus|white jars");
+  f("Bird of paradise plant, 1.6 m", 'appliance', 1.068, 1.162, "bird of paradise|strelitzia|banana leaf plant");
+  f("Hanging pothos, long trails", 'appliance', 0.564, 0.45, "hanging pothos|hanging trailing plant", { lift: 1.1, keepReal: true });
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

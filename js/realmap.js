@@ -2345,6 +2345,34 @@ window.RealMap = {
   "d": 2.322,
   "h": 0.95
  },
+ "Barrel chair, cream seat, dark wood frame": {
+  "model": "furn-rm_barrel_chair_cream_dark_wood",
+  "picture": "models/furniture/rm_barrel_chair_cream_dark_wood.png",
+  "w": 0.743,
+  "d": 0.732,
+  "h": 0.699
+ },
+ "Eucalyptus in white jars, set of three": {
+  "model": "furn-rm_eucalyptus_white_jars",
+  "picture": "models/furniture/rm_eucalyptus_white_jars.png",
+  "w": 0.426,
+  "d": 0.389,
+  "h": 0.579
+ },
+ "Bird of paradise plant, 1.6 m": {
+  "model": "furn-rm_bird_of_paradise",
+  "picture": "models/furniture/rm_bird_of_paradise.png",
+  "w": 1.068,
+  "d": 1.162,
+  "h": 1.559
+ },
+ "Hanging pothos, long trails": {
+  "model": "furn-rm_hanging_pothos_long",
+  "picture": "models/furniture/rm_hanging_pothos_long.png",
+  "w": 0.564,
+  "d": 0.45,
+  "h": 1.23
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
