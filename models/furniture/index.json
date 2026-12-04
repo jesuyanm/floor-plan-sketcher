@@ -2804,5 +2804,22 @@
   "for": [
    "Tub dining chair, dark green boucl\u00e9"
   ]
+ },
+ {
+  "id": "rm_tall_palm_stone_planter",
+  "name": "Tall palm in a stone planter, 2.6 m",
+  "w": 0.886,
+  "d": 0.965,
+  "h": 2.6,
+  "triangles": 59810,
+  "bytes": 1256050,
+  "words": [
+   "tall palm",
+   "tall indoor palm",
+   "stone planter palm"
+  ],
+  "for": [
+   "Tall palm in a stone planter, 2.6 m"
+  ]
  }
 ]

@@ -2198,6 +2198,13 @@ window.RealMap = {
   "d": 0.613,
   "h": 0.817
  },
+ "Tall palm in a stone planter, 2.6 m": {
+  "model": "furn-rm_tall_palm_stone_planter",
+  "picture": "models/furniture/rm_tall_palm_stone_planter.png",
+  "w": 0.886,
+  "d": 0.965,
+  "h": 2.6
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
