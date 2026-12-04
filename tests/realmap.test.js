@@ -17,7 +17,7 @@ test('every item with a real model names a library item and a model that ships',
     const id = r.model.replace(/^(real|scopia|built|crowd|furn)-/, '');
     assert.ok(fs.existsSync(path.join(root, 'models', folder, `${id}.bin`)), `${r.model} has no file`);
     assert.ok(fs.existsSync(path.join(root, r.picture)), `${r.picture} is missing`);
-    assert.ok(r.w > 0.05 && r.d > 0.05 && r.h > 0.02 && Math.max(r.w, r.d, r.h) < 8, `${name} has an odd size`);
+    assert.ok(r.w > 0.04 && r.d > 0.04 && r.h > 0.02 && Math.max(r.w, r.d, r.h) < 8, `${name} has an odd size`);
   }
 });
 

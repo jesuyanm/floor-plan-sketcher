@@ -1990,5 +1990,124 @@
   "for": [
    "Wall light, gold, three globes"
   ]
+ },
+ {
+  "id": "rm_basin_countertop_rect",
+  "name": "Basin, rectangular, countertop",
+  "w": 0.6,
+  "d": 0.4,
+  "h": 0.124,
+  "triangles": 3810,
+  "bytes": 80050,
+  "words": [
+   "countertop basin",
+   "rectangular basin",
+   "vessel basin"
+  ],
+  "for": [
+   "Basin, rectangular, countertop"
+  ]
+ },
+ {
+  "id": "rm_towel_rail_white_towels",
+  "name": "Towel rail with white towels",
+  "w": 0.503,
+  "d": 0.115,
+  "h": 0.511,
+  "triangles": 29378,
+  "bytes": 616978,
+  "words": [
+   "towel rail",
+   "towel bar",
+   "hand towels"
+  ],
+  "for": [
+   "Towel rail with white towels"
+  ]
+ },
+ {
+  "id": "rm_wall_lamp_swing_white",
+  "name": "Wall lamp, white swing arm",
+  "w": 0.412,
+  "d": 0.376,
+  "h": 0.635,
+  "triangles": 12086,
+  "bytes": 253846,
+  "words": [
+   "swing arm lamp",
+   "wall reading lamp",
+   "bedside wall lamp"
+  ],
+  "for": [
+   "Wall lamp, white swing arm"
+  ]
+ },
+ {
+  "id": "rm_mirror_round_strap",
+  "name": "Mirror, round, hanging on a leather strap",
+  "w": 0.645,
+  "d": 0.045,
+  "h": 0.802,
+  "triangles": 16649,
+  "bytes": 349669,
+  "words": [
+   "round mirror",
+   "strap mirror",
+   "hanging mirror"
+  ],
+  "for": [
+   "Mirror, round, hanging on a leather strap"
+  ]
+ },
+ {
+  "id": "rm_storage_box_teal",
+  "name": "Storage box, teal, with lid",
+  "w": 0.453,
+  "d": 0.352,
+  "h": 0.24,
+  "triangles": 1896,
+  "bytes": 39856,
+  "words": [
+   "storage box",
+   "teal box",
+   "lidded box"
+  ],
+  "for": [
+   "Storage box, teal, with lid"
+  ]
+ },
+ {
+  "id": "rm_vases_white_flowers",
+  "name": "Three vases with white flowers",
+  "w": 0.732,
+  "d": 0.396,
+  "h": 0.739,
+  "triangles": 32596,
+  "bytes": 684556,
+  "words": [
+   "vases with flowers",
+   "flower vases",
+   "white flowers"
+  ],
+  "for": [
+   "Three vases with white flowers"
+  ]
+ },
+ {
+  "id": "rm_clothes_rail_hangers",
+  "name": "Clothes rail with hangers",
+  "w": 1.159,
+  "d": 0.438,
+  "h": 0.801,
+  "triangles": 29448,
+  "bytes": 618448,
+  "words": [
+   "clothes rail",
+   "clothing rail",
+   "hanging rail"
+  ],
+  "for": [
+   "Clothes rail with hangers"
+  ]
  }
 ]

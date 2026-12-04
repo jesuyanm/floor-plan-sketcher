@@ -333,6 +333,13 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Chandelier, gold arms, shell discs", 'appliance', 1.281, 0.767, "shell chandelier|capiz chandelier|large chandelier", { lift: 1.75, keepReal: true });
   f("Side table, gold pedestal, round top", 'appliance', 0.45, 0.45, "gold side table|pedestal side table");
   f("Wall light, gold, three globes", 'appliance', 0.098, 0.159, "globe wall light|gold wall light|gold sconce", { lift: 1.5, keepReal: true });
+  f("Basin, rectangular, countertop", 'appliance', 0.6, 0.4, "countertop basin|rectangular basin|vessel basin");
+  f("Towel rail with white towels", 'appliance', 0.503, 0.115, "towel rail|towel bar|hand towels");
+  f("Wall lamp, white swing arm", 'appliance', 0.412, 0.376, "swing arm lamp|wall reading lamp|bedside wall lamp", { lift: 1.2, keepReal: true });
+  f("Mirror, round, hanging on a leather strap", 'appliance', 0.645, 0.045, "round mirror|strap mirror|hanging mirror", { lift: 0.9, keepReal: true });
+  f("Storage box, teal, with lid", 'appliance', 0.453, 0.352, "storage box|teal box|lidded box");
+  f("Three vases with white flowers", 'appliance', 0.732, 0.396, "vases with flowers|flower vases|white flowers");
+  f("Clothes rail with hangers", 'appliance', 1.159, 0.438, "clothes rail|clothing rail|hanging rail");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

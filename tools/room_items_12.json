@@ -1,0 +1,9 @@
+[
+ {"from":"m119/m119_08","id":"basin_countertop_rect","title":"Basin, rectangular, countertop","words":"countertop basin|rectangular basin|vessel basin"},
+ {"from":"m119/m119_06","id":"towel_rail_white_towels","title":"Towel rail with white towels","words":"towel rail|towel bar|hand towels"},
+ {"from":"m120/m120_01","id":"wall_lamp_swing_white","title":"Wall lamp, white swing arm","words":"swing arm lamp|wall reading lamp|bedside wall lamp","lift":1.2},
+ {"from":"m120/m120_07","id":"mirror_round_strap","title":"Mirror, round, hanging on a leather strap","words":"round mirror|strap mirror|hanging mirror","lift":0.9},
+ {"from":"m120/m120_06","id":"storage_box_teal","title":"Storage box, teal, with lid","words":"storage box|teal box|lidded box"},
+ {"from":"m120/m120_22","id":"vases_white_flowers","title":"Three vases with white flowers","words":"vases with flowers|flower vases|white flowers"},
+ {"from":"m120/m120_04","id":"clothes_rail_hangers","title":"Clothes rail with hangers","words":"clothes rail|clothing rail|hanging rail"}
+]

@@ -1855,6 +1855,55 @@ window.RealMap = {
   "d": 0.159,
   "h": 0.478
  },
+ "Basin, rectangular, countertop": {
+  "model": "furn-rm_basin_countertop_rect",
+  "picture": "models/furniture/rm_basin_countertop_rect.png",
+  "w": 0.6,
+  "d": 0.4,
+  "h": 0.124
+ },
+ "Towel rail with white towels": {
+  "model": "furn-rm_towel_rail_white_towels",
+  "picture": "models/furniture/rm_towel_rail_white_towels.png",
+  "w": 0.503,
+  "d": 0.115,
+  "h": 0.511
+ },
+ "Wall lamp, white swing arm": {
+  "model": "furn-rm_wall_lamp_swing_white",
+  "picture": "models/furniture/rm_wall_lamp_swing_white.png",
+  "w": 0.412,
+  "d": 0.376,
+  "h": 0.635
+ },
+ "Mirror, round, hanging on a leather strap": {
+  "model": "furn-rm_mirror_round_strap",
+  "picture": "models/furniture/rm_mirror_round_strap.png",
+  "w": 0.645,
+  "d": 0.045,
+  "h": 0.802
+ },
+ "Storage box, teal, with lid": {
+  "model": "furn-rm_storage_box_teal",
+  "picture": "models/furniture/rm_storage_box_teal.png",
+  "w": 0.453,
+  "d": 0.352,
+  "h": 0.24
+ },
+ "Three vases with white flowers": {
+  "model": "furn-rm_vases_white_flowers",
+  "picture": "models/furniture/rm_vases_white_flowers.png",
+  "w": 0.732,
+  "d": 0.396,
+  "h": 0.739
+ },
+ "Clothes rail with hangers": {
+  "model": "furn-rm_clothes_rail_hangers",
+  "picture": "models/furniture/rm_clothes_rail_hangers.png",
+  "w": 1.159,
+  "d": 0.438,
+  "h": 0.801
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
