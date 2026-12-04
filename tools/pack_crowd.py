@@ -168,7 +168,25 @@ def weld(T, C):
     _, first, inverse = np.unique(flat, axis=0, return_index=True, return_inverse=True)
     return T.reshape(-1, 3)[first], inverse.reshape(-1, 3), C
 
+def cluster(T, C, cells=800):
+    """Thinning by snapping corners to a grid and keeping one triangle per distinct snapped triangle, its colour the
+    average of the triangles that collapsed into it. Coarser than fast_simplification, but it keeps the shape of models
+    built from thousands of loose pieces (woven, fabric, wicker), which the ordinary thinning tears apart."""
+    lo = T.reshape(-1, 3).min(axis=0); size = float((T.reshape(-1, 3).max(axis=0) - lo).max())
+    while True:
+        step = size / cells
+        g = np.round((T - lo) / step).astype(np.int64)
+        key = (g[..., 0] * 8192 + g[..., 1]) * 8192 + g[..., 2]
+        ok = (key[:, 0] != key[:, 1]) & (key[:, 1] != key[:, 2]) & (key[:, 0] != key[:, 2])
+        _, first, inv = np.unique(np.sort(key[ok], axis=1), axis=0, return_index=True, return_inverse=True)
+        if len(first) <= MAX_TRIS: break
+        cells = int(cells * 0.85)
+    inv = inv.reshape(-1); col = np.zeros((len(first), 3)); cnt = np.zeros(len(first))
+    np.add.at(col, inv, C[ok]); np.add.at(cnt, inv, 1)
+    return g[ok][first] * step + lo, col / cnt[:, None]
+
 def pack_one(T, C, out, pid):
+    if os.environ.get('PACK_CLUSTER') and len(T) > MAX_TRIS: T, C = cluster(T, C)
     P, F, C = weld(T, C)
     if len(F) > MAX_TRIS:
         # thin, then give each remaining triangle the average colour of the few original triangles nearest it

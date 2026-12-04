@@ -2872,5 +2872,22 @@
   "for": [
    "Headboard, curved, woven tan, 2.1 m"
   ]
+ },
+ {
+  "id": "rm_swivel_armchair_boucle",
+  "name": "Swivel armchair, cream boucl\u00e9, rounded",
+  "w": 0.969,
+  "d": 0.854,
+  "h": 0.651,
+  "triangles": 44098,
+  "bytes": 926098,
+  "words": [
+   "swivel armchair",
+   "boucle armchair",
+   "cream armchair"
+  ],
+  "for": [
+   "Swivel armchair, cream boucl\u00e9, rounded"
+  ]
  }
 ]

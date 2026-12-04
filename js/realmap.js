@@ -2226,6 +2226,13 @@ window.RealMap = {
   "d": 0.408,
   "h": 0.974
  },
+ "Swivel armchair, cream boucl\u00e9, rounded": {
+  "model": "furn-rm_swivel_armchair_boucle",
+  "picture": "models/furniture/rm_swivel_armchair_boucle.png",
+  "w": 0.969,
+  "d": 0.854,
+  "h": 0.651
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
