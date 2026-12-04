@@ -1,0 +1,17 @@
+[
+ {"from":"n00/n00_08","id":"hood_steel_box","title":"Range hood, steel, box chimney","words":"range hood|hood|extractor","lift":1.45},
+ {"from":"n00/n00_33","id":"pendant_cord_dome","title":"Pendant lamp, black dome shade","words":"pendant lamp|pendant|lamp|light","lift":1.03},
+ {"from":"n00/n00_34","id":"hob_gas_76","title":"Gas hob, four burners, 76 cm","words":"hob|cooktop|gas","lift":0.9},
+ {"from":"n00/n00_35","id":"canisters","title":"Kitchen canisters with lids","words":"canister|jar|storage","lift":0.9},
+ {"from":"n00/n00_10","id":"jar_wood_lid","title":"Storage jar with wooden lid","words":"jar|canister|storage","lift":0.9},
+ {"from":"n02/n02_05","id":"hob_gas_51","title":"Gas hob, four burners, 51 cm","words":"hob|cooktop|gas","lift":0.9},
+ {"from":"n02/n02_12","id":"pendant_glass","title":"Pendant lamp, cage shade","words":"pendant lamp|pendant|lamp|light","lift":1.14},
+ {"from":"n02/n02_13","id":"sink_single_spring","title":"Sink unit, single bowl, with spring tap","words":"kitchen sink|tap"},
+ {"from":"n01/n01_02","id":"palm_white_pot","title":"Potted palm, white pot","words":"palm|plant|potted plant"},
+ {"from":"n01/n01_03","id":"vases_tall","title":"Tall white vases","words":"vase|vases|decor","lift":0.9},
+ {"from":"n01/n01_08","id":"fridge_column","title":"Fridge freezer, tall, 60 cm","words":"fridge|refrigerator|freezer"},
+ {"from":"n01/n01_09","id":"oven_unit","title":"Built-in oven in a cabinet, 60 cm","words":"oven|built-in oven|cabinet"},
+ {"from":"n01/n01_14","id":"sink_corner","title":"Corner sink, stainless, double bowl","words":"corner sink|kitchen sink","lift":0.9},
+ {"from":"n01/n01_17","id":"tap_swan","title":"Kitchen tap, swan neck, chrome","words":"tap|faucet","lift":0.9},
+ {"from":"n01/n01_18","id":"pendants_wire","title":"Pendant lamps, wire cage, set of three","words":"pendant lamp|pendant|lamp|light","lift":1.31}
+]

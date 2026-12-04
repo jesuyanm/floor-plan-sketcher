@@ -1358,6 +1358,111 @@ window.RealMap = {
   "d": 3.951,
   "h": 2.6
  },
+ "Range hood, steel, box chimney": {
+  "model": "furn-rm_hood_steel_box",
+  "picture": "models/furniture/rm_hood_steel_box.png",
+  "w": 0.661,
+  "d": 0.488,
+  "h": 0.73
+ },
+ "Pendant lamp, black dome shade": {
+  "model": "furn-rm_pendant_cord_dome",
+  "picture": "models/furniture/rm_pendant_cord_dome.png",
+  "w": 0.268,
+  "d": 0.267,
+  "h": 1.374
+ },
+ "Gas hob, four burners, 76 cm": {
+  "model": "furn-rm_hob_gas_76",
+  "picture": "models/furniture/rm_hob_gas_76.png",
+  "w": 0.762,
+  "d": 0.503,
+  "h": 0.046
+ },
+ "Kitchen canisters with lids": {
+  "model": "furn-rm_canisters",
+  "picture": "models/furniture/rm_canisters.png",
+  "w": 0.257,
+  "d": 0.15,
+  "h": 0.198
+ },
+ "Storage jar with wooden lid": {
+  "model": "furn-rm_jar_wood_lid",
+  "picture": "models/furniture/rm_jar_wood_lid.png",
+  "w": 0.153,
+  "d": 0.152,
+  "h": 0.174
+ },
+ "Gas hob, four burners, 51 cm": {
+  "model": "furn-rm_hob_gas_51",
+  "picture": "models/furniture/rm_hob_gas_51.png",
+  "w": 0.51,
+  "d": 0.7,
+  "h": 0.043
+ },
+ "Pendant lamp, cage shade": {
+  "model": "furn-rm_pendant_glass",
+  "picture": "models/furniture/rm_pendant_glass.png",
+  "w": 0.203,
+  "d": 0.202,
+  "h": 1.262
+ },
+ "Sink unit, single bowl, with spring tap": {
+  "model": "furn-rm_sink_single_spring",
+  "picture": "models/furniture/rm_sink_single_spring.png",
+  "w": 0.617,
+  "d": 0.755,
+  "h": 0.946
+ },
+ "Potted palm, white pot": {
+  "model": "furn-rm_palm_white_pot",
+  "picture": "models/furniture/rm_palm_white_pot.png",
+  "w": 0.829,
+  "d": 1.049,
+  "h": 1.364
+ },
+ "Tall white vases": {
+  "model": "furn-rm_vases_tall",
+  "picture": "models/furniture/rm_vases_tall.png",
+  "w": 0.216,
+  "d": 0.231,
+  "h": 0.273
+ },
+ "Fridge freezer, tall, 60 cm": {
+  "model": "furn-rm_fridge_column",
+  "picture": "models/furniture/rm_fridge_column.png",
+  "w": 0.6,
+  "d": 0.6,
+  "h": 2.058
+ },
+ "Built-in oven in a cabinet, 60 cm": {
+  "model": "furn-rm_oven_unit",
+  "picture": "models/furniture/rm_oven_unit.png",
+  "w": 0.602,
+  "d": 0.678,
+  "h": 0.78
+ },
+ "Corner sink, stainless, double bowl": {
+  "model": "furn-rm_sink_corner",
+  "picture": "models/furniture/rm_sink_corner.png",
+  "w": 0.733,
+  "d": 0.734,
+  "h": 0.065
+ },
+ "Kitchen tap, swan neck, chrome": {
+  "model": "furn-rm_tap_swan",
+  "picture": "models/furniture/rm_tap_swan.png",
+  "w": 0.176,
+  "d": 0.164,
+  "h": 0.31
+ },
+ "Pendant lamps, wire cage, set of three": {
+  "model": "furn-rm_pendants_wire",
+  "picture": "models/furniture/rm_pendants_wire.png",
+  "w": 1.214,
+  "d": 0.835,
+  "h": 1.092
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

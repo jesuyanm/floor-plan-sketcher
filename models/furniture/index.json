@@ -793,5 +793,262 @@
   "for": [
    "Kitchen, 4.5 m cabinet run with island, hood and stools"
   ]
+ },
+ {
+  "id": "rm_hood_steel_box",
+  "name": "Range hood, steel, box chimney",
+  "w": 0.661,
+  "d": 0.488,
+  "h": 0.73,
+  "triangles": 1060,
+  "bytes": 22300,
+  "words": [
+   "range hood",
+   "hood",
+   "extractor"
+  ],
+  "for": [
+   "Range hood, steel, box chimney"
+  ]
+ },
+ {
+  "id": "rm_pendant_cord_dome",
+  "name": "Pendant lamp, black dome shade",
+  "w": 0.268,
+  "d": 0.267,
+  "h": 1.374,
+  "triangles": 20960,
+  "bytes": 440200,
+  "words": [
+   "pendant lamp",
+   "pendant",
+   "lamp",
+   "light"
+  ],
+  "for": [
+   "Pendant lamp, black dome shade"
+  ]
+ },
+ {
+  "id": "rm_hob_gas_76",
+  "name": "Gas hob, four burners, 76 cm",
+  "w": 0.762,
+  "d": 0.503,
+  "h": 0.046,
+  "triangles": 21690,
+  "bytes": 455530,
+  "words": [
+   "hob",
+   "cooktop",
+   "gas"
+  ],
+  "for": [
+   "Gas hob, four burners, 76 cm"
+  ]
+ },
+ {
+  "id": "rm_canisters",
+  "name": "Kitchen canisters with lids",
+  "w": 0.257,
+  "d": 0.15,
+  "h": 0.198,
+  "triangles": 29520,
+  "bytes": 619960,
+  "words": [
+   "canister",
+   "jar",
+   "storage"
+  ],
+  "for": [
+   "Kitchen canisters with lids"
+  ]
+ },
+ {
+  "id": "rm_jar_wood_lid",
+  "name": "Storage jar with wooden lid",
+  "w": 0.153,
+  "d": 0.152,
+  "h": 0.174,
+  "triangles": 1036,
+  "bytes": 21796,
+  "words": [
+   "jar",
+   "canister",
+   "storage"
+  ],
+  "for": [
+   "Storage jar with wooden lid"
+  ]
+ },
+ {
+  "id": "rm_hob_gas_51",
+  "name": "Gas hob, four burners, 51 cm",
+  "w": 0.51,
+  "d": 0.7,
+  "h": 0.043,
+  "triangles": 59999,
+  "bytes": 1260019,
+  "words": [
+   "hob",
+   "cooktop",
+   "gas"
+  ],
+  "for": [
+   "Gas hob, four burners, 51 cm"
+  ]
+ },
+ {
+  "id": "rm_pendant_glass",
+  "name": "Pendant lamp, cage shade",
+  "w": 0.203,
+  "d": 0.202,
+  "h": 1.262,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "pendant lamp",
+   "pendant",
+   "lamp",
+   "light"
+  ],
+  "for": [
+   "Pendant lamp, cage shade"
+  ]
+ },
+ {
+  "id": "rm_sink_single_spring",
+  "name": "Sink unit, single bowl, with spring tap",
+  "w": 0.617,
+  "d": 0.755,
+  "h": 0.946,
+  "triangles": 8396,
+  "bytes": 176356,
+  "words": [
+   "sink",
+   "kitchen sink",
+   "tap"
+  ],
+  "for": [
+   "Sink unit, single bowl, with spring tap"
+  ]
+ },
+ {
+  "id": "rm_palm_white_pot",
+  "name": "Potted palm, white pot",
+  "w": 0.829,
+  "d": 1.049,
+  "h": 1.364,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "palm",
+   "plant",
+   "potted plant"
+  ],
+  "for": [
+   "Potted palm, white pot"
+  ]
+ },
+ {
+  "id": "rm_vases_tall",
+  "name": "Tall white vases",
+  "w": 0.216,
+  "d": 0.231,
+  "h": 0.273,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "vase",
+   "vases",
+   "decor"
+  ],
+  "for": [
+   "Tall white vases"
+  ]
+ },
+ {
+  "id": "rm_fridge_column",
+  "name": "Fridge freezer, tall, 60 cm",
+  "w": 0.6,
+  "d": 0.6,
+  "h": 2.058,
+  "triangles": 216,
+  "bytes": 4576,
+  "words": [
+   "fridge",
+   "refrigerator",
+   "freezer"
+  ],
+  "for": [
+   "Fridge freezer, tall, 60 cm"
+  ]
+ },
+ {
+  "id": "rm_oven_unit",
+  "name": "Built-in oven in a cabinet, 60 cm",
+  "w": 0.602,
+  "d": 0.678,
+  "h": 0.78,
+  "triangles": 27782,
+  "bytes": 583462,
+  "words": [
+   "oven",
+   "built-in oven",
+   "cabinet"
+  ],
+  "for": [
+   "Built-in oven in a cabinet, 60 cm"
+  ]
+ },
+ {
+  "id": "rm_sink_corner",
+  "name": "Corner sink, stainless, double bowl",
+  "w": 0.733,
+  "d": 0.734,
+  "h": 0.065,
+  "triangles": 18184,
+  "bytes": 381904,
+  "words": [
+   "sink",
+   "corner sink",
+   "kitchen sink"
+  ],
+  "for": [
+   "Corner sink, stainless, double bowl"
+  ]
+ },
+ {
+  "id": "rm_tap_swan",
+  "name": "Kitchen tap, swan neck, chrome",
+  "w": 0.176,
+  "d": 0.164,
+  "h": 0.31,
+  "triangles": 28743,
+  "bytes": 603643,
+  "words": [
+   "tap",
+   "faucet"
+  ],
+  "for": [
+   "Kitchen tap, swan neck, chrome"
+  ]
+ },
+ {
+  "id": "rm_pendants_wire",
+  "name": "Pendant lamps, wire cage, set of three",
+  "w": 1.214,
+  "d": 0.835,
+  "h": 1.092,
+  "triangles": 22332,
+  "bytes": 469012,
+  "words": [
+   "pendant lamp",
+   "pendant",
+   "lamp",
+   "light"
+  ],
+  "for": [
+   "Pendant lamps, wire cage, set of three"
+  ]
  }
 ]
