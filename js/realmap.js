@@ -2282,6 +2282,48 @@ window.RealMap = {
   "d": 0.716,
   "h": 1.84
  },
+ "Side table, stone top on a gold base, with decor": {
+  "model": "furn-rm_side_table_stone_gold_decor",
+  "picture": "models/furniture/rm_side_table_stone_gold_decor.png",
+  "w": 0.404,
+  "d": 0.408,
+  "h": 0.727
+ },
+ "Bathroom tray with soap bottles and a plant": {
+  "model": "furn-rm_bathroom_tray_toiletries",
+  "picture": "models/furniture/rm_bathroom_tray_toiletries.png",
+  "w": 0.57,
+  "d": 0.551,
+  "h": 0.597
+ },
+ "Tall blossom branches in a white jar, with candles": {
+  "model": "furn-rm_blossom_vase_candles",
+  "picture": "models/furniture/rm_blossom_vase_candles.png",
+  "w": 0.5,
+  "d": 0.723,
+  "h": 0.834
+ },
+ "Sofa, dark green velvet, low back, 2.3 m": {
+  "model": "furn-rm_sofa_green_velvet_low",
+  "picture": "models/furniture/rm_sofa_green_velvet_low.png",
+  "w": 2.331,
+  "d": 0.882,
+  "h": 0.756
+ },
+ "Wingback armchair, dark green": {
+  "model": "furn-rm_wingback_chair_green",
+  "picture": "models/furniture/rm_wingback_chair_green.png",
+  "w": 0.858,
+  "d": 0.958,
+  "h": 0.975
+ },
+ "Lilies in a glass vase": {
+  "model": "furn-rm_lilies_glass_vase",
+  "picture": "models/furniture/rm_lilies_glass_vase.png",
+  "w": 0.416,
+  "d": 0.574,
+  "h": 0.742
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

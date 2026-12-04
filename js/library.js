@@ -394,6 +394,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Ceiling fan, four grey blades", 'appliance', 1.35, 1.35, "grey ceiling fan|four blade fan", { lift: 2.04, keepReal: true });
   f("Lounge chair and ottoman, woven leather straps", 'appliance', 0.863, 1.843, "woven lounge chair|chair and ottoman|strap lounge chair");
   f("Double vanity, white, with two mirrors, 1.83 m", 'appliance', 1.83, 0.716, "white double vanity|vanity with mirrors|double sink vanity");
+  f("Side table, stone top on a gold base, with decor", 'appliance', 0.404, 0.408, "stone side table|gold base side table");
+  f("Bathroom tray with soap bottles and a plant", 'appliance', 0.57, 0.551, "bathroom tray|toiletries|soap bottles");
+  f("Tall blossom branches in a white jar, with candles", 'appliance', 0.5, 0.723, "blossom branches|blossom jar|branch arrangement");
+  f("Sofa, dark green velvet, low back, 2.3 m", 'appliance', 2.331, 0.882, "green sofa|velvet sofa|green velvet sofa");
+  f("Wingback armchair, dark green", 'appliance', 0.858, 0.958, "wingback chair|wing chair|green armchair");
+  f("Lilies in a glass vase", 'appliance', 0.416, 0.574, "lilies|lily vase|flowers in a vase");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

@@ -3005,5 +3005,106 @@
   "for": [
    "Double vanity, white, with two mirrors, 1.83 m"
   ]
+ },
+ {
+  "id": "rm_side_table_stone_gold_decor",
+  "name": "Side table, stone top on a gold base, with decor",
+  "w": 0.404,
+  "d": 0.408,
+  "h": 0.727,
+  "triangles": 51862,
+  "bytes": 1089142,
+  "words": [
+   "stone side table",
+   "gold base side table"
+  ],
+  "for": [
+   "Side table, stone top on a gold base, with decor"
+  ]
+ },
+ {
+  "id": "rm_bathroom_tray_toiletries",
+  "name": "Bathroom tray with soap bottles and a plant",
+  "w": 0.57,
+  "d": 0.551,
+  "h": 0.597,
+  "triangles": 53848,
+  "bytes": 1130848,
+  "words": [
+   "bathroom tray",
+   "toiletries",
+   "soap bottles"
+  ],
+  "for": [
+   "Bathroom tray with soap bottles and a plant"
+  ]
+ },
+ {
+  "id": "rm_blossom_vase_candles",
+  "name": "Tall blossom branches in a white jar, with candles",
+  "w": 0.5,
+  "d": 0.723,
+  "h": 0.834,
+  "triangles": 50716,
+  "bytes": 1065076,
+  "words": [
+   "blossom branches",
+   "blossom jar",
+   "branch arrangement"
+  ],
+  "for": [
+   "Tall blossom branches in a white jar, with candles"
+  ]
+ },
+ {
+  "id": "rm_sofa_green_velvet_low",
+  "name": "Sofa, dark green velvet, low back, 2.3 m",
+  "w": 2.331,
+  "d": 0.882,
+  "h": 0.756,
+  "triangles": 52088,
+  "bytes": 1093888,
+  "words": [
+   "green sofa",
+   "velvet sofa",
+   "green velvet sofa"
+  ],
+  "for": [
+   "Sofa, dark green velvet, low back, 2.3 m"
+  ]
+ },
+ {
+  "id": "rm_wingback_chair_green",
+  "name": "Wingback armchair, dark green",
+  "w": 0.858,
+  "d": 0.958,
+  "h": 0.975,
+  "triangles": 53160,
+  "bytes": 1116400,
+  "words": [
+   "wingback chair",
+   "wing chair",
+   "green armchair"
+  ],
+  "for": [
+   "Wingback armchair, dark green"
+  ]
+ },
+ {
+  "id": "rm_lilies_glass_vase",
+  "name": "Lilies in a glass vase",
+  "w": 0.416,
+  "d": 0.574,
+  "h": 0.742,
+  "triangles": 56336,
+  "bytes": 1183096,
+  "words": [
+   "lilies",
+   "lily vase",
+   "flowers in a vase"
+  ],
+  "for": [
+   "Lilies in a glass vase"
+  ]
  }
 ]
