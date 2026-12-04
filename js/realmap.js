@@ -1512,6 +1512,153 @@ window.RealMap = {
   "d": 0.584,
   "h": 0.079
  },
+ "Chandelier, five glass globes": {
+  "model": "furn-rm_chandelier_five_globes",
+  "picture": "models/furniture/rm_chandelier_five_globes.png",
+  "w": 0.673,
+  "d": 0.728,
+  "h": 1.134
+ },
+ "Floor lamp, jointed arm, black and brass": {
+  "model": "furn-rm_floor_lamp_jointed",
+  "picture": "models/furniture/rm_floor_lamp_jointed.png",
+  "w": 0.56,
+  "d": 0.392,
+  "h": 1.532
+ },
+ "Antelope head sculpture on a stand": {
+  "model": "furn-rm_antelope_head",
+  "picture": "models/furniture/rm_antelope_head.png",
+  "w": 0.379,
+  "d": 0.353,
+  "h": 0.774
+ },
+ "Glass dome on a brass stand": {
+  "model": "furn-rm_glass_cloche",
+  "picture": "models/furniture/rm_glass_cloche.png",
+  "w": 0.188,
+  "d": 0.187,
+  "h": 0.425
+ },
+ "Stack of magazines and books": {
+  "model": "furn-rm_magazines_stack",
+  "picture": "models/furniture/rm_magazines_stack.png",
+  "w": 0.419,
+  "d": 0.319,
+  "h": 0.113
+ },
+ "Plant in a concrete pot on a metal stand": {
+  "model": "furn-rm_plant_concrete_pot",
+  "picture": "models/furniture/rm_plant_concrete_pot.png",
+  "w": 0.6,
+  "d": 0.487,
+  "h": 1.295
+ },
+ "Plant in a round white pot": {
+  "model": "furn-rm_plant_white_pot",
+  "picture": "models/furniture/rm_plant_white_pot.png",
+  "w": 0.669,
+  "d": 0.538,
+  "h": 1.14
+ },
+ "Standing mirror in a wooden frame": {
+  "model": "furn-rm_mirror_standing",
+  "picture": "models/furniture/rm_mirror_standing.png",
+  "w": 0.575,
+  "d": 0.271,
+  "h": 1.701
+ },
+ "Pendant lamp, black woven shade": {
+  "model": "furn-rm_pendant_rattan",
+  "picture": "models/furniture/rm_pendant_rattan.png",
+  "w": 0.594,
+  "d": 0.594,
+  "h": 0.819
+ },
+ "Round laundry basket, wooden slats": {
+  "model": "furn-rm_basket_wire",
+  "picture": "models/furniture/rm_basket_wire.png",
+  "w": 0.42,
+  "d": 0.402,
+  "h": 0.506
+ },
+ "Bicycle, old-fashioned, black": {
+  "model": "furn-rm_bicycle_old",
+  "picture": "models/furniture/rm_bicycle_old.png",
+  "w": 2.003,
+  "d": 0.678,
+  "h": 1.138
+ },
+ "Chandelier, brass ring, suspended": {
+  "model": "furn-rm_chandelier_ring",
+  "picture": "models/furniture/rm_chandelier_ring.png",
+  "w": 1.085,
+  "d": 1.084,
+  "h": 1.35
+ },
+ "Large square wall mirror, dark frame": {
+  "model": "furn-rm_mirror_wall_large",
+  "picture": "models/furniture/rm_mirror_wall_large.png",
+  "w": 2.342,
+  "d": 0.1,
+  "h": 2.211
+ },
+ "Magazine rack, metal and glass": {
+  "model": "furn-rm_magazine_rack",
+  "picture": "models/furniture/rm_magazine_rack.png",
+  "w": 0.818,
+  "d": 0.263,
+  "h": 0.555
+ },
+ "Plant in a gold pot on a gold stand": {
+  "model": "furn-rm_plant_gold_stand",
+  "picture": "models/furniture/rm_plant_gold_stand.png",
+  "w": 0.627,
+  "d": 0.762,
+  "h": 0.938
+ },
+ "Side table, marble column, black top": {
+  "model": "furn-rm_side_table_marble",
+  "picture": "models/furniture/rm_side_table_marble.png",
+  "w": 0.45,
+  "d": 0.52,
+  "h": 0.575
+ },
+ "Coffee table, marble top, black frame": {
+  "model": "furn-rm_coffee_table_marble_frame",
+  "picture": "models/furniture/rm_coffee_table_marble_frame.png",
+  "w": 0.6,
+  "d": 0.6,
+  "h": 0.432
+ },
+ "Side table, black frame cube": {
+  "model": "furn-rm_side_table_black_cube",
+  "picture": "models/furniture/rm_side_table_black_cube.png",
+  "w": 0.534,
+  "d": 0.534,
+  "h": 0.616
+ },
+ "Armchair, grey, curved back, black legs": {
+  "model": "furn-rm_armchair_grey_curved",
+  "picture": "models/furniture/rm_armchair_grey_curved.png",
+  "w": 0.83,
+  "d": 0.95,
+  "h": 0.781
+ },
+ "Arc floor lamp, marble base": {
+  "model": "furn-rm_arc_floor_lamp",
+  "picture": "models/furniture/rm_arc_floor_lamp.png",
+  "w": 1.625,
+  "d": 1.626,
+  "h": 2.405
+ },
+ "Sofa, three-seat, grey, slim black feet": {
+  "model": "furn-rm_sofa_grey_three_seat",
+  "picture": "models/furniture/rm_sofa_grey_three_seat.png",
+  "w": 2.766,
+  "d": 0.98,
+  "h": 0.85
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

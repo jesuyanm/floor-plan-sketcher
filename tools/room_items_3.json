@@ -1,0 +1,134 @@
+[
+ {
+  "from": "n09/n09_04",
+  "id": "chandelier_five_globes",
+  "title": "Chandelier, five glass globes",
+  "words": "chandelier|pendant lamp|lamp|light",
+  "lift": 1.27
+ },
+ {
+  "from": "n09/n09_06",
+  "id": "floor_lamp_jointed",
+  "title": "Floor lamp, jointed arm, black and brass",
+  "words": "floor lamp|lamp|light"
+ },
+ {
+  "from": "n09/n09_08",
+  "id": "antelope_head",
+  "title": "Antelope head sculpture on a stand",
+  "words": "sculpture|statue|decor"
+ },
+ {
+  "from": "n09/n09_10",
+  "id": "glass_cloche",
+  "title": "Glass dome on a brass stand",
+  "words": "cloche|dome|cake stand|decor",
+  "lift": 0.45
+ },
+ {
+  "from": "n09/n09_01",
+  "id": "magazines_stack",
+  "title": "Stack of magazines and books",
+  "words": "magazines|books|book",
+  "lift": 0.45
+ },
+ {
+  "from": "n11/n11_05",
+  "id": "plant_concrete_pot",
+  "title": "Plant in a concrete pot on a metal stand",
+  "words": "plant|potted plant"
+ },
+ {
+  "from": "n11/n11_06",
+  "id": "plant_white_pot",
+  "title": "Plant in a round white pot",
+  "words": "plant|potted plant"
+ },
+ {
+  "from": "n11/n11_08",
+  "id": "mirror_standing",
+  "title": "Standing mirror in a wooden frame",
+  "words": "mirror|standing mirror|floor mirror"
+ },
+ {
+  "from": "n11/n11_10",
+  "id": "pendant_rattan",
+  "title": "Pendant lamp, black woven shade",
+  "words": "pendant lamp|pendant|lamp|light",
+  "lift": 1.58
+ },
+ {
+  "from": "n11/n11_11",
+  "id": "basket_wire",
+  "title": "Round laundry basket, wooden slats",
+  "words": "basket|laundry basket"
+ },
+ {
+  "from": "n11/n11_13",
+  "id": "bicycle_old",
+  "title": "Bicycle, old-fashioned, black",
+  "words": "old bicycle|vintage bicycle"
+ },
+ {
+  "from": "n12/n12_01",
+  "id": "chandelier_ring",
+  "title": "Chandelier, brass ring, suspended",
+  "words": "chandelier|pendant lamp|lamp|light",
+  "lift": 1.05
+ },
+ {
+  "from": "n12/n12_06",
+  "id": "mirror_wall_large",
+  "title": "Large square wall mirror, dark frame",
+  "words": "wall mirror|mirror",
+  "lift": 0.3
+ },
+ {
+  "from": "n12/n12_08",
+  "id": "magazine_rack",
+  "title": "Magazine rack, metal and glass",
+  "words": "magazine rack|rack|magazines"
+ },
+ {
+  "from": "n12/n12_11",
+  "id": "plant_gold_stand",
+  "title": "Plant in a gold pot on a gold stand",
+  "words": "plant|potted plant"
+ },
+ {
+  "from": "n12/n12_17",
+  "id": "side_table_marble",
+  "title": "Side table, marble column, black top",
+  "words": "side table|table|end table"
+ },
+ {
+  "from": "n13/n13_17",
+  "id": "coffee_table_marble_frame",
+  "title": "Coffee table, marble top, black frame",
+  "words": "coffee table|side table|marble table"
+ },
+ {
+  "from": "n13/n13_18",
+  "id": "side_table_black_cube",
+  "title": "Side table, black frame cube",
+  "words": "side table|end table|cube table"
+ },
+ {
+  "from": "n13/n13_51",
+  "id": "armchair_grey_curved",
+  "title": "Armchair, grey, curved back, black legs",
+  "words": "armchair|lounge chair|chair"
+ },
+ {
+  "from": "n13/n13_54",
+  "id": "arc_floor_lamp",
+  "title": "Arc floor lamp, marble base",
+  "words": "arc lamp|floor lamp|lamp"
+ },
+ {
+  "from": "n13/n13_03",
+  "id": "sofa_grey_three_seat",
+  "title": "Sofa, three-seat, grey, slim black feet",
+  "words": "sofa|couch"
+ }
+]
