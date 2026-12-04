@@ -2212,6 +2212,13 @@ window.RealMap = {
   "d": 2.206,
   "h": 0.15
  },
+ "Floor mirror, 2.4 m tall, silver frame": {
+  "model": "furn-rm_floor_mirror_tall_silver",
+  "picture": "models/furniture/rm_floor_mirror_tall_silver.png",
+  "w": 1.0,
+  "d": 0.2,
+  "h": 2.432
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

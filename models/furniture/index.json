@@ -2838,5 +2838,22 @@
   "for": [
    "Grass patch, long blades"
   ]
+ },
+ {
+  "id": "rm_floor_mirror_tall_silver",
+  "name": "Floor mirror, 2.4 m tall, silver frame",
+  "w": 1.0,
+  "d": 0.2,
+  "h": 2.432,
+  "triangles": 18508,
+  "bytes": 388708,
+  "words": [
+   "tall mirror",
+   "silver mirror",
+   "tall floor mirror"
+  ],
+  "for": [
+   "Floor mirror, 2.4 m tall, silver frame"
+  ]
  }
 ]
