@@ -360,6 +360,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Hanging plant on a rope", 'appliance', 0.503, 0.524, "hanging plant|macrame plant|hanging pot", { lift: 0.9, keepReal: true });
   f("Planter, woven basket", 'appliance', 0.48, 0.48, "basket planter|woven pot");
   f("Planter, tall, black", 'appliance', 0.306, 0.306, "tall planter|tall black pot");
+  f("Plant ladder shelf, black", 'appliance', 0.52, 0.281, "plant ladder|plant stand shelf|ladder shelf");
+  f("Trailing plant, pothos", 'appliance', 0.341, 0.408, "pothos|trailing plant|devil's ivy");
+  f("Dried grass in a vase on a black stand", 'appliance', 0.25, 0.25, "dried grass|pampas|dried flowers");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

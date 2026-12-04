@@ -2441,5 +2441,56 @@
   "for": [
    "Planter, tall, black"
   ]
+ },
+ {
+  "id": "rm_plant_ladder_black",
+  "name": "Plant ladder shelf, black",
+  "w": 0.52,
+  "d": 0.281,
+  "h": 1.412,
+  "triangles": 53128,
+  "bytes": 1115728,
+  "words": [
+   "plant ladder",
+   "plant stand shelf",
+   "ladder shelf"
+  ],
+  "for": [
+   "Plant ladder shelf, black"
+  ]
+ },
+ {
+  "id": "rm_trailing_pothos",
+  "name": "Trailing plant, pothos",
+  "w": 0.341,
+  "d": 0.408,
+  "h": 0.415,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "pothos",
+   "trailing plant",
+   "devil's ivy"
+  ],
+  "for": [
+   "Trailing plant, pothos"
+  ]
+ },
+ {
+  "id": "rm_dried_grass_black_stand",
+  "name": "Dried grass in a vase on a black stand",
+  "w": 0.25,
+  "d": 0.25,
+  "h": 0.579,
+  "triangles": 59999,
+  "bytes": 1260019,
+  "words": [
+   "dried grass",
+   "pampas",
+   "dried flowers"
+  ],
+  "for": [
+   "Dried grass in a vase on a black stand"
+  ]
  }
 ]

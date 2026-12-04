@@ -1,12 +1,3 @@
-  f("Dining chair, round back, dark green, metal legs", 'appliance', 0.584, 0.613, "green dining chair|round back chair");
-  f("Washing machine, front loading, steel", 'appliance', 0.6, 0.63, "front loader|steel washing machine");
-  f("Two ferns in grey pots", 'appliance', 0.651, 0.465, "ferns|fern pots");
-  f("Plant, spiky leaves, in a white pot", 'appliance', 0.661, 0.71, "spiky plant|white pot plant");
-  f("Small tree in a white pot", 'appliance', 0.918, 0.719, "small tree|indoor tree|slim tree");
-  f("Palm in a square grey pot", 'appliance', 1.172, 0.896, "palm|indoor palm|potted palm");
-  f("Monstera in a black pot", 'appliance', 1.135, 0.869, "monstera|cheese plant|swiss cheese plant");
-  f("Areca palm in a black pot", 'appliance', 1.129, 1.252, "areca palm|bamboo palm");
-  f("Ficus tree in a black pot", 'appliance', 1.079, 1.037, "ficus|fig tree|rubber tree");
-  f("Hanging plant on a rope", 'appliance', 0.503, 0.524, "hanging plant|macrame plant|hanging pot", { lift: 0.9, keepReal: true });
-  f("Planter, woven basket", 'appliance', 0.48, 0.48, "basket planter|woven pot");
-  f("Planter, tall, black", 'appliance', 0.306, 0.306, "tall planter|tall black pot");
+  f("Plant ladder shelf, black", 'appliance', 0.52, 0.281, "plant ladder|plant stand shelf|ladder shelf");
+  f("Trailing plant, pothos", 'appliance', 0.341, 0.408, "pothos|trailing plant|devil's ivy");
+  f("Dried grass in a vase on a black stand", 'appliance', 0.25, 0.25, "dried grass|pampas|dried flowers");

@@ -2044,6 +2044,27 @@ window.RealMap = {
   "d": 0.306,
   "h": 0.405
  },
+ "Plant ladder shelf, black": {
+  "model": "furn-rm_plant_ladder_black",
+  "picture": "models/furniture/rm_plant_ladder_black.png",
+  "w": 0.52,
+  "d": 0.281,
+  "h": 1.412
+ },
+ "Trailing plant, pothos": {
+  "model": "furn-rm_trailing_pothos",
+  "picture": "models/furniture/rm_trailing_pothos.png",
+  "w": 0.341,
+  "d": 0.408,
+  "h": 0.415
+ },
+ "Dried grass in a vase on a black stand": {
+  "model": "furn-rm_dried_grass_black_stand",
+  "picture": "models/furniture/rm_dried_grass_black_stand.png",
+  "w": 0.25,
+  "d": 0.25,
+  "h": 0.579
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
