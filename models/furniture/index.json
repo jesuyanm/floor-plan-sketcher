@@ -2787,5 +2787,22 @@
   "for": [
    "Yucca, two trunks"
   ]
+ },
+ {
+  "id": "rm_tub_chair_green_boucle",
+  "name": "Tub dining chair, dark green boucl\u00e9",
+  "w": 0.584,
+  "d": 0.613,
+  "h": 0.817,
+  "triangles": 59998,
+  "bytes": 1259998,
+  "words": [
+   "tub chair",
+   "green chair",
+   "boucle chair"
+  ],
+  "for": [
+   "Tub dining chair, dark green boucl\u00e9"
+  ]
  }
 ]

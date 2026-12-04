@@ -381,6 +381,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Cactus in a stone pot", 'appliance', 0.459, 0.483, "cactus|potted cactus");
   f("Calathea in a black pot", 'appliance', 0.593, 0.629, "calathea|prayer plant");
   f("Yucca, two trunks", 'appliance', 1.172, 0.896, "yucca|yucca tree");
+  f("Tub dining chair, dark green boucl\u00e9", 'appliance', 0.584, 0.613, "tub chair|green chair|boucle chair");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

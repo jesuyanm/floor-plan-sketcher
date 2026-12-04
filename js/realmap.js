@@ -2191,6 +2191,13 @@ window.RealMap = {
   "d": 0.896,
   "h": 1.699
  },
+ "Tub dining chair, dark green boucl\u00e9": {
+  "model": "furn-rm_tub_chair_green_boucle",
+  "picture": "models/furniture/rm_tub_chair_green_boucle.png",
+  "w": 0.584,
+  "d": 0.613,
+  "h": 0.817
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
