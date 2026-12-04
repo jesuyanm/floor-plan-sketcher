@@ -2821,5 +2821,22 @@
   "for": [
    "Tall palm in a stone planter, 2.6 m"
   ]
+ },
+ {
+  "id": "rm_grass_patch",
+  "name": "Grass patch, long blades",
+  "w": 1.881,
+  "d": 2.206,
+  "h": 0.15,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "grass patch",
+   "turf patch",
+   "long grass"
+  ],
+  "for": [
+   "Grass patch, long blades"
+  ]
  }
 ]

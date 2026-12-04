@@ -2205,6 +2205,13 @@ window.RealMap = {
   "d": 0.965,
   "h": 2.6
  },
+ "Grass patch, long blades": {
+  "model": "furn-rm_grass_patch",
+  "picture": "models/furniture/rm_grass_patch.png",
+  "w": 1.881,
+  "d": 2.206,
+  "h": 0.15
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
