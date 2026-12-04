@@ -1,0 +1,14 @@
+[
+ {"from":"m146/m146_03","id":"dining_chair_round_green","title":"Dining chair, round back, dark green, metal legs","words":"green dining chair|round back chair"},
+ {"from":"m149/m149_08","id":"washer_front_load_steel","title":"Washing machine, front loading, steel","words":"front loader|steel washing machine"},
+ {"from":"m149/m149_07","id":"ferns_two_grey_pots","title":"Two ferns in grey pots","words":"ferns|fern pots"},
+ {"from":"m151/m151_06","id":"plant_spiky_white_pot","title":"Plant, spiky leaves, in a white pot","words":"spiky plant|white pot plant"},
+ {"from":"m151/m151_07","id":"tree_slim_white_pot","title":"Small tree in a white pot","words":"small tree|indoor tree|slim tree"},
+ {"from":"m152/m152_03","id":"palm_square_grey_pot","title":"Palm in a square grey pot","words":"palm|indoor palm|potted palm"},
+ {"from":"m152/m152_04","id":"monstera_black_pot","title":"Monstera in a black pot","words":"monstera|cheese plant|swiss cheese plant"},
+ {"from":"m152/m152_06","id":"areca_palm_black_pot","title":"Areca palm in a black pot","words":"areca palm|bamboo palm"},
+ {"from":"m152/m152_07","id":"ficus_black_pot","title":"Ficus tree in a black pot","words":"ficus|fig tree|rubber tree"},
+ {"from":"m154/m154_09","id":"hanging_plant_rope","title":"Hanging plant on a rope","words":"hanging plant|macrame plant|hanging pot","lift":0.9},
+ {"from":"m154/m154_03","id":"pot_woven_basket","title":"Planter, woven basket","words":"basket planter|woven pot"},
+ {"from":"m154/m154_07","id":"pot_tall_black","title":"Planter, tall, black","words":"tall planter|tall black pot"}
+]

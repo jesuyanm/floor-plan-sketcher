@@ -1960,6 +1960,90 @@ window.RealMap = {
   "d": 0.46,
   "h": 0.1
  },
+ "Dining chair, round back, dark green, metal legs": {
+  "model": "furn-rm_dining_chair_round_green",
+  "picture": "models/furniture/rm_dining_chair_round_green.png",
+  "w": 0.584,
+  "d": 0.613,
+  "h": 0.817
+ },
+ "Washing machine, front loading, steel": {
+  "model": "furn-rm_washer_front_load_steel",
+  "picture": "models/furniture/rm_washer_front_load_steel.png",
+  "w": 0.6,
+  "d": 0.63,
+  "h": 0.85
+ },
+ "Two ferns in grey pots": {
+  "model": "furn-rm_ferns_two_grey_pots",
+  "picture": "models/furniture/rm_ferns_two_grey_pots.png",
+  "w": 0.651,
+  "d": 0.465,
+  "h": 0.523
+ },
+ "Plant, spiky leaves, in a white pot": {
+  "model": "furn-rm_plant_spiky_white_pot",
+  "picture": "models/furniture/rm_plant_spiky_white_pot.png",
+  "w": 0.661,
+  "d": 0.71,
+  "h": 0.612
+ },
+ "Small tree in a white pot": {
+  "model": "furn-rm_tree_slim_white_pot",
+  "picture": "models/furniture/rm_tree_slim_white_pot.png",
+  "w": 0.918,
+  "d": 0.719,
+  "h": 1.648
+ },
+ "Palm in a square grey pot": {
+  "model": "furn-rm_palm_square_grey_pot",
+  "picture": "models/furniture/rm_palm_square_grey_pot.png",
+  "w": 1.172,
+  "d": 0.896,
+  "h": 1.918
+ },
+ "Monstera in a black pot": {
+  "model": "furn-rm_monstera_black_pot",
+  "picture": "models/furniture/rm_monstera_black_pot.png",
+  "w": 1.135,
+  "d": 0.869,
+  "h": 1.558
+ },
+ "Areca palm in a black pot": {
+  "model": "furn-rm_areca_palm_black_pot",
+  "picture": "models/furniture/rm_areca_palm_black_pot.png",
+  "w": 1.129,
+  "d": 1.252,
+  "h": 1.992
+ },
+ "Ficus tree in a black pot": {
+  "model": "furn-rm_ficus_black_pot",
+  "picture": "models/furniture/rm_ficus_black_pot.png",
+  "w": 1.079,
+  "d": 1.037,
+  "h": 1.682
+ },
+ "Hanging plant on a rope": {
+  "model": "furn-rm_hanging_plant_rope",
+  "picture": "models/furniture/rm_hanging_plant_rope.png",
+  "w": 0.503,
+  "d": 0.524,
+  "h": 1.645
+ },
+ "Planter, woven basket": {
+  "model": "furn-rm_pot_woven_basket",
+  "picture": "models/furniture/rm_pot_woven_basket.png",
+  "w": 0.48,
+  "d": 0.48,
+  "h": 0.495
+ },
+ "Planter, tall, black": {
+  "model": "furn-rm_pot_tall_black",
+  "picture": "models/furniture/rm_pot_tall_black.png",
+  "w": 0.306,
+  "d": 0.306,
+  "h": 0.405
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

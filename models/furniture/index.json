@@ -2244,5 +2244,202 @@
   "for": [
    "Double trough basin, white stone, 2.2 m"
   ]
+ },
+ {
+  "id": "rm_dining_chair_round_green",
+  "name": "Dining chair, round back, dark green, metal legs",
+  "w": 0.584,
+  "d": 0.613,
+  "h": 0.817,
+  "triangles": 59998,
+  "bytes": 1259998,
+  "words": [
+   "green dining chair",
+   "round back chair"
+  ],
+  "for": [
+   "Dining chair, round back, dark green, metal legs"
+  ]
+ },
+ {
+  "id": "rm_washer_front_load_steel",
+  "name": "Washing machine, front loading, steel",
+  "w": 0.6,
+  "d": 0.63,
+  "h": 0.85,
+  "triangles": 20469,
+  "bytes": 429889,
+  "words": [
+   "front loader",
+   "steel washing machine"
+  ],
+  "for": [
+   "Washing machine, front loading, steel"
+  ]
+ },
+ {
+  "id": "rm_ferns_two_grey_pots",
+  "name": "Two ferns in grey pots",
+  "w": 0.651,
+  "d": 0.465,
+  "h": 0.523,
+  "triangles": 23624,
+  "bytes": 496144,
+  "words": [
+   "ferns",
+   "fern pots"
+  ],
+  "for": [
+   "Two ferns in grey pots"
+  ]
+ },
+ {
+  "id": "rm_plant_spiky_white_pot",
+  "name": "Plant, spiky leaves, in a white pot",
+  "w": 0.661,
+  "d": 0.71,
+  "h": 0.612,
+  "triangles": 59996,
+  "bytes": 1259956,
+  "words": [
+   "spiky plant",
+   "white pot plant"
+  ],
+  "for": [
+   "Plant, spiky leaves, in a white pot"
+  ]
+ },
+ {
+  "id": "rm_tree_slim_white_pot",
+  "name": "Small tree in a white pot",
+  "w": 0.918,
+  "d": 0.719,
+  "h": 1.648,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "small tree",
+   "indoor tree",
+   "slim tree"
+  ],
+  "for": [
+   "Small tree in a white pot"
+  ]
+ },
+ {
+  "id": "rm_palm_square_grey_pot",
+  "name": "Palm in a square grey pot",
+  "w": 1.172,
+  "d": 0.896,
+  "h": 1.918,
+  "triangles": 18672,
+  "bytes": 392152,
+  "words": [
+   "palm",
+   "indoor palm",
+   "potted palm"
+  ],
+  "for": [
+   "Palm in a square grey pot"
+  ]
+ },
+ {
+  "id": "rm_monstera_black_pot",
+  "name": "Monstera in a black pot",
+  "w": 1.135,
+  "d": 0.869,
+  "h": 1.558,
+  "triangles": 51725,
+  "bytes": 1086265,
+  "words": [
+   "monstera",
+   "cheese plant",
+   "swiss cheese plant"
+  ],
+  "for": [
+   "Monstera in a black pot"
+  ]
+ },
+ {
+  "id": "rm_areca_palm_black_pot",
+  "name": "Areca palm in a black pot",
+  "w": 1.129,
+  "d": 1.252,
+  "h": 1.992,
+  "triangles": 33883,
+  "bytes": 711583,
+  "words": [
+   "areca palm",
+   "bamboo palm"
+  ],
+  "for": [
+   "Areca palm in a black pot"
+  ]
+ },
+ {
+  "id": "rm_ficus_black_pot",
+  "name": "Ficus tree in a black pot",
+  "w": 1.079,
+  "d": 1.037,
+  "h": 1.682,
+  "triangles": 8480,
+  "bytes": 178120,
+  "words": [
+   "ficus",
+   "fig tree",
+   "rubber tree"
+  ],
+  "for": [
+   "Ficus tree in a black pot"
+  ]
+ },
+ {
+  "id": "rm_hanging_plant_rope",
+  "name": "Hanging plant on a rope",
+  "w": 0.503,
+  "d": 0.524,
+  "h": 1.645,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "hanging plant",
+   "macrame plant",
+   "hanging pot"
+  ],
+  "for": [
+   "Hanging plant on a rope"
+  ]
+ },
+ {
+  "id": "rm_pot_woven_basket",
+  "name": "Planter, woven basket",
+  "w": 0.48,
+  "d": 0.48,
+  "h": 0.495,
+  "triangles": 48788,
+  "bytes": 1024588,
+  "words": [
+   "basket planter",
+   "woven pot"
+  ],
+  "for": [
+   "Planter, woven basket"
+  ]
+ },
+ {
+  "id": "rm_pot_tall_black",
+  "name": "Planter, tall, black",
+  "w": 0.306,
+  "d": 0.306,
+  "h": 0.405,
+  "triangles": 11404,
+  "bytes": 239524,
+  "words": [
+   "tall planter",
+   "tall black pot"
+  ],
+  "for": [
+   "Planter, tall, black"
+  ]
  }
 ]

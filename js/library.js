@@ -348,6 +348,18 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Egg chair, red wire frame, white seat", 'appliance', 1.018, 1.141, "wire egg chair|red egg chair");
   f("Wall basin tap, brushed brass", 'appliance', 0.175, 0.21, "wall tap|brass tap|wall mounted tap", { lift: 0.95, keepReal: true });
   f("Double trough basin, white stone, 2.2 m", 'appliance', 2.232, 0.46, "double basin|trough basin|double sink top");
+  f("Dining chair, round back, dark green, metal legs", 'appliance', 0.584, 0.613, "green dining chair|round back chair");
+  f("Washing machine, front loading, steel", 'appliance', 0.6, 0.63, "front loader|steel washing machine");
+  f("Two ferns in grey pots", 'appliance', 0.651, 0.465, "ferns|fern pots");
+  f("Plant, spiky leaves, in a white pot", 'appliance', 0.661, 0.71, "spiky plant|white pot plant");
+  f("Small tree in a white pot", 'appliance', 0.918, 0.719, "small tree|indoor tree|slim tree");
+  f("Palm in a square grey pot", 'appliance', 1.172, 0.896, "palm|indoor palm|potted palm");
+  f("Monstera in a black pot", 'appliance', 1.135, 0.869, "monstera|cheese plant|swiss cheese plant");
+  f("Areca palm in a black pot", 'appliance', 1.129, 1.252, "areca palm|bamboo palm");
+  f("Ficus tree in a black pot", 'appliance', 1.079, 1.037, "ficus|fig tree|rubber tree");
+  f("Hanging plant on a rope", 'appliance', 0.503, 0.524, "hanging plant|macrame plant|hanging pot", { lift: 0.9, keepReal: true });
+  f("Planter, woven basket", 'appliance', 0.48, 0.48, "basket planter|woven pot");
+  f("Planter, tall, black", 'appliance', 0.306, 0.306, "tall planter|tall black pot");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
