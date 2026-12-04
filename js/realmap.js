@@ -2422,6 +2422,27 @@ window.RealMap = {
   "d": 0.684,
   "h": 1.317
  },
+ "Banana plant, young, no pot": {
+  "model": "furn-rm_banana_plant_young",
+  "picture": "models/furniture/rm_banana_plant_young.png",
+  "w": 0.679,
+  "d": 0.622,
+  "h": 0.81
+ },
+ "Rubber plant, no pot": {
+  "model": "furn-rm_rubber_plant_no_pot",
+  "picture": "models/furniture/rm_rubber_plant_no_pot.png",
+  "w": 0.388,
+  "d": 0.416,
+  "h": 0.848
+ },
+ "Palm, small, no pot": {
+  "model": "furn-rm_palm_small_no_pot",
+  "picture": "models/furniture/rm_palm_small_no_pot.png",
+  "w": 0.669,
+  "d": 0.882,
+  "h": 0.996
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

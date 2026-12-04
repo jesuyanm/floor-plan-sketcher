@@ -414,6 +414,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Headboard, tall rattan, 2.1 m", 'appliance', 2.133, 0.538, "rattan headboard|tall headboard");
   f("Aloe in a concrete pot", 'appliance', 0.475, 0.484, "aloe|concrete pot plant");
   f("Leafy plant in a white pot on a wooden stand", 'appliance', 0.704, 0.684, "plant on a stand|white pot on stand");
+  f("Banana plant, young, no pot", 'appliance', 0.679, 0.622, "banana plant|young banana plant");
+  f("Rubber plant, no pot", 'appliance', 0.388, 0.416, "rubber plant|ficus elastica");
+  f("Palm, small, no pot", 'appliance', 0.669, 0.882, "small palm|palm without pot");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

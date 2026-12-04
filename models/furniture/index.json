@@ -3333,5 +3333,53 @@
   "for": [
    "Leafy plant in a white pot on a wooden stand"
   ]
+ },
+ {
+  "id": "rm_banana_plant_young",
+  "name": "Banana plant, young, no pot",
+  "w": 0.679,
+  "d": 0.622,
+  "h": 0.81,
+  "triangles": 47550,
+  "bytes": 998590,
+  "words": [
+   "banana plant",
+   "young banana plant"
+  ],
+  "for": [
+   "Banana plant, young, no pot"
+  ]
+ },
+ {
+  "id": "rm_rubber_plant_no_pot",
+  "name": "Rubber plant, no pot",
+  "w": 0.388,
+  "d": 0.416,
+  "h": 0.848,
+  "triangles": 55711,
+  "bytes": 1169971,
+  "words": [
+   "rubber plant",
+   "ficus elastica"
+  ],
+  "for": [
+   "Rubber plant, no pot"
+  ]
+ },
+ {
+  "id": "rm_palm_small_no_pot",
+  "name": "Palm, small, no pot",
+  "w": 0.669,
+  "d": 0.882,
+  "h": 0.996,
+  "triangles": 56711,
+  "bytes": 1190971,
+  "words": [
+   "small palm",
+   "palm without pot"
+  ],
+  "for": [
+   "Palm, small, no pot"
+  ]
  }
 ]
