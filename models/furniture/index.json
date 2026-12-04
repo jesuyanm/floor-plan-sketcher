@@ -2210,5 +2210,39 @@
   "for": [
    "Egg chair, red wire frame, white seat"
   ]
+ },
+ {
+  "id": "rm_wall_tap_brass",
+  "name": "Wall basin tap, brushed brass",
+  "w": 0.175,
+  "d": 0.21,
+  "h": 0.126,
+  "triangles": 5436,
+  "bytes": 114196,
+  "words": [
+   "wall tap",
+   "brass tap",
+   "wall mounted tap"
+  ],
+  "for": [
+   "Wall basin tap, brushed brass"
+  ]
+ },
+ {
+  "id": "rm_double_trough_basin",
+  "name": "Double trough basin, white stone, 2.2 m",
+  "w": 2.232,
+  "d": 0.46,
+  "h": 0.1,
+  "triangles": 10754,
+  "bytes": 225874,
+  "words": [
+   "double basin",
+   "trough basin",
+   "double sink top"
+  ],
+  "for": [
+   "Double trough basin, white stone, 2.2 m"
+  ]
  }
 ]

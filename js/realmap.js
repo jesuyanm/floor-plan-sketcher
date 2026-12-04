@@ -1946,6 +1946,20 @@ window.RealMap = {
   "d": 1.141,
   "h": 1.54
  },
+ "Wall basin tap, brushed brass": {
+  "model": "furn-rm_wall_tap_brass",
+  "picture": "models/furniture/rm_wall_tap_brass.png",
+  "w": 0.175,
+  "d": 0.21,
+  "h": 0.126
+ },
+ "Double trough basin, white stone, 2.2 m": {
+  "model": "furn-rm_double_trough_basin",
+  "picture": "models/furniture/rm_double_trough_basin.png",
+  "w": 2.232,
+  "d": 0.46,
+  "h": 0.1
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

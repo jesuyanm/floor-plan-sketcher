@@ -346,6 +346,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Egg chair, woven wicker", 'appliance', 0.962, 0.97, "egg chair|wicker egg chair|cocoon chair");
   f("Pouf, round, pale yellow", 'appliance', 0.84, 0.86, "round pouf|yellow pouf|round ottoman");
   f("Egg chair, red wire frame, white seat", 'appliance', 1.018, 1.141, "wire egg chair|red egg chair");
+  f("Wall basin tap, brushed brass", 'appliance', 0.175, 0.21, "wall tap|brass tap|wall mounted tap", { lift: 0.95, keepReal: true });
+  f("Double trough basin, white stone, 2.2 m", 'appliance', 2.232, 0.46, "double basin|trough basin|double sink top");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
