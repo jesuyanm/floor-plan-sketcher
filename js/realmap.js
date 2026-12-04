@@ -2394,6 +2394,34 @@ window.RealMap = {
   "d": 1.07,
   "h": 2.2
  },
+ "Tray with a fern and glass bottles": {
+  "model": "furn-rm_tray_fern_bottles",
+  "picture": "models/furniture/rm_tray_fern_bottles.png",
+  "w": 0.318,
+  "d": 0.34,
+  "h": 0.253
+ },
+ "Headboard, tall rattan, 2.1 m": {
+  "model": "furn-rm_headboard_tall_rattan",
+  "picture": "models/furniture/rm_headboard_tall_rattan.png",
+  "w": 2.133,
+  "d": 0.538,
+  "h": 1.479
+ },
+ "Aloe in a concrete pot": {
+  "model": "furn-rm_aloe_concrete_pot",
+  "picture": "models/furniture/rm_aloe_concrete_pot.png",
+  "w": 0.475,
+  "d": 0.484,
+  "h": 0.6
+ },
+ "Leafy plant in a white pot on a wooden stand": {
+  "model": "furn-rm_plant_white_pot_wood_stand",
+  "picture": "models/furniture/rm_plant_white_pot_wood_stand.png",
+  "w": 0.704,
+  "d": 0.684,
+  "h": 1.317
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

@@ -3268,5 +3268,70 @@
   "for": [
    "Fiddle-leaf fig tree, 2.2 m"
   ]
+ },
+ {
+  "id": "rm_tray_fern_bottles",
+  "name": "Tray with a fern and glass bottles",
+  "w": 0.318,
+  "d": 0.34,
+  "h": 0.253,
+  "triangles": 51179,
+  "bytes": 1074799,
+  "words": [
+   "fern tray",
+   "decor tray",
+   "tray with bottles"
+  ],
+  "for": [
+   "Tray with a fern and glass bottles"
+  ]
+ },
+ {
+  "id": "rm_headboard_tall_rattan",
+  "name": "Headboard, tall rattan, 2.1 m",
+  "w": 2.133,
+  "d": 0.538,
+  "h": 1.479,
+  "triangles": 53532,
+  "bytes": 1124212,
+  "words": [
+   "rattan headboard",
+   "tall headboard"
+  ],
+  "for": [
+   "Headboard, tall rattan, 2.1 m"
+  ]
+ },
+ {
+  "id": "rm_aloe_concrete_pot",
+  "name": "Aloe in a concrete pot",
+  "w": 0.475,
+  "d": 0.484,
+  "h": 0.6,
+  "triangles": 56569,
+  "bytes": 1187989,
+  "words": [
+   "aloe",
+   "concrete pot plant"
+  ],
+  "for": [
+   "Aloe in a concrete pot"
+  ]
+ },
+ {
+  "id": "rm_plant_white_pot_wood_stand",
+  "name": "Leafy plant in a white pot on a wooden stand",
+  "w": 0.704,
+  "d": 0.684,
+  "h": 1.317,
+  "triangles": 57485,
+  "bytes": 1207225,
+  "words": [
+   "plant on a stand",
+   "white pot on stand"
+  ],
+  "for": [
+   "Leafy plant in a white pot on a wooden stand"
+  ]
  }
 ]
