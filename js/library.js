@@ -330,6 +330,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Pendant light, branching arms with globes", 'appliance', 1.161, 1.024, "branch chandelier|globe pendant|sputnik light", { lift: 0.85, keepReal: true });
   f("Bedside table, rose-gold frame, white drawer", 'appliance', 0.48, 0.8, "rose gold bedside table|gold nightstand|glass top bedside table");
   f("Bathtub, freestanding, oval, with overflow", 'appliance', 1.502, 0.702, "freestanding tub|freestanding bath|oval bathtub");
+  f("Chandelier, gold arms, shell discs", 'appliance', 1.281, 0.767, "shell chandelier|capiz chandelier|large chandelier", { lift: 1.75, keepReal: true });
+  f("Side table, gold pedestal, round top", 'appliance', 0.45, 0.45, "gold side table|pedestal side table");
+  f("Wall light, gold, three globes", 'appliance', 0.098, 0.159, "globe wall light|gold wall light|gold sconce", { lift: 1.5, keepReal: true });
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

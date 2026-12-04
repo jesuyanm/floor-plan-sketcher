@@ -1,1 +1,3 @@
-  f("Bathtub, freestanding, oval, with overflow", 'appliance', 1.502, 0.702, "freestanding tub|freestanding bath|oval bathtub");
+  f("Chandelier, gold arms, shell discs", 'appliance', 1.281, 0.767, "shell chandelier|capiz chandelier|large chandelier", { lift: 1.75, keepReal: true });
+  f("Side table, gold pedestal, round top", 'appliance', 0.45, 0.45, "gold side table|pedestal side table");
+  f("Wall light, gold, three globes", 'appliance', 0.098, 0.159, "globe wall light|gold wall light|gold sconce", { lift: 1.5, keepReal: true });

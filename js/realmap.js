@@ -1834,6 +1834,27 @@ window.RealMap = {
   "d": 0.702,
   "h": 0.58
  },
+ "Chandelier, gold arms, shell discs": {
+  "model": "furn-rm_chandelier_capiz_shells",
+  "picture": "models/furniture/rm_chandelier_capiz_shells.png",
+  "w": 1.281,
+  "d": 0.767,
+  "h": 0.806
+ },
+ "Side table, gold pedestal, round top": {
+  "model": "furn-rm_side_table_gold_pedestal",
+  "picture": "models/furniture/rm_side_table_gold_pedestal.png",
+  "w": 0.45,
+  "d": 0.45,
+  "h": 0.5
+ },
+ "Wall light, gold, three globes": {
+  "model": "furn-rm_wall_light_gold_globes",
+  "picture": "models/furniture/rm_wall_light_gold_globes.png",
+  "w": 0.098,
+  "d": 0.159,
+  "h": 0.478
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

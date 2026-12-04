@@ -1940,5 +1940,55 @@
   "for": [
    "Bathtub, freestanding, oval, with overflow"
   ]
+ },
+ {
+  "id": "rm_chandelier_capiz_shells",
+  "name": "Chandelier, gold arms, shell discs",
+  "w": 1.281,
+  "d": 0.767,
+  "h": 0.806,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "shell chandelier",
+   "capiz chandelier",
+   "large chandelier"
+  ],
+  "for": [
+   "Chandelier, gold arms, shell discs"
+  ]
+ },
+ {
+  "id": "rm_side_table_gold_pedestal",
+  "name": "Side table, gold pedestal, round top",
+  "w": 0.45,
+  "d": 0.45,
+  "h": 0.5,
+  "triangles": 57082,
+  "bytes": 1198762,
+  "words": [
+   "gold side table",
+   "pedestal side table"
+  ],
+  "for": [
+   "Side table, gold pedestal, round top"
+  ]
+ },
+ {
+  "id": "rm_wall_light_gold_globes",
+  "name": "Wall light, gold, three globes",
+  "w": 0.098,
+  "d": 0.159,
+  "h": 0.478,
+  "triangles": 29984,
+  "bytes": 629704,
+  "words": [
+   "globe wall light",
+   "gold wall light",
+   "gold sconce"
+  ],
+  "for": [
+   "Wall light, gold, three globes"
+  ]
  }
 ]
