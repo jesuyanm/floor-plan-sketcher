@@ -340,6 +340,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Storage box, teal, with lid", 'appliance', 0.453, 0.352, "storage box|teal box|lidded box");
   f("Three vases with white flowers", 'appliance', 0.732, 0.396, "vases with flowers|flower vases|white flowers");
   f("Clothes rail with hangers", 'appliance', 1.159, 0.438, "clothes rail|clothing rail|hanging rail");
+  f("Vase with a pink blossom branch", 'appliance', 0.229, 0.209, "blossom vase|cherry blossom|flower branch");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

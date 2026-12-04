@@ -1904,6 +1904,13 @@ window.RealMap = {
   "d": 0.438,
   "h": 0.801
  },
+ "Vase with a pink blossom branch": {
+  "model": "furn-rm_vase_blossom_branch",
+  "picture": "models/furniture/rm_vase_blossom_branch.png",
+  "w": 0.229,
+  "d": 0.209,
+  "h": 0.34
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

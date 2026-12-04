@@ -2109,5 +2109,22 @@
   "for": [
    "Clothes rail with hangers"
   ]
+ },
+ {
+  "id": "rm_vase_blossom_branch",
+  "name": "Vase with a pink blossom branch",
+  "w": 0.229,
+  "d": 0.209,
+  "h": 0.34,
+  "triangles": 59997,
+  "bytes": 1259977,
+  "words": [
+   "blossom vase",
+   "cherry blossom",
+   "flower branch"
+  ],
+  "for": [
+   "Vase with a pink blossom branch"
+  ]
  }
 ]

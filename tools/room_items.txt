@@ -1,7 +1,1 @@
-  f("Basin, rectangular, countertop", 'appliance', 0.6, 0.4, "countertop basin|rectangular basin|vessel basin");
-  f("Towel rail with white towels", 'appliance', 0.503, 0.115, "towel rail|towel bar|hand towels");
-  f("Wall lamp, white swing arm", 'appliance', 0.412, 0.376, "swing arm lamp|wall reading lamp|bedside wall lamp", { lift: 1.2, keepReal: true });
-  f("Mirror, round, hanging on a leather strap", 'appliance', 0.645, 0.045, "round mirror|strap mirror|hanging mirror", { lift: 0.9, keepReal: true });
-  f("Storage box, teal, with lid", 'appliance', 0.453, 0.352, "storage box|teal box|lidded box");
-  f("Three vases with white flowers", 'appliance', 0.732, 0.396, "vases with flowers|flower vases|white flowers");
-  f("Clothes rail with hangers", 'appliance', 1.159, 0.438, "clothes rail|clothing rail|hanging rail");
+  f("Vase with a pink blossom branch", 'appliance', 0.229, 0.209, "blossom vase|cherry blossom|flower branch");
