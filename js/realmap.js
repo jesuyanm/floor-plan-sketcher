@@ -2268,6 +2268,13 @@ window.RealMap = {
   "d": 1.35,
   "h": 0.365
  },
+ "Lounge chair and ottoman, woven leather straps": {
+  "model": "furn-rm_lounge_chair_ottoman_woven",
+  "picture": "models/furniture/rm_lounge_chair_ottoman_woven.png",
+  "w": 0.863,
+  "d": 1.843,
+  "h": 1.0
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

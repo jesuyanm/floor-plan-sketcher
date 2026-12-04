@@ -2971,5 +2971,22 @@
   "for": [
    "Ceiling fan, four grey blades"
   ]
+ },
+ {
+  "id": "rm_lounge_chair_ottoman_woven",
+  "name": "Lounge chair and ottoman, woven leather straps",
+  "w": 0.863,
+  "d": 1.843,
+  "h": 1.0,
+  "triangles": 45867,
+  "bytes": 963247,
+  "words": [
+   "woven lounge chair",
+   "chair and ottoman",
+   "strap lounge chair"
+  ],
+  "for": [
+   "Lounge chair and ottoman, woven leather straps"
+  ]
  }
 ]

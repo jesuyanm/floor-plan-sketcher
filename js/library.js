@@ -392,6 +392,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Dracaena in a silver pot on a brass dish", 'appliance', 0.985, 0.806, "dracaena|silver pot plant");
   f("Pendant lamp, layered white globe", 'appliance', 0.676, 0.686, "layered pendant|white globe pendant|globe pendant lamp", { lift: 1.4, keepReal: true });
   f("Ceiling fan, four grey blades", 'appliance', 1.35, 1.35, "grey ceiling fan|four blade fan", { lift: 2.04, keepReal: true });
+  f("Lounge chair and ottoman, woven leather straps", 'appliance', 0.863, 1.843, "woven lounge chair|chair and ottoman|strap lounge chair");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
