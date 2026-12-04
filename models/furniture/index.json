@@ -3220,5 +3220,53 @@
   "for": [
    "Hanging pothos, long trails"
   ]
+ },
+ {
+  "id": "rm_grass_row_tall",
+  "name": "Row of tall green grass, 1.7 m",
+  "w": 1.71,
+  "d": 0.757,
+  "h": 0.692,
+  "triangles": 54842,
+  "bytes": 1151722,
+  "words": [
+   "grass row",
+   "row of grass"
+  ],
+  "for": [
+   "Row of tall green grass, 1.7 m"
+  ]
+ },
+ {
+  "id": "rm_pothos_black_bowl",
+  "name": "Pothos spilling from a black bowl",
+  "w": 0.836,
+  "d": 0.532,
+  "h": 0.373,
+  "triangles": 54420,
+  "bytes": 1142860,
+  "words": [
+   "pothos bowl",
+   "black bowl plant"
+  ],
+  "for": [
+   "Pothos spilling from a black bowl"
+  ]
+ },
+ {
+  "id": "rm_fiddle_leaf_fig_tree",
+  "name": "Fiddle-leaf fig tree, 2.2 m",
+  "w": 1.094,
+  "d": 1.07,
+  "h": 2.2,
+  "triangles": 59335,
+  "bytes": 1246075,
+  "words": [
+   "fiddle leaf fig tree",
+   "tall fig tree"
+  ],
+  "for": [
+   "Fiddle-leaf fig tree, 2.2 m"
+  ]
  }
 ]

@@ -2373,6 +2373,27 @@ window.RealMap = {
   "d": 0.45,
   "h": 1.23
  },
+ "Row of tall green grass, 1.7 m": {
+  "model": "furn-rm_grass_row_tall",
+  "picture": "models/furniture/rm_grass_row_tall.png",
+  "w": 1.71,
+  "d": 0.757,
+  "h": 0.692
+ },
+ "Pothos spilling from a black bowl": {
+  "model": "furn-rm_pothos_black_bowl",
+  "picture": "models/furniture/rm_pothos_black_bowl.png",
+  "w": 0.836,
+  "d": 0.532,
+  "h": 0.373
+ },
+ "Fiddle-leaf fig tree, 2.2 m": {
+  "model": "furn-rm_fiddle_leaf_fig_tree",
+  "picture": "models/furniture/rm_fiddle_leaf_fig_tree.png",
+  "w": 1.094,
+  "d": 1.07,
+  "h": 2.2
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

@@ -407,6 +407,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Eucalyptus in white jars, set of three", 'appliance', 0.426, 0.389, "eucalyptus|white jars");
   f("Bird of paradise plant, 1.6 m", 'appliance', 1.068, 1.162, "bird of paradise|strelitzia|banana leaf plant");
   f("Hanging pothos, long trails", 'appliance', 0.564, 0.45, "hanging pothos|hanging trailing plant", { lift: 1.1, keepReal: true });
+  f("Row of tall green grass, 1.7 m", 'appliance', 1.71, 0.757, "grass row|row of grass");
+  f("Pothos spilling from a black bowl", 'appliance', 0.836, 0.532, "pothos bowl|black bowl plant");
+  f("Fiddle-leaf fig tree, 2.2 m", 'appliance', 1.094, 1.07, "fiddle leaf fig tree|tall fig tree");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
