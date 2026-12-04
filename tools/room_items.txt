@@ -1,6 +1,2 @@
-  f("Stool, black, round seat", 'appliance', 0.343, 0.343, "black stool|round stool|bar stool black");
-  f("Coffee table, oval, white top, black frame", 'appliance', 0.824, 0.983, "oval coffee table|white coffee table");
-  f("Potted tree with orange flowers, on a stand", 'appliance', 0.728, 0.675, "flowering tree|orange flower plant|potted tree");
-  f("Plant, small, in a black pot", 'appliance', 0.287, 0.236, "small plant|desk plant|black pot plant");
-  f("Cushion, teal", 'appliance', 0.646, 0.584, "teal cushion|blue cushion|scatter cushion");
-  f("Cushion, beige, long", 'appliance', 0.26, 0.701, "beige cushion|bolster cushion|long cushion");
+  f("Dishwasher, black, steel handle", 'appliance', 0.591, 0.64, "black dishwasher|steel dishwasher");
+  f("Pot filler tap, folding arm, wall mounted", 'appliance', 0.274, 0.366, "pot filler|pot filler tap");

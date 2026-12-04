@@ -1775,5 +1775,86 @@
   "for": [
    "Cushion, beige, long"
   ]
+ },
+ {
+  "id": "rm_coffee_table_round_gold",
+  "name": "Coffee table, round, gold frame",
+  "w": 1.207,
+  "d": 1.207,
+  "h": 0.47,
+  "triangles": 56408,
+  "bytes": 1184608,
+  "words": [
+   "round coffee table",
+   "gold coffee table"
+  ],
+  "for": [
+   "Coffee table, round, gold frame"
+  ]
+ },
+ {
+  "id": "rm_cushion_orange",
+  "name": "Cushion, orange, soft",
+  "w": 0.46,
+  "d": 0.46,
+  "h": 0.18,
+  "triangles": 10284,
+  "bytes": 216004,
+  "words": [
+   "orange cushion",
+   "mustard cushion"
+  ],
+  "for": [
+   "Cushion, orange, soft"
+  ]
+ },
+ {
+  "id": "rm_books_stack_white",
+  "name": "Books, white spines, in a stack",
+  "w": 0.182,
+  "d": 0.368,
+  "h": 0.267,
+  "triangles": 156,
+  "bytes": 3316,
+  "words": [
+   "stack of books",
+   "books",
+   "book stack"
+  ],
+  "for": [
+   "Books, white spines, in a stack"
+  ]
+ },
+ {
+  "id": "rm_dishwasher_black_steel",
+  "name": "Dishwasher, black, steel handle",
+  "w": 0.591,
+  "d": 0.64,
+  "h": 0.875,
+  "triangles": 6166,
+  "bytes": 129526,
+  "words": [
+   "black dishwasher",
+   "steel dishwasher"
+  ],
+  "for": [
+   "Dishwasher, black, steel handle"
+  ]
+ },
+ {
+  "id": "rm_pot_filler_tap",
+  "name": "Pot filler tap, folding arm, wall mounted",
+  "w": 0.274,
+  "d": 0.366,
+  "h": 0.23,
+  "triangles": 28222,
+  "bytes": 592702,
+  "words": [
+   "pot filler",
+   "pot filler tap"
+  ],
+  "for": [
+   "Pot filler tap, folding arm, wall mounted"
+  ]
  }
 ]

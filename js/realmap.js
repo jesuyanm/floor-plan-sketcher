@@ -1764,6 +1764,41 @@ window.RealMap = {
   "d": 0.701,
   "h": 0.355
  },
+ "Coffee table, round, gold frame": {
+  "model": "furn-rm_coffee_table_round_gold",
+  "picture": "models/furniture/rm_coffee_table_round_gold.png",
+  "w": 1.207,
+  "d": 1.207,
+  "h": 0.47
+ },
+ "Cushion, orange, soft": {
+  "model": "furn-rm_cushion_orange",
+  "picture": "models/furniture/rm_cushion_orange.png",
+  "w": 0.46,
+  "d": 0.46,
+  "h": 0.18
+ },
+ "Books, white spines, in a stack": {
+  "model": "furn-rm_books_stack_white",
+  "picture": "models/furniture/rm_books_stack_white.png",
+  "w": 0.182,
+  "d": 0.368,
+  "h": 0.267
+ },
+ "Dishwasher, black, steel handle": {
+  "model": "furn-rm_dishwasher_black_steel",
+  "picture": "models/furniture/rm_dishwasher_black_steel.png",
+  "w": 0.591,
+  "d": 0.64,
+  "h": 0.875
+ },
+ "Pot filler tap, folding arm, wall mounted": {
+  "model": "furn-rm_pot_filler_tap",
+  "picture": "models/furniture/rm_pot_filler_tap.png",
+  "w": 0.274,
+  "d": 0.366,
+  "h": 0.23
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

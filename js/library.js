@@ -320,6 +320,11 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Plant, small, in a black pot", 'appliance', 0.287, 0.236, "small plant|desk plant|black pot plant");
   f("Cushion, teal", 'appliance', 0.646, 0.584, "teal cushion|blue cushion|scatter cushion");
   f("Cushion, beige, long", 'appliance', 0.26, 0.701, "beige cushion|bolster cushion|long cushion");
+  f("Coffee table, round, gold frame", 'appliance', 1.207, 1.207, "round coffee table|gold coffee table");
+  f("Cushion, orange, soft", 'appliance', 0.46, 0.46, "orange cushion|mustard cushion");
+  f("Books, white spines, in a stack", 'appliance', 0.182, 0.368, "stack of books|books|book stack");
+  f("Dishwasher, black, steel handle", 'appliance', 0.591, 0.64, "black dishwasher|steel dishwasher");
+  f("Pot filler tap, folding arm, wall mounted", 'appliance', 0.274, 0.366, "pot filler|pot filler tap");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');
