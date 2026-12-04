@@ -2492,5 +2492,120 @@
   "for": [
    "Dried grass in a vase on a black stand"
   ]
+ },
+ {
+  "id": "rm_grass_pink_plumes",
+  "name": "Ornamental grass, pink plumes",
+  "w": 1.489,
+  "d": 1.168,
+  "h": 1.662,
+  "triangles": 5280,
+  "bytes": 110920,
+  "words": [
+   "ornamental grass",
+   "pink grass",
+   "fountain grass"
+  ],
+  "for": [
+   "Ornamental grass, pink plumes"
+  ]
+ },
+ {
+  "id": "rm_grass_tall_clump",
+  "name": "Ornamental grass, tall green clump",
+  "w": 1.021,
+  "d": 1.299,
+  "h": 1.373,
+  "triangles": 3520,
+  "bytes": 73960,
+  "words": [
+   "tall grass",
+   "grass clump"
+  ],
+  "for": [
+   "Ornamental grass, tall green clump"
+  ]
+ },
+ {
+  "id": "rm_grass_low_mound",
+  "name": "Grass mound, low and wide",
+  "w": 3.361,
+  "d": 2.38,
+  "h": 0.367,
+  "triangles": 5976,
+  "bytes": 125536,
+  "words": [
+   "grass mound",
+   "low grass"
+  ],
+  "for": [
+   "Grass mound, low and wide"
+  ]
+ },
+ {
+  "id": "rm_hedge_low_box",
+  "name": "Low hedge, 2.5 m",
+  "w": 2.533,
+  "d": 0.61,
+  "h": 0.673,
+  "triangles": 33224,
+  "bytes": 697744,
+  "words": [
+   "low hedge",
+   "box hedge",
+   "border hedge"
+  ],
+  "for": [
+   "Low hedge, 2.5 m"
+  ]
+ },
+ {
+  "id": "rm_flower_bed_mixed",
+  "name": "Flower bed, mixed planting",
+  "w": 1.956,
+  "d": 1.222,
+  "h": 0.272,
+  "triangles": 3274,
+  "bytes": 68794,
+  "words": [
+   "flower bed",
+   "mixed planting"
+  ],
+  "for": [
+   "Flower bed, mixed planting"
+  ]
+ },
+ {
+  "id": "rm_flower_bed_yellow",
+  "name": "Flower bed, yellow flowers",
+  "w": 1.956,
+  "d": 0.737,
+  "h": 0.192,
+  "triangles": 9685,
+  "bytes": 203425,
+  "words": [
+   "yellow flower bed",
+   "yellow flowers"
+  ],
+  "for": [
+   "Flower bed, yellow flowers"
+  ]
+ },
+ {
+  "id": "rm_flower_bed_purple",
+  "name": "Flower bed, purple flowers",
+  "w": 1.956,
+  "d": 0.737,
+  "h": 0.192,
+  "triangles": 7961,
+  "bytes": 167221,
+  "words": [
+   "purple flower bed",
+   "lavender bed",
+   "purple flowers"
+  ],
+  "for": [
+   "Flower bed, purple flowers"
+  ]
  }
 ]

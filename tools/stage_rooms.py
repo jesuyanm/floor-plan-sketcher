@@ -7,7 +7,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 import pack_crowd as pc
 NS = pc.NS
-MAX_IN = 3_000_000
+MAX_IN = int(os.environ.get('STAGE_MAX_IN', 3_000_000))   # objects bigger than this are skipped (raise it for a one-at-a-time retry)
 
 def local(n):
     t = np.eye(4)

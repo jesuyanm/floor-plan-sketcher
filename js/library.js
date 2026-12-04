@@ -363,6 +363,13 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Plant ladder shelf, black", 'appliance', 0.52, 0.281, "plant ladder|plant stand shelf|ladder shelf");
   f("Trailing plant, pothos", 'appliance', 0.341, 0.408, "pothos|trailing plant|devil's ivy");
   f("Dried grass in a vase on a black stand", 'appliance', 0.25, 0.25, "dried grass|pampas|dried flowers");
+  f("Ornamental grass, pink plumes", 'appliance', 1.489, 1.168, "ornamental grass|pink grass|fountain grass");
+  f("Ornamental grass, tall green clump", 'appliance', 1.021, 1.299, "tall grass|grass clump");
+  f("Grass mound, low and wide", 'appliance', 3.361, 2.38, "grass mound|low grass");
+  f("Low hedge, 2.5 m", 'appliance', 2.533, 0.61, "low hedge|box hedge|border hedge");
+  f("Flower bed, mixed planting", 'appliance', 1.956, 1.222, "flower bed|mixed planting");
+  f("Flower bed, yellow flowers", 'appliance', 1.956, 0.737, "yellow flower bed|yellow flowers");
+  f("Flower bed, purple flowers", 'appliance', 1.956, 0.737, "purple flower bed|lavender bed|purple flowers");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

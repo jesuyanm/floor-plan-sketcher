@@ -2065,6 +2065,55 @@ window.RealMap = {
   "d": 0.25,
   "h": 0.579
  },
+ "Ornamental grass, pink plumes": {
+  "model": "furn-rm_grass_pink_plumes",
+  "picture": "models/furniture/rm_grass_pink_plumes.png",
+  "w": 1.489,
+  "d": 1.168,
+  "h": 1.662
+ },
+ "Ornamental grass, tall green clump": {
+  "model": "furn-rm_grass_tall_clump",
+  "picture": "models/furniture/rm_grass_tall_clump.png",
+  "w": 1.021,
+  "d": 1.299,
+  "h": 1.373
+ },
+ "Grass mound, low and wide": {
+  "model": "furn-rm_grass_low_mound",
+  "picture": "models/furniture/rm_grass_low_mound.png",
+  "w": 3.361,
+  "d": 2.38,
+  "h": 0.367
+ },
+ "Low hedge, 2.5 m": {
+  "model": "furn-rm_hedge_low_box",
+  "picture": "models/furniture/rm_hedge_low_box.png",
+  "w": 2.533,
+  "d": 0.61,
+  "h": 0.673
+ },
+ "Flower bed, mixed planting": {
+  "model": "furn-rm_flower_bed_mixed",
+  "picture": "models/furniture/rm_flower_bed_mixed.png",
+  "w": 1.956,
+  "d": 1.222,
+  "h": 0.272
+ },
+ "Flower bed, yellow flowers": {
+  "model": "furn-rm_flower_bed_yellow",
+  "picture": "models/furniture/rm_flower_bed_yellow.png",
+  "w": 1.956,
+  "d": 0.737,
+  "h": 0.192
+ },
+ "Flower bed, purple flowers": {
+  "model": "furn-rm_flower_bed_purple",
+  "picture": "models/furniture/rm_flower_bed_purple.png",
+  "w": 1.956,
+  "d": 0.737,
+  "h": 0.192
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
