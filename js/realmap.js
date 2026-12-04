@@ -2275,6 +2275,13 @@ window.RealMap = {
   "d": 1.843,
   "h": 1.0
  },
+ "Double vanity, white, with two mirrors, 1.83 m": {
+  "model": "furn-rm_double_vanity_white_mirrors",
+  "picture": "models/furniture/rm_double_vanity_white_mirrors.png",
+  "w": 1.83,
+  "d": 0.716,
+  "h": 1.84
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

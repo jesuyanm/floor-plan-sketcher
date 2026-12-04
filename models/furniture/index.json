@@ -2988,5 +2988,22 @@
   "for": [
    "Lounge chair and ottoman, woven leather straps"
   ]
+ },
+ {
+  "id": "rm_double_vanity_white_mirrors",
+  "name": "Double vanity, white, with two mirrors, 1.83 m",
+  "w": 1.83,
+  "d": 0.716,
+  "h": 1.84,
+  "triangles": 58186,
+  "bytes": 1221946,
+  "words": [
+   "white double vanity",
+   "vanity with mirrors",
+   "double sink vanity"
+  ],
+  "for": [
+   "Double vanity, white, with two mirrors, 1.83 m"
+  ]
  }
 ]
