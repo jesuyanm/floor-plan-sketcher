@@ -370,6 +370,17 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Flower bed, mixed planting", 'appliance', 1.956, 1.222, "flower bed|mixed planting");
   f("Flower bed, yellow flowers", 'appliance', 1.956, 0.737, "yellow flower bed|yellow flowers");
   f("Flower bed, purple flowers", 'appliance', 1.956, 0.737, "purple flower bed|lavender bed|purple flowers");
+  f("Blue agave in a stone pot, large", 'appliance', 0.599, 0.555, "agave|blue agave|succulent");
+  f("Blue agave in a stone pot, small", 'appliance', 0.369, 0.392, "small agave|small succulent");
+  f("Peace lily in a stone pot, tall", 'appliance', 0.714, 0.753, "peace lily|lily plant");
+  f("Bushy plant in a stone pot", 'appliance', 0.837, 0.781, "bushy plant|stone pot plant");
+  f("Bird's nest fern in a stone pot", 'appliance', 0.356, 0.378, "bird's nest fern|nest fern");
+  f("Dieffenbachia in a stone pot, wide", 'appliance', 1.216, 1.123, "dieffenbachia|dumb cane|variegated plant");
+  f("Snake plant in a stone pot", 'appliance', 0.394, 0.403, "snake plant|sansevieria|mother in law's tongue");
+  f("Red-leaf plant in a stone pot", 'appliance', 0.634, 0.526, "red leaf plant|coleus|red plant");
+  f("Cactus in a stone pot", 'appliance', 0.459, 0.483, "cactus|potted cactus");
+  f("Calathea in a black pot", 'appliance', 0.593, 0.629, "calathea|prayer plant");
+  f("Yucca, two trunks", 'appliance', 1.172, 0.896, "yucca|yucca tree");
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

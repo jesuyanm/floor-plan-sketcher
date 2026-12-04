@@ -2114,6 +2114,83 @@ window.RealMap = {
   "d": 0.737,
   "h": 0.192
  },
+ "Blue agave in a stone pot, large": {
+  "model": "furn-rm_agave_stone_pot_large",
+  "picture": "models/furniture/rm_agave_stone_pot_large.png",
+  "w": 0.599,
+  "d": 0.555,
+  "h": 0.779
+ },
+ "Blue agave in a stone pot, small": {
+  "model": "furn-rm_agave_stone_pot_small",
+  "picture": "models/furniture/rm_agave_stone_pot_small.png",
+  "w": 0.369,
+  "d": 0.392,
+  "h": 0.477
+ },
+ "Peace lily in a stone pot, tall": {
+  "model": "furn-rm_peace_lily_stone_pot",
+  "picture": "models/furniture/rm_peace_lily_stone_pot.png",
+  "w": 0.714,
+  "d": 0.753,
+  "h": 1.39
+ },
+ "Bushy plant in a stone pot": {
+  "model": "furn-rm_plant_bushy_stone_pot",
+  "picture": "models/furniture/rm_plant_bushy_stone_pot.png",
+  "w": 0.837,
+  "d": 0.781,
+  "h": 0.908
+ },
+ "Bird's nest fern in a stone pot": {
+  "model": "furn-rm_birds_nest_fern_pot",
+  "picture": "models/furniture/rm_birds_nest_fern_pot.png",
+  "w": 0.356,
+  "d": 0.378,
+  "h": 0.565
+ },
+ "Dieffenbachia in a stone pot, wide": {
+  "model": "furn-rm_dieffenbachia_pot",
+  "picture": "models/furniture/rm_dieffenbachia_pot.png",
+  "w": 1.216,
+  "d": 1.123,
+  "h": 0.84
+ },
+ "Snake plant in a stone pot": {
+  "model": "furn-rm_snake_plant_pot",
+  "picture": "models/furniture/rm_snake_plant_pot.png",
+  "w": 0.394,
+  "d": 0.403,
+  "h": 0.499
+ },
+ "Red-leaf plant in a stone pot": {
+  "model": "furn-rm_red_leaf_plant_pot",
+  "picture": "models/furniture/rm_red_leaf_plant_pot.png",
+  "w": 0.634,
+  "d": 0.526,
+  "h": 0.757
+ },
+ "Cactus in a stone pot": {
+  "model": "furn-rm_cactus_stone_pot",
+  "picture": "models/furniture/rm_cactus_stone_pot.png",
+  "w": 0.459,
+  "d": 0.483,
+  "h": 1.276
+ },
+ "Calathea in a black pot": {
+  "model": "furn-rm_calathea_black_pot",
+  "picture": "models/furniture/rm_calathea_black_pot.png",
+  "w": 0.593,
+  "d": 0.629,
+  "h": 0.985
+ },
+ "Yucca, two trunks": {
+  "model": "furn-rm_yucca_tree",
+  "picture": "models/furniture/rm_yucca_tree.png",
+  "w": 1.172,
+  "d": 0.896,
+  "h": 1.699
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

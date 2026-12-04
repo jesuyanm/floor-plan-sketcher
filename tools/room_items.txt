@@ -1,7 +1,11 @@
-  f("Ornamental grass, pink plumes", 'appliance', 1.489, 1.168, "ornamental grass|pink grass|fountain grass");
-  f("Ornamental grass, tall green clump", 'appliance', 1.021, 1.299, "tall grass|grass clump");
-  f("Grass mound, low and wide", 'appliance', 3.361, 2.38, "grass mound|low grass");
-  f("Low hedge, 2.5 m", 'appliance', 0.61, 2.533, "low hedge|box hedge|border hedge");
-  f("Flower bed, mixed planting", 'appliance', 1.222, 1.956, "flower bed|mixed planting");
-  f("Flower bed, yellow flowers", 'appliance', 0.737, 1.956, "yellow flower bed|yellow flowers");
-  f("Flower bed, purple flowers", 'appliance', 0.737, 1.956, "purple flower bed|lavender bed|purple flowers");
+  f("Blue agave in a stone pot, large", 'appliance', 0.599, 0.555, "agave|blue agave|succulent");
+  f("Blue agave in a stone pot, small", 'appliance', 0.369, 0.392, "small agave|small succulent");
+  f("Peace lily in a stone pot, tall", 'appliance', 0.714, 0.753, "peace lily|lily plant");
+  f("Bushy plant in a stone pot", 'appliance', 0.837, 0.781, "bushy plant|stone pot plant");
+  f("Bird's nest fern in a stone pot", 'appliance', 0.356, 0.378, "bird's nest fern|nest fern");
+  f("Dieffenbachia in a stone pot, wide", 'appliance', 1.216, 1.123, "dieffenbachia|dumb cane|variegated plant");
+  f("Snake plant in a stone pot", 'appliance', 0.394, 0.403, "snake plant|sansevieria|mother in law's tongue");
+  f("Red-leaf plant in a stone pot", 'appliance', 0.634, 0.526, "red leaf plant|coleus|red plant");
+  f("Cactus in a stone pot", 'appliance', 0.459, 0.483, "cactus|potted cactus");
+  f("Calathea in a black pot", 'appliance', 0.593, 0.629, "calathea|prayer plant");
+  f("Yucca, two trunks", 'appliance', 1.172, 0.896, "yucca|yucca tree");

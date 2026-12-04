@@ -2607,5 +2607,185 @@
   "for": [
    "Flower bed, purple flowers"
   ]
+ },
+ {
+  "id": "rm_agave_stone_pot_large",
+  "name": "Blue agave in a stone pot, large",
+  "w": 0.599,
+  "d": 0.555,
+  "h": 0.779,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "agave",
+   "blue agave",
+   "succulent"
+  ],
+  "for": [
+   "Blue agave in a stone pot, large"
+  ]
+ },
+ {
+  "id": "rm_agave_stone_pot_small",
+  "name": "Blue agave in a stone pot, small",
+  "w": 0.369,
+  "d": 0.392,
+  "h": 0.477,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "small agave",
+   "small succulent"
+  ],
+  "for": [
+   "Blue agave in a stone pot, small"
+  ]
+ },
+ {
+  "id": "rm_peace_lily_stone_pot",
+  "name": "Peace lily in a stone pot, tall",
+  "w": 0.714,
+  "d": 0.753,
+  "h": 1.39,
+  "triangles": 59998,
+  "bytes": 1259998,
+  "words": [
+   "peace lily",
+   "lily plant"
+  ],
+  "for": [
+   "Peace lily in a stone pot, tall"
+  ]
+ },
+ {
+  "id": "rm_plant_bushy_stone_pot",
+  "name": "Bushy plant in a stone pot",
+  "w": 0.837,
+  "d": 0.781,
+  "h": 0.908,
+  "triangles": 59999,
+  "bytes": 1260019,
+  "words": [
+   "bushy plant",
+   "stone pot plant"
+  ],
+  "for": [
+   "Bushy plant in a stone pot"
+  ]
+ },
+ {
+  "id": "rm_birds_nest_fern_pot",
+  "name": "Bird's nest fern in a stone pot",
+  "w": 0.356,
+  "d": 0.378,
+  "h": 0.565,
+  "triangles": 59999,
+  "bytes": 1260019,
+  "words": [
+   "bird's nest fern",
+   "nest fern"
+  ],
+  "for": [
+   "Bird's nest fern in a stone pot"
+  ]
+ },
+ {
+  "id": "rm_dieffenbachia_pot",
+  "name": "Dieffenbachia in a stone pot, wide",
+  "w": 1.216,
+  "d": 1.123,
+  "h": 0.84,
+  "triangles": 59999,
+  "bytes": 1260019,
+  "words": [
+   "dieffenbachia",
+   "dumb cane",
+   "variegated plant"
+  ],
+  "for": [
+   "Dieffenbachia in a stone pot, wide"
+  ]
+ },
+ {
+  "id": "rm_snake_plant_pot",
+  "name": "Snake plant in a stone pot",
+  "w": 0.394,
+  "d": 0.403,
+  "h": 0.499,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "snake plant",
+   "sansevieria",
+   "mother in law's tongue"
+  ],
+  "for": [
+   "Snake plant in a stone pot"
+  ]
+ },
+ {
+  "id": "rm_red_leaf_plant_pot",
+  "name": "Red-leaf plant in a stone pot",
+  "w": 0.634,
+  "d": 0.526,
+  "h": 0.757,
+  "triangles": 59998,
+  "bytes": 1259998,
+  "words": [
+   "red leaf plant",
+   "coleus",
+   "red plant"
+  ],
+  "for": [
+   "Red-leaf plant in a stone pot"
+  ]
+ },
+ {
+  "id": "rm_cactus_stone_pot",
+  "name": "Cactus in a stone pot",
+  "w": 0.459,
+  "d": 0.483,
+  "h": 1.276,
+  "triangles": 59998,
+  "bytes": 1259998,
+  "words": [
+   "cactus",
+   "potted cactus"
+  ],
+  "for": [
+   "Cactus in a stone pot"
+  ]
+ },
+ {
+  "id": "rm_calathea_black_pot",
+  "name": "Calathea in a black pot",
+  "w": 0.593,
+  "d": 0.629,
+  "h": 0.985,
+  "triangles": 60000,
+  "bytes": 1260040,
+  "words": [
+   "calathea",
+   "prayer plant"
+  ],
+  "for": [
+   "Calathea in a black pot"
+  ]
+ },
+ {
+  "id": "rm_yucca_tree",
+  "name": "Yucca, two trunks",
+  "w": 1.172,
+  "d": 0.896,
+  "h": 1.699,
+  "triangles": 18560,
+  "bytes": 389800,
+  "words": [
+   "yucca",
+   "yucca tree"
+  ],
+  "for": [
+   "Yucca, two trunks"
+  ]
  }
 ]
