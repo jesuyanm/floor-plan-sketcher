@@ -1856,5 +1856,55 @@
   "for": [
    "Pot filler tap, folding arm, wall mounted"
   ]
+ },
+ {
+  "id": "rm_mirror_wood_frame_large",
+  "name": "Mirror, large, dark wood frame",
+  "w": 2.342,
+  "d": 0.1,
+  "h": 2.211,
+  "triangles": 10284,
+  "bytes": 216004,
+  "words": [
+   "large mirror",
+   "wood frame mirror",
+   "leaning mirror"
+  ],
+  "for": [
+   "Mirror, large, dark wood frame"
+  ]
+ },
+ {
+  "id": "rm_vase_black_round",
+  "name": "Pot, black, round",
+  "w": 0.225,
+  "d": 0.225,
+  "h": 0.254,
+  "triangles": 6912,
+  "bytes": 145192,
+  "words": [
+   "black pot",
+   "black vase"
+  ],
+  "for": [
+   "Pot, black, round"
+  ]
+ },
+ {
+  "id": "rm_chandelier_branch_globes",
+  "name": "Pendant light, branching arms with globes",
+  "w": 1.161,
+  "d": 1.024,
+  "h": 1.708,
+  "triangles": 10836,
+  "bytes": 227596,
+  "words": [
+   "branch chandelier",
+   "globe pendant",
+   "sputnik light"
+  ],
+  "for": [
+   "Pendant light, branching arms with globes"
+  ]
  }
 ]

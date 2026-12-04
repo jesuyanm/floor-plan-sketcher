@@ -1,2 +1,3 @@
-  f("Dishwasher, black, steel handle", 'appliance', 0.591, 0.64, "black dishwasher|steel dishwasher");
-  f("Pot filler tap, folding arm, wall mounted", 'appliance', 0.274, 0.366, "pot filler|pot filler tap");
+  f("Mirror, large, dark wood frame", 'appliance', 2.342, 0.1, "large mirror|wood frame mirror|leaning mirror");
+  f("Pot, black, round", 'appliance', 0.225, 0.225, "black pot|black vase");
+  f("Pendant light, branching arms with globes", 'appliance', 1.161, 1.024, "branch chandelier|globe pendant|sputnik light", { lift: 0.85, keepReal: true });

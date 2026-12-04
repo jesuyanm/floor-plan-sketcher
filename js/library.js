@@ -325,6 +325,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Books, white spines, in a stack", 'appliance', 0.182, 0.368, "stack of books|books|book stack");
   f("Dishwasher, black, steel handle", 'appliance', 0.591, 0.64, "black dishwasher|steel dishwasher");
   f("Pot filler tap, folding arm, wall mounted", 'appliance', 0.274, 0.366, "pot filler|pot filler tap");
+  f("Mirror, large, dark wood frame", 'appliance', 2.342, 0.1, "large mirror|wood frame mirror|leaning mirror");
+  f("Pot, black, round", 'appliance', 0.225, 0.225, "black pot|black vase");
+  f("Pendant light, branching arms with globes", 'appliance', 1.161, 1.024, "branch chandelier|globe pendant|sputnik light", { lift: 0.85, keepReal: true });
   f('French door fridge', 'frenchfridge', 0.9, 0.8, 'french door fridge');
   f('Under-counter fridge', 'appliance', 0.6, 0.6, 'mini fridge');
   f('Freezer', 'freezer', 0.7, 0.7, 'freezer');

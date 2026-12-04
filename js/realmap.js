@@ -1799,6 +1799,27 @@ window.RealMap = {
   "d": 0.366,
   "h": 0.23
  },
+ "Mirror, large, dark wood frame": {
+  "model": "furn-rm_mirror_wood_frame_large",
+  "picture": "models/furniture/rm_mirror_wood_frame_large.png",
+  "w": 2.342,
+  "d": 0.1,
+  "h": 2.211
+ },
+ "Pot, black, round": {
+  "model": "furn-rm_vase_black_round",
+  "picture": "models/furniture/rm_vase_black_round.png",
+  "w": 0.225,
+  "d": 0.225,
+  "h": 0.254
+ },
+ "Pendant light, branching arms with globes": {
+  "model": "furn-rm_chandelier_branch_globes",
+  "picture": "models/furniture/rm_chandelier_branch_globes.png",
+  "w": 1.161,
+  "d": 1.024,
+  "h": 1.708
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
