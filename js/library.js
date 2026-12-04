@@ -225,7 +225,7 @@
   f("Tall cabinet with built-in appliance, 60 cm", 'appliance', 0.6, 0.65, "tall cabinet with appliance");
   f("Kitchen tap, pull-down", 'appliance', 0.12, 0.13, "tap|faucet", { lift: 0.9, keepReal: true });
   f("Gas hob, 86 cm", 'appliance', 0.5, 0.86, "hob|cooktop|gas", { lift: 0.9, keepReal: true });
-  f("Range hood, chimney, angled front", 'appliance', 0.29, 0.9, "range hood|hood|extractor", { lift: 1.45, keepReal: true });
+  f("Range hood, chimney, angled front", 'appliance', 0.9, 0.29, "range hood|hood|extractor", { lift: 1.45, keepReal: true });
   f("Built-in appliance, 57 cm, stainless", 'appliance', 0.57, 0.54, "built-in|appliance", { lift: 0.88, keepReal: true });
   f("Fridge freezer, black and white, with display", 'appliance', 0.91, 0.75, "fridge|refrigerator");
   f("Casserole pot, orange", 'appliance', 0.33, 0.35, "casserole|pot|cookware", { lift: 0.94, keepReal: true });
@@ -614,7 +614,7 @@
   f('Rabbit', 'cat', 0.14, 0.4, 'rabbit|bunny');
   f('Chicken', 'cat', 0.22, 0.45, 'chicken|hen');
   f('Horse', 'dog', 0.5, 2.4, 'horse|pony');
-  for (let i = 1; i <= 20; i++) f(`Person ${i}`, 'person', 0.55, 0.3, 'person|people|crowd'); // real people from a scanned crowd, in their own colours
+  for (let i = 1; i <= 21; i++) f(`Person ${i}`, 'person', 0.55, 0.3, 'person|people|crowd'); // real people from a scanned crowd, in their own colours
   for (let i = 1; i <= 12; i++) f(`Seated person ${i}`, 'person', 0.6, 0.7, 'person|people|sitting|seated');
   f('Figure M-03X', 'person', 0.4, 0.42, 'figure|person|model');
 

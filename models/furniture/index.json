@@ -394,8 +394,8 @@
  {
   "id": "kit_hood_angled",
   "name": "Range hood, chimney, angled front",
-  "w": 0.292,
-  "d": 0.9,
+  "w": 0.9,
+  "d": 0.292,
   "h": 0.755,
   "triangles": 6276,
   "bytes": 131836,
