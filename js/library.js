@@ -45,6 +45,7 @@
   item('High window', 'window', 1.2, 0, { style: 'high', ...typed('clerestory') });
   item('Louvre window', 'window', 0.9, 0, { style: 'louvre' });
   item('Glass block window', 'window', 1.2, 0, { style: 'block', ...typed('glass block') });
+  f("Curtain panel, sheer linen", 'appliance', 0.66, 0.123, "curtain|drape|sheer curtain");
 
   group = 'Bedroom';
   item('Single bed', 'bed', 0.9, 2.0, typed('single bed'));
@@ -190,7 +191,7 @@
   f("Egg chair, woven wicker", 'appliance', 0.962, 0.97, "egg chair|wicker egg chair|cocoon chair");
   f("Pouf, round, pale yellow", 'appliance', 0.84, 0.86, "round pouf|yellow pouf|round ottoman");
   f("Egg chair, red wire frame, white seat", 'appliance', 1.018, 1.141, "wire egg chair|red egg chair");
-  f("Swivel armchair, cream boucl\u00e9, rounded", 'appliance', 0.969, 0.854, "swivel armchair|boucle armchair|cream armchair");
+  f("Swivel armchair, cream bouclé, rounded", 'appliance', 0.969, 0.854, "swivel armchair|boucle armchair|cream armchair");
   f("Egg chair, brown leather, swivel base", 'appliance', 0.694, 0.695, "leather egg chair|brown egg chair");
   f("Lounge chair and ottoman, woven leather straps", 'appliance', 0.863, 1.843, "woven lounge chair|chair and ottoman|strap lounge chair");
   f("Side table, stone top on a gold base, with decor", 'appliance', 0.404, 0.408, "stone side table|gold base side table");
@@ -200,6 +201,13 @@
   f("Pouf, square, teal pattern", 'appliance', 0.766, 0.774, "square pouf|teal pouf");
   f("Barrel chair, cream seat, dark wood frame", 'appliance', 0.743, 0.732, "barrel chair|cream barrel chair");
   f("Tub chair, blue velvet, brass cantilever base", 'appliance', 0.631, 0.661, "blue velvet chair|cantilever chair|blue tub chair");
+  f("Side table, solid wood drum", 'appliance', 0.4, 0.4, "drum table|wood side table|stump table");
+  f("Pouf, green velvet drum", 'appliance', 0.398, 0.412, "green pouf|velvet pouf|footstool");
+  f("Coffee table, black marble, brass base, 2.3 m", 'appliance', 2.286, 0.973, "coffee table|marble coffee table|long coffee table");
+  f("Armchair, grey shell, black legs", 'appliance', 0.612, 0.612, "shell chair|grey armchair|tub chair");
+  f("Low cabinet, marble top, rounded ends", 'appliance', 0.759, 0.418, "low cabinet|marble cabinet|tv bench|media unit");
+  f("Bookcase, brass frame, styled shelves", 'appliance', 1.599, 0.476, "bookcase|bookshelf|shelving|etagere");
+  f("Rug, brown and cream, 1.1 × 2.4 m", 'appliance', 1.1, 2.4, "rug|runner|carpet");
 
   group = 'Plants';
   f("Potted palm, white pot", 'appliance', 0.829, 1.049, "palm|plant|potted plant");
@@ -282,6 +290,17 @@
   f("Lilies in a glass vase", 'appliance', 0.416, 0.574, "lilies|lily vase|flowers in a vase");
   f("Tray with a fern and glass bottles", 'appliance', 0.318, 0.34, "fern tray|decor tray|tray with bottles");
   f("Dried grass and fern in a black bottle vase", 'appliance', 0.306, 0.364, "fern in a vase|black bottle vase");
+  f("Reed diffuser, black glass bottle", 'appliance', 0.09, 0.096, "diffuser|reed diffuser|scent");
+  f("Eiffel Tower ornament on books", 'appliance', 0.213, 0.265, "eiffel tower|ornament|books|decor");
+  f("Storage basket, woven wicker", 'appliance', 0.38, 0.28, "basket|wicker basket|storage basket");
+  f("Vase of wild flowers, tall glass", 'appliance', 0.822, 0.607, "flowers|vase|bouquet");
+  f("Urn, dark carved wood, with lid", 'appliance', 0.223, 0.223, "urn|lidded jar|ginger jar|decor");
+  f("Bird ornaments, a pair", 'appliance', 0.151, 0.495, "bird ornament|birds|decor");
+  f("Sculpture, white horse and rider", 'appliance', 0.285, 0.379, "sculpture|horse|statue|decor");
+  f("Wall art, abstract, black and gold", 'appliance', 1.574, 0.039, "wall art|painting|picture|canvas", { lift: 1.1, keepReal: true });
+  f("Dried flowers in a round vase", 'appliance', 0.497, 0.466, "dried flowers|vase|decor");
+  f("Vases, gold woven, a pair", 'appliance', 0.534, 0.251, "gold vase|vases|decor");
+  f("Wall art, black and wood panels", 'appliance', 1.12, 0.025, "wall art|panel art|picture", { lift: 1.0, keepReal: true });
 
   group = 'Dining';
   item('Table', 'table', 1.2, 0.8, typed('table'));
@@ -304,8 +323,22 @@
   f('Wine rack', 'winerack', 0.9, 0.35, 'wine rack');
   f('Serving cart', 'cart', 0.85, 0.5, 'bar cart');
   f("Dining chair, round back, dark green, metal legs", 'appliance', 0.584, 0.613, "green dining chair|round back chair");
-  f("Tub dining chair, dark green boucl\u00e9", 'appliance', 0.584, 0.613, "tub chair|green chair|boucle chair");
+  f("Tub dining chair, dark green bouclé", 'appliance', 0.584, 0.613, "tub chair|green chair|boucle chair");
   f("Dining chair, patterned fabric, walnut shell", 'appliance', 0.623, 0.654, "walnut chair|patterned chair|fabric dining chair");
+  f("Dining chair, cream bouclé, dark wood legs", 'appliance', 0.544, 0.544, "boucle chair|cream dining chair|curved back chair");
+  f("Dining chair, round bouclé back, black legs", 'appliance', 0.501, 0.584, "round back chair|boucle chair|shell chair");
+  f("Dining chair, walnut frame, cream seat", 'appliance', 0.781, 0.815, "walnut chair|wood dining chair");
+  f("Dining chair, dark wood, tall slatted back", 'appliance', 0.55, 0.555, "tall back chair|slatted chair|wood dining chair");
+  f("Dining set, oak table, six grey chairs", 'appliance', 3.241, 2.447, "dining set|dining table and chairs|oak dining set");
+  f("Dining table, oak, carved top, 2 m", 'appliance', 2.01, 1.07, "dining table|oak table|wood table");
+  f("Sideboard, dark wood on a brass frame, 2.4 m", 'appliance', 2.4, 0.45, "sideboard|credenza|media console|tv unit");
+  f("Bistro set, round table, two rattan chairs", 'appliance', 2.381, 0.898, "bistro set|cafe table|small dining set");
+  f("Dining armchair, walnut, open curved arms", 'appliance', 0.713, 0.77, "carver chair|dining armchair|walnut armchair");
+  f("Dining set, dark wood, six oval-back chairs", 'appliance', 1.71, 2.666, "dining set|oval back chairs|traditional dining set");
+  f("Dining set, dark wood table, white chairs", 'appliance', 1.844, 2.795, "dining set|white dining chairs");
+  f("Dining armchair, woven frame, cream seat", 'appliance', 0.579, 0.535, "woven chair|rattan dining chair");
+  f("Dining set, rough wood table, pale chairs", 'appliance', 1.975, 1.525, "dining set|farmhouse table|rustic dining");
+  f("Dining set, grey top, eight white chairs", 'appliance', 3.062, 2.173, "dining set|eight seat dining|large dining table");
 
   group = 'Office';
   item('Desk and chair', 'table', 1.4, 1.2, { style: 'desk', ...typed('desk') });
@@ -329,6 +362,11 @@
   f('Lockers', 'lockers', 1.8, 0.5, 'lockers|locker');
   f('Safe', 'safe', 0.6, 0.6, 'safe');
   f('Water cooler', 'watercooler', 0.35, 0.35, 'water cooler');
+  f("Laptop, open", 'appliance', 0.364, 0.32, "laptop|computer|notebook");
+  f("Office chair, pale grey, on castors", 'appliance', 0.737, 0.712, "office chair|desk chair|swivel chair");
+  f("Desk lamp, white dome, long arm", 'appliance', 0.456, 0.29, "desk lamp|reading lamp|lamp");
+  f("Desktop computer with keyboard and mouse", 'appliance', 0.555, 0.371, "computer|desktop computer|monitor|imac");
+  f("Office chair, white upholstered swivel", 'appliance', 0.725, 0.743, "office chair|white desk chair|swivel chair");
 
   group = 'Kitchen';
   item('Counter', 'counter', 2.0, 0.6, typed('counter|worktop'));
@@ -555,6 +593,11 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Wall light, gold, three globes", 'appliance', 0.098, 0.159, "globe wall light|gold wall light|gold sconce", { lift: 1.5, keepReal: true });
   f("Wall lamp, white swing arm", 'appliance', 0.412, 0.376, "swing arm lamp|wall reading lamp|bedside wall lamp", { lift: 1.2, keepReal: true });
   f("Pendant lamp, layered white globe", 'appliance', 0.676, 0.686, "layered pendant|white globe pendant|globe pendant lamp", { lift: 1.4, keepReal: true });
+  f("Chandelier, brass branches, clear globes", 'appliance', 1.303, 1.483, "chandelier|globe chandelier|branch chandelier");
+  f("Pendant lamp, cluster of white drops", 'appliance', 0.282, 0.283, "cluster pendant|drop pendant|pendant lamp");
+  f("Chandelier, looped brass rings", 'appliance', 0.918, 0.791, "ring chandelier|loop pendant|modern chandelier");
+  f("Pendant lamps, row of four black cones", 'appliance', 0.116, 1.216, "pendant row|island pendants|pendant lamps");
+  f("Table lamp, orange glass globe", 'appliance', 0.202, 0.202, "table lamp|globe lamp|orange lamp|lamp");
 
   group = 'Electrical';
   f('Outlet', 'outlet', 0.22, 0.22, 'outlet|socket');
@@ -943,7 +986,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('King bed', 'top'), on('Nightstand', 'top', 0.8), on('Nightstand', 'top', end(0.8)),
     put('Bench', 2.4, 2.45), on('Sliding wardrobe', 'bottom', 0), put('Armchair', 4.0, 2.7, -45),
   ]);
-  room('Kids\u2019 room', 3.2, 3.0, 'Kids\u2019 room', [
+  room('Kids’ room', 3.2, 3.0, 'Kids’ room', [
     on('Single door', 'bottom', end(0.15)), on('Window', 'top', end(0.35)),
     on('Single bed', 'top', 0), on('Small desk and chair', 'right', 0.9), on('Toy box', 'bottom', 0),
   ]);

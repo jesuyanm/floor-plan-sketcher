@@ -1672,6 +1672,7 @@
   /* ---------- one thing on top of another ---------- */
 
   /* How tall an item stands, from its own 3D shape. */
+  const HANGS = /^(pendant|chandelier|ceiling (fan|light))/i;
   const heightOf = (el) => {
     const m = window.Mesh3D.build([{ ...el, lift: 0 }], { height: wallHeight(), usual: state.wallThickness });
     return m.max[1] > 0 ? m.max[1] : 0;
@@ -1840,6 +1841,8 @@
     let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(at, 0.05)) });
     element = M.BOXED.includes(element.type) ? settle(element, visible(), 0, true) : E.snapToWall(element, visible(), 0.6);
     element = restOn(element, visible());
+    // ceiling lights and fans hang from the ceiling, whatever the wall height
+    if (HANGS.test(entry.name) && M.BOXED.includes(element.type)) element = { ...element, lift: Math.max(0, +(wallHeight() - heightOf(element)).toFixed(3)), hung: true };
     setTool('select');
     select([element]);
     commit(state.elements.concat(element));
@@ -4494,6 +4497,8 @@
   });
   $('three-height').addEventListener('change', (e) => {
     state.wallHeight = Number(e.target.value);
+    // what hangs from the ceiling moves up or down with it
+    if (state.elements.some((el) => el.hung)) state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : el));
     save();
     three.show(model3d(), true);
   });

@@ -49,6 +49,12 @@ MOVES = [
     ('Cactus', 'Plants'), ('Calathea', 'Plants'), ('Yucca', 'Plants'), ('Tall palm', 'Plants'), ('Dracaena', 'Plants'),
     ('Eucalyptus', 'Plants'), ('Bird of paradise', 'Plants'), ('Hanging pothos', 'Plants'), ('Pothos spilling', 'Plants'),
     ('Fiddle-leaf fig tree', 'Plants'), ('Aloe', 'Plants'), ('Leafy plant', 'Plants'), ('Banana plant', 'Plants'),
+    # Office, dining and more (December batch)
+    ('Office chair', 'Office'), ('Laptop', 'Office'), ('Desktop computer', 'Office'), ('Desk lamp', 'Office'),
+    ('Dining set', 'Dining'), ('Dining table', 'Dining'), ('Dining armchair', 'Dining'), ('Bistro set', 'Dining'), ('Sideboard', 'Dining'),
+    ('Table lamp', 'Lighting'), ('Low cabinet', 'Living'), ('Bookcase', 'Living'), ('Rug', 'Living'),
+    ('Curtain', 'Windows'), ('Wall art', 'Decor'), ('Reed diffuser', 'Decor'), ('Eiffel Tower', 'Decor'), ('Storage basket', 'Decor'),
+    ('Vase of', 'Decor'), ('Vases', 'Decor'), ('Urn', 'Decor'), ('Bird ornaments', 'Decor'), ('Sculpture', 'Decor'), ('Dried flowers', 'Decor'),
     ('Rubber plant', 'Plants'), ('Fern', 'Plants'), ('Pothos', 'Plants'), ('Flowering plants', 'Plants'),
 ]
 NEW_GROUPS_AFTER = {'Plants': 'Living', 'Decor': 'Plants'}

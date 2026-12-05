@@ -2793,6 +2793,307 @@ window.RealMap = {
   "d": 2.13,
   "h": 1.281
  },
+ "Dining chair, cream boucl\u00e9, dark wood legs": {
+  "model": "furn-rm_chair_boucle_dark_wood",
+  "picture": "models/furniture/rm_chair_boucle_dark_wood.png",
+  "w": 0.544,
+  "d": 0.544,
+  "h": 0.735
+ },
+ "Side table, solid wood drum": {
+  "model": "furn-rm_side_table_wood_drum",
+  "picture": "models/furniture/rm_side_table_wood_drum.png",
+  "w": 0.4,
+  "d": 0.4,
+  "h": 0.4
+ },
+ "Reed diffuser, black glass bottle": {
+  "model": "furn-rm_reed_diffuser",
+  "picture": "models/furniture/rm_reed_diffuser.png",
+  "w": 0.09,
+  "d": 0.096,
+  "h": 0.262
+ },
+ "Pouf, green velvet drum": {
+  "model": "furn-rm_pouf_green_velvet",
+  "picture": "models/furniture/rm_pouf_green_velvet.png",
+  "w": 0.398,
+  "d": 0.412,
+  "h": 0.499
+ },
+ "Table lamp, orange glass globe": {
+  "model": "furn-rm_table_lamp_orange_globe",
+  "picture": "models/furniture/rm_table_lamp_orange_globe.png",
+  "w": 0.202,
+  "d": 0.202,
+  "h": 0.267
+ },
+ "Dining chair, round boucl\u00e9 back, black legs": {
+  "model": "furn-rm_chair_boucle_round_back",
+  "picture": "models/furniture/rm_chair_boucle_round_back.png",
+  "w": 0.501,
+  "d": 0.584,
+  "h": 0.781
+ },
+ "Eiffel Tower ornament on books": {
+  "model": "furn-rm_eiffel_tower_books",
+  "picture": "models/furniture/rm_eiffel_tower_books.png",
+  "w": 0.213,
+  "d": 0.265,
+  "h": 0.299
+ },
+ "Laptop, open": {
+  "model": "furn-rm_laptop_open",
+  "picture": "models/furniture/rm_laptop_open.png",
+  "w": 0.364,
+  "d": 0.32,
+  "h": 0.244
+ },
+ "Office chair, pale grey, on castors": {
+  "model": "furn-rm_office_chair_pale_grey",
+  "picture": "models/furniture/rm_office_chair_pale_grey.png",
+  "w": 0.737,
+  "d": 0.712,
+  "h": 0.826
+ },
+ "Desk lamp, white dome, long arm": {
+  "model": "furn-rm_desk_lamp_white_dome",
+  "picture": "models/furniture/rm_desk_lamp_white_dome.png",
+  "w": 0.456,
+  "d": 0.29,
+  "h": 0.357
+ },
+ "Storage basket, woven wicker": {
+  "model": "furn-rm_basket_wicker",
+  "picture": "models/furniture/rm_basket_wicker.png",
+  "w": 0.38,
+  "d": 0.28,
+  "h": 0.26
+ },
+ "Desktop computer with keyboard and mouse": {
+  "model": "furn-rm_desktop_computer",
+  "picture": "models/furniture/rm_desktop_computer.png",
+  "w": 0.555,
+  "d": 0.371,
+  "h": 0.404
+ },
+ "Office chair, white upholstered swivel": {
+  "model": "furn-rm_office_chair_white_swivel",
+  "picture": "models/furniture/rm_office_chair_white_swivel.png",
+  "w": 0.725,
+  "d": 0.743,
+  "h": 0.982
+ },
+ "Low cabinet, marble top, rounded ends": {
+  "model": "furn-rm_low_cabinet_marble_top",
+  "picture": "models/furniture/rm_low_cabinet_marble_top.png",
+  "w": 0.759,
+  "d": 0.418,
+  "h": 0.427
+ },
+ "Dining set, oak table, six grey chairs": {
+  "model": "furn-rm_dining_set_oak_six",
+  "picture": "models/furniture/rm_dining_set_oak_six.png",
+  "w": 3.241,
+  "d": 2.447,
+  "h": 0.782
+ },
+ "Dining table, oak, carved top, 2 m": {
+  "model": "furn-rm_dining_table_oak_carved",
+  "picture": "models/furniture/rm_dining_table_oak_carved.png",
+  "w": 2.01,
+  "d": 1.07,
+  "h": 0.78
+ },
+ "Sideboard, dark wood on a brass frame, 2.4 m": {
+  "model": "furn-rm_sideboard_dark_wood_brass",
+  "picture": "models/furniture/rm_sideboard_dark_wood_brass.png",
+  "w": 2.4,
+  "d": 0.45,
+  "h": 0.75
+ },
+ "Chandelier, brass branches, clear globes": {
+  "model": "furn-rm_chandelier_brass_branch_globes",
+  "picture": "models/furniture/rm_chandelier_brass_branch_globes.png",
+  "w": 1.303,
+  "d": 1.483,
+  "h": 1.233
+ },
+ "Vase of wild flowers, tall glass": {
+  "model": "furn-rm_vase_wild_flowers",
+  "picture": "models/furniture/rm_vase_wild_flowers.png",
+  "w": 0.822,
+  "d": 0.607,
+  "h": 0.845
+ },
+ "Urn, dark carved wood, with lid": {
+  "model": "furn-rm_urn_dark_lidded",
+  "picture": "models/furniture/rm_urn_dark_lidded.png",
+  "w": 0.223,
+  "d": 0.223,
+  "h": 0.459
+ },
+ "Bird ornaments, a pair": {
+  "model": "furn-rm_bird_ornaments_pair",
+  "picture": "models/furniture/rm_bird_ornaments_pair.png",
+  "w": 0.151,
+  "d": 0.495,
+  "h": 0.276
+ },
+ "Bistro set, round table, two rattan chairs": {
+  "model": "furn-rm_bistro_set_rattan",
+  "picture": "models/furniture/rm_bistro_set_rattan.png",
+  "w": 2.381,
+  "d": 0.898,
+  "h": 0.898
+ },
+ "Dining chair, walnut frame, cream seat": {
+  "model": "furn-rm_chair_walnut_cream_seat",
+  "picture": "models/furniture/rm_chair_walnut_cream_seat.png",
+  "w": 0.781,
+  "d": 0.815,
+  "h": 0.895
+ },
+ "Dining armchair, walnut, open curved arms": {
+  "model": "furn-rm_chair_walnut_open_arms",
+  "picture": "models/furniture/rm_chair_walnut_open_arms.png",
+  "w": 0.713,
+  "d": 0.77,
+  "h": 0.895
+ },
+ "Coffee table, black marble, brass base, 2.3 m": {
+  "model": "furn-rm_coffee_table_black_marble",
+  "picture": "models/furniture/rm_coffee_table_black_marble.png",
+  "w": 2.286,
+  "d": 0.973,
+  "h": 1.15
+ },
+ "Pendant lamp, cluster of white drops": {
+  "model": "furn-rm_pendant_white_drops",
+  "picture": "models/furniture/rm_pendant_white_drops.png",
+  "w": 0.282,
+  "d": 0.283,
+  "h": 0.537
+ },
+ "Sculpture, white horse and rider": {
+  "model": "furn-rm_sculpture_horse_rider",
+  "picture": "models/furniture/rm_sculpture_horse_rider.png",
+  "w": 0.285,
+  "d": 0.379,
+  "h": 0.473
+ },
+ "Dining set, dark wood, six oval-back chairs": {
+  "model": "furn-rm_dining_set_oval_backs",
+  "picture": "models/furniture/rm_dining_set_oval_backs.png",
+  "w": 1.71,
+  "d": 2.666,
+  "h": 1.14
+ },
+ "Dining set, dark wood table, white chairs": {
+  "model": "furn-rm_dining_set_white_chairs",
+  "picture": "models/furniture/rm_dining_set_white_chairs.png",
+  "w": 1.844,
+  "d": 2.795,
+  "h": 1.106
+ },
+ "Dining chair, dark wood, tall slatted back": {
+  "model": "furn-rm_chair_tall_slatted",
+  "picture": "models/furniture/rm_chair_tall_slatted.png",
+  "w": 0.55,
+  "d": 0.555,
+  "h": 1.17
+ },
+ "Bookcase, brass frame, styled shelves": {
+  "model": "furn-rm_bookcase_brass_styled",
+  "picture": "models/furniture/rm_bookcase_brass_styled.png",
+  "w": 1.599,
+  "d": 0.476,
+  "h": 2.3
+ },
+ "Curtain panel, sheer linen": {
+  "model": "furn-rm_curtain_sheer",
+  "picture": "models/furniture/rm_curtain_sheer.png",
+  "w": 0.66,
+  "d": 0.123,
+  "h": 2.3
+ },
+ "Chandelier, looped brass rings": {
+  "model": "furn-rm_chandelier_looped_rings",
+  "picture": "models/furniture/rm_chandelier_looped_rings.png",
+  "w": 0.918,
+  "d": 0.791,
+  "h": 0.949
+ },
+ "Armchair, grey shell, black legs": {
+  "model": "furn-rm_armchair_grey_shell",
+  "picture": "models/furniture/rm_armchair_grey_shell.png",
+  "w": 0.612,
+  "d": 0.612,
+  "h": 0.871
+ },
+ "Wall art, abstract, black and gold": {
+  "model": "furn-rm_wall_art_abstract",
+  "picture": "models/furniture/rm_wall_art_abstract.png",
+  "w": 1.574,
+  "d": 0.039,
+  "h": 0.927
+ },
+ "Pendant lamps, row of four black cones": {
+  "model": "furn-rm_pendants_row_four",
+  "picture": "models/furniture/rm_pendants_row_four.png",
+  "w": 0.116,
+  "d": 1.216,
+  "h": 1.255
+ },
+ "Dried flowers in a round vase": {
+  "model": "furn-rm_dried_flowers_vase",
+  "picture": "models/furniture/rm_dried_flowers_vase.png",
+  "w": 0.497,
+  "d": 0.466,
+  "h": 0.582
+ },
+ "Dining armchair, woven frame, cream seat": {
+  "model": "furn-rm_chair_woven_cream",
+  "picture": "models/furniture/rm_chair_woven_cream.png",
+  "w": 0.579,
+  "d": 0.535,
+  "h": 0.704
+ },
+ "Dining set, rough wood table, pale chairs": {
+  "model": "furn-rm_dining_set_rough_wood",
+  "picture": "models/furniture/rm_dining_set_rough_wood.png",
+  "w": 1.975,
+  "d": 1.525,
+  "h": 1.325
+ },
+ "Dining set, grey top, eight white chairs": {
+  "model": "furn-rm_dining_set_eight_white",
+  "picture": "models/furniture/rm_dining_set_eight_white.png",
+  "w": 3.062,
+  "d": 2.173,
+  "h": 1.383
+ },
+ "Vases, gold woven, a pair": {
+  "model": "furn-rm_vases_gold_pair",
+  "picture": "models/furniture/rm_vases_gold_pair.png",
+  "w": 0.534,
+  "d": 0.251,
+  "h": 0.392
+ },
+ "Rug, brown and cream, 1.1 \u00d7 2.4 m": {
+  "model": "furn-rm_rug_runner_brown",
+  "picture": "models/furniture/rm_rug_runner_brown.png",
+  "w": 1.1,
+  "d": 2.4,
+  "h": 0.036
+ },
+ "Wall art, black and wood panels": {
+  "model": "furn-rm_wall_art_black_wood",
+  "picture": "models/furniture/rm_wall_art_black_wood.png",
+  "w": 1.12,
+  "d": 0.025,
+  "h": 1.076
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
