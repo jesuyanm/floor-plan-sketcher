@@ -261,7 +261,17 @@
       windowseat: () => { box(-hw, -front, w, h, 0, 0.4, C.wood); box(-hw + 0.02, -front, w - 0.04, h - 0.02, 0.4, 0.48, C.fabric); },
       windowseatstore: () => { drawers(0.4, 1, Math.max(1, Math.round(w / 0.5)), C.wood, 0); box(-hw + 0.02, -front, w - 0.04, h - 0.02, 0.4, 0.48, C.fabric); },
       bayseat: () => { box(-hw, -front, w, h, 0, 0.4, C.wood); box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.04, 0.4, 0.48, C.fabric); },
-      seatshelves: () => { box(-hw, -front, w, h, 0, 0.4, C.wood); box(-hw + 0.02, -front, w - 0.04, h - 0.02, 0.4, 0.48, C.fabric); shelving(1.2, 0.3, 0.48); },
+      // as in the plan: a tower of shelves at each end and the cushioned seat between them, open under the window
+      seatshelves: () => {
+        const side = Math.min(0.45, w * 0.22), tall = 2.0;
+        for (const x0 of [-hw, hw - side]) {
+          box(x0, -front, 0.025, h, 0, tall, C.wood); box(x0 + side - 0.025, -front, 0.025, h, 0, tall, C.wood);
+          box(x0 + 0.025, -front, side - 0.05, 0.012, 0, tall, C.darkwood);
+          for (let y = 0; y < tall - 0.1; y += 0.38) box(x0 + 0.025, -front + 0.012, side - 0.05, h - 0.012, y, y + 0.022, C.wood);
+          box(x0, -front, side, h, tall - 0.022, tall, C.wood);
+        }
+        box(-hw + side, -front, w - 2 * side, h, 0, 0.4, C.wood); box(-hw + side + 0.02, -front, w - 2 * side - 0.04, h - 0.02, 0.4, 0.48, C.fabric);
+      },
       banquette: () => seatBack(0.5, 1.05),
       nook: () => seatBack(0.5, 1.05),
       lbanquette: () => { seatBack(0.5, 1.05); box(-hw, -front, 0.1, h, 0.5, 1.05, C.fabric); },

@@ -973,33 +973,54 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const on = (name, wall, place = null, lift = 0) => ({ name, wall, place, lift });
   const put = (name, x, y, turn = 0, lift = 0) => ({ name, x, y, turn, lift });
   const kitchenSet = (name, w, h, parts) => SETS.push({ group: 'Kitchen sets', name, type: 'set', w, h, walls: false, grouped: true, parts });
-  const room = (name, w, h, label, parts) => SETS.push({ group: 'Ready-made rooms', name, type: 'set', w, h, walls: true, label, parts });
+  const room = (name, w, h, label, parts, ceiling) => SETS.push({ group: 'Ready-made rooms', name, type: 'set', w, h, walls: true, label, parts, ...(ceiling ? { ceiling } : {}) });
   const yard = (name, w, h, parts) => SETS.push({ group: 'Ready-made yards', name, type: 'set', w, h, walls: false, parts });
 
   room('Bedroom', 3.6, 3.4, 'Bedroom', [
     on('Single door', 'bottom', end(0.15)), on('Window', 'left'),
-    on('Queen bed', 'top'), on('Nightstand', 'top', 0.45), on('Nightstand', 'top', end(0.45)),
-    on('Wardrobe', 'bottom', 0), on('Dresser', 'right', 0.65),
+    on('Curtain panel, sheer linen', 'left', 0.5), on('Curtain panel, sheer linen', 'left', end(0.5)),
+    put('Rug', 1.8, 1.75), on('Queen bed', 'top'),
+    on('Nightstand', 'top', 0.45), on('Nightstand', 'top', end(0.45)),
+    on('Table lamp', 'top', 0.53), on('Table lamp', 'top', end(0.53)),
+    on('Wardrobe', 'bottom', 0), on('Low cabinet, marble top, rounded ends', 'right', 1.0),
+    on('Vase with a pink blossom branch', 'right', 1.27), on('Round wall mirror', 'right', 1.03),
+    on('Plant, small, in a black pot', 'top', end(0.05)), put('Ceiling light', 1.8, 1.7),
   ]);
   room('Main bedroom', 4.8, 4.2, 'Bedroom', [
     on('Single door', 'bottom', end(0.2)), on('Window', 'left'), on('Window', 'right'),
-    on('King bed', 'top'), on('Nightstand', 'top', 0.8), on('Nightstand', 'top', end(0.8)),
-    put('Bench', 2.4, 2.45), on('Sliding wardrobe', 'bottom', 0), put('Armchair', 4.0, 2.7, -45),
-  ]);
+    on('Curtain panel, sheer linen', 'left', 0.9), on('Curtain panel, sheer linen', 'left', end(0.9)),
+    on('Curtain panel, sheer linen', 'right', 0.9), on('Curtain panel, sheer linen', 'right', end(0.9)),
+    put('Rug', 2.4, 2.2), on('Bed, king, beige upholstered, tall headboard', 'top'),
+    on('Nightstand', 'top', 0.65), on('Nightstand', 'top', end(0.65)),
+    on('Table lamp', 'top', 0.73), on('Table lamp', 'top', end(0.73)),
+    put('Bench', 2.4, 2.5), on('Sliding wardrobe', 'bottom', 0),
+    put('Swivel armchair, cream bouclé, rounded', 4.05, 2.8, 90), put('Floor lamp, jointed arm, black and brass', 4.35, 3.45),
+    on('Snake plant in a stone pot', 'top', 0.1), put('Chandelier, looped brass rings', 2.4, 1.4),
+  ], 'tray');
   room('Kids’ room', 3.2, 3.0, 'Kids’ room', [
     on('Single door', 'bottom', end(0.15)), on('Window', 'top', end(0.35)),
-    on('Single bed', 'top', 0), on('Small desk and chair', 'right', 0.9), on('Toy box', 'bottom', 0),
+    on('Kids house bed with a trundle', 'top', 0), on('Small desk and chair', 'right', 0.9),
+    on('Toy box', 'bottom', 0), on('Storage basket, woven wicker', 'bottom', 1.0),
+    put('Bean bag', 1.7, 0.55), put('Ceiling light', 1.6, 1.5),
   ]);
   room('Bathroom with tub', 2.4, 2.1, 'Bathroom', [
     on('Narrow door', 'right', end(0.1)), on('Small window', 'left', 0.9),
-    on('Bathtub', 'top', 0), on('Bathroom vanity', 'bottom', 0), on('Toilet', 'bottom', 1.1),
+    on('Bathtub', 'top', 0), on('Vanity unit, wood top, dark front', 'bottom', 0, 0.4),
+    on('Basin, rectangular, countertop', 'bottom', 0.1, 0.85), on('Round wall mirror', 'bottom', 0.05),
+    on('Plant, small, bushy, in a white pot', 'bottom', 0.62, 0.85),
+    on('Toilet, close-coupled, round seat', 'bottom', 1.1), on('Towel radiator, chrome ladder', 'right', 0.1),
+    put('Ceiling light', 1.2, 1.05),
   ]);
   room('Shower room', 2.2, 1.7, 'Bathroom', [
     on('Narrow door', 'bottom', end(0.1)),
-    on('Shower', 'top', 0), on('Toilet', 'top', 1.1), on('Basin', 'top', end(0)),
+    on('Shower', 'top', 0), on('Toilet, close-coupled, round seat', 'top', 1.1),
+    on('Round wall basin with tap and trap', 'top', end(0)), on('Mirrored medicine cabinet', 'top', end(0)),
+    on('Towel rail with white towels', 'left', 0.98), put('Ceiling light', 1.1, 0.85),
   ]);
   room('Powder room', 1.6, 1.5, 'Powder room', [
-    on('Narrow door', 'bottom'), on('Toilet', 'top', 0.25), on('Wall-hung basin', 'right', 0.15),
+    on('Narrow door', 'bottom'), on('Toilet, close-coupled, round seat', 'top', 0.25),
+    on('Round wall basin with tap and trap', 'right', 0.15), on('Round wall mirror', 'right', 0.04),
+    on('Wall art, black and wood panels', 'left'), put('Pendant lamp, cluster of white drops', 0.8, 0.75),
   ]);
   room('Kitchen, one wall', 4.4, 2.8, 'Kitchen', [
     on('Single door', 'bottom', end(0.2)), on('Window', 'top', 1.5),
@@ -1041,41 +1062,63 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   room('Living room', 5.0, 4.0, 'Living room', [
     on('Single door', 'right', end(0.2)), on('Wide window', 'left'),
-    put('Rug', 2.5, 2.1), put('Coffee table', 2.5, 2.1), on('TV unit', 'top'),
-    on('Three-seat sofa', 'bottom'), put('Armchair', 0.8, 2.1, -90), put('Armchair', 4.2, 1.6, 90),
-    on('Monstera', 'top', end(0.1)),
-  ]);
+    on('Curtain panel, sheer linen', 'left', 0.45), on('Curtain panel, sheer linen', 'left', end(0.45)),
+    put('Rug', 2.5, 2.0), put('Coffee table, round, gold frame', 2.5, 2.0),
+    put('Stack of magazines and books', 2.3, 2.0), put('Vase with a pink blossom branch', 2.8, 1.9),
+    on('Media cabinet', 'top'), on('Wall-mounted TV', 'top'),
+    on('Sofa, three-seat, grey, slim black feet', 'bottom'), on('Wall art, abstract, black and gold', 'bottom'),
+    put('Armchair, grey, curved back, black legs', 0.85, 2.0, -90), put('Armchair, grey, curved back, black legs', 4.15, 2.0, 90),
+    put('Side table, gold pedestal, round top', 0.7, 3.3), put('Table lamp, orange glass globe', 0.7, 3.3),
+    put('Floor lamp, jointed arm, black and brass', 4.45, 0.4), put('Plant in a gold pot on a gold stand', 0.65, 0.5),
+    put('Chandelier, five glass globes', 2.5, 2.0),
+  ], 'beams');
   room('Dining room', 3.8, 3.6, 'Dining room', [
     on('Wide opening', 'left'), on('Wide window', 'bottom'),
-    put('Dining set for 6', 1.9, 1.95), on('Sideboard', 'top'),
-  ]);
+    put('Dining set, dark wood, six oval-back chairs', 1.9, 1.95, 90), put('Lilies in a glass vase', 1.9, 1.95),
+    on('Sideboard, dark wood on a brass frame, 2.4 m', 'top'),
+    on('Table lamp', 'top', 0.85), on('Table lamp', 'top', end(0.85)), on('Vases, gold woven, a pair', 'top'),
+    on('Wall art, black and wood panels', 'top', null, 1.3),
+    put('Plant in a gold pot on a gold stand', 3.4, 3.1), put('Chandelier, brass branches, clear globes', 1.9, 1.95),
+  ], 'coffered');
   room('Home office', 3.0, 2.8, 'Office', [
     on('Single door', 'bottom', end(0.15)), on('Window', 'left'),
-    on('Desk and chair', 'top'), on('Bookshelf', 'right', 0.5), on('Filing cabinet', 'bottom', 0.1), on('Snake plant', 'top', 0.1),
+    on('Square table', 'top'), on('Desktop computer with keyboard and mouse', 'top', 0.88),
+    on('Desk lamp, white dome, long arm', 'top', end(0.88)), put('Office chair, white upholstered swivel', 1.5, 1.15, 180),
+    on('Bookcase, brass frame, styled shelves', 'right', 0.2), on('Filing cabinet', 'bottom', 0.1),
+    on('Snake plant in a stone pot', 'top', 0.1), put('Pendant lamp, black dome shade', 1.5, 0.5),
   ]);
   room('Window seat room', 2.8, 2.8, 'Reading nook', [
     on('Open doorway', 'bottom'), on('Wide window', 'top'),
-    on('Window seat with shelves', 'top'), put('Round rug', 1.4, 1.65), on('Floor lamp', 'bottom', 0.15), on('Fern', 'bottom', end(0.1)),
+    on('Window seat with shelves', 'top'), on('Cushion, orange, soft', 'top', 0.45, 0.48), on('Cushion, teal', 'top', end(0.45), 0.48),
+    put('Round rug', 1.4, 1.65), put('Side table, solid wood drum', 1.4, 1.35), put('Stack of magazines and books', 1.4, 1.35, 0, 0.4),
+    on('Floor lamp, jointed arm, black and brass', 'bottom', 0.15), on('Two ferns in grey pots', 'bottom', end(0.1)),
+    put('Ceiling light', 1.4, 1.4),
   ]);
   room('Laundry room', 2.4, 1.8, 'Laundry', [
     on('Single door', 'bottom'),
-    on('Washing machine', 'top', 0.1), on('Dryer', 'top', 0.75), on('Laundry sink', 'top', end(0.1)),
+    on('Washing machine, front loading, steel', 'top', 0.1), on('Dryer', 'top', 0.75), on('Laundry sink', 'top', end(0.1)),
+    on('Open wall cabinet, 70 cm', 'top', 0.1, 1.52), on('Open wall cabinet, 70 cm', 'top', 0.75, 1.52),
+    on('Round laundry basket, wooden slats', 'left', end(0.1)), put('Ceiling light', 1.2, 0.9),
   ]);
   room('Walk-in closet', 2.6, 2.2, 'Closet', [
     on('Single door', 'bottom'),
     on('Walk-in shelving', 'top'), on('Walk-in shelving', 'left', end(0)), on('Walk-in shelving', 'right', end(0)),
+    put('Ottoman', 1.3, 0.95), put('Pendant lamp, layered white globe', 1.3, 1.1),
   ]);
   room('Mudroom', 2.4, 1.8, 'Mudroom', [
     on('Single door', 'left'), on('Single door', 'bottom', end(0.2)),
-    on('Mudroom bench', 'top'), on('Coat rack', 'right', end(0.2)),
+    on('Mudroom bench', 'top'), on('Storage basket, woven wicker', 'top', 0.45, 0.47), on('Storage basket, woven wicker', 'top', end(0.45), 0.47),
+    on('Coat rack', 'right', end(0.2)), put('Ceiling light', 1.2, 0.9),
   ]);
   room('Single garage', 3.8, 6.4, 'Garage', [
     on('Garage door', 'bottom'), on('Single door', 'right', 0.4),
-    put('Car', 1.9, 3.5), on('Workbench', 'top', 0.2),
+    put('Car', 1.9, 3.5), on('Workbench', 'top', 0.2), on('Tool chest', 'top', end(0.3)),
+    on('Garage shelving', 'left', 0.9), on('Bicycle, old-fashioned, black', 'right', 2.0),
   ]);
   room('Double garage', 6.4, 6.4, 'Garage', [
     on('Double garage door', 'bottom'), on('Single door', 'right', 0.4),
-    put('Car', 1.7, 3.5), put('SUV', 4.7, 3.5), on('Workbench', 'top', 0.3), on('Garage shelving', 'top', end(0.3)),
+    put('Car', 1.7, 3.5), put('SUV', 4.6, 3.5), on('Workbench', 'top', 0.3), on('Tool chest', 'top', 2.3),
+    on('Garage shelving', 'top', end(0.3)), on('EV charger', 'left', 2.0), on('Bicycle, old-fashioned, black', 'right', 2.2),
   ]);
 
   // the first part of a yard is its surface, drawn to the yard's own size
@@ -1114,16 +1157,17 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const out = [];
     if (set.walls) {
       const corners = [[0, 0], [set.w, 0], [set.w, set.h], [0, set.h]];
-      out.push({ type: 'room', label: set.label, pts: corners.map(([x, y]) => ({ x: origin.x + x, y: origin.y + y })) });
+      out.push({ type: 'room', label: set.label, pts: corners.map(([x, y]) => ({ x: origin.x + x, y: origin.y + y })), ...(set.ceiling ? { ceiling: set.ceiling } : {}) });
     }
     set.parts.forEach((part, index) => {
       const entry = entryNamed(part.name);
       const line = LINES.includes(entry.type);
-      const w = entry.w, h = entry.h;
+      // a real model stands in at its own size
+      const w = entry.real ? entry.real.w : entry.w, h = entry.real ? entry.real.d : entry.h;
       if (!part.wall) {
         const element = make(entry, { x: origin.x + part.x, y: origin.y + part.y });
         const surface = !set.walls && !set.grouped && index === 0 ? { w: set.w, h: set.h } : {};
-        out.push({ ...element, angle: (part.turn * Math.PI) / 180, ...(part.lift ? { lift: part.lift } : {}), ...surface });
+        out.push({ ...element, angle: (part.turn * Math.PI) / 180, ...(part.lift ? { lift: part.lift, liftSet: true } : {}), ...surface });
         return;
       }
       const across = part.wall === 'top' || part.wall === 'bottom';
@@ -1142,7 +1186,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
       };
       const element = make(entry, centre);
       if (!line) {
-        out.push({ ...element, angle: (AWAY[part.wall] * Math.PI) / 180, ...(part.lift ? { lift: part.lift } : {}) });
+        out.push({ ...element, angle: (AWAY[part.wall] * Math.PI) / 180, ...(part.lift ? { lift: part.lift, liftSet: true } : {}) });
         return;
       }
       // run clockwise round the room, so that side 1 opens into it

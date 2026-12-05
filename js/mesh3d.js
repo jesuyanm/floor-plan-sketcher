@@ -445,6 +445,8 @@
       if (style === 'roundrug') return round(0, 0, w / 2, h / 2, 0, lift, C.rug);
       return box(-w / 2, -h / 2, w, h, 0, lift, rug ? C.rug : GROUNDS[style] || C.paving);
     }
+    // a light fitted to the ceiling: a shallow white bowl on a metal plate, seen from below when walking through
+    if (style === 'ceilinglight') { round(0, 0, w * 0.4, h * 0.4, 0, 0.06, C.white); round(0, 0, w / 2, h / 2, 0.06, 0.08, C.metal); return; }
     if (OVERHEAD.includes(style)) return;
     if (POOLS.test(style) || style === 'pond') {
       const o = { alpha: 0.75 };

@@ -1814,12 +1814,20 @@
     try { localStorage.setItem(RECENT, JSON.stringify([name, ...recentNames().filter((n) => n !== name)].slice(0, 9))); } catch { /* full */ }
   }
 
+  /* The parts of a ready-made set, settled: lights hang from the ceiling, and lamps, books and vases
+     stand on the table or chest under them. Things on a wall (pictures, mirrors) keep their height. */
+  function arrange(parts) {
+    const hung = parts.map((p) => (HANGS.test(p.item || '') && M.BOXED.includes(p.type)
+      ? { ...p, lift: Math.max(0, +(wallHeight() - heightOf(p)).toFixed(3)), hung: true } : p));
+    return hung.map((p) => (stackable(p) && (p.lift || 0) < 0.95 && Math.min(p.w, p.h) >= 0.06 ? restOn(p, hung) : p));
+  }
+
   /* A ready-made room or yard arrives selected, so one drag puts it in place. */
   function placeSet(set, at) {
     const corner = G.snapPoint({ x: at.x - set.w / 2, y: at.y - set.h / 2 }, 0.05);
     const group = set.grouped ? M.uid() : null;
-    const parts = L.build(set, { x: corner.x + set.w / 2, y: corner.y + set.h / 2 }, state.wallThickness)
-      .map((part) => onActive({ id: M.uid(), ...part, ...(group ? { group } : {}) }));
+    const parts = arrange(L.build(set, { x: corner.x + set.w / 2, y: corner.y + set.h / 2 }, state.wallThickness)
+      .map((part) => onActive({ id: M.uid(), ...part, ...(group ? { group } : {}) })));
     setTool('select');
     select(parts);
     commit(state.elements.concat(parts));
@@ -1829,7 +1837,15 @@
   /* The model an item is drawn from, if any: a model of its own, or the real model that stands in for a built-in shape. */
   const shownModel = (entry) => (entry.picture ? { model: entry.model, picture: entry.picture } : entry.real ? { model: entry.real.model, picture: entry.real.picture } : null);
 
-  function placeItem(entry, at) {
+  function placeItem(entry, at, waited = false) {
+    if (entry.type === 'set' && !waited) { // fetch every model in it first, so heights and surfaces are known
+      const wanted = [...new Set(L.build(entry, at, state.wallThickness).map((p) => p.model).filter((m) => m && !Mo.isLoaded(m)))];
+      if (wanted.length) {
+        say(`Fetching ${entry.name}…`);
+        Promise.all(wanted.map((m) => Mo.ensure(m).catch(() => null))).then(() => placeItem(entry, at, true));
+        return;
+      }
+    }
     const shown = shownModel(entry);
     if (shown && !Mo.isLoaded(shown.model)) { // wait for the model to arrive, so it never shows as an empty box
       say(`Fetching ${entry.name}…`);
