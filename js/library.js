@@ -223,6 +223,24 @@
   f("Banana plant, young, no pot", 'appliance', 0.679, 0.622, "banana plant|young banana plant");
   f("Rubber plant, no pot", 'appliance', 0.388, 0.416, "rubber plant|ficus elastica");
   f("Palm, small, no pot", 'appliance', 0.669, 0.882, "small palm|palm without pot");
+  f("Plant stand, black wire, 64 cm", 'appliance', 0.455, 0.453, "wire plant stand|metal plant stand");
+  f("Palm, kentia, no pot", 'appliance', 0.889, 1.254, "kentia|kentia palm");
+  f("Plant in a white bowl on a black wire stand", 'appliance', 0.709, 0.834, "plant on a stand|plant on wire stand");
+  f("Fern, wide, in a white pot", 'appliance', 0.997, 0.933, "boston fern|fern in white pot");
+  f("Fern, small, in a woven basket", 'appliance', 0.141, 0.151, "fern in a basket|small fern");
+  f("Pothos, small, trailing from a black pot", 'appliance', 0.672, 0.353, "small pothos|shelf plant");
+  f("Plant, small, bushy, in a white pot", 'appliance', 0.168, 0.147, "small bushy plant|small white pot plant");
+  f("Plant, small, in a tall white planter", 'appliance', 0.173, 0.156, "tall white planter|white planter");
+  f("Areca palm, no pot", 'appliance', 1.276, 1.096, "areca palm without pot|palm clump");
+  f("Flowering plants in a white bowl on a wire stand", 'appliance', 0.316, 0.303, "flowering plants|flower bowl on stand");
+  f("Plant, leafy, in a white pot on a black stand", 'appliance', 0.408, 0.387, "leafy plant on stand|pot on black stand");
+  f("Plant, tall, in a grey stone pot", 'appliance', 0.593, 0.522, "tall stone pot plant|grey pot plant");
+  f("Dieffenbachia in a grey stone pot", 'appliance', 0.383, 0.583, "dieffenbachia grey pot|spotted leaf plant");
+  f("Bird of paradise, no pot", 'appliance', 0.724, 0.878, "strelitzia without pot|bird of paradise no pot");
+  f("Snake plant, tall, in a grey stone pot", 'appliance', 0.265, 0.283, "tall snake plant|sansevieria tall");
+  f("Plant, feathery, in a grey stone pot", 'appliance', 0.449, 0.629, "feathery plant|asparagus fern");
+  f("Hanging plant in a macrame basket", 'appliance', 0.296, 0.296, "macrame hanger|hanging basket plant", { lift: 1.48, keepReal: true });
+  f("Plant, small, in a grey stone pot", 'appliance', 0.261, 0.346, "small stone pot plant|small grey pot plant");
 
   group = 'Decor';
   f("Tall white vases", 'appliance', 0.216, 0.231, "vase|vases|decor", { lift: 0.9, keepReal: true });
@@ -456,6 +474,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Double trough basin, white stone, 2.2 m", 'appliance', 2.232, 0.46, "double basin|trough basin|double sink top");
   f("Double vanity, white, with two mirrors, 1.83 m", 'appliance', 1.83, 0.716, "white double vanity|vanity with mirrors|double sink vanity");
   f("Bathroom tray with soap bottles and a plant", 'appliance', 0.57, 0.551, "bathroom tray|toiletries|soap bottles");
+  f("Shower door, glass, 85 cm", 'appliance', 0.847, 0.057, "shower door|glass shower door|shower screen");
 
   group = 'Laundry and utility';
   f('Washing machine', 'washer', 0.6, 0.6, 'washer|washing machine');

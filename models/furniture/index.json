@@ -3414,5 +3414,310 @@
   "for": [
    "Dried grass and fern in a black bottle vase"
   ]
+ },
+ {
+  "id": "rm_plant_stand_black_wire",
+  "name": "Plant stand, black wire, 64 cm",
+  "w": 0.455,
+  "d": 0.453,
+  "h": 0.637,
+  "triangles": 50256,
+  "bytes": 1055416,
+  "words": [
+   "wire plant stand",
+   "metal plant stand"
+  ],
+  "for": [
+   "Plant stand, black wire, 64 cm"
+  ]
+ },
+ {
+  "id": "rm_palm_kentia_no_pot",
+  "name": "Palm, kentia, no pot",
+  "w": 0.889,
+  "d": 1.254,
+  "h": 1.391,
+  "triangles": 55659,
+  "bytes": 1168879,
+  "words": [
+   "kentia",
+   "kentia palm"
+  ],
+  "for": [
+   "Palm, kentia, no pot"
+  ]
+ },
+ {
+  "id": "rm_plant_white_bowl_wire_stand",
+  "name": "Plant in a white bowl on a black wire stand",
+  "w": 0.709,
+  "d": 0.834,
+  "h": 1.092,
+  "triangles": 56146,
+  "bytes": 1179106,
+  "words": [
+   "plant on a stand",
+   "plant on wire stand"
+  ],
+  "for": [
+   "Plant in a white bowl on a black wire stand"
+  ]
+ },
+ {
+  "id": "rm_fern_white_pot_wide",
+  "name": "Fern, wide, in a white pot",
+  "w": 0.997,
+  "d": 0.933,
+  "h": 0.879,
+  "triangles": 51917,
+  "bytes": 1090297,
+  "words": [
+   "boston fern",
+   "fern in white pot"
+  ],
+  "for": [
+   "Fern, wide, in a white pot"
+  ]
+ },
+ {
+  "id": "rm_fern_small_woven_basket",
+  "name": "Fern, small, in a woven basket",
+  "w": 0.141,
+  "d": 0.151,
+  "h": 0.203,
+  "triangles": 54767,
+  "bytes": 1150147,
+  "words": [
+   "fern in a basket",
+   "small fern"
+  ],
+  "for": [
+   "Fern, small, in a woven basket"
+  ]
+ },
+ {
+  "id": "rm_pothos_small_black_pot",
+  "name": "Pothos, small, trailing from a black pot",
+  "w": 0.672,
+  "d": 0.353,
+  "h": 0.247,
+  "triangles": 59390,
+  "bytes": 1247230,
+  "words": [
+   "small pothos",
+   "shelf plant"
+  ],
+  "for": [
+   "Pothos, small, trailing from a black pot"
+  ]
+ },
+ {
+  "id": "rm_plant_small_bushy_white_pot",
+  "name": "Plant, small, bushy, in a white pot",
+  "w": 0.168,
+  "d": 0.147,
+  "h": 0.211,
+  "triangles": 53681,
+  "bytes": 1127341,
+  "words": [
+   "small bushy plant",
+   "small white pot plant"
+  ],
+  "for": [
+   "Plant, small, bushy, in a white pot"
+  ]
+ },
+ {
+  "id": "rm_plant_small_tall_white_planter",
+  "name": "Plant, small, in a tall white planter",
+  "w": 0.173,
+  "d": 0.156,
+  "h": 0.366,
+  "triangles": 51714,
+  "bytes": 1086034,
+  "words": [
+   "tall white planter",
+   "white planter"
+  ],
+  "for": [
+   "Plant, small, in a tall white planter"
+  ]
+ },
+ {
+  "id": "rm_areca_palm_no_pot",
+  "name": "Areca palm, no pot",
+  "w": 1.276,
+  "d": 1.096,
+  "h": 1.769,
+  "triangles": 58583,
+  "bytes": 1230283,
+  "words": [
+   "areca palm without pot",
+   "palm clump"
+  ],
+  "for": [
+   "Areca palm, no pot"
+  ]
+ },
+ {
+  "id": "rm_flowering_plants_bowl_wire_stand",
+  "name": "Flowering plants in a white bowl on a wire stand",
+  "w": 0.316,
+  "d": 0.303,
+  "h": 0.494,
+  "triangles": 55060,
+  "bytes": 1156300,
+  "words": [
+   "flowering plants",
+   "flower bowl on stand"
+  ],
+  "for": [
+   "Flowering plants in a white bowl on a wire stand"
+  ]
+ },
+ {
+  "id": "rm_plant_leafy_white_pot_black_stand",
+  "name": "Plant, leafy, in a white pot on a black stand",
+  "w": 0.408,
+  "d": 0.387,
+  "h": 0.65,
+  "triangles": 52001,
+  "bytes": 1092061,
+  "words": [
+   "leafy plant on stand",
+   "pot on black stand"
+  ],
+  "for": [
+   "Plant, leafy, in a white pot on a black stand"
+  ]
+ },
+ {
+  "id": "rm_plant_tall_grey_stone_pot",
+  "name": "Plant, tall, in a grey stone pot",
+  "w": 0.593,
+  "d": 0.522,
+  "h": 1.327,
+  "triangles": 45282,
+  "bytes": 950962,
+  "words": [
+   "tall stone pot plant",
+   "grey pot plant"
+  ],
+  "for": [
+   "Plant, tall, in a grey stone pot"
+  ]
+ },
+ {
+  "id": "rm_dieffenbachia_grey_pot",
+  "name": "Dieffenbachia in a grey stone pot",
+  "w": 0.383,
+  "d": 0.583,
+  "h": 1.29,
+  "triangles": 59805,
+  "bytes": 1255945,
+  "words": [
+   "dieffenbachia grey pot",
+   "spotted leaf plant"
+  ],
+  "for": [
+   "Dieffenbachia in a grey stone pot"
+  ]
+ },
+ {
+  "id": "rm_bird_of_paradise_no_pot",
+  "name": "Bird of paradise, no pot",
+  "w": 0.724,
+  "d": 0.878,
+  "h": 1.402,
+  "triangles": 57163,
+  "bytes": 1200463,
+  "words": [
+   "strelitzia without pot",
+   "bird of paradise no pot"
+  ],
+  "for": [
+   "Bird of paradise, no pot"
+  ]
+ },
+ {
+  "id": "rm_snake_plant_tall_grey_pot",
+  "name": "Snake plant, tall, in a grey stone pot",
+  "w": 0.265,
+  "d": 0.283,
+  "h": 1.372,
+  "triangles": 49413,
+  "bytes": 1037713,
+  "words": [
+   "tall snake plant",
+   "sansevieria tall"
+  ],
+  "for": [
+   "Snake plant, tall, in a grey stone pot"
+  ]
+ },
+ {
+  "id": "rm_plant_feathery_grey_pot",
+  "name": "Plant, feathery, in a grey stone pot",
+  "w": 0.449,
+  "d": 0.629,
+  "h": 1.265,
+  "triangles": 56633,
+  "bytes": 1189333,
+  "words": [
+   "feathery plant",
+   "asparagus fern"
+  ],
+  "for": [
+   "Plant, feathery, in a grey stone pot"
+  ]
+ },
+ {
+  "id": "rm_hanging_plant_macrame_basket",
+  "name": "Hanging plant in a macrame basket",
+  "w": 0.296,
+  "d": 0.296,
+  "h": 0.915,
+  "triangles": 52910,
+  "bytes": 1111150,
+  "words": [
+   "macrame hanger",
+   "hanging basket plant"
+  ],
+  "for": [
+   "Hanging plant in a macrame basket"
+  ]
+ },
+ {
+  "id": "rm_plant_small_grey_stone_pot",
+  "name": "Plant, small, in a grey stone pot",
+  "w": 0.261,
+  "d": 0.346,
+  "h": 0.57,
+  "triangles": 46024,
+  "bytes": 966544,
+  "words": [
+   "small stone pot plant",
+   "small grey pot plant"
+  ],
+  "for": [
+   "Plant, small, in a grey stone pot"
+  ]
+ },
+ {
+  "id": "rm_shower_door_glass_85",
+  "name": "Shower door, glass, 85 cm",
+  "w": 0.847,
+  "d": 0.057,
+  "h": 2.282,
+  "triangles": 18144,
+  "bytes": 381064,
+  "words": [
+   "shower door",
+   "glass shower door",
+   "shower screen"
+  ],
+  "for": [
+   "Shower door, glass, 85 cm"
+  ]
  }
 ]

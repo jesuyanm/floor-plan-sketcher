@@ -2457,6 +2457,139 @@ window.RealMap = {
   "d": 0.364,
   "h": 0.409
  },
+ "Plant stand, black wire, 64 cm": {
+  "model": "furn-rm_plant_stand_black_wire",
+  "picture": "models/furniture/rm_plant_stand_black_wire.png",
+  "w": 0.455,
+  "d": 0.453,
+  "h": 0.637
+ },
+ "Palm, kentia, no pot": {
+  "model": "furn-rm_palm_kentia_no_pot",
+  "picture": "models/furniture/rm_palm_kentia_no_pot.png",
+  "w": 0.889,
+  "d": 1.254,
+  "h": 1.391
+ },
+ "Plant in a white bowl on a black wire stand": {
+  "model": "furn-rm_plant_white_bowl_wire_stand",
+  "picture": "models/furniture/rm_plant_white_bowl_wire_stand.png",
+  "w": 0.709,
+  "d": 0.834,
+  "h": 1.092
+ },
+ "Fern, wide, in a white pot": {
+  "model": "furn-rm_fern_white_pot_wide",
+  "picture": "models/furniture/rm_fern_white_pot_wide.png",
+  "w": 0.997,
+  "d": 0.933,
+  "h": 0.879
+ },
+ "Fern, small, in a woven basket": {
+  "model": "furn-rm_fern_small_woven_basket",
+  "picture": "models/furniture/rm_fern_small_woven_basket.png",
+  "w": 0.141,
+  "d": 0.151,
+  "h": 0.203
+ },
+ "Pothos, small, trailing from a black pot": {
+  "model": "furn-rm_pothos_small_black_pot",
+  "picture": "models/furniture/rm_pothos_small_black_pot.png",
+  "w": 0.672,
+  "d": 0.353,
+  "h": 0.247
+ },
+ "Plant, small, bushy, in a white pot": {
+  "model": "furn-rm_plant_small_bushy_white_pot",
+  "picture": "models/furniture/rm_plant_small_bushy_white_pot.png",
+  "w": 0.168,
+  "d": 0.147,
+  "h": 0.211
+ },
+ "Plant, small, in a tall white planter": {
+  "model": "furn-rm_plant_small_tall_white_planter",
+  "picture": "models/furniture/rm_plant_small_tall_white_planter.png",
+  "w": 0.173,
+  "d": 0.156,
+  "h": 0.366
+ },
+ "Areca palm, no pot": {
+  "model": "furn-rm_areca_palm_no_pot",
+  "picture": "models/furniture/rm_areca_palm_no_pot.png",
+  "w": 1.276,
+  "d": 1.096,
+  "h": 1.769
+ },
+ "Flowering plants in a white bowl on a wire stand": {
+  "model": "furn-rm_flowering_plants_bowl_wire_stand",
+  "picture": "models/furniture/rm_flowering_plants_bowl_wire_stand.png",
+  "w": 0.316,
+  "d": 0.303,
+  "h": 0.494
+ },
+ "Plant, leafy, in a white pot on a black stand": {
+  "model": "furn-rm_plant_leafy_white_pot_black_stand",
+  "picture": "models/furniture/rm_plant_leafy_white_pot_black_stand.png",
+  "w": 0.408,
+  "d": 0.387,
+  "h": 0.65
+ },
+ "Plant, tall, in a grey stone pot": {
+  "model": "furn-rm_plant_tall_grey_stone_pot",
+  "picture": "models/furniture/rm_plant_tall_grey_stone_pot.png",
+  "w": 0.593,
+  "d": 0.522,
+  "h": 1.327
+ },
+ "Dieffenbachia in a grey stone pot": {
+  "model": "furn-rm_dieffenbachia_grey_pot",
+  "picture": "models/furniture/rm_dieffenbachia_grey_pot.png",
+  "w": 0.383,
+  "d": 0.583,
+  "h": 1.29
+ },
+ "Bird of paradise, no pot": {
+  "model": "furn-rm_bird_of_paradise_no_pot",
+  "picture": "models/furniture/rm_bird_of_paradise_no_pot.png",
+  "w": 0.724,
+  "d": 0.878,
+  "h": 1.402
+ },
+ "Snake plant, tall, in a grey stone pot": {
+  "model": "furn-rm_snake_plant_tall_grey_pot",
+  "picture": "models/furniture/rm_snake_plant_tall_grey_pot.png",
+  "w": 0.265,
+  "d": 0.283,
+  "h": 1.372
+ },
+ "Plant, feathery, in a grey stone pot": {
+  "model": "furn-rm_plant_feathery_grey_pot",
+  "picture": "models/furniture/rm_plant_feathery_grey_pot.png",
+  "w": 0.449,
+  "d": 0.629,
+  "h": 1.265
+ },
+ "Hanging plant in a macrame basket": {
+  "model": "furn-rm_hanging_plant_macrame_basket",
+  "picture": "models/furniture/rm_hanging_plant_macrame_basket.png",
+  "w": 0.296,
+  "d": 0.296,
+  "h": 0.915
+ },
+ "Plant, small, in a grey stone pot": {
+  "model": "furn-rm_plant_small_grey_stone_pot",
+  "picture": "models/furniture/rm_plant_small_grey_stone_pot.png",
+  "w": 0.261,
+  "d": 0.346,
+  "h": 0.57
+ },
+ "Shower door, glass, 85 cm": {
+  "model": "furn-rm_shower_door_glass_85",
+  "picture": "models/furniture/rm_shower_door_glass_85.png",
+  "w": 0.847,
+  "d": 0.057,
+  "h": 2.282
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

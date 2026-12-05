@@ -29,7 +29,7 @@ MOVES = [
     ('Toilet, close-coupled', 'Bathroom'), ('Round wall basin', 'Bathroom'), ('Vanity unit', 'Bathroom'), ('Towel radiator', 'Bathroom'),
     ('Shower column', 'Bathroom'), ('Soap dispenser', 'Bathroom'), ('Tissue box', 'Bathroom'), ('Basin tap', 'Bathroom'),
     ('Bathtub, freestanding', 'Bathroom'), ('Basin, rectangular', 'Bathroom'), ('Towel rail', 'Bathroom'), ('Wall basin tap', 'Bathroom'),
-    ('Double trough basin', 'Bathroom'), ('Double vanity', 'Bathroom'), ('Bathroom tray', 'Bathroom'),
+    ('Double trough basin', 'Bathroom'), ('Double vanity', 'Bathroom'), ('Bathroom tray', 'Bathroom'), ('Shower door', 'Bathroom'),
     # Laundry, garage, dressing
     ('Round laundry basket', 'Laundry and utility'), ('Washing machine', 'Laundry and utility'),
     ('Bicycle', 'Garage and vehicles'), ('Clothes rail', 'Makeup and dressing'),
@@ -49,7 +49,7 @@ MOVES = [
     ('Cactus', 'Plants'), ('Calathea', 'Plants'), ('Yucca', 'Plants'), ('Tall palm', 'Plants'), ('Dracaena', 'Plants'),
     ('Eucalyptus', 'Plants'), ('Bird of paradise', 'Plants'), ('Hanging pothos', 'Plants'), ('Pothos spilling', 'Plants'),
     ('Fiddle-leaf fig tree', 'Plants'), ('Aloe', 'Plants'), ('Leafy plant', 'Plants'), ('Banana plant', 'Plants'),
-    ('Rubber plant', 'Plants'),
+    ('Rubber plant', 'Plants'), ('Fern', 'Plants'), ('Pothos', 'Plants'), ('Flowering plants', 'Plants'),
 ]
 NEW_GROUPS_AFTER = {'Plants': 'Living', 'Decor': 'Plants'}
 
