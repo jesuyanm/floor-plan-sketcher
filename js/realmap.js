@@ -2709,6 +2709,90 @@ window.RealMap = {
   "d": 2.0,
   "h": 1.307
  },
+ "Bunk bed, oak, with a ladder": {
+  "model": "furn-rm_bunk_bed_oak_ladder",
+  "picture": "models/furniture/rm_bunk_bed_oak_ladder.png",
+  "w": 2.098,
+  "d": 1.259,
+  "h": 2.55
+ },
+ "Bunk bed, dark wood, wide bottom bunk and stairs": {
+  "model": "furn-rm_bunk_bed_dark_wood_stairs",
+  "picture": "models/furniture/rm_bunk_bed_dark_wood_stairs.png",
+  "w": 2.384,
+  "d": 2.299,
+  "h": 1.83
+ },
+ "Bunk bed set with a tower and slide": {
+  "model": "furn-rm_bunk_set_tower_slide",
+  "picture": "models/furniture/rm_bunk_set_tower_slide.png",
+  "w": 4.52,
+  "d": 2.109,
+  "h": 2.747
+ },
+ "Cot, white, with a canopy": {
+  "model": "furn-rm_cot_white_canopy",
+  "picture": "models/furniture/rm_cot_white_canopy.png",
+  "w": 1.38,
+  "d": 0.824,
+  "h": 1.778
+ },
+ "Kids teepee bed": {
+  "model": "furn-rm_kids_teepee_bed",
+  "picture": "models/furniture/rm_kids_teepee_bed.png",
+  "w": 2.22,
+  "d": 1.143,
+  "h": 1.679
+ },
+ "Kids bed, scalloped headboard, moon and stars": {
+  "model": "furn-rm_kids_bed_scalloped_moon_stars",
+  "picture": "models/furniture/rm_kids_bed_scalloped_moon_stars.png",
+  "w": 2.53,
+  "d": 2.862,
+  "h": 2.05
+ },
+ "Kids alcove bed in an arched wooden niche": {
+  "model": "furn-rm_kids_alcove_bed_arched",
+  "picture": "models/furniture/rm_kids_alcove_bed_arched.png",
+  "w": 1.757,
+  "d": 1.898,
+  "h": 2.87
+ },
+ "Bed, king, beige upholstered, tall headboard": {
+  "model": "furn-rm_bed_king_beige_upholstered",
+  "picture": "models/furniture/rm_bed_king_beige_upholstered.png",
+  "w": 2.151,
+  "d": 2.119,
+  "h": 1.381
+ },
+ "Bed with a walnut headboard wall and built-in bedside tables": {
+  "model": "furn-rm_bed_walnut_headboard_wall",
+  "picture": "models/furniture/rm_bed_walnut_headboard_wall.png",
+  "w": 2.946,
+  "d": 2.101,
+  "h": 1.829
+ },
+ "Bunk bed": {
+  "model": "furn-rm_std_bunk_bed",
+  "picture": "models/furniture/rm_std_bunk_bed.png",
+  "w": 0.9,
+  "d": 2.0,
+  "h": 2.127
+ },
+ "King bed": {
+  "model": "furn-rm_std_king_bed",
+  "picture": "models/furniture/rm_std_king_bed.png",
+  "w": 1.9,
+  "d": 2.0,
+  "h": 1.261
+ },
+ "California king bed": {
+  "model": "furn-rm_std_cal_king_bed",
+  "picture": "models/furniture/rm_std_cal_king_bed.png",
+  "w": 1.83,
+  "d": 2.13,
+  "h": 1.281
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

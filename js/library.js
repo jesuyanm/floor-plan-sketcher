@@ -82,6 +82,8 @@
   f("Bed, small double, mint green with drawers", 'appliance', 1.394, 2.259, "mint bed|bed with drawers|storage bed");
   f("Mattress on the floor with bedding", 'appliance', 1.089, 2.048, "floor mattress|mattress");
   f("Bed, double, iron headboard and wooden posts", 'appliance', 1.728, 2.295, "iron bed|metal bed|wrought iron bed");
+  f("Bed, king, beige upholstered, tall headboard", 'appliance', 2.151, 2.119, "upholstered king bed|beige bed");
+  f("Bed with a walnut headboard wall and built-in bedside tables", 'appliance', 2.946, 2.101, "headboard wall|walnut bed");
 
   group = 'Seats and built-ins';
   f('Window seat', 'windowseat', 1.8, 0.55, 'window seat');
@@ -111,6 +113,13 @@
   f("Kids bed, white slatted wood, bare mattress", 'appliance', 1.04, 1.983, "white wooden bed|slatted bed");
   f("Kids house bed with a trundle", 'appliance', 1.185, 2.178, "house bed|montessori bed|trundle house bed");
   f("Loft bed, oak, with a ladder", 'appliance', 2.086, 1.24, "loft bed with ladder|high sleeper");
+  f("Bunk bed, oak, with a ladder", 'appliance', 2.098, 1.259, "oak bunk bed|bunk with ladder");
+  f("Bunk bed, dark wood, wide bottom bunk and stairs", 'appliance', 2.384, 2.299, "l-shaped bunk|bunk with stairs");
+  f("Bunk bed set with a tower and slide", 'appliance', 4.52, 2.109, "bunk with slide|tower bed");
+  f("Cot, white, with a canopy", 'appliance', 1.38, 0.824, "canopy cot|canopy crib");
+  f("Kids teepee bed", 'appliance', 2.22, 1.143, "teepee bed|tent bed");
+  f("Kids bed, scalloped headboard, moon and stars", 'appliance', 2.53, 2.862, "scalloped headboard|moon and stars bed");
+  f("Kids alcove bed in an arched wooden niche", 'appliance', 1.757, 1.898, "alcove bed|bed nook");
 
   group = 'Living';
   item('Armchair', 'sofa', 0.9, 0.85, typed('armchair'));

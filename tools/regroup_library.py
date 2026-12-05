@@ -11,7 +11,7 @@ PATH = os.path.join(ROOT, 'js', 'library.js')
 # title prefix -> group. The first matching prefix wins.
 MOVES = [
     # Bedroom
-    ('Bedside table', 'Bedroom'), ('Headboard', 'Bedroom'), ('Bed made up', 'Bedroom'), ('Bed, ', 'Bedroom'), ('Mattress', 'Bedroom'),
+    ('Bedside table', 'Bedroom'), ('Headboard', 'Bedroom'), ('Bed made up', 'Bedroom'), ('Bed, ', 'Bedroom'), ('Bed with', 'Bedroom'), ('Mattress', 'Bedroom'),
     # Dining
     ('Dining chair', 'Dining'), ('Tub dining chair', 'Dining'), ('Tub chair', 'Living'),
     # Living: seats and tables
@@ -32,7 +32,7 @@ MOVES = [
     ('Double trough basin', 'Bathroom'), ('Double vanity', 'Bathroom'), ('Bathroom tray', 'Bathroom'), ('Shower door', 'Bathroom'), ('Toiletry', 'Bathroom'),
     # Laundry, garage, dressing
     ('Round laundry basket', 'Laundry and utility'), ('Washing machine', 'Laundry and utility'),
-    ('Bicycle', 'Garage and vehicles'), ('Kids bed', 'Kids'), ('Kids house bed', 'Kids'), ('Loft bed, ', 'Kids'), ('Clothes rail', 'Makeup and dressing'),
+    ('Bicycle', 'Garage and vehicles'), ('Kids bed', 'Kids'), ('Kids house bed', 'Kids'), ('Loft bed, ', 'Kids'), ('Kids teepee bed', 'Kids'), ('Kids alcove bed', 'Kids'), ('Bunk bed', 'Kids'), ('Cot,', 'Kids'), ('Clothes rail', 'Makeup and dressing'),
     # Garden (outdoor planting)
     ('Ornamental grass', 'Garden'), ('Grass mound', 'Garden'), ('Low hedge', 'Garden'), ('Flower bed', 'Garden'),
     ('Grass patch', 'Garden'), ('Row of tall green grass', 'Garden'),

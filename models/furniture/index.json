@@ -3998,5 +3998,197 @@
   "for": [
    "Queen bed"
   ]
+ },
+ {
+  "id": "rm_bunk_bed_oak_ladder",
+  "name": "Bunk bed, oak, with a ladder",
+  "w": 2.098,
+  "d": 1.259,
+  "h": 2.55,
+  "triangles": 45857,
+  "bytes": 963037,
+  "words": [
+   "oak bunk bed",
+   "bunk with ladder"
+  ],
+  "for": [
+   "Bunk bed, oak, with a ladder"
+  ]
+ },
+ {
+  "id": "rm_bunk_bed_dark_wood_stairs",
+  "name": "Bunk bed, dark wood, wide bottom bunk and stairs",
+  "w": 2.384,
+  "d": 2.299,
+  "h": 1.83,
+  "triangles": 55782,
+  "bytes": 1171462,
+  "words": [
+   "l-shaped bunk",
+   "bunk with stairs"
+  ],
+  "for": [
+   "Bunk bed, dark wood, wide bottom bunk and stairs"
+  ]
+ },
+ {
+  "id": "rm_bunk_set_tower_slide",
+  "name": "Bunk bed set with a tower and slide",
+  "w": 4.52,
+  "d": 2.109,
+  "h": 2.747,
+  "triangles": 58146,
+  "bytes": 1221106,
+  "words": [
+   "bunk with slide",
+   "tower bed"
+  ],
+  "for": [
+   "Bunk bed set with a tower and slide"
+  ]
+ },
+ {
+  "id": "rm_cot_white_canopy",
+  "name": "Cot, white, with a canopy",
+  "w": 1.38,
+  "d": 0.824,
+  "h": 1.778,
+  "triangles": 44210,
+  "bytes": 928450,
+  "words": [
+   "canopy cot",
+   "canopy crib"
+  ],
+  "for": [
+   "Cot, white, with a canopy"
+  ]
+ },
+ {
+  "id": "rm_kids_teepee_bed",
+  "name": "Kids teepee bed",
+  "w": 2.22,
+  "d": 1.143,
+  "h": 1.679,
+  "triangles": 37569,
+  "bytes": 788989,
+  "words": [
+   "teepee bed",
+   "tent bed"
+  ],
+  "for": [
+   "Kids teepee bed"
+  ]
+ },
+ {
+  "id": "rm_kids_bed_scalloped_moon_stars",
+  "name": "Kids bed, scalloped headboard, moon and stars",
+  "w": 2.53,
+  "d": 2.862,
+  "h": 2.05,
+  "triangles": 52825,
+  "bytes": 1109365,
+  "words": [
+   "scalloped headboard",
+   "moon and stars bed"
+  ],
+  "for": [
+   "Kids bed, scalloped headboard, moon and stars"
+  ]
+ },
+ {
+  "id": "rm_kids_alcove_bed_arched",
+  "name": "Kids alcove bed in an arched wooden niche",
+  "w": 1.757,
+  "d": 1.898,
+  "h": 2.87,
+  "triangles": 56336,
+  "bytes": 1183096,
+  "words": [
+   "alcove bed",
+   "bed nook"
+  ],
+  "for": [
+   "Kids alcove bed in an arched wooden niche"
+  ]
+ },
+ {
+  "id": "rm_bed_king_beige_upholstered",
+  "name": "Bed, king, beige upholstered, tall headboard",
+  "w": 2.151,
+  "d": 2.119,
+  "h": 1.381,
+  "triangles": 49336,
+  "bytes": 1036096,
+  "words": [
+   "upholstered king bed",
+   "beige bed"
+  ],
+  "for": [
+   "Bed, king, beige upholstered, tall headboard"
+  ]
+ },
+ {
+  "id": "rm_bed_walnut_headboard_wall",
+  "name": "Bed with a walnut headboard wall and built-in bedside tables",
+  "w": 2.946,
+  "d": 2.101,
+  "h": 1.829,
+  "triangles": 57622,
+  "bytes": 1210102,
+  "words": [
+   "headboard wall",
+   "walnut bed"
+  ],
+  "for": [
+   "Bed with a walnut headboard wall and built-in bedside tables"
+  ]
+ },
+ {
+  "id": "rm_std_bunk_bed",
+  "name": "Bunk bed, oak, with a ladder",
+  "w": 0.9,
+  "d": 2.0,
+  "h": 2.127,
+  "triangles": 45857,
+  "bytes": 963037,
+  "words": [
+   "oak bunk bed",
+   "bunk with ladder"
+  ],
+  "for": [
+   "Bunk bed"
+  ]
+ },
+ {
+  "id": "rm_std_king_bed",
+  "name": "Bed, king, beige upholstered, tall headboard",
+  "w": 1.9,
+  "d": 2.0,
+  "h": 1.261,
+  "triangles": 49336,
+  "bytes": 1036096,
+  "words": [
+   "upholstered king bed",
+   "beige bed"
+  ],
+  "for": [
+   "King bed"
+  ]
+ },
+ {
+  "id": "rm_std_cal_king_bed",
+  "name": "Bed, king, beige upholstered, tall headboard",
+  "w": 1.83,
+  "d": 2.13,
+  "h": 1.281,
+  "triangles": 49336,
+  "bytes": 1036096,
+  "words": [
+   "upholstered king bed",
+   "beige bed"
+  ],
+  "for": [
+   "California king bed"
+  ]
  }
 ]
