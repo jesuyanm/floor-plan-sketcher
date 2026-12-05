@@ -13,7 +13,7 @@ MOVES = [
     # Bedroom
     ('Bedside table', 'Bedroom'), ('Headboard', 'Bedroom'), ('Bed made up', 'Bedroom'),
     # Dining
-    ('Dining chair', 'Dining'), ('Tub dining chair', 'Dining'),
+    ('Dining chair', 'Dining'), ('Tub dining chair', 'Dining'), ('Tub chair', 'Living'),
     # Living: seats and tables
     ('Armchair', 'Living'), ('Sofa', 'Living'), ('Swivel armchair', 'Living'), ('Wingback armchair', 'Living'),
     ('Barrel chair', 'Living'), ('Egg chair', 'Living'), ('Hanging egg chair', 'Living'), ('Lounge chair', 'Living'),

@@ -177,6 +177,7 @@
   f("Egg chair and footstool, patterned fabric", 'appliance', 0.92, 1.417, "patterned egg chair|egg chair with footstool");
   f("Pouf, square, teal pattern", 'appliance', 0.766, 0.774, "square pouf|teal pouf");
   f("Barrel chair, cream seat, dark wood frame", 'appliance', 0.743, 0.732, "barrel chair|cream barrel chair");
+  f("Tub chair, blue velvet, brass cantilever base", 'appliance', 0.631, 0.661, "blue velvet chair|cantilever chair|blue tub chair");
 
   group = 'Plants';
   f("Potted palm, white pot", 'appliance', 0.829, 1.049, "palm|plant|potted plant");
@@ -240,6 +241,7 @@
   f("Tall blossom branches in a white jar, with candles", 'appliance', 0.5, 0.723, "blossom branches|blossom jar|branch arrangement");
   f("Lilies in a glass vase", 'appliance', 0.416, 0.574, "lilies|lily vase|flowers in a vase");
   f("Tray with a fern and glass bottles", 'appliance', 0.318, 0.34, "fern tray|decor tray|tray with bottles");
+  f("Dried grass and fern in a black bottle vase", 'appliance', 0.306, 0.364, "fern in a vase|black bottle vase");
 
   group = 'Dining';
   item('Table', 'table', 1.2, 0.8, typed('table'));

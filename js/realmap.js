@@ -2443,6 +2443,20 @@ window.RealMap = {
   "d": 0.882,
   "h": 0.996
  },
+ "Tub chair, blue velvet, brass cantilever base": {
+  "model": "furn-rm_tub_chair_blue_velvet_cantilever",
+  "picture": "models/furniture/rm_tub_chair_blue_velvet_cantilever.png",
+  "w": 0.631,
+  "d": 0.661,
+  "h": 0.779
+ },
+ "Dried grass and fern in a black bottle vase": {
+  "model": "furn-rm_dried_grass_fern_black_bottle",
+  "picture": "models/furniture/rm_dried_grass_fern_black_bottle.png",
+  "w": 0.306,
+  "d": 0.364,
+  "h": 0.409
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

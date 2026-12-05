@@ -3381,5 +3381,38 @@
   "for": [
    "Palm, small, no pot"
   ]
+ },
+ {
+  "id": "rm_tub_chair_blue_velvet_cantilever",
+  "name": "Tub chair, blue velvet, brass cantilever base",
+  "w": 0.631,
+  "d": 0.661,
+  "h": 0.779,
+  "triangles": 51276,
+  "bytes": 1076836,
+  "words": [
+   "blue velvet chair",
+   "cantilever chair",
+   "blue tub chair"
+  ],
+  "for": [
+   "Tub chair, blue velvet, brass cantilever base"
+  ]
+ },
+ {
+  "id": "rm_dried_grass_fern_black_bottle",
+  "name": "Dried grass and fern in a black bottle vase",
+  "w": 0.306,
+  "d": 0.364,
+  "h": 0.409,
+  "triangles": 59447,
+  "bytes": 1248427,
+  "words": [
+   "fern in a vase",
+   "black bottle vase"
+  ],
+  "for": [
+   "Dried grass and fern in a black bottle vase"
+  ]
  }
 ]
