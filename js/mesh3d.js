@@ -16,7 +16,7 @@
     wall: '#e9e6df', top: '#9ca1a4', floor: '#d6c3a5', ground: '#c9cdc4', door: '#9a6b45', frame: '#f4f2ee',
     glass: '#8fc4e8', wood: '#b08a62', darkwood: '#7d5a3c', white: '#f3f3f1', fabric: '#7f93a8', pillow: '#eef0f2',
     metal: '#aab2b8', black: '#2b3033', leaf: '#4f8a55', pot: '#b8765a', water: '#5fb6d9', lawn: '#8cb56a',
-    paving: '#bdb9b0', deck: '#b99873', rug: '#b9a5b8', grey: '#c8ccd0',
+    paving: '#bdb9b0', deck: '#b99873', rug: '#b9a5b8', grey: '#c8ccd0', ceiling: '#f4f2ed',
   };
 
   /* What each surface is made of, told apart by colour. A solid face carries it in its alpha as 1 + id, so the
@@ -672,11 +672,83 @@
       : ['car', 'pickup', 'golfcart', 'boat'].includes(style) ? C.fabric : style === 'hedge' ? C.leaf : C.wood);
   }
 
+  /* ---------- ceilings ---------- */
+
+  const CEILINGS = ['flat', 'tray', 'coffered', 'beams', 'none'];
+  const OUTSIDE = ['grass', 'deck', 'water'];
+  /* How a room is roofed inside: its own choice, else flat indoors and open to the sky outdoors. */
+  const ceilingOf = (el, kind) => (CEILINGS.includes(el.ceiling) ? el.ceiling : OUTSIDE.includes(kind) ? 'none' : 'flat');
+  const without = (pts) => pts.filter((p, i) => G.dist(p, pts[(i + 1) % pts.length]) > 1e-6);
+
+  /* The parts of a line from `a` along `u` that lie inside a polygon, as [from, to] distances. */
+  function inside(poly, a, u, length) {
+    const hits = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length], e = G.sub(q, p), turn = G.cross(u, e);
+      if (Math.abs(turn) < 1e-9) return;
+      const w = G.sub(p, a), t = G.cross(w, e) / turn, s = G.cross(w, u) / turn;
+      if (s >= 0 && s < 1) hits.push(t);
+    });
+    hits.sort((x, y) => x - y);
+    const out = [];
+    for (let i = 0; i + 1 < hits.length; i += 2) {
+      const from = Math.max(0, hits[i]), to = Math.min(length, hits[i + 1]);
+      if (to - from > 0.05) out.push([from, to]);
+    }
+    return out;
+  }
+
+  /* A room's ceiling at `height`, over the inside faces of its walls: flat, a tray with a lowered border,
+     a coffered grid, or exposed beams. Built apart from the rest so the viewer shows it only from below. */
+  function ceiling(b3, el, f, height) {
+    const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
+    const style = ceilingOf(el, kind);
+    if (style === 'none') return;
+    const ring = without(W.ring(f.inner));
+    if (ring.length < 3) return;
+    const paint = /^#[0-9a-f]{6}$/i.test(el.ceilingFill || '') ? el.ceilingFill : C.ceiling;
+    b3.prism(ring, height, height + 0.03, paint);
+    // a border band below the ceiling, `wide` in from the walls and `drop` deep
+    const band = (wide, drop, colour) => {
+      const g = W.faces(ring.map((p) => ({ x: p.x, y: p.y })), wide * 2).inner;
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length], [c, d] = g[i];
+        b3.prism([a, b, d, c], height - drop, height, colour);
+      });
+    };
+    // straight members across the room, `gap` apart, along the direction `u`
+    const members = (u, gap, wide, drop, colour) => {
+      const n = { x: -u.y, y: u.x };
+      const along = ring.map((p) => G.dot(p, u)), across = ring.map((p) => G.dot(p, n));
+      const lo = Math.min(...along), hi = Math.max(...along), a0 = Math.min(...across), a1 = Math.max(...across);
+      const count = Math.max(1, Math.round((a1 - a0) / gap));
+      for (let k = 1; k < count; k++) {
+        const off = a0 + ((a1 - a0) * k) / count;
+        const start = G.add(G.mul(u, lo - 1), G.mul(n, off));
+        for (const [s, t] of inside(ring, start, u, hi - lo + 2)) {
+          const p = G.add(start, G.mul(u, s)), q = G.add(start, G.mul(u, t)), h = G.mul(n, wide / 2);
+          b3.prism([G.add(p, h), G.add(q, h), G.sub(q, h), G.sub(p, h)], height - drop, height, colour);
+        }
+      }
+    };
+    // the room's longest wall sets which way the grid runs
+    let u = { x: 1, y: 0 }, best = 0;
+    ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], l = G.dist(p, q); if (l > best) { best = l; u = G.unit(G.sub(q, p)); } });
+    const v = { x: -u.y, y: u.x };
+    if (style === 'tray') band(Math.min(0.5, best * 0.12), 0.22, paint);
+    if (style === 'coffered') {
+      band(0.14, 0.16, paint);
+      members(u, 1.1, 0.14, 0.16, paint);
+      members(v, 1.1, 0.14, 0.16, paint);
+    }
+    if (style === 'beams') members(v, 0.9, 0.12, 0.2, C.wood);
+  }
+
   /* ---------- the whole plan ---------- */
 
   /* `elements` are those to show, `usual` the project's wall thickness. */
   function build(elements, { height = 2.4, usual = W.DEFAULT } = {}) {
-    const b3 = builder();
+    const b3 = builder(), up = builder();
     const openings = elements.filter((e) => OPENINGS.includes(e.type));
 
     for (const el of elements) {
@@ -690,6 +762,7 @@
           const q = corners[(i + 1) % corners.length];
           wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, height, openings);
         });
+        ceiling(up, el, f, height);
       } else if (el.type === 'wall' || el.type === 'curve') {
         const line = M.outline(el), t = el.thick || usual;
         for (let i = 1; i < line.length; i++) {
@@ -725,10 +798,10 @@
       route.push(spots.splice(best, 1)[0]);
     }
     return { spots: route, solid: new Float32Array(b3.solid), clear: new Float32Array(b3.clear), lines: new Float32Array(b3.lines),
-      clearLines: new Float32Array(b3.clearLines), min, max };
+      clearLines: new Float32Array(b3.clearLines), ceiling: new Float32Array(up.solid), ceilingLines: new Float32Array(up.lines), ceilingAt: height, min, max };
   }
 
-  const Mesh3D = { build, triangulate, heights, gapsIn };
+  const Mesh3D = { build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;

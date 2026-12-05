@@ -387,7 +387,7 @@ void main() {
       program = derivs ? link(VERTEX, FRAGMENT(true)) : null;
       if (!program) { derivs = null; program = link(VERTEX, FRAGMENT(false)); }
       if (!program) throw new Error('This browser cannot show 3D.');
-      buffers = { solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer(), walker: gl.createBuffer(), walkerClear: gl.createBuffer() };
+      buffers = { ceiling: gl.createBuffer(), ceilingLines: gl.createBuffer(), solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer(), walker: gl.createBuffer(), walkerClear: gl.createBuffer() };
       shadow = null;
       if (!small && gl.getExtension('WEBGL_depth_texture')) { // a map of what the sun can see, for shadows
         shadowProgram = link(SHADOW_VERTEX, SHADOW_FRAGMENT);
@@ -422,9 +422,9 @@ void main() {
     }
 
     function upload() {
-      for (const key of ['solid', 'clear', 'lines', 'clearLines']) {
+      for (const key of ['solid', 'clear', 'lines', 'clearLines', 'ceiling', 'ceilingLines']) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
-        gl.bufferData(gl.ARRAY_BUFFER, mesh[key], gl.STATIC_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, mesh[key] || new Float32Array(0), gl.STATIC_DRAW);
       }
       shadowDirty = true;
     }
@@ -587,10 +587,10 @@ void main() {
       return plainQuad;
     }
 
-    /* A wide lawn under the whole plan, so it sits on a site instead of floating in a void. */
+    /* A wide plain ground under the whole plan, so it sits on a site instead of floating in a void. */
     function paintGround() {
       const y = Math.min(-0.03, mesh.min[1] - 0.02), cx = (mesh.min[0] + mesh.max[0]) / 2, cz = (mesh.min[2] + mesh.max[2]) / 2, r = 1500;
-      const corner = (x, z) => [cx + x, y, cz + z, 0, 1, 0, 0.36, 0.44, 0.27, 9];
+      const corner = (x, z) => [cx + x, y, cz + z, 0, 1, 0, 0.62, 0.61, 0.58, 1];
       gl.bindBuffer(gl.ARRAY_BUFFER, ground);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([corner(-r, -r), corner(r, -r), corner(r, r), corner(-r, -r), corner(r, r), corner(-r, r)].flat()), gl.DYNAMIC_DRAW);
       point();
@@ -746,6 +746,8 @@ void main() {
       const plain = gl.getUniformLocation(program, 'plain'), paint = gl.getUniformLocation(program, 'paint');
       gl.uniform1f(gl.getUniformLocation(program, 'finish'), lined ? 0 : 1);
       gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), frame(cam).eye);
+      // ceilings only from below: from above you look down into the rooms
+      const under = !overhead && frame(cam).eye[1] < (mesh.ceilingAt || 0) - 0.02;
       const draw = (key, kind = gl.TRIANGLES) => {
         if (!mesh[key] || !mesh[key].length) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
@@ -760,9 +762,11 @@ void main() {
         gl.polygonOffset(1, 1);
         gl.uniform4f(paint, 1, 1, 1, 1);
         draw('solid');
+        if (under) draw('ceiling');
         gl.disable(gl.POLYGON_OFFSET_FILL);
         gl.uniform4f(paint, 0.08, 0.08, 0.08, 1);
         draw('lines', gl.LINES);
+        if (under) draw('ceilingLines', gl.LINES);
         gl.uniform4f(paint, 0.5, 0.5, 0.52, 1); // glass, water and leaves: lighter lines you can see through
         draw('clearLines', gl.LINES);
         return;
@@ -771,6 +775,7 @@ void main() {
       gl.uniform1f(gl.getUniformLocation(program, 'fogFrom'), outdoors ? Math.max(60, (cam.far || 0) * 2.5) : 1e9);
       if (outdoors) paintGround();
       draw('solid');
+      if (under) draw('ceiling');
       if (follow) drawFigure('walker');
       // glass, water and leaves are drawn after, and do not hide each other
       gl.enable(gl.BLEND);

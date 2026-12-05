@@ -608,6 +608,16 @@
           <button type="button" id="drag-bend" aria-pressed="false">Bends it</button>
         </div>
       </div>
+      <div id="sel-ceiling-row" class="choice" hidden>
+        <span id="sel-ceiling-name">Ceiling</span>
+        <div id="sel-ceiling" role="group" aria-labelledby="sel-ceiling-name">
+          <button type="button" data-ceiling="flat" aria-pressed="false">Flat</button>
+          <button type="button" data-ceiling="tray" aria-pressed="false">Tray</button>
+          <button type="button" data-ceiling="coffered" aria-pressed="false">Coffered</button>
+          <button type="button" data-ceiling="beams" aria-pressed="false">Beams</button>
+          <button type="button" data-ceiling="none" aria-pressed="false">None</button>
+        </div>
+      </div>
       <label id="sel-room-name-row" class="row"><input type="checkbox" id="sel-room-name"> <span id="sel-room-name-text">Show this room’s name</span></label>
       <div id="sel-open-row" class="choice">
         <label>How far open <output id="sel-open-value"></output> <input type="range" id="sel-open" min="0" max="180" step="5"></label>
@@ -638,6 +648,14 @@
       </div>
       <label id="sel-tall-row">Height <input type="text" id="sel-tall" placeholder="Not set"></label>
       <label id="sel-lift-row">Height off the floor <input type="text" id="sel-lift" placeholder="On the floor"></label>
+      <div id="sel-rest-row" class="choice">
+        <span>Stands</span>
+        <div>
+          <button type="button" id="sel-on-floor" aria-pressed="false">On the floor</button>
+          <button type="button" id="sel-on-top" aria-pressed="false">On what is under it</button>
+          <button type="button" id="sel-on-ceiling" aria-pressed="false">Hangs from the ceiling</button>
+        </div>
+      </div>
       <label id="sel-name-row" class="row"><input type="checkbox" id="sel-show-name"> Show its name on the plan</label>
       <div id="sel-fill-row" class="choice">
         <span>Fill colour</span>

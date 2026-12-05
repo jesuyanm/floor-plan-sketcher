@@ -1057,7 +1057,8 @@
 
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
-    for (const el of of(...M.BOXED)) if (!M.isGround(el)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line * WEIGHT * 0.85)); }
+    // lowest first, so what stands on something is drawn over it
+    for (const el of of(...M.BOXED).map((e, i) => [e, i]).sort((a, b) => (a[0].lift || 0) - (b[0].lift || 0) || a[1] - b[1]).map((p) => p[0])) if (!M.isGround(el)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line * WEIGHT * 0.85)); }
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';

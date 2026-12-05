@@ -138,10 +138,17 @@
     history.past.push(snapshot());
     if (history.past.length > 200) history.past.shift();
     history.future.length = 0;
-    state.elements = next;
+    state.elements = fallen(next);
     state.layers = layers;
     noteChange();
     changed();
+  }
+
+  /* Anything that stood on something now gone comes down to the floor. */
+  function fallen(elements) {
+    const ids = new Set(elements.map((e) => e.id));
+    if (!elements.some((e) => e.sits && !ids.has(e.sits))) return elements;
+    return elements.map((e) => { if (!e.sits || ids.has(e.sits)) return e; const { sits, lift, ...rest } = e; return rest; });
   }
 
   /* Undo restores which layers exist, but not whether they are shown, locked or faded. */
@@ -857,6 +864,12 @@
     for (const b of $('sel-fills').children) b.setAttribute('aria-pressed', String(shared.size === 1 && shared.has(b.dataset.fill)));
     $('sel-tall-row').hidden = !boxed;
     $('sel-lift-row').hidden = !boxed;
+    $('sel-rest-row').hidden = !boxed || M.isGround(el);
+    if (boxed && !M.isGround(el)) {
+      $('sel-on-floor').setAttribute('aria-pressed', String(!(el.lift > 0)));
+      $('sel-on-top').setAttribute('aria-pressed', String(!!el.sits));
+      $('sel-on-ceiling').setAttribute('aria-pressed', String(!!el.hung));
+    }
     $('sel-name-row').hidden = !boxed;
     if (boxed) {
       $('sel-tall').value = optionalLength(el.tall);
@@ -869,6 +882,20 @@
     $('sel-ungroup').hidden = !items.some((e) => e.group);
     $('sel-align-row').hidden = bundles < 2;
     for (const b of $('sel-align-row').querySelectorAll('[data-align="across"], [data-align="down"]')) b.disabled = bundles < 3;
+  }
+
+  /* Riders of the given items settle again onto their new tops. */
+  function reseat(ids) {
+    const riders = state.elements.filter((e) => e.sits && ids.has(e.sits));
+    if (!riders.length) return;
+    const byIdNow = new Map(state.elements.map((e) => [e.id, e]));
+    const moved = new Map(riders.map((r) => {
+      const support = byIdNow.get(r.sits);
+      const t = topOf(support, [r.c, ...G.rectCorners(r.c, r.w * 0.4, r.h * 0.4, r.angle || 0)]);
+      return [r.id, t > 0.05 ? { ...r, lift: Math.round(t * 1000) / 1000 } : r];
+    }));
+    state.elements = state.elements.map((e) => moved.get(e.id) || e);
+    changed();
   }
 
   const setOnSelected = (key, value) => updateSelected((el) => {
@@ -888,6 +915,12 @@
         return;
       }
       setOnSelected(key, value);
+      if (key === 'lift') state.elements = state.elements.map((el) => { // a height typed by hand stays put
+        if (!selected.has(el.id)) return el;
+        const { sits, hung, liftSet, ...rest } = el;
+        return value > 0 ? { ...rest, liftSet: true } : rest;
+      });
+      reseat(selected);
     });
   }
   $('sel-show-name').addEventListener('change', (e) => setOnSelected('showName', e.target.checked));
@@ -936,6 +969,11 @@
     const ids = withNotes(selected);
     const open = new Set(pickable().map((e) => e.id)); // never anything hidden or locked
     for (const el of E.openingsOn(state.elements, [...ids], shared)) if (open.has(el.id)) ids.add(el.id);
+    // whatever stands on a carried item goes with it, and whatever stands on that
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const el of state.elements) if (el.sits && ids.has(el.sits) && !ids.has(el.id) && open.has(el.id)) { ids.add(el.id); grew = true; }
+    }
     return ids;
   }
 
@@ -1086,9 +1124,57 @@
     refreshInspector();
   });
 
+  /* ---------- where an item stands ---------- */
+
+  const withoutRest = (el) => { const { sits, hung, lift, liftSet, ...rest } = el; return rest; };
+  $('sel-on-floor').addEventListener('click', () => { updateSelected((el) => withoutRest(el)); refreshInspector(); });
+  $('sel-on-top').addEventListener('click', () => {
+    const el = only();
+    if (!el) return;
+    const others = visible().filter((o) => o.id !== el.id);
+    const pts = [el.c, ...G.rectCorners(el.c, el.w * 0.4, el.h * 0.4, el.angle || 0)];
+    let best = null, top = 0;
+    for (const o of others) {
+      if (!M.BOXED.includes(o.type) || M.isGround(o) || o.sits === el.id || o.hung || !G.pointInPolygon(el.c, M.outline(o))) continue;
+      const t = topOf(o, pts);
+      if (t > top) { top = t; best = o; }
+    }
+    if (!best || top < 0.05) { say('Move it over a table, shelf or other piece first, then try again.'); return; }
+    updateSelected((e) => ({ ...withoutRest(e), lift: Math.round(top * 1000) / 1000, sits: best.id }));
+    say(`Now on top of ${nameOf(best).toLowerCase()}.`);
+    refreshInspector();
+  });
+  $('sel-on-ceiling').addEventListener('click', () => {
+    const el = only();
+    if (!el) return;
+    const tall = heightOf(el);
+    const lift = Math.max(0, Math.round((wallHeight() - tall) * 1000) / 1000);
+    updateSelected((e) => ({ ...withoutRest(e), lift, hung: true }));
+    say(`Hung from the ceiling, ${lengthText(wallHeight())} up.`);
+    refreshInspector();
+  });
+
+  /* ---------- ceilings ---------- */
+
+  function refreshCeiling(items) {
+    const rooms = items.filter((e) => e.type === 'room');
+    $('sel-ceiling-row').hidden = !rooms.length;
+    if (!rooms.length) return;
+    const kinds = new Set(rooms.map((r) => window.Mesh3D.ceilingOf(r, R.floorKind && !(/^#[0-9a-f]{6}$/i.test(r.fill || '')) ? R.floorKind(r.label) : null)));
+    for (const b of $('sel-ceiling').children) b.setAttribute('aria-pressed', String(kinds.size === 1 && kinds.has(b.dataset.ceiling)));
+  }
+  for (const b of $('sel-ceiling').children) {
+    b.addEventListener('click', () => {
+      commit(state.elements.map((el) => (el.type === 'room' && selected.has(el.id) ? { ...el, ceiling: b.dataset.ceiling } : el)));
+      refreshInspector();
+      say(b.dataset.ceiling === 'none' ? 'No ceiling: open to the sky.' : `${b.textContent} ceiling. Walk through in 3D to see it from inside.`);
+    });
+  }
+
   /* ---------- room names ---------- */
 
   function refreshRoomName(items) {
+    refreshCeiling(items);
     const rooms = items.filter((e) => e.type === 'room');
     $('sel-room-name-row').hidden = !rooms.length;
     if (!rooms.length) return;
@@ -1583,6 +1669,68 @@
   const settle = (el, walls, extra = 0, back = false) => (snapFeel().wall && M.BOXED.includes(el.type)
     ? E.snapToWall(el, walls, catchReach() + extra, state.wallThickness, back) : el);
 
+  /* ---------- one thing on top of another ---------- */
+
+  /* How tall an item stands, from its own 3D shape. */
+  const heightOf = (el) => {
+    const m = window.Mesh3D.build([{ ...el, lift: 0 }], { height: wallHeight(), usual: state.wallThickness });
+    return m.max[1] > 0 ? m.max[1] : 0;
+  };
+  /* Things that tuck under a table or counter rather than stand on it. */
+  const SEATS = /chair|stool|seat|bench|ottoman|pouf|sofa|couch|person|people|man |woman|child|dog|cat|horse|bin\b|trolley|cart/i;
+  const NEVER_ON_TOP = ['chair', 'sofa', 'bed', 'table', 'column', 'stairs', 'lift', 'toilet', 'bath', 'shower', 'wardrobe', 'counter', 'stove', 'fridge'];
+  /* An item that, put down over another, goes on top of it: small, not a seat, and not hung or lifted by hand. */
+  // a height typed by hand, or one that puts it on a wall, is kept; the library's usual height for a lamp or vase is not
+  const stackable = (el) => M.BOXED.includes(el.type) && !NEVER_ON_TOP.includes(el.type) && !M.isGround(el) && !el.hung && !el.liftSet
+    && !(el.lift >= 1.2 && !el.sits) && el.w * el.h < 0.6 && Math.max(el.w, el.h) < 1.2 && !SEATS.test(`${el.item || ''} ${el.label || ''}`);
+  /* The highest upward-facing surface of `support` over any of the points, or 0. */
+  function topOf(support, pts) {
+    const solid = window.Mesh3D.build([support], { height: wallHeight(), usual: state.wallThickness }).solid;
+    let best = 0;
+    for (let i = 0; i < solid.length; i += 30) {
+      if (solid[i + 4] < 0.5) continue; // the normal of the first corner: only faces that look up
+      const ax = solid[i], az = solid[i + 2], bx = solid[i + 10], bz = solid[i + 12], cx = solid[i + 20], cz = solid[i + 22];
+      const det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      if (Math.abs(det) < 1e-10) continue;
+      for (const p of pts) {
+        const l1 = ((bz - cz) * (p.x - cx) + (cx - bx) * (p.y - cz)) / det, l2 = ((cz - az) * (p.x - cx) + (ax - cx) * (p.y - cz)) / det, l3 = 1 - l1 - l2;
+        if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+        best = Math.max(best, l1 * solid[i + 1] + l2 * solid[i + 11] + l3 * solid[i + 21]);
+      }
+    }
+    return best;
+  }
+  /* Put an item on whatever it was set down over, or back on the floor when it has left what it sat on. */
+  function restOn(el, others) {
+    if (!stackable(el)) return el;
+    const pts = [el.c, ...G.rectCorners(el.c, el.w * 0.4, el.h * 0.4, el.angle || 0)];
+    const myArea = el.w * el.h;
+    let best = null, top = 0;
+    for (const o of others) {
+      if (o.id === el.id || !M.BOXED.includes(o.type) || M.isGround(o) || o.sits === el.id || o.hung) continue;
+      if (o.w * o.h < myArea * 1.3 || (o.lift > 0 && !o.sits)) continue;
+      if (!G.pointInPolygon(el.c, M.outline(o))) continue;
+      const t = topOf(o, pts);
+      if (t > 0.05 && t < 2.2 && t > top) { top = t; best = o; }
+    }
+    const { sits, lift, ...rest } = el;
+    if (best) return { ...rest, lift: Math.round(top * 1000) / 1000, sits: best.id };
+    return sits ? rest : el;
+  }
+  /* After a move: everything that was carried and can stand on something finds its surface. */
+  function restAll(ids) {
+    let changedAny = false;
+    const next = state.elements.map((el) => {
+      if (!ids.has(el.id) || !stackable(el)) return el;
+      if (el.sits && ids.has(el.sits)) return el; // it travelled with what it stands on
+      const now = restOn(el, visible());
+      if (now !== el) changedAny = true;
+      return now;
+    });
+    if (changedAny) state.elements = next;
+    return changedAny;
+  }
+
   /* Corners click onto other corners, otherwise near the grid. */
   function snapCorner(p, moving) {
     const measured = action.elements.find((e) => e.id === moving && e.type === 'measure');
@@ -1691,10 +1839,11 @@
     if (entry.type === 'set') { placeSet(entry, at); return; }
     let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(at, 0.05)) });
     element = M.BOXED.includes(element.type) ? settle(element, visible(), 0, true) : E.snapToWall(element, visible(), 0.6);
+    element = restOn(element, visible());
     setTool('select');
     select([element]);
     commit(state.elements.concat(element));
-    say(`${entry.name} added. Drag it to move it.`);
+    say(element.sits ? `${entry.name} added on top of ${nameOf(byId(element.sits)).toLowerCase()}.` : `${entry.name} added. Drag it to move it.`);
   }
 
   /* A small drawing of each item, made with the same code that draws the plan. */
@@ -2497,7 +2646,9 @@
       }
       if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d, state.snap, fineStep(), gridReach(),
           snapFeel().hug ? { reach: within(snapFeel().hug), thickness: state.wallThickness } : null); draw(); return; }
-      const lone = action.originals.size === 1 ? [...action.originals.values()][0] : null;
+      // what rides on something else that is moving follows it, so it does not count as moving on its own
+      const leads = [...action.originals.values()].filter((e) => !(e.sits && action.originals.has(e.sits)));
+      const lone = leads.length === 1 ? leads[0] : null;
       const raw = d;
       d = lone && M.BOXED.includes(lone.type) ? G.snapPoint(d, fineStep()) : loosely(d); // furniture ignores the grid
       // rooms and walls click onto the edges and corners of their neighbours, ahead of the grid
@@ -2509,14 +2660,26 @@
         const fit = Mg.snapShift(mine, near, reach);
         d = { x: fit.dx === null ? d.x : raw.x + fit.dx, y: fit.dy === null ? d.y : raw.y + fit.dy };
       }
-      const single = action.originals.size === 1;
+      const single = !!lone;
       const rest = single ? visible().filter((el) => !action.originals.has(el.id)) : [];
+      let led = null;
+      if (single) { // a lone door, window or piece of furniture clings to walls
+        const moved = M.translate(lone, d);
+        led = M.BOXED.includes(moved.type) ? settle(moved, rest) : E.snapToWall(moved, rest, 0.15); // a door catches only close to a wall
+      }
+      // riders keep their place on the lead, turning with it if a wall turned it
+      const ride = (el) => {
+        const o = lone.c, turn = (led.angle || 0) - (lone.angle || 0);
+        const off = G.sub(el.c, o), cs = Math.cos(turn), sn = Math.sin(turn);
+        const c = { x: led.c.x + off.x * cs - off.y * sn, y: led.c.y + off.x * sn + off.y * cs };
+        return { ...el, c, angle: ((el.angle || 0) + (led.angle || 0) - (lone.angle || 0)) };
+      };
       state.elements = state.elements.map((el) => {
         if (!action.originals.has(el.id)) return el;
-        const moved = M.translate(action.originals.get(el.id), d);
-        if (!single) return moved;
-        // a lone door, window or piece of furniture clings to walls
-        return M.BOXED.includes(moved.type) ? settle(moved, rest) : E.snapToWall(moved, rest, 0.15); // a door catches only close to a wall
+        const from = action.originals.get(el.id);
+        if (!single) return M.translate(from, d);
+        if (from.id === lone.id) return led;
+        return led.c && lone.c && from.c ? ride(from) : M.translate(from, d);
       });
     }
     draw();
@@ -2603,7 +2766,7 @@
       grabbed = false;
       refreshInspector();
     }
-    if (done.kind === 'move' && done.moved) changed();
+    if (done.kind === 'move' && done.moved) { if (done.originals) restAll(new Set(done.originals.keys())); changed(); }
     else if (done.kind === 'move' && done.narrow && e.type === 'pointerup') {
       select([done.narrow]);
       refreshInspector();
