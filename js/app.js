@@ -791,7 +791,7 @@
         const toggle = control('button', { type: 'button', textContent: gone ? 'Put back' : 'Remove', 'aria-pressed': String(gone) });
         toggle.setAttribute('aria-label', `${gone ? 'Put back' : 'Remove'} ${piece.name}`);
         toggle.addEventListener('click', () => updateSelected((e) => P.patch(e, piece.id, { off: !gone })));
-        const colour = control('input', { type: 'color', value: P.colour(el, piece.id) || '#b08a62', disabled: gone });
+        const colour = control('input', { type: 'color', value: P.colour(el, piece.id) || piece.rgb || '#b08a62', disabled: gone });
         colour.setAttribute('aria-label', `Colour of ${piece.name}`);
         colour.addEventListener('change', () => updateSelected((e) => P.patch(e, piece.id, { fill: colour.value })));
         const finish = control('select', { disabled: gone });
@@ -2181,7 +2181,10 @@
   }
   if (Mo) {
     Mo.onChange(syncModelEntries); Mo.load();
-    Mo.onArrival(() => draw()); // a model that was still on its way is now ready to draw
+    Mo.onArrival((model) => { // a model that was still on its way is now ready to draw, and its pieces to list
+      draw();
+      if ([...selected].some((id) => { const e = byId(id); return e && e.model === model.id; })) refreshInspector();
+    });
     Mo.shippedList().then((list) => { shippedEntries = list.map(shippedEntryOf); if (shippedEntries.length) syncModelEntries(); });
   }
 

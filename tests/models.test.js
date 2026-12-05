@@ -131,3 +131,21 @@ test('Collada: a texture picture gives each triangle the colour it has at its co
   const bottom = Models.parseDae(dae.replace('0.1 0.9 0.3 0.9 0.1 0.7', '0.1 0.1 0.3 0.1 0.1 0.3'), (name) => ({ w: 2, h: 2, data }));
   assert.deepStrictEqual(Array.from(bottom.col), [0, 0, 255]);
 });
+
+test('a model splits into its colour groups, and an item can hide or recolour one', () => {
+  // two triangles of wood, one of dark metal
+  const tri = (x) => [x, 0, 0, x + 1, 0, 0, x, 1, 0];
+  const model = { id: 'furn-test', dims: { w: 3, h: 1, d: 1 }, pos: Float32Array.from([...tri(0), ...tri(1), ...tri(2)]), col: Uint8Array.from([150, 100, 60, 152, 102, 62, 30, 30, 32]), edges: new Float32Array(0) };
+  const { list, of } = Models.groups(model);
+  assert.equal(list.length, 2);
+  assert.equal(of[0], of[1]);
+  assert.notEqual(of[0], of[2]);
+  assert.equal(Models.dressed(model, undefined), model);
+  const metal = `g${of[2]}`;
+  const without = Models.dressed(model, { [metal]: { off: true } });
+  assert.equal(without.pos.length, 18);
+  const red = Models.dressed(model, { [`g${of[0]}`]: { fill: '#ff0000', mat: 'metal' } });
+  assert.ok(red.col[0] > 200 && red.col[1] < 20);
+  assert.equal(red.mats[0], 'metal');
+  assert.equal(Models.dressed(model, { [`g${of[0]}`]: { fill: '#ff0000', mat: 'metal' } }), red);
+});

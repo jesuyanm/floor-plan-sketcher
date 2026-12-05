@@ -164,7 +164,7 @@
         const c = [col[f.t * 3] / 255, col[f.t * 3 + 1] / 255, col[f.t * 3 + 2] / 255];
         const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], sat = Math.max(...c) - Math.min(...c);
         const leaf = foliage && c[1] > c[0] * 1.1 && c[1] > c[2] * 1.1;
-        const mat = model.toon ? 14 : leaf ? 11 : lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
+        const mat = model.mats && model.mats[f.t] ? matId(null, model.mats[f.t]) : model.toon ? 14 : leaf ? 11 : lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
         for (let k = 0; k < 3; k++) {
           const sum = [0, 0, 0];
           for (const g of at.get(f.keys[k])) {
@@ -428,7 +428,7 @@
     const high = (usual) => (el.tall > 0 ? el.tall : usual);
     const long = w >= h; // which way a sofa or stair runs
     if (style === 'model') {
-      const model = root.Models && root.Models.get(el.model);
+      const raw = root.Models && root.Models.get(el.model), model = raw && root.Models.dressed ? root.Models.dressed(raw, el.parts) : raw;
       if (!model) return box(-w / 2, -h / 2, w, h, 0, high(0.5), C.grey);
       const sx = w / model.dims.w, sz = h / model.dims.d, sy = el.tall > 0 ? el.tall / model.dims.h : Math.sqrt(sx * sz);
       return b3.mesh(model, (x, y, z) => { const q = at(x * sx, z * sz); return [q.x, base + y * sy, q.y]; });

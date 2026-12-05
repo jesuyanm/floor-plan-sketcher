@@ -38,8 +38,14 @@
 
   const MATERIALS = [['', 'As drawn'], ['plain', 'Painted'], ['grain', 'Wood grain'], ['stone', 'Stone'], ['metal', 'Metal'], ['gloss', 'Glass or gloss'], ['weave', 'Fabric']];
 
-  const list = (el) => { const found = entry(el); return (typeof found === 'function' ? found(el) : found || []).map(([id, name]) => ({ id, name })); };
-  const has = (el) => !!entry(el);
+  /* a real model's pieces are its colour groups, once the model has arrived */
+  const modelOf = (el) => (el && el.style === 'model' && root.Models && root.Models.get ? root.Models.get(el.model) : null);
+  const list = (el) => {
+    const model = modelOf(el);
+    if (model) return root.Models.groups(model).list.map((g) => ({ id: g.id, name: g.name, rgb: g.hex }));
+    const found = entry(el); return (typeof found === 'function' ? found(el) : found || []).map(([id, name]) => ({ id, name }));
+  };
+  const has = (el) => !!entry(el) || !!modelOf(el);
   const get = (el, id) => (el && el.parts && el.parts[id]) || {};
   const on = (el, id) => !get(el, id).off;
   const colour = (el, id) => (/^#[0-9a-f]{6}$/i.test(get(el, id).fill) ? get(el, id).fill : null);

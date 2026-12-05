@@ -551,7 +551,114 @@
     return found || null;
   };
 
+  /* ---------- a model's pieces, by colour ---------- */
+  /* A model comes as one heap of coloured triangles, so its pieces are found by colour: the wood, the cushions,
+     the metal legs. Up to six groups, each a real share of the surface; close colours count as one. */
+  const NAMES = [
+    [[245, 245, 240], 'White'], [[232, 220, 196], 'Cream'], [[205, 186, 150], 'Beige'], [[190, 190, 190], 'Light grey'], [[128, 128, 128], 'Grey'],
+    [[70, 70, 72], 'Dark grey'], [[25, 25, 25], 'Black'], [[150, 100, 60], 'Brown'], [[85, 55, 35], 'Dark brown'], [[190, 140, 90], 'Tan'],
+    [[200, 165, 80], 'Gold'], [[180, 40, 40], 'Red'], [[225, 130, 50], 'Orange'], [[230, 205, 70], 'Yellow'], [[70, 130, 60], 'Green'],
+    [[120, 125, 70], 'Olive'], [[40, 125, 130], 'Teal'], [[60, 100, 170], 'Blue'], [[35, 45, 85], 'Navy'], [[120, 70, 140], 'Purple'], [[225, 160, 170], 'Pink'],
+  ];
+  const nameOf = (rgb) => NAMES.reduce((best, n) => {
+    const d = (n[0][0] - rgb[0]) ** 2 * 0.3 + (n[0][1] - rgb[1]) ** 2 * 0.59 + (n[0][2] - rgb[2]) ** 2 * 0.11;
+    return d < best[0] ? [d, n[1]] : best;
+  }, [Infinity, ''])[1];
+  const hexOf = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  const groupCache = new WeakMap();
+  function groups(model) {
+    if (groupCache.has(model)) return groupCache.get(model);
+    const { pos, col } = model, n = col.length / 3, area = new Float32Array(n);
+    for (let t = 0; t < n; t++) {
+      const o = t * 9, ax = pos[o + 3] - pos[o], ay = pos[o + 4] - pos[o + 1], az = pos[o + 5] - pos[o + 2];
+      const bx = pos[o + 6] - pos[o], by = pos[o + 7] - pos[o + 1], bz = pos[o + 8] - pos[o + 2];
+      area[t] = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) + 1e-9;
+    }
+    const dist = (t, c) => (col[t * 3] - c[0]) ** 2 + (col[t * 3 + 1] - c[1]) ** 2 + (col[t * 3 + 2] - c[2]) ** 2;
+    // start from the colour with the most surface, then each time the colour furthest from those chosen
+    const centres = [];
+    let first = 0;
+    for (let t = 1; t < n; t++) if (area[t] > area[first]) first = t;
+    if (n) centres.push([col[first * 3], col[first * 3 + 1], col[first * 3 + 2]]);
+    const near = new Float32Array(n).fill(Infinity);
+    while (n && centres.length < 6) {
+      let far = -1, at = 0;
+      for (let t = 0; t < n; t++) { near[t] = Math.min(near[t], dist(t, centres[centres.length - 1])); const s = near[t] * Math.sqrt(area[t]); if (s > far) { far = s; at = t; } }
+      if (near[at] < 30 * 30) break;
+      centres.push([col[at * 3], col[at * 3 + 1], col[at * 3 + 2]]);
+    }
+    const of = new Uint8Array(n);
+    for (let round = 0; round < 8; round++) {
+      const sum = centres.map(() => [0, 0, 0, 0]);
+      for (let t = 0; t < n; t++) {
+        let best = 0, bd = Infinity;
+        centres.forEach((c, i) => { const d = dist(t, c); if (d < bd) { bd = d; best = i; } });
+        of[t] = best; const s = sum[best], a = area[t];
+        s[0] += col[t * 3] * a; s[1] += col[t * 3 + 1] * a; s[2] += col[t * 3 + 2] * a; s[3] += a;
+      }
+      sum.forEach((s, i) => { if (s[3]) centres[i] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
+    }
+    // fold away slivers (under 2% of the surface) and near twins into their closest group
+    const total = area.reduce((a, b) => a + b, 0) || 1, share = centres.map(() => 0);
+    for (let t = 0; t < n; t++) share[of[t]] += area[t] / total;
+    const into = centres.map((_, i) => i);
+    const gap = (a, b) => Math.hypot(centres[a][0] - centres[b][0], centres[a][1] - centres[b][1], centres[a][2] - centres[b][2]);
+    const order = centres.map((_, i) => i).sort((a, b) => share[b] - share[a]);
+    for (const i of order.slice().reverse()) {
+      const others = order.filter((j) => j !== i && into[j] === j && share[j] > share[i]);
+      if (!others.length) continue;
+      const j = others.reduce((b, k) => (gap(i, k) < gap(i, b) ? k : b));
+      if (share[i] < 0.02 || gap(i, j) < 34) { into[i] = j; share[j] += share[i]; share[i] = 0; }
+    }
+    const root2 = (i) => (into[i] === i ? i : root2(into[i]));
+    const kept = order.filter((i) => into[i] === i), number = new Map(kept.map((i, k) => [i, k]));
+    for (let t = 0; t < n; t++) of[t] = number.get(root2(of[t]));
+    const mean = kept.map(() => [0, 0, 0, 0]);
+    for (let t = 0; t < n; t++) { const m = mean[of[t]], a = area[t]; m[0] += col[t * 3] * a; m[1] += col[t * 3 + 1] * a; m[2] += col[t * 3 + 2] * a; m[3] += a; }
+    const seen = new Map();
+    const list = kept.map((i, k) => {
+      const rgb = [mean[k][0] / mean[k][3], mean[k][1] / mean[k][3], mean[k][2] / mean[k][3]], base = nameOf(rgb);
+      const count = (seen.get(base) || 0) + 1; seen.set(base, count);
+      return { id: `g${k}`, rgb, hex: hexOf(rgb), share: share[i], name: `${base}${count > 1 ? ` ${count}` : ''} parts, ${Math.max(1, Math.round(share[i] * 100))}%` };
+    });
+    const found = { of, list };
+    groupCache.set(model, found);
+    return found;
+  }
+
+  /* The model with an item's piece changes made: pieces taken away, recoloured (keeping the picture's light and dark),
+     or given another finish. The same changes give back the same copy. */
+  const dressedCache = new Map();
+  let dressedCount = 0;
+  function dressed(model, parts) {
+    if (!model || !parts || !Object.keys(parts).some((k) => /^g\d$/.test(k))) return model;
+    const key = `${model.id}|${JSON.stringify(parts)}`;
+    if (dressedCache.has(key)) return dressedCache.get(key);
+    const { of, list } = groups(model), n = of.length;
+    const want = list.map((g) => parts[g.id] || {});
+    const fill = want.map((w) => (/^#[0-9a-f]{6}$/i.test(w.fill || '') ? [1, 3, 5].map((i) => parseInt(w.fill.slice(i, i + 2), 16)) : null));
+    const lumOf = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b + 1;
+    const keep = [];
+    for (let t = 0; t < n; t++) if (!want[of[t]].off) keep.push(t);
+    const pos = new Float32Array(keep.length * 9), col = new Uint8Array(keep.length * 3), mats = keep.length && want.some((w) => w.mat) ? new Array(keep.length) : null;
+    keep.forEach((t, i) => {
+      pos.set(model.pos.subarray(t * 9, t * 9 + 9), i * 9);
+      const g = of[t], f = fill[g], r = model.col[t * 3], gr = model.col[t * 3 + 1], b = model.col[t * 3 + 2];
+      if (f) {
+        const k = Math.max(0.55, Math.min(1.5, lumOf(r, gr, b) / lumOf(...list[g].rgb)));
+        col[i * 3] = Math.min(255, f[0] * k); col[i * 3 + 1] = Math.min(255, f[1] * k); col[i * 3 + 2] = Math.min(255, f[2] * k);
+      } else { col[i * 3] = r; col[i * 3 + 1] = gr; col[i * 3 + 2] = b; }
+      if (mats) mats[i] = want[g].mat || '';
+    });
+    const anyOff = keep.length < n;
+    const copy = { ...model, id: `${model.id}~${(++dressedCount).toString(36)}`, pos, col, mats, edges: anyOff ? featureEdges(pos, model.dims) : model.edges };
+    if (dressedCache.size > 40) dressedCache.delete(dressedCache.keys().next().value);
+    dressedCache.set(key, copy);
+    return copy;
+  }
+
   const Models = {
+    groups, dressed,
     readFiles, parseDae, unzip, normalise, topView, load, add, remove, stage, parseObj, parseMtl, parseGltf, parseGlb,
     unpack, get: lookup, ensure, shippedList, shipped, onArrival: (fn) => arrivals.push(fn), isLoaded: (id) => models.has(id) || packed.has(id),
     all: () => [...models.values()],

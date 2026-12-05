@@ -334,7 +334,7 @@
 
     if (el.style === 'model') { // an imported model, seen from above
       const model = root.Models && root.Models.get(el.model);
-      const picture = model && !ctx.beginGroup ? root.Models.topView(model, COLOUR) : null;
+      const picture = model && !ctx.beginGroup ? root.Models.topView(root.Models.dressed ? root.Models.dressed(model, el.parts) : model, COLOUR) : null;
       if (picture) ctx.drawImage(picture, x, y, w, h);
       else { ctx.fillStyle = 'rgba(0, 0, 0, 0)'; ctx.setLineDash(model ? [] : [line * 5, line * 4]); }
       ctx.beginPath(); ctx.rect(x, y, w, h); ctx.stroke();
