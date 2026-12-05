@@ -475,6 +475,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Double vanity, white, with two mirrors, 1.83 m", 'appliance', 1.83, 0.716, "white double vanity|vanity with mirrors|double sink vanity");
   f("Bathroom tray with soap bottles and a plant", 'appliance', 0.57, 0.551, "bathroom tray|toiletries|soap bottles");
   f("Shower door, glass, 85 cm", 'appliance', 0.847, 0.057, "shower door|glass shower door|shower screen");
+  f("Toiletry bottles and jars, set of six", 'appliance', 0.373, 0.104, "toiletry bottles|lotion bottles|bathroom bottles");
 
   group = 'Laundry and utility';
   f('Washing machine', 'washer', 0.6, 0.6, 'washer|washing machine');

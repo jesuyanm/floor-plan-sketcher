@@ -3719,5 +3719,22 @@
   "for": [
    "Shower door, glass, 85 cm"
   ]
+ },
+ {
+  "id": "rm_toiletry_bottles_jars",
+  "name": "Toiletry bottles and jars, set of six",
+  "w": 0.373,
+  "d": 0.104,
+  "h": 0.185,
+  "triangles": 55042,
+  "bytes": 1155922,
+  "words": [
+   "toiletry bottles",
+   "lotion bottles",
+   "bathroom bottles"
+  ],
+  "for": [
+   "Toiletry bottles and jars, set of six"
+  ]
  }
 ]

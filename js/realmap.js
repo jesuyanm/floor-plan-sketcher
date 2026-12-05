@@ -2590,6 +2590,13 @@ window.RealMap = {
   "d": 0.057,
   "h": 2.282
  },
+ "Toiletry bottles and jars, set of six": {
+  "model": "furn-rm_toiletry_bottles_jars",
+  "picture": "models/furniture/rm_toiletry_bottles_jars.png",
+  "w": 0.373,
+  "d": 0.104,
+  "h": 0.185
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",

@@ -29,7 +29,7 @@ MOVES = [
     ('Toilet, close-coupled', 'Bathroom'), ('Round wall basin', 'Bathroom'), ('Vanity unit', 'Bathroom'), ('Towel radiator', 'Bathroom'),
     ('Shower column', 'Bathroom'), ('Soap dispenser', 'Bathroom'), ('Tissue box', 'Bathroom'), ('Basin tap', 'Bathroom'),
     ('Bathtub, freestanding', 'Bathroom'), ('Basin, rectangular', 'Bathroom'), ('Towel rail', 'Bathroom'), ('Wall basin tap', 'Bathroom'),
-    ('Double trough basin', 'Bathroom'), ('Double vanity', 'Bathroom'), ('Bathroom tray', 'Bathroom'), ('Shower door', 'Bathroom'),
+    ('Double trough basin', 'Bathroom'), ('Double vanity', 'Bathroom'), ('Bathroom tray', 'Bathroom'), ('Shower door', 'Bathroom'), ('Toiletry', 'Bathroom'),
     # Laundry, garage, dressing
     ('Round laundry basket', 'Laundry and utility'), ('Washing machine', 'Laundry and utility'),
     ('Bicycle', 'Garage and vehicles'), ('Clothes rail', 'Makeup and dressing'),
