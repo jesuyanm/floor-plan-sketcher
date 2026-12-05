@@ -73,6 +73,15 @@
   f("Headboard, curved, woven tan, 2.1 m", 'appliance', 2.136, 0.408, "headboard|curved headboard|woven headboard");
   f("Bed made up with grey bedding, 2.5 m wide", 'appliance', 2.48, 2.322, "grey bed|made up bed|bed with bedding");
   f("Headboard, tall rattan, 2.1 m", 'appliance', 2.133, 0.538, "rattan headboard|tall headboard");
+  f("Bed, 120 cm, tall grey panel headboard, white bedding", 'appliance', 1.203, 2.239, "grey headboard bed|panel headboard bed");
+  f("Bed, king, low oak platform with wide headboard", 'appliance', 2.687, 2.097, "platform bed|oak bed|low bed");
+  f("Bed, single, charcoal throw on a white base", 'appliance', 1.061, 2.036, "charcoal bed|grey throw bed");
+  f("Bed, single, tall wood headboard, orange cushions", 'appliance', 1.098, 1.985, "wood headboard bed|single bed with headboard");
+  f("Bed, double, teal upholstered headboard", 'appliance', 1.56, 2.523, "teal bed|upholstered bed");
+  f("Bed, single, dark grey headboard, patterned throw", 'appliance', 1.175, 2.254, "dark headboard bed|single bed dark grey");
+  f("Bed, small double, mint green with drawers", 'appliance', 1.394, 2.259, "mint bed|bed with drawers|storage bed");
+  f("Mattress on the floor with bedding", 'appliance', 1.089, 2.048, "floor mattress|mattress");
+  f("Bed, double, iron headboard and wooden posts", 'appliance', 1.728, 2.295, "iron bed|metal bed|wrought iron bed");
 
   group = 'Seats and built-ins';
   f('Window seat', 'windowseat', 1.8, 0.55, 'window seat');
@@ -98,6 +107,10 @@
   f('Kids table and chairs', 'kidstable', 1.1, 1.1, 'kids table');
   f('Bean bag', 'beanbag', 0.8, 0.8, 'bean bag');
   f('Rocking chair', 'rocker', 0.7, 0.9, 'rocking chair');
+  f("Kids bed, pink floral bedding", 'appliance', 1.131, 2.283, "girls bed|pink bed|kids bed");
+  f("Kids bed, white slatted wood, bare mattress", 'appliance', 1.04, 1.983, "white wooden bed|slatted bed");
+  f("Kids house bed with a trundle", 'appliance', 1.185, 2.178, "house bed|montessori bed|trundle house bed");
+  f("Loft bed, oak, with a ladder", 'appliance', 2.086, 1.24, "loft bed with ladder|high sleeper");
 
   group = 'Living';
   item('Armchair', 'sofa', 0.9, 0.85, typed('armchair'));

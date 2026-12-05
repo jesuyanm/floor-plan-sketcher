@@ -2597,6 +2597,118 @@ window.RealMap = {
   "d": 0.104,
   "h": 0.185
  },
+ "Bed, 120 cm, tall grey panel headboard, white bedding": {
+  "model": "furn-rm_bed_120_grey_panel_headboard",
+  "picture": "models/furniture/rm_bed_120_grey_panel_headboard.png",
+  "w": 1.203,
+  "d": 2.239,
+  "h": 1.22
+ },
+ "Bed, king, low oak platform with wide headboard": {
+  "model": "furn-rm_bed_king_oak_platform",
+  "picture": "models/furniture/rm_bed_king_oak_platform.png",
+  "w": 2.687,
+  "d": 2.097,
+  "h": 0.78
+ },
+ "Bed, single, charcoal throw on a white base": {
+  "model": "furn-rm_bed_single_charcoal_throw",
+  "picture": "models/furniture/rm_bed_single_charcoal_throw.png",
+  "w": 1.061,
+  "d": 2.036,
+  "h": 0.866
+ },
+ "Bed, single, tall wood headboard, orange cushions": {
+  "model": "furn-rm_bed_single_wood_headboard",
+  "picture": "models/furniture/rm_bed_single_wood_headboard.png",
+  "w": 1.098,
+  "d": 1.985,
+  "h": 1.246
+ },
+ "Bed, double, teal upholstered headboard": {
+  "model": "furn-rm_bed_double_teal_headboard",
+  "picture": "models/furniture/rm_bed_double_teal_headboard.png",
+  "w": 1.56,
+  "d": 2.523,
+  "h": 1.31
+ },
+ "Bed, single, dark grey headboard, patterned throw": {
+  "model": "furn-rm_bed_single_dark_headboard",
+  "picture": "models/furniture/rm_bed_single_dark_headboard.png",
+  "w": 1.175,
+  "d": 2.254,
+  "h": 1.151
+ },
+ "Bed, small double, mint green with drawers": {
+  "model": "furn-rm_bed_mint_drawers",
+  "picture": "models/furniture/rm_bed_mint_drawers.png",
+  "w": 1.394,
+  "d": 2.259,
+  "h": 0.841
+ },
+ "Mattress on the floor with bedding": {
+  "model": "furn-rm_mattress_floor_bedding",
+  "picture": "models/furniture/rm_mattress_floor_bedding.png",
+  "w": 1.089,
+  "d": 2.048,
+  "h": 0.457
+ },
+ "Bed, double, iron headboard and wooden posts": {
+  "model": "furn-rm_bed_double_iron_wood_posts",
+  "picture": "models/furniture/rm_bed_double_iron_wood_posts.png",
+  "w": 1.728,
+  "d": 2.295,
+  "h": 1.502
+ },
+ "Kids bed, pink floral bedding": {
+  "model": "furn-rm_kids_bed_pink_floral",
+  "picture": "models/furniture/rm_kids_bed_pink_floral.png",
+  "w": 1.131,
+  "d": 2.283,
+  "h": 1.152
+ },
+ "Kids bed, white slatted wood, bare mattress": {
+  "model": "furn-rm_kids_bed_white_slatted",
+  "picture": "models/furniture/rm_kids_bed_white_slatted.png",
+  "w": 1.04,
+  "d": 1.983,
+  "h": 0.94
+ },
+ "Kids house bed with a trundle": {
+  "model": "furn-rm_kids_house_bed_trundle",
+  "picture": "models/furniture/rm_kids_house_bed_trundle.png",
+  "w": 1.185,
+  "d": 2.178,
+  "h": 1.902
+ },
+ "Loft bed, oak, with a ladder": {
+  "model": "furn-rm_loft_bed_oak_ladder",
+  "picture": "models/furniture/rm_loft_bed_oak_ladder.png",
+  "w": 2.086,
+  "d": 1.24,
+  "h": 1.785
+ },
+ "Single bed": {
+  "model": "furn-rm_std_single_bed",
+  "picture": "models/furniture/rm_std_single_bed.png",
+  "w": 0.9,
+  "d": 2.0,
+  "h": 1.138
+ },
+ "Twin XL bed": {
+  "model": "furn-rm_std_twin_xl_bed",
+  "picture": "models/furniture/rm_std_twin_xl_bed.png",
+  "w": 0.97,
+  "d": 2.03,
+  "h": 1.187
+ },
+ "Queen bed": {
+  "model": "furn-rm_std_queen_bed",
+  "picture": "models/furniture/rm_std_queen_bed.png",
+  "w": 1.5,
+  "d": 2.0,
+  "h": 1.307
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
