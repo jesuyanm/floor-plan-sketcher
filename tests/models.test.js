@@ -149,3 +149,14 @@ test('a model splits into its colour groups, and an item can hide or recolour on
   assert.equal(red.mats[0], 'metal');
   assert.equal(Models.dressed(model, { [`g${of[0]}`]: { fill: '#ff0000', mat: 'metal' } }), red);
 });
+
+test('a double-sided flat panel has lines round its border only, not across its triangles', () => {
+  const { featureEdges } = require('../js/models.js');
+  const A = [0, 0, 0], B = [1, 0, 0], C = [1, 1, 0], D = [0, 1, 0];
+  const pos = Float32Array.from([A, B, C, A, C, D, /* the back */ A, C, B, A, D, C].flat());
+  const edges = featureEdges(pos, { w: 1, h: 1, d: 0.01 });
+  for (let i = 0; i < edges.length; i += 6) {
+    const dx = edges[i + 3] - edges[i], dy = edges[i + 4] - edges[i + 1];
+    assert.ok(!dx || !dy, 'no line along the diagonal');
+  }
+});

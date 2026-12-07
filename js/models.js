@@ -424,8 +424,9 @@
     }
     const out = [];
     for (const { from, to, n } of edges.values()) {
-      // two faces with nearly opposite normals are a flipped copy of the same face; one face is an open border
-      const sharp = n.length === 1 || n.length > 2 || Math.abs(n[0][0] * n[1][0] + n[0][1] * n[1][1] + n[0][2] * n[1][2]) < 0.8;
+      // one face is an open border; otherwise a corner is where any two faces turn by more than about 45 degrees. Faces with
+      // opposite normals are a flipped copy of the same face (double-sided models share each edge four times), not a corner.
+      const sharp = n.length === 1 || n.some((m) => Math.abs(n[0][0] * m[0] + n[0][1] * m[1] + n[0][2] * m[2]) < 0.7);
       if (sharp) out.push(pos[from], pos[from + 1], pos[from + 2], pos[to], pos[to + 1], pos[to + 2]);
     }
     return Float32Array.from(out);
@@ -660,7 +661,7 @@
   const Models = {
     groups, dressed,
     readFiles, parseDae, unzip, normalise, topView, load, add, remove, stage, parseObj, parseMtl, parseGltf, parseGlb,
-    unpack, get: lookup, ensure, shippedList, shipped, onArrival: (fn) => arrivals.push(fn), isLoaded: (id) => models.has(id) || packed.has(id),
+    unpack, featureEdges, get: lookup, ensure, shippedList, shipped, onArrival: (fn) => arrivals.push(fn), isLoaded: (id) => models.has(id) || packed.has(id),
     all: () => [...models.values()],
     onChange: (fn) => listeners.push(fn),
     MAX_TRIANGLES,

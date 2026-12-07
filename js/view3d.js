@@ -37,7 +37,7 @@
     precision mediump float;
     #endif
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
-    uniform float sketch; uniform float plain; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
+    uniform float sketch; uniform float plain; uniform float tinted; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
     uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
     uniform vec4 clipPlane; uniform float clipOn; uniform sampler2D reflA; uniform sampler2D reflB; uniform sampler2D reflC; uniform vec4 planeA; uniform vec4 planeB; uniform vec4 planeC; uniform vec2 viewSize; uniform float reflOn;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -62,7 +62,14 @@
     }
     void main() {
       if (clipOn > 0.5 && dot(clipPlane.xyz, where) + clipPlane.w < 0.004) discard;
-      if (plain > 0.5 || finish < 0.5) { gl_FragColor = shade; return; }
+      if (plain > 0.5 || finish < 0.5) {
+        gl_FragColor = shade;
+        if (tinted > 0.5) { // line drawing: level faces stay paper white, upright ones take a light pencil tone by the way they face
+          vec3 f = normalize(facing);
+          if (abs(f.y) < 0.5) gl_FragColor.rgb *= 0.885 + 0.1 * abs(f.x * 0.83 + f.z * 0.55);
+        }
+        return;
+      }
       vec3 n = normalize(facing), toEye = normalize(eyeAt - where);
       if (dot(n, toEye) < 0.0) n = -n;
       bool level = abs(n.y) > 0.5;
@@ -333,6 +340,23 @@ void main() {
   gl_FragColor = vec4(colour, 1.0);
 }`;
 
+  /* Line drawing: a heavier outline where one thing stands in front of another, laid over the fine lines. */
+  const OUTLINE = `precision highp float;
+varying vec2 uv;
+uniform sampler2D depthMap;
+uniform vec2 pixel, clip;
+float straight(vec2 p) { float z = texture2D(depthMap, p).r * 2.0 - 1.0; return 2.0 * clip.x * clip.y / (clip.y + clip.x - z * (clip.y - clip.x)); }
+void main() {
+  float c = 1.0 / straight(uv), line = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 o = i == 0 ? vec2(1.0, 0.0) : (i == 1 ? vec2(0.0, 1.0) : (i == 2 ? vec2(0.7, 0.7) : vec2(0.7, -0.7)));
+    float bend = 1.0 / straight(uv + o * pixel) + 1.0 / straight(uv - o * pixel) - 2.0 * c;
+    // only the far side of a step is inked, so the line is one stroke wide and sits just outside the nearer thing
+    line = max(line, smoothstep(0.006, 0.022, bend / c));
+  }
+  gl_FragColor = vec4(0.07, 0.07, 0.08, 1.0) * (line * 0.9);
+}`;
+
   function create(canvas, options = {}) {
     const small = !!options.small; // little pictures: no shadows
     let gl = null, sky = null, ground = null, post = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
@@ -409,12 +433,12 @@ void main() {
       ground = gl.createBuffer();
       post = null;
       if (!small && gl.getExtension('WEBGL_depth_texture')) {
-        const occlude = link(QUAD, OCCLUDE), compose = link(QUAD, COMPOSE);
+        const occlude = link(QUAD, OCCLUDE), compose = link(QUAD, COMPOSE), outline = link(QUAD, OUTLINE);
         if (occlude && compose) {
           const quad = gl.createBuffer();
           gl.bindBuffer(gl.ARRAY_BUFFER, quad);
           gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-          post = { occlude, compose, quad, sceneFrame: gl.createFramebuffer(), occlusionFrame: gl.createFramebuffer(), colour: gl.createTexture(), depth: gl.createTexture(), occlusion: gl.createTexture(), w: 0, h: 0 };
+          post = { occlude, compose, outline, quad, sceneFrame: gl.createFramebuffer(), occlusionFrame: gl.createFramebuffer(), colour: gl.createTexture(), depth: gl.createTexture(), occlusion: gl.createTexture(), w: 0, h: 0 };
         }
       }
       shadowDirty = true;
@@ -515,6 +539,44 @@ void main() {
       gl.activeTexture(gl.TEXTURE0);
       gl.enableVertexAttribArray(1);
       gl.enableVertexAttribArray(2);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+    }
+
+    /* The depth of the solid things drawn once more off screen, and the outlines found in it laid over the line drawing. */
+    function outlinePicture(width, height, cam) {
+      sizePost(width, height);
+      if (!post.ok) return;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, null); // not reading the picture being drawn into
+      gl.bindFramebuffer(gl.FRAMEBUFFER, post.sceneFrame);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(program);
+      for (const key of ['solid', 'ceiling']) {
+        if ((key === 'ceiling' && !(frame(cam).eye[1] < (mesh.ceilingAt || 0) - 0.02)) || !mesh[key] || !mesh[key].length) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
+        point();
+        gl.drawArrays(gl.TRIANGLES, 0, mesh[key].length / 10);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.disableVertexAttribArray(1);
+      gl.disableVertexAttribArray(2);
+      gl.useProgram(post.outline);
+      gl.bindBuffer(gl.ARRAY_BUFFER, post.quad);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, post.depth);
+      gl.uniform1i(gl.getUniformLocation(post.outline, 'depthMap'), 0);
+      gl.uniform2f(gl.getUniformLocation(post.outline, 'pixel'), 1 / width, 1 / height);
+      gl.uniform2f(gl.getUniformLocation(post.outline, 'clip'), cam.near || Math.max(0.05, cam.far / 200), cam.end || cam.far * 6 + 100);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enableVertexAttribArray(1);
+      gl.enableVertexAttribArray(2);
+      gl.disable(gl.BLEND);
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);
     }
@@ -761,14 +823,17 @@ void main() {
         gl.enable(gl.POLYGON_OFFSET_FILL);
         gl.polygonOffset(1, 1);
         gl.uniform4f(paint, 1, 1, 1, 1);
+        gl.uniform1f(gl.getUniformLocation(program, 'tinted'), 1);
         draw('solid');
         if (under) draw('ceiling');
+        gl.uniform1f(gl.getUniformLocation(program, 'tinted'), 0);
         gl.disable(gl.POLYGON_OFFSET_FILL);
-        gl.uniform4f(paint, 0.08, 0.08, 0.08, 1);
+        gl.uniform4f(paint, 0.34, 0.34, 0.36, 1);
         draw('lines', gl.LINES);
         if (under) draw('ceilingLines', gl.LINES);
-        gl.uniform4f(paint, 0.5, 0.5, 0.52, 1); // glass, water and leaves: lighter lines you can see through
+        gl.uniform4f(paint, 0.62, 0.62, 0.65, 1); // glass, water and leaves: lighter lines you can see through
         draw('clearLines', gl.LINES);
+        if (post && !overhead) outlinePicture(width, height, cam);
         return;
       }
       gl.uniform1f(plain, 0);
