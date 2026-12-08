@@ -160,3 +160,17 @@ test('a double-sided flat panel has lines round its border only, not across its 
     assert.ok(!dx || !dy, 'no line along the diagonal');
   }
 });
+
+test('a finely meshed model keeps its long edges and drops loose little dashes', () => {
+  const pos = [];
+  const tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  // a flat 1 m sheet in 2 cm squares (5000 triangles, border all round), and one 1 cm scrap floating above it
+  for (let x = 0; x < 50; x++) for (let z = 0; z < 50; z++) {
+    const p = (i, j) => [i * 0.02, 0, j * 0.02];
+    tri(p(x, z), p(x + 1, z), p(x + 1, z + 1));
+    tri(p(x, z), p(x + 1, z + 1), p(x, z + 1));
+  }
+  tri([0.5, 0.2, 0.5], [0.51, 0.2, 0.5], [0.5, 0.2, 0.51]);
+  const edges = Models.featureEdges(Float32Array.from(pos), { w: 1, h: 0.2, d: 1 });
+  assert.equal(edges.length / 6, 200);
+});

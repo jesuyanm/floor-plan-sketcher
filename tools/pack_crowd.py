@@ -185,7 +185,20 @@ def cluster(T, C, cells=800):
     np.add.at(col, inv, C[ok]); np.add.at(cnt, inv, 1)
     return g[ok][first] * step + lo, col / cnt[:, None]
 
+BACK = np.array([164, 178, 187]) / 255   # the blue-grey SketchUp gives the unpainted back of a face
+
+def one_sided(T, C):
+    """SketchUp writes a face twice, once for each side. Keep one of each, the side that is not the default back colour,
+    so the two do not flicker through each other and the triangles are not spent twice."""
+    q = np.round(T / 1e-4).astype(np.int64)
+    key = (q[..., 0] * 73856093) ^ (q[..., 1] * 19349663) ^ (q[..., 2] * 83492791)
+    best = np.argsort(-np.linalg.norm(C - BACK, axis=1), kind='stable')   # front colours first
+    _, first = np.unique(np.sort(key, axis=1)[best], axis=0, return_index=True)
+    keep = np.sort(best[first])
+    return T[keep], C[keep]
+
 def pack_one(T, C, out, pid):
+    T, C = one_sided(T, C)
     if os.environ.get('PACK_CLUSTER') and len(T) > MAX_TRIS: T, C = cluster(T, C)
     P, F, C = weld(T, C)
     if len(F) > MAX_TRIS:

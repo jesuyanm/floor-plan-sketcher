@@ -5,8 +5,8 @@
   "w": 0.61,
   "d": 0.634,
   "h": 1.729,
-  "triangles": 784,
-  "bytes": 16504,
+  "triangles": 392,
+  "bytes": 8272,
   "words": [
    "fridge",
    "refrigerator"
@@ -21,8 +21,8 @@
   "w": 0.908,
   "d": 0.686,
   "h": 1.978,
-  "triangles": 3920,
-  "bytes": 82360,
+  "triangles": 1960,
+  "bytes": 41200,
   "words": [
    "fridge",
    "refrigerator"
@@ -37,8 +37,8 @@
   "w": 0.675,
   "d": 0.726,
   "h": 1.764,
-  "triangles": 1372,
-  "bytes": 28852,
+  "triangles": 636,
+  "bytes": 13396,
   "words": [
    "fridge",
    "refrigerator",
@@ -54,8 +54,8 @@
   "w": 0.6,
   "d": 0.65,
   "h": 1.755,
-  "triangles": 296,
-  "bytes": 6256,
+  "triangles": 148,
+  "bytes": 3148,
   "words": [
    "fridge",
    "refrigerator"
@@ -70,8 +70,8 @@
   "w": 0.889,
   "d": 0.724,
   "h": 1.781,
-  "triangles": 1284,
-  "bytes": 27004,
+  "triangles": 642,
+  "bytes": 13522,
   "words": [
    "fridge",
    "refrigerator"
@@ -86,8 +86,8 @@
   "w": 0.91,
   "d": 0.771,
   "h": 1.769,
-  "triangles": 6202,
-  "bytes": 130282,
+  "triangles": 3101,
+  "bytes": 65161,
   "words": [
    "fridge",
    "refrigerator",
@@ -103,8 +103,8 @@
   "w": 0.9,
   "d": 0.522,
   "h": 1.09,
-  "triangles": 6388,
-  "bytes": 134188,
+  "triangles": 3194,
+  "bytes": 67114,
   "words": [
    "range hood",
    "hood",
@@ -120,8 +120,8 @@
   "w": 0.77,
   "d": 0.539,
   "h": 0.102,
-  "triangles": 648,
-  "bytes": 13648,
+  "triangles": 324,
+  "bytes": 6844,
   "words": [
    "cooktop",
    "hob"
@@ -136,8 +136,8 @@
   "w": 3.0,
   "d": 0.92,
   "h": 1.1,
-  "triangles": 3030,
-  "bytes": 63670,
+  "triangles": 1514,
+  "bytes": 31834,
   "words": [
    "island with hob"
   ],
@@ -151,8 +151,8 @@
   "w": 0.464,
   "d": 0.523,
   "h": 0.909,
-  "triangles": 2498,
-  "bytes": 52498,
+  "triangles": 1249,
+  "bytes": 26269,
   "words": [
    "bar stool",
    "stool"
@@ -167,8 +167,8 @@
   "w": 0.6,
   "d": 0.651,
   "h": 2.15,
-  "triangles": 3488,
-  "bytes": 73288,
+  "triangles": 1744,
+  "bytes": 36664,
   "words": [
    "tall cabinet with appliance"
   ],
@@ -182,8 +182,8 @@
   "w": 0.8,
   "d": 0.588,
   "h": 0.76,
-  "triangles": 144,
-  "bytes": 3064,
+  "triangles": 72,
+  "bytes": 1552,
   "words": [
    "open base cabinet"
   ],
@@ -197,8 +197,8 @@
   "w": 0.8,
   "d": 0.588,
   "h": 0.76,
-  "triangles": 176,
-  "bytes": 3736,
+  "triangles": 88,
+  "bytes": 1888,
   "words": [
    "base cabinet with drawer opening"
   ],
@@ -212,8 +212,8 @@
   "w": 0.6,
   "d": 0.588,
   "h": 0.76,
-  "triangles": 120,
-  "bytes": 2560,
+  "triangles": 60,
+  "bytes": 1300,
   "words": [
    "open base cabinet 60"
   ],
@@ -227,8 +227,8 @@
   "w": 0.4,
   "d": 0.588,
   "h": 0.76,
-  "triangles": 120,
-  "bytes": 2560,
+  "triangles": 60,
+  "bytes": 1300,
   "words": [
    "open base cabinet 40"
   ],
@@ -242,8 +242,8 @@
   "w": 0.2,
   "d": 0.37,
   "h": 0.76,
-  "triangles": 96,
-  "bytes": 2056,
+  "triangles": 48,
+  "bytes": 1048,
   "words": [
    "open base cabinet 20"
   ],
@@ -257,8 +257,8 @@
   "w": 0.5,
   "d": 0.588,
   "h": 2.15,
-  "triangles": 120,
-  "bytes": 2560,
+  "triangles": 60,
+  "bytes": 1300,
   "words": [
    "tall open cabinet"
   ],
@@ -272,8 +272,8 @@
   "w": 0.7,
   "d": 0.318,
   "h": 0.74,
-  "triangles": 120,
-  "bytes": 2560,
+  "triangles": 60,
+  "bytes": 1300,
   "words": [
    "open wall cabinet"
   ],
@@ -287,8 +287,8 @@
   "w": 1.1,
   "d": 0.318,
   "h": 0.74,
-  "triangles": 320,
-  "bytes": 6760,
+  "triangles": 160,
+  "bytes": 3400,
   "words": [
    "wall cabinet with lift-up door"
   ],
@@ -302,8 +302,8 @@
   "w": 0.992,
   "d": 0.482,
   "h": 0.946,
-  "triangles": 156,
-  "bytes": 3316,
+  "triangles": 78,
+  "bytes": 1678,
   "words": [
    "base cabinet with two drawers"
   ],
@@ -317,8 +317,8 @@
   "w": 0.45,
   "d": 0.464,
   "h": 0.946,
-  "triangles": 144,
-  "bytes": 3064,
+  "triangles": 72,
+  "bytes": 1552,
   "words": [
    "base cabinet with shelves"
   ],
@@ -332,8 +332,8 @@
   "w": 3.0,
   "d": 0.9,
   "h": 1.1,
-  "triangles": 222,
-  "bytes": 4702,
+  "triangles": 110,
+  "bytes": 2350,
   "words": [
    "island worktop",
    "countertop"
@@ -348,8 +348,8 @@
   "w": 0.118,
   "d": 0.255,
   "h": 0.427,
-  "triangles": 59998,
-  "bytes": 1259998,
+  "triangles": 29993,
+  "bytes": 629893,
   "words": [
    "spring tap",
    "tap"
@@ -364,8 +364,8 @@
   "w": 0.119,
   "d": 0.128,
   "h": 0.345,
-  "triangles": 10030,
-  "bytes": 210670,
+  "triangles": 5010,
+  "bytes": 105250,
   "words": [
    "tap",
    "faucet"
@@ -380,8 +380,8 @@
   "w": 0.497,
   "d": 0.857,
   "h": 0.068,
-  "triangles": 43832,
-  "bytes": 920512,
+  "triangles": 21803,
+  "bytes": 457903,
   "words": [
    "hob",
    "cooktop",
@@ -397,8 +397,8 @@
   "w": 0.9,
   "d": 0.292,
   "h": 0.755,
-  "triangles": 6276,
-  "bytes": 131836,
+  "triangles": 2778,
+  "bytes": 58378,
   "words": [
    "range hood",
    "hood",
@@ -414,8 +414,8 @@
   "w": 0.574,
   "d": 0.542,
   "h": 0.977,
-  "triangles": 30520,
-  "bytes": 640960,
+  "triangles": 15220,
+  "bytes": 319660,
   "words": [
    "built-in",
    "appliance"
@@ -430,8 +430,8 @@
   "w": 0.908,
   "d": 0.752,
   "h": 1.832,
-  "triangles": 23346,
-  "bytes": 490306,
+  "triangles": 11512,
+  "bytes": 241792,
   "words": [
    "fridge",
    "refrigerator"
@@ -446,8 +446,8 @@
   "w": 0.332,
   "d": 0.355,
   "h": 0.199,
-  "triangles": 12924,
-  "bytes": 271444,
+  "triangles": 6314,
+  "bytes": 132634,
   "words": [
    "casserole",
    "pot",
@@ -463,8 +463,8 @@
   "w": 0.101,
   "d": 0.075,
   "h": 0.209,
-  "triangles": 15286,
-  "bytes": 321046,
+  "triangles": 7560,
+  "bytes": 158800,
   "words": [
    "beer",
    "bottle"
@@ -479,8 +479,8 @@
   "w": 0.085,
   "d": 0.082,
   "h": 0.185,
-  "triangles": 9184,
-  "bytes": 192904,
+  "triangles": 4450,
+  "bytes": 93490,
   "words": [
    "pint",
    "glass",
@@ -496,8 +496,8 @@
   "w": 0.347,
   "d": 0.369,
   "h": 0.365,
-  "triangles": 12248,
-  "bytes": 257248,
+  "triangles": 5753,
+  "bytes": 120853,
   "words": [
    "wine",
    "bottle"
@@ -512,8 +512,8 @@
   "w": 0.446,
   "d": 0.874,
   "h": 0.197,
-  "triangles": 40331,
-  "bytes": 846991,
+  "triangles": 23384,
+  "bytes": 491104,
   "words": [
    "chopping board",
    "cutting board",
@@ -529,8 +529,8 @@
   "w": 0.297,
   "d": 0.297,
   "h": 0.129,
-  "triangles": 11352,
-  "bytes": 238432,
+  "triangles": 8900,
+  "bytes": 186940,
   "words": [
    "plate",
    "meat",
@@ -546,8 +546,8 @@
   "w": 0.271,
   "d": 0.446,
   "h": 0.174,
-  "triangles": 8462,
-  "bytes": 177742,
+  "triangles": 4231,
+  "bytes": 88891,
   "words": [
    "saucepan",
    "pan",
@@ -563,8 +563,8 @@
   "w": 0.465,
   "d": 0.465,
   "h": 0.022,
-  "triangles": 36960,
-  "bytes": 776200,
+  "triangles": 18273,
+  "bytes": 383773,
   "words": [
    "tray"
   ],
@@ -578,8 +578,8 @@
   "w": 0.1,
   "d": 0.1,
   "h": 0.061,
-  "triangles": 17216,
-  "bytes": 361576,
+  "triangles": 8492,
+  "bytes": 178372,
   "words": [
    "salt",
    "bowl"
@@ -594,8 +594,8 @@
   "w": 0.112,
   "d": 0.099,
   "h": 0.051,
-  "triangles": 36744,
-  "bytes": 771664,
+  "triangles": 18372,
+  "bytes": 385852,
   "words": [
    "pepper",
    "bowl"
@@ -610,8 +610,8 @@
   "w": 0.071,
   "d": 0.071,
   "h": 0.296,
-  "triangles": 26264,
-  "bytes": 551584,
+  "triangles": 13132,
+  "bytes": 275812,
   "words": [
    "oil",
    "bottle",
@@ -627,8 +627,8 @@
   "w": 0.075,
   "d": 0.075,
   "h": 0.324,
-  "triangles": 9112,
-  "bytes": 191392,
+  "triangles": 4527,
+  "bytes": 95107,
   "words": [
    "olive oil",
    "bottle"
@@ -643,8 +643,8 @@
   "w": 0.088,
   "d": 0.088,
   "h": 0.195,
-  "triangles": 9452,
-  "bytes": 198532,
+  "triangles": 4685,
+  "bytes": 98425,
   "words": [
    "cruet",
    "oil",
@@ -660,8 +660,8 @@
   "w": 0.195,
   "d": 0.209,
   "h": 0.345,
-  "triangles": 46226,
-  "bytes": 970786,
+  "triangles": 23098,
+  "bytes": 485098,
   "words": [
    "rosemary",
    "plant",
@@ -677,8 +677,8 @@
   "w": 1.155,
   "d": 3.68,
   "h": 0.982,
-  "triangles": 6410,
-  "bytes": 134650,
+  "triangles": 4578,
+  "bytes": 96178,
   "words": [
    "island with hob"
   ],
@@ -692,8 +692,8 @@
   "w": 0.465,
   "d": 0.428,
   "h": 0.848,
-  "triangles": 30960,
-  "bytes": 650200,
+  "triangles": 16592,
+  "bytes": 348472,
   "words": [
    "stool",
    "bar stool"
@@ -708,8 +708,8 @@
   "w": 1.155,
   "d": 3.68,
   "h": 0.961,
-  "triangles": 38615,
-  "bytes": 810955,
+  "triangles": 30119,
+  "bytes": 632539,
   "words": [
    "island with hob"
   ],
@@ -723,8 +723,8 @@
   "w": 0.465,
   "d": 0.467,
   "h": 0.479,
-  "triangles": 2592,
-  "bytes": 54472,
+  "triangles": 1630,
+  "bytes": 34270,
   "words": [
    "chair"
   ],
@@ -738,8 +738,8 @@
   "w": 0.297,
   "d": 0.297,
   "h": 0.05,
-  "triangles": 4696,
-  "bytes": 98656,
+  "triangles": 2244,
+  "bytes": 47164,
   "words": [
    "plate"
   ],
@@ -753,8 +753,8 @@
   "w": 0.377,
   "d": 0.388,
   "h": 0.037,
-  "triangles": 1952,
-  "bytes": 41032,
+  "triangles": 976,
+  "bytes": 20536,
   "words": [
    "cutlery",
    "fork",
@@ -770,8 +770,8 @@
   "w": 0.12,
   "d": 0.12,
   "h": 0.12,
-  "triangles": 5852,
-  "bytes": 122932,
+  "triangles": 2807,
+  "bytes": 58987,
   "words": [
    "glass"
   ],
@@ -785,8 +785,8 @@
   "w": 5.6,
   "d": 3.951,
   "h": 2.6,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 29985,
+  "bytes": 629725,
   "words": [
    "whole kitchen"
   ],
@@ -800,8 +800,8 @@
   "w": 0.661,
   "d": 0.488,
   "h": 0.73,
-  "triangles": 1060,
-  "bytes": 22300,
+  "triangles": 530,
+  "bytes": 11170,
   "words": [
    "range hood",
    "hood",
@@ -817,8 +817,8 @@
   "w": 0.268,
   "d": 0.267,
   "h": 1.374,
-  "triangles": 20960,
-  "bytes": 440200,
+  "triangles": 10339,
+  "bytes": 217159,
   "words": [
    "pendant lamp",
    "pendant",
@@ -835,8 +835,8 @@
   "w": 0.762,
   "d": 0.503,
   "h": 0.046,
-  "triangles": 21690,
-  "bytes": 455530,
+  "triangles": 10845,
+  "bytes": 227785,
   "words": [
    "hob",
    "cooktop",
@@ -852,8 +852,8 @@
   "w": 0.257,
   "d": 0.15,
   "h": 0.198,
-  "triangles": 29520,
-  "bytes": 619960,
+  "triangles": 14760,
+  "bytes": 310000,
   "words": [
    "canister",
    "jar",
@@ -869,8 +869,8 @@
   "w": 0.153,
   "d": 0.152,
   "h": 0.174,
-  "triangles": 1036,
-  "bytes": 21796,
+  "triangles": 518,
+  "bytes": 10918,
   "words": [
    "jar",
    "canister",
@@ -886,8 +886,8 @@
   "w": 0.51,
   "d": 0.7,
   "h": 0.043,
-  "triangles": 59999,
-  "bytes": 1260019,
+  "triangles": 59474,
+  "bytes": 1248994,
   "words": [
    "hob",
    "cooktop",
@@ -903,8 +903,8 @@
   "w": 0.203,
   "d": 0.202,
   "h": 1.262,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 56864,
+  "bytes": 1194184,
   "words": [
    "pendant lamp",
    "pendant",
@@ -921,8 +921,8 @@
   "w": 0.617,
   "d": 0.755,
   "h": 0.946,
-  "triangles": 8396,
-  "bytes": 176356,
+  "triangles": 4192,
+  "bytes": 88072,
   "words": [
    "sink",
    "kitchen sink",
@@ -938,8 +938,8 @@
   "w": 0.829,
   "d": 1.049,
   "h": 1.364,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 30000,
+  "bytes": 630040,
   "words": [
    "palm",
    "plant",
@@ -955,8 +955,8 @@
   "w": 0.216,
   "d": 0.231,
   "h": 0.273,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 58852,
+  "bytes": 1235932,
   "words": [
    "vase",
    "vases",
@@ -972,8 +972,8 @@
   "w": 0.6,
   "d": 0.6,
   "h": 2.058,
-  "triangles": 216,
-  "bytes": 4576,
+  "triangles": 108,
+  "bytes": 2308,
   "words": [
    "fridge",
    "refrigerator",
@@ -989,8 +989,8 @@
   "w": 0.602,
   "d": 0.678,
   "h": 0.78,
-  "triangles": 27782,
-  "bytes": 583462,
+  "triangles": 19116,
+  "bytes": 401476,
   "words": [
    "oven",
    "built-in oven",
@@ -1006,8 +1006,8 @@
   "w": 0.733,
   "d": 0.734,
   "h": 0.065,
-  "triangles": 18184,
-  "bytes": 381904,
+  "triangles": 9076,
+  "bytes": 190636,
   "words": [
    "sink",
    "corner sink",
@@ -1023,8 +1023,8 @@
   "w": 0.176,
   "d": 0.164,
   "h": 0.31,
-  "triangles": 28743,
-  "bytes": 603643,
+  "triangles": 14411,
+  "bytes": 302671,
   "words": [
    "tap",
    "faucet"
@@ -1039,8 +1039,8 @@
   "w": 1.214,
   "d": 0.835,
   "h": 1.092,
-  "triangles": 22332,
-  "bytes": 469012,
+  "triangles": 11166,
+  "bytes": 234526,
   "words": [
    "pendant lamp",
    "pendant",
@@ -1057,8 +1057,8 @@
   "w": 0.46,
   "d": 1.27,
   "h": 0.619,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 29999,
+  "bytes": 630019,
   "words": [
    "kitchen sink",
    "double sink",
@@ -1074,8 +1074,8 @@
   "w": 0.612,
   "d": 0.505,
   "h": 0.358,
-  "triangles": 24841,
-  "bytes": 521701,
+  "triangles": 14265,
+  "bytes": 299605,
   "words": [
    "microwave",
    "oven"
@@ -1090,8 +1090,8 @@
   "w": 0.97,
   "d": 0.739,
   "h": 2.073,
-  "triangles": 12979,
-  "bytes": 272599,
+  "triangles": 12977,
+  "bytes": 272557,
   "words": [
    "fridge",
    "refrigerator",
@@ -1107,8 +1107,8 @@
   "w": 0.51,
   "d": 0.721,
   "h": 0.101,
-  "triangles": 17608,
-  "bytes": 369808,
+  "triangles": 8786,
+  "bytes": 184546,
   "words": [
    "hob",
    "cooktop",
@@ -1124,8 +1124,8 @@
   "w": 0.615,
   "d": 0.558,
   "h": 0.811,
-  "triangles": 59996,
-  "bytes": 1259956,
+  "triangles": 35486,
+  "bytes": 745246,
   "words": [
    "side table",
    "table",
@@ -1141,8 +1141,8 @@
   "w": 0.346,
   "d": 0.448,
   "h": 1.015,
-  "triangles": 19308,
-  "bytes": 405508,
+  "triangles": 9968,
+  "bytes": 209368,
   "words": [
    "plant",
    "potted plant",
@@ -1158,8 +1158,8 @@
   "w": 0.507,
   "d": 0.584,
   "h": 0.079,
-  "triangles": 26310,
-  "bytes": 552550,
+  "triangles": 13272,
+  "bytes": 278752,
   "words": [
    "tray",
    "mug",
@@ -1175,8 +1175,8 @@
   "w": 0.673,
   "d": 0.728,
   "h": 1.134,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 50743,
+  "bytes": 1065643,
   "words": [
    "chandelier",
    "pendant lamp",
@@ -1193,8 +1193,8 @@
   "w": 0.56,
   "d": 0.392,
   "h": 1.532,
-  "triangles": 82801,
-  "bytes": 1738861,
+  "triangles": 73027,
+  "bytes": 1533607,
   "words": [
    "floor lamp",
    "lamp",
@@ -1210,8 +1210,8 @@
   "w": 0.379,
   "d": 0.353,
   "h": 0.774,
-  "triangles": 9110,
-  "bytes": 191350,
+  "triangles": 7222,
+  "bytes": 151702,
   "words": [
    "sculpture",
    "statue",
@@ -1227,8 +1227,8 @@
   "w": 0.188,
   "d": 0.187,
   "h": 0.425,
-  "triangles": 42524,
-  "bytes": 893044,
+  "triangles": 21063,
+  "bytes": 442363,
   "words": [
    "cloche",
    "dome",
@@ -1245,8 +1245,8 @@
   "w": 0.419,
   "d": 0.319,
   "h": 0.113,
-  "triangles": 29652,
-  "bytes": 622732,
+  "triangles": 27883,
+  "bytes": 585583,
   "words": [
    "magazines",
    "books",
@@ -1262,8 +1262,8 @@
   "w": 0.6,
   "d": 0.487,
   "h": 1.295,
-  "triangles": 29920,
-  "bytes": 628360,
+  "triangles": 23219,
+  "bytes": 487639,
   "words": [
    "plant",
    "potted plant"
@@ -1278,8 +1278,8 @@
   "w": 0.669,
   "d": 0.538,
   "h": 1.14,
-  "triangles": 46248,
-  "bytes": 971248,
+  "triangles": 31497,
+  "bytes": 661477,
   "words": [
    "plant",
    "potted plant"
@@ -1311,8 +1311,8 @@
   "w": 0.594,
   "d": 0.594,
   "h": 0.819,
-  "triangles": 16312,
-  "bytes": 342592,
+  "triangles": 7923,
+  "bytes": 166423,
   "words": [
    "pendant lamp",
    "pendant",
@@ -1329,8 +1329,8 @@
   "w": 0.42,
   "d": 0.402,
   "h": 0.506,
-  "triangles": 11764,
-  "bytes": 247084,
+  "triangles": 10216,
+  "bytes": 214576,
   "words": [
    "basket",
    "laundry basket"
@@ -1345,8 +1345,8 @@
   "w": 2.003,
   "d": 0.678,
   "h": 1.138,
-  "triangles": 59998,
-  "bytes": 1259998,
+  "triangles": 44827,
+  "bytes": 941407,
   "words": [
    "bicycle",
    "bike"
@@ -1361,8 +1361,8 @@
   "w": 1.085,
   "d": 1.084,
   "h": 1.35,
-  "triangles": 59998,
-  "bytes": 1259998,
+  "triangles": 55049,
+  "bytes": 1156069,
   "words": [
    "chandelier",
    "pendant lamp",
@@ -1379,8 +1379,8 @@
   "w": 2.342,
   "d": 0.1,
   "h": 2.211,
-  "triangles": 10284,
-  "bytes": 216004,
+  "triangles": 10282,
+  "bytes": 215962,
   "words": [
    "wall mirror",
    "mirror"
@@ -1395,8 +1395,8 @@
   "w": 0.818,
   "d": 0.263,
   "h": 0.555,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 56862,
+  "bytes": 1194142,
   "words": [
    "magazine rack",
    "rack",
@@ -1412,8 +1412,8 @@
   "w": 0.627,
   "d": 0.762,
   "h": 0.938,
-  "triangles": 58872,
-  "bytes": 1236352,
+  "triangles": 29436,
+  "bytes": 618196,
   "words": [
    "plant",
    "potted plant"
@@ -1428,8 +1428,8 @@
   "w": 0.45,
   "d": 0.52,
   "h": 0.575,
-  "triangles": 27438,
-  "bytes": 576238,
+  "triangles": 24368,
+  "bytes": 511768,
   "words": [
    "side table",
    "table",
@@ -1445,8 +1445,8 @@
   "w": 0.6,
   "d": 0.6,
   "h": 0.432,
-  "triangles": 1216,
-  "bytes": 25576,
+  "triangles": 520,
+  "bytes": 10960,
   "words": [
    "coffee table",
    "side table",
@@ -1462,8 +1462,8 @@
   "w": 0.534,
   "d": 0.534,
   "h": 0.616,
-  "triangles": 248,
-  "bytes": 5248,
+  "triangles": 114,
+  "bytes": 2434,
   "words": [
    "side table",
    "end table",
@@ -1479,8 +1479,8 @@
   "w": 0.83,
   "d": 0.95,
   "h": 0.781,
-  "triangles": 3928,
-  "bytes": 82528,
+  "triangles": 1962,
+  "bytes": 41242,
   "words": [
    "armchair",
    "lounge chair",
@@ -1496,8 +1496,8 @@
   "w": 1.625,
   "d": 1.626,
   "h": 2.405,
-  "triangles": 33816,
-  "bytes": 710176,
+  "triangles": 28582,
+  "bytes": 600262,
   "words": [
    "arc lamp",
    "floor lamp",
@@ -1513,8 +1513,8 @@
   "w": 2.766,
   "d": 0.98,
   "h": 0.85,
-  "triangles": 15986,
-  "bytes": 335746,
+  "triangles": 7965,
+  "bytes": 167305,
   "words": [
    "sofa",
    "couch"
@@ -1529,8 +1529,8 @@
   "w": 0.387,
   "d": 0.635,
   "h": 0.76,
-  "triangles": 56088,
-  "bytes": 1177888,
+  "triangles": 25878,
+  "bytes": 543478,
   "words": [
    "toilet",
    "wc",
@@ -1546,8 +1546,8 @@
   "w": 0.475,
   "d": 0.494,
   "h": 0.607,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 29988,
+  "bytes": 629788,
   "words": [
    "round basin",
    "wall basin",
@@ -1563,8 +1563,8 @@
   "w": 0.8,
   "d": 0.5,
   "h": 0.45,
-  "triangles": 6352,
-  "bytes": 133432,
+  "triangles": 3176,
+  "bytes": 66736,
   "words": [
    "vanity unit",
    "vanity",
@@ -1580,8 +1580,8 @@
   "w": 0.528,
   "d": 0.07,
   "h": 0.65,
-  "triangles": 6064,
-  "bytes": 127384,
+  "triangles": 3032,
+  "bytes": 63712,
   "words": [
    "towel radiator",
    "towel warmer",
@@ -1597,8 +1597,8 @@
   "w": 0.276,
   "d": 0.513,
   "h": 1.583,
-  "triangles": 58836,
-  "bytes": 1235596,
+  "triangles": 29418,
+  "bytes": 617818,
   "words": [
    "shower column",
    "rain shower",
@@ -1614,8 +1614,8 @@
   "w": 0.071,
   "d": 0.054,
   "h": 0.172,
-  "triangles": 57158,
-  "bytes": 1200358,
+  "triangles": 51592,
+  "bytes": 1083472,
   "words": [
    "soap dispenser",
    "soap pump"
@@ -1630,8 +1630,8 @@
   "w": 0.072,
   "d": 0.072,
   "h": 0.115,
-  "triangles": 58120,
-  "bytes": 1220560,
+  "triangles": 28614,
+  "bytes": 600934,
   "words": [
    "tissue box",
    "tissues",
@@ -1647,8 +1647,8 @@
   "w": 0.086,
   "d": 0.279,
   "h": 0.484,
-  "triangles": 59999,
-  "bytes": 1260019,
+  "triangles": 49225,
+  "bytes": 1033765,
   "words": [
    "basin tap",
    "bathroom tap",
@@ -1664,8 +1664,8 @@
   "w": 0.957,
   "d": 1.217,
   "h": 0.831,
-  "triangles": 59997,
-  "bytes": 1259977,
+  "triangles": 30191,
+  "bytes": 634051,
   "words": [
    "broad leaf plant",
    "glass pot plant",
@@ -1681,8 +1681,8 @@
   "w": 0.343,
   "d": 0.343,
   "h": 0.61,
-  "triangles": 31786,
-  "bytes": 667546,
+  "triangles": 15695,
+  "bytes": 329635,
   "words": [
    "black stool",
    "round stool",
@@ -1698,8 +1698,8 @@
   "w": 0.824,
   "d": 0.983,
   "h": 0.557,
-  "triangles": 20746,
-  "bytes": 435706,
+  "triangles": 10373,
+  "bytes": 217873,
   "words": [
    "oval coffee table",
    "white coffee table"
@@ -1714,8 +1714,8 @@
   "w": 0.728,
   "d": 0.675,
   "h": 1.625,
-  "triangles": 59997,
-  "bytes": 1259977,
+  "triangles": 33610,
+  "bytes": 705850,
   "words": [
    "flowering tree",
    "orange flower plant",
@@ -1731,8 +1731,8 @@
   "w": 0.287,
   "d": 0.236,
   "h": 0.345,
-  "triangles": 45720,
-  "bytes": 960160,
+  "triangles": 33538,
+  "bytes": 704338,
   "words": [
    "small plant",
    "desk plant",
@@ -1748,8 +1748,8 @@
   "w": 0.646,
   "d": 0.584,
   "h": 0.412,
-  "triangles": 6852,
-  "bytes": 143932,
+  "triangles": 3426,
+  "bytes": 71986,
   "words": [
    "teal cushion",
    "blue cushion",
@@ -1765,8 +1765,8 @@
   "w": 0.26,
   "d": 0.701,
   "h": 0.355,
-  "triangles": 4338,
-  "bytes": 91138,
+  "triangles": 2169,
+  "bytes": 45589,
   "words": [
    "beige cushion",
    "bolster cushion",
@@ -1782,8 +1782,8 @@
   "w": 1.207,
   "d": 1.207,
   "h": 0.47,
-  "triangles": 56408,
-  "bytes": 1184608,
+  "triangles": 49069,
+  "bytes": 1030489,
   "words": [
    "round coffee table",
    "gold coffee table"
@@ -1798,8 +1798,8 @@
   "w": 0.46,
   "d": 0.46,
   "h": 0.18,
-  "triangles": 10284,
-  "bytes": 216004,
+  "triangles": 5142,
+  "bytes": 108022,
   "words": [
    "orange cushion",
    "mustard cushion"
@@ -1831,8 +1831,8 @@
   "w": 0.591,
   "d": 0.64,
   "h": 0.875,
-  "triangles": 6166,
-  "bytes": 129526,
+  "triangles": 3083,
+  "bytes": 64783,
   "words": [
    "black dishwasher",
    "steel dishwasher"
@@ -1847,8 +1847,8 @@
   "w": 0.274,
   "d": 0.366,
   "h": 0.23,
-  "triangles": 28222,
-  "bytes": 592702,
+  "triangles": 18732,
+  "bytes": 393412,
   "words": [
    "pot filler",
    "pot filler tap"
@@ -1863,8 +1863,8 @@
   "w": 2.342,
   "d": 0.1,
   "h": 2.211,
-  "triangles": 10284,
-  "bytes": 216004,
+  "triangles": 10282,
+  "bytes": 215962,
   "words": [
    "large mirror",
    "wood frame mirror",
@@ -1880,8 +1880,8 @@
   "w": 0.225,
   "d": 0.225,
   "h": 0.254,
-  "triangles": 6912,
-  "bytes": 145192,
+  "triangles": 3338,
+  "bytes": 70138,
   "words": [
    "black pot",
    "black vase"
@@ -1896,8 +1896,8 @@
   "w": 1.161,
   "d": 1.024,
   "h": 1.708,
-  "triangles": 10836,
-  "bytes": 227596,
+  "triangles": 5418,
+  "bytes": 113818,
   "words": [
    "branch chandelier",
    "globe pendant",
@@ -1913,8 +1913,8 @@
   "w": 0.48,
   "d": 0.8,
   "h": 0.55,
-  "triangles": 32088,
-  "bytes": 673888,
+  "triangles": 15742,
+  "bytes": 330622,
   "words": [
    "rose gold bedside table",
    "gold nightstand",
@@ -1930,8 +1930,8 @@
   "w": 1.502,
   "d": 0.702,
   "h": 0.58,
-  "triangles": 14336,
-  "bytes": 301096,
+  "triangles": 6991,
+  "bytes": 146851,
   "words": [
    "freestanding tub",
    "freestanding bath",
@@ -1947,8 +1947,8 @@
   "w": 1.281,
   "d": 0.767,
   "h": 0.806,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 29463,
+  "bytes": 618763,
   "words": [
    "shell chandelier",
    "capiz chandelier",
@@ -1964,8 +1964,8 @@
   "w": 0.45,
   "d": 0.45,
   "h": 0.5,
-  "triangles": 57082,
-  "bytes": 1198762,
+  "triangles": 55495,
+  "bytes": 1165435,
   "words": [
    "gold side table",
    "pedestal side table"
@@ -1980,8 +1980,8 @@
   "w": 0.098,
   "d": 0.159,
   "h": 0.478,
-  "triangles": 29984,
-  "bytes": 629704,
+  "triangles": 14992,
+  "bytes": 314872,
   "words": [
    "globe wall light",
    "gold wall light",
@@ -1997,8 +1997,8 @@
   "w": 0.6,
   "d": 0.4,
   "h": 0.124,
-  "triangles": 3810,
-  "bytes": 80050,
+  "triangles": 1864,
+  "bytes": 39184,
   "words": [
    "countertop basin",
    "rectangular basin",
@@ -2031,8 +2031,8 @@
   "w": 0.412,
   "d": 0.376,
   "h": 0.635,
-  "triangles": 12086,
-  "bytes": 253846,
+  "triangles": 6043,
+  "bytes": 126943,
   "words": [
    "swing arm lamp",
    "wall reading lamp",
@@ -2048,8 +2048,8 @@
   "w": 0.645,
   "d": 0.045,
   "h": 0.802,
-  "triangles": 16649,
-  "bytes": 349669,
+  "triangles": 16601,
+  "bytes": 348661,
   "words": [
    "round mirror",
    "strap mirror",
@@ -2065,8 +2065,8 @@
   "w": 0.453,
   "d": 0.352,
   "h": 0.24,
-  "triangles": 1896,
-  "bytes": 39856,
+  "triangles": 1588,
+  "bytes": 33388,
   "words": [
    "storage box",
    "teal box",
@@ -2082,8 +2082,8 @@
   "w": 0.732,
   "d": 0.396,
   "h": 0.739,
-  "triangles": 32596,
-  "bytes": 684556,
+  "triangles": 19914,
+  "bytes": 418234,
   "words": [
    "vases with flowers",
    "flower vases",
@@ -2099,8 +2099,8 @@
   "w": 1.159,
   "d": 0.438,
   "h": 0.801,
-  "triangles": 29448,
-  "bytes": 618448,
+  "triangles": 19352,
+  "bytes": 406432,
   "words": [
    "clothes rail",
    "clothing rail",
@@ -2116,8 +2116,8 @@
   "w": 0.229,
   "d": 0.209,
   "h": 0.34,
-  "triangles": 59997,
-  "bytes": 1259977,
+  "triangles": 30180,
+  "bytes": 633820,
   "words": [
    "blossom vase",
    "cherry blossom",
@@ -2133,8 +2133,8 @@
   "w": 0.298,
   "d": 0.298,
   "h": 0.5,
-  "triangles": 7600,
-  "bytes": 159640,
+  "triangles": 3765,
+  "bytes": 79105,
   "words": [
    "bistro table",
    "pedestal table",
@@ -2150,8 +2150,8 @@
   "w": 0.919,
   "d": 1.019,
   "h": 1.405,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 30000,
+  "bytes": 630040,
   "words": [
    "hanging egg chair",
    "swing chair",
@@ -2167,8 +2167,8 @@
   "w": 0.962,
   "d": 0.97,
   "h": 1.187,
-  "triangles": 59998,
-  "bytes": 1259998,
+  "triangles": 29995,
+  "bytes": 629935,
   "words": [
    "egg chair",
    "wicker egg chair",
@@ -2184,8 +2184,8 @@
   "w": 0.84,
   "d": 0.86,
   "h": 0.515,
-  "triangles": 16536,
-  "bytes": 347296,
+  "triangles": 8138,
+  "bytes": 170938,
   "words": [
    "pouf",
    "pouffe",
@@ -2201,8 +2201,8 @@
   "w": 1.018,
   "d": 1.141,
   "h": 1.54,
-  "triangles": 67324,
-  "bytes": 1413844,
+  "triangles": 33433,
+  "bytes": 702133,
   "words": [
    "wire egg chair",
    "red egg chair"
@@ -2217,8 +2217,8 @@
   "w": 0.175,
   "d": 0.21,
   "h": 0.126,
-  "triangles": 5436,
-  "bytes": 114196,
+  "triangles": 2718,
+  "bytes": 57118,
   "words": [
    "wall tap",
    "brass tap",
@@ -2234,8 +2234,8 @@
   "w": 2.232,
   "d": 0.46,
   "h": 0.1,
-  "triangles": 10754,
-  "bytes": 225874,
+  "triangles": 10682,
+  "bytes": 224362,
   "words": [
    "double basin",
    "trough basin",
@@ -2251,8 +2251,8 @@
   "w": 0.584,
   "d": 0.613,
   "h": 0.817,
-  "triangles": 59998,
-  "bytes": 1259998,
+  "triangles": 59623,
+  "bytes": 1252123,
   "words": [
    "green dining chair",
    "round back chair"
@@ -2267,8 +2267,8 @@
   "w": 0.6,
   "d": 0.63,
   "h": 0.85,
-  "triangles": 20469,
-  "bytes": 429889,
+  "triangles": 20372,
+  "bytes": 427852,
   "words": [
    "front loader",
    "steel washing machine"
@@ -2283,8 +2283,8 @@
   "w": 0.651,
   "d": 0.465,
   "h": 0.523,
-  "triangles": 23624,
-  "bytes": 496144,
+  "triangles": 11805,
+  "bytes": 247945,
   "words": [
    "ferns",
    "fern pots"
@@ -2299,8 +2299,8 @@
   "w": 0.661,
   "d": 0.71,
   "h": 0.612,
-  "triangles": 59996,
-  "bytes": 1259956,
+  "triangles": 29994,
+  "bytes": 629914,
   "words": [
    "spiky plant",
    "white pot plant"
@@ -2315,8 +2315,8 @@
   "w": 0.918,
   "d": 0.719,
   "h": 1.648,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 30124,
+  "bytes": 632644,
   "words": [
    "small tree",
    "indoor tree",
@@ -2332,8 +2332,8 @@
   "w": 1.172,
   "d": 0.896,
   "h": 1.918,
-  "triangles": 18672,
-  "bytes": 392152,
+  "triangles": 10432,
+  "bytes": 219112,
   "words": [
    "palm",
    "indoor palm",
@@ -2349,8 +2349,8 @@
   "w": 1.135,
   "d": 0.869,
   "h": 1.558,
-  "triangles": 51725,
-  "bytes": 1086265,
+  "triangles": 43878,
+  "bytes": 921478,
   "words": [
    "monstera",
    "cheese plant",
@@ -2366,8 +2366,8 @@
   "w": 1.129,
   "d": 1.252,
   "h": 1.992,
-  "triangles": 33883,
-  "bytes": 711583,
+  "triangles": 20675,
+  "bytes": 434215,
   "words": [
    "areca palm",
    "bamboo palm"
@@ -2382,8 +2382,8 @@
   "w": 1.079,
   "d": 1.037,
   "h": 1.682,
-  "triangles": 8480,
-  "bytes": 178120,
+  "triangles": 4040,
+  "bytes": 84880,
   "words": [
    "ficus",
    "fig tree",
@@ -2399,8 +2399,8 @@
   "w": 0.503,
   "d": 0.524,
   "h": 1.645,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 36102,
+  "bytes": 758182,
   "words": [
    "hanging plant",
    "macrame plant",
@@ -2416,8 +2416,8 @@
   "w": 0.48,
   "d": 0.48,
   "h": 0.495,
-  "triangles": 48788,
-  "bytes": 1024588,
+  "triangles": 33908,
+  "bytes": 712108,
   "words": [
    "basket planter",
    "woven pot"
@@ -2432,8 +2432,8 @@
   "w": 0.306,
   "d": 0.306,
   "h": 0.405,
-  "triangles": 11404,
-  "bytes": 239524,
+  "triangles": 5684,
+  "bytes": 119404,
   "words": [
    "tall planter",
    "tall black pot"
@@ -2448,8 +2448,8 @@
   "w": 0.52,
   "d": 0.281,
   "h": 1.412,
-  "triangles": 53128,
-  "bytes": 1115728,
+  "triangles": 26545,
+  "bytes": 557485,
   "words": [
    "plant ladder",
    "plant stand shelf",
@@ -2465,8 +2465,8 @@
   "w": 0.341,
   "d": 0.408,
   "h": 0.415,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 30412,
+  "bytes": 638692,
   "words": [
    "pothos",
    "trailing plant",
@@ -2482,8 +2482,8 @@
   "w": 0.25,
   "d": 0.25,
   "h": 0.579,
-  "triangles": 59999,
-  "bytes": 1260019,
+  "triangles": 31250,
+  "bytes": 656290,
   "words": [
    "dried grass",
    "pampas",
@@ -2499,8 +2499,8 @@
   "w": 1.489,
   "d": 1.168,
   "h": 1.662,
-  "triangles": 5280,
-  "bytes": 110920,
+  "triangles": 2640,
+  "bytes": 55480,
   "words": [
    "ornamental grass",
    "pink grass",
@@ -2516,8 +2516,8 @@
   "w": 1.021,
   "d": 1.299,
   "h": 1.373,
-  "triangles": 3520,
-  "bytes": 73960,
+  "triangles": 1760,
+  "bytes": 37000,
   "words": [
    "tall grass",
    "grass clump"
@@ -2532,8 +2532,8 @@
   "w": 3.361,
   "d": 2.38,
   "h": 0.367,
-  "triangles": 5976,
-  "bytes": 125536,
+  "triangles": 2988,
+  "bytes": 62788,
   "words": [
    "grass mound",
    "low grass"
@@ -2548,8 +2548,8 @@
   "w": 2.533,
   "d": 0.61,
   "h": 0.673,
-  "triangles": 33224,
-  "bytes": 697744,
+  "triangles": 16612,
+  "bytes": 348892,
   "words": [
    "low hedge",
    "box hedge",
@@ -2565,8 +2565,8 @@
   "w": 1.956,
   "d": 1.222,
   "h": 0.272,
-  "triangles": 3274,
-  "bytes": 68794,
+  "triangles": 3201,
+  "bytes": 67261,
   "words": [
    "flower bed",
    "mixed planting"
@@ -2581,8 +2581,8 @@
   "w": 1.956,
   "d": 0.737,
   "h": 0.192,
-  "triangles": 9685,
-  "bytes": 203425,
+  "triangles": 9613,
+  "bytes": 201913,
   "words": [
    "yellow flower bed",
    "yellow flowers"
@@ -2597,8 +2597,8 @@
   "w": 1.956,
   "d": 0.737,
   "h": 0.192,
-  "triangles": 7961,
-  "bytes": 167221,
+  "triangles": 7889,
+  "bytes": 165709,
   "words": [
    "purple flower bed",
    "lavender bed",
@@ -2614,8 +2614,8 @@
   "w": 0.599,
   "d": 0.555,
   "h": 0.779,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 59289,
+  "bytes": 1245109,
   "words": [
    "agave",
    "blue agave",
@@ -2631,8 +2631,8 @@
   "w": 0.369,
   "d": 0.392,
   "h": 0.477,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 59184,
+  "bytes": 1242904,
   "words": [
    "small agave",
    "small succulent"
@@ -2647,8 +2647,8 @@
   "w": 0.714,
   "d": 0.753,
   "h": 1.39,
-  "triangles": 59998,
-  "bytes": 1259998,
+  "triangles": 58494,
+  "bytes": 1228414,
   "words": [
    "peace lily",
    "lily plant"
@@ -2663,8 +2663,8 @@
   "w": 0.837,
   "d": 0.781,
   "h": 0.908,
-  "triangles": 59999,
-  "bytes": 1260019,
+  "triangles": 57434,
+  "bytes": 1206154,
   "words": [
    "bushy plant",
    "stone pot plant"
@@ -2679,8 +2679,8 @@
   "w": 0.356,
   "d": 0.378,
   "h": 0.565,
-  "triangles": 59999,
-  "bytes": 1260019,
+  "triangles": 45727,
+  "bytes": 960307,
   "words": [
    "bird's nest fern",
    "nest fern"
@@ -2695,8 +2695,8 @@
   "w": 1.216,
   "d": 1.123,
   "h": 0.84,
-  "triangles": 59999,
-  "bytes": 1260019,
+  "triangles": 52324,
+  "bytes": 1098844,
   "words": [
    "dieffenbachia",
    "dumb cane",
@@ -2712,8 +2712,8 @@
   "w": 0.394,
   "d": 0.403,
   "h": 0.499,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 54770,
+  "bytes": 1150210,
   "words": [
    "snake plant",
    "sansevieria",
@@ -2729,8 +2729,8 @@
   "w": 0.634,
   "d": 0.526,
   "h": 0.757,
-  "triangles": 59998,
-  "bytes": 1259998,
+  "triangles": 58117,
+  "bytes": 1220497,
   "words": [
    "red leaf plant",
    "coleus",
@@ -2746,8 +2746,8 @@
   "w": 0.459,
   "d": 0.483,
   "h": 1.276,
-  "triangles": 59998,
-  "bytes": 1259998,
+  "triangles": 58120,
+  "bytes": 1220560,
   "words": [
    "cactus",
    "potted cactus"
@@ -2762,8 +2762,8 @@
   "w": 0.593,
   "d": 0.629,
   "h": 0.985,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 30041,
+  "bytes": 630901,
   "words": [
    "calathea",
    "prayer plant"
@@ -2778,8 +2778,8 @@
   "w": 1.172,
   "d": 0.896,
   "h": 1.699,
-  "triangles": 18560,
-  "bytes": 389800,
+  "triangles": 10320,
+  "bytes": 216760,
   "words": [
    "yucca",
    "yucca tree"
@@ -2794,8 +2794,8 @@
   "w": 0.584,
   "d": 0.613,
   "h": 0.817,
-  "triangles": 59998,
-  "bytes": 1259998,
+  "triangles": 59623,
+  "bytes": 1252123,
   "words": [
    "tub chair",
    "green chair",
@@ -2811,8 +2811,8 @@
   "w": 0.886,
   "d": 0.965,
   "h": 2.6,
-  "triangles": 59810,
-  "bytes": 1256050,
+  "triangles": 37389,
+  "bytes": 785209,
   "words": [
    "tall palm",
    "tall indoor palm",
@@ -2828,8 +2828,8 @@
   "w": 1.881,
   "d": 2.206,
   "h": 0.15,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 30017,
+  "bytes": 630397,
   "words": [
    "grass patch",
    "turf patch",
@@ -2845,8 +2845,8 @@
   "w": 1.0,
   "d": 0.2,
   "h": 2.432,
-  "triangles": 18508,
-  "bytes": 388708,
+  "triangles": 18176,
+  "bytes": 381736,
   "words": [
    "tall mirror",
    "silver mirror",
@@ -2862,8 +2862,8 @@
   "w": 2.136,
   "d": 0.408,
   "h": 0.974,
-  "triangles": 59999,
-  "bytes": 1260019,
+  "triangles": 59856,
+  "bytes": 1257016,
   "words": [
    "headboard",
    "curved headboard",
@@ -2879,8 +2879,8 @@
   "w": 0.969,
   "d": 0.854,
   "h": 0.651,
-  "triangles": 44098,
-  "bytes": 926098,
+  "triangles": 44079,
+  "bytes": 925699,
   "words": [
    "swivel armchair",
    "boucle armchair",
@@ -2912,8 +2912,8 @@
   "w": 0.623,
   "d": 0.654,
   "h": 0.807,
-  "triangles": 44950,
-  "bytes": 943990,
+  "triangles": 44910,
+  "bytes": 943150,
   "words": [
    "walnut chair",
    "patterned chair",
@@ -2929,8 +2929,8 @@
   "w": 0.985,
   "d": 0.806,
   "h": 1.511,
-  "triangles": 60000,
-  "bytes": 1260040,
+  "triangles": 46190,
+  "bytes": 970030,
   "words": [
    "dracaena",
    "silver pot plant"
@@ -2945,8 +2945,8 @@
   "w": 0.676,
   "d": 0.686,
   "h": 1.0,
-  "triangles": 17488,
-  "bytes": 367288,
+  "triangles": 9542,
+  "bytes": 200422,
   "words": [
    "layered pendant",
    "white globe pendant",
@@ -2962,8 +2962,8 @@
   "w": 1.35,
   "d": 1.35,
   "h": 0.365,
-  "triangles": 7024,
-  "bytes": 147544,
+  "triangles": 3344,
+  "bytes": 70264,
   "words": [
    "grey ceiling fan",
    "four blade fan"
@@ -2978,8 +2978,8 @@
   "w": 0.863,
   "d": 1.843,
   "h": 1.0,
-  "triangles": 45867,
-  "bytes": 963247,
+  "triangles": 45702,
+  "bytes": 959782,
   "words": [
    "woven lounge chair",
    "chair and ottoman",
@@ -2995,8 +2995,8 @@
   "w": 1.83,
   "d": 0.716,
   "h": 1.84,
-  "triangles": 58186,
-  "bytes": 1221946,
+  "triangles": 58185,
+  "bytes": 1221925,
   "words": [
    "white double vanity",
    "vanity with mirrors",
@@ -3012,8 +3012,8 @@
   "w": 0.404,
   "d": 0.408,
   "h": 0.727,
-  "triangles": 51862,
-  "bytes": 1089142,
+  "triangles": 51675,
+  "bytes": 1085215,
   "words": [
    "stone side table",
    "gold base side table"
@@ -3096,8 +3096,8 @@
   "w": 0.416,
   "d": 0.574,
   "h": 0.742,
-  "triangles": 56336,
-  "bytes": 1183096,
+  "triangles": 56274,
+  "bytes": 1181794,
   "words": [
    "lilies",
    "lily vase",
@@ -3113,8 +3113,8 @@
   "w": 0.92,
   "d": 1.417,
   "h": 1.161,
-  "triangles": 47687,
-  "bytes": 1001467,
+  "triangles": 47686,
+  "bytes": 1001446,
   "words": [
    "patterned egg chair",
    "egg chair with footstool"
@@ -3129,8 +3129,8 @@
   "w": 0.766,
   "d": 0.774,
   "h": 0.387,
-  "triangles": 54075,
-  "bytes": 1135615,
+  "triangles": 53703,
+  "bytes": 1127803,
   "words": [
    "square pouf",
    "teal pouf"
@@ -3145,8 +3145,8 @@
   "w": 2.48,
   "d": 2.322,
   "h": 0.95,
-  "triangles": 52206,
-  "bytes": 1096366,
+  "triangles": 51953,
+  "bytes": 1091053,
   "words": [
    "grey bed",
    "made up bed",
@@ -3194,8 +3194,8 @@
   "w": 1.068,
   "d": 1.162,
   "h": 1.559,
-  "triangles": 53785,
-  "bytes": 1129525,
+  "triangles": 53776,
+  "bytes": 1129336,
   "words": [
    "bird of paradise",
    "strelitzia",
@@ -3211,8 +3211,8 @@
   "w": 0.564,
   "d": 0.45,
   "h": 1.23,
-  "triangles": 58385,
-  "bytes": 1226125,
+  "triangles": 58381,
+  "bytes": 1226041,
   "words": [
    "hanging pothos",
    "hanging trailing plant"
@@ -3227,8 +3227,8 @@
   "w": 1.71,
   "d": 0.757,
   "h": 0.692,
-  "triangles": 54842,
-  "bytes": 1151722,
+  "triangles": 53778,
+  "bytes": 1129378,
   "words": [
    "grass row",
    "row of grass"
@@ -3259,8 +3259,8 @@
   "w": 1.094,
   "d": 1.07,
   "h": 2.2,
-  "triangles": 59335,
-  "bytes": 1246075,
+  "triangles": 59251,
+  "bytes": 1244311,
   "words": [
    "fiddle leaf fig tree",
    "tall fig tree"
@@ -3275,8 +3275,8 @@
   "w": 0.318,
   "d": 0.34,
   "h": 0.253,
-  "triangles": 51179,
-  "bytes": 1074799,
+  "triangles": 51139,
+  "bytes": 1073959,
   "words": [
    "fern tray",
    "decor tray",
@@ -3292,8 +3292,8 @@
   "w": 2.133,
   "d": 0.538,
   "h": 1.479,
-  "triangles": 53532,
-  "bytes": 1124212,
+  "triangles": 53392,
+  "bytes": 1121272,
   "words": [
    "rattan headboard",
    "tall headboard"
@@ -3308,8 +3308,8 @@
   "w": 0.475,
   "d": 0.484,
   "h": 0.6,
-  "triangles": 56569,
-  "bytes": 1187989,
+  "triangles": 56358,
+  "bytes": 1183558,
   "words": [
    "aloe",
    "concrete pot plant"
@@ -3324,8 +3324,8 @@
   "w": 0.704,
   "d": 0.684,
   "h": 1.317,
-  "triangles": 57485,
-  "bytes": 1207225,
+  "triangles": 57409,
+  "bytes": 1205629,
   "words": [
    "plant on a stand",
    "white pot on stand"
@@ -3340,8 +3340,8 @@
   "w": 0.679,
   "d": 0.622,
   "h": 0.81,
-  "triangles": 47550,
-  "bytes": 998590,
+  "triangles": 47526,
+  "bytes": 998086,
   "words": [
    "banana plant",
    "young banana plant"
@@ -3356,8 +3356,8 @@
   "w": 0.388,
   "d": 0.416,
   "h": 0.848,
-  "triangles": 55711,
-  "bytes": 1169971,
+  "triangles": 55678,
+  "bytes": 1169278,
   "words": [
    "rubber plant",
    "ficus elastica"
@@ -3372,8 +3372,8 @@
   "w": 0.669,
   "d": 0.882,
   "h": 0.996,
-  "triangles": 56711,
-  "bytes": 1190971,
+  "triangles": 56697,
+  "bytes": 1190677,
   "words": [
    "small palm",
    "palm without pot"
@@ -3388,8 +3388,8 @@
   "w": 0.631,
   "d": 0.661,
   "h": 0.779,
-  "triangles": 51276,
-  "bytes": 1076836,
+  "triangles": 51244,
+  "bytes": 1076164,
   "words": [
    "blue velvet chair",
    "cantilever chair",
@@ -3405,8 +3405,8 @@
   "w": 0.306,
   "d": 0.364,
   "h": 0.409,
-  "triangles": 59447,
-  "bytes": 1248427,
+  "triangles": 59430,
+  "bytes": 1248070,
   "words": [
    "fern in a vase",
    "black bottle vase"
@@ -3421,8 +3421,8 @@
   "w": 0.455,
   "d": 0.453,
   "h": 0.637,
-  "triangles": 50256,
-  "bytes": 1055416,
+  "triangles": 48564,
+  "bytes": 1019884,
   "words": [
    "wire plant stand",
    "metal plant stand"
@@ -3437,8 +3437,8 @@
   "w": 0.889,
   "d": 1.254,
   "h": 1.391,
-  "triangles": 55659,
-  "bytes": 1168879,
+  "triangles": 55312,
+  "bytes": 1161592,
   "words": [
    "kentia",
    "kentia palm"
@@ -3453,8 +3453,8 @@
   "w": 0.709,
   "d": 0.834,
   "h": 1.092,
-  "triangles": 56146,
-  "bytes": 1179106,
+  "triangles": 56105,
+  "bytes": 1178245,
   "words": [
    "plant on a stand",
    "plant on wire stand"
@@ -3469,8 +3469,8 @@
   "w": 0.997,
   "d": 0.933,
   "h": 0.879,
-  "triangles": 51917,
-  "bytes": 1090297,
+  "triangles": 51876,
+  "bytes": 1089436,
   "words": [
    "boston fern",
    "fern in white pot"
@@ -3485,8 +3485,8 @@
   "w": 0.141,
   "d": 0.151,
   "h": 0.203,
-  "triangles": 54767,
-  "bytes": 1150147,
+  "triangles": 54522,
+  "bytes": 1145002,
   "words": [
    "fern in a basket",
    "small fern"
@@ -3501,8 +3501,8 @@
   "w": 0.672,
   "d": 0.353,
   "h": 0.247,
-  "triangles": 59390,
-  "bytes": 1247230,
+  "triangles": 59373,
+  "bytes": 1246873,
   "words": [
    "small pothos",
    "shelf plant"
@@ -3517,8 +3517,8 @@
   "w": 0.168,
   "d": 0.147,
   "h": 0.211,
-  "triangles": 53681,
-  "bytes": 1127341,
+  "triangles": 53588,
+  "bytes": 1125388,
   "words": [
    "small bushy plant",
    "small white pot plant"
@@ -3533,8 +3533,8 @@
   "w": 0.173,
   "d": 0.156,
   "h": 0.366,
-  "triangles": 51714,
-  "bytes": 1086034,
+  "triangles": 51707,
+  "bytes": 1085887,
   "words": [
    "tall white planter",
    "white planter"
@@ -3565,8 +3565,8 @@
   "w": 0.316,
   "d": 0.303,
   "h": 0.494,
-  "triangles": 55060,
-  "bytes": 1156300,
+  "triangles": 54984,
+  "bytes": 1154704,
   "words": [
    "flowering plants",
    "flower bowl on stand"
@@ -3581,8 +3581,8 @@
   "w": 0.408,
   "d": 0.387,
   "h": 0.65,
-  "triangles": 52001,
-  "bytes": 1092061,
+  "triangles": 51979,
+  "bytes": 1091599,
   "words": [
    "leafy plant on stand",
    "pot on black stand"
@@ -3597,8 +3597,8 @@
   "w": 0.593,
   "d": 0.522,
   "h": 1.327,
-  "triangles": 45282,
-  "bytes": 950962,
+  "triangles": 45259,
+  "bytes": 950479,
   "words": [
    "tall stone pot plant",
    "grey pot plant"
@@ -3613,8 +3613,8 @@
   "w": 0.383,
   "d": 0.583,
   "h": 1.29,
-  "triangles": 59805,
-  "bytes": 1255945,
+  "triangles": 59790,
+  "bytes": 1255630,
   "words": [
    "dieffenbachia grey pot",
    "spotted leaf plant"
@@ -3629,8 +3629,8 @@
   "w": 0.724,
   "d": 0.878,
   "h": 1.402,
-  "triangles": 57163,
-  "bytes": 1200463,
+  "triangles": 57157,
+  "bytes": 1200337,
   "words": [
    "strelitzia without pot",
    "bird of paradise no pot"
@@ -3645,8 +3645,8 @@
   "w": 0.265,
   "d": 0.283,
   "h": 1.372,
-  "triangles": 49413,
-  "bytes": 1037713,
+  "triangles": 49265,
+  "bytes": 1034605,
   "words": [
    "tall snake plant",
    "sansevieria tall"
@@ -3661,8 +3661,8 @@
   "w": 0.449,
   "d": 0.629,
   "h": 1.265,
-  "triangles": 56633,
-  "bytes": 1189333,
+  "triangles": 56623,
+  "bytes": 1189123,
   "words": [
    "feathery plant",
    "asparagus fern"
@@ -3677,8 +3677,8 @@
   "w": 0.296,
   "d": 0.296,
   "h": 0.915,
-  "triangles": 52910,
-  "bytes": 1111150,
+  "triangles": 52452,
+  "bytes": 1101532,
   "words": [
    "macrame hanger",
    "hanging basket plant"
@@ -3693,8 +3693,8 @@
   "w": 0.261,
   "d": 0.346,
   "h": 0.57,
-  "triangles": 46024,
-  "bytes": 966544,
+  "triangles": 46002,
+  "bytes": 966082,
   "words": [
    "small stone pot plant",
    "small grey pot plant"
@@ -3743,8 +3743,8 @@
   "w": 1.203,
   "d": 2.239,
   "h": 1.22,
-  "triangles": 59515,
-  "bytes": 1249855,
+  "triangles": 59510,
+  "bytes": 1249750,
   "words": [
    "grey headboard bed",
    "panel headboard bed"
@@ -3759,8 +3759,8 @@
   "w": 2.687,
   "d": 2.097,
   "h": 0.78,
-  "triangles": 53788,
-  "bytes": 1129588,
+  "triangles": 53648,
+  "bytes": 1126648,
   "words": [
    "platform bed",
    "oak bed",
@@ -3776,8 +3776,8 @@
   "w": 1.061,
   "d": 2.036,
   "h": 0.866,
-  "triangles": 45761,
-  "bytes": 961021,
+  "triangles": 45416,
+  "bytes": 953776,
   "words": [
    "charcoal bed",
    "grey throw bed"
@@ -3792,8 +3792,8 @@
   "w": 1.098,
   "d": 1.985,
   "h": 1.246,
-  "triangles": 53820,
-  "bytes": 1130260,
+  "triangles": 53780,
+  "bytes": 1129420,
   "words": [
    "wood headboard bed",
    "single bed with headboard"
@@ -3808,8 +3808,8 @@
   "w": 1.56,
   "d": 2.523,
   "h": 1.31,
-  "triangles": 54102,
-  "bytes": 1136182,
+  "triangles": 54039,
+  "bytes": 1134859,
   "words": [
    "teal bed",
    "upholstered bed"
@@ -3824,8 +3824,8 @@
   "w": 1.175,
   "d": 2.254,
   "h": 1.151,
-  "triangles": 47052,
-  "bytes": 988132,
+  "triangles": 46787,
+  "bytes": 982567,
   "words": [
    "dark headboard bed",
    "single bed dark grey"
@@ -3840,8 +3840,8 @@
   "w": 1.394,
   "d": 2.259,
   "h": 0.841,
-  "triangles": 45705,
-  "bytes": 959845,
+  "triangles": 45484,
+  "bytes": 955204,
   "words": [
    "mint bed",
    "bed with drawers",
@@ -3857,8 +3857,8 @@
   "w": 1.089,
   "d": 2.048,
   "h": 0.457,
-  "triangles": 43947,
-  "bytes": 922927,
+  "triangles": 43196,
+  "bytes": 907156,
   "words": [
    "floor mattress",
    "mattress"
@@ -3873,8 +3873,8 @@
   "w": 1.728,
   "d": 2.295,
   "h": 1.502,
-  "triangles": 58092,
-  "bytes": 1219972,
+  "triangles": 58042,
+  "bytes": 1218922,
   "words": [
    "iron bed",
    "metal bed",
@@ -3890,8 +3890,8 @@
   "w": 1.131,
   "d": 2.283,
   "h": 1.152,
-  "triangles": 51775,
-  "bytes": 1087315,
+  "triangles": 51240,
+  "bytes": 1076080,
   "words": [
    "girls bed",
    "pink bed",
@@ -3907,8 +3907,8 @@
   "w": 1.04,
   "d": 1.983,
   "h": 0.94,
-  "triangles": 5898,
-  "bytes": 123898,
+  "triangles": 2947,
+  "bytes": 61927,
   "words": [
    "white wooden bed",
    "slatted bed"
@@ -3923,8 +3923,8 @@
   "w": 1.185,
   "d": 2.178,
   "h": 1.902,
-  "triangles": 51800,
-  "bytes": 1087840,
+  "triangles": 51232,
+  "bytes": 1075912,
   "words": [
    "house bed",
    "montessori bed",
@@ -3940,8 +3940,8 @@
   "w": 2.086,
   "d": 1.24,
   "h": 1.785,
-  "triangles": 47350,
-  "bytes": 994390,
+  "triangles": 47222,
+  "bytes": 991702,
   "words": [
    "loft bed with ladder",
    "high sleeper"
@@ -3956,8 +3956,8 @@
   "w": 0.9,
   "d": 2.0,
   "h": 1.138,
-  "triangles": 53820,
-  "bytes": 1130260,
+  "triangles": 53779,
+  "bytes": 1129399,
   "words": [
    "wood headboard bed",
    "single bed with headboard"
@@ -3972,8 +3972,8 @@
   "w": 0.97,
   "d": 2.03,
   "h": 1.187,
-  "triangles": 53820,
-  "bytes": 1130260,
+  "triangles": 53588,
+  "bytes": 1125388,
   "words": [
    "wood headboard bed",
    "single bed with headboard"
@@ -3988,8 +3988,8 @@
   "w": 1.5,
   "d": 2.0,
   "h": 1.307,
-  "triangles": 58092,
-  "bytes": 1219972,
+  "triangles": 58072,
+  "bytes": 1219552,
   "words": [
    "iron bed",
    "metal bed",
@@ -4005,8 +4005,8 @@
   "w": 2.098,
   "d": 1.259,
   "h": 2.55,
-  "triangles": 45857,
-  "bytes": 963037,
+  "triangles": 45787,
+  "bytes": 961567,
   "words": [
    "oak bunk bed",
    "bunk with ladder"
@@ -4021,8 +4021,8 @@
   "w": 2.384,
   "d": 2.299,
   "h": 1.83,
-  "triangles": 55782,
-  "bytes": 1171462,
+  "triangles": 55600,
+  "bytes": 1167640,
   "words": [
    "l-shaped bunk",
    "bunk with stairs"
@@ -4037,8 +4037,8 @@
   "w": 4.52,
   "d": 2.109,
   "h": 2.747,
-  "triangles": 58146,
-  "bytes": 1221106,
+  "triangles": 58142,
+  "bytes": 1221022,
   "words": [
    "bunk with slide",
    "tower bed"
@@ -4069,8 +4069,8 @@
   "w": 2.22,
   "d": 1.143,
   "h": 1.679,
-  "triangles": 37569,
-  "bytes": 788989,
+  "triangles": 37481,
+  "bytes": 787141,
   "words": [
    "teepee bed",
    "tent bed"
@@ -4085,8 +4085,8 @@
   "w": 2.53,
   "d": 2.862,
   "h": 2.05,
-  "triangles": 52825,
-  "bytes": 1109365,
+  "triangles": 52801,
+  "bytes": 1108861,
   "words": [
    "scalloped headboard",
    "moon and stars bed"
@@ -4117,8 +4117,8 @@
   "w": 2.151,
   "d": 2.119,
   "h": 1.381,
-  "triangles": 49336,
-  "bytes": 1036096,
+  "triangles": 49326,
+  "bytes": 1035886,
   "words": [
    "upholstered king bed",
    "beige bed"
@@ -4149,8 +4149,8 @@
   "w": 0.9,
   "d": 2.0,
   "h": 2.127,
-  "triangles": 45857,
-  "bytes": 963037,
+  "triangles": 45681,
+  "bytes": 959341,
   "words": [
    "oak bunk bed",
    "bunk with ladder"
@@ -4165,8 +4165,8 @@
   "w": 1.9,
   "d": 2.0,
   "h": 1.261,
-  "triangles": 49336,
-  "bytes": 1036096,
+  "triangles": 49271,
+  "bytes": 1034731,
   "words": [
    "upholstered king bed",
    "beige bed"
@@ -4181,8 +4181,8 @@
   "w": 1.83,
   "d": 2.13,
   "h": 1.281,
-  "triangles": 49336,
-  "bytes": 1036096,
+  "triangles": 49278,
+  "bytes": 1034878,
   "words": [
    "upholstered king bed",
    "beige bed"
@@ -4197,8 +4197,8 @@
   "w": 0.544,
   "d": 0.544,
   "h": 0.735,
-  "triangles": 55828,
-  "bytes": 1172428,
+  "triangles": 55798,
+  "bytes": 1171798,
   "words": [
    "boucle chair",
    "cream dining chair",
@@ -4214,8 +4214,8 @@
   "w": 0.4,
   "d": 0.4,
   "h": 0.4,
-  "triangles": 58169,
-  "bytes": 1221589,
+  "triangles": 56513,
+  "bytes": 1186813,
   "words": [
    "drum table",
    "wood side table",
@@ -4231,8 +4231,8 @@
   "w": 0.09,
   "d": 0.096,
   "h": 0.262,
-  "triangles": 10536,
-  "bytes": 221296,
+  "triangles": 5268,
+  "bytes": 110668,
   "words": [
    "diffuser",
    "reed diffuser",
@@ -4248,8 +4248,8 @@
   "w": 0.398,
   "d": 0.412,
   "h": 0.499,
-  "triangles": 54321,
-  "bytes": 1140781,
+  "triangles": 53594,
+  "bytes": 1125514,
   "words": [
    "green pouf",
    "velvet pouf",
@@ -4265,8 +4265,8 @@
   "w": 0.202,
   "d": 0.202,
   "h": 0.267,
-  "triangles": 49732,
-  "bytes": 1044412,
+  "triangles": 24789,
+  "bytes": 520609,
   "words": [
    "table lamp",
    "globe lamp",
@@ -4283,8 +4283,8 @@
   "w": 0.501,
   "d": 0.584,
   "h": 0.781,
-  "triangles": 50191,
-  "bytes": 1054051,
+  "triangles": 50165,
+  "bytes": 1053505,
   "words": [
    "round back chair",
    "boucle chair",
@@ -4300,8 +4300,8 @@
   "w": 0.213,
   "d": 0.265,
   "h": 0.299,
-  "triangles": 56942,
-  "bytes": 1195822,
+  "triangles": 56928,
+  "bytes": 1195528,
   "words": [
    "eiffel tower",
    "ornament",
@@ -4318,8 +4318,8 @@
   "w": 0.364,
   "d": 0.32,
   "h": 0.244,
-  "triangles": 23614,
-  "bytes": 495934,
+  "triangles": 12050,
+  "bytes": 253090,
   "words": [
    "laptop",
    "computer",
@@ -4335,8 +4335,8 @@
   "w": 0.737,
   "d": 0.712,
   "h": 0.826,
-  "triangles": 56100,
-  "bytes": 1178140,
+  "triangles": 56084,
+  "bytes": 1177804,
   "words": [
    "office chair",
    "desk chair",
@@ -4352,8 +4352,8 @@
   "w": 0.456,
   "d": 0.29,
   "h": 0.357,
-  "triangles": 3028,
-  "bytes": 63628,
+  "triangles": 1514,
+  "bytes": 31834,
   "words": [
    "desk lamp",
    "reading lamp",
@@ -4369,8 +4369,8 @@
   "w": 0.38,
   "d": 0.28,
   "h": 0.26,
-  "triangles": 54611,
-  "bytes": 1146871,
+  "triangles": 52608,
+  "bytes": 1104808,
   "words": [
    "basket",
    "wicker basket",
@@ -4386,8 +4386,8 @@
   "w": 0.555,
   "d": 0.371,
   "h": 0.404,
-  "triangles": 45168,
-  "bytes": 948568,
+  "triangles": 22514,
+  "bytes": 472834,
   "words": [
    "computer",
    "desktop computer",
@@ -4404,8 +4404,8 @@
   "w": 0.725,
   "d": 0.743,
   "h": 0.982,
-  "triangles": 55854,
-  "bytes": 1172974,
+  "triangles": 55740,
+  "bytes": 1170580,
   "words": [
    "office chair",
    "white desk chair",
@@ -4421,8 +4421,8 @@
   "w": 0.759,
   "d": 0.418,
   "h": 0.427,
-  "triangles": 24636,
-  "bytes": 517396,
+  "triangles": 12315,
+  "bytes": 258655,
   "words": [
    "low cabinet",
    "marble cabinet",
@@ -4439,8 +4439,8 @@
   "w": 3.241,
   "d": 2.447,
   "h": 0.782,
-  "triangles": 40675,
-  "bytes": 854215,
+  "triangles": 40611,
+  "bytes": 852871,
   "words": [
    "dining set",
    "dining table and chairs",
@@ -4456,8 +4456,8 @@
   "w": 2.01,
   "d": 1.07,
   "h": 0.78,
-  "triangles": 57344,
-  "bytes": 1204264,
+  "triangles": 27861,
+  "bytes": 585121,
   "words": [
    "dining table",
    "oak table",
@@ -4473,8 +4473,8 @@
   "w": 2.4,
   "d": 0.45,
   "h": 0.75,
-  "triangles": 13338,
-  "bytes": 280138,
+  "triangles": 7763,
+  "bytes": 163063,
   "words": [
    "sideboard",
    "credenza",
@@ -4491,8 +4491,8 @@
   "w": 1.303,
   "d": 1.483,
   "h": 1.233,
-  "triangles": 54098,
-  "bytes": 1136098,
+  "triangles": 54042,
+  "bytes": 1134922,
   "words": [
    "chandelier",
    "globe chandelier",
@@ -4508,8 +4508,8 @@
   "w": 0.822,
   "d": 0.607,
   "h": 0.845,
-  "triangles": 55391,
-  "bytes": 1163251,
+  "triangles": 55389,
+  "bytes": 1163209,
   "words": [
    "flowers",
    "vase",
@@ -4525,8 +4525,8 @@
   "w": 0.223,
   "d": 0.223,
   "h": 0.459,
-  "triangles": 27841,
-  "bytes": 584701,
+  "triangles": 16405,
+  "bytes": 344545,
   "words": [
    "urn",
    "lidded jar",
@@ -4560,8 +4560,8 @@
   "w": 2.381,
   "d": 0.898,
   "h": 0.898,
-  "triangles": 48352,
-  "bytes": 1015432,
+  "triangles": 47844,
+  "bytes": 1004764,
   "words": [
    "bistro set",
    "cafe table",
@@ -4577,8 +4577,8 @@
   "w": 0.781,
   "d": 0.815,
   "h": 0.895,
-  "triangles": 53011,
-  "bytes": 1113271,
+  "triangles": 52941,
+  "bytes": 1111801,
   "words": [
    "walnut chair",
    "wood dining chair"
@@ -4593,8 +4593,8 @@
   "w": 0.713,
   "d": 0.77,
   "h": 0.895,
-  "triangles": 52890,
-  "bytes": 1110730,
+  "triangles": 52833,
+  "bytes": 1109533,
   "words": [
    "carver chair",
    "dining armchair",
@@ -4610,8 +4610,8 @@
   "w": 2.286,
   "d": 0.973,
   "h": 1.15,
-  "triangles": 53842,
-  "bytes": 1130722,
+  "triangles": 53626,
+  "bytes": 1126186,
   "words": [
    "coffee table",
    "marble coffee table",
@@ -4627,8 +4627,8 @@
   "w": 0.282,
   "d": 0.283,
   "h": 0.537,
-  "triangles": 56684,
-  "bytes": 1190404,
+  "triangles": 29427,
+  "bytes": 618007,
   "words": [
    "cluster pendant",
    "drop pendant",
@@ -4644,8 +4644,8 @@
   "w": 0.285,
   "d": 0.379,
   "h": 0.473,
-  "triangles": 52718,
-  "bytes": 1107118,
+  "triangles": 26359,
+  "bytes": 553579,
   "words": [
    "sculpture",
    "horse",
@@ -4662,8 +4662,8 @@
   "w": 1.71,
   "d": 2.666,
   "h": 1.14,
-  "triangles": 47729,
-  "bytes": 1002349,
+  "triangles": 47598,
+  "bytes": 999598,
   "words": [
    "dining set",
    "oval back chairs",
@@ -4679,8 +4679,8 @@
   "w": 1.844,
   "d": 2.795,
   "h": 1.106,
-  "triangles": 56303,
-  "bytes": 1182403,
+  "triangles": 56247,
+  "bytes": 1181227,
   "words": [
    "dining set",
    "white dining chairs"
@@ -4712,8 +4712,8 @@
   "w": 1.599,
   "d": 0.476,
   "h": 2.3,
-  "triangles": 51175,
-  "bytes": 1074715,
+  "triangles": 51087,
+  "bytes": 1072867,
   "words": [
    "bookcase",
    "bookshelf",
@@ -4730,8 +4730,8 @@
   "w": 0.66,
   "d": 0.123,
   "h": 2.3,
-  "triangles": 55751,
-  "bytes": 1170811,
+  "triangles": 55695,
+  "bytes": 1169635,
   "words": [
    "curtain",
    "drape",
@@ -4747,8 +4747,8 @@
   "w": 0.918,
   "d": 0.791,
   "h": 0.949,
-  "triangles": 13364,
-  "bytes": 280684,
+  "triangles": 8908,
+  "bytes": 187108,
   "words": [
    "ring chandelier",
    "loop pendant",
@@ -4764,8 +4764,8 @@
   "w": 0.612,
   "d": 0.612,
   "h": 0.871,
-  "triangles": 57152,
-  "bytes": 1200232,
+  "triangles": 57102,
+  "bytes": 1199182,
   "words": [
    "shell chair",
    "grey armchair",
@@ -4781,8 +4781,8 @@
   "w": 1.574,
   "d": 0.039,
   "h": 0.927,
-  "triangles": 42210,
-  "bytes": 886450,
+  "triangles": 36881,
+  "bytes": 774541,
   "words": [
    "wall art",
    "painting",
@@ -4799,8 +4799,8 @@
   "w": 0.116,
   "d": 1.216,
   "h": 1.255,
-  "triangles": 14352,
-  "bytes": 301432,
+  "triangles": 7080,
+  "bytes": 148720,
   "words": [
    "pendant row",
    "island pendants",
@@ -4816,8 +4816,8 @@
   "w": 0.497,
   "d": 0.466,
   "h": 0.582,
-  "triangles": 48600,
-  "bytes": 1020640,
+  "triangles": 48590,
+  "bytes": 1020430,
   "words": [
    "dried flowers",
    "vase",
@@ -4833,8 +4833,8 @@
   "w": 0.579,
   "d": 0.535,
   "h": 0.704,
-  "triangles": 47450,
-  "bytes": 996490,
+  "triangles": 47442,
+  "bytes": 996322,
   "words": [
    "woven chair",
    "rattan dining chair"
@@ -4849,8 +4849,8 @@
   "w": 1.975,
   "d": 1.525,
   "h": 1.325,
-  "triangles": 46228,
-  "bytes": 970828,
+  "triangles": 44733,
+  "bytes": 939433,
   "words": [
    "dining set",
    "farmhouse table",
@@ -4866,8 +4866,8 @@
   "w": 3.062,
   "d": 2.173,
   "h": 1.383,
-  "triangles": 50168,
-  "bytes": 1053568,
+  "triangles": 50030,
+  "bytes": 1050670,
   "words": [
    "dining set",
    "eight seat dining",
@@ -4883,8 +4883,8 @@
   "w": 0.534,
   "d": 0.251,
   "h": 0.392,
-  "triangles": 36040,
-  "bytes": 756880,
+  "triangles": 18020,
+  "bytes": 378460,
   "words": [
    "gold vase",
    "vases",
@@ -4900,8 +4900,8 @@
   "w": 1.1,
   "d": 2.4,
   "h": 0.036,
-  "triangles": 6325,
-  "bytes": 132865,
+  "triangles": 6299,
+  "bytes": 132319,
   "words": [
    "rug",
    "runner",
@@ -4917,8 +4917,8 @@
   "w": 1.12,
   "d": 0.025,
   "h": 1.076,
-  "triangles": 3594,
-  "bytes": 75514,
+  "triangles": 2628,
+  "bytes": 55228,
   "words": [
    "wall art",
    "panel art",

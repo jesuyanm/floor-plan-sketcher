@@ -429,7 +429,29 @@
       const sharp = n.length === 1 || n.some((m) => Math.abs(n[0][0] * m[0] + n[0][1] * m[1] + n[0][2] * m[2]) < 0.7);
       if (sharp) out.push(pos[from], pos[from + 1], pos[from + 2], pos[to], pos[to + 1], pos[to + 2]);
     }
-    return Float32Array.from(out);
+    return Float32Array.from(tris > 5000 ? joined(out, q, Math.min(0.15, Math.max(dims.w, dims.h, dims.d) * 0.08)) : out);
+  }
+  /* On a finely meshed model, bumps in cloth and carving leave thousands of loose little dashes. Real edges run on, one segment
+     into the next, so only runs at least `least` metres across are kept. */
+  function joined(lines, q, least) {
+    const parent = new Map(), box = new Map();
+    const find = (k) => { while (parent.has(k)) { const up = parent.get(k); if (parent.has(up)) parent.set(k, parent.get(up)); k = up; } return k; };
+    const key = (i) => `${Math.round(lines[i] / q)},${Math.round(lines[i + 1] / q)},${Math.round(lines[i + 2] / q)}`;
+    for (let i = 0; i < lines.length; i += 6) {
+      const a = find(key(i)), b = find(key(i + 3));
+      if (a !== b) parent.set(a, b);
+    }
+    const run = [];
+    for (let i = 0; i < lines.length; i += 6) {
+      const root = find(key(i));
+      let b = box.get(root);
+      if (!b) box.set(root, b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+      for (let k = 0; k < 6; k++) { const axis = k % 3; b[axis] = Math.min(b[axis], lines[i + k]); b[axis + 3] = Math.max(b[axis + 3], lines[i + k]); }
+      run.push(b);
+    }
+    const out = [];
+    run.forEach((b, n) => { if (Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) >= least) for (let k = 0; k < 6; k++) out.push(lines[n * 6 + k]); });
+    return out;
   }
 
   /* ---------- the picture from above, for the plan ---------- */

@@ -281,6 +281,15 @@ void main() {
   gl_FragColor = vec4(vec3(clamp(1.0 - sum / 14.0 * 4.0, 0.0, 1.0)), 1.0);
 }`;
 
+  /* How much the depth round a pixel disagrees with itself: opposite points of a small ring add up the same on any one surface,
+     so a pit or a bump smaller than the ring (a speck) reads as nothing, and an edge running through it reads as its step. */
+  const RING = `float ring(vec2 p) {
+  vec2 a = vec2(pixel.x * 6.0, 0.0), b = vec2(0.0, pixel.y * 6.0), d = pixel * 4.2, e = vec2(d.x, -d.y);
+  vec4 s = vec4(1.0 / straight(p + a) + 1.0 / straight(p - a), 1.0 / straight(p + b) + 1.0 / straight(p - b),
+                1.0 / straight(p + d) + 1.0 / straight(p - d), 1.0 / straight(p + e) + 1.0 / straight(p - e));
+  return max(max(s.x, s.y), max(s.z, s.w)) - min(min(s.x, s.y), min(s.z, s.w));
+}`;
+
   const COMPOSE = `precision highp float;
 varying vec2 uv;
 uniform sampler2D scene, occlusion, depthMap;
@@ -315,6 +324,7 @@ vec3 clean(vec2 p) {
 }
 /* Ink: a dark line wherever the surface turns a corner or one thing stands in front of another. Depth seen from the eye bends
    along a flat surface but its reciprocal does not, so any bend in the reciprocal is a real edge, whatever the angle. */
+${RING}
 float ink(vec2 p, float width) {
   if (texture2D(depthMap, p).r > 0.99999) return 0.0;
   vec2 o = pixel * width;
@@ -322,6 +332,8 @@ float ink(vec2 p, float width) {
   float bx = abs(1.0 / straight(p + vec2(o.x, 0.0)) + 1.0 / straight(p - vec2(o.x, 0.0)) - 2.0 * c);
   float by = abs(1.0 / straight(p + vec2(0.0, o.y)) + 1.0 / straight(p - vec2(0.0, o.y)) - 2.0 * c);
   float line = smoothstep(0.012, 0.04, max(bx, by) / c); // the same fine line in both looks
+  float deep = smoothstep(0.05, 0.08, max(bx, by) / c);
+  if (line > deep) line = max(deep, line * smoothstep(0.012, 0.03, ring(p) / c)); // no black dots on bumpy cloth
   return line;
 }
 void main() {
@@ -346,14 +358,18 @@ varying vec2 uv;
 uniform sampler2D depthMap;
 uniform vec2 pixel, clip;
 float straight(vec2 p) { float z = texture2D(depthMap, p).r * 2.0 - 1.0; return 2.0 * clip.x * clip.y / (clip.y + clip.x - z * (clip.y - clip.x)); }
+${RING}
 void main() {
-  float c = 1.0 / straight(uv), line = 0.0;
+  float c = 1.0 / straight(uv), line = 0.0, deep = 0.0;
   for (int i = 0; i < 4; i++) {
     vec2 o = i == 0 ? vec2(1.0, 0.0) : (i == 1 ? vec2(0.0, 1.0) : (i == 2 ? vec2(0.7, 0.7) : vec2(0.7, -0.7)));
     float bend = 1.0 / straight(uv + o * pixel) + 1.0 / straight(uv - o * pixel) - 2.0 * c;
     // only the far side of a step is inked, so the line is one stroke wide and sits just outside the nearer thing
     line = max(line, smoothstep(0.006, 0.022, bend / c));
+    deep = max(deep, smoothstep(0.05, 0.08, bend / c));
   }
+  // specks are dropped; a deep step is always inked, however thin the thing
+  if (line > deep) line = max(deep, line * smoothstep(0.005, 0.016, ring(uv) / c));
   gl_FragColor = vec4(0.07, 0.07, 0.08, 1.0) * (line * 0.9);
 }`;
 
