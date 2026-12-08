@@ -4927,5 +4927,439 @@
   "for": [
    "Wall art, black and wood panels"
   ]
+ },
+ {
+  "id": "rm_toilet_one_piece_seat_up",
+  "name": "Toilet, one-piece, seat lid up",
+  "w": 0.403,
+  "d": 0.712,
+  "h": 0.903,
+  "triangles": 28928,
+  "bytes": 607528,
+  "words": [
+   "toilet seat up",
+   "open toilet"
+  ],
+  "for": [
+   "Toilet, one-piece, seat lid up"
+  ]
+ },
+ {
+  "id": "rm_toilet_one_piece_elongated",
+  "name": "Toilet, one-piece, long bowl",
+  "w": 0.449,
+  "d": 0.72,
+  "h": 0.657,
+  "triangles": 19328,
+  "bytes": 405928,
+  "words": [
+   "elongated toilet",
+   "one piece toilet"
+  ],
+  "for": [
+   "Toilet, one-piece, long bowl"
+  ]
+ },
+ {
+  "id": "rm_toilet_two_piece_button",
+  "name": "Toilet, two-piece, top button",
+  "w": 0.453,
+  "d": 0.69,
+  "h": 0.77,
+  "triangles": 9086,
+  "bytes": 190846,
+  "words": [
+   "two piece button toilet",
+   "dual flush toilet"
+  ],
+  "for": [
+   "Toilet, two-piece, top button"
+  ]
+ },
+ {
+  "id": "rm_toilet_smart_bidet",
+  "name": "Toilet, smart, with bidet seat, no cistern",
+  "w": 0.422,
+  "d": 0.668,
+  "h": 0.513,
+  "triangles": 3474,
+  "bytes": 72994,
+  "words": [
+   "smart toilet",
+   "bidet toilet",
+   "japanese toilet"
+  ],
+  "for": [
+   "Toilet, smart, with bidet seat, no cistern"
+  ]
+ },
+ {
+  "id": "rm_toilet_slim_cistern",
+  "name": "Toilet, slim, tall cistern",
+  "w": 0.313,
+  "d": 0.543,
+  "h": 0.753,
+  "triangles": 53327,
+  "bytes": 1119907,
+  "words": [
+   "slim toilet",
+   "narrow toilet",
+   "compact toilet"
+  ],
+  "for": [
+   "Toilet, slim, tall cistern"
+  ]
+ },
+ {
+  "id": "rm_toilet_square",
+  "name": "Toilet, square, modern",
+  "w": 0.284,
+  "d": 0.538,
+  "h": 0.583,
+  "triangles": 35632,
+  "bytes": 748312,
+  "words": [
+   "square toilet",
+   "modern toilet"
+  ],
+  "for": [
+   "Toilet, square, modern"
+  ]
+ },
+ {
+  "id": "rm_toilet_rounded_cistern",
+  "name": "Toilet, rounded cistern",
+  "w": 0.37,
+  "d": 0.7,
+  "h": 0.764,
+  "triangles": 5013,
+  "bytes": 105313,
+  "words": [
+   "rounded toilet",
+   "curved toilet"
+  ],
+  "for": [
+   "Toilet, rounded cistern"
+  ]
+ },
+ {
+  "id": "rm_toilet_classic_two_piece",
+  "name": "Toilet, classic two-piece",
+  "w": 0.494,
+  "d": 0.725,
+  "h": 0.768,
+  "triangles": 8032,
+  "bytes": 168712,
+  "words": [
+   "classic toilet",
+   "traditional toilet"
+  ],
+  "for": [
+   "Toilet, classic two-piece"
+  ]
+ },
+ {
+  "id": "rm_toilet_one_piece_low",
+  "name": "Toilet, one-piece, low cistern",
+  "w": 0.47,
+  "d": 0.733,
+  "h": 0.675,
+  "triangles": 8664,
+  "bytes": 181984,
+  "words": [
+   "low toilet"
+  ],
+  "for": [
+   "Toilet, one-piece, low cistern"
+  ]
+ },
+ {
+  "id": "rm_toilet_round_front_lever",
+  "name": "Toilet, round front, side lever",
+  "w": 0.379,
+  "d": 0.456,
+  "h": 0.66,
+  "triangles": 21797,
+  "bytes": 457777,
+  "words": [
+   "round front toilet",
+   "lever toilet"
+  ],
+  "for": [
+   "Toilet, round front, side lever"
+  ]
+ },
+ {
+  "id": "rm_toilet_wall_hung_set",
+  "name": "Toilet, wall-hung, with flush plate and brush",
+  "w": 0.837,
+  "d": 0.501,
+  "h": 0.926,
+  "triangles": 6060,
+  "bytes": 127300,
+  "words": [
+   "wall hung toilet set",
+   "concealed cistern toilet"
+  ],
+  "for": [
+   "Toilet, wall-hung, with flush plate and brush"
+  ]
+ },
+ {
+  "id": "rm_toilet_wall_hung_bowl",
+  "name": "Toilet bowl, wall-hung",
+  "w": 0.36,
+  "d": 0.545,
+  "h": 0.327,
+  "triangles": 2176,
+  "bytes": 45736,
+  "words": [
+   "wall hung toilet",
+   "floating toilet"
+  ],
+  "for": [
+   "Toilet bowl, wall-hung"
+  ]
+ },
+ {
+  "id": "rm_urinal_wall",
+  "name": "Urinal, wall-mounted",
+  "w": 0.344,
+  "d": 0.384,
+  "h": 0.928,
+  "triangles": 2336,
+  "bytes": 49096,
+  "words": [
+   "urinal"
+  ],
+  "for": [
+   "Urinal, wall-mounted"
+  ]
+ },
+ {
+  "id": "rm_basin_pedestal_wide",
+  "name": "Pedestal basin, wide ledge",
+  "w": 0.532,
+  "d": 0.461,
+  "h": 0.902,
+  "triangles": 26776,
+  "bytes": 562336,
+  "words": [
+   "pedestal basin",
+   "pedestal sink"
+  ],
+  "for": [
+   "Pedestal basin, wide ledge"
+  ]
+ },
+ {
+  "id": "rm_basin_pedestal_oval",
+  "name": "Pedestal basin, oval, three tap holes",
+  "w": 0.46,
+  "d": 0.397,
+  "h": 0.79,
+  "triangles": 31293,
+  "bytes": 657193,
+  "words": [
+   "oval pedestal basin"
+  ],
+  "for": [
+   "Pedestal basin, oval, three tap holes"
+  ]
+ },
+ {
+  "id": "rm_basin_pedestal_classic",
+  "name": "Pedestal basin, classic square",
+  "w": 0.61,
+  "d": 0.442,
+  "h": 0.868,
+  "triangles": 4392,
+  "bytes": 92272,
+  "words": [
+   "classic pedestal basin",
+   "victorian basin"
+  ],
+  "for": [
+   "Pedestal basin, classic square"
+  ]
+ },
+ {
+  "id": "rm_basin_console_brass",
+  "name": "Console basin on brass legs, with tap",
+  "w": 0.61,
+  "d": 0.419,
+  "h": 1.102,
+  "triangles": 59785,
+  "bytes": 1255525,
+  "words": [
+   "console basin",
+   "brass leg basin",
+   "washstand"
+  ],
+  "for": [
+   "Console basin on brass legs, with tap"
+  ]
+ },
+ {
+  "id": "rm_basin_wall_black_tap",
+  "name": "Wall basin with black tap and towel bar",
+  "w": 0.5,
+  "d": 0.3,
+  "h": 0.515,
+  "triangles": 12844,
+  "bytes": 269764,
+  "words": [
+   "black tap basin",
+   "wall hung basin"
+  ],
+  "for": [
+   "Wall basin with black tap and towel bar"
+  ]
+ },
+ {
+  "id": "rm_basin_stone_bowl",
+  "name": "Basin, round stone bowl",
+  "w": 0.418,
+  "d": 0.355,
+  "h": 0.14,
+  "triangles": 20223,
+  "bytes": 424723,
+  "words": [
+   "stone basin",
+   "bowl basin",
+   "vessel sink"
+  ],
+  "for": [
+   "Basin, round stone bowl"
+  ]
+ },
+ {
+  "id": "rm_vanity_floating_oak_tap",
+  "name": "Vanity, floating, oak, with basin and tap",
+  "w": 1.026,
+  "d": 0.486,
+  "h": 0.721,
+  "triangles": 22433,
+  "bytes": 471133,
+  "words": [
+   "floating vanity",
+   "oak vanity"
+  ],
+  "for": [
+   "Vanity, floating, oak, with basin and tap"
+  ]
+ },
+ {
+  "id": "rm_vanity_floating_black_tap",
+  "name": "Vanity, floating, black, with basin and tap",
+  "w": 0.826,
+  "d": 0.486,
+  "h": 0.721,
+  "triangles": 20993,
+  "bytes": 440893,
+  "words": [
+   "black vanity",
+   "black floating vanity"
+  ],
+  "for": [
+   "Vanity, floating, black, with basin and tap"
+  ]
+ },
+ {
+  "id": "rm_vanity_marble_vessel",
+  "name": "Vanity, dark wood, marble top and basin",
+  "w": 0.914,
+  "d": 0.559,
+  "h": 1.162,
+  "triangles": 29164,
+  "bytes": 612484,
+  "words": [
+   "marble top vanity",
+   "dark vanity"
+  ],
+  "for": [
+   "Vanity, dark wood, marble top and basin"
+  ]
+ },
+ {
+  "id": "rm_vanity_black_brass_drawers",
+  "name": "Vanity, black, four drawers, brass handles",
+  "w": 1.303,
+  "d": 0.512,
+  "h": 0.834,
+  "triangles": 202697,
+  "bytes": 4256677,
+  "words": [
+   "vanity with drawers",
+   "brass handle vanity"
+  ],
+  "for": [
+   "Vanity, black, four drawers, brass handles"
+  ]
+ },
+ {
+  "id": "rm_shower_column_black",
+  "name": "Shower column, black, rain head",
+  "w": 0.355,
+  "d": 0.617,
+  "h": 1.485,
+  "triangles": 59998,
+  "bytes": 1259998,
+  "words": [
+   "black shower",
+   "rain shower",
+   "shower column"
+  ],
+  "for": [
+   "Shower column, black, rain head"
+  ]
+ },
+ {
+  "id": "rm_towel_rail_black_towel",
+  "name": "Towel rail with a black towel",
+  "w": 0.51,
+  "d": 0.102,
+  "h": 0.396,
+  "triangles": 33890,
+  "bytes": 711730,
+  "words": [
+   "black towel rail",
+   "black towel"
+  ],
+  "for": [
+   "Towel rail with a black towel"
+  ]
+ },
+ {
+  "id": "rm_tap_wall_black",
+  "name": "Wall tap and mixer, black",
+  "w": 0.205,
+  "d": 0.169,
+  "h": 0.115,
+  "triangles": 4427,
+  "bytes": 93007,
+  "words": [
+   "black wall tap",
+   "wall mixer"
+  ],
+  "for": [
+   "Wall tap and mixer, black"
+  ]
+ },
+ {
+  "id": "rm_tap_wall_brass",
+  "name": "Wall tap and mixer, brass",
+  "w": 0.205,
+  "d": 0.201,
+  "h": 0.117,
+  "triangles": 57217,
+  "bytes": 1201597,
+  "words": [
+   "brass tap",
+   "brass wall tap"
+  ],
+  "for": [
+   "Wall tap and mixer, brass"
+  ]
  }
 ]

@@ -3094,6 +3094,195 @@ window.RealMap = {
   "d": 0.025,
   "h": 1.076
  },
+ "Toilet, one-piece, seat lid up": {
+  "model": "furn-rm_toilet_one_piece_seat_up",
+  "picture": "models/furniture/rm_toilet_one_piece_seat_up.png",
+  "w": 0.403,
+  "d": 0.712,
+  "h": 0.903
+ },
+ "Toilet, one-piece, long bowl": {
+  "model": "furn-rm_toilet_one_piece_elongated",
+  "picture": "models/furniture/rm_toilet_one_piece_elongated.png",
+  "w": 0.449,
+  "d": 0.72,
+  "h": 0.657
+ },
+ "Toilet, two-piece, top button": {
+  "model": "furn-rm_toilet_two_piece_button",
+  "picture": "models/furniture/rm_toilet_two_piece_button.png",
+  "w": 0.453,
+  "d": 0.69,
+  "h": 0.77
+ },
+ "Toilet, smart, with bidet seat, no cistern": {
+  "model": "furn-rm_toilet_smart_bidet",
+  "picture": "models/furniture/rm_toilet_smart_bidet.png",
+  "w": 0.422,
+  "d": 0.668,
+  "h": 0.513
+ },
+ "Toilet, slim, tall cistern": {
+  "model": "furn-rm_toilet_slim_cistern",
+  "picture": "models/furniture/rm_toilet_slim_cistern.png",
+  "w": 0.313,
+  "d": 0.543,
+  "h": 0.753
+ },
+ "Toilet, square, modern": {
+  "model": "furn-rm_toilet_square",
+  "picture": "models/furniture/rm_toilet_square.png",
+  "w": 0.284,
+  "d": 0.538,
+  "h": 0.583
+ },
+ "Toilet, rounded cistern": {
+  "model": "furn-rm_toilet_rounded_cistern",
+  "picture": "models/furniture/rm_toilet_rounded_cistern.png",
+  "w": 0.37,
+  "d": 0.7,
+  "h": 0.764
+ },
+ "Toilet, classic two-piece": {
+  "model": "furn-rm_toilet_classic_two_piece",
+  "picture": "models/furniture/rm_toilet_classic_two_piece.png",
+  "w": 0.494,
+  "d": 0.725,
+  "h": 0.768
+ },
+ "Toilet, one-piece, low cistern": {
+  "model": "furn-rm_toilet_one_piece_low",
+  "picture": "models/furniture/rm_toilet_one_piece_low.png",
+  "w": 0.47,
+  "d": 0.733,
+  "h": 0.675
+ },
+ "Toilet, round front, side lever": {
+  "model": "furn-rm_toilet_round_front_lever",
+  "picture": "models/furniture/rm_toilet_round_front_lever.png",
+  "w": 0.379,
+  "d": 0.456,
+  "h": 0.66
+ },
+ "Toilet, wall-hung, with flush plate and brush": {
+  "model": "furn-rm_toilet_wall_hung_set",
+  "picture": "models/furniture/rm_toilet_wall_hung_set.png",
+  "w": 0.837,
+  "d": 0.501,
+  "h": 0.926
+ },
+ "Toilet bowl, wall-hung": {
+  "model": "furn-rm_toilet_wall_hung_bowl",
+  "picture": "models/furniture/rm_toilet_wall_hung_bowl.png",
+  "w": 0.36,
+  "d": 0.545,
+  "h": 0.327
+ },
+ "Urinal, wall-mounted": {
+  "model": "furn-rm_urinal_wall",
+  "picture": "models/furniture/rm_urinal_wall.png",
+  "w": 0.344,
+  "d": 0.384,
+  "h": 0.928
+ },
+ "Pedestal basin, wide ledge": {
+  "model": "furn-rm_basin_pedestal_wide",
+  "picture": "models/furniture/rm_basin_pedestal_wide.png",
+  "w": 0.532,
+  "d": 0.461,
+  "h": 0.902
+ },
+ "Pedestal basin, oval, three tap holes": {
+  "model": "furn-rm_basin_pedestal_oval",
+  "picture": "models/furniture/rm_basin_pedestal_oval.png",
+  "w": 0.46,
+  "d": 0.397,
+  "h": 0.79
+ },
+ "Pedestal basin, classic square": {
+  "model": "furn-rm_basin_pedestal_classic",
+  "picture": "models/furniture/rm_basin_pedestal_classic.png",
+  "w": 0.61,
+  "d": 0.442,
+  "h": 0.868
+ },
+ "Console basin on brass legs, with tap": {
+  "model": "furn-rm_basin_console_brass",
+  "picture": "models/furniture/rm_basin_console_brass.png",
+  "w": 0.61,
+  "d": 0.419,
+  "h": 1.102
+ },
+ "Wall basin with black tap and towel bar": {
+  "model": "furn-rm_basin_wall_black_tap",
+  "picture": "models/furniture/rm_basin_wall_black_tap.png",
+  "w": 0.5,
+  "d": 0.3,
+  "h": 0.515
+ },
+ "Basin, round stone bowl": {
+  "model": "furn-rm_basin_stone_bowl",
+  "picture": "models/furniture/rm_basin_stone_bowl.png",
+  "w": 0.418,
+  "d": 0.355,
+  "h": 0.14
+ },
+ "Vanity, floating, oak, with basin and tap": {
+  "model": "furn-rm_vanity_floating_oak_tap",
+  "picture": "models/furniture/rm_vanity_floating_oak_tap.png",
+  "w": 1.026,
+  "d": 0.486,
+  "h": 0.721
+ },
+ "Vanity, floating, black, with basin and tap": {
+  "model": "furn-rm_vanity_floating_black_tap",
+  "picture": "models/furniture/rm_vanity_floating_black_tap.png",
+  "w": 0.826,
+  "d": 0.486,
+  "h": 0.721
+ },
+ "Vanity, dark wood, marble top and basin": {
+  "model": "furn-rm_vanity_marble_vessel",
+  "picture": "models/furniture/rm_vanity_marble_vessel.png",
+  "w": 0.914,
+  "d": 0.559,
+  "h": 1.162
+ },
+ "Vanity, black, four drawers, brass handles": {
+  "model": "furn-rm_vanity_black_brass_drawers",
+  "picture": "models/furniture/rm_vanity_black_brass_drawers.png",
+  "w": 1.303,
+  "d": 0.512,
+  "h": 0.834
+ },
+ "Shower column, black, rain head": {
+  "model": "furn-rm_shower_column_black",
+  "picture": "models/furniture/rm_shower_column_black.png",
+  "w": 0.355,
+  "d": 0.617,
+  "h": 1.485
+ },
+ "Towel rail with a black towel": {
+  "model": "furn-rm_towel_rail_black_towel",
+  "picture": "models/furniture/rm_towel_rail_black_towel.png",
+  "w": 0.51,
+  "d": 0.102,
+  "h": 0.396
+ },
+ "Wall tap and mixer, black": {
+  "model": "furn-rm_tap_wall_black",
+  "picture": "models/furniture/rm_tap_wall_black.png",
+  "w": 0.205,
+  "d": 0.169,
+  "h": 0.115
+ },
+ "Wall tap and mixer, brass": {
+  "model": "furn-rm_tap_wall_brass",
+  "picture": "models/furniture/rm_tap_wall_brass.png",
+  "w": 0.205,
+  "d": 0.201,
+  "h": 0.117
+ },
  "Fireplace": {
   "model": "scopia-fireplace1",
   "picture": "models/scopia/fireplace1.png",
