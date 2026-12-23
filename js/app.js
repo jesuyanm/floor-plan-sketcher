@@ -10,7 +10,8 @@
   const ask = $('ask'), chip = $('chip'), labelForm = $('label-form'), labelInput = $('label-input');
   const inspector = $('inspector');
 
-  const state = { elements: [], layers: [M.newLayer('Plan')], active: '', images: {}, units: 'm', autocorrect: true,
+  const Fl = window.Floors;
+  const state = { floors: [], floor: 'g', elements: [], layers: [M.newLayer('Plan')], active: '', images: {}, units: 'm', autocorrect: true,
     show: { names: true, inside: true, outside: true, centre: false, openings: true, area: true, angles: true },
     together: true, doubleTap: true, pressure: false,
     grid: 0.5, snapTo: 'square', precision: 2, rulers: false, snap: 0.1,
@@ -72,26 +73,37 @@
   }
 
   /* Fill in what older or hand-edited files lack, and drop what cannot be read. */
-  function readPlan(data) {
+  function readDrawing(data) {
     const layers = (Array.isArray(data.layers) ? data.layers : [])
       .filter((l) => l && typeof l.id === 'string')
       .map((l) => ({ id: l.id, name: String(l.name || 'Layer').slice(0, 40), visible: l.visible !== false,
         locked: !!l.locked, opacity: Math.min(1, Math.max(0.1, Number(l.opacity) || 1)) }));
     if (!layers.length) layers.push(M.newLayer('Plan'));
     const ids = new Set(layers.map((l) => l.id));
-    const elements = data.elements.filter(isElement)
+    const elements = (Array.isArray(data.elements) ? data.elements : []).filter(isElement)
       .map((e) => (ids.has(e.layer) ? e : { ...e, layer: layers[0].id }));
+    const active = ids.has(data.active) ? data.active : layers[layers.length - 1].id;
+    return { elements, layers, active };
+  }
+
+  function readPlan(data) {
+    const drawing = readDrawing(data);
     const images = {};
     for (const [key, src] of Object.entries(data.images || {})) {
       if (typeof src === 'string' && src.startsWith('data:image/')) images[key] = src;
     }
-    const active = ids.has(data.active) ? data.active : layers[layers.length - 1].id;
-    return { elements, layers, images, active };
+    let floors = (Array.isArray(data.floors) ? data.floors : []).filter((f) => f && typeof f.id === 'string').map((f) => {
+      const about = { id: f.id, name: String(f.name || 'Floor').slice(0, 40) };
+      for (const key of ['height', 'slab', 'elev']) if (Number.isFinite(f[key])) about[key] = f[key];
+      return f.id === data.floor ? about : { ...about, ...readDrawing(f) };
+    });
+    if (!floors.some((f) => f.id === data.floor) || !floors.some((f) => f.id === Fl.GROUND)) floors = [];
+    return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND };
   }
 
   /* The plan with only the pictures it still uses. */
   function stored() {
-    const used = new Set(state.elements.filter((e) => e.type === 'image').map((e) => e.src));
+    const used = new Set(Fl.everything(state).filter((e) => e.type === 'image').map((e) => e.src));
     return { ...state, images: Object.fromEntries(Object.entries(state.images).filter(([k]) => used.has(k))) };
   }
 
@@ -132,12 +144,14 @@
 
   /* ---------- history ---------- */
 
-  const snapshot = () => JSON.stringify({ elements: state.elements, layers: state.layers });
+  const snapshot = () => JSON.stringify({ elements: state.elements, layers: state.layers,
+    floors: state.floors, floor: state.floor, wallHeight: state.wallHeight });
 
-  function commit(next, layers = state.layers) {
+  function commit(next, layers = state.layers, floors = null) {
     history.past.push(snapshot());
     if (history.past.length > 200) history.past.shift();
     history.future.length = 0;
+    if (floors) Object.assign(state, floors); // another floor, or other floors, come with it
     state.elements = fallen(next);
     state.layers = layers;
     noteChange();
@@ -156,6 +170,9 @@
     const data = JSON.parse(json);
     const now = new Map(state.layers.map((l) => [l.id, l]));
     state.elements = data.elements;
+    state.floors = data.floors || [];
+    state.floor = data.floor || Fl.GROUND;
+    state.wallHeight = data.wallHeight;
     state.layers = data.layers.map((l) => {
       const c = now.get(l.id);
       return c ? { ...l, visible: c.visible, locked: c.locked, opacity: c.opacity } : l;
@@ -187,6 +204,7 @@
   function changed() {
     if (!state.layers.some((l) => l.id === state.active)) state.active = state.layers[state.layers.length - 1].id;
     renderLayers();
+    $('floors-summary').textContent = state.floors.length > 1 ? (state.floors.find((f) => f.id === state.floor) || {}).name || 'Floors' : 'Floors';
     $('undo').disabled = !history.past.length;
     $('redo').disabled = !history.future.length;
     $('empty').hidden = state.elements.length > 0 || !!pending;
@@ -280,7 +298,7 @@
 
   function paint(now) {
     queued = false;
-    R.drawScene(ctx, state, view, stage.clientWidth, stage.clientHeight);
+    R.drawScene(ctx, state, view, stage.clientWidth, stage.clientHeight, { under: floorBelow() });
     updateScrollbars();
     ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.x, view.dpr * view.y);
     const px = 1 / view.scale;
@@ -700,7 +718,7 @@
     const St = window.Stairs, stair = !!el && St.is(el);
     $('sel-stair-row').hidden = !stair;
     if (!stair) return;
-    St.setCeiling(wallHeight());
+    St.setCeiling(climb());
     const plan = St.layout(el), o = plan.o, form = plan.kind;
     const size = (m) => (state.units === 'ft' ? `${(m / 0.0254).toFixed(1)} in` : `${(m * 100).toFixed(1)} cm`);
     const hard = plan.rise > 0.2 ? ' Steep: add steps.' : (St.depthOf(plan) || plan.going) < 0.22 ? ' Short treads: make it longer or use fewer steps.' : '';
@@ -763,13 +781,13 @@
   $('stair-rise').addEventListener('change', (e) => {
     const value = U.parseLength(e.target.value.trim(), state.units);
     if (!(value >= 0.1 && value <= 0.3)) { say('Type a riser height such as 7" or 18 cm.'); refreshInspector(); return; }
-    window.Stairs.setCeiling(wallHeight());
+    window.Stairs.setCeiling(climb());
     updateSelected((el) => ({ ...el, stair: { ...el.stair, steps: Math.min(40, Math.max(3, Math.round(window.Stairs.layout(el).height / value))) } }));
   });
   $('stair-depth').addEventListener('change', (e) => {
     const value = U.parseLength(e.target.value.trim(), state.units);
     if (!(value >= 0.15 && value <= 0.6)) { say('Type a tread depth such as 10" or 25 cm.'); refreshInspector(); return; }
-    window.Stairs.setCeiling(wallHeight()); // the same step count the panel shows
+    window.Stairs.setCeiling(climb()); // the same step count the panel shows
     updateSelected((el) => ({ ...el, ...window.Stairs.deepen(el, value) }));
   });
   $('stair-style').addEventListener('change', (e) => setStair('style', e.target.value));
@@ -1271,6 +1289,14 @@
     $('sel-mouldings-row').hidden = !rooms.length;
     $('sel-floor-row').hidden = !rooms.length;
     $('sel-floor').value = rooms.length && rooms.every((el) => el.floor === rooms[0].floor) ? rooms[0].floor || '' : '';
+    $('sel-finish-row').hidden = !rooms.length;
+    if (rooms.length) thicknessChoices($('sel-finish'), [0.01, 0.012, 0.019, 0.02, 0.03, 0.05], 'Usual for this floor',
+      rooms.every((el) => el.finish === rooms[0].finish) ? rooms[0].finish : undefined);
+    const chosen = [...selected].map(byId).filter(Boolean);
+    const tops = chosen.length && chosen.every((el) => window.Mesh3D.hasTop(el));
+    $('sel-top-row').hidden = !tops;
+    if (tops) thicknessChoices($('sel-top'), [0.02, 0.03, 0.04, 0.06, 0.1], 'Usual (4 cm)',
+      chosen.every((el) => el.topThick === chosen[0].topThick) ? chosen[0].topThick : undefined);
     $('sel-mouldings').checked = rooms.every((el) => el.mouldings !== false);
     if (!rooms.length) return;
     const kinds = new Set(rooms.map((r) => window.Mesh3D.ceilingOf(r, R.floorKind && !(/^#[0-9a-f]{6}$/i.test(r.fill || '')) ? R.floorKind(r.label) : null)));
@@ -1287,12 +1313,106 @@
   /* ---------- room names ---------- */
 
   $('sel-floor').replaceChildren(...[['', 'To suit the room’s name'], ['chevron', 'Chevron oak'], ['herringbone', 'Herringbone oak'],
-    ['limestone', 'Limestone with dark insets'], ['tile', 'Square tile']].map(([value, name]) => new Option(name, value)));
+    ['limestone', 'Limestone with dark insets'], ['marble', 'Polished marble'], ['tile', 'Square tile']].map(([value, name]) => new Option(name, value)));
   $('sel-floor').addEventListener('change', (e) => commit(state.elements.map((el) => {
     if (el.type !== 'room' || !selected.has(el.id)) return el;
     const { floor, ...rest } = el;
     return e.target.value ? { ...rest, floor: e.target.value } : rest;
   })));
+  /* A list of thicknesses, shown in the plan's units. */
+  function thicknessChoices(select, sizes, usual, now) {
+    const inches = (m) => `${Math.round((m / U.INCH) * 4) / 4}″`;
+    const name = (m) => (state.units === 'ft' ? inches(m) : `${+(m * 100).toFixed(1)} cm`);
+    const all = now && !sizes.includes(now) ? [...sizes, now] : sizes;
+    select.replaceChildren(new Option(usual, ''), ...all.map((m) => new Option(name(m), m)));
+    select.value = now || '';
+  }
+  for (const [id, key, fits] of [['sel-finish', 'finish', (el) => el.type === 'room'], ['sel-top', 'topThick', (el) => M.BOXED.includes(el.type)]]) {
+    $(id).addEventListener('change', (e) => commit(state.elements.map((el) => {
+      if (!selected.has(el.id) || !fits(el)) return el;
+      const next = { ...el };
+      if (e.target.value) next[key] = Number(e.target.value); else delete next[key];
+      return next;
+    })));
+  }
+
+  /* ---------- floors ---------- */
+
+  const UNDER_KEY = 'floorplan.under.v1';
+  const showUnder = () => { try { return localStorage.getItem(UNDER_KEY) !== 'off'; } catch { return true; } };
+  /* The floor under the one being drawn, shown faintly on the plan to line things up with. */
+  function floorBelow() {
+    if (state.floors.length < 2 || !showUnder()) return null;
+    const floors = floorsNow(), i = floors.findIndex((f) => f.id === state.floor);
+    return i > 0 ? M.visibleElements(floors[i - 1]) : null;
+  }
+  /* Move to another floor, or change the floors, with everything on screen following. */
+  function goFloor(next, keep = false) {
+    closePopups();
+    selected.clear();
+    if (keep) commit(next.elements, next.layers, next);
+    else { Object.assign(state, next); changed(); }
+  }
+  const newFloor = (options, message) => {
+    goFloor(Fl.add(state, { ...options, usual: wallHeight(), uid: M.uid, newLayer: M.newLayer }), true);
+    renderFloors();
+    say(message);
+  };
+  const elevationText = (m) => `${m < 0 ? '−' : ''}${lengthText(Math.abs(m)) || '0'}`;
+  function renderFloors() {
+    const floors = floorsNow(), at = Fl.levels(floors);
+    const here = Math.max(0, floors.findIndex((f) => f.id === state.floor)), floor = floors[here];
+    $('floors-summary').textContent = floors.length > 1 ? floor.name : 'Floors';
+    $('floor-list').replaceChildren(...floors.map((f, i) => {
+      const row = control('li', {});
+      const pick = control('button', { type: 'button', className: i === here ? 'floor active' : 'floor' });
+      pick.append(control('span', { textContent: f.name }), control('span', { textContent: `at ${elevationText(at[i])}` }));
+      pick.addEventListener('click', () => { if (i === here) return; goFloor(Fl.switchTo(state, f.id, wallHeight())); renderFloors(); });
+      row.append(pick);
+      return row;
+    }).reverse()); // the top floor is at the top
+    $('floor-name').value = floor.name;
+    $('floor-elev').value = floor.elev === undefined ? '' : elevationText(floor.elev);
+    $('floor-elev').placeholder = `Automatic (${elevationText(at[here])})`;
+    $('floor-height').value = lengthText(floor.height);
+    $('floor-slab').value = lengthText(Fl.slabOf(floor));
+    $('floor-delete').hidden = floor.id === Fl.GROUND;
+    $('floor-under').checked = showUnder();
+  }
+  $('floors-menu').addEventListener('toggle', () => { if ($('floors-menu').open) { $('menu').open = false; $('layers-menu').open = false; renderFloors(); } });
+  $('floor-above').addEventListener('click', () => newFloor({ copy: true }, 'New floor, with the walls and windows of the one below. Press Undo to take it back.'));
+  $('floor-empty').addEventListener('click', () => newFloor({}, 'New empty floor. The floor below shows faintly.'));
+  $('floor-basement').addEventListener('click', () => newFloor({ below: true, copy: true }, 'Basement added below, with the walls of the floor above it.'));
+  $('floor-delete').addEventListener('click', () => {
+    const name = floorsNow().find((f) => f.id === state.floor).name;
+    if (!confirm(`Delete “${name}” and everything drawn on it?`)) return;
+    goFloor(Fl.remove(state, state.floor, wallHeight()), true);
+    renderFloors();
+    say(`${name} deleted. Undo brings it back.`);
+  });
+  $('floor-under').addEventListener('change', (e) => { localStorage.setItem(UNDER_KEY, e.target.checked ? 'on' : 'off'); draw(); });
+  const setFloor = (change) => {
+    goFloor(Fl.set(state, state.floor, change, wallHeight()), true);
+    renderFloors();
+  };
+  $('floor-name').addEventListener('change', (e) => setFloor({ name: e.target.value.trim().slice(0, 40) || 'Floor' }));
+  for (const [id, key, lo, hi, hint] of [['floor-elev', 'elev', -100, 200, 'Type an elevation such as 10\' or -9\'.'],
+    ['floor-height', 'height', 1.5, 8, 'A ceiling is between 1.5 m and 8 m (5\' to 26\').'], ['floor-slab', 'slab', 0.02, 1.5, 'Type a thickness such as 12" or 30 cm.']]) {
+    $(id).addEventListener('change', (e) => {
+      const typed = e.target.value.trim().replace('−', '-'), below = typed.startsWith('-');
+      const size = typed ? U.parseLength(below ? typed.slice(1) : typed, state.units) : undefined;
+      const value = size === undefined ? undefined : below ? -size : size;
+      if (value === undefined ? key === 'height' : !(value >= lo && value <= hi)) { say(hint); renderFloors(); return; }
+      setFloor({ [key]: value });
+      // what hangs from the ceiling moves with it
+      if (key === 'height' && state.elements.some((el) => el.hung)) {
+        state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : el));
+        save();
+        draw();
+      }
+    });
+  }
+
   $('sel-mouldings').addEventListener('change', (e) => commit(state.elements.map((el) => {
     if (el.type !== 'room' || !selected.has(el.id)) return el;
     const { mouldings, ...rest } = el;
@@ -3274,11 +3394,11 @@
     closePopups();
     word = [];
     held = [];
-    if (!state.elements.length) return;
+    if (!Fl.everything(state).length) return;
     selected.clear();
     const fresh = M.newLayer('Plan');
     state.active = fresh.id;
-    commit([], [fresh]);
+    commit([], [fresh], { floors: [], floor: Fl.GROUND });
     say('Page cleared. Press Undo to get it back.');
   });
 
@@ -3630,7 +3750,7 @@
       selected.clear();
       Object.assign(state.images, plan.images);
       state.active = plan.active;
-      commit(plan.elements, plan.layers);
+      commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight });
       $('backups').close();
       fit();
     } catch {
@@ -3639,7 +3759,7 @@
   }
 
   document.addEventListener('pointerdown', (e) => {
-    for (const id of ['menu', 'layers-menu']) if (!$(id).contains(e.target)) $(id).open = false;
+    for (const id of ['menu', 'layers-menu', 'floors-menu']) if (!$(id).contains(e.target)) $(id).open = false;
   });
 
   /* ---------- layers ---------- */
@@ -3957,7 +4077,7 @@
     const settings = chosenSettings(), name = $('setup-name').value;
     if (setupMode === 'new') {
       const layer = M.newLayer('Plan');
-      switchProject(null, name, JSON.stringify({ ...state, ...settings, elements: [], layers: [layer], active: layer.id, images: {} }));
+      switchProject(null, name, JSON.stringify({ ...state, ...settings, elements: [], floors: [], floor: Fl.GROUND, layers: [layer], active: layer.id, images: {} }));
       return;
     }
     Object.assign(state, settings);
@@ -3973,7 +4093,7 @@
     try {
       const leaving = projects.current();
       // the untouched blank plan a new device starts with is not worth keeping beside real ones
-      const spare = id && !state.elements.length && leaving.name === 'My plan' && !account.meta().map[leaving.id];
+      const spare = id && !Fl.everything(state).length && leaving.name === 'My plan' && !account.meta().map[leaving.id];
       projects.open(id, name, fresh);
       if (spare) projects.remove(leaving.id);
     } catch {
@@ -4001,7 +4121,7 @@
       clear.addEventListener('click', () => {
         if (!confirm(`Clear everything in “${p.name}”? The project stays, but its drawing is emptied.`)) return;
         if (p.id === current) {
-          commit([]);
+          commit([], state.layers, { floors: [], floor: Fl.GROUND });
           $('projects').close();
           say('Project cleared. Undo brings it back.');
           return;
@@ -4050,7 +4170,7 @@
   function backupNow() {
     clearTimeout(backupTimer);
     backupTimer = undefined;
-    if (switching || !state.elements.length) return Promise.resolve();
+    if (switching || !Fl.everything(state).length) return Promise.resolve();
     const { id, name } = projects.current();
     return backups.add(id, name, stored()).then(() => { backupsWork = true; }, () => { backupsWork = false; });
   }
@@ -4108,7 +4228,7 @@
       await backupNow(); // what is on screen now is kept too
       const plan = await backups.plan(version);
       const clean = readPlan(plan);
-      if (version.project === projects.current().id && !state.elements.length) {
+      if (version.project === projects.current().id && !Fl.everything(state).length) {
         // nothing to lose: bring back the settings along with the drawing
         switching = true;
         localStorage.setItem(STORE, JSON.stringify(plan));
@@ -4120,7 +4240,7 @@
         Object.assign(state.images, clean.images);
         state.active = clean.active;
         $('backups').close();
-        commit(clean.elements, clean.layers);
+        commit(clean.elements, clean.layers, { floors: clean.floors, floor: clean.floor, wallHeight: plan.wallHeight });
         fit();
         say('Restored. Undo brings back what you had.');
       } else {
@@ -4185,7 +4305,7 @@
       const data = p.id === current ? JSON.stringify(stored()) : (p.data || '');
       return {
         id: p.id, name: p.name, data, hash: window.Account.hash(planText(p.name, data)),
-        get empty() { try { return !JSON.parse(data).elements.length; } catch { return true; } },
+        get empty() { try { return !Fl.everything(JSON.parse(data)).length; } catch { return true; } },
         current: p.id === current,
       };
     });
@@ -4257,7 +4377,8 @@
       };
       // changed in two places: the other copy is kept as its own plan, and this one is sent on top
       const conflict = async (item, remote, other) => {
-        const drawn = (text) => { try { return JSON.stringify(JSON.parse(text).elements); } catch { return text; } };
+        // every floor's drawing, whichever floor each copy was left on
+        const drawn = (text) => { try { return JSON.stringify(Fl.all(JSON.parse(text)).map((f) => [f.id, f.elements])); } catch { return text; } };
         if (other.data && !other.deleted && !(other.name === item.name && drawn(other.data) === drawn(item.data))) {
           try {
             projects.add(`${other.name} (other device)`, other.data);
@@ -4645,7 +4766,11 @@
   const HEIGHTS = { ft: [['7 ft', 2.1336], ['8 ft', 2.4384], ['9 ft', 2.7432], ['10 ft', 3.048], ['12 ft', 3.6576]],
     m: [['2.1 m', 2.1], ['2.4 m', 2.4], ['2.7 m', 2.7], ['3 m', 3], ['3.6 m', 3.6]] };
   const wallHeight = () => (state.wallHeight >= 1.5 && state.wallHeight <= 8 ? state.wallHeight : HEIGHTS[state.units][1][1]);
-  const model3d = () => window.Mesh3D.build(visible(), { height: wallHeight(), usual: state.wallThickness });
+  const floorsNow = () => Fl.all(state, wallHeight());
+  const climb = () => Fl.climb(state, wallHeight()); // how far a staircase here has to go
+  const SHOW_KEY = 'floorplan.floorshow.v1';
+  const model3d = () => window.Mesh3D.stack(floorsNow(), { current: state.floor, show: $('three-show').value, usual: state.wallThickness,
+    seen: (f) => M.visibleElements(f) });
 
   $('three-open').addEventListener('click', () => {
     closePopups();
@@ -4654,6 +4779,8 @@
     $('three-height').replaceChildren(...choices.map(([name, v]) => new Option(name, v)));
     const near = choices.reduce((best, c) => (Math.abs(c[1] - wallHeight()) < Math.abs(best[1] - wallHeight()) ? c : best));
     $('three-height').value = near[1];
+    $('three-show-row').hidden = state.floors.length < 2;
+    $('three-show').value = localStorage.getItem(SHOW_KEY) || 'up';
     $('three').showModal();
     try {
       if (!three) three = window.View3D.create($('three-canvas'));
@@ -4667,6 +4794,11 @@
       $('three').close();
       say(error.message);
     }
+  });
+  $('three-show').addEventListener('change', (e) => {
+    localStorage.setItem(SHOW_KEY, e.target.value);
+    three.show(model3d());
+    showEye(false);
   });
   $('three-height').addEventListener('change', (e) => {
     state.wallHeight = Number(e.target.value);

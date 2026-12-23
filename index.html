@@ -34,6 +34,22 @@
         <button type="button" id="image-scale">Set scale of import</button>
       </div>
     </details>
+    <details id="floors-menu" class="menu">
+      <summary id="floors-summary">Floors</summary>
+      <div class="menu-panel floors">
+        <ul id="floor-list"></ul>
+        <label>Name <input type="text" id="floor-name" autocomplete="off"></label>
+        <label>Elevation of its floor <input type="text" id="floor-elev" autocomplete="off" autocorrect="off"></label>
+        <label>Ceiling height <input type="text" id="floor-height" autocomplete="off" autocorrect="off"></label>
+        <label>Thickness of the floor structure <input type="text" id="floor-slab" autocomplete="off" autocorrect="off"></label>
+        <label class="row"><input type="checkbox" id="floor-under" checked> Show the floor below faintly</label>
+        <hr>
+        <button type="button" id="floor-above">Add floor above, same walls</button>
+        <button type="button" id="floor-empty">Add empty floor above</button>
+        <button type="button" id="floor-basement">Add basement</button>
+        <button type="button" id="floor-delete" class="danger" hidden>Delete this floor</button>
+      </div>
+    </details>
     <details id="menu" class="menu">
       <summary>Options</summary>
       <div class="menu-panel">
@@ -429,6 +445,8 @@
   <dialog id="three" class="three" aria-labelledby="three-title">
     <div class="three-bar">
       <h2 id="three-title">3D view</h2>
+      <label id="three-show-row" hidden>Show <select id="three-show">
+        <option value="this">This floor</option><option value="up" selected>Up to this floor</option><option value="all">All floors</option></select></label>
       <label>Wall height <select id="three-height"></select></label>
       <button type="button" id="three-look" aria-pressed="true">As lines</button>
       <button type="button" id="three-style" aria-pressed="true" title="Drawn look like SketchUp, or realistic light and shadow">Drawn look</button>
@@ -638,6 +656,8 @@
         </div>
       </div>
       <label id="sel-floor-row" hidden>Floor <select id="sel-floor"></select></label>
+      <label id="sel-finish-row" hidden>Floor covering thickness <select id="sel-finish"></select></label>
+      <label id="sel-top-row" hidden>Countertop thickness <select id="sel-top"></select></label>
       <label id="sel-mouldings-row" class="row" hidden><input type="checkbox" id="sel-mouldings"> Wall mouldings and cornice</label>
       <label id="sel-room-name-row" class="row"><input type="checkbox" id="sel-room-name"> <span id="sel-room-name-text">Show this room’s name</span></label>
       <div id="sel-open-row" class="choice">
@@ -739,6 +759,7 @@
   <script src="js/handwriting.js"></script>
   <script src="js/symbols.js"></script>
   <script src="js/stairs.js"></script>
+  <script src="js/floors.js"></script>
   <script src="js/parts.js"></script>
   <script src="js/fittings.js"></script>
   <script src="js/texture.js"></script>

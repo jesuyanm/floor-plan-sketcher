@@ -161,7 +161,7 @@
     return null;
   }
 
-  const FLOOR_COLOUR = { tile: '#edeae3', wood: '#efe2cc', slab: '#e9e6df', grass: '#e4e7d5', deck: '#e9d9bf', water: '#dde8e8' };
+  const FLOOR_COLOUR = { marble: '#eeebe4', tile: '#edeae3', wood: '#efe2cc', slab: '#e9e6df', grass: '#e4e7d5', deck: '#e9d9bf', water: '#dde8e8' };
   const hashed = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
   function drawFloor(ctx, view, el) {
@@ -232,6 +232,18 @@
         for (let x = Math.floor(box.minX / 0.6) * 0.6; x <= box.maxX; x += 0.6) for (let y = Math.floor(box.minY / 0.6) * 0.6; y <= box.maxY; y += 0.6) {
           ctx.beginPath(); ctx.moveTo(x - 0.06, y); ctx.lineTo(x, y - 0.06); ctx.lineTo(x + 0.06, y); ctx.lineTo(x, y + 0.06); ctx.fill();
         }
+      }
+    } else if (kind === 'marble') {
+      if (0.8 * px >= 6) {
+        grid(0.8, 0.16);
+        ctx.strokeStyle = COLOUR ? 'rgba(110, 108, 104, 0.28)' : ink(0.22);
+        ctx.beginPath();
+        for (let x = Math.floor(box.minX / 0.8) * 0.8; x < box.maxX; x += 0.8) for (let y = Math.floor(box.minY / 0.8) * 0.8; y < box.maxY; y += 0.8) {
+          const a = hashed(x, y), b = hashed(y, x);
+          ctx.moveTo(x + a * 0.3, y); // one soft vein across each flag
+          ctx.bezierCurveTo(x + 0.2 + b * 0.3, y + 0.25, x + 0.3 + a * 0.2, y + 0.5, x + 0.5 + b * 0.3, y + 0.8);
+        }
+        ctx.stroke();
       }
     } else if (kind === 'tile') {
       const t = 0.3;
@@ -969,7 +981,7 @@
   const SURFACE = '#98a1a4';
 
   function drawScene(ctx, state, view, width, height, opts = {}) {
-    root.Stairs.setCeiling(state.wallHeight || 2.4);
+    root.Stairs.setCeiling(root.Floors ? root.Floors.climb(state, 2.4) : state.wallHeight || 2.4);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -980,6 +992,12 @@
       ctx.save();
       ctx.globalAlpha = layer.opacity;
       drawElements(ctx, state, view, state.elements.filter((e) => e.layer === layer.id));
+      ctx.restore();
+    }
+    if (opts.under) { // the floor below, faint over this one, to line things up with
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      drawElements(ctx, { ...state, show: {} }, view, opts.under.map((e) => (e.type === 'room' ? { ...e, label: '', fill: '' } : e)).filter((e) => ['room', 'wall', 'curve', 'door', 'sliding', 'opening', 'window', 'stairs'].includes(e.type) || e.type === 'furniture' && root.Stairs.is(e)));
       ctx.restore();
     }
   }

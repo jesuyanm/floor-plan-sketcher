@@ -10,6 +10,7 @@
   const F = node ? require('./fixtures3d.js') : root.Fixtures3D;
   const P = node ? require('./parts.js') : root.Parts;
   const St = node ? require('./stairs.js') : root.Stairs;
+  const Fl = node ? require('./floors.js') : root.Floors;
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -25,12 +26,13 @@
 
   /* What each surface is made of, told apart by colour. A solid face carries it in its alpha as 1 + id, so the
      viewer can paint boards, tile, grain, weave and gloss on it; see the fragment shader in view3d.js. */
-  const MATERIAL = { herringbone: 15, limestone: 16, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
+  const MATERIAL = { herringbone: 15, limestone: 16, marble: 17, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
   const MAT_OF = {
     [C.floor]: 'boards', [C.wood]: 'grain', [C.darkwood]: 'grain', [C.door]: 'grain', [C.deck]: 'deck', [C.fabric]: 'weave',
     [C.pillow]: 'weave', [C.metal]: 'metal', [C.white]: 'gloss', [C.lawn]: 'grass', [C.paving]: 'stone', [C.leaf]: 'leaves',
     [C.rug]: 'rug', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'gloss', [C.brass]: 'metal', '#ae916d': 'grain',
   };
+  const matName = (hex) => MAT_OF[String(hex).toLowerCase()];
   const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
 
   /* ---------- triangles ---------- */
@@ -76,13 +78,22 @@
       for (const p of [a, b, c]) to.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], colour[0], colour[1], colour[2], alpha);
     };
     /* An upright prism over a plan polygon, from height y0 to y1. */
-    function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat, bare = false } = {}) {
+    function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat, bare = false, flat = false, under = false } = {}) {
+      // a countertop made thicker or thinner: the marble slab and whatever reaches up to it
+      const set = api.worktop;
+      if (set) {
+        const low = y0 - set.base, high = y1 - set.base;
+        if (String(colour).toLowerCase() === C.marble && Math.abs(high - 0.9) < 0.012 && high - low > 0.015 && high - low < 0.085) {
+          api.sawTop = true;
+          y0 = y1 - set.th;
+        } else if (high > 0.835 && high < 0.868) y1 = set.base + 0.9 - set.th;
+      }
       if (!(y1 - y0 > 1e-4) || polygon.length < 3) return;
       const to = alpha < 1 ? clear : solid, side = rgb(colour), cap = rgb(top);
       const sideA = alpha < 1 ? alpha : 1 + matId(colour, mat), capA = alpha < 1 ? alpha : 1 + matId(top, mat);
       const turn = area(polygon) < 0 ? -1 : 1;
       const xs = polygon.map((q) => q.x), zs = polygon.map((q) => q.y), reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
-      const round = alpha >= 1 && y1 - y0 > 0.05 && y1 - y0 < 2.2 && reach < 3.5 ? Math.min(0.014, (y1 - y0) * 0.3) : 0; // furniture-sized things get softened edges, walls do not
+      const round = !flat && alpha >= 1 && y1 - y0 > 0.05 && y1 - y0 < 2.2 && reach < 3.5 ? Math.min(0.014, (y1 - y0) * 0.3) : 0; // furniture-sized things get softened edges, walls do not
       // the outline: top, bottom (not on the ground) and an upright line wherever the side turns a corner
       const pen = bare ? [] : alpha < 1 ? clearLines : lines, count = polygon.length;
       polygon.forEach((p, i) => {
@@ -112,7 +123,7 @@
       });
       for (const [a, b, c] of triangulate(polygon)) {
         tri(to, [a.x, y1, a.y], [b.x, y1, b.y], [c.x, y1, c.y], [0, 1, 0], cap, capA);
-        if (y0 > 0.01) tri(to, [a.x, y0, a.y], [b.x, y0, b.y], [c.x, y0, c.y], [0, -1, 0], cap, capA);
+        if (y0 > 0.01 || under) tri(to, [a.x, y0, a.y], [b.x, y0, b.y], [c.x, y0, c.y], [0, -1, 0], cap, capA);
       }
     }
     /* A wall of some thickness around a hole, such as a bath or basin: `outer` and `inner` are matching
@@ -206,7 +217,9 @@
       face(corner(a, 1, a.lo), corner(a, -1, a.lo), corner(b, -1, b.lo), corner(b, 1, b.lo));
       for (const [p, y0, y1] of [[a, a.lo, a.hi], [b, b.lo, b.hi]]) face(corner(p, -1, y0), corner(p, 1, y0), corner(p, 1, y1), corner(p, -1, y1));
     }
-    return { prism, shell, mesh, beam, solid, clear, lines, clearLines };
+    const api = { prism, shell, mesh, beam, solid, clear, lines, clearLines };
+    api.line = (a, b, y) => edge(lines, [a.x, y, a.y], [b.x, y, b.y]);
+    return api;
   }
 
   /* ---------- walls ---------- */
@@ -798,14 +811,14 @@
 
   /* A room's ceiling at `height`, over the inside faces of its walls: flat, a tray with a lowered border,
      a coffered grid, or exposed beams. Built apart from the rest so the viewer shows it only from below. */
-  function ceiling(b3, el, f, height) {
+  function ceiling(b3, el, f, height, holes = []) {
     const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
     const style = ceilingOf(el, kind);
     if (style === 'none') return;
     const ring = without(W.ring(f.inner));
     if (ring.length < 3) return;
     const paint = /^#[0-9a-f]{6}$/i.test(el.ceilingFill || '') ? el.ceilingFill : C.ceiling;
-    b3.prism(ring, height, height + 0.03, paint);
+    layer(b3, ring, height, height + 0.03, paint, {}, holes);
     // a border band below the ceiling, `wide` in from the walls and `drop` deep
     const band = (wide, drop, colour) => {
       const g = W.faces(ring.map((p) => ({ x: p.x, y: p.y })), wide * 2).inner;
@@ -842,10 +855,62 @@
     if (style === 'beams') members(v, 0.9, 0.12, 0.2, C.wood);
   }
 
+  /* ---------- floors and stair openings ---------- */
+
+  /* The part of a convex polygon on one side of the line through a and b; `side` 1 keeps the left. */
+  function clip(poly, a, b, side) {
+    const at = (p) => G.cross(G.sub(b, a), G.sub(p, a)) * side, out = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length], u = at(p), v = at(q);
+      if (u >= 0) out.push(p);
+      if ((u >= 0) !== (v >= 0)) out.push({ x: p.x + (q.x - p.x) * (u / (u - v)), y: p.y + (q.y - p.y) * (u / (u - v)) });
+    });
+    return out;
+  }
+  const big = (poly) => poly.length > 2 && Math.abs(area(poly)) > 1e-5;
+  /* `polygon` as convex pieces with every hole (each convex) taken out, or null when no hole touches it. */
+  function cut(polygon, holes) {
+    let pieces = triangulate(polygon), touched = false;
+    for (const hole of holes) {
+      const turn = area(hole) < 0 ? -1 : 1, next = [];
+      for (const piece of pieces) {
+        let rest = piece;
+        const outside = [];
+        hole.forEach((a, i) => {
+          const b = hole[(i + 1) % hole.length];
+          if (G.dist(a, b) < 1e-6) return;
+          const part = clip(rest, a, b, -turn);
+          if (big(part)) outside.push(part);
+          rest = clip(rest, a, b, turn);
+        });
+        if (big(rest)) { touched = true; next.push(...outside); } else next.push(piece);
+      }
+      pieces = next;
+    }
+    return touched ? pieces : null;
+  }
+  /* A flat layer over `polygon`, with holes cut out of it. */
+  function layer(b3, polygon, y0, y1, colour, options, holes) {
+    const pieces = holes.length ? cut(polygon, holes) : null;
+    if (!pieces) { b3.prism(polygon, y0, y1, colour, { ...options, flat: true }); return; }
+    for (const piece of pieces) b3.prism(piece, y0, y1, colour, { ...options, flat: true, bare: true });
+    for (const ring of [polygon, ...holes]) ring.forEach((p, i) => b3.line(p, ring[(i + 1) % ring.length], y1));
+  }
+  /* The thickness of each kind of floor covering, unless the room is given its own. */
+  const FINISH = { boards: 0.019, herringbone: 0.019, tile: 0.012, limestone: 0.02, marble: 0.02, deck: 0.025 };
+  const finishOf = (el, mat) => (el.finish >= 0.003 && el.finish <= 0.15 ? el.finish : FINISH[mat] || 0);
+  /* Where the steps of a staircase come through the floor, in plan coordinates. */
+  function stairHoles(elements, down) {
+    return elements.filter((el) => el.type !== 'room' && el.c && St.is(el) && !!(el.stair && el.stair.down) === down).flatMap((el) => {
+      const flip = el.flip ? -1 : 1, cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
+      return St.layout(el).steps.map((s) => s.poly.map((p) => ({ x: el.c.x + p.x * flip * cos - p.y * sin, y: el.c.y + p.x * flip * sin + p.y * cos }))).filter(big);
+    });
+  }
+
   /* ---------- the whole plan ---------- */
 
   /* `elements` are those to show, `usual` the project's wall thickness. */
-  function build(elements, { height = 2.4, usual = W.DEFAULT } = {}) {
+  function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], above = [], under = false } = {}) {
     const b3 = builder(), up = builder();
     const openings = elements.filter((e) => OPENINGS.includes(e.type));
 
@@ -855,15 +920,21 @@
         const f = W.faces(corners, usual);
         const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
         // a floor chosen for the room wins over the one its name suggests
-        const chosen = { chevron: [C.floor, 'boards'], herringbone: [C.floor, 'herringbone'], limestone: ['#d9d0bf', 'limestone'], tile: ['#ded5c6', 'tile'] }[el.floor];
+        const chosen = { chevron: [C.floor, 'boards'], herringbone: [C.floor, 'herringbone'], limestone: ['#d9d0bf', 'limestone'], tile: ['#ded5c6', 'tile'], marble: [C.marble, 'marble'] }[el.floor];
         const finish = chosen || { wood: [C.floor, 'boards'], tile: ['#ded5c6', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
-        b3.prism(W.ring(f.outer), -0.08, 0, C.ground, finish ? { top: finish[0], mat: finish[1] } : { top: /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor });
+        const top = finish ? finish[0] : /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor;
+        const mat = finish ? finish[1] : undefined, outer = without(W.ring(f.outer));
+        const thick = Math.min(finishOf(el, mat || matName(top)), slab - 0.005);
+        if (thick > 0) { // the covering has its own thickness, on the floor's structure
+          layer(b3, outer, -slab, -thick, C.ground, { under }, holes);
+          layer(b3, outer, -thick, 0, top, { mat }, holes);
+        } else layer(b3, outer, -slab, 0, C.ground, { top, mat, under }, holes);
         corners.forEach((p, i) => {
           const q = corners[(i + 1) % corners.length];
           wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, height, openings,
             el.mouldings !== false && !OUTSIDE.includes(kind));
         });
-        ceiling(up, el, f, height);
+        ceiling(up, el, f, height, above);
       } else if (el.type === 'wall' || el.type === 'curve') {
         const line = M.outline(el), t = el.thick || usual;
         for (let i = 1; i < line.length; i++) {
@@ -872,7 +943,9 @@
           wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings);
         }
       } else if (M.BOXED.includes(el.type)) {
+        if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
         thing(b3, el, height);
+        b3.worktop = null;
       }
     }
     for (const el of openings) filling(b3, el, height);
@@ -902,7 +975,54 @@
       clearLines: new Float32Array(b3.clearLines), ceiling: new Float32Array(up.solid), ceilingLines: new Float32Array(up.lines), ceilingAt: height, min, max };
   }
 
-  const Mesh3D = { build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
+  /* Whether an item has a countertop whose thickness can be chosen. */
+  function hasTop(el) {
+    if (!M.BOXED.includes(el.type) || St.is(el)) return false;
+    const b3 = builder();
+    b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick || 0.04 };
+    thing(b3, el, 2.4);
+    return !!b3.sawTop;
+  }
+
+  /* Several floors, one above another. The floor being drawn sits at height 0, so walking works on it.
+     `show` is 'this' floor, 'up' to this floor, or 'all'. `seen(floor)` gives a floor's visible elements. */
+  function stack(floors, { current, show = 'up', usual, seen = (f) => f.elements } = {}) {
+    const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
+    const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here));
+    const many = floors.length > 1, parts = [];
+    let mine = null;
+    for (const i of shown) {
+      const floor = floors[i], elements = seen(floor);
+      St.setCeiling(Fl.climbIn(floors, floor.id));
+      const holes = [...(i > 0 ? stairHoles(seen(floors[i - 1]), false) : []), ...stairHoles(elements, true)];
+      const built = build(elements, { height: floor.height, usual, holes, above: i + 1 < floors.length ? stairHoles(elements, false) : [],
+        slab: many ? Fl.slabOf(floor) : floor.slab || 0.08, under: i > 0 });
+      parts.push({ built, rise: at[i] - at[here] });
+      if (i === here) mine = built;
+    }
+    St.setCeiling(Fl.climbIn(floors, floors[here].id));
+    const join = (key) => {
+      const out = new Float32Array(parts.reduce((n, p) => n + p.built[key].length, 0));
+      let from = 0;
+      for (const { built, rise } of parts) {
+        out.set(built[key], from);
+        if (rise) for (let i = from + 1; i < from + built[key].length; i += 10) out[i] += rise;
+        from += built[key].length;
+      }
+      return out;
+    };
+    const solid = join('solid'), clear = join('clear');
+    let min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const list of [solid, clear]) {
+      for (let i = 0; i < list.length; i += 10) {
+        for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], list[i + k]); max[k] = Math.max(max[k], list[i + k]); }
+      }
+    }
+    if (!Number.isFinite(min[0])) { min = [-3, 0, -3]; max = [3, 0, 3]; }
+    return { ...mine, solid, clear, lines: join('lines'), clearLines: join('clearLines'), min, max };
+  }
+
+  const Mesh3D = { stack, hasTop, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;

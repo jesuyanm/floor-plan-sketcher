@@ -60,13 +60,14 @@
        and shared between versions. */
     async function add(project, name, plan, time = Date.now()) {
       const { images = {}, ...rest } = plan;
-      const body = JSON.stringify({ elements: rest.elements, layers: rest.layers });
+      const floors = rest.floors && rest.floors.length ? rest.floors : undefined;
+      const body = JSON.stringify({ elements: rest.elements, layers: rest.layers, floors });
       const mine = (await list()).filter((v) => v.project === project);
       if (mine[0] && mine[0].body === body) return false;
       const pictures = await store('pictures', 'readwrite');
       await Promise.all(Object.entries(images).map(([key, src]) => wait(pictures.put(src, key))));
       const versions = await store('versions', 'readwrite');
-      const version = { project, name, time, body, count: rest.elements.length,
+      const version = { project, name, time, body, count: rest.elements.length + (floors || []).reduce((n, f) => n + (f.elements || []).length, 0),
         json: JSON.stringify(rest), images: Object.keys(images) };
       const id = await wait(versions.add(version));
       const drop = surplus([{ ...version, id }, ...mine], time);

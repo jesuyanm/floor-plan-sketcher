@@ -370,6 +370,12 @@ kbd {
 
 /* layers */
 .menu-panel.layers { width: 300px; }
+.menu-panel.floors { width: 300px; }
+.menu-panel.floors ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.menu-panel.floors .floor { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; align-items: center; border-color: var(--line); }
+.menu-panel.floors .floor.active { border-color: var(--accent); background: var(--accent-soft); }
+.menu-panel.floors label:not(.row) { display: grid; gap: 2px; }
+.menu-panel.floors input[type="text"] { min-width: 0; width: 100%; }
 #layer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .layer { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 8px; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); }
 .layer.active { border-color: var(--accent); background: var(--accent-soft); }
@@ -539,3 +545,11 @@ h1 #home-button:focus-visible { outline: 2px solid #7a5c3e; outline-offset: 1px;
 #sel-stair-row label.row { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 #sel-stair-row[hidden], #sel-stair-row [hidden] { display: none; }
 #sel-stair-facts { margin: 4px 0 0; color: var(--ink); }
+
+/* an iPad held upright: everything along the top still fits */
+#floors-summary { white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 721px) and (max-width: 900px) {
+  .topbar { gap: 5px; padding-inline: 8px; }
+  .topbar button, .topbar summary { padding-inline: 8px; }
+  h1 { font-size: 12px; }
+}

@@ -113,6 +113,15 @@
         tone = (0.95 + 0.06 * hash(id) + 0.06 * (noise(uv * 7.0) - 0.5) + 0.03 * noise(uv * 45.0)) * (1.0 - 0.14 * grout) * (1.0 - 0.62 * inset);
         relief = -0.001 * grout;
         gloss = 0.35;
+      } else if (m == 17.0) { // polished marble flags: fine joints and soft grey veins
+        vec2 t = uv / 0.8, f = fract(t), id = floor(t);
+        float grout = (f.x < 0.004 || f.y < 0.004) ? 1.0 : 0.0;
+        vec2 p = uv + 11.0 * vec2(hash(id), hash(id + 3.0));
+        float warp = noise(p * 1.3) * 1.1 + noise(p * 6.0) * 0.18;
+        float vein = smoothstep(0.988, 1.0, abs(sin(p.x * 2.3 + p.y * 1.3 + warp * 2.0)));
+        tone = (0.99 - 0.1 * vein + 0.04 * (noise(p * 3.0) - 0.5)) * (1.0 - 0.14 * grout);
+        relief = -0.0006 * grout;
+        gloss = 0.75;
       } else if (m == 2.0) { // tile with grout
         vec2 t = uv / 0.3, f = fract(t), id = floor(t);
         float grout = (f.x < 0.02 || f.y < 0.02) ? 1.0 : 0.0;
