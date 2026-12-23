@@ -1024,9 +1024,9 @@
     // one wall of a room has its own panel: only what belongs to that wall
     for (const id of ['sel-duplicate', 'sel-left', 'sel-right', 'sel-rotate', 'sel-mirror-x', 'sel-mirror-y']) show(id, !wall);
     show('sel-whole', !!wall);
-    $('sel-delete').textContent = wall ? 'Delete this wall' : 'Delete';
+    $('sel-delete-name').textContent = wall ? 'Delete this wall' : 'Delete';
     if (wall) {
-      for (const id of ['sel-label-row', 'sel-type-row', 'sel-style-row', 'sel-inside-row', 'sel-fill-row', 'sel-split']) show(id, false);
+      for (const id of ['sel-label-row', 'sel-type-row', 'sel-style-row', 'sel-zone-row', 'sel-inside-row', 'sel-fill-row', 'sel-split']) show(id, false);
       $('sel-title').textContent = 'Wall';
       const long = wall.line.slice(1).reduce((sum, p, i) => sum + G.dist(wall.line[i], p), 0);
       const straight = !wall.el.pts.some((q) => Number.isFinite(q.arc) && Math.abs(q.arc) >= 1);
@@ -2950,11 +2950,41 @@
       }
       $('library-list').replaceChildren(...[...groups].map(([name, entries]) => section(name, entries)));
       $('library-group').replaceChildren(new Option(`All ${everything.length} items`, 'All'), ...[...groups.keys()].map((n) => new Option(n, n)));
+      $('library-cats').replaceChildren(...['All', ...groups.keys()].map(categoryButton));
+      markCategory();
     }
     if (recent.length) $('library-list').prepend(section('Used lately', recent));
   }
 
+  /* The kinds of item down the side of the library, each with its picture. */
+  const CATEGORY_ICONS = { All: 'all', 'Ready-made rooms': 'home', Doors: 'door', Windows: 'window', Bedroom: 'bed', 'Seats and built-ins': 'chair',
+    Kids: 'kids', Living: 'sofa', Plants: 'plant', Decor: 'decor', Dining: 'dining', Office: 'office', Kitchen: 'kitchen', Bathroom: 'bath',
+    'Laundry and utility': 'laundry', 'Heating and cooling': 'heat', Lighting: 'light', Electrical: 'power', 'Stairs and structure': 'stairs',
+    Outdoor: 'tree', Pools: 'pool', 'Decks and ground': 'deck', Garden: 'plant', 'Gym and leisure': 'gym', 'Garage and vehicles': 'car',
+    'Shop and restaurant': 'shop', Mirrors: 'mirror', 'Makeup and dressing': 'brush', 'Niche and special': 'niche', 'People and pets': 'people',
+    'Plan symbols': 'symbol', 'My models': 'cube' };
+  function categoryButton(name) {
+    const button = control('button', { type: 'button' });
+    const picture = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    picture.setAttribute('class', 'ic');
+    picture.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', `#i-${CATEGORY_ICONS[name] || (/yard|outdoor|garden/i.test(name) ? 'tree' : /room/i.test(name) ? 'home' : 'all')}`);
+    picture.append(use);
+    button.append(picture, control('span', { textContent: name === 'All' ? 'Everything' : name }));
+    button.dataset.group = name;
+    button.addEventListener('click', () => {
+      $('library-group').value = name;
+      $('library-group').dispatchEvent(new Event('change'));
+    });
+    return button;
+  }
+  function markCategory() {
+    const searching = !!$('library-search').value.trim();
+    for (const button of $('library-cats').children) button.setAttribute('aria-pressed', String(!searching && button.dataset.group === category));
+  }
+
   function filterLibrary() {
+    markCategory();
     const words = $('library-search').value.toLowerCase().trim().replace(/^add\s+(an?\s+)?/, '');
     let found = 0;
     for (const part of $('library-list').querySelectorAll('section')) {
@@ -5362,5 +5392,24 @@
       $('backups').addEventListener('close', () => { if (!switching && !state.elements.length) openStart(true); }, { once: true });
       openBackups('Your saved plan was missing, but there are automatic copies below.');
     }, () => {});
+  }
+  /* ---------- the tabs of Options, and which sections of the item panel stay open ---------- */
+  for (const tab of document.querySelectorAll('#menu [role="tab"]')) {
+    tab.addEventListener('click', () => {
+      for (const other of document.querySelectorAll('#menu [role="tab"]')) {
+        const on = other === tab;
+        other.setAttribute('aria-selected', String(on));
+        $(`pane-${other.dataset.tab}`).hidden = !on;
+      }
+    });
+  }
+  const SECTIONS_KEY = 'floorplan.sections';
+  const sections = (() => { try { return JSON.parse(localStorage.getItem(SECTIONS_KEY)) || {}; } catch (e) { return {}; } })();
+  for (const part of document.querySelectorAll('#inspector details.sec')) {
+    if (part.id in sections) part.open = sections[part.id];
+    part.firstElementChild.addEventListener('click', () => {
+      sections[part.id] = !part.open; // the click has not opened or shut it yet
+      try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(sections)); } catch (e) { /* it is only a convenience */ }
+    });
   }
 })();

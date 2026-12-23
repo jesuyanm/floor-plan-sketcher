@@ -45,7 +45,7 @@ suggestions inside it follow: toilet, sink, bathtub and shower in a bathroom, an
 
 ## DeepSeek suggestions (optional)
 
-Open **Options**, paste your key under **DeepSeek API key** and press **Save key**.
+Open **Options > AI**, paste your key under **DeepSeek API key** and press **Save key**.
 Never put the key in a file in this project: the repository is public.
 When the app is unsure, it sends a picture of the area around your stroke (with labels) to
 DeepSeek and marks the answer it suggests. The key is stored in that browser only.
@@ -61,6 +61,13 @@ Labelling a shape `bed`, `sofa`, `table`, `desk`, `toilet`, `sink`, `bath`, `sta
 - **Layers**: add trace layers, fade, hide, lock and reorder them. Drawing goes on the selected layer.
 - **Import picture, PDF or DXF**: adds a layer underneath (see Import below). **Set scale of import**: drag along a
   known length and type it. Imported files stay in your browser, and imported pictures are never sent to DeepSeek.
+
+## Finding things
+
+- **Top bar:** your project, undo and redo, 3D view, layers, floors (levels and ceiling heights) and Options.
+- **Options** has four tabs: View (what shows on the plan), Drawing (auto-correct, snapping, doors), Files (export, import, lists, backups) and AI.
+- **Item panel:** tap a section to open or close it. It remembers.
+- **Library:** pick a kind from the column on the left, or search.
 
 ## Library
 
@@ -114,7 +121,7 @@ or leather.
 With cabinets, vanities, islands or wardrobes selected, **Door and drawer fronts** offers shaker, flat, fluted, fluted marble, frosted glass doors and mirror doors.
 
 With cabinets or islands selected, **Cabinet colour** offers oak, white, greige, sage, deep green, charcoal, navy and
-walnut. **Options → Cabinet and island sizes** lists every cabinet and island with its room, size, colour and fronts,
+walnut. **Options → Files → Cabinet sizes** lists every cabinet and island with its room, size, colour and fronts,
 to print, save as a PDF or download as a spreadsheet for a cabinet maker.
 
 **Cabinet, any width** pieces (base, sink, wall and pantry wall) take any width; choose drawers, doors, wide doors, a
@@ -138,7 +145,7 @@ or choose **Top view**. **Wall height** is kept with the project. A window's sil
 
 ## Backups
 
-- Copies of each plan are made on this device while you work. **Options > Backups** lists them and restores one.
+- Copies of each plan are made on this device while you work. **Options > Files > Backups** lists them and restores one.
 - Those copies live in the browser, so clearing the site's data removes them too. **Save a copy of everything**
   puts every project in one file; keep it in Files or iCloud Drive. The app reminds you when your newest work
   has had no such copy for a week.
@@ -146,7 +153,7 @@ or choose **Top view**. **Wall height** is kept with the project. A window's sil
 
 ## Start screen
 
-Every time the page opens it shows a start screen: sign in or create an account, continue the project you were on, start a new one, open a file, restore a backup, or jump to another project. Options > Start screen brings it back.
+Every time the page opens it shows a start screen: sign in or create an account, continue the project you were on, start a new one, open a file, restore a backup, or jump to another project. Options > Files > Start screen brings it back.
 
 ## Shared projects (while testing)
 
@@ -157,11 +164,11 @@ project's drawing. To go back to private plans, set `ACCOUNTS` to `true` in `js/
 
 ## Account and sync (switched off)
 
-Options > Account makes an account with a name and either a passkey (Face ID or Touch ID) or a password of 10 or more characters; you can add the other later. A password account gets a recovery code, shown once, since there is no email to reset by. The device stays signed in for 30 days after it was last used. Plans then sync: changes go up a few seconds after you stop drawing, and come down when you open the app. A plan changed on two devices is kept as two plans. Email (optional) is confirmed with a 6-digit code; it then lets you sign in with the address, reset a forgotten password with an emailed code, and email a plan to yourself from Export. Sending needs Cloudflare Email Service: uncomment the `send_email` binding and `MAIL_FROM` in `worker/wrangler.toml` once the sending domain is set up; until then the app says email is not set up yet. The server is `worker/account.mjs` (one Durable Object per account name); tests are in `tests/account.test.mjs`.
+Options > Files > Account makes an account with a name and either a passkey (Face ID or Touch ID) or a password of 10 or more characters; you can add the other later. A password account gets a recovery code, shown once, since there is no email to reset by. The device stays signed in for 30 days after it was last used. Plans then sync: changes go up a few seconds after you stop drawing, and come down when you open the app. A plan changed on two devices is kept as two plans. Email (optional) is confirmed with a 6-digit code; it then lets you sign in with the address, reset a forgotten password with an emailed code, and email a plan to yourself from Export. Sending needs Cloudflare Email Service: uncomment the `send_email` binding and `MAIL_FROM` in `worker/wrangler.toml` once the sending domain is set up; until then the app says email is not set up yet. The server is `worker/account.mjs` (one Durable Object per account name); tests are in `tests/account.test.mjs`.
 
 ## Import
 
-**Options > Import** takes:
+**Options > Files > Import** takes:
 
 | File | What you get |
 | --- | --- |
@@ -187,13 +194,13 @@ Select a door and set **How far open** with the slider or its buttons: 0 to 180 
 - Away from walls it moves freely.
 - Toilets, basins, baths and showers come in many shapes. Pick one in the Library, or change a placed one under **Style**.
 - Selecting a room offers **Room only** or **Room and contents**. Moving, copying, turning and mirroring keep its doors and windows with it either way.
-- Options, **Snapping**: Off, Light (the usual setting) or Strong. Light catches only within a few pixels, never more than about 2 1/2 inches.
+- Options > Drawing, **Snapping**: Off, Light (the usual setting) or Strong. Light catches only within a few pixels, never more than about 2 1/2 inches.
 - Close the side panel with its cross, or tap the page with a finger.
 - Drag the square knob to resize it. The panel has width and depth, height, height off the floor,
   fill colour and "Show its name on the plan".
 - **Duplicate** (`Ctrl+D`), **Group** and **Ungroup**. With several selected, line them up or space them out.
-- Options, **Lock walls and rooms**, keeps the building still while you arrange.
-- Options, **Furniture and room list**, counts what is in the plan with sizes and floor areas, and saves it as CSV.
+- Options > Drawing, **Lock walls and rooms**, keeps the building still while you arrange.
+- Options > Files, **Rooms and furniture**, counts what is in the plan with sizes and floor areas, and saves it as CSV.
 
 **Edit lines** in the panel opens a window for changing how one piece of furniture or fixture is drawn: move
 points or whole lines, draw new ones, erase, or go back to the original. Nothing changes until you press
@@ -213,7 +220,7 @@ Select something, then drag its dots: corners move, `+` dots add a corner to a w
 dot bends a curved wall, and the knob above turns the selection. The panel has angle, style, turn and
 mirror controls. **Lasso** (`S`) selects everything the dashed line goes round or touches, or the one thing you tap.
 
-Double-tap switches to the eraser and back (turn off under Options). A stylus's eraser end also erases.
+Double-tap switches to the eraser and back (turn off under Options > Drawing). A stylus's eraser end also erases.
 
 ## Write a word
 
@@ -238,11 +245,11 @@ Tap the + on a wall to add a corner. Corner angles can be shown or hidden on the
 
 ## Wall thickness, sizes and measuring
 
-- Walls are 6 inches (15 cm) thick to begin with. Change that for a whole project under Options, "Scale, grid and walls".
+- Walls are 6 inches (15 cm) thick to begin with. Change that for a whole project under Options > Drawing, "Scale, grid and walls".
 - To change one wall, tap it with the Select tool: the panel shows only that wall, with its length, thickness, curve and **Delete this wall**. **Select whole room** goes back to the room, as does tapping inside it. A wall shared by two rooms changes in both.
 - **Made of** turns a wall, or all the walls of a room, into glass with black frames, a half wall (with or without glass above), a wood slat feature wall, an open slat divider, a fluted wall or fluted marble. **Wall height** lowers a wall below the ceiling; on a half wall it sets the solid part (42 inches to begin with).
-- **Options → Open all doors / Close all doors**, also a button in the 3D view, sets every door at once; each door can still be set on its own.
-- Each room shows the length of every wall on the inside face and the outside face, and its floor area inside the walls. Under **Options**, "Show on the plan" has a separate tick box for inside sizes, outside sizes, centre-line sizes, door and window widths, floor area and corner angles, so any mix can be shown. Exports follow the same ticks.
+- **Options → Drawing → Open all doors / Close all doors**, also a button in the 3D view, sets every door at once; each door can still be set on its own.
+- Each room shows the length of every wall on the inside face and the outside face, and its floor area inside the walls. Under **Options > View**, "Show on the plan" has a separate tick box for inside sizes, outside sizes, centre-line sizes, door and window widths, floor area and corner angles, so any mix can be shown. Exports follow the same ticks.
 - Room names: "Room names (every room)" under "Show on the plan" shows or hides them all. A selected room also has **Show this room's name** for that one. Handwritten names hide the same way. Changing the tick for all rooms overrides the single ones.
 - Typed room widths and depths are inside sizes unless you switch "Typed sizes are".
 - The Measure tool places a measurement between two points. Its ends catch on corners and wall faces.
@@ -265,7 +272,7 @@ Furniture that overlaps or sits within 15 cm of other furniture is selected as o
 still selected on its own. A wall or room is always picked on its own and brings its doors and windows.
 Lasso or box several walls to take them together. Click one part of a selection to pick just that part.
 
-Options, **Stop the page at 0, 0**, keeps the view from sliding past the corner where the rulers start.
+Options > Drawing, **Stop the page at 0, 0**, keeps the view from sliding past the corner where the rulers start.
 Anything already drawn beyond it can still be reached.
 Drag a box from empty space to select everything inside it, or Shift-click to add and remove.
 `Ctrl+A` selects everything.
@@ -296,7 +303,7 @@ Test the relay with `node --test tests/worker.test.mjs`.
 
 ## Saving
 
-The plan is saved in this browser automatically. Use **Options** to save a file or open one, and **Options > Export** for:
+The plan is saved in this browser automatically. Use **Options > Files** to save a file or open one, and **Export** there for:
 
 | Format | For |
 | --- | --- |
