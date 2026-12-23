@@ -13,12 +13,15 @@
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  /* A warm neutral home: ivory walls, pale white oak, cream cloth, marble, brass and black iron. */
   const C = {
-    wall: '#e9e6df', top: '#9ca1a4', floor: '#d6c3a5', ground: '#c9cdc4', door: '#9a6b45', frame: '#f4f2ee',
-    glass: '#8fc4e8', wood: '#b08a62', darkwood: '#7d5a3c', white: '#f3f3f1', fabric: '#7f93a8', pillow: '#eef0f2',
-    metal: '#aab2b8', black: '#2b3033', leaf: '#4f8a55', pot: '#b8765a', water: '#5fb6d9', lawn: '#8cb56a',
-    paving: '#bdb9b0', deck: '#b99873', rug: '#b9a5b8', grey: '#c8ccd0', ceiling: '#f4f2ed',
+    wall: '#efe9df', top: '#b3aa9d', floor: '#c9ab84', ground: '#d8d2c6', door: '#e9e3d8', frame: '#f6f2ea',
+    glass: '#b9d0da', wood: '#c6a57c', darkwood: '#98775a', white: '#f4f1ea', fabric: '#d8cebd', pillow: '#f2ede4',
+    metal: '#aeb0ad', black: '#2e2c2a', leaf: '#6f8260', pot: '#bfa78d', water: '#8cc3cd', lawn: '#99ae78',
+    paving: '#c6bfb2', deck: '#b9986f', rug: '#cdbfa8', grey: '#d5cec2', ceiling: '#f7f4ee',
+    marble: '#ebe7df', brass: '#b3945c',
   };
+
 
   /* What each surface is made of, told apart by colour. A solid face carries it in its alpha as 1 + id, so the
      viewer can paint boards, tile, grain, weave and gloss on it; see the fragment shader in view3d.js. */
@@ -26,7 +29,7 @@
   const MAT_OF = {
     [C.floor]: 'boards', [C.wood]: 'grain', [C.darkwood]: 'grain', [C.door]: 'grain', [C.deck]: 'deck', [C.fabric]: 'weave',
     [C.pillow]: 'weave', [C.metal]: 'metal', [C.white]: 'gloss', [C.lawn]: 'grass', [C.paving]: 'stone', [C.leaf]: 'leaves',
-    [C.rug]: 'rug', [C.grey]: 'stone', [C.ground]: 'slab',
+    [C.rug]: 'rug', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'gloss', [C.brass]: 'metal', '#ae916d': 'grain',
   };
   const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
 
@@ -230,7 +233,7 @@
   }
 
   /* One straight run of wall. `faces` are its two long sides, each [start, end]. */
-  function wallRun(b3, a, b, faces, thickness, tall, openings) {
+  function wallRun(b3, a, b, faces, thickness, tall, openings, moulded) {
     const span = G.dist(a, b);
     if (span < 1e-4) return;
     const u = G.unit(G.sub(b, a));
@@ -252,8 +255,29 @@
         });
       }
     };
+    /* Picture-frame mouldings and a cornice, on the face that looks into the room. */
+    const mouldings = (from, to) => {
+      if (!moulded || to - from < 0.55 || tall < 2) return;
+      const inner = faces[0], outer = faces[1], n = G.unit(G.sub(inner[0], outer[0])), side = { x: -u.y, y: u.x };
+      const into = G.dot(n, side) >= 0 ? side : G.mul(side, -1);
+      const strip = (s0, s1, y0, y1, proud) => {
+        const A = on(inner, s0), B = on(inner, s1);
+        b3.prism([A, B, G.add(B, G.mul(into, proud)), G.add(A, G.mul(into, proud))], y0, y1, C.frame);
+      };
+      strip(from, to, tall - 0.09, tall - 0.005, 0.045); // the cornice
+      const count = Math.max(1, Math.round((to - from) / 1.3)), each = (to - from) / count;
+      for (let i = 0; i < count; i++) {
+        const s0 = from + i * each + 0.13, s1 = from + (i + 1) * each - 0.13;
+        if (s1 - s0 < 0.2) continue;
+        for (const [lo, hi] of [[0.22, 0.82], [1.02, tall - 0.24]]) {
+          strip(s0, s1, lo, lo + 0.028, 0.014); strip(s0, s1, hi - 0.028, hi, 0.014);
+          strip(s0, s0 + 0.028, lo + 0.028, hi - 0.028, 0.014); strip(s1 - 0.028, s1, lo + 0.028, hi - 0.028, 0.014);
+        }
+      }
+    };
     let at = 0;
     for (const gap of gapsIn(a, b, thickness, openings)) {
+      mouldings(at, gap.from);
       piece(at, gap.from, 0, tall);
       const [low, high] = heights(gap.o, tall);
       const from = Math.max(at, gap.from);
@@ -262,6 +286,7 @@
       at = Math.max(at, gap.to);
     }
     piece(at, span, 0, tall);
+    mouldings(at, span);
   }
 
   /* A thin upright slab between two plan points. */
@@ -589,11 +614,12 @@
       group('plinth', () => box(-w / 2 + 0.02, -h / 2, w - 0.04, h, 0, 0.06, C.darkwood));
       group('shelf', () => box(-w / 2 + 0.02, -h / 2 + 0.02, w - 0.04, deep - 0.04, top - 0.38, top - 0.36, C.wood));
       group('rail', () => box(-w / 2 + 0.03, -h / 2 + deep / 2 - 0.012, w - 0.06, 0.024, top - 0.5, top - 0.476, C.metal));
-      for (let i = 0; i < doors; i++) group(`d${i + 1}`, () => box(-w / 2 + i * dw + 0.004, h / 2 - 0.02, dw - 0.008, 0.02, 0.07, top - 0.01, C.wood));
+      for (let i = 0; i < doors; i++) group(`d${i + 1}`, () => D.shaker((u, uw, out, thick, y0, y1, c) => box(u, h / 2 - 0.022 + out, uw, thick, y0, y1, c),
+        -w / 2 + i * dw + 0.004, dw - 0.008, 0.07, top - 0.01, C.wood, C.brass, 'none'));
       group('handles', () => {
         for (let i = 0; i < doors; i++) {
           const edge = i % 2 ? -w / 2 + i * dw + 0.05 : -w / 2 + (i + 1) * dw - 0.06;
-          box(edge, h / 2 - 0.03, 0.012, 0.012, 0.95, 1.2, C.metal);
+          box(edge, h / 2, 0.012, 0.012, 0.95, 1.2, C.brass);
         }
       });
       return;
@@ -602,29 +628,39 @@
       const top = high(0.9);
       if (style === 'l') {
         const d = Math.min(0.6, w * 0.5, h * 0.5);
-        group('top', () => { box(-w / 2, -h / 2, w, d, top - 0.04, top, C.darkwood); box(w / 2 - d, -h / 2 + d, d, h - d, top - 0.04, top, C.darkwood); });
-        group('run', () => box(-w / 2, -h / 2, w, d, 0, top - 0.04, C.grey));
-        group('return', () => box(w / 2 - d, -h / 2 + d, d, h - d, 0, top - 0.04, C.grey));
+        group('top', () => { box(-w / 2, -h / 2, w, d, top - 0.04, top, C.marble); box(w / 2 - d, -h / 2 + d, d, h - d, top - 0.04, top, C.marble); });
+        // shaker doors along the inside face of each arm
+        group('run', () => {
+          box(-w / 2, -h / 2, w, d - 0.025, 0, top - 0.04, C.wood);
+          const long = w - d, n = Math.max(1, Math.round(long / 0.5)), each = long / n;
+          for (let i = 0; i < n; i++) D.shaker((u, uw, out, thick, y0, y1, c) => box(u, -h / 2 + d - 0.025 + out, uw, thick, y0, y1, c),
+            -w / 2 + i * each + 0.004, each - 0.008, 0.11, top - 0.045, C.wood, C.brass, i % 2 ? 'left' : 'right');
+        });
+        group('return', () => {
+          box(w / 2 - d + 0.025, -h / 2 + d, d - 0.025, h - d, 0, top - 0.04, C.wood);
+          const long = h - d, n = Math.max(1, Math.round(long / 0.5)), each = long / n;
+          for (let i = 0; i < n; i++) D.shaker((u, uw, out, thick, y0, y1, c) => box(w / 2 - d + 0.025 - out - thick, u, thick, uw, y0, y1, c),
+            -h / 2 + d + i * each + 0.004, each - 0.008, 0.11, top - 0.045, C.wood, C.brass, i % 2 ? 'left' : 'right');
+        });
         return;
       }
       const units = P.runUnits(el), alongX = w >= h, len = alongX ? w : h, gap = 0.003;
-      group('toe', () => whole(0, 0.1, C.black));
+      group('toe', () => box(-w / 2 + 0.02, -h / 2, w - 0.04, h - 0.05, 0, 0.1, C.darkwood));
       for (let i = 0; i < units; i++) {
         const from = -len / 2 + (i * len) / units + gap, size = len / units - 2 * gap;
         group(`u${i + 1}`, () => {
-          if (!alongX) return box(-w / 2, from, w, size, 0.1, top - 0.04, C.grey);
-          box(from, -h / 2, size, h - 0.02, 0.1, top - 0.04, C.grey);
-          // a door front with a gap round it and a handle, so each unit reads as a cupboard or drawer
-          const door = (y0, y1, bar) => {
-            box(from + 0.006, h / 2 - 0.02, size - 0.012, 0.02, y0, y1, '#e3dccf');
-            if (bar) box(from + size / 2 - 0.06, h / 2 - 0.03, 0.12, 0.012, y1 - 0.06, y1 - 0.048, C.metal);
-            else box(from + size - 0.07, h / 2 - 0.03, 0.012, 0.012, y0 + (y1 - y0) / 2 - 0.08, y0 + (y1 - y0) / 2 + 0.08, C.metal);
-          };
-          const drawerTop = top - 0.04, mid = drawerTop - 0.17;
-          if (size > 0.45) { door(0.11, mid - 0.006, false); door(mid + 0.006, drawerTop - 0.004, true); } else door(0.11, drawerTop - 0.004, false);
+          if (!alongX) return box(-w / 2, from, w, size, 0.1, top - 0.04, C.wood);
+          box(from, -h / 2, size, h - 0.025, 0.1, top - 0.04, C.wood);
+          // a drawer over a shaker door, each with its brass pull
+          const face = (u, uw, out, thick, y0, y1, c) => box(u, h / 2 - 0.025 + out, uw, thick, y0, y1, c);
+          const drawerTop = top - 0.045, mid = drawerTop - 0.17;
+          if (size > 0.45) {
+            D.shaker(face, from + 0.003, size - 0.006, 0.11, mid - 0.004, C.wood, C.brass, i % 2 ? 'left' : 'right');
+            D.shaker(face, from + 0.003, size - 0.006, mid + 0.004, drawerTop, C.wood, C.brass, 'drawer');
+          } else D.shaker(face, from + 0.003, size - 0.006, 0.11, drawerTop, C.wood, C.brass, i % 2 ? 'left' : 'right');
         });
       }
-      return group('top', () => whole(top - 0.04, top, C.grey, { top: C.darkwood })); // the worktop
+      return group('top', () => whole(top - 0.04, top, C.marble)); // the worktop
     }
     if (el.type === 'stove') {
       const top = high(0.9);
@@ -781,11 +817,12 @@
         const corners = M.ring(el);
         const f = W.faces(corners, usual);
         const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
-        const finish = { wood: [C.floor, 'boards'], tile: ['#dfe7ea', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
+        const finish = { wood: [C.floor, 'boards'], tile: ['#ded5c6', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
         b3.prism(W.ring(f.outer), -0.08, 0, C.ground, finish ? { top: finish[0], mat: finish[1] } : { top: /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor });
         corners.forEach((p, i) => {
           const q = corners[(i + 1) % corners.length];
-          wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, height, openings);
+          wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, height, openings,
+            el.mouldings !== false && !OUTSIDE.includes(kind));
         });
         ceiling(up, el, f, height);
       } else if (el.type === 'wall' || el.type === 'curve') {

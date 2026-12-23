@@ -62,3 +62,35 @@ test('changing the shape keeps the height, railings and pieces', () => {
   assert.strictEqual(next.stair.rail, 'left');
   assert.ok(next.parts.risers.off);
 });
+
+test('the width of the run is 39 inches as standard, whatever the footprint', () => {
+  for (const name of ['Straight stairs', 'L-shaped stairs', 'U-shaped stairs', 'Split T stairs']) {
+    assert.ok(Math.abs(Stairs.dims(named(name)).width - 39 * 0.0254) < 1e-9, name);
+  }
+});
+
+test('each leg of an L can be set on its own, without changing the width', () => {
+  const el = named('L-shaped stairs');
+  const shallow = { ...el, ...Stairs.resize(el, { runs: [2.5, 0.3] }) };
+  const d = Stairs.dims(shallow);
+  assert.ok(Math.abs(d.width - 39 * 0.0254) < 1e-9);
+  assert.ok(Math.abs(d.runs[0].length - 2.5) < 1e-9 && Math.abs(d.runs[1].length - 0.3) < 1e-9);
+  assert.ok(Math.abs(shallow.w - 2.5 - d.width) < 1e-9 && Math.abs(shallow.h - 0.3 - d.width) < 1e-9);
+  for (const p of Stairs.layout(shallow).steps.flatMap((s) => s.poly)) {
+    assert.ok(Math.abs(p.x) <= shallow.w / 2 + 1e-6 && Math.abs(p.y) <= shallow.h / 2 + 1e-6);
+  }
+});
+
+test('a new width keeps the legs, and a new shape keeps the width', () => {
+  for (const entry of shapes) {
+    const el = make(entry), before = Stairs.dims(el);
+    if (!before.runs.length) continue;
+    const next = { ...el, ...Stairs.resize(el, { width: 1.2 }) }, after = Stairs.dims(next);
+    assert.ok(Math.abs(after.width - 1.2) < 1e-9, entry.name);
+    after.runs.forEach((r, i) => assert.ok(Math.abs(r.length - before.runs[i].length) < 1e-9, entry.name));
+  }
+  const wide = named('Straight stairs');
+  const set = { ...wide, ...Stairs.resize(wide, { width: 1.2 }) };
+  const turned = Lib.restyle(set, shapes.find((i) => i.name === 'L-shaped stairs'));
+  assert.ok(Math.abs(Stairs.dims(turned).width - 1.2) < 1e-9);
+});

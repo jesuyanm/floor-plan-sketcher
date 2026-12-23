@@ -83,17 +83,17 @@
         gl_FragColor = vec4(albedo * band, 0.93);
         return;
       }
-      if (m == 1.0) { // floor boards, each its own tone, ends staggered
-        float row = floor(uv.y / 0.14);
-        float x = uv.x / 1.3 + hash(vec2(row, 3.0));
-        float board = floor(x);
-        tone = 0.93 + 0.12 * hash(vec2(board, row));
-        vec2 cell = vec2(fract(x) * 1.3, fract(uv.y / 0.14) * 0.14);
-        float seam = min(min(cell.x, 1.3 - cell.x) < 0.004 ? 1.0 : 0.0, 1.0) + (cell.y < 0.003 ? 1.0 : 0.0);
-        tone *= 1.0 - 0.3 * min(seam, 1.0);
-        tone *= 0.97 + 0.05 * noise(vec2(uv.x * 6.0, uv.y * 60.0));
-        relief = -0.0016 * min(seam, 1.0) + 0.0004 * noise(vec2(uv.x * 9.0, uv.y * 90.0));
-        gloss = 0.32;
+      if (m == 1.0) { // a chevron oak floor, as in a Paris flat: short boards meeting in points
+        float col = floor(uv.x / 0.45), across = uv.x - col * 0.45;
+        float v = uv.y + (mod(col, 2.0) < 0.5 ? across : 0.45 - across);
+        float row = floor(v / 0.13);
+        tone = 0.95 + 0.09 * hash(vec2(col, row));
+        float edge = fract(v / 0.13) * 0.13;
+        float seam = (edge < 0.003 || across < 0.003) ? 1.0 : 0.0;
+        tone *= 1.0 - 0.22 * seam;
+        tone *= 0.97 + 0.05 * noise(vec2(across * 7.0, v * 70.0));
+        relief = -0.0014 * seam + 0.0003 * noise(vec2(across * 9.0, v * 90.0));
+        gloss = 0.3;
       } else if (m == 2.0) { // tile with grout
         vec2 t = uv / 0.3, f = fract(t), id = floor(t);
         float grout = (f.x < 0.02 || f.y < 0.02) ? 1.0 : 0.0;
@@ -105,8 +105,8 @@
         relief = 0.003 * noise(uv * 160.0);
       } else if (m == 4.0) { // wood grain, running along the longer way
         float g = noise(vec2(uv.x * 3.0, uv.y * 14.0)) * 5.0 + uv.y * 40.0;
-        tone = 0.93 + 0.08 * sin(g) + 0.04 * noise(vec2(uv.x * 20.0, uv.y * 80.0));
-        relief = 0.0003 * sin(g);
+        tone = 0.985 + 0.006 * sin(g) + 0.02 * noise(vec2(uv.x * 20.0, uv.y * 80.0));
+        relief = 0.0;
         gloss = 0.4;
       } else if (m == 5.0) { // woven cloth
         tone = 0.95 + 0.05 * sin(uv.x * 420.0) * sin(uv.y * 420.0) + 0.02 * noise(uv * 90.0);

@@ -315,6 +315,22 @@
   f('Round set for 6', 'roundset', 2.2, 2.2);
   f('Oval table', 'ovaltable', 1.9, 1.05, 'oval table');
   item('Chair', 'chair', 0.5, 0.5, typed('chair'));
+  f('Shaker sink cabinet with farmhouse sink', 'sinkbase', 0.9, 0.62, 'farmhouse sink|shaker sink');
+  f('Shaker cooktop cabinet', 'hobbase', 0.9, 0.62, 'shaker cooktop|gas cooktop cabinet');
+  f('Shaker drawer base, 60 cm', 'drawerbase', 0.6, 0.6, 'drawer base');
+  f('Oak oven tower, double oven', 'oventower', 0.75, 0.65, 'oven tower|double oven');
+  f('Fridge in an oak surround', 'fridgesurround', 1.05, 0.7, 'panelled fridge|fridge surround');
+  f('Shaker glass wall cabinet', 'glasscab', 0.9, 0.34, 'glass cabinet', { lift: 1.45, tall: 0.8 });
+  f('Oak and plaster range hood', 'oakhood', 1.0, 0.5, 'oak hood|plaster hood', { lift: 1.6, tall: 0.95 });
+  f('Open oak shelves', 'oakshelves', 1.0, 0.28, 'oak shelves|open shelves', { lift: 1.4 });
+  f('Black dome pendant', 'domependant', 0.42, 0.42, 'dome pendant', { lift: 1.7, tall: 0.7 });
+  f('Black linear pendant with bulbs', 'linearpendant', 1.2, 0.18, 'linear pendant|island light', { lift: 1.75, tall: 0.65 });
+  f('Waterfall island, marble and oak', 'waterfall', 2.6, 1.1, 'waterfall island|marble island');
+  f('Tall pantry cabinet, four doors', 'larder4', 0.9, 0.6, 'tall cabinet|pantry');
+  f('Open larder with stocked shelves', 'openlarder', 0.9, 0.6, 'larder|open pantry');
+  f('Larder wall, full-height pantry cabinets', 'larderwall', 2.4, 0.62, 'larder wall|pantry wall');
+  f('Shaker island with marble top', 'shakerisland', 2.6, 1.0, 'shaker island|oak island');
+  f('Counter stool, cream and brass', 'creamstool', 0.45, 0.48, 'cream stool|counter stool');
   f('Bar stool', 'stool', 0.4, 0.4, 'stool|bar stool');
   f('Breakfast bar with stools', 'bar', 2.0, 1.0, 'breakfast bar|bar');
   f('Dining booth', 'booth', 1.3, 1.7, 'booth');
@@ -376,6 +392,15 @@
   f('U-shaped counter', 'ucounter', 3.0, 2.2, 'u counter');
   item('Island', 'counter', 1.8, 0.9, { style: 'island', ...typed('island') });
   f('Island with stools', 'bar', 2.4, 1.3, 'kitchen island');
+  f('Shaker base cabinet, 100 cm', 'basecab', 0.99, 0.6, 'shaker cabinet');
+  f('Shaker base cabinet, 80 cm, wide', 'basecab', 0.8, 0.6, 'shaker cabinet');
+  f('Shaker base cabinet, 80 cm', 'basecab', 0.8, 0.6, 'shaker cabinet');
+  f('Shaker base cabinet, 60 cm', 'basecab', 0.6, 0.6, 'shaker cabinet');
+  f('Shaker base cabinet, 45 cm', 'basecab', 0.45, 0.6, 'shaker cabinet');
+  f('Shaker base cabinet, 40 cm', 'basecab', 0.4, 0.6, 'shaker cabinet');
+  f('Shaker wall cabinet, 70 cm', 'wallcab', 0.7, 0.34, 'shaker cabinet', { lift: 1.45, tall: 0.75 });
+  f('Shaker wall cabinet, 110 cm', 'wallcab', 1.1, 0.34, 'shaker cabinet', { lift: 1.45, tall: 0.75 });
+  f('Shaker tall cabinet, 60 cm', 'pantry', 0.6, 0.62, 'shaker cabinet');
   f('Base cabinet', 'basecab', 0.6, 0.6, 'base cabinet');
   f('Wall cabinet', 'wallcab', 0.9, 0.35, 'wall cabinet|upper cabinet', { lift: 1.4 });
   f('Corner cabinet', 'cornercab', 0.9, 0.9, 'corner cabinet');
@@ -644,20 +669,23 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Electrical panel', 'panel', 0.45, 0.12, 'electrical panel|breaker box', up(1.0));
 
   group = 'Stairs and structure';
-  item('Straight stairs', 'stairs', 2.8, 1.0, typed('stairs|staircase|steps'));
+  // every staircase starts with a 39 inch run; the other measurements are its footprint
+  const SW = 39 * 0.0254;
+  const flight = (name, w, h, more = {}) => item(name, 'stairs', w, h, { ...more, stair: { width: SW, ...more.stair } });
+  flight('Straight stairs', 2.8, SW, typed('stairs|staircase|steps'));
   item('Wide stairs', 'stairs', 3.0, 1.5);
-  item('Stairs with a landing', 'stairs', 4.0, 1.0, { style: 'landing', ...typed('stairs with landing') });
-  item('L-shaped stairs', 'stairs', 2.8, 2.8, { style: 'l', ...typed('l stairs') });
-  item('Winder stairs', 'stairs', 2.4, 2.4, { style: 'winder', ...typed('winder') });
-  item('U-shaped stairs', 'stairs', 2.8, 2.1, { style: 'u', ...typed('u stairs') });
-  item('U-shaped winder stairs', 'stairs', 2.6, 2.0, { style: 'uwinder' });
-  item('Three-flight stairs', 'stairs', 2.8, 3.0, { style: 'three' });
-  item('Split T stairs', 'stairs', 4.2, 3.2, { style: 't', ...typed('t stairs|split stairs') });
-  item('Curved stairs', 'stairs', 2.8, 2.8, { style: 'curved', ...typed('curved stairs') });
+  flight('Stairs with a landing', 4.0, SW, { style: 'landing', ...typed('stairs with landing') });
+  flight('L-shaped stairs', 2.8, 2.8, { style: 'l', ...typed('l stairs') });
+  flight('Winder stairs', 2.4, 2.4, { style: 'winder', ...typed('winder') });
+  flight('U-shaped stairs', 2.8, 2 * SW + 0.1, { style: 'u', ...typed('u stairs') });
+  flight('U-shaped winder stairs', 2.6, 2 * SW + 0.1, { style: 'uwinder' });
+  flight('Three-flight stairs', 2.8, 3.0, { style: 'three' });
+  flight('Split T stairs', 4.2, 3.2, { style: 't', ...typed('t stairs|split stairs') });
+  flight('Curved stairs', 2.8, 2.8, { style: 'curved', ...typed('curved stairs') });
   item('Spiral stairs', 'stairs', 1.8, 1.8, { style: 'spiral', round: true, ...typed('spiral stairs') });
-  item('Floating stairs, glass rail', 'stairs', 3.6, 1.0, { stair: { under: 'float', style: 'glass' }, ...typed('floating stairs') });
-  item('Open stairs, centre beam and cables', 'stairs', 3.6, 1.0, { stair: { under: 'spine', style: 'cable' } });
-  item('Boxed-in stairs, half walls', 'stairs', 3.6, 1.1, { stair: { under: 'closed', style: 'solid' } });
+  flight('Floating stairs, glass rail', 3.6, SW, { stair: { under: 'float', style: 'glass' }, ...typed('floating stairs') });
+  flight('Open stairs, centre beam and cables', 3.6, SW, { stair: { under: 'spine', style: 'cable' } });
+  flight('Boxed-in stairs, half walls', 3.6, SW, { stair: { under: 'closed', style: 'solid' } });
   f('Ramp', 'ramp', 3.0, 1.2, 'ramp');
   f('Ladder', 'ladder', 1.5, 0.5, 'ladder');
   f('Railing', 'railing', 2.0, 0.1, 'railing|handrail');
@@ -998,6 +1026,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     // another shape of staircase keeps its height, its railings and whatever was changed on it
     if (entry.type === 'stairs' && (el.type === 'stairs' || ['lstairs', 'winder'].includes(el.style))) {
       if (entry.stair) next.stair = { ...el.stair, ...entry.stair };
+      const chosen = el.stair && el.stair.width;
+      if (chosen && entry.stair && entry.stair.width) { // the new shape's usual legs, at the width already chosen
+        const St = typeof module !== 'undefined' && module.exports ? require('./stairs.js') : root.Stairs;
+        const fresh = { ...next, item: entry.name, w: entry.w, h: entry.h, round: !!entry.round, stair: { ...next.stair, width: entry.stair.width } };
+        return { ...fresh, ...St.resize(fresh, { width: St.dims(el).width || chosen }) };
+      }
     } else {
       delete next.tall;
       delete next.parts;
@@ -1066,41 +1100,38 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Wall art, black and wood panels', 'left'), put('Pendant lamp, cluster of white drops', 0.8, 0.75),
   ]);
   room('Kitchen, one wall', 4.4, 2.8, 'Kitchen', [
-    on('Single door', 'bottom', end(0.2)), on('Window', 'top', 1.5),
-    on('Fridge freezer, stainless steel', 'top', 0),
-    on('Base cabinet, 45 cm, with shelves', 'top', 0.62), on('Kitchen sink with drainer', 'top', 1.1),
-    on('Open base cabinet, 60 cm', 'top', 2.1), on('Cooktop, 77 cm', 'top', 2.7, 0.83),
-    on('Open base cabinet, 80 cm', 'top', 2.7), on('Base cabinet, 45 cm, with shelves', 'top', 3.5),
-    on('Open wall cabinet, 70 cm', 'top', 0.62, 1.52), on('Range hood, chimney, flat canopy', 'top', 2.62, 1.52),
-    on('Open wall cabinet, 70 cm', 'top', end(0), 1.52),
+    on('Single door', 'bottom', end(0.2)), on('Window', 'top', 1.4),
+    on('Fridge in an oak surround', 'top', 0), on('Shaker sink cabinet with farmhouse sink', 'top', 1.55),
+    on('Shaker drawer base, 60 cm', 'top', 2.45), on('Shaker cooktop cabinet', 'top', 3.05),
+    on('Shaker base cabinet, 40 cm', 'top', end(0)), on('Oak and plaster range hood', 'top', 3.0, 1.6),
+    on('Open oak shelves', 'left', 0.3, 1.4),
   ]);
   room('Kitchen, L-shaped', 3.8, 3.4, 'Kitchen', [
-    on('Single door', 'left', end(0.15)), on('Window', 'top', 1.4),
-    on('Fridge freezer, stainless steel', 'top', 0), on('Base cabinet, 80 cm, with drawer opening', 'top', 0.62),
-    on('Kitchen sink with drainer', 'top', 1.45), on('Open base cabinet, 60 cm', 'top', 2.5),
-    on('Open base cabinet, 40 cm', 'top', end(0)),
-    on('Cooktop, 77 cm', 'right', 0.65, 0.83), on('Open base cabinet, 80 cm', 'right', 0.65),
-    on('Open base cabinet, 60 cm', 'right', 1.5), on('Base cabinet, 45 cm, with shelves', 'right', 2.15),
-    on('Range hood, chimney, angled front', 'right', 0.58, 1.45),
-    on('Open wall cabinet, 70 cm', 'top', 0.62, 1.52), put('Table', 1.7, 2.4),
+    on('Single door', 'left', end(0.15)), on('Window', 'top', 1.3),
+    on('Fridge in an oak surround', 'top', 0), on('Shaker sink cabinet with farmhouse sink', 'top', 1.45),
+    on('Shaker drawer base, 60 cm', 'top', 2.35), on('Shaker base cabinet, 60 cm', 'top', end(0)),
+    on('Shaker cooktop cabinet', 'right', 0.62), on('Shaker base cabinet, 60 cm', 'right', 1.52),
+    on('Shaker base cabinet, 45 cm', 'right', 2.12), on('Oak and plaster range hood', 'right', 0.57, 1.6),
+    on('Shaker glass wall cabinet', 'right', 1.75, 1.45), put('Table', 1.7, 2.4),
   ]);
   room('Kitchen, galley', 3.8, 2.6, 'Kitchen', [
     on('Open doorway', 'left'), on('Open doorway', 'right'),
-    on('Fridge freezer, stainless steel', 'top', 0.1), on('Open base cabinet, 60 cm', 'top', 0.75),
-    on('Kitchen sink with drainer', 'top', 1.4), on('Open base cabinet, 80 cm', 'top', 2.45),
-    on('Wall cabinet, 110 cm, with lift-up door', 'top', 0.75, 1.52),
-    on('Dishwasher', 'bottom', 0.6), on('Cooktop, 77 cm', 'bottom', 1.2, 0.83), on('Open base cabinet, 80 cm', 'bottom', 1.2),
-    on('Range hood, chimney, flat canopy', 'bottom', 1.15, 1.52), on('Open base cabinet, 60 cm', 'bottom', 2.1),
-    on('Base cabinet, 45 cm, with shelves', 'bottom', 2.75),
+    on('Fridge in an oak surround', 'top', 0.1), on('Shaker drawer base, 60 cm', 'top', 1.15),
+    on('Shaker sink cabinet with farmhouse sink', 'top', 1.75), on('Shaker base cabinet, 80 cm', 'top', 2.65),
+    on('Shaker glass wall cabinet', 'top', 2.6, 1.45),
+    on('Dishwasher', 'bottom', 0.6), on('Shaker cooktop cabinet', 'bottom', 1.2),
+    on('Oak and plaster range hood', 'bottom', 1.15, 1.6), on('Shaker base cabinet, 60 cm', 'bottom', 2.1),
+    on('Shaker base cabinet, 45 cm', 'bottom', 2.7),
   ]);
   room('Kitchen with island', 5.2, 4.4, 'Kitchen', [
-    on('Wide opening', 'bottom'), on('Wide window', 'top', 1.8),
-    on('Fridge, aluminium finish', 'top', 0), on('Tall cabinet with built-in appliance, 60 cm', 'top', 0.95),
-    on('Open base cabinet, 80 cm', 'top', 1.6), on('Double sink', 'top', 2.45),
-    on('Open base cabinet, 60 cm', 'top', 3.5), on('Cooktop, 77 cm', 'top', 4.1, 0.83),
-    on('Open base cabinet, 80 cm', 'top', 4.1),
-    on('Range hood, chimney, flat canopy', 'top', 4.03, 1.52),
-    put('Kitchen island, 3 m, with drawers', 2.6, 2.7), put('Bar stool, chrome', 1.7, 3.5), put('Bar stool, chrome', 2.6, 3.5), put('Bar stool, chrome', 3.5, 3.5),
+    on('Wide opening', 'bottom'), on('Wide window', 'top', 1.9),
+    on('Fridge in an oak surround', 'top', 0), on('Oak oven tower, double oven', 'top', 1.05),
+    on('Shaker drawer base, 60 cm', 'top', 1.8), on('Shaker base cabinet, 80 cm', 'top', 2.4),
+    on('Shaker base cabinet, 60 cm', 'top', 3.2), on('Shaker cooktop cabinet', 'top', 3.8),
+    on('Shaker base cabinet, 40 cm', 'top', end(0)), on('Oak and plaster range hood', 'top', 3.75, 1.6),
+    put('Waterfall island, marble and oak', 2.6, 2.4),
+    put('Counter stool, cream and brass', 1.8, 3.15), put('Counter stool, cream and brass', 2.6, 3.15), put('Counter stool, cream and brass', 3.4, 3.15),
+    put('Black dome pendant', 1.95, 2.4, 0, 1.7), put('Black dome pendant', 3.25, 2.4, 0, 1.7),
   ]);
 
   room('Living room', 5.0, 4.0, 'Living room', [
@@ -1118,8 +1149,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   room('Dining room', 3.8, 3.6, 'Dining room', [
     on('Wide opening', 'left'), on('Wide window', 'bottom'),
     put('Dining set, dark wood, six oval-back chairs', 1.9, 1.95, 90), put('Lilies in a glass vase', 1.9, 1.95),
-    on('Sideboard, dark wood on a brass frame, 2.4 m', 'top'),
-    on('Table lamp', 'top', 0.85), on('Table lamp', 'top', end(0.85)), on('Vases, gold woven, a pair', 'top'),
+    on('Sideboard', 'top'),
+    on('Table lamp', 'top', 1.3), on('Table lamp', 'top', end(1.3)), on('Vases, gold woven, a pair', 'top'),
     on('Wall art, black and wood panels', 'top', null, 1.3),
     put('Plant in a gold pot on a gold stand', 3.4, 3.1), put('Chandelier, brass branches, clear globes', 1.9, 1.95),
   ], 'coffered');
@@ -1140,7 +1171,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   room('Laundry room', 2.4, 1.8, 'Laundry', [
     on('Single door', 'bottom'),
     on('Washing machine, front loading, steel', 'top', 0.1), on('Dryer', 'top', 0.75), on('Laundry sink', 'top', end(0.1)),
-    on('Open wall cabinet, 70 cm', 'top', 0.1, 1.52), on('Open wall cabinet, 70 cm', 'top', 0.75, 1.52),
+    on('Shaker wall cabinet, 70 cm', 'top', 0.1, 1.52), on('Shaker wall cabinet, 70 cm', 'top', 0.75, 1.52),
     on('Round laundry basket, wooden slats', 'left', end(0.1)), put('Ceiling light', 1.2, 0.9),
   ]);
   room('Walk-in closet', 2.6, 2.2, 'Closet', [
@@ -1190,7 +1221,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   /* The elements of a ready-made set, centred on c, without ids. */
   kitchenSet("Kitchen tray with herbs, oils and seasoning", 0.47, 0.47, [put("Tray, 46 cm", 0.23, 0.23, 0, 0.00), put("Salt bowl", 0.17, 0.33, 0, 0.00), put("Pepper bowl", 0.29, 0.33, 0, 0.00), put("Oil bottle with herb sprigs", 0.12, 0.21, 0, 0.00), put("Olive oil bottle with olive", 0.19, 0.16, 0, 0.00), put("Oil and vinegar cruet", 0.24, 0.25, 0, 0.00), put("Potted rosemary", 0.33, 0.14, 0, 0.00)]);
-  kitchenSet("Kitchen island with breakfast bar and two bar stools", 1.15, 3.68, [put("Kitchen island with breakfast bar, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put("Bar stool, wooden legs", 0.40, 1.05, 0, 0.00), put("Bar stool, wooden legs", 0.40, 0.42, 0, 0.00)]);
+  kitchenSet("Kitchen island with breakfast bar and two bar stools", 1.15, 3.68, [put("Kitchen island with breakfast bar, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put('Counter stool, cream and brass', 0.40, 1.05, 0, 0.00), put('Counter stool, cream and brass', 0.40, 0.42, 0, 0.00)]);
   kitchenSet("Kitchen island with two low stools", 1.38, 3.68, [put("Kitchen island with rail, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put("Low stool, wooden legs", 1.14, 2.63, 0, 0.00), put("Low stool, wooden legs", 1.14, 3.30, 0, 0.00)]);
   kitchenSet("Place settings for two", 0.41, 1.2, [put("Dinner plate", 0.15, 0.80, 0, 0.02), put("Dinner plate", 0.15, 0.17, 0, 0.02), put("Knife, fork and spoon", 0.22, 0.82, 0, 0.00), put("Knife, fork and spoon", 0.22, 0.19, 0, 0.00), put("Drinking glass", 0.29, 0.52, 0, 0.00), put("Drinking glass", 0.29, 1.14, 0, 0.00)]);
 
@@ -1243,7 +1274,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   /* Items that have a real model (js/realmap.js, in the browser only) are drawn and placed from that model;
      the built-in shape stays for everything else, and for anything with parts to edit. */
   const REAL = typeof window === 'undefined' || typeof module !== 'undefined' ? null : root.RealMap;
-  if (REAL) for (const entry of ITEMS) if (REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
+  const SHAKER = ['Sideboard', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
+  if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
 
   const Library = { ITEMS, SETS, find, make, build, variants, match, restyle };
 

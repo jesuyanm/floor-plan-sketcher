@@ -726,6 +726,19 @@
   add('evcharger', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); k.mark('EV', k.h * 0.8); });
 
   /* ---------- stairs and structure ---------- */
+  add('shakerisland', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); const n = Math.max(2, Math.round(k.w / 0.6)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, k.y + k.h * 0.7); line(k, k.x, k.y + k.h * 0.7, -k.x, k.y + k.h * 0.7); });
+  add('creamstool', (k) => { const r = Math.min(k.w, k.h) * 0.42; dot(k, 0, k.h * 0.05, r); k.rect(-r, -k.h / 2, 2 * r, k.h * 0.14, 0.03); });
+  add('oventower fridgesurround', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, k.y, -k.x, -k.y); line(k, k.x, -k.y, -k.x, k.y); });
+  add('glasscab', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, 0, -k.x, 0); });
+  add('drawerbase', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, k.y + k.h * 0.82, -k.x, k.y + k.h * 0.82); });
+  add('sinkbase', (k) => { k.rect(k.x, k.y, k.w, k.h); k.rect(k.x + 0.06, k.y + 0.12, k.w - 0.12, k.h - 0.14, 0.05); dot(k, 0, k.y + 0.07, 0.025); line(k, 0, k.y + 0.07, 0, k.y + 0.25); });
+  add('hobbase', (k) => { k.rect(k.x, k.y, k.w, k.h); for (const [x, y] of [[-0.25, -0.18], [0.25, -0.18], [-0.25, 0.18], [0.25, 0.18]]) dot(k, x * k.w, y * k.h, Math.min(0.08, k.w * 0.1)); });
+  add('waterfall', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x + 0.05, k.y, k.x + 0.05, -k.y); line(k, -k.x - 0.05, k.y, -k.x - 0.05, -k.y); k.rect(k.x + k.w * 0.28, k.y + 0.18, 0.5, 0.36, 0.04); });
+  add('oakhood', (k) => dashed(k, () => { k.rect(k.x, k.y, k.w, k.h); k.rect(k.x + k.w * 0.2, k.y, k.w * 0.6, k.h * 0.65); }));
+  add('oakshelves', (k) => { k.rect(k.x, k.y, k.w, k.h); });
+  add('domependant', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.08); });
+  add('linearpendant', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); const n = Math.max(3, Math.round(k.w / 0.2)); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, 0, 0.035); });
+  add('larder4 openlarder larderwall', (k) => { k.rect(k.x, k.y, k.w, k.h); const n = Math.max(2, Math.round(k.w / 0.6)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, -k.y); line(k, k.x, -k.y - 0.05, -k.x, -k.y - 0.05); });
   add('ramp', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x + 0.15, 0, -k.x - 0.15, 0); arrowHead(k, -k.x - 0.15, 0, 0.2, 0); line(k, k.x, -k.y, -k.x, 0); line(k, k.x, k.y, -k.x, 0); });
   add('ladder', (k) => { line(k, k.x, k.y, -k.x, k.y); line(k, k.x, -k.y, -k.x, -k.y); for (let s = k.x + 0.15; s < -k.x; s += 0.25) line(k, s, k.y, s, -k.y); });
   add('railing', (k) => { line(k, k.x, 0, -k.x, 0); for (let s = k.x; s <= -k.x + 0.001; s += k.w / Math.max(2, Math.round(k.w / 0.5))) k.rect(s - 0.025, -0.025, 0.05, 0.05); });

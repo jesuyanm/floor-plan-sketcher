@@ -7,11 +7,12 @@
   const KINDS = { '': 'straight', landing: 'landing', l: 'l', lstairs: 'l', winder: 'winder', u: 'u', uwinder: 'uwinder',
     three: 'three', t: 't', curved: 'curved', spiral: 'spiral' };
   const RAILS = [['both', 'Both sides'], ['left', 'Left side'], ['right', 'Right side'], ['none', 'No railings']];
-  const RAIL_STYLES = [['spindles', 'Spindles'], ['glass', 'Glass panels'], ['cable', 'Cables'], ['solid', 'Solid half wall'], ['handrail', 'Handrail and posts']];
+  const RAIL_STYLES = [['spindles', 'Iron bars'], ['glass', 'Glass panels'], ['cable', 'Cables'], ['solid', 'Solid half wall'], ['handrail', 'Handrail and posts']];
   const UNDER = [['sides', 'Side boards'], ['closed', 'Boxed in to the floor'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
-  const PIECES = [['treads', 'Treads', '#b08a62'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
-    ['handrail', 'Handrail', '#7d5a3c'], ['balusters', 'Railing infill', '#f4f2ee'], ['posts', 'Newel posts', '#7d5a3c']];
+  const PIECES = [['treads', 'Treads', '#c6a57c'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
+    ['handrail', 'Handrail', '#98775a'], ['balusters', 'Railing infill', '#2e2c2a'], ['posts', 'Newel posts', '#98775a']];
   const RISE = 0.18, RAIL = 0.9, THICK = 0.045, NOSE = 0.025;
+  const STANDARD = 39 * 0.0254; // the usual width of a house stair
 
   let ceiling = 2.4; // a stair with no height of its own climbs to the top of the walls
   const setCeiling = (h) => { if (h >= 1.5 && h <= 8) ceiling = h; };
@@ -83,6 +84,52 @@
 
   /* ---------- the shapes ---------- */
 
+  /* How wide the run itself is. A width that has been chosen is kept whatever the shape of the box, so that one leg
+     of a turning stair can be long and the other short; with none chosen it is fitted to the box. */
+  function widthOf(kind, w, h, given) {
+    const short = Math.min(w, h), fit = (most) => Math.max(0.2, Math.min(given, most));
+    if (kind === 'straight' || kind === 'landing') return short;
+    if (kind === 'l' || kind === 'winder') return given ? fit(short - 0.2) : Math.min(1.1, short * 0.45);
+    if (kind === 'u' || kind === 'uwinder') return given ? fit(h / 2) : h * 0.47;
+    if (kind === 'three') return given ? fit(Math.min(w - 0.2, h / 2 - 0.1)) : Math.min(1, w * 0.45, h * 0.4);
+    if (kind === 't') return given ? fit(w - 0.4) : Math.min(1.2, w * 0.4);
+    if (kind === 'curved') return Math.min(given || 1, w * 0.75, h * 0.75);
+    return 0;
+  }
+  /* How far back a U stair's landing goes, and how deep a split stair's arms are. */
+  const flatOf = (d, w, o) => Math.min(d, o.width ? w - 0.2 : w * 0.45);
+  const armOf = (s, h, o) => Math.min(s, o.width ? h - 0.2 : h * 0.45);
+
+  /* The width of the run and the length of each straight leg, not counting the corner or landing it turns on. */
+  function dims(el) {
+    const o = options(el), kind = kindOf(el), w = el.w, h = el.h, d = widthOf(kind, w, h, o.width);
+    const out = (...runs) => ({ kind, width: d, runs: runs.map(([name, length]) => ({ name, length })) });
+    if (kind === 'straight' || kind === 'landing') return out(['Length', Math.max(w, h)]);
+    if (kind === 'l' || kind === 'winder') return out(['First run', w - d], ['Second run', h - d]);
+    if (kind === 'u' || kind === 'uwinder') return out(['Each run', w - flatOf(d, w, o)]);
+    if (kind === 'three') return out(['First and last run', w - d], ['Middle run', h - 2 * d]);
+    if (kind === 't') return out(['Lower run', h - armOf(d, h, o)], ['Each side run', (w - d) / 2]);
+    return out();
+  }
+
+  /* The footprint and settings that give a stair this run width and these leg lengths. */
+  function resize(el, { width, runs } = {}) {
+    const now = dims(el), kind = now.kind, d = width || now.width;
+    const [a, b] = now.runs.map((r, i) => (runs && runs[i] > 0 ? runs[i] : r.length));
+    let w = el.w, h = el.h;
+    if (kind === 'straight' || kind === 'landing') {
+      const long = Math.max(a, d);
+      [w, h] = el.w >= el.h ? [long, d] : [d, long];
+    } else if (kind === 'l' || kind === 'winder') { w = a + d; h = b + d; }
+    else if (kind === 'u' || kind === 'uwinder') {
+      const gap = Math.max(0, el.h - 2 * now.width); // the space between the two runs
+      w = a + d; h = 2 * d + gap;
+    } else if (kind === 'three') { w = a + d; h = b + 2 * d; }
+    else if (kind === 't') { w = 2 * b + d; h = a + d; }
+    const stair = d ? { ...el.stair, width: d } : { ...el.stair };
+    return { w, h, stair };
+  }
+
   /* Returns the steps in order of climbing. `fixed` counts the landings and winders, `want` the risers asked for. */
   function shape(kind, w, h, o, want) {
     const X = -w / 2, Y = -h / 2;
@@ -93,7 +140,7 @@
       const start = spiral ? Math.PI / 2 : Math.PI;
       const centre = spiral ? P(0, 0) : P(w / 2, h / 2);
       const out = spiral ? P(w / 2, h / 2) : P(w, h);
-      const wide = Math.min(o.width || 1, w * 0.75, h * 0.75);
+      const wide = widthOf('curved', w, h, o.width);
       const inner = spiral ? mul(out, 0.14) : P(out.x - wide, out.y - wide);
       const arc = (r, a, b) => [0, 0.5, 1].map((t) => { const q = a + (b - a) * t; return add(centre, P(Math.cos(q) * r.x, Math.sin(q) * r.y)); });
       return Array.from({ length: n }, (_, i) => {
@@ -111,7 +158,7 @@
       return [...flight(to(0), to(run), wide, a), landing(mine.left, mine.right), ...flight(to(run + flat), to(long), wide, b)];
     }
     if (kind === 'l' || kind === 'winder') {
-      const d = Math.min(o.width || 1.1, w * 0.6, h * 0.6, o.width ? Infinity : Math.min(w, h) * 0.45);
+      const d = widthOf(kind, w, h, o.width);
       const cx = w / 2 - d, cy = Y + d;
       const left = [P(cx, Y), P(w / 2, Y), P(w / 2, cy)], right = [P(cx, cy), P(cx, cy)];
       const turn = kind === 'l' ? [landing(left, right)] : winders(left, right, 3);
@@ -119,8 +166,8 @@
       return [...flight(P(X, Y + d / 2), P(cx, Y + d / 2), d, a), ...turn, ...flight(P(w / 2 - d / 2, cy), P(w / 2 - d / 2, h / 2), d, b)];
     }
     if (kind === 'u' || kind === 'uwinder') {
-      const d = Math.min(o.width || h * 0.47, h / 2);
-      const flat = Math.min(d, w * 0.45), cx = w / 2 - flat;
+      const d = widthOf(kind, w, h, o.width);
+      const flat = flatOf(d, w, o), cx = w / 2 - flat;
       const left = [P(cx, h / 2 - d), P(cx, Y + d)];
       const right = [P(cx, h / 2), P(w / 2, h / 2), P(w / 2, Y), P(cx, Y)];
       const turn = kind === 'u' ? [landing(left, right)] : winders(left, right, 5);
@@ -128,7 +175,7 @@
       return [...flight(P(X, h / 2 - d / 2), P(cx, h / 2 - d / 2), d, a), ...turn, ...flight(P(cx, Y + d / 2), P(X, Y + d / 2), d, b)];
     }
     if (kind === 'three') {
-      const d = Math.min(o.width || 1, w * 0.45, h * 0.4);
+      const d = widthOf(kind, w, h, o.width);
       const cx = w / 2 - d;
       const first = landing([P(cx, h / 2 - d), P(cx, h / 2 - d)], [P(cx, h / 2), P(w / 2, h / 2), P(w / 2, h / 2 - d)]);
       const second = landing([P(cx, Y + d), P(cx, Y + d)], [P(w / 2, Y + d), P(w / 2, Y), P(cx, Y)]);
@@ -142,7 +189,7 @@
 
   /* A wide flight up to a landing that splits left and right. */
   function split(w, h, o, want) {
-    const s = Math.min(o.width || Math.min(1.2, w * 0.4), w * 0.6), d = Math.min(s, h * 0.45);
+    const s = widthOf('t', w, h, o.width), d = armOf(s, h, o);
     const Y = -h / 2, head = Y + d;
     const [a, b] = share([h - d, (w - s) / 2], Math.max(2, want - 1));
     const stem = flight(P(0, h / 2), P(0, head), s, a);
@@ -341,6 +388,8 @@
       };
       for (let i = 0; i + 1 < pts.length; i++) {
         piece('handrail', () => span(i, RAIL - 0.025, RAIL + 0.03, 0.055, C.darkwood, { mat: 'grain' }));
+        // a narrow iron rail below the handrail ties the bars together
+        if (o.style === 'spindles') piece('balusters', () => span(i, RAIL - 0.16, RAIL - 0.148, 0.012, C.black));
         piece('balusters', () => {
           if (o.style === 'glass') span(i, 0.07, RAIL - 0.09, 0.012, C.glass, { alpha: 0.35 });
           if (o.style === 'cable') for (const y of [0.16, 0.31, 0.46, 0.61, 0.76]) span(i, y, y + 0.009, 0.009, C.metal);
@@ -354,7 +403,7 @@
           const a = pts[i], b = pts[i + 1], d = len(sub(b, a));
           for (; d > 1e-6 && next < gone + d; next += 0.115) {
             const t = (next - gone) / d, p = lerp(a, b, t), top = a.z + (b.z - a.z) * t + RAIL - 0.02;
-            round(p, 0.014, a.z, top, C.frame, 6, { bare: true }); // no ink round each one, or they merge into black
+            round(p, 0.009, a.z, top, C.black, 6, { bare: true }); // thin iron bars
           }
           gone += d;
         }
@@ -372,7 +421,7 @@
     return plan;
   }
 
-  const Stairs = { is, kindOf, options, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  const Stairs = { is, kindOf, options, dims, resize, STANDARD, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);

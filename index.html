@@ -429,7 +429,7 @@
     <div class="three-bar">
       <h2 id="three-title">3D view</h2>
       <label>Wall height <select id="three-height"></select></label>
-      <button type="button" id="three-look" aria-pressed="false">In colour</button>
+      <button type="button" id="three-look" aria-pressed="true">As lines</button>
       <button type="button" id="three-style" aria-pressed="true" title="Drawn look like SketchUp, or realistic light and shadow">Drawn look</button>
       <button type="button" id="three-eye" aria-pressed="false" title="Stand inside the plan and look around">Eye level</button>
       <label id="three-eye-row" hidden>Your height <select id="three-person"></select></label>
@@ -588,7 +588,9 @@
         <span>Staircase</span>
         <p id="sel-stair-facts"></p>
         <label>Number of steps <input type="text" id="stair-steps" inputmode="numeric" placeholder="Worked out from the height"></label>
-        <label id="stair-width-row">Stair width <input type="text" id="stair-width" placeholder="Fitted to the box"></label>
+        <label id="stair-width-row">Width of the stair <input type="text" id="stair-width"></label>
+        <label id="stair-run0-row"><span id="stair-run0-name"></span> <input type="text" id="stair-run0"></label>
+        <label id="stair-run1-row"><span id="stair-run1-name"></span> <input type="text" id="stair-run1"></label>
         <label>Railings <select id="stair-rail"></select></label>
         <label id="stair-style-row">Railing style <select id="stair-style"></select></label>
         <label>Underneath <select id="stair-under"></select></label>
@@ -630,6 +632,7 @@
           <button type="button" data-ceiling="none" aria-pressed="false">None</button>
         </div>
       </div>
+      <label id="sel-mouldings-row" class="row" hidden><input type="checkbox" id="sel-mouldings"> Wall mouldings and cornice</label>
       <label id="sel-room-name-row" class="row"><input type="checkbox" id="sel-room-name"> <span id="sel-room-name-text">Show this room’s name</span></label>
       <div id="sel-open-row" class="choice">
         <label>How far open <output id="sel-open-value"></output> <input type="range" id="sel-open" min="0" max="180" step="5"></label>

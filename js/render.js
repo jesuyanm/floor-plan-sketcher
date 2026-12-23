@@ -4,7 +4,7 @@
   const G = root.Geo, M = root.Model;
 
   const INK = '#1c2326', PAPER = '#fbfbf8', GRID_MINOR = '#e9ebe6', GRID_MAJOR = '#d6d9d2';
-  const ACCENT = '#0b63ce', DANGER = '#b3261e', MUTED = '#59646a', ROOM_FILL = 'rgba(70, 110, 120, 0.07)';
+  const ACCENT = '#7a5c3e', DANGER = '#b3261e', MUTED = '#6b6258', ROOM_FILL = 'rgba(70, 110, 120, 0.07)';
   const WALL = 0.15;
   const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
@@ -128,19 +128,19 @@
 
   /* Soft colours by material, so a plan reads at a glance: fabric, wood, water, appliances, plants. */
   const TINTS = [
-    [/pool|pond|fountain|aquarium|birdbath|bird bath|hot ?tub|whirlpool|jacuzzi|water feature/, '#d3eaf4'],
-    [/toilet|sink|basin|bath|shower|tub|bidet|urinal|spa|trough/, '#e3eff5'],
-    [/fridge|refrig|stove|cooker|oven|range|cooktop|hob|dishwasher|washer|dryer|microwave|freezer|hood|heater|boiler|furnace|softener|icemaker|ice maker|wine ?cooler|printer|copier|server|safe|vending|atm|condenser|acunit|radiator|exhaust|grill/, '#e8ebed'],
-    [/fireplace|chimney|firepit|fire pit|pizza|woodstove|wood stove|hearth|brick/, '#ecdad1'],
-    [/lawn|grass|turf|plant|tree|shrub|bush|hedge|flower|garden|planter|pot|fern|cactus|succulent|bamboo|monstera|palm|olive|fig|herb|vegetable|willow|pine|boxwood|ornamental/, '#e0edd8'],
-    [/rug|carpet|yoga|runner/, '#f1ddd6'],
-    [/glass|greenhouse|conservatory|skylight|window/, '#e4f1f1'],
-    [/deck|pergola|gazebo|picnic|porch|swing set|sandbox|playhouse/, '#ecdcc4'],
-    [/paving|pavers|patio|driveway|parking|gravel|stepping|path|slab/, '#e6e4dd'],
-    [/piano|speaker|screen|tv|television|monitor|camera/, '#e2e3e7'],
-    [/car|suv|truck|pickup|motorcycle|bicycle|golf cart|boat|trailer|mower|wheelchair|ev charger/, '#e3e8ee'],
-    [/sofa|couch|bed|chair|stool|bench|ottoman|cushion|recliner|crib|cot|mattress|seat|bean|playpen|toddler|trundle|banquette|booth|nook|chaise|massage|hospital|hammock|lounge|waiting/, '#efe7dd'],
-    [/table|desk|wardrobe|cabinet|cupboard|shelf|shelves|bookcase|dresser|drawer|counter|island|sideboard|pantry|vanity|closet|stand|chest|console|workbench|cart|rack|locker|cubicle|reception|checkout|bar|dining|roundset|round set|oval|conference|drafting|valet|coat|divider|sauna|shed|dog ?house/, '#f2e4d0'],
+    [/pool|pond|fountain|aquarium|birdbath|bird bath|hot ?tub|whirlpool|jacuzzi|water feature/, '#dbe6e6'],
+    [/toilet|sink|basin|bath|shower|tub|bidet|urinal|spa|trough/, '#eeece6'],
+    [/fridge|refrig|stove|cooker|oven|range|cooktop|hob|dishwasher|washer|dryer|microwave|freezer|hood|heater|boiler|furnace|softener|icemaker|ice maker|wine ?cooler|printer|copier|server|safe|vending|atm|condenser|acunit|radiator|exhaust|grill/, '#e6e2da'],
+    [/fireplace|chimney|firepit|fire pit|pizza|woodstove|wood stove|hearth|brick/, '#e8dacb'],
+    [/lawn|grass|turf|plant|tree|shrub|bush|hedge|flower|garden|planter|pot|fern|cactus|succulent|bamboo|monstera|palm|olive|fig|herb|vegetable|willow|pine|boxwood|ornamental/, '#e3e6d6'],
+    [/rug|carpet|yoga|runner/, '#ece2d3'],
+    [/glass|greenhouse|conservatory|skylight|window/, '#e6ecea'],
+    [/deck|pergola|gazebo|picnic|porch|swing set|sandbox|playhouse/, '#e6d4ba'],
+    [/paving|pavers|patio|driveway|parking|gravel|stepping|path|slab/, '#e5e0d5'],
+    [/piano|speaker|screen|tv|television|monitor|camera/, '#dfdcd6'],
+    [/car|suv|truck|pickup|motorcycle|bicycle|golf cart|boat|trailer|mower|wheelchair|ev charger/, '#e2e0da'],
+    [/sofa|couch|bed|chair|stool|bench|ottoman|cushion|recliner|crib|cot|mattress|seat|bean|playpen|toddler|trundle|banquette|booth|nook|chaise|massage|hospital|hammock|lounge|waiting/, '#eee7da'],
+    [/table|desk|wardrobe|cabinet|cupboard|shelf|shelves|bookcase|dresser|drawer|counter|island|sideboard|pantry|vanity|closet|stand|chest|console|workbench|cart|rack|locker|cubicle|reception|checkout|bar|dining|roundset|round set|oval|conference|drafting|valet|coat|divider|sauna|shed|dog ?house/, '#e9d9bd'],
   ];
   function tint(el) {
     if (!COLOUR) return '#ffffff';
@@ -161,7 +161,7 @@
     return null;
   }
 
-  const FLOOR_COLOUR = { tile: '#e8f0f2', wood: '#f4e8d6', slab: '#ececea', grass: '#e2eed9', deck: '#efdfc6', water: '#d8ecf5' };
+  const FLOOR_COLOUR = { tile: '#edeae3', wood: '#efe2cc', slab: '#e9e6df', grass: '#e4e7d5', deck: '#e9d9bf', water: '#dde8e8' };
   const hashed = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
   function drawFloor(ctx, view, el) {
@@ -280,7 +280,7 @@
     const plainFill = ctx.fill;
     // in colour, standing furniture casts a faint shadow from its outline
     let shadowed = !(COLOUR && !ctx.beginGroup && !(el.lift > 0) && !M.isGround(el) && el.type !== 'column');
-    const leafy = COLOUR && !ctx.beginGroup && tint(el) === '#e0edd8'; // in colour, foliage is green not black
+    const leafy = COLOUR && !ctx.beginGroup && tint(el) === '#e3e6d6'; // in colour, foliage is green not black
     if (material || !shadowed || leafy) {
       ctx.fill = function (...args) {
         if (leafy && ctx.fillStyle === '#1c2326') {

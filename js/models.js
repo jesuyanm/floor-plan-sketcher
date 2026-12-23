@@ -534,6 +534,32 @@
   const packOf = (id) => PACKS.find((p) => String(id).startsWith(p.prefix)) || null;
   const shipped = (id) => !!packOf(id);
 
+  /* Downloaded pieces are toned to the home's warm neutrals: strong colours soften to greige, woods lighten to oak,
+     cool greys warm up. Plants, people, pets, vehicles, food, art and anything named for its colour keep their own. */
+  const KEEPS = /fridge|sink|\btap\b|hob|cooktop|hood|radiator|plant|flower|blossom|tree|palm|fern|grass|vase|lil|herb|pothos|cactus|\bman\b|woman|child|boy|girl|person|people|baby|dog|\bcat\b|bird|fish|car\b|truck|bicycle|motor|book|\bart\b|painting|picture|food|fruit|meat|bottle|\btoy|blue|green|teal|\bred\b|pink|orange|yellow|purple|navy|rose|gold|brass/i;
+  function neutral(r, g, b) {
+    const hi = Math.max(r, g, b) / 255, lo = Math.min(r, g, b) / 255, d = hi - lo;
+    let light = (hi + lo) / 2, sat = d ? d / (1 - Math.abs(2 * light - 1)) : 0, hue = 0;
+    if (d) {
+      const [x, y, z] = [r / 255, g / 255, b / 255];
+      hue = 60 * (hi === x ? ((y - z) / d + 6) % 6 : hi === y ? (z - x) / d + 2 : (x - y) / d + 4);
+    }
+    const wood = (hue <= 48 || hue >= 345) && sat > 0.22 && light > 0.06 && light < 0.68;
+    if ((light < 0.16 && !wood) || (hue > 75 && hue < 165 && sat > 0.25)) return [r, g, b]; // black iron and leaves
+    if (wood) { hue = 33; sat = Math.min(sat, 0.4); light = light * 0.55 + 0.3; } // wood to oak
+    else if (sat > 0.22) { hue = 34; sat = 0.18; light = light * 0.5 + 0.4; } // strong colour to greige
+    else { hue = 36; sat = Math.max(sat * 0.5, 0.16); if (light > 0.22 && light < 0.8) light = light * 0.5 + 0.43; } // cool greys become cream and greige
+    const c = (1 - Math.abs(2 * light - 1)) * sat, x = c * (1 - Math.abs(((hue / 60) % 2) - 1)), m = light - c / 2;
+    return [c + m, x + m, m].map((v) => Math.round(v * 255)); // every hue used here lies between red and yellow
+  }
+
+  /* The same toning for a model's ready-made picture, so the library shows what will be placed. */
+  function tone(name, pixels) {
+    if (KEEPS.test(name || '')) return false;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3]) pixels.set(neutral(pixels[i], pixels[i + 1], pixels[i + 2]), i);
+    return true;
+  }
+
   function unpack(buffer, entry, prefix = 'scopia-') {
     const view = new DataView(buffer), n = view.getUint32(0, true);
     const dims = { w: view.getFloat32(4, true), h: view.getFloat32(8, true), d: view.getFloat32(12, true) };
@@ -541,6 +567,7 @@
     const pos = new Float32Array(n * 9), col = new Uint8Array(n * 3);
     for (let i = 0; i < n * 9; i++) pos[i] = ((view.getInt16(40 + i * 2, true) + 32768) / 65535) * range[i % 3] + mins[i % 3];
     col.set(new Uint8Array(buffer, 40 + n * 18, n * 3));
+    if (!entry.toon && !KEEPS.test(entry.name || '')) for (let i = 0; i + 2 < col.length; i += 3) col.set(neutral(col[i], col[i + 1], col[i + 2]), i);
     return { id: `${prefix}${entry.id}`, name: entry.name, dims, pos, col, edges: featureEdges(pos, dims), toon: !!entry.toon };
   }
   /* what ships in one pack: [{ id, name, w, d, h, words, ... }] */
@@ -681,7 +708,7 @@
   }
 
   const Models = {
-    groups, dressed,
+    groups, dressed, tone,
     readFiles, parseDae, unzip, normalise, topView, load, add, remove, stage, parseObj, parseMtl, parseGltf, parseGlb,
     unpack, featureEdges, get: lookup, ensure, shippedList, shipped, onArrival: (fn) => arrivals.push(fn), isLoaded: (id) => models.has(id) || packed.has(id),
     all: () => [...models.values()],

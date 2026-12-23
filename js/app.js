@@ -22,8 +22,8 @@
   let fingerMoves = true; // fingers move the page and the Pencil draws, unless switched off in Options
   try { fingerMoves = localStorage.getItem(FINGER) !== 'off'; } catch { /* keep the default */ }
   const COLOUR_KEY = 'floorplan.colour.v1';
-  let colour = false; // the plan is black and white unless switched to colour
-  try { colour = localStorage.getItem(COLOUR_KEY) === 'on'; } catch { /* keep the default */ }
+  let colour = true; // the plan is in colour unless switched to black and white
+  try { colour = localStorage.getItem(COLOUR_KEY) !== 'off'; } catch { /* keep the default */ }
   Render.setColour(colour);
   const DRAWING_KEY = 'floorplan.drawing.v1';
   let drawing = { walls: 'solid', weight: 1 };
@@ -706,8 +706,16 @@
     const hard = plan.rise > 0.2 ? ' Steep: add steps.' : plan.going < 0.22 ? ' Short treads: make it longer or use fewer steps.' : '';
     $('sel-stair-facts').textContent = `${plan.risers} steps, ${size(plan.rise)} high and ${size(plan.going)} deep, climbing ${U.formatLength(plan.height, state.units, state.precision)}.${hard}`;
     $('stair-steps').value = o.steps || '';
-    $('stair-width').value = o.width ? lengthText(o.width) : '';
-    $('stair-width-row').hidden = form === 'straight' || form === 'landing' || form === 'spiral';
+    const dims = St.dims(el);
+    $('stair-width-row').hidden = form === 'spiral';
+    $('stair-width').value = dims.width ? lengthText(dims.width) : '';
+    [0, 1].forEach((i) => {
+      const run = dims.runs[i];
+      $(`stair-run${i}-row`).hidden = !run;
+      if (!run) return;
+      $(`stair-run${i}-name`).textContent = run.name;
+      $(`stair-run${i}`).value = lengthText(run.length);
+    });
     // mirrored, the climber's left and right change places
     const swap = (id) => (el.flip && id === 'left' ? 'right' : el.flip && id === 'right' ? 'left' : id);
     $('stair-rail').value = swap(o.rail);
@@ -744,11 +752,22 @@
     if (typed && !(value >= 3 && value <= 40)) { say('Type a number of steps from 3 to 40.'); refreshInspector(); return; }
     setStair('steps', typed ? value : undefined);
   });
+  // the run's width and each leg's length are set on their own; the footprint follows from them
+  const resizeStair = (change) => updateSelected((el) => ({ ...el, ...window.Stairs.resize(el, change) }));
   $('stair-width').addEventListener('change', (e) => {
-    const typed = e.target.value.trim(), value = typed ? U.parseLength(typed, state.units) : 0;
-    if (typed && !(value >= 0.4 && value <= 4)) { say('Type a stair width such as 90 cm or 3\'.'); refreshInspector(); return; }
-    setStair('width', typed ? value : undefined);
+    const value = U.parseLength(e.target.value.trim(), state.units);
+    if (!(value >= 0.4 && value <= 4)) { say('Type a stair width such as 99 cm or 39".'); refreshInspector(); return; }
+    resizeStair({ width: value });
   });
+  for (const i of [0, 1]) {
+    $(`stair-run${i}`).addEventListener('change', (e) => {
+      const value = U.parseLength(e.target.value.trim(), state.units);
+      if (!(value >= 0.2 && value <= 20)) { say('Type the length of that run, such as 1.2 m or 4\'.'); refreshInspector(); return; }
+      const runs = [];
+      runs[i] = value;
+      resizeStair({ runs });
+    });
+  }
 
   function refreshInspector() {
     const el = only();
@@ -864,6 +883,10 @@
 
     if (!shapes) $('sel-w-name').textContent = `${linear ? 'Length' : 'Width'} (${state.units})`;
     if (!shapes) $('sel-h-name').textContent = `Depth (${state.units})`;
+    if (el && window.Stairs.is(el)) {
+      $('sel-w-name').textContent = `Overall width (${state.units})`;
+      $('sel-h-name').textContent = `Overall depth (${state.units})`;
+    }
     $('sel-radius-name').textContent = `Radius (${state.units})`;
     if (linear) $('sel-w').value = lengthText(G.dist(el.a, el.b));
     if (boxed) {
@@ -899,8 +922,8 @@
 
   /* ---------- colour, height, groups and lining up ---------- */
 
-  const FILLS = [['None', ''], ['Sand', '#efe3c8'], ['Wood', '#e3c9a3'], ['Rose', '#f2d3cd'], ['Sage', '#d6e5d1'],
-    ['Sky', '#d3e3f3'], ['Lilac', '#e2d9f0'], ['Stone', '#dcddd9']];
+  const FILLS = [['None', ''], ['Ivory', '#f4efe6'], ['Oak', '#c6a57c'], ['Greige', '#d8cebd'], ['Sage', '#c9cdb8'],
+    ['Taupe', '#a8998a'], ['Walnut', '#98775a'], ['Charcoal', '#4a4540']];
 
   function fillSelected(value) {
     commit(state.elements.map((e) => {
@@ -1215,6 +1238,8 @@
   function refreshCeiling(items) {
     const rooms = items.filter((e) => e.type === 'room');
     $('sel-ceiling-row').hidden = !rooms.length;
+    $('sel-mouldings-row').hidden = !rooms.length;
+    $('sel-mouldings').checked = rooms.every((el) => el.mouldings !== false);
     if (!rooms.length) return;
     const kinds = new Set(rooms.map((r) => window.Mesh3D.ceilingOf(r, R.floorKind && !(/^#[0-9a-f]{6}$/i.test(r.fill || '')) ? R.floorKind(r.label) : null)));
     for (const b of $('sel-ceiling').children) b.setAttribute('aria-pressed', String(kinds.size === 1 && kinds.has(b.dataset.ceiling)));
@@ -1228,6 +1253,12 @@
   }
 
   /* ---------- room names ---------- */
+
+  $('sel-mouldings').addEventListener('change', (e) => commit(state.elements.map((el) => {
+    if (el.type !== 'room' || !selected.has(el.id)) return el;
+    const { mouldings, ...rest } = el;
+    return e.target.checked ? rest : { ...rest, mouldings: false };
+  })));
 
   function refreshRoomName(items) {
     refreshCeiling(items);
@@ -2006,7 +2037,12 @@
     out.width = out.height = size * 2;
     if (shownModel(entry)) { // a model that ships with the app has its small plan view ready made
       const image = new Image();
-      image.onload = () => { const c = out.getContext('2d'), k = Math.min(out.width / image.width, out.height / image.height); c.drawImage(image, (out.width - image.width * k) / 2, (out.height - image.height * k) / 2, image.width * k, image.height * k); };
+      image.onload = () => {
+        const c = out.getContext('2d'), k = Math.min(out.width / image.width, out.height / image.height);
+        c.drawImage(image, (out.width - image.width * k) / 2, (out.height - image.height * k) / 2, image.width * k, image.height * k);
+        const data = c.getImageData(0, 0, out.width, out.height);
+        if (!shownModel(entry).toon && Mo.tone(entry.name, data.data)) c.putImageData(data, 0, 0);
+      };
       image.src = shownModel(entry).picture;
       out.setAttribute('aria-hidden', 'true');
       return out;
@@ -4560,9 +4596,9 @@
     try {
       if (!three) three = window.View3D.create($('three-canvas'));
       if (typeof applyStyle === 'function') { let drawn = true; try { drawn = localStorage.getItem('floorplan.style3d.v1') !== 'real'; } catch { /* default */ } applyStyle(drawn); }
-      three.look('lines'); // black lines on white each time it opens
-      $('three-look').setAttribute('aria-pressed', 'false');
-      $('three-look').textContent = 'In colour';
+      three.look('colour'); // in colour each time it opens
+      $('three-look').setAttribute('aria-pressed', 'true');
+      $('three-look').textContent = 'As lines';
       showEye(false);
       three.show(model3d());
     } catch (error) {

@@ -65,11 +65,18 @@ their middle leaves them alone; touch an edge to erase one.
 ## Stairs
 
 **Library > Stairs and structure** has straight, landing, L, winder, U, U winder, three-flight, split T,
-curved and spiral stairs, plus floating, centre-beam and boxed-in versions. Select a staircase to set the
-number of steps, width, which sides have railings, the railing style (spindles, glass, cables, half wall or
+curved and spiral stairs, plus floating, centre-beam and boxed-in versions. The walking run is 39 inches
+wide to start with. Select a staircase to set that width and the length of each run on its own (a long
+first run and a short second one make a shallow L), the number of steps, which sides have railings, the railing style (spindles, glass, cables, half wall or
 handrail), what is underneath, risers, nosing and the direction of climb. **Height** is how far it climbs;
 empty means the wall height. **Pieces** removes or recolours the treads, risers, side boards, handrail,
 railing infill and posts.
+
+## Style
+
+Plans and the 3D view are in colour with warm neutrals: ivory walls with picture-frame mouldings, oak floors
+and Shaker cabinets, marble worktops and brass handles. A room's mouldings can be switched off when it is
+selected. Kitchen pieces include oven towers, a fridge surround, glass wall cabinets, larders and islands.
 
 ## 3D view
 
