@@ -693,6 +693,22 @@
     refreshInspector();
   }
 
+  /* What the chosen wall, or every chosen wall, is made of. */
+  function refreshBuild() {
+    const picked = pickedWall();
+    const all = picked ? [picked.line[0].build] : thickTargets().flatMap((e) => (e.type === 'room' ? e.pts.map((p) => p.build) : [e.build]));
+    const values = new Set(all.map((b) => b || ''));
+    $('sel-build').value = values.size === 1 ? [...values][0] : 'mixed';
+    $('sel-build-name').textContent = picked || !thickTargets().some((e) => e.type === 'room') ? 'Made of' : 'All its walls are made of';
+  }
+
+  function setBuild(value) {
+    const picked = pickedWall(), el = only();
+    const edge = picked ? { id: picked.el.id, index: picked.index } : el && el.type === 'wall' ? { id: el.id, index: 0 } : null;
+    commit(W.setBuild(state.elements, thickTargets().map((e) => e.id), value, edge));
+    refreshInspector();
+  }
+
   function refreshThickness() {
     const targets = thickTargets();
     $('sel-thick-row').hidden = !targets.length;
@@ -703,6 +719,7 @@
     $('sel-thick').value = value ? U.formatThickness(value, state.units) : '';
     $('sel-thick').placeholder = value ? '' : 'Mixed';
     $('sel-thick-all').hidden = !picked;
+    refreshBuild();
     $('sel-thick-choices').replaceChildren(...U.THICKNESS[state.units].map((t) => {
       const b = control('button', { type: 'button', textContent: U.formatThickness(t, state.units) });
       b.setAttribute('aria-pressed', String(!!value && Math.abs(value - t) < 1e-4));
@@ -1423,11 +1440,18 @@
   const TRIM_FIELDS = [['sel-base', 'baseboard'], ['sel-crown', 'crown'], ['sel-wall-trim', 'wallTrim'], ['sel-trim-colour', 'trimColour']];
   const CABINETS = ['basecab', 'cornercab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'wallcab', 'glasscab', 'pantry', 'larder4', 'openlarder', 'larderwall',
     'pantrywall', 'ovenwall', 'builtinshelves', 'bookshelf', 'fridgesurround', 'sideboard', 'cabinet', 'dresser', 'vanity', 'drawervanity', 'nightstand', 'shakerisland', 'kunit', 'kisland'];
+  // everything whose doors and drawers are drawn as fronts, so the style of them can be chosen
+  const FRONTED = ['wardrobe', 'sliding', 'dresser', 'windowseatstore', 'sideboard', 'cabinet', 'sinkbase', 'hobbase', 'drawerbase', 'oventower',
+    'fridgesurround', 'builtinshelves', 'pantrywall', 'ovenwall', 'doublesink', 'drawervanity', 'stairbunk', 'waterfall', 'larder4', 'openlarder',
+    'larderwall', 'shakerisland', 'kunit', 'kisland', 'bar', 'filing', 'counter', 'l', 'island', 'basecab', 'wallcab', 'pantry', 'cornercab', 'basin',
+    'basins', 'basinrect', 'basinsrect', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity', 'vanitytower'];
   const SHELVES = ['bookshelf', 'builtinshelves', 'brassshelves', 'oakshelves', 'niche', 'seatshelves', 'cart'];
   function refreshFinishes(chosen) {
     const all = (list) => chosen.length > 0 && chosen.every((el) => M.BOXED.includes(el.type) && list.includes(el.style));
     const same = (key) => (chosen.every((el) => el[key] === chosen[0][key]) ? chosen[0][key] || '' : '');
     $('sel-cab-row').hidden = !all(CABINETS);
+    $('sel-front-row').hidden = !(chosen.length && chosen.every((el) => M.BOXED.includes(el.type) && FRONTED.includes(el.style || el.type)));
+    if (!$('sel-front-row').hidden) $('sel-front').value = same('front');
     $('sel-cloth-row').hidden = !(chosen.length && chosen.every((el) => (el.type === 'sofa' || el.type === 'furniture') && window.Redrawn.SOFT.includes(el.type === 'sofa' ? 'sofa' : el.style)));
     if (!$('sel-cloth-row').hidden) $('sel-cloth').value = same('upholstery');
     $('sel-styled-row').hidden = !all(SHELVES);
@@ -1515,7 +1539,7 @@
   $('sel-cloth').replaceChildren(...window.Redrawn.UPHOLSTERY.map(([value, name]) => new Option(name, value)));
   $('sel-cloth').addEventListener('change', (e) => setFinish('upholstery', e.target.value));
   $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));
-  for (const [id, key] of [['sel-cab', 'cab'], ['sel-pulls', 'pulls'], ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
+  for (const [id, key] of [['sel-cab', 'cab'], ['sel-pulls', 'pulls'], ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
   $('sel-styled').addEventListener('change', (e) => setFinish('styled', e.target.checked ? undefined : false));
   for (const [id, key] of TRIM_FIELDS) {
     $(id).addEventListener('change', (e) => onRooms((el) => {
@@ -1819,7 +1843,7 @@
     const bare = ({ x, y }) => ({ x, y });
     const walls = room.pts.map((p, i) => {
       const wall = { id: M.uid(), layer: room.layer, type: 'wall', label: '',
-        a: bare(p), b: bare(room.pts[(i + 1) % room.pts.length]), ...(p.t ? { thick: p.t } : {}) };
+        a: bare(p), b: bare(room.pts[(i + 1) % room.pts.length]), ...(p.t ? { thick: p.t } : {}), ...(p.build ? { build: p.build } : {}) };
       return p.arc ? E.setExtent(wall, p.arc) : wall;
     });
     const name = room.label ? [{ id: M.uid(), layer: room.layer, type: 'text', p: G.centroid(room.pts), text: room.label }] : [];
@@ -1868,6 +1892,7 @@
     }
     setThickness(value);
   });
+  $('sel-build').addEventListener('change', (e) => setBuild(e.target.value));
   $('sel-thick-all').addEventListener('click', () => setThickness(thicknessShown() || state.wallThickness, true));
 
   /* ---------- handwriting ---------- */
@@ -2147,7 +2172,7 @@
       line.forEach((end, index) => {
         const away = G.unit(G.sub(end, line[1 - index]));
         points.push({ id: only1.id, kind: 'extend', index, p: G.add(end, G.mul(away, 30 / view.scale)), end, away,
-          thick: side ? only1.pts[side.index].t : only1.thick });
+          thick: side ? only1.pts[side.index].t : only1.thick, build: side ? only1.pts[side.index].build : only1.build });
       });
     }
     return [...points, { kind: 'turn', p: { x: box.cx, y: box.minY - above / view.scale }, pivot: { x: box.cx, y: box.cy } }];
@@ -2347,7 +2372,7 @@
         const other = h.index ? el.a : el.b;
         if (G.dot(G.sub(to, other), h.away) > 0.1) state.elements = action.elements.map((e) => (e === el ? { ...e, [h.index ? 'b' : 'a']: to } : e));
       } else { // a side of a room carries on past its corner as a wall of its own
-        state.elements = by > 0.05 ? [...action.elements, { id: action.newId, layer: el.layer, type: 'wall', label: '', a: h.end, b: to, ...(h.thick ? { thick: h.thick } : {}) }] : action.elements;
+        state.elements = by > 0.05 ? [...action.elements, { id: action.newId, layer: el.layer, type: 'wall', label: '', a: h.end, b: to, ...(h.thick ? { thick: h.thick } : {}), ...(h.build ? { build: h.build } : {}) }] : action.elements;
       }
       refreshInspector();
       return;

@@ -71,18 +71,25 @@
   /* Give walls a thickness (0 goes back to the project's own). `edge` limits a
      room to one wall; a wall shared with a neighbour changes there too. */
   function setThickness(elements, ids, thickness, edge) {
+    return setOnWalls(elements, ids, edge, 't', 'thick', thickness > 0 ? thickness : null);
+  }
+
+  /* What walls are made as: glass, half height, slats and so on ('' is an ordinary solid wall). */
+  function setBuild(elements, ids, build, edge) {
+    return setOnWalls(elements, ids, edge, 'build', 'build', build || null);
+  }
+
+  function setOnWalls(elements, ids, edge, pointKey, wallKey, value) {
     const chosen = edge ? elements.find((e) => e.id === edge.id) : null;
     let line = null;
     if (chosen && chosen.type === 'room') line = [chosen.pts[edge.index], chosen.pts[(edge.index + 1) % chosen.pts.length]];
     if (chosen && chosen.type === 'wall') line = [chosen.a, chosen.b];
-    const point = (p) => {
-      const { t, ...rest } = p;
-      return thickness > 0 ? { ...rest, t: thickness } : rest;
+    const given = (from, key) => {
+      const { [key]: old, ...rest } = from;
+      return value === null ? rest : { ...rest, [key]: value };
     };
-    const whole = (el) => {
-      const { thick, ...rest } = el;
-      return thickness > 0 ? { ...rest, thick: thickness } : rest;
-    };
+    const point = (p) => given(p, pointKey);
+    const whole = (el) => given(el, wallKey);
     return elements.map((el) => {
       if (line) {
         if (el.layer !== chosen.layer) return el;
@@ -263,7 +270,7 @@
     return [[start[0], finish[0]], [start[1], finish[1]]];
   }
 
-  const Walls = { freeFaces, adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, targets, snapMeasure };
+  const Walls = { freeFaces, adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, setBuild, targets, snapMeasure };
 
   if (node && module.exports) module.exports = Walls;
   else root.Walls = Walls;

@@ -394,6 +394,12 @@
   island('Island, waterfall edges', 'waterfall|island with waterfall', { seat: 0.3, ends: 'fall' });
   island('Island with seating overhang', 'breakfast bar island|seating island', { seat: 0.3, ends: 'open' });
   island('Island with seating and closed sides', 'island with side panels', { seat: 0.35, ends: 'panels' }, 1.15);
+  unit('Fluted cabinet, doors, any width', 0.9, 0.62, 'fluted cabinet|reeded cabinet', { kind: 'base', front: 'doors' }, { front: 'fluted' });
+  unit('Frosted glass wall cabinet', 0.9, 0.35, 'frosted glass cabinet', { kind: 'wall', front: 'doors' }, { lift: 1.45, tall: 0.75, front: 'frosted' });
+  f('Fluted island, waterfall edges', 'kisland', 2.4, 1.1, 'fluted island|reeded island', { isle: { seat: 0.3, ends: 'fall' }, front: 'fluted' });
+  f('Fluted marble island', 'kisland', 2.4, 1.1, 'fluted marble island|fluted stone island', { isle: { seat: 0.3, ends: 'fall' }, front: 'flutedmarble' });
+  f('Fluted sideboard', 'sideboard', 1.6, 0.45, 'fluted sideboard|reeded sideboard', { front: 'fluted' });
+  item('Wardrobe with mirror doors', 'wardrobe', 1.8, 0.6, { front: 'mirror', words: ['mirrored wardrobe', 'mirror closet'] });
   f('Counter stool, cream and brass', 'creamstool', 0.45, 0.48, 'cream stool|counter stool');
   f('Bar stool', 'stool', 0.4, 0.4, 'stool|bar stool');
   f('Breakfast bar with stools', 'bar', 2.0, 1.0, 'breakfast bar|bar');
@@ -587,6 +593,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Double vanity', 'basins', 1.6, 0.55, 'double vanity');
   f('Vanity with square basin', 'basinrect', 0.9, 0.55, 'square vanity');
   f('Double vanity with square basins', 'basinsrect', 1.6, 0.55, 'double square vanity');
+  f('Fluted vanity', 'basin', 0.9, 0.55, 'fluted vanity|reeded vanity', { front: 'fluted' });
+  f('Fluted double vanity', 'basins', 1.6, 0.55, 'fluted double vanity|reeded double vanity', { front: 'fluted' });
+  f('Fluted marble vanity', 'basinrect', 1.0, 0.55, 'fluted marble vanity|fluted stone vanity', { front: 'flutedmarble' });
   item('Bathtub', 'bath', 1.7, 0.75, typed('bath|bathtub|tub'));
   item('Freestanding bath', 'bath', 1.7, 0.8, { style: 'free' });
   item('Freestanding rectangular bath', 'bath', 1.7, 0.8, { style: 'softsquare', ...typed('rectangular bath|square bath') });
@@ -1035,6 +1044,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     if (entry.style) base.style = entry.style;
     if (entry.stair) base.stair = { ...entry.stair };
     if (entry.cab) base.cab = entry.cab;
+    if (entry.front) base.front = entry.front;
     if (entry.unit) base.unit = { ...entry.unit };
     if (entry.isle) base.isle = { ...entry.isle };
     if (entry.model) { base.model = entry.model; if (entry.tall) base.tall = entry.tall; }

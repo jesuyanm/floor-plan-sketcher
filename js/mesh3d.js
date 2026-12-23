@@ -343,8 +343,10 @@
     return { base: el.baseboard || '', crown: el.crown || (bare ? 'none' : ''), wall: el.wallTrim || (bare ? 'none' : ''), colour: el.trimColour };
   }
 
-  /* One straight run of wall. `faces` are its two long sides, each [start, end]. */
-  function wallRun(b3, a, b, faces, thickness, tall, openings, moulded, trim = {}) {
+  const HALF_WALL = 1.07; // 42 inches
+
+  /* One straight run of wall. `faces` are its two long sides, each [start, end]; `build` is what it is made as. */
+  function wallRun(b3, a, b, faces, thickness, tall, openings, moulded, trim = {}, build = '', bothSides = false) {
     const paint = /^#[0-9a-f]{6}$/i.test(trim.colour) ? trim.colour : C.frame;
     const span = G.dist(a, b);
     if (span < 1e-4) return;
@@ -355,8 +357,67 @@
       if (s >= span - 1e-4) return end;
       return G.add(start, G.mul(u, s - G.dot(G.sub(start, a), u)));
     };
+    // a point `s` along the wall and `k` of the way through it, from the first face to the second
+    const through = (s, k) => { const p = on(faces[0], s); return G.add(p, G.mul(G.sub(on(faces[1], s), p), k)); };
+    const block = (s0, s1, lo, hi, k0, k1, colour, options) => {
+      if (s1 - s0 > 0.002 && hi - lo > 0.002) b3.prism([through(s0, k0), through(s1, k0), through(s1, k1), through(s0, k1)], lo, hi, colour, options);
+    };
+    const glazing = (from, to, y0, y1) => {
+      if (y1 - y0 < 0.1) return;
+      block(from, to, y0, y0 + 0.06, 0.2, 0.8, C.black);
+      block(from, to, y1 - 0.05, y1, 0.2, 0.8, C.black);
+      const count = Math.max(1, Math.round((to - from) / 0.9)), each = (to - from) / count;
+      for (let i = 0; i <= count; i++) { // a post at an end covers the whole of a corner
+        const corner = (i === 0 && from <= 1e-4) || (i === count && to >= span - 1e-4);
+        const wide = corner ? Math.min(thickness + 0.02, (to - from) / 2) : 0.035;
+        const s = i === 0 ? from : i === count ? to - wide : from + i * each - wide / 2;
+        block(s, s + wide, y0 + 0.06, y1 - 0.05, 0.2, 0.8, C.black);
+      }
+      block(from, to, y0 + 0.06, y1 - 0.05, 0.47, 0.53, '#cfe3ea', { alpha: 0.26 });
+    };
+    const slats = (from, to, y0, y1) => {
+      block(from, to, y0, y0 + 0.045, 0.05, 0.95, C.wood);
+      block(from, to, y1 - 0.045, y1, 0.05, 0.95, C.wood);
+      const count = Math.max(1, Math.round((to - from) / 0.1)), each = (to - from) / count;
+      for (let i = 0; i < count; i++) { const s = from + i * each + (each - 0.04) / 2; block(s, s + 0.04, y0 + 0.045, y1 - 0.045, 0.08, 0.92, C.wood); }
+    };
+    /* Slats or half-round flutes standing on a face of a solid wall. */
+    const cladding = (from, to, y0, y1) => {
+      const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
+      (bothSides ? [0, 1] : [0]).forEach((k) => {
+        const f = faces[k], out = G.mul(side, k === 0 ? -across : across);
+        const lo = Math.max(from, G.dot(G.sub(f[0], a), u)), hi = Math.min(to, G.dot(G.sub(f[1], a), u));
+        if (hi - lo < 0.06) return;
+        const stand = (points, colour, options) => b3.prism(points.map(([s, proud]) => G.add(on(f, s), G.mul(out, proud))), y0, y1, colour, options);
+        const slat = build === 'slatwall', pitch = slat ? 0.058 : 0.064;
+        const count = Math.max(1, Math.round((hi - lo) / pitch)), each = (hi - lo) / count;
+        if (slat) stand([[lo, 0], [hi, 0], [hi, 0.004], [lo, 0.004]], '#57483a', { quiet: true });
+        for (let i = 0; i < count; i++) {
+          const s = lo + i * each;
+          if (slat) stand([[s + each * 0.2, 0.004], [s + each * 0.8, 0.004], [s + each * 0.8, 0.028], [s + each * 0.2, 0.028]], C.wood, { quiet: true });
+          else stand([[s, 0], [s + each * 0.12, 0.014], [s + each * 0.5, 0.023], [s + each * 0.88, 0.014], [s + each, 0]],
+            build === 'marble' ? C.marble : paint, build === 'marble' ? { mat: 'marble', quiet: true } : { quiet: true });
+        }
+      });
+    };
+    const clad = build === 'slatwall' || build === 'fluted' || build === 'marble';
+    const open = build === 'glass' || build === 'slatscreen'; // no solid wall, baseboard or crown
+    const low = build === 'half' || build === 'halfglass';
     const piece = (from, to, y0, y1) => {
       if (to - from < 0.005) return;
+      if (build === 'glass') return glazing(from, to, y0, y1);
+      if (build === 'slatscreen') return slats(from, to, y0, y1);
+      if (low) {
+        const full = y1;
+        y1 = Math.min(y1, HALF_WALL);
+        if (full > HALF_WALL && y0 < HALF_WALL) { // the cap along the top
+          const k = 0.025 / thickness;
+          block(from, to, HALF_WALL, HALF_WALL + 0.035, -k, 1 + k, C.wood);
+        }
+        if (build === 'halfglass') glazing(from, to, Math.max(y0, HALF_WALL + 0.035), full);
+        if (y1 - y0 < 0.005) return;
+      }
+      if (clad) cladding(from, to, y0, y1);
       b3.prism([on(faces[0], from), on(faces[0], to), on(faces[1], to), on(faces[1], from)], y0, y1, C.wall,
         { top: y1 >= tall - 1e-3 ? C.top : C.wall });
       const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
@@ -373,14 +434,14 @@
           if (hi === high) b3.line(A, B, hi);
         }
       };
-      if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) faces.forEach((f, k) => along(f, k, BASEBOARDS[trim.base] || BASEBOARDS[''], k ? C.frame : paint)); // a baseboard along the foot of each face; the chosen colour is the room side
+      if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) faces.forEach((f, k) => clad && (bothSides || k === 0) ? null : along(f, k, BASEBOARDS[trim.base] || BASEBOARDS[''], k ? C.frame : paint)); // a baseboard along the foot of each face; the chosen colour is the room side
       if (moulded && y1 >= tall - 1e-3 && y1 - y0 > 0.15 && tall >= 2 && to - from > 0.02) { // the crown, running on over doors and windows
         along(faces[0], 0, (CROWNS[trim.crown] || CROWNS['']).map(([under, over, proud]) => [tall - under, tall - over, proud]), paint);
       }
     };
     /* Wall trim on the face that looks into the room; `limit` keeps it under a window sill. */
     const mouldings = (from, to, limit) => {
-      if (!moulded || trim.wall === 'none' || to - from < 0.3 || tall < 2) return;
+      if (!moulded || build || trim.wall === 'none' || to - from < 0.3 || tall < 2) return;
       const inner = faces[0], outer = faces[1], n = G.unit(G.sub(inner[0], outer[0])), side = { x: -u.y, y: u.x };
       const into = G.dot(n, side) >= 0 ? side : G.mul(side, -1);
       const strip = (s0, s1, y0, y1, proud, quiet) => {
@@ -441,7 +502,7 @@
       const from = Math.max(at, gap.from);
       piece(from, gap.to, 0, low);
       if (low > 0.5) mouldings(from, gap.to, low - 0.1);
-      if (gap.o.style === 'arched' && gap.to - from > 0.1) {
+      if (gap.o.style === 'arched' && !open && !low && gap.to - from > 0.1) {
         // the wall above follows the curve
         const curve = arch(gap.to - gap.from, high), middle = (s) => G.mid(on(faces[0], s), on(faces[1], s));
         for (let i = 0; i < ARCH; i++) {
@@ -771,6 +832,7 @@
 
     {
       const kind = style || el.type, usual = high(TALL[kind] || 0.6);
+      D.setFronts(el.front);
       const k = { style: kind, el, w, h, box, round, C: stain ? { ...C, wood: stain } : C, high, top: usual, at, b3, base, tall, group };
       if (R.detail(k) || F.detail(k) || D.detail(k)) return;
     }
@@ -1313,17 +1375,17 @@
         corners.forEach((p, i) => {
           const q = corners[(i + 1) % corners.length];
           wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, walls, openings,
-            !OUTSIDE.includes(kind), OUTSIDE.includes(kind) ? {} : trimOf(el));
+            !OUTSIDE.includes(kind), OUTSIDE.includes(kind) ? {} : trimOf(el), p.build);
         });
         ceiling(up, el, f, roof, el.double ? [] : [...above, ...zoneRoofs], openings.filter((o) => o.style === 'gablewall'), b3);
       } else if (el.type === 'wall') {
-        wallRun(b3, el.a, el.b, W.freeFaces(el, elements, usual), el.thick || usual, height, openings);
+        wallRun(b3, el.a, el.b, W.freeFaces(el, elements, usual), el.thick || usual, height, openings, false, {}, el.build, true);
       } else if (el.type === 'curve') {
         const line = M.outline(el), t = el.thick || usual;
         for (let i = 1; i < line.length; i++) {
           const a = line[i - 1], b = line[i];
           const u = G.unit(G.sub(b, a)), n = { x: (-u.y * t) / 2, y: (u.x * t) / 2 };
-          wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings);
+          wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings, false, {}, el.build, true);
         }
       } else if (M.BOXED.includes(el.type)) {
         if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };

@@ -718,6 +718,9 @@
         <label>Cabinet colour <select id="sel-cab-colour"></select></label>
         <label>Handles and hardware <select id="sel-pulls"><option value="">Brass</option><option value="black">Black</option></select></label>
       </div>
+      <div id="sel-front-row" class="choice" hidden>
+        <label>Door and drawer fronts <select id="sel-front"><option value="">Shaker</option><option value="flat">Flat slab</option><option value="fluted">Fluted</option><option value="flutedmarble">Fluted marble</option><option value="frosted">Frosted glass doors</option><option value="mirror">Mirror doors</option></select></label>
+      </div>
       <div id="sel-cloth-row" class="choice" hidden>
         <label>Upholstery <select id="sel-cloth"></select></label>
       </div>
@@ -768,6 +771,17 @@
         <label><span id="sel-thick-name"></span> <input type="text" id="sel-thick"></label>
         <div id="sel-thick-choices"></div>
         <button type="button" id="sel-thick-all">Use for every wall of this room</button>
+        <label><span id="sel-build-name">Made of</span> <select id="sel-build">
+          <option value="">Solid wall</option>
+          <option value="glass">Glass with black frames</option>
+          <option value="half">Half wall with wood cap, 42 in</option>
+          <option value="halfglass">Half wall with glass above</option>
+          <option value="slatwall">Wood slat feature wall</option>
+          <option value="slatscreen">Open wood slat divider</option>
+          <option value="fluted">Fluted wall</option>
+          <option value="marble">Fluted marble wall</option>
+          <option value="mixed" hidden disabled>Mixed</option>
+        </select></label>
       </div>
       <label id="sel-tall-row">Height <input type="text" id="sel-tall" placeholder="Not set"></label>
       <label id="sel-lift-row">Height off the floor <input type="text" id="sel-lift" placeholder="On the floor"></label>

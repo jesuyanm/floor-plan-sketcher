@@ -809,6 +809,40 @@
   }
 
   /* Each wall of a room: along its inside face, its outside face and its middle, as chosen. */
+  /* How the plan marks a wall that is not solid plaster: a = one face [start, end], b = the other. */
+  function drawBuild(ctx, a, b, build, line) {
+    const mix = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k });
+    const long = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
+    const fill = { glass: '#d3e9f1', half: '#d8d5ce', halfglass: '#bcd9e4', slatwall: '#e2cba6', slatscreen: '#ffffff', fluted: '#ffffff', marble: '#eeeae3' }[build];
+    if (!fill || long < 0.02) return;
+    ctx.save();
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'miter';
+    path(ctx, [a[0], a[1], b[1], b[0]], true);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = line;
+    ctx.stroke();
+    const at = (s, k) => mix(mix(a[0], a[1], s), mix(b[0], b[1], s), k);
+    const across = (every, from, to) => {
+      const n = Math.max(1, Math.round(long / every));
+      for (let i = 0; i < n; i++) path(ctx, [at((i + 0.5) / n, from), at((i + 0.5) / n, to)]), ctx.stroke();
+    };
+    if (build === 'glass' || build === 'halfglass') { path(ctx, [at(0, 0.5), at(1, 0.5)]); ctx.stroke(); across(0.9, 0, 1); }
+    else if (build === 'slatscreen') across(0.1, 0, 1);
+    else if (build === 'slatwall') across(0.075, 0, 0.55);
+    else if (build === 'fluted' || build === 'marble') {
+      const n = Math.max(1, Math.round(long / 0.11));
+      for (let i = 0; i < n; i++) {
+        const c = at((i + 0.5) / n, 0.42);
+        path(ctx, [at(i / n, 0), mix(at(i / n, 0), c, 0.8), c, mix(at((i + 1) / n, 0), c, 0.8), at((i + 1) / n, 0)]);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawRoomSizes(ctx, view, state, room, rooms) {
     const show = state.show || {}, gap = 10 / view.scale;
     const around = M.ring(room);
@@ -1057,6 +1091,11 @@
         ctx.strokeStyle = INK; ctx.lineWidth = heavy; ctx.lineJoin = 'miter';
         for (const face of rings) { path(ctx, face, true); ctx.stroke(); }
       }
+      const ringed = M.ring(el);
+      ringed.forEach((p, i) => {
+        const j = (i + 1) % ringed.length;
+        if (p.build) drawBuild(ctx, [f.inner[i][0], f.inner[i][1]], [f.outer[i][0], f.outer[i][1]], p.build, line);
+      });
     }
     ctx.strokeStyle = INK;
     ctx.lineCap = 'square';
@@ -1071,6 +1110,7 @@
     }
     ctx.fillStyle = style === 'solid' ? INK : filling;
     for (const shape of shapes) { path(ctx, shape, true); ctx.fill(); }
+    of('wall').forEach((el, i) => { const s = shapes[i]; if (el.build) drawBuild(ctx, [s[0], s[1]], [s[3], s[2]], el.build, line); });
     ctx.lineCap = 'square';
     const free = of('curve');
     for (const el of free) {

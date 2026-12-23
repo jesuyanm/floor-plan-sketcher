@@ -7,19 +7,47 @@
 
   /* A shaker front: a flat panel inside a raised frame, with a brass knob or cup pull.
      `place(u, wide, out, thick, y0, y1, colour)` sets a slab on the cabinet face, `out` metres proud of the carcass. */
+  /* The fronts chosen for the piece being drawn: '' for shaker, or flat, fluted, flutedmarble, frosted, mirror. */
+  let fronts = '';
+  const MARBLE = '#ebe7df';
+  const setFronts = (value) => { fronts = value || ''; };
   function shaker(place, u, wide, y0, y1, colour, brass, pull) {
-    const rail = Math.max(0.018, Math.min(0.062, wide / 5, (y1 - y0) / 4));
+    let rail = Math.max(0.018, Math.min(0.062, wide / 5, (y1 - y0) / 4));
     // the sunk panel sits a shade darker than its frame, with a slim bead stepping down to it
     const shade = (k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(colour.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
-    place(u, wide, 0, 0.012, y0, y1, shade(0.94));
+    const door = pull !== 'drawer' && y1 - y0 > 0.3 && wide > 0.18; // only doors take glass
+    const fluted = fronts === 'fluted' || fronts === 'flutedmarble';
+    const glazed = door && (fronts === 'frosted' || fronts === 'mirror');
+    place(u, wide, 0, 0.012, y0, y1, shade(fluted ? 0.95 : 0.94));
     const frame = (x, fw, lo, hi, width, thick, c) => {
       place(x, fw, 0.012, thick, lo, lo + width, c);
       place(x, fw, 0.012, thick, hi - width, hi, c);
       place(x, width, 0.012, thick, lo + width, hi - width, c);
       place(x + fw - width, width, 0.012, thick, lo + width, hi - width, c);
     };
-    frame(u, wide, y0, y1, rail, 0.012, colour);
-    if (wide > rail * 2 + 0.06 && y1 - y0 > rail * 2 + 0.06) frame(u + rail, wide - 2 * rail, y0 + rail, y1 - rail, 0.008, 0.006, shade(0.98));
+    if (fluted) { // narrow half-round reeds from top to bottom
+      const count = Math.max(2, Math.round(wide / 0.052)), each = wide / count, c = fronts === 'flutedmarble' ? MARBLE : colour;
+      for (let i = 0; i < count; i++) {
+        place(u + i * each + each * 0.08, each * 0.84, 0.012, 0.007, y0, y1, c);
+        place(u + i * each + each * 0.26, each * 0.48, 0.019, 0.005, y0, y1, c);
+      }
+      rail = 0.05;
+    } else if (fronts === 'flat') {
+      place(u, wide, 0.012, 0.012, y0, y1, colour);
+    } else if (glazed) { // a slim frame round a pane of frosted glass or mirror
+      rail = Math.min(0.045, rail);
+      frame(u, wide, y0, y1, rail, 0.012, colour);
+      const pane = (x, pw, lo, hi, out, c) => place(x, pw, 0.012 + out, 0.004, lo, hi, c);
+      pane(u + rail, wide - 2 * rail, y0 + rail, y1 - rail, 0, fronts === 'mirror' ? '#b7c8d0' : '#dbe7e6');
+      const tall = y1 - y0 - 2 * rail, inner = wide - 2 * rail;
+      if (fronts === 'mirror') { // two bright streaks read as a reflection
+        pane(u + rail + inner * 0.18, inner * 0.045, y0 + rail + tall * 0.6, y1 - rail - tall * 0.08, 0.001, '#e6eef1');
+        pane(u + rail + inner * 0.28, inner * 0.02, y0 + rail + tall * 0.68, y1 - rail - tall * 0.14, 0.001, '#e6eef1');
+      }
+    } else {
+      frame(u, wide, y0, y1, rail, 0.012, colour);
+      if (wide > rail * 2 + 0.06 && y1 - y0 > rail * 2 + 0.06) frame(u + rail, wide - 2 * rail, y0 + rail, y1 - rail, 0.008, 0.006, shade(0.98));
+    }
     if (pull === 'none') return;
     if (pull === 'drawer') {
       const long = Math.min(0.18, wide * 0.45), y = (y0 + y1) / 2;
@@ -1437,7 +1465,7 @@
     return false;
   }
 
-  const Detail3D = { detail, shaker };
+  const Detail3D = { detail, shaker, setFronts };
   if (typeof module !== 'undefined' && module.exports) module.exports = Detail3D;
   else root.Detail3D = Detail3D;
 })(this);
