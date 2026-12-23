@@ -139,20 +139,21 @@
       solid(cx, cy, 0.025, 0.025, 2, top + 0.006, top + 0.008, C.metal); // the plug
       return depth;
     };
+    // oak Shaker doors and drawers with brass pulls, as in the kitchen
+    const shaker = (x, y, bw, z0, z1, pull, c = C.wood) => (typeof module !== 'undefined' && module.exports ? require('./detail3d.js') : root.Detail3D)
+      .shaker((u, uw, out, thick, y0, y1, col) => box(u, y - 0.025 + out, uw, thick, y0, y1, col), x, bw, z0, z1, c, C.brass, pull);
     const cabinet = (top, doors, c = C.wood) => {
       box(-hw, -fr, w, h - 0.02, 0.1, top, c);
       box(-hw + 0.03, -fr + 0.03, w - 0.06, h - 0.08, 0, 0.1, C.black); // the toe kick
       const dw = w / doors;
       for (let i = 0; i < doors; i++) {
-        box(-hw + i * dw + 0.006, fr - 0.02, dw - 0.012, 0.02, 0.12, top - 0.03, c);
-        box(i % 2 ? -hw + i * dw + 0.05 : -hw + (i + 1) * dw - 0.06, fr - 0.034, 0.012, 0.014, top * 0.55, top * 0.55 + 0.12, C.metal);
+        shaker(-hw + i * dw + 0.004, fr, dw - 0.008, 0.11, top - 0.008, i % 2 ? 'left' : 'right', c);
       }
     };
     const vanityCabinet = (count, rect) => {
       const top = 0.85, depthSlab = 0.035;
       cabinet(top - depthSlab, Math.max(2, count * 2));
       box(-hw - 0.012, -fr - 0.012, w + 0.024, h + 0.012, top - depthSlab, top, C.grey, { top: C.white }); // the stone top, a little proud
-      box(-hw, -fr, w, 0.025, top, top + 0.1, C.grey); // the splashback
       for (let i = 0; i < count; i++) {
         const cx = -hw + (w * (i + 0.5)) / count;
         bowl(cx, 0.02, Math.min(w / count * 0.36, 0.26), Math.min(h * 0.32, 0.2), rect ? 4 : 2, top);
@@ -301,15 +302,14 @@
     };
 
     /* ---------- built-in and wall-hung makeup vanities ---------- */
-    const GOLD = '#c9a24b', PANE = '#cfd6da', CAB = C.darkwood;
+    const GOLD = C.brass, PANE = '#cfd6da', CAB = C.wood;
     const cabinetBank = (x, bw, rowsN, topY, toe = 0.08, face = 'front') => {
       box(x, -fr, bw, h, toe, topY, CAB);
       if (toe) box(x + 0.02, -fr + 0.02, bw - 0.04, h - 0.04, 0, toe, C.black);
       const dh = (topY - toe - 0.04) / rowsN;
       for (let r = 0; r < rowsN; r++) {
         const z0 = toe + 0.02 + r * dh;
-        box(x + 0.008, fr - 0.02, bw - 0.016, 0.02, z0 + 0.004, z0 + dh - 0.004, CAB);
-        box(x + bw * 0.3, fr - 0.034, bw * 0.4, 0.014, z0 + dh / 2, z0 + dh / 2 + 0.012, GOLD);
+        shaker(x + 0.006, fr, bw - 0.012, z0 + 0.003, z0 + dh - 0.003, 'drawer');
       }
     };
     const marbleTop = (x0, y0, bw, bh, z0, z1) => box(x0, y0, bw, bh, z0, z1, C.white, { mat: 'stone' });
@@ -321,10 +321,7 @@
     const counterTop = 0.74;
     if (style === 'builtinvanity' || style === 'builtinvanityl') {
       const bank = Math.min(w * 0.26, 0.5), both = style === 'builtinvanity', g = k.group;
-      g('top', () => {
-        marbleTop(-hw, -fr, w, h + 0.02, counterTop, counterTop + 0.04);
-        marbleTop(-hw, -fr, w, 0.02, counterTop + 0.04, counterTop + 0.2); // the backsplash
-      });
+      g('top', () => marbleTop(-hw, -fr, w, h + 0.02, counterTop, counterTop + 0.04));
       g('left', () => cabinetBank(-hw, bank, 3, counterTop));
       if (both) g('right', () => cabinetBank(hw - bank, bank, 3, counterTop));
       else g('end', () => box(hw - 0.04, -fr, 0.04, h, 0.08, counterTop, CAB)); // an end panel on the open side
@@ -343,8 +340,7 @@
       const n = Math.max(2, Math.round(w / 0.5));
       for (let i = 0; i < n; i++) {
         const dw = w / n;
-        box(-hw + i * dw + 0.008, fr - 0.02, dw - 0.016, 0.02, 0.01, 0.29, CAB);
-        box(-hw + i * dw + dw * 0.3, fr - 0.034, dw * 0.4, 0.014, 0.15, 0.162, GOLD);
+        shaker(-hw + i * dw + 0.006, fr, dw - 0.012, 0.01, 0.29, 'drawer');
       }
       marbleTop(-hw - 0.01, -fr, w + 0.02, h + 0.02, 0.3, 0.34);
       wallMirror(-w * 0.32, w * 0.64, 0.5, 1.5);
@@ -355,14 +351,14 @@
       const d = Math.min(0.55, h * 0.36);
       marbleTop(-hw, -fr, w, d, counterTop, counterTop + 0.04);
       marbleTop(-hw, -fr + d, d, h - d, counterTop, counterTop + 0.04);
-      box(-hw, -fr, w, 0.02, counterTop + 0.04, counterTop + 0.2, C.white, { mat: 'stone' });
-      box(-hw, -fr + d, 0.02, h - d, counterTop + 0.04, counterTop + 0.2, C.white, { mat: 'stone' });
       const bank = Math.min(0.5, w * 0.28);
       box(hw - bank, -fr, bank, d, 0.08, counterTop - 0.03, CAB); // drawers at the far end of the back run
-      for (let r = 0; r < 3; r++) box(hw - bank + bank * 0.3, -fr + d - 0.034, bank * 0.4, 0.014, 0.18 + r * 0.19, 0.192 + r * 0.19, GOLD);
+      for (let r = 0; r < 3; r++) shaker(hw - bank + 0.006, -fr + d + 0.012, bank - 0.012, 0.1 + r * 0.2, 0.29 + r * 0.2, 'drawer');
       box(-hw + 0.02, -fr, bank * 0.0 + (w - bank - 0.04), 0.02, 0.08, counterTop - 0.03, CAB); // the back of the knee space
       box(-hw, -fr + d, d, h - d, 0.08, counterTop - 0.03, CAB); // the left run is cabinets all the way
-      for (let r = 0; r < 3; r++) { const z0 = 0.1 + r * 0.19; box(-hw + d - 0.02, -fr + d + 0.01, 0.02, h - d - 0.02, z0, z0 + 0.17, CAB); box(-hw + d - 0.034, -fr + d + (h - d) * 0.3, 0.014, (h - d) * 0.4, z0 + 0.08, z0 + 0.092, GOLD); }
+      // drawers facing into the room along the left run
+      for (let r = 0; r < 3; r++) (typeof module !== 'undefined' && module.exports ? require('./detail3d.js') : root.Detail3D)
+        .shaker((u, uw, out, thick, y0, y1, col) => box(-hw + d - 0.012 + out, u, thick, uw, y0, y1, col), -fr + d + 0.01, h - d - 0.02, 0.1 + r * 0.2, 0.29 + r * 0.2, CAB, C.brass, 'drawer');
       wallMirror(-w * 0.3, w * 0.6, counterTop + 0.22, counterTop + 1.25);
       return true;
     }
@@ -371,11 +367,11 @@
       marbleTop(-hw, -fr, w - tower, h + 0.02, counterTop, counterTop + 0.04);
       cabinetBank(-hw, bank, 3, counterTop);
       box(-hw + bank, -fr, w - tower - bank, 0.02, 0.08, counterTop, CAB);
-      box(-hw + bank, fr - 0.02, w - tower - bank, 0.02, counterTop - 0.1, counterTop, CAB);
+      shaker(-hw + bank + 0.004, fr, w - tower - bank - 0.008, counterTop - 0.11, counterTop - 0.004, 'drawer');
       const tall = high(2.1);
-      box(hw - tower, -fr, tower, h, 0.05, tall, C.white); // the tall cabinet
+      box(hw - tower, -fr, tower, h - 0.02, 0.05, tall, C.wood); // the tall cabinet
       box(hw - tower, -fr + 0.02, tower, h - 0.04, 0, 0.05, C.black);
-      for (const [i, x] of [[0, hw - tower + 0.01], [1, hw - tower / 2 + 0.005]]) { box(x, fr - 0.02, tower / 2 - 0.015, 0.02, 0.1, tall - 0.05, C.white); box(i ? x + 0.03 : x + tower / 2 - 0.06, fr - 0.034, 0.014, 0.3, tall / 2 - 0.15, tall / 2 + 0.15, GOLD); }
+      for (const [i, x] of [[0, hw - tower + 0.01], [1, hw - tower / 2 + 0.005]]) { shaker(x, fr, tower / 2 - 0.015, 0.1, tall - 0.05, i ? 'left' : 'right'); }
       wallMirror(-hw + 0.1, w - tower - 0.2, counterTop + 0.22, counterTop + 1.25);
       return true;
     }

@@ -12,10 +12,10 @@
       ['top', 'Counter'], ['left', 'Left cabinet'], ['right', 'Right cabinet'], ['chair', 'Chair'],
     ],
     builtinvanity: [
-      ['top', 'Counter and backsplash'], ['left', 'Left drawers'], ['right', 'Right drawers'], ['knee', 'Knee space drawer'], ['mirror', 'Mirror'], ['lights', 'Wall lights'],
+      ['top', 'Counter'], ['left', 'Left drawers'], ['right', 'Right drawers'], ['knee', 'Knee space drawer'], ['mirror', 'Mirror'], ['lights', 'Wall lights'],
     ],
     builtinvanityl: [
-      ['top', 'Counter and backsplash'], ['left', 'Drawers'], ['end', 'End panel'], ['knee', 'Knee space drawer'], ['mirror', 'Mirror'], ['lights', 'Wall lights'],
+      ['top', 'Counter'], ['left', 'Drawers'], ['end', 'End panel'], ['knee', 'Knee space drawer'], ['mirror', 'Mirror'], ['lights', 'Wall lights'],
     ],
   };
 

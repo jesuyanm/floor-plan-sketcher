@@ -73,6 +73,14 @@
       box(-hw - 0.012, -front, w + 0.024, h + 0.012, y0 + t, y0 + t + 0.035, C.wood);
       box(-hw - 0.028, -front, w + 0.056, h + 0.028, y0 + t + 0.035, y0 + t + 0.06, C.wood);
     };
+    const dome = (shade) => {
+      const r = rad, t = high(0.9);
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * (Math.PI / 2); round(0, 0, r * Math.cos(a), r * Math.cos(a), i * r * 0.1, (i + 1) * r * 0.1, shade); }
+      round(0, 0, r * 0.93, r * 0.93, -0.008, 0.002, C.brass);
+      round(0, 0, r * 0.25, r * 0.25, -0.05, -0.008, C.pillow);
+      pole(0, 0, 0.007, r * 0.7, t - 0.02, shade);
+      round(0, 0, 0.06, 0.06, t - 0.02, t, shade);
+    };
     const stocked = (x, wide, t) => {
       box(x, -front, wide, 0.02, 0.09, t, C.darkwood);
       for (const u of [x, x + wide - 0.02]) box(u, -front, 0.02, h - 0.025, 0.09, t, C.wood);
@@ -315,14 +323,8 @@
         round(-0.25 * w, 0, 0.065, 0.065, 0.42, 0.62, C.pot);
         box(0.22 * w, -front + 0.02, 0.2, 0.02, 0.42, 0.7, C.darkwood);
       },
-      domependant: () => {
-        const r = rad, t = high(0.9);
-        for (let i = 0; i < 7; i++) { const a = (i / 7) * (Math.PI / 2); round(0, 0, r * Math.cos(a), r * Math.cos(a), i * r * 0.1, (i + 1) * r * 0.1, C.black); }
-        round(0, 0, r * 0.93, r * 0.93, -0.008, 0.002, C.brass);
-        round(0, 0, r * 0.25, r * 0.25, -0.05, -0.008, C.pillow);
-        pole(0, 0, 0.007, r * 0.7, t - 0.02, C.black);
-        round(0, 0, 0.06, 0.06, t - 0.02, t, C.black);
-      },
+      domependant: () => dome(C.black),
+      brasspendant: () => dome(C.brass),
       linearpendant: () => {
         const t = high(0.9);
         for (const y of [0, 0.22]) { box(-hw, -0.07, w, 0.014, y, y + 0.014, C.black); box(-hw, 0.056, w, 0.014, y, y + 0.014, C.black); }
@@ -333,6 +335,50 @@
         for (const x of [-w * 0.3, w * 0.3]) pole(x, 0, 0.006, 0.234, t, C.black);
       },
       /* ---------- tall pantry cabinets ---------- */
+      /* ---------- kitchen parts added on their own ---------- */
+      splashtile: () => { // white subway tiles in a running bond, grout showing between
+        const t = high(0.5), rows = Math.max(1, Math.round(t / 0.077)), tall = t / rows;
+        box(-hw, -front, w, h * 0.5, 0, t, C.grey);
+        for (let r = 0; r < rows; r++) for (let x = -hw - (r % 2) * 0.076; x < hw - 0.004; x += 0.152) {
+          const a = Math.max(-hw, x), b = Math.min(hw, x + 0.149);
+          if (b - a > 0.01) box(a, -front + h * 0.5, b - a, h * 0.5, r * tall, r * tall + tall - 0.003, C.white);
+        }
+      },
+      splashslab: () => box(-hw, -front, w, h, 0, high(0.5), C.marble),
+      splashzellige: () => { // small square glazed tiles, each a slightly different shade
+        const t = high(0.5), rows = Math.max(1, Math.round(t / 0.1)), tall = t / rows, shades = ['#eee8dc', '#e6dfd0', '#f2eee5', '#e9e1cf'];
+        const n = Math.max(1, Math.round(w / 0.1)), wide = w / n;
+        box(-hw, -front, w, h * 0.5, 0, t, C.grey);
+        for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) box(-hw + i * wide, -front + h * 0.5, wide - 0.003, h * 0.5 - ((i * 5 + r * 3) % 3) * 0.001, r * tall, r * tall + tall - 0.003, shades[(i * 7 + r * 3) % 4], { mat: 'gloss' });
+      },
+      chimneyhood: () => { // a stainless canopy with its duct running up
+        const t = high(0.9);
+        box(-hw, -front, w, h, 0, 0.06, C.metal);
+        const end = (y, hi) => ({ ...k.at(0, y), lo: k.base + 0.06, hi: k.base + hi });
+        b3.beam(end(-front, 0.3), end(front, 0.07), w, C.metal);
+        box(-w * 0.17, -front, w * 0.34, h * 0.55, 0.22, t, C.metal);
+        for (const x of [-0.09, 0, 0.09]) box(x - 0.012, front, 0.024, 0.006, 0.018, 0.042, C.black);
+      },
+      kitchentap: () => { // a gooseneck tap with a side lever
+        pole(0, -front + 0.05, 0.028, 0, 0.02, C.brass);
+        pole(0, -front + 0.05, 0.016, 0.02, 0.34, C.brass);
+        box(-0.012, -front + 0.05, 0.024, 0.17, 0.32, 0.344, C.brass);
+        pole(0, -front + 0.21, 0.014, 0.26, 0.32, C.brass);
+        box(0.016, -front + 0.042, 0.06, 0.016, 0.09, 0.106, C.brass);
+      },
+      worktopslab: () => box(-hw, -front, w, h, 0, high(0.04), C.marble),
+      soffit: () => { // the boxed-down strip of ceiling over wall cabinets
+        box(-hw, -front, w, h, 0, high(0.3), C.wall);
+      },
+      underlight: () => { // a slim light strip under the wall cabinets
+        box(-hw, -front, w, h, 0.012, high(0.025), C.metal);
+        box(-hw + 0.01, -front + 0.008, w - 0.02, h - 0.016, 0, 0.012, C.pillow);
+      },
+      outlet: () => {
+        const t = high(0.115);
+        box(-hw, -front, w, h, 0, t, C.white);
+        for (const x of [-w * 0.22, w * 0.22]) for (const dx of [-0.008, 0.006]) box(x + dx, front, 0.003, 0.003, t * 0.42, t * 0.62, C.black);
+      },
       niche: () => { // a plaster recess with an arched top and oak shelves
         const t = high(2.2), side = Math.min(0.12, w * 0.14), span = w - side * 2;
         const rise = Math.min(span / 2, t * 0.3), spring = t - 0.14 - rise;
@@ -426,10 +472,13 @@
         box(-hw + 0.04, front - 0.025, w - 0.08, 0.025, top * 0.5, top * 0.8, C.black);
         box(-hw + 0.06, front - 0.045, w - 0.12, 0.02, top * 0.46, top * 0.48, C.metal);
       },
-      microwave: () => {
-        box(-hw, -front, w, h, 0, 0.3, C.metal);
-        box(-hw + 0.02, front - 0.02, w * 0.7, 0.02, 0.04, 0.26, C.black);
-        box(hw - w * 0.22, front - 0.02, w * 0.18, 0.02, 0.04, 0.26, C.grey);
+      microwave: () => { // stainless, with a dark glass door and a bar handle
+        const t = high(0.32);
+        box(-hw, -front, w, h - 0.02, 0, t, C.metal);
+        box(-hw + 0.03, front - 0.02, w * 0.68, 0.014, 0.045, t - 0.045, C.black);
+        box(-hw + w * 0.74, front - 0.02, 0.014, 0.03, 0.05, t - 0.05, C.metal);
+        box(hw - w * 0.2, front - 0.02, w * 0.16, 0.012, t - 0.1, t - 0.05, C.black);
+        for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) box(hw - w * 0.19 + i * w * 0.053, front - 0.02, w * 0.035, 0.012, 0.05 + r * 0.04, 0.075 + r * 0.04, C.grey);
       },
       hood: () => {
         const base = hung(1.5);
@@ -485,10 +534,15 @@
           pole(x, front - 0.2, 0.025, 0, 0.62, C.metal); round(x, front - 0.2, 0.17, 0.17, 0.62, 0.69, C.black); round(x, front - 0.2, 0.15, 0.15, 0.69, 0.72, C.fabric);
         }
       },
-      stool: () => {
-        const r = rad * 0.8;
-        pole(0, 0, 0.025, 0, top - 0.05, C.metal); round(0, 0, r, r, top - 0.05, top, C.fabric); round(0, 0, r, r * 0.9, 0, 0.02, C.metal);
-        round(0, 0, r * 0.7, r * 0.7, top * 0.3, top * 0.3 + 0.02, C.metal);
+      stool: () => { // an upholstered seat with a low back on black legs, with a foot rail
+        const r = rad * 0.82, d = r * 0.68;
+        for (const x of [-d, d]) for (const y of [-d, d]) pole(x, y, 0.014, 0, top - 0.07, C.black);
+        for (const y of [-d, d]) box(-d, y - 0.008, d * 2, 0.016, 0.22, 0.236, C.black);
+        for (const x of [-d, d]) box(x - 0.008, -d, 0.016, d * 2, 0.22, 0.236, C.black);
+        round(0, 0, r, r, top - 0.07, top - 0.03, C.black);
+        round(0, 0, r * 0.97, r * 0.97, top - 0.03, top + 0.03, C.fabric);
+        for (const x of [-d, d]) pole(x, -d, 0.012, top, top + 0.18, C.black);
+        box(-r * 0.85, -r * 0.82, r * 1.7, 0.045, top + 0.12, top + 0.27, C.fabric);
       },
       barcounter: () => { box(-hw, -front, w, h, 0, top - 0.04, C.wood); box(-hw - 0.03, -front - 0.03, w + 0.06, h * 0.5, top - 0.04, top, C.darkwood); box(-hw, front - 0.04, w, 0.04, 0.12, 0.17, C.metal); },
       checkout: () => { box(-hw, -front, w, h, 0, top - 0.04, C.grey); box(-hw - 0.02, -front, w + 0.04, h + 0.02, top - 0.04, top, C.darkwood); box(-hw + 0.1, -front + 0.1, 0.4, 0.3, top, top + 0.25, C.black); },

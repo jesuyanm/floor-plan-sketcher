@@ -532,7 +532,19 @@
     if (el.type === 'bed' || BEDS.includes(style)) {
       const lengthways = w > h, bw = lengthways ? h : w, bh = lengthways ? w : h;
       const part = (x, y, pw, ph, y0, y1, c) => (lengthways ? box(-y - ph, x, ph, pw, y0, y1, c) : box(x, y, pw, ph, y0, y1, c));
-      if (style === 'roundbed') { round(0, 0, w / 2, h / 2, 0, 0.5, C.white); return; }
+      if (style === 'roundbed') {
+        const rx = w / 2, ry = h / 2;
+        round(0, 0, rx * 0.92, ry * 0.92, 0, 0.12, C.darkwood);
+        round(0, 0, rx, ry, 0.12, 0.3, C.fabric);
+        round(0, 0, rx * 0.95, ry * 0.95, 0.3, 0.5, C.white);
+        round(0, ry * 0.16, rx * 0.8, ry * 0.74, 0.5, 0.53, C.pillow);
+        for (let i = 0; i < 9; i++) { // the curved headboard
+          const q = Math.PI * (1.2 + 0.6 * (i / 8));
+          box(Math.cos(q) * rx * 0.93 - rx * 0.11, Math.sin(q) * ry * 0.93 - 0.04, rx * 0.22, 0.09, 0.2, high(0.95), C.fabric);
+        }
+        for (const x of [-rx * 0.34, rx * 0.34]) box(x - rx * 0.26, -ry * 0.7, rx * 0.52, ry * 0.24, 0.5, 0.64, C.pillow);
+        return;
+      }
       for (const x of [-bw / 2, bw / 2 - 0.06]) for (const y of [-bh / 2, bh / 2 - 0.06]) part(x, y, 0.06, 0.06, 0, 0.2, C.darkwood); // legs
       part(-bw / 2, -bh / 2, bw, bh, 0.2, 0.3, C.darkwood); // the frame
       part(-bw / 2 + 0.03, -bh / 2 + 0.06, bw - 0.06, bh - 0.09, 0.3, 0.5, C.white); // the mattress

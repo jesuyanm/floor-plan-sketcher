@@ -322,7 +322,17 @@
   f('Fridge in an oak surround', 'fridgesurround', 1.05, 0.7, 'panelled fridge|fridge surround');
   f('Shaker glass wall cabinet', 'glasscab', 0.9, 0.34, 'glass cabinet', { lift: 1.45, tall: 0.8 });
   f('Oak and plaster range hood', 'oakhood', 1.0, 0.5, 'oak hood|plaster hood', { lift: 1.6, tall: 0.95 });
+  f('Backsplash, subway tile', 'splashtile', 1.8, 0.02, 'backsplash|splashback|subway tile', { lift: 0.9, tall: 0.5 });
+  f('Backsplash, marble slab', 'splashslab', 1.8, 0.02, 'marble backsplash', { lift: 0.9, tall: 0.5 });
+  f('Backsplash, zellige squares', 'splashzellige', 1.8, 0.02, 'zellige|zellige backsplash', { lift: 0.9, tall: 0.5 });
+  f('Countertop, marble slab', 'worktopslab', 1.8, 0.63, 'countertop|worktop slab', { lift: 0.86, tall: 0.04 });
+  f('Kitchen tap, brass gooseneck', 'kitchentap', 0.14, 0.26, 'tap|faucet', { lift: 0.9 });
+  f('Chimney hood, stainless', 'chimneyhood', 0.9, 0.5, 'chimney hood|exhaust hood|stainless hood', { lift: 1.55 });
   f('Open oak shelves', 'oakshelves', 1.0, 0.28, 'oak shelves|open shelves', { lift: 1.4 });
+  f('Brass dome pendant', 'brasspendant', 0.3, 0.3, 'brass pendant', { lift: 1.7, tall: 0.75 });
+  f('Soffit', 'soffit', 1.8, 0.4, 'soffit|bulkhead', { lift: 2.1, tall: 0.3 });
+  f('Under-cabinet light strip', 'underlight', 0.9, 0.08, 'under cabinet light', { lift: 1.37, tall: 0.025 });
+  f('Wall outlet', 'outlet', 0.075, 0.015, 'outlet|socket', { lift: 1.1, tall: 0.115 });
   f('Black dome pendant', 'domependant', 0.42, 0.42, 'dome pendant', { lift: 1.7, tall: 0.7 });
   f('Black linear pendant with bulbs', 'linearpendant', 1.2, 0.18, 'linear pendant|island light', { lift: 1.75, tall: 0.65 });
   f('Waterfall island, marble and oak', 'waterfall', 2.6, 1.1, 'waterfall island|marble island');
@@ -1276,7 +1286,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   /* Items that have a real model (js/realmap.js, in the browser only) are drawn and placed from that model;
      the built-in shape stays for everything else, and for anything with parts to edit. */
   const REAL = typeof window === 'undefined' || typeof module !== 'undefined' ? null : root.RealMap;
-  const SHAKER = ['Sideboard', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
+  // these are drawn here as well: their downloaded models are dark, orange or plain
+  const SHAKER = ['Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
   if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
 
   const Library = { ITEMS, SETS, find, make, build, variants, match, restyle };
