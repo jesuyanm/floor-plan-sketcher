@@ -27,7 +27,7 @@
 
   /* What each surface is made of, told apart by colour. A solid face carries it in its alpha as 1 + id, so the
      viewer can paint boards, tile, grain, weave and gloss on it; see the fragment shader in view3d.js. */
-  const MATERIAL = { herringbone: 15, limestone: 16, marble: 17, planks: 18, veined: 19, leather: 20, motif: 21, wave: 22, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
+  const MATERIAL = { herringbone: 15, limestone: 16, marble: 17, planks: 18, veined: 19, leather: 20, motif: 21, wave: 22, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13, soft: 23 };
   const MAT_OF = {
     [C.floor]: 'boards', [C.wood]: 'grain', [C.darkwood]: 'grain', [C.door]: 'grain', [C.deck]: 'deck', [C.fabric]: 'weave',
     [C.pillow]: 'weave', [C.metal]: 'metal', [C.white]: 'gloss', [C.lawn]: 'grass', [C.paving]: 'stone', [C.leaf]: 'leaves',
@@ -103,7 +103,7 @@
       const c = [col[f.t * 3] / 255, col[f.t * 3 + 1] / 255, col[f.t * 3 + 2] / 255];
       const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], sat = Math.max(...c) - Math.min(...c);
       const leaf = foliage && c[1] > c[0] * 1.1 && c[1] > c[2] * 1.1;
-      const mat = model.mats && model.mats[f.t] ? matId(null, model.mats[f.t]) : model.toon ? 14 : leaf ? 11 : lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
+      const mat = model.mats && model.mats[f.t] ? matId(null, model.mats[f.t]) : model.soft ? MATERIAL.soft : model.toon ? 14 : leaf ? 11 : lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
       for (let k = 0; k < 3; k++) {
         let x = 0, y = 0, z = 0;
         for (const g of at.get(f.keys[k])) {

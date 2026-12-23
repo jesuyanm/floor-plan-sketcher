@@ -454,6 +454,35 @@
     return out;
   }
 
+  /* Ink that would drown a model. Bedding is a mass of little wrinkles that come out as speckles, so only its
+     longer lines are kept. A plant made of blades and needles has more outline than surface and turns black, so
+     where its faces are narrower than about 2 cm they are left un-inked and show their own colour. */
+  function calm(name, pos, dims, edges) {
+    const q = Math.max(dims.w, dims.h, dims.d) * 1e-4 || 1e-4;
+    if (/\b(beds?|bedding|mattress|cot)\b/i.test(name) && !/bedside|flower bed/i.test(name)) return Float32Array.from(joined(Array.from(edges), q, 0.45));
+    if (!/plant|palm|grass|fern|flower|rosemary/i.test(name)) return edges;
+    const key = (a, i) => `${Math.round(a[i] / q)},${Math.round(a[i + 1] / q)},${Math.round(a[i + 2] / q)}`;
+    const pair = (a, i, j) => { const x = key(a, i), y = key(a, j); return x < y ? `${x}|${y}` : `${y}|${x}`; };
+    const broad = new Map(); // for each edge, the widest face beside it
+    let area = 0, ink = 0;
+    for (let o = 0; o + 8 < pos.length; o += 9) {
+      const ax = pos[o + 3] - pos[o], ay = pos[o + 4] - pos[o + 1], az = pos[o + 5] - pos[o + 2];
+      const bx = pos[o + 6] - pos[o], by = pos[o + 7] - pos[o + 1], bz = pos[o + 8] - pos[o + 2];
+      const twice = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+      area += twice / 2;
+      for (let k = 0; k < 3; k++) {
+        const i = o + k * 3, j = o + ((k + 1) % 3) * 3, long = Math.hypot(pos[j] - pos[i], pos[j + 1] - pos[i + 1], pos[j + 2] - pos[i + 2]);
+        const id = pair(pos, i, j), wide = long > 0 ? twice / long : 0;
+        if (wide > (broad.get(id) || 0)) broad.set(id, wide);
+      }
+    }
+    for (let i = 0; i + 5 < edges.length; i += 6) ink += Math.hypot(edges[i + 3] - edges[i], edges[i + 4] - edges[i + 1], edges[i + 5] - edges[i + 2]);
+    if (!(ink > area * 28)) return edges;
+    const out = [];
+    for (let i = 0; i + 5 < edges.length; i += 6) if ((broad.get(pair(edges, i, i + 3)) || 0) >= 0.022) for (let k = 0; k < 6; k++) out.push(edges[i + k]);
+    return Float32Array.from(out);
+  }
+
   /* ---------- the picture from above, for the plan ---------- */
 
   const pictures = new Map();
@@ -568,6 +597,18 @@
     return true;
   }
 
+  /* Bedding and thin foliage: a mass of folds or blades, which the viewer's edge-finding would ink solid. */
+  const SOFT = (name) => (/\b(beds?|bedding|mattress|cot)\b/i.test(name) && !/bedside/i.test(name)) || /grass|dried|wild flower/i.test(name);
+  /* Grasses and dried stems arrive nearly black; this brings their own colour up enough to see. */
+  function lift(name, col) {
+    if (!/grass|dried|fern|palm|wild flower/i.test(name)) return;
+    for (let i = 0; i + 2 < col.length; i += 3) {
+      const hi = Math.max(col[i], col[i + 1], col[i + 2]), lo = Math.min(col[i], col[i + 1], col[i + 2]);
+      if (/dried flowers/i.test(name) && hi < 40) col.set([128, 104, 72], i);
+      else if (hi > 34 && hi < 140 && hi - lo > 15) for (let k = 0; k < 3; k++) col[i + k] = Math.min(255, Math.round(col[i + k] * 1.6));
+    }
+  }
+
   function unpack(buffer, entry, prefix = 'scopia-') {
     const view = new DataView(buffer), n = view.getUint32(0, true);
     const dims = { w: view.getFloat32(4, true), h: view.getFloat32(8, true), d: view.getFloat32(12, true) };
@@ -576,7 +617,8 @@
     for (let i = 0; i < n * 9; i++) pos[i] = ((view.getInt16(40 + i * 2, true) + 32768) / 65535) * range[i % 3] + mins[i % 3];
     col.set(new Uint8Array(buffer, 40 + n * 18, n * 3));
     if (!entry.toon && !KEEPS.test(entry.name || '')) for (let i = 0; i + 2 < col.length; i += 3) col.set(neutral(col[i], col[i + 1], col[i + 2]), i);
-    return { id: `${prefix}${entry.id}`, name: entry.name, dims, pos, col, edges: featureEdges(pos, dims), toon: !!entry.toon };
+    lift(entry.name || '', col);
+    return { id: `${prefix}${entry.id}`, name: entry.name, dims, pos, col, soft: SOFT(entry.name || ''), edges: calm(entry.name || '', pos, dims, featureEdges(pos, dims)), toon: !!entry.toon };
   }
   /* what ships in one pack: [{ id, name, w, d, h, words, ... }] */
   function packList(pack) {

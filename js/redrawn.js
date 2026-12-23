@@ -534,6 +534,64 @@
       box(-hw, -hd, w, h, 1.19, 1.25, C.black); // the light hood
     },
 
+    /* ---------- speaker, grill and slide ---------- */
+    speaker: ({ box, rod, hw, hd, w, h, el }) => {
+      const top = el.tall > 0 ? el.tall : 1.05, wood = '#7a5a43';
+      for (const x of [-hw + 0.035, hw - 0.035]) for (const y of [-hd + 0.035, hd - 0.035]) rod([x, y, 0], [x, y, 0.05], 0.01, 0.018, '#b3945c');
+      box(-hw, -hd, w, h - 0.02, 0.05, top, wood);
+      box(-hw + 0.012, hd - 0.02, w - 0.024, 0.018, 0.065, top - 0.015, '#2e2c2a'); // the baffle
+      const cone = (z, r) => {
+        const ring = (rr, out, c) => rod([0, hd - 0.004, z], [0, hd + out, z], rr, rr, c, { sides: 22 });
+        ring(r, 0.004, '#aeb0ad');
+        ring(r * 0.84, 0.008, '#3a3836');
+        ring(r * 0.52, 0.012, '#57534e');
+        rod([0, hd + 0.012, z], [0, hd + 0.03, z], r * 0.3, r * 0.08, '#2e2c2a', { sides: 16 });
+      };
+      cone(0.27, w * 0.36);
+      cone(0.27 + w * 0.82, w * 0.36);
+      cone(top - 0.1, w * 0.13); // the tweeter
+    },
+    grill: ({ box, rod, pad, hw, hd, w, h }) => {
+      const steel = '#aeb0ad', black = '#35332f', body = w * 0.68, x0 = -body / 2, x1 = body / 2, deep = h * 0.86, y0 = -deep / 2;
+      for (const x of [x0 + 0.03, x1 - 0.07]) for (const y of [y0 + 0.02, deep / 2 - 0.06]) box(x, y, 0.04, 0.04, 0.09, 0.72, black);
+      for (const x of [x0 + 0.05, x1 - 0.05]) rod([x - 0.03, y0 + 0.04, 0.075], [x + 0.03, y0 + 0.04, 0.075], 0.075, 0.075, '#2e2c2a', { sides: 16 });
+      box(x0 + 0.04, y0 + 0.02, body - 0.08, deep - 0.06, 0.16, 0.19, black); // the lower shelf
+      box(x0 + 0.05, deep / 2 - 0.05, body - 0.1, 0.02, 0.21, 0.6, black); // cupboard doors
+      box(-0.004, deep / 2 - 0.032, 0.008, 0.012, 0.21, 0.6, steel);
+      for (const x of [-0.05, 0.03]) box(x, deep / 2 - 0.03, 0.02, 0.025, 0.38, 0.52, steel);
+      box(x0, y0, body, deep, 0.72, 0.9, black); // the firebox
+      box(x0, deep / 2 - 0.005, body, 0.03, 0.77, 0.88, steel); // the control panel
+      for (let i = 0; i < 4; i++) { const x = x0 + (body * (i + 0.5)) / 4; rod([x, deep / 2 + 0.025, 0.825], [x, deep / 2 + 0.055, 0.825], 0.026, 0.022, '#2e2c2a', { sides: 14 }); }
+      pad(0, -0.02, body - 0.02, deep - 0.06, 0.9, 1.14, black, { r: 0.05, roll: 0.11, mat: 'gloss' }); // the hood
+      rod([x0 + 0.08, deep / 2 - 0.02, 0.98], [x1 - 0.08, deep / 2 - 0.02, 0.98], 0.016, 0.016, steel);
+      for (const x of [x0 + 0.1, x1 - 0.1]) rod([x, deep / 2 - 0.06, 0.98], [x, deep / 2 - 0.02, 0.98], 0.01, 0.01, steel);
+      const shelf = (w - body) / 2;
+      for (const x of [-hw, x1]) {
+        box(x + 0.005, y0 + 0.02, shelf - 0.01, deep - 0.04, 0.865, 0.9, steel);
+        rod([x + 0.02, deep / 2 + 0.005, 0.84], [x + shelf - 0.02, deep / 2 + 0.005, 0.84], 0.01, 0.01, black);
+      }
+    },
+    slide: ({ box, rod, pad, b3, world, hw, hd, w, h, C }) => {
+      const deck = 1.2, chute = '#c9a227', far = -hd + h * 0.34, edge = w * 0.36;
+      // a little platform on four posts, with guard rails on its sides
+      for (const x of [-edge, edge - 0.06]) for (const y of [-hd + 0.02, far - 0.06]) box(x, y, 0.06, 0.06, 0, deck + 0.62, C.wood);
+      box(-edge, -hd + 0.02, edge * 2, far + hd - 0.02, deck - 0.06, deck, C.deck);
+      for (const x of [-edge, edge - 0.03]) for (const z of [deck + 0.3, deck + 0.56]) box(x + 0.005, -hd + 0.06, 0.02, far + hd - 0.1, z, z + 0.05, C.wood);
+      // the ladder up the back
+      for (let i = 1; i < 5; i++) box(-edge + 0.06, -hd - 0.015, edge * 2 - 0.12, 0.07, (deck * i) / 5 - 0.02, (deck * i) / 5 + 0.015, C.wood);
+      // the chute: a curving run with a raised lip each side, levelling out at the foot
+      const path = [[far, deck], [far + h * 0.14, deck * 0.8], [far + h * 0.3, deck * 0.5], [far + h * 0.44, deck * 0.28], [far + h * 0.54, deck * 0.21], [hd, deck * 0.19]];
+      for (let i = 0; i + 1 < path.length; i++) {
+        const [y0, z0] = path[i], [y1, z1] = path[i + 1];
+        const run = (x, wide, up, tall, c) => b3.beam({ ...pt(world, x, y0), lo: z0 + up, hi: z0 + up + tall }, { ...pt(world, x, y1), lo: z1 + up, hi: z1 + up + tall }, wide, c);
+        run(0, edge * 1.5, -0.03, 0.03, chute);
+        for (const x of [-edge * 0.75, edge * 0.75]) run(x, 0.045, -0.03, 0.15, chute);
+      }
+      rod([-edge * 0.75, far, deck + 0.12], [-edge * 0.75, far, deck + 0.56], 0.015, 0.015, '#aeb0ad');
+      rod([edge * 0.75, far, deck + 0.12], [edge * 0.75, far, deck + 0.56], 0.015, 0.015, '#aeb0ad');
+      for (const x of [-edge * 0.6, edge * 0.6]) rod([x, far + h * 0.42, 0], [x, far + h * 0.42, deck * 0.27], 0.022, 0.022, '#aeb0ad');
+    },
+
     /* ---------- cars ---------- */
     car: (k) => auto(k, false),
     pickup: (k) => auto(k, true),

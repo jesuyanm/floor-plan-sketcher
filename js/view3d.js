@@ -211,7 +211,7 @@
       float sun = ndl * lit(ndl);
       if (sketch > 0.5 && !glass) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
         float lightv = 0.73 + 0.19 * sun + 0.08 * (n.y * 0.5 + 0.5);
-        gl_FragColor = vec4(min(vec3(1.0), albedo * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13), m == 11.0 && shade.a >= 0.999 ? 0.98 : 1.0);
+        gl_FragColor = vec4(min(vec3(1.0), albedo * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13), shade.a < 0.999 ? 1.0 : (m == 11.0 ? 0.98 : (m == 23.0 ? 0.962 : 1.0)));
         return;
       }
       // sky light from above and bounce from the floor, less in low corners and under things
@@ -251,7 +251,7 @@
           alpha = water ? clamp(alpha + F * 0.5, 0.0, 1.0) : 1.0;
         }
       }
-      if (m == 11.0 && shade.a >= 0.999) alpha = 0.98; // leaves: the finishing pass draws a lighter outline
+      if ((m == 11.0 || m == 23.0) && shade.a >= 0.999) alpha = 0.98; // leaves: the finishing pass draws a lighter outline
       gl_FragColor = vec4(colour, alpha);
     }`;
 
@@ -403,7 +403,7 @@ void main() {
     if (an > 0.5 && an < 0.96) drawn = 1.0;
   }
   vec3 colour = clean(uv) * mix(1.0, dark, strength * (1.0 - 0.9 * drawn));
-  colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 1.3, drawn)) * mix(0.95, 0.2, leafy));
+  colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 1.3, drawn)) * mix(0.95, a0 < 0.97 ? 0.0 : 0.2, leafy));
   gl_FragColor = vec4(colour, 1.0);
 }`;
 
