@@ -122,6 +122,19 @@
         tone = (0.99 - 0.1 * vein + 0.04 * (noise(p * 3.0) - 0.5)) * (1.0 - 0.14 * grout);
         relief = -0.0006 * grout;
         gloss = 0.75;
+      } else if (m == 18.0) { // pale oak planks, long and straight
+        float row = floor(uv.x / 0.19);
+        float along = uv.y / 1.8 + hash(vec2(row, 3.0));
+        float seam = (fract(uv.x / 0.19) * 0.19 < 0.003 || fract(along) * 1.8 < 0.003) ? 1.0 : 0.0;
+        tone = (0.93 + 0.12 * hash(vec2(row, floor(along)))) * (1.0 - 0.14 * seam) * (0.97 + 0.05 * noise(vec2(uv.x * 80.0, uv.y * 5.0)));
+        relief = -0.001 * seam;
+        gloss = 0.3;
+      } else if (m == 19.0) { // white marble: thin wandering veins, a few broad soft ones
+        float warp = noise(uv * 1.6 + where.y * 0.7) * 1.3 + noise(uv * 7.0) * 0.2;
+        float fine = smoothstep(0.991, 1.0, abs(sin(uv.x * 2.1 + uv.y * 2.9 + warp * 2.6)));
+        float soft = smoothstep(0.9, 1.0, abs(sin(uv.x * 1.1 - uv.y * 1.7 + warp * 1.8)));
+        tone = 1.0 - 0.2 * fine * noise(uv * 3.0 + 4.0) - 0.05 * soft;
+        gloss = 0.7;
       } else if (m == 2.0) { // tile with grout
         vec2 t = uv / 0.3, f = fract(t), id = floor(t);
         float grout = (f.x < 0.02 || f.y < 0.02) ? 1.0 : 0.0;
@@ -183,7 +196,7 @@
       float ndl = max(dot(n, sunDir), 0.0), ndv = max(dot(n, toEye), 0.0);
       float sun = ndl * lit(ndl);
       if (sketch > 0.5 && !glass) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
-        float lightv = 0.64 + 0.28 * sun + 0.08 * (n.y * 0.5 + 0.5);
+        float lightv = 0.73 + 0.19 * sun + 0.08 * (n.y * 0.5 + 0.5);
         gl_FragColor = vec4(min(vec3(1.0), albedo * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.1), m == 11.0 && shade.a >= 0.999 ? 0.98 : 1.0);
         return;
       }
@@ -597,7 +610,7 @@ void main() {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(program);
       for (const key of ['solid', 'ceiling']) {
-        if ((key === 'ceiling' && !(frame(cam).eye[1] < (mesh.ceilingAt || 0) - 0.02)) || !mesh[key] || !mesh[key].length) continue;
+        if ((key === 'ceiling' && !ceilingSeen(cam)) || !mesh[key] || !mesh[key].length) continue;
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
         point();
         gl.drawArrays(gl.TRIANGLES, 0, mesh[key].length / 10);
@@ -648,7 +661,9 @@ void main() {
     let overhead = null;
     /* Mirrors and water: flat reflective faces found in the glass buffer, each drawn again, mirrored, for a true reflection. */
     const MIRROR = [0.81, 0.84, 0.855], WATER = [0.373, 0.714, 0.851];
-    let planes = [], reflect = null, dummy = null, sketchOn = true;
+    let planes = [], reflect = null, dummy = null, sketchOn = true, ceilingMode = 'inside';
+    /* Ceilings show from below only, always, or never. */
+    const ceilingSeen = (cam) => ceilingMode === 'always' || (ceilingMode !== 'never' && frame(cam).eye[1] < (mesh.ceilingAt || 0) - 0.02);
     const near = (c, k) => Math.abs(c[0] - k[0]) + Math.abs(c[1] - k[1]) + Math.abs(c[2] - k[2]) < 0.07;
     function findPlanes() {
       planes = [];
@@ -696,7 +711,8 @@ void main() {
     /* A wide plain ground under the whole plan, so it sits on a site instead of floating in a void. */
     function paintGround() {
       const y = Math.min(-0.03, mesh.min[1] - 0.02), cx = (mesh.min[0] + mesh.max[0]) / 2, cz = (mesh.min[2] + mesh.max[2]) / 2, r = 1500;
-      const corner = (x, z) => [cx + x, y, cz + z, 0, 1, 0, 0.62, 0.61, 0.58, 1];
+      const pale = sketchOn ? [0.8, 0.79, 0.77] : [0.62, 0.61, 0.58];
+      const corner = (x, z) => [cx + x, y, cz + z, 0, 1, 0, ...pale, 1];
       gl.bindBuffer(gl.ARRAY_BUFFER, ground);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([corner(-r, -r), corner(r, -r), corner(r, r), corner(-r, -r), corner(r, r), corner(-r, r)].flat()), gl.DYNAMIC_DRAW);
       point();
@@ -818,7 +834,7 @@ void main() {
       const finishing = !lined && post && post.ok;
       gl.bindFramebuffer(gl.FRAMEBUFFER, finishing ? post.sceneFrame : null);
       gl.viewport(0, 0, width, height);
-      if (lined) gl.clearColor(1, 1, 1, 1); else if (options.alpha) gl.clearColor(0, 0, 0, 0); else gl.clearColor(0.93, 0.945, 0.95, 1);
+      if (lined) gl.clearColor(1, 1, 1, 1); else if (options.alpha) gl.clearColor(0, 0, 0, 0); else if (sketchOn) gl.clearColor(0.975, 0.975, 0.97, 1); else gl.clearColor(0.93, 0.945, 0.95, 1);
       gl.depthMask(true);
       gl.enable(gl.DEPTH_TEST);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -853,7 +869,7 @@ void main() {
       gl.uniform1f(gl.getUniformLocation(program, 'finish'), lined ? 0 : 1);
       gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), frame(cam).eye);
       // ceilings only from below: from above you look down into the rooms
-      const under = !overhead && frame(cam).eye[1] < (mesh.ceilingAt || 0) - 0.02;
+      const under = !overhead && ceilingSeen(cam);
       const draw = (key, kind = gl.TRIANGLES) => {
         if (!mesh[key] || !mesh[key].length) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
@@ -1095,7 +1111,9 @@ void main() {
     /* 'lines' (black on white, the default) or 'colour'. */
     const look = (next) => { if (next) { drawing = next; redraw(); } return drawing; };
 
-    return { show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, following: () => follow, follow: (on) => { follow = !!on; walk.lx = null; redraw(); } };
+    const ceilings = (next) => { if (next) { ceilingMode = next; redraw(); } return ceilingMode; };
+
+    return { ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, following: () => follow, follow: (on) => { follow = !!on; walk.lx = null; redraw(); } };
   }
 
   root.View3D = { create, matrix };

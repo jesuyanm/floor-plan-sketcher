@@ -6,6 +6,10 @@ Sketch a top-view floor plan by hand; rough strokes become clean walls, rooms, d
 
 The **Floors** menu adds floors above, or a basement below. Each floor has its own drawing, ceiling height, structure thickness and elevation (automatic from the floors under it, or typed). The floor below shows faintly on the plan. In 3D, show this floor, up to this floor or all floors; staircases climb to the floor above and cut an opening in it. A room's floor covering has its own thickness, and so does a countertop.
 
+## Ceilings
+
+Select a room to choose its ceiling: flat, tray, coffered, diamond coffers, beams, panelled, boards, ceiling rose, gable (four-walled rooms) or none, with its colour, the colour of beams and mouldings, pattern spacing and depth or gable rise. **Double height** runs the room up through the floor above, with a rail where that floor has no wall. Stairs and the library's floor openings cut through floors and ceilings. In 3D, **Ceiling** shows it from inside only, always, or not at all.
+
 ## Run it
 
 Open `index.html` in a browser. There is nothing to install or build.

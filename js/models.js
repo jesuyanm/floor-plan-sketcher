@@ -467,6 +467,11 @@
     const c = canvas.getContext('2d'), { pos, col } = model, tris = pos.length / 9;
     const order = Array.from({ length: tris }, (_, i) => i).sort((a, b) => (pos[a * 9 + 1] + pos[a * 9 + 4] + pos[a * 9 + 7]) - (pos[b * 9 + 1] + pos[b * 9 + 4] + pos[b * 9 + 7]));
     c.lineJoin = 'round';
+    c.lineWidth = 0.6;
+    // faces of one shade that follow one another are painted as one path: thousands of separate strokes stall the page
+    let last = '', held = 0;
+    const flush = () => { if (held) { c.fill(); c.stroke(); } c.beginPath(); held = 0; };
+    c.beginPath();
     for (const t of order) {
       const o = t * 9;
       const ax = pos[o + 3] - pos[o], ay = pos[o + 4] - pos[o + 1], az = pos[o + 5] - pos[o + 2];
@@ -475,16 +480,19 @@
       const light = 0.62 + 0.38 * Math.abs(ny / l) - 0.08 * Math.abs(nx / l);
       let [r, g, b] = [col[t * 3], col[t * 3 + 1], col[t * 3 + 2]];
       if (!colour) { const grey = 0.3 * r + 0.59 * g + 0.11 * b; r = g = b = 130 + grey * 0.5; }
-      const shade = (v) => Math.max(0, Math.min(255, Math.round(v * light)));
-      c.fillStyle = c.strokeStyle = `rgb(${shade(r)}, ${shade(g)}, ${shade(b)})`;
-      c.lineWidth = 0.6;
-      c.beginPath();
-      for (let k = 0; k < 3; k++) {
+      const shade = (v) => Math.max(0, Math.min(252, Math.round((v * light) / 6) * 6));
+      const style = `rgb(${shade(r)}, ${shade(g)}, ${shade(b)})`;
+      if (style !== last || held >= 400) { flush(); last = style; c.fillStyle = c.strokeStyle = style; }
+      // every triangle wound the same way, so overlapping ones in a path never cancel
+      const turn = ax * bz - az * bx < 0 ? [0, 2, 1] : [0, 1, 2];
+      turn.forEach((k, i) => {
         const x = (pos[o + k * 3] + w / 2) * scale, y = (pos[o + k * 3 + 2] + d / 2) * scale;
-        if (k) c.lineTo(x, y); else c.moveTo(x, y);
-      }
-      c.closePath(); c.fill(); c.stroke();
+        if (i) c.lineTo(x, y); else c.moveTo(x, y);
+      });
+      c.closePath();
+      held++;
     }
+    flush();
     pictures.set(key, canvas);
     return canvas;
   }

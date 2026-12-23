@@ -73,12 +73,12 @@
       box(-hw - 0.012, -front, w + 0.024, h + 0.012, y0 + t, y0 + t + 0.035, C.wood);
       box(-hw - 0.028, -front, w + 0.056, h + 0.028, y0 + t + 0.035, y0 + t + 0.06, C.wood);
     };
-    const dome = (shade) => {
+    const dome = (shade) => { // a metal dome with a brass lip and an opal globe under it
       const r = rad, t = high(0.9);
-      for (let i = 0; i < 7; i++) { const a = (i / 7) * (Math.PI / 2); round(0, 0, r * Math.cos(a), r * Math.cos(a), i * r * 0.1, (i + 1) * r * 0.1, shade); }
-      round(0, 0, r * 0.93, r * 0.93, -0.008, 0.002, C.brass);
-      round(0, 0, r * 0.25, r * 0.25, -0.05, -0.008, C.pillow);
-      pole(0, 0, 0.007, r * 0.7, t - 0.02, shade);
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * (Math.PI / 2); round(0, 0, r * Math.cos(a), r * Math.cos(a), 0.05 + i * r * 0.1, 0.05 + (i + 1) * r * 0.1, shade); }
+      round(0, 0, r * 0.8, r * 0.8, 0.025, 0.05, C.brass);
+      for (let i = 0; i < 4; i++) { const q = r * 0.55 * Math.sqrt(1 - (i / 4) ** 2); round(0, 0, q, q, 0.025 - (i + 1) * r * 0.09, 0.025 - i * r * 0.09, C.pillow); }
+      pole(0, 0, 0.006, r * 0.7, t - 0.02, shade);
       round(0, 0, 0.06, 0.06, t - 0.02, t, shade);
     };
     const stocked = (x, wide, t) => {
@@ -378,6 +378,68 @@
         const t = high(0.115);
         box(-hw, -front, w, h, 0, t, C.white);
         for (const x of [-w * 0.22, w * 0.22]) for (const dx of [-0.008, 0.006]) box(x + dx, front, 0.003, 0.003, t * 0.42, t * 0.62, C.black);
+      },
+      slatwall: () => { // upright slats on a backing board, floor to ceiling
+        const t = high(2.4), c = el.fill || (el.item && /green/i.test(el.item) ? '#4c5650' : C.wood);
+        box(-hw, -front, w, h * 0.45, 0, t, c === C.wood ? C.darkwood : '#3c453f');
+        const n = Math.max(2, Math.round(w / 0.085)), each = w / n;
+        for (let i = 0; i < n; i++) box(-hw + i * each + each * 0.16, -front + h * 0.45, each * 0.68, h * 0.55, 0, t, c);
+      },
+      reededcab: () => { // black frames, reeded glass doors, crockery on shelves against oak
+        const t = high(0.95);
+        box(-hw, -front, w, 0.02, 0, t, C.wood);
+        for (const x of [-hw, hw - 0.022]) box(x, -front, 0.022, h, 0, t, C.black);
+        for (const y of [0, t - 0.022]) box(-hw, -front, w, h, y, y + 0.022, C.black);
+        for (const y of [t * 0.34, t * 0.66]) box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.05, y, y + 0.012, C.black);
+        for (const [k, y] of [0.022, t * 0.34 + 0.012, t * 0.66 + 0.012].entries()) {
+          for (let x = -hw + 0.09, i = 0; x < hw - 0.07; x += 0.13, i++) round(x, -0.02, 0.045, 0.045, y, y + 0.07 + ((i + k) % 3) * 0.035, C.white);
+        }
+        const doors_ = Math.max(1, Math.round(w / 0.42)), dw = w / doors_;
+        for (let i = 0; i <= doors_; i++) box(Math.min(hw - 0.018, -hw + i * dw - 0.009 * (i ? 1 : 0)), front - 0.018, 0.018, 0.018, 0, t, C.black);
+        for (let x = -hw + 0.04; x < hw - 0.03; x += 0.035) box(x, front - 0.008, 0.003, 0.004, 0.022, t - 0.022, C.black); // the reeds
+      },
+      blacktap: () => {
+        pole(0, -front + 0.04, 0.016, 0, 0.36, C.black);
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI, b = ((i + 1) / 6) * Math.PI; box(-0.012, -front + 0.04 + (0.07 - Math.cos(a) * 0.07), 0.024, 0.07 * (Math.cos(a) - Math.cos(b)) + 0.006, 0.35 + Math.sin(a) * 0.06, 0.372 + Math.sin(b) * 0.06, C.black); }
+        pole(0, -front + 0.18, 0.015, 0.25, 0.36, C.black);
+        box(0.014, -front + 0.032, 0.06, 0.016, 0.07, 0.084, C.black);
+      },
+      branchlight: () => { // a black branching chandelier with cupped shades
+        const t = high(1.2), mid = 0.35;
+        pole(0, 0, 0.012, mid, t - 0.02, C.black);
+        round(0, 0, 0.07, 0.07, t - 0.02, t, C.black);
+        for (const [x, y, z] of [[-0.95, -0.35, 0.62], [-0.55, 0.55, 0.16], [0.95, 0.25, 0.55], [0.5, -0.6, 0.2], [0.05, 0.75, 0.02]]) {
+          const p = at(x * hw * 0.8, y * front * 0.8);
+          k.b3.beam({ ...at(0, 0), lo: k.base + mid - 0.008, hi: k.base + mid + 0.008 }, { ...p, lo: k.base + z - 0.008, hi: k.base + z + 0.008 }, 0.016, C.black);
+          for (let i = 0; i < 4; i++) round(x * hw * 0.8, y * front * 0.8, 0.09 - i * 0.018, 0.09 - i * 0.018, z + i * 0.022, z + (i + 1) * 0.022, C.black);
+          round(x * hw * 0.8, y * front * 0.8, 0.028, 0.028, z - 0.03, z, C.pillow);
+        }
+      },
+      wishchair: () => { // a black dining chair with splayed legs and a curved back rail
+        const d = Math.min(hw, front) * 0.82;
+        for (const x of [-d, d]) { pole(x, d, 0.02, 0, 0.44, C.black); pole(x, -d, 0.02, 0, 0.74, C.black); }
+        box(-d - 0.02, -d, 2 * d + 0.04, 2 * d + 0.02, 0.43, 0.47, C.black);
+        const n = 8;
+        for (let i = 0; i < n; i++) {
+          const x0 = -d - 0.02 + ((2 * d + 0.04) * i) / n, bend = Math.sin(((i + 0.5) / n) * Math.PI) * 0.07;
+          box(x0, -d - 0.03 - bend, (2 * d + 0.04) / n + 0.004, 0.032, 0.68, 0.76, C.black);
+        }
+      },
+      pedtable: () => { // a round top on a ribbed drum
+        const t = high(0.4), c = el.item && /white/i.test(el.item) ? C.white : C.wood;
+        round(0, 0, hw, front, t - 0.035, t, c);
+        round(0, 0, hw * 0.46, front * 0.46, 0, t - 0.035, c);
+        for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; box(Math.cos(a) * hw * 0.465 - 0.006, Math.sin(a) * front * 0.465 - 0.006, 0.012, 0.012, 0.005, t - 0.04, c); }
+      },
+      floorvoid: () => { // a guard rail round an opening in the floor
+        for (const [x, y, lw, ld] of [[-hw, -front, w, 0], [-hw, front, w, 0], [-hw, -front, 0, h], [hw, -front, 0, h]]) {
+          const n = Math.max(1, Math.round((lw + ld) / 0.13));
+          for (let i = 0; i <= n; i++) pole(x + (lw * i) / n, y + (ld * i) / n, i % n ? 0.008 : 0.03, 0, i % n ? 0.95 : 1.02, i % n ? C.black : C.wood);
+          box(x - 0.03, y - 0.03, lw + 0.06, ld + 0.06, 0.95, 1, C.wood);
+        }
+      },
+      floorhole: () => { // just the trim round an opening
+        for (const [x, y, bw, bd] of [[-hw, -front, w, 0.04], [-hw, front - 0.04, w, 0.04], [-hw, -front, 0.04, h], [hw - 0.04, -front, 0.04, h]]) box(x, y, bw, bd, 0, 0.004, C.wood);
       },
       niche: () => { // a plaster recess with an arched top and oak shelves
         const t = high(2.2), side = Math.min(0.12, w * 0.14), span = w - side * 2;

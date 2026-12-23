@@ -1286,6 +1286,7 @@
   function refreshCeiling(items) {
     const rooms = items.filter((e) => e.type === 'room');
     $('sel-ceiling-row').hidden = !rooms.length;
+    $('sel-ceiling-more').hidden = !rooms.length;
     $('sel-mouldings-row').hidden = !rooms.length;
     $('sel-floor-row').hidden = !rooms.length;
     $('sel-floor').value = rooms.length && rooms.every((el) => el.floor === rooms[0].floor) ? rooms[0].floor || '' : '';
@@ -1301,7 +1302,23 @@
     if (!rooms.length) return;
     const kinds = new Set(rooms.map((r) => window.Mesh3D.ceilingOf(r, R.floorKind && !(/^#[0-9a-f]{6}$/i.test(r.fill || '')) ? R.floorKind(r.label) : null)));
     for (const b of $('sel-ceiling').children) b.setAttribute('aria-pressed', String(kinds.size === 1 && kinds.has(b.dataset.ceiling)));
+    const same = (key) => (rooms.every((r) => r[key] === rooms[0][key]) ? rooms[0][key] || '' : '');
+    for (const [id, key] of CEILING_FIELDS) $(id).value = same(key);
+    $('sel-double').checked = rooms.every((r) => r.double);
   }
+  const CEILING_FIELDS = [['sel-ceiling-paint', 'ceilingFill'], ['sel-ceiling-trim', 'ceilingTrim'], ['sel-ceiling-size', 'ceilingSize'], ['sel-ceiling-depth', 'ceilingDepth']];
+  const onRooms = (change) => commit(state.elements.map((el) => (el.type === 'room' && selected.has(el.id) ? change({ ...el }) : el)));
+  for (const [id, key] of CEILING_FIELDS) {
+    $(id).addEventListener('change', (e) => onRooms((el) => {
+      if (!e.target.value) delete el[key];
+      else el[key] = e.target.value.startsWith('#') ? e.target.value : Number(e.target.value);
+      return el;
+    }));
+  }
+  $('sel-double').addEventListener('change', (e) => {
+    onRooms((el) => { if (e.target.checked) el.double = true; else delete el.double; return el; });
+    say(e.target.checked ? 'Double height: it opens through the floor above. See it in 3D.' : 'Single height again.');
+  });
   for (const b of $('sel-ceiling').children) {
     b.addEventListener('click', () => {
       commit(state.elements.map((el) => (el.type === 'room' && selected.has(el.id) ? { ...el, ceiling: b.dataset.ceiling } : el)));
@@ -1313,7 +1330,7 @@
   /* ---------- room names ---------- */
 
   $('sel-floor').replaceChildren(...[['', 'To suit the room’s name'], ['chevron', 'Chevron oak'], ['herringbone', 'Herringbone oak'],
-    ['limestone', 'Limestone with dark insets'], ['marble', 'Polished marble'], ['tile', 'Square tile']].map(([value, name]) => new Option(name, value)));
+    ['limestone', 'Limestone with dark insets'], ['paleoak', 'Pale oak planks'], ['marble', 'Polished marble'], ['tile', 'Square tile']].map(([value, name]) => new Option(name, value)));
   $('sel-floor').addEventListener('change', (e) => commit(state.elements.map((el) => {
     if (el.type !== 'room' || !selected.has(el.id)) return el;
     const { floor, ...rest } = el;
@@ -2154,12 +2171,17 @@
      made from the same 3D shape as the 3D view. Pictures are kept until the piece changes. */
   let overheadGl = null, overheadCanvas = null;
   const overheadCache = new Map();
+  let overheadSpent = 0;
   function overheadPicture(el) {
     try {
       if (!window.View3D || !window.Mesh3D || !(el.w > 0.05) || !(el.h > 0.05)) return null;
       const { c, angle, id, layer, label, flip, ...rest } = el;
       const key = JSON.stringify(rest);
       if (overheadCache.has(key)) return overheadCache.get(key);
+      // making one takes a while: after a few in one frame the rest wait for the next, shown as symbols meanwhile
+      if (overheadSpent > 40) { draw(); return null; }
+      const began = performance.now();
+      if (!overheadSpent) requestAnimationFrame(() => { overheadSpent = 0; });
       if (!overheadGl) {
         overheadCanvas = document.createElement('canvas');
         overheadCanvas.className = 'thumb3d';
@@ -2183,6 +2205,7 @@
       }
       if (overheadCache.size > 300) overheadCache.clear();
       overheadCache.set(key, picture);
+      overheadSpent += Math.max(1, performance.now() - began);
       return picture;
     } catch (error) {
       return null;
@@ -2323,14 +2346,31 @@
   let libraryBuilt = false;
   let category = 'All';
 
-  /* Thumbnails are drawn as they scroll into view; there are a few hundred. */
+  /* Thumbnails are drawn as they scroll into view; there are a few hundred. They queue, so a screenful of them
+     never holds up a tap or a scroll. */
+  const waiting = new Set();
+  let drawingThumbs = false;
+  function drawThumbs() {
+    const began = performance.now();
+    for (const target of waiting) {
+      waiting.delete(target);
+      if (!target.isConnected) continue;
+      const box = target.getBoundingClientRect();
+      if (box.bottom < -300 || box.top > window.innerHeight + 300) { seen.observe(target); continue; } // scrolled past
+      target.prepend(thumbnail(target.entry));
+      target.firstElementChild.nextElementSibling.remove();
+      if (performance.now() - began > 12) break;
+    }
+    drawingThumbs = waiting.size > 0;
+    if (drawingThumbs) setTimeout(drawThumbs, 0);
+  }
   const seen = new IntersectionObserver((entries) => {
     for (const { isIntersecting, target } of entries) {
       if (!isIntersecting) continue;
       seen.unobserve(target);
-      target.prepend(thumbnail(target.entry));
-      target.firstElementChild.nextElementSibling.remove();
+      waiting.add(target);
     }
+    if (!drawingThumbs && waiting.size) { drawingThumbs = true; setTimeout(drawThumbs, 0); }
   }, { rootMargin: '200px' });
 
   function markLibrary() {
@@ -4789,11 +4829,18 @@
       $('three-look').setAttribute('aria-pressed', 'true');
       $('three-look').textContent = 'As lines';
       showEye(false);
+      $('three-ceiling').value = localStorage.getItem(CEILING_KEY) || 'inside';
+      three.ceilings($('three-ceiling').value);
       three.show(model3d());
     } catch (error) {
       $('three').close();
       say(error.message);
     }
+  });
+  const CEILING_KEY = 'floorplan.ceilings.v1';
+  $('three-ceiling').addEventListener('change', (e) => {
+    localStorage.setItem(CEILING_KEY, e.target.value);
+    three.ceilings(e.target.value);
   });
   $('three-show').addEventListener('change', (e) => {
     localStorage.setItem(SHOW_KEY, e.target.value);

@@ -739,6 +739,11 @@
   add('brasspendant', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.08); });
   add('soffit underlight', (k) => k.rect(k.x, k.y, k.w, k.h));
   add('outlet', (k) => { k.rect(k.x, k.y, k.w, k.h); });
+  add('slatwall reededcab', (k) => { k.rect(k.x, k.y, k.w, k.h); });
+  add('blacktap', (k) => { k.rect(k.x, k.y, k.w, k.h); });
+  add('branchlight', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.1); });
+  add('wishchair pedtable', (k) => { k.rect(k.x, k.y, k.w, k.h); });
+  add('floorvoid floorhole', (k) => { k.rect(k.x, k.y, k.w, k.h); });
   add('domependant', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.08); });
   add('linearpendant', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); const n = Math.max(3, Math.round(k.w / 0.2)); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, 0, 0.035); });
   add('larder4 openlarder larderwall', (k) => { k.rect(k.x, k.y, k.w, k.h); const n = Math.max(2, Math.round(k.w / 0.6)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, -k.y); line(k, k.x, -k.y - 0.05, -k.x, -k.y - 0.05); });

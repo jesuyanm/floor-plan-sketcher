@@ -161,7 +161,7 @@
     return null;
   }
 
-  const FLOOR_COLOUR = { marble: '#eeebe4', tile: '#edeae3', wood: '#efe2cc', slab: '#e9e6df', grass: '#e4e7d5', deck: '#e9d9bf', water: '#dde8e8' };
+  const FLOOR_COLOUR = { paleoak: '#eadcc6', marble: '#eeebe4', tile: '#edeae3', wood: '#efe2cc', slab: '#e9e6df', grass: '#e4e7d5', deck: '#e9d9bf', water: '#dde8e8' };
   const hashed = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
   function drawFloor(ctx, view, el) {
@@ -255,7 +255,7 @@
         }
         grid(t, 0.2);
       }
-    } else if (kind === 'wood') {
+    } else if (kind === 'wood' || kind === 'paleoak') {
       if (0.18 * px >= 5) boards(0.18, 1.2, 0.2);
     } else if (kind === 'deck') {
       if (0.14 * px >= 5) boards(0.14, 2.4, 0.26);

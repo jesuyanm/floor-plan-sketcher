@@ -448,6 +448,7 @@
       <label id="three-show-row" hidden>Show <select id="three-show">
         <option value="this">This floor</option><option value="up" selected>Up to this floor</option><option value="all">All floors</option></select></label>
       <label>Wall height <select id="three-height"></select></label>
+      <label>Ceiling <select id="three-ceiling"><option value="inside">From inside</option><option value="always">Always show</option><option value="never">Hide</option></select></label>
       <button type="button" id="three-look" aria-pressed="true">As lines</button>
       <button type="button" id="three-style" aria-pressed="true" title="Drawn look like SketchUp, or realistic light and shadow">Drawn look</button>
       <button type="button" id="three-eye" aria-pressed="false" title="Stand inside the plan and look around">Eye level</button>
@@ -651,9 +652,21 @@
           <button type="button" data-ceiling="flat" aria-pressed="false">Flat</button>
           <button type="button" data-ceiling="tray" aria-pressed="false">Tray</button>
           <button type="button" data-ceiling="coffered" aria-pressed="false">Coffered</button>
+          <button type="button" data-ceiling="diamond" aria-pressed="false">Diamond coffers</button>
           <button type="button" data-ceiling="beams" aria-pressed="false">Beams</button>
+          <button type="button" data-ceiling="panelled" aria-pressed="false">Panelled</button>
+          <button type="button" data-ceiling="boards" aria-pressed="false">Boards</button>
+          <button type="button" data-ceiling="rose" aria-pressed="false">Ceiling rose</button>
+          <button type="button" data-ceiling="gable" aria-pressed="false">Gable</button>
           <button type="button" data-ceiling="none" aria-pressed="false">None</button>
         </div>
+      </div>
+      <div id="sel-ceiling-more" class="choice">
+        <label>Ceiling colour <select id="sel-ceiling-paint"><option value="">Ivory</option><option value="#fbfaf7">White</option><option value="#c6a57c">Oak</option><option value="#98775a">Walnut</option><option value="#d5cec2">Greige</option><option value="#a9b39d">Sage</option><option value="#4c5650">Dark green</option><option value="#2e2c2a">Black</option></select></label>
+        <label>Beam and moulding colour <select id="sel-ceiling-trim"><option value="">Usual</option><option value="#fbfaf7">White</option><option value="#c6a57c">Oak</option><option value="#98775a">Walnut</option><option value="#d5cec2">Greige</option><option value="#a9b39d">Sage</option><option value="#4c5650">Dark green</option><option value="#2e2c2a">Black</option></select></label>
+        <label>Pattern spacing <select id="sel-ceiling-size"><option value="">Usual</option><option value="0.6">Close (60 cm, 2')</option><option value="0.9">90 cm, 3'</option><option value="1.2">120 cm, 4'</option><option value="1.8">Wide (180 cm, 6')</option></select></label>
+        <label>Depth or gable rise <select id="sel-ceiling-depth"><option value="">Usual</option><option value="0.06">Shallow (6 cm)</option><option value="0.14">14 cm</option><option value="0.25">Deep (25 cm)</option><option value="0.9">Gable rise 90 cm</option><option value="1.8">Gable rise 1.8 m</option></select></label>
+        <label class="row"><input type="checkbox" id="sel-double"> Double height (open to the floor above)</label>
       </div>
       <label id="sel-floor-row" hidden>Floor <select id="sel-floor"></select></label>
       <label id="sel-finish-row" hidden>Floor covering thickness <select id="sel-finish"></select></label>

@@ -333,6 +333,16 @@
   f('Soffit', 'soffit', 1.8, 0.4, 'soffit|bulkhead', { lift: 2.1, tall: 0.3 });
   f('Under-cabinet light strip', 'underlight', 0.9, 0.08, 'under cabinet light', { lift: 1.37, tall: 0.025 });
   f('Wall outlet', 'outlet', 0.075, 0.015, 'outlet|socket', { lift: 1.1, tall: 0.115 });
+  f('Branching chandelier, black', 'branchlight', 1.3, 1.0, 'branch chandelier|black chandelier', { lift: 1.45, tall: 1.0 });
+  f('Slat wall panel, oak', 'slatwall', 1.8, 0.05, 'slat wall|wood slats|fluted panel', { tall: 2.4 });
+  f('Slat wall panel, dark green', 'slatwall', 1.8, 0.05, 'green slat wall', { tall: 2.4 });
+  f('Reeded glass cabinet, black frame', 'reededcab', 0.9, 0.36, 'glass cabinet|reeded|fluted glass', { lift: 1.4, tall: 0.95 });
+  f('Kitchen tap, black gooseneck', 'blacktap', 0.14, 0.26, 'black tap', { lift: 0.9 });
+  f('Dining chair, black, curved back', 'wishchair', 0.52, 0.52, 'black chair|wishbone chair');
+  f('Coffee table, round pedestal, oak', 'pedtable', 0.85, 0.85, 'pedestal coffee table', { tall: 0.4 });
+  f('Coffee table, round pedestal, white', 'pedtable', 1.0, 1.0, 'white coffee table', { tall: 0.34 });
+  f('Floor opening with railing', 'floorvoid', 2.0, 2.0, 'void|double height|floor opening|cutout');
+  f('Floor opening, no railing', 'floorhole', 1.5, 1.5, 'floor hole');
   f('Black dome pendant', 'domependant', 0.42, 0.42, 'dome pendant', { lift: 1.7, tall: 0.7 });
   f('Black linear pendant with bulbs', 'linearpendant', 1.2, 0.18, 'linear pendant|island light', { lift: 1.75, tall: 0.65 });
   f('Waterfall island, marble and oak', 'waterfall', 2.6, 1.1, 'waterfall island|marble island');

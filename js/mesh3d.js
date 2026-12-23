@@ -26,11 +26,11 @@
 
   /* What each surface is made of, told apart by colour. A solid face carries it in its alpha as 1 + id, so the
      viewer can paint boards, tile, grain, weave and gloss on it; see the fragment shader in view3d.js. */
-  const MATERIAL = { herringbone: 15, limestone: 16, marble: 17, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
+  const MATERIAL = { herringbone: 15, limestone: 16, marble: 17, planks: 18, veined: 19, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
   const MAT_OF = {
     [C.floor]: 'boards', [C.wood]: 'grain', [C.darkwood]: 'grain', [C.door]: 'grain', [C.deck]: 'deck', [C.fabric]: 'weave',
     [C.pillow]: 'weave', [C.metal]: 'metal', [C.white]: 'gloss', [C.lawn]: 'grass', [C.paving]: 'stone', [C.leaf]: 'leaves',
-    [C.rug]: 'rug', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'gloss', [C.brass]: 'metal', '#ae916d': 'grain',
+    [C.rug]: 'rug', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'veined', [C.brass]: 'metal', '#ae916d': 'grain',
   };
   const matName = (hex) => MAT_OF[String(hex).toLowerCase()];
   const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
@@ -66,6 +66,57 @@
     }
     if (left.length === 3) out.push(left.map((i) => pts[i]));
     return out;
+  }
+
+  /* A model's faces with smoothed corner normals and finishes, kept with the model. Faces that meet at a gentle angle
+     share their normals, so curved parts look round instead of faceted; sharp creases stay sharp. Very dark parts are
+     glossy and plain grey ones metallic. */
+  const shapes = new WeakMap();
+  function shapeOf(model) {
+    let shape = shapes.get(model);
+    if (shape) return shape;
+    const { pos, col, dims } = model, count = pos.length / 9;
+    const faces = [], at = new Map(), mid = [0, dims.h / 2, 0];
+    const key = (i) => `${Math.round(pos[i] * 2000)},${Math.round(pos[i + 1] * 2000)},${Math.round(pos[i + 2] * 2000)}`;
+    for (let t = 0; t < count; t++) {
+      const o = t * 9;
+      const ux = pos[o + 3] - pos[o], uy = pos[o + 4] - pos[o + 1], uz = pos[o + 5] - pos[o + 2];
+      const vx = pos[o + 6] - pos[o], vy = pos[o + 7] - pos[o + 1], vz = pos[o + 8] - pos[o + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const l = Math.hypot(nx, ny, nz);
+      if (l < 1e-12) continue;
+      nx /= l; ny /= l; nz /= l;
+      // point the face away from the middle of the model, whichever way the file wound it
+      if (nx * ((pos[o] + pos[o + 3] + pos[o + 6]) / 3 - mid[0]) + ny * ((pos[o + 1] + pos[o + 4] + pos[o + 7]) / 3 - mid[1])
+        + nz * ((pos[o + 2] + pos[o + 5] + pos[o + 8]) / 3 - mid[2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const face = { t, nx, ny, nz, area: l, keys: [key(o), key(o + 3), key(o + 6)] };
+      faces.push(face);
+      for (const k of face.keys) { const list = at.get(k); if (list) list.push(face); else at.set(k, [face]); }
+    }
+    const crease = Math.cos(0.7); // about 40 degrees
+    let green = 0;
+    for (let t = 0; t < count; t++) { const r = col[t * 3], g = col[t * 3 + 1], b = col[t * 3 + 2]; if (g > r * 1.1 && g > b * 1.1) green++; }
+    const foliage = count > 0 && green / count > 0.5; // a tree or plant: its leaves get the leaf finish and a lighter outline
+    const verts = new Float32Array(faces.length * 9), normals = new Float32Array(faces.length * 9), paint = new Float32Array(faces.length * 12);
+    faces.forEach((f, n) => {
+      const c = [col[f.t * 3] / 255, col[f.t * 3 + 1] / 255, col[f.t * 3 + 2] / 255];
+      const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], sat = Math.max(...c) - Math.min(...c);
+      const leaf = foliage && c[1] > c[0] * 1.1 && c[1] > c[2] * 1.1;
+      const mat = model.mats && model.mats[f.t] ? matId(null, model.mats[f.t]) : model.toon ? 14 : leaf ? 11 : lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
+      for (let k = 0; k < 3; k++) {
+        let x = 0, y = 0, z = 0;
+        for (const g of at.get(f.keys[k])) {
+          if (g.nx * f.nx + g.ny * f.ny + g.nz * f.nz < crease) continue;
+          x += g.nx * g.area; y += g.ny * g.area; z += g.nz * g.area;
+        }
+        const m = Math.hypot(x, y, z) || 1, v = n * 9 + k * 3;
+        normals[v] = x / m; normals[v + 1] = y / m; normals[v + 2] = z / m;
+        for (let j = 0; j < 3; j++) verts[v + j] = pos[f.t * 9 + k * 3 + j];
+        paint.set([c[0], c[1], c[2], model.alpha || 1 + mat], n * 12 + k * 4);
+      }
+    });
+    shapes.set(model, (shape = { verts, normals, paint }));
+    return shape;
   }
 
   function builder() {
@@ -150,46 +201,25 @@
       }
       if (!closed) for (const i of [0, n - 1]) edge(pen, [outer[i].x, y1, outer[i].y], [inner[i].x, y1, inner[i].y]);
     }
-    /* An imported model: its triangles, placed by `place` (model x, y, z to world), in its own colours. Faces that meet at a
-       gentle angle share smoothed corner normals, so curved parts look round instead of faceted; sharp creases stay sharp.
-       Very dark parts are glossy and plain grey ones metallic. Its sharp edges are drawn as lines. */
+    /* An imported model: its triangles, placed by `place` (model x, y, z to world), in its own colours. Its normals,
+       finishes and edges are worked out once for each model (see shapeOf), so placing it again is only arithmetic.
+       `place` must be a scale, turn, mirror and shift. */
     function mesh(model, place) {
-      const { pos, col, edges } = model, count = pos.length / 9;
-      const mid = place(0, model.dims.h / 2, 0), faces = [], at = new Map();
-      const key = (q) => `${Math.round(q[0] * 2000)},${Math.round(q[1] * 2000)},${Math.round(q[2] * 2000)}`;
-      for (let t = 0; t < count; t++) {
-        const o = t * 9, p = [0, 1, 2].map((k) => place(pos[o + k * 3], pos[o + k * 3 + 1], pos[o + k * 3 + 2]));
-        const u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], v = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
-        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        const l = Math.hypot(n[0], n[1], n[2]);
-        if (l < 1e-12) continue;
-        n = n.map((x) => x / l);
-        // point the face away from the middle of the model, whichever way the file wound it
-        const out = [(p[0][0] + p[1][0] + p[2][0]) / 3 - mid[0], (p[0][1] + p[1][1] + p[2][1]) / 3 - mid[1], (p[0][2] + p[1][2] + p[2][2]) / 3 - mid[2]];
-        if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map((x) => -x);
-        const face = { t, p, n, area: l, keys: p.map(key) };
-        faces.push(face);
-        for (const k of face.keys) { const list = at.get(k); if (list) list.push(face); else at.set(k, [face]); }
+      const shape = shapeOf(model), { verts, normals, paint } = shape;
+      const o = place(0, 0, 0), axis = [place(1, 0, 0), place(0, 1, 0), place(0, 0, 1)].map((p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]]);
+      const [a, b, c] = axis;
+      // normals follow the inverse of the stretch: each axis divided by its own length squared
+      const by = axis.map((v) => 1 / (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] || 1));
+      const to = model.alpha ? clear : solid;
+      for (let i = 0, k = 0; i < verts.length; i += 3, k += 4) {
+        const x = verts[i], y = verts[i + 1], z = verts[i + 2];
+        const nx = normals[i] * by[0], ny = normals[i + 1] * by[1], nz = normals[i + 2] * by[2];
+        const wx = a[0] * nx + b[0] * ny + c[0] * nz, wy = a[1] * nx + b[1] * ny + c[1] * nz, wz = a[2] * nx + b[2] * ny + c[2] * nz;
+        const l = Math.hypot(wx, wy, wz) || 1;
+        to.push(o[0] + a[0] * x + b[0] * y + c[0] * z, o[1] + a[1] * x + b[1] * y + c[1] * z, o[2] + a[2] * x + b[2] * y + c[2] * z,
+          wx / l, wy / l, wz / l, paint[k], paint[k + 1], paint[k + 2], paint[k + 3]);
       }
-      const crease = Math.cos(0.7); // about 40 degrees
-      let green = 0;
-      for (let t = 0; t < count; t++) { const r = col[t * 3], g = col[t * 3 + 1], b2 = col[t * 3 + 2]; if (g > r * 1.1 && g > b2 * 1.1) green++; }
-      const foliage = count > 0 && green / count > 0.5; // a tree or plant: its leaves get the leaf finish and a lighter outline
-      for (const f of faces) {
-        const c = [col[f.t * 3] / 255, col[f.t * 3 + 1] / 255, col[f.t * 3 + 2] / 255];
-        const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], sat = Math.max(...c) - Math.min(...c);
-        const leaf = foliage && c[1] > c[0] * 1.1 && c[1] > c[2] * 1.1;
-        const mat = model.mats && model.mats[f.t] ? matId(null, model.mats[f.t]) : model.toon ? 14 : leaf ? 11 : lum < 0.16 ? 7 : sat < 0.07 && lum > 0.55 ? 7 : sat < 0.07 && lum > 0.3 ? 6 : 0; // porcelain and gloss paint shine; mid greys read as metal
-        for (let k = 0; k < 3; k++) {
-          const sum = [0, 0, 0];
-          for (const g of at.get(f.keys[k])) {
-            if (g.n[0] * f.n[0] + g.n[1] * f.n[1] + g.n[2] * f.n[2] < crease) continue;
-            sum[0] += g.n[0] * g.area; sum[1] += g.n[1] * g.area; sum[2] += g.n[2] * g.area;
-          }
-          const m = Math.hypot(sum[0], sum[1], sum[2]) || 1, vn = [sum[0] / m, sum[1] / m, sum[2] / m];
-          (model.alpha ? clear : solid).push(f.p[k][0], f.p[k][1], f.p[k][2], vn[0], vn[1], vn[2], c[0], c[1], c[2], model.alpha || 1 + mat);
-        }
-      }
+      const { edges } = model;
       if (!model.alpha) for (let i = 0; i + 5 < edges.length; i += 6) edge(lines, place(edges[i], edges[i + 1], edges[i + 2]), place(edges[i + 3], edges[i + 4], edges[i + 5]));
     }
     /* A straight member between two points that may be at different heights, `wide` across, with upright ends:
@@ -218,6 +248,15 @@
       for (const [p, y0, y1] of [[a, a.lo, a.hi], [b, b.lo, b.hi]]) face(corner(p, -1, y0), corner(p, 1, y0), corner(p, 1, y1), corner(p, -1, y1));
     }
     const api = { prism, shell, mesh, beam, solid, clear, lines, clearLines };
+    /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
+    api.quad = (pts, colour) => {
+      const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(...n) || 1;
+      const nn = n.map((x) => (x / l) * (n[1] > 0 ? -1 : 1)); // ceilings face down
+      for (let i = 1; i + 1 < pts.length; i++) tri(solid, pts[0], pts[i], pts[i + 1], nn, rgb(colour), 1 + matId(colour));
+      pts.forEach((x, i) => edge(lines, x, pts[(i + 1) % pts.length]));
+    };
+    api.line3 = (a, b) => edge(lines, a, b);
     api.line = (a, b, y) => edge(lines, [a.x, y, a.y], [b.x, y, b.y]);
     return api;
   }
@@ -785,7 +824,7 @@
 
   /* ---------- ceilings ---------- */
 
-  const CEILINGS = ['flat', 'tray', 'coffered', 'beams', 'none'];
+  const CEILINGS = ['flat', 'tray', 'coffered', 'diamond', 'beams', 'panelled', 'boards', 'rose', 'gable', 'none'];
   const OUTSIDE = ['grass', 'deck', 'water'];
   /* How a room is roofed inside: its own choice, else flat indoors and open to the sky outdoors. */
   const ceilingOf = (el, kind) => (CEILINGS.includes(el.ceiling) ? el.ceiling : OUTSIDE.includes(kind) ? 'none' : 'flat');
@@ -809,50 +848,109 @@
     return out;
   }
 
-  /* A room's ceiling at `height`, over the inside faces of its walls: flat, a tray with a lowered border,
-     a coffered grid, or exposed beams. Built apart from the rest so the viewer shows it only from below. */
+  /* A room's ceiling at `height`, over the inside faces of its walls: flat, a tray with a lowered border, coffers
+     (square or diamond), beams, panel mouldings, boards, a ceiling rose or a gable. `ceilingFill` paints it,
+     `ceilingTrim` paints what is applied to it, `ceilingSize` sets the spacing and `ceilingDepth` how far it
+     stands down (or, for a gable, how high it rises). Anything in `holes` is left open. Built apart from the rest
+     so the viewer can show or hide it. */
+  const hex = (v, usual) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : usual);
+  const within = (p, ring) => ring.reduce((inside_, a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    return (a.y > p.y) !== (b.y > p.y) && p.x < a.x + ((p.y - a.y) / (b.y - a.y)) * (b.x - a.x) ? !inside_ : inside_;
+  }, false);
   function ceiling(b3, el, f, height, holes = []) {
     const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
-    const style = ceilingOf(el, kind);
+    let style = ceilingOf(el, kind);
     if (style === 'none') return;
     const ring = without(W.ring(f.inner));
     if (ring.length < 3) return;
-    const paint = /^#[0-9a-f]{6}$/i.test(el.ceilingFill || '') ? el.ceilingFill : C.ceiling;
-    layer(b3, ring, height, height + 0.03, paint, {}, holes);
+    const paint = hex(el.ceilingFill, C.ceiling);
+    const trim = hex(el.ceilingTrim, style === 'beams' || style === 'gable' ? C.wood : paint);
+    const size = (usual) => (el.ceilingSize >= 0.3 && el.ceilingSize <= 4 ? el.ceilingSize : usual);
+    const depth = (usual) => (el.ceilingDepth >= 0.005 && el.ceilingDepth <= 3 ? el.ceilingDepth : usual);
+    const put = (poly, y0, y1, colour) => {
+      const pieces = holes.length ? cut(poly, holes) : null;
+      if (!pieces) b3.prism(poly, y0, y1, colour, { flat: true, under: true });
+      else for (const piece of pieces) b3.prism(piece, y0, y1, colour, { flat: true, under: true, bare: true });
+    };
+    // the room's longest wall sets which way a grid runs
+    let u = { x: 1, y: 0 }, best = 0;
+    ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], l = G.dist(p, q); if (l > best) { best = l; u = G.unit(G.sub(q, p)); } });
+    const v = { x: -u.y, y: u.x };
+    const span_ = (axis) => { const t = ring.map((p) => G.dot(p, axis)); return [Math.min(...t), Math.max(...t)]; };
+    const point = (s, t) => G.add(G.mul(u, s), G.mul(v, t));
+    if (style === 'gable' && ring.length !== 4) style = 'flat'; // a pitched roof needs four walls
+    if (style === 'gable') {
+      const [s0, s1] = span_(u), [t0, t1] = span_(v), middle = (t0 + t1) / 2;
+      const rise = depth(Math.min(1.8, (t1 - t0) * 0.3)), top = height + rise;
+      const at = (s, t, y) => { const p = point(s, t); return [p.x, y, p.y]; };
+      for (const t of [t0, t1]) b3.quad([at(s0, t, height), at(s1, t, height), at(s1, middle, top), at(s0, middle, top)], paint);
+      for (const s of [s0, s1]) b3.quad([at(s, t0, height), at(s, t1, height), at(s, middle, top)], C.wall);
+      // tie beams across at the eaves, and one along the ridge
+      const count = Math.max(1, Math.round((s1 - s0) / size(1.6)));
+      for (let i = 1; i < count; i++) {
+        const s = s0 + ((s1 - s0) * i) / count;
+        put([point(s - 0.09, t0), point(s + 0.09, t0), point(s + 0.09, t1), point(s - 0.09, t1)], height - 0.02, height + 0.1, trim);
+      }
+      put([point(s0, middle - 0.07), point(s1, middle - 0.07), point(s1, middle + 0.07), point(s0, middle + 0.07)], top - 0.16, top - 0.02, trim);
+      for (const s of [s0, s1]) for (const t of [t0, t1]) b3.line3(at(s, t, height), at(s, middle, top));
+      return;
+    }
+    layer(b3, ring, height - 0.006, height + 0.03, paint, { under: true }, holes, []);
     // a border band below the ceiling, `wide` in from the walls and `drop` deep
     const band = (wide, drop, colour) => {
       const g = W.faces(ring.map((p) => ({ x: p.x, y: p.y })), wide * 2).inner;
       ring.forEach((a, i) => {
         const b = ring[(i + 1) % ring.length], [c, d] = g[i];
-        b3.prism([a, b, d, c], height - drop, height, colour);
+        put([a, b, d, c], height - drop, height, colour);
       });
     };
-    // straight members across the room, `gap` apart, along the direction `u`
-    const members = (u, gap, wide, drop, colour) => {
-      const n = { x: -u.y, y: u.x };
-      const along = ring.map((p) => G.dot(p, u)), across = ring.map((p) => G.dot(p, n));
-      const lo = Math.min(...along), hi = Math.max(...along), a0 = Math.min(...across), a1 = Math.max(...across);
+    // straight members across the room, `gap` apart, along the direction `along`
+    const members = (along, gap, wide, drop, colour) => {
+      const n = { x: -along.y, y: along.x };
+      const [lo, hi] = span_(along), [a0, a1] = span_(n);
       const count = Math.max(1, Math.round((a1 - a0) / gap));
       for (let k = 1; k < count; k++) {
         const off = a0 + ((a1 - a0) * k) / count;
-        const start = G.add(G.mul(u, lo - 1), G.mul(n, off));
-        for (const [s, t] of inside(ring, start, u, hi - lo + 2)) {
-          const p = G.add(start, G.mul(u, s)), q = G.add(start, G.mul(u, t)), h = G.mul(n, wide / 2);
-          b3.prism([G.add(p, h), G.add(q, h), G.sub(q, h), G.sub(p, h)], height - drop, height, colour);
+        const start = G.add(G.mul(along, lo - 1), G.mul(n, off));
+        for (const [s, t] of inside(ring, start, along, hi - lo + 2)) {
+          const p = G.add(start, G.mul(along, s)), q = G.add(start, G.mul(along, t)), h = G.mul(n, wide / 2);
+          put([G.add(p, h), G.add(q, h), G.sub(q, h), G.sub(p, h)], height - drop, height, colour);
         }
       }
     };
-    // the room's longest wall sets which way the grid runs
-    let u = { x: 1, y: 0 }, best = 0;
-    ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], l = G.dist(p, q); if (l > best) { best = l; u = G.unit(G.sub(q, p)); } });
-    const v = { x: -u.y, y: u.x };
-    if (style === 'tray') band(Math.min(0.5, best * 0.12), 0.22, paint);
-    if (style === 'coffered') {
-      band(0.14, 0.16, paint);
-      members(u, 1.1, 0.14, 0.16, paint);
-      members(v, 1.1, 0.14, 0.16, paint);
+    if (style === 'tray') { band(Math.min(0.5, best * 0.12), depth(0.22), paint); if (trim !== paint) band(Math.min(0.5, best * 0.12) + 0.06, 0.03, trim); }
+    if (style === 'coffered' || style === 'diamond') {
+      const lean = style === 'diamond';
+      const one = lean ? G.unit(G.add(u, v)) : u, two = lean ? G.unit(G.sub(v, u)) : v;
+      band(0.14, depth(0.16), trim);
+      members(one, size(1.1), 0.12, depth(0.16), trim);
+      members(two, size(1.1), 0.12, depth(0.16), trim);
     }
-    if (style === 'beams') members(v, 0.9, 0.12, 0.2, C.wood);
+    if (style === 'beams') members(v, size(0.9), 0.12, depth(0.2), trim);
+    if (style === 'boards') members(u, size(0.3) / 2, 0.008, 0.006, trim === paint ? (paint === C.wood ? C.darkwood : C.top) : trim);
+    if (style === 'panelled') {
+      const [s0, s1] = span_(u), [t0, t1] = span_(v), cell = size(1.1);
+      const nx = Math.max(1, Math.round((s1 - s0) / cell)), ny = Math.max(1, Math.round((t1 - t0) / cell));
+      const w = (s1 - s0) / nx, h = (t1 - t0) / ny, gap = Math.min(w, h) * 0.12, bar = 0.045, drop = depth(0.025);
+      band(0.1, drop, trim);
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        const a = s0 + i * w + gap, b = s0 + (i + 1) * w - gap, c = t0 + j * h + gap, d = t0 + (j + 1) * h - gap;
+        if (![point(a, c), point(b, c), point(b, d), point(a, d)].every((p) => within(p, ring))) continue;
+        for (const [x0, x1, y0, y1] of [[a, b, c, c + bar], [a, b, d - bar, d], [a, a + bar, c + bar, d - bar], [b - bar, b, c + bar, d - bar]]) {
+          put([point(x0, y0), point(x1, y0), point(x1, y1), point(x0, y1)], height - drop, height, trim);
+        }
+      }
+    }
+    if (style === 'rose') {
+      const [s0, s1] = span_(u), [t0, t1] = span_(v), mid = point((s0 + s1) / 2, (t0 + t1) / 2);
+      const r = size(1) / 2, drop = depth(0.04);
+      const disc = (radius, y0, colour) => put(Array.from({ length: 28 }, (_, i) => ({ x: mid.x + Math.cos((i / 28) * Math.PI * 2) * radius, y: mid.y + Math.sin((i / 28) * Math.PI * 2) * radius })), y0, height, colour);
+      band(0.12, drop, trim);
+      disc(r, height - drop * 0.4, trim);
+      disc(r * 0.68, height - drop * 0.75, trim);
+      disc(r * 0.22, height - drop * 1.3, trim);
+    }
   }
 
   /* ---------- floors and stair openings ---------- */
@@ -890,14 +988,36 @@
     return touched ? pieces : null;
   }
   /* A flat layer over `polygon`, with holes cut out of it. */
-  function layer(b3, polygon, y0, y1, colour, options, holes) {
+  function layer(b3, polygon, y0, y1, colour, options, holes, rims = holes) {
     const pieces = holes.length ? cut(polygon, holes) : null;
     if (!pieces) { b3.prism(polygon, y0, y1, colour, { ...options, flat: true }); return; }
     for (const piece of pieces) b3.prism(piece, y0, y1, colour, { ...options, flat: true, bare: true });
-    for (const ring of [polygon, ...holes]) ring.forEach((p, i) => b3.line(p, ring[(i + 1) % ring.length], y1));
+    for (const ring of [polygon, ...rims]) ring.forEach((p, i) => b3.line(p, ring[(i + 1) % ring.length], y1));
+  }
+  /* A guard rail from a to b, standing on the floor at `y`. */
+  function railing(b3, a, b, y) {
+    const l = G.dist(a, b);
+    if (l < 0.1) return;
+    const u = G.unit(G.sub(b, a)), n = Math.max(1, Math.round(l / 0.13));
+    const post = (p, half, top, colour) => b3.prism([{ x: p.x - half, y: p.y - half }, { x: p.x + half, y: p.y - half }, { x: p.x + half, y: p.y + half }, { x: p.x - half, y: p.y + half }], y, y + top, colour);
+    for (let i = 1; i < n; i++) post(G.add(a, G.mul(u, (l * i) / n)), 0.008, 0.95, C.black);
+    post(a, 0.035, 1.02, C.wood);
+    post(b, 0.035, 1.02, C.wood);
+    b3.beam({ ...a, lo: y + 0.95, hi: y + 1 }, { ...b, lo: y + 0.95, hi: y + 1 }, 0.06, C.wood);
+  }
+  /* Floor openings drawn as items, as rectangles in plan coordinates. */
+  const VOIDS = ['floorvoid', 'floorhole'];
+  function voidHoles(elements) {
+    return elements.filter((el) => VOIDS.includes(el.style) && el.c).map((el) => {
+      const cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
+      return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
+        const x = (i * el.w) / 2, y = (j * el.h) / 2;
+        return { x: el.c.x + x * cos - y * sin, y: el.c.y + x * sin + y * cos };
+      });
+    });
   }
   /* The thickness of each kind of floor covering, unless the room is given its own. */
-  const FINISH = { boards: 0.019, herringbone: 0.019, tile: 0.012, limestone: 0.02, marble: 0.02, deck: 0.025 };
+  const FINISH = { planks: 0.019, boards: 0.019, herringbone: 0.019, tile: 0.012, limestone: 0.02, marble: 0.02, deck: 0.025 };
   const finishOf = (el, mat) => (el.finish >= 0.003 && el.finish <= 0.15 ? el.finish : FINISH[mat] || 0);
   /* Where the steps of a staircase come through the floor, in plan coordinates. */
   function stairHoles(elements, down) {
@@ -910,7 +1030,7 @@
   /* ---------- the whole plan ---------- */
 
   /* `elements` are those to show, `usual` the project's wall thickness. */
-  function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], above = [], under = false } = {}) {
+  function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [] } = {}) {
     const b3 = builder(), up = builder();
     const openings = elements.filter((e) => OPENINGS.includes(e.type));
 
@@ -920,21 +1040,25 @@
         const f = W.faces(corners, usual);
         const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
         // a floor chosen for the room wins over the one its name suggests
-        const chosen = { chevron: [C.floor, 'boards'], herringbone: [C.floor, 'herringbone'], limestone: ['#d9d0bf', 'limestone'], tile: ['#ded5c6', 'tile'], marble: [C.marble, 'marble'] }[el.floor];
+        const chosen = { chevron: [C.floor, 'boards'], herringbone: [C.floor, 'herringbone'], limestone: ['#d9d0bf', 'limestone'], tile: ['#ded5c6', 'tile'], marble: [C.marble, 'marble'], paleoak: ['#cbb293', 'planks'] }[el.floor];
         const finish = chosen || { wood: [C.floor, 'boards'], tile: ['#ded5c6', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
         const top = finish ? finish[0] : /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor;
         const mat = finish ? finish[1] : undefined, outer = without(W.ring(f.outer));
         const thick = Math.min(finishOf(el, mat || matName(top)), slab - 0.005);
         if (thick > 0) { // the covering has its own thickness, on the floor's structure
-          layer(b3, outer, -slab, -thick, C.ground, { under }, holes);
-          layer(b3, outer, -thick, 0, top, { mat }, holes);
-        } else layer(b3, outer, -slab, 0, C.ground, { top, mat, under }, holes);
+          layer(b3, outer, -slab, -thick, under ? C.wall : C.ground, { under }, holes, rims);
+          layer(b3, outer, -thick, 0, top, { mat }, holes, rims);
+        } else layer(b3, outer, -slab, 0, under ? C.wall : C.ground, { top, mat, under }, holes, rims);
+        // a double-height room runs up through the floor above; where that floor has a room over it, its walls carry on
+        const up2 = upper || { slab: Fl.SLAB.upper, height, covered: () => false };
+        const roof = el.double ? height + up2.slab + up2.height : height;
+        const walls = el.double && up2.covered(el) ? height + up2.slab : roof;
         corners.forEach((p, i) => {
           const q = corners[(i + 1) % corners.length];
-          wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, height, openings,
+          wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, walls, openings,
             el.mouldings !== false && !OUTSIDE.includes(kind));
         });
-        ceiling(up, el, f, height, above);
+        ceiling(up, el, f, roof, el.double ? [] : above);
       } else if (el.type === 'wall' || el.type === 'curve') {
         const line = M.outline(el), t = el.thick || usual;
         for (let i = 1; i < line.length; i++) {
@@ -949,6 +1073,15 @@
       }
     }
     for (const el of openings) filling(b3, el, height);
+    // a rail round a double-height opening, wherever this floor has no wall to stop you
+    if (open.length) {
+      const near = elements.flatMap((e) => (e.type === 'room' ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length]])
+        : e.type === 'wall' ? [[e.a, e.b]] : []));
+      for (const ring of open) ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length], middle = G.mid(a, b);
+        if (!near.some(([p, q]) => G.dist(middle, G.projectOnSegment(middle, p, q).point) < 0.3)) railing(b3, a, b, 0);
+      });
+    }
 
     let min = [Infinity, 0, Infinity], max = [-Infinity, 0, -Infinity];
     for (const list of [b3.solid, b3.clear]) {
@@ -994,17 +1127,27 @@
     for (const i of shown) {
       const floor = floors[i], elements = seen(floor);
       St.setCeiling(Fl.climbIn(floors, floor.id));
-      const holes = [...(i > 0 ? stairHoles(seen(floors[i - 1]), false) : []), ...stairHoles(elements, true)];
-      const built = build(elements, { height: floor.height, usual, holes, above: i + 1 < floors.length ? stairHoles(elements, false) : [],
+      // double-height rooms below open this floor; stairs and floor openings cut floors and the ceilings under them
+      const voids = i > 0 ? seen(floors[i - 1]).filter((e) => e.type === 'room' && e.double)
+        .map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).inner))).filter((r) => r.length > 2) : [];
+      const cuts = [...(i > 0 ? stairHoles(seen(floors[i - 1]), false) : []), ...stairHoles(elements, true), ...voidHoles(elements)];
+      const next = floors[i + 1], over = next ? seen(next) : [];
+      const built = build(elements, { height: floor.height, usual,
+        holes: [...cuts, ...voids.flatMap((r) => triangulate(r))], rims: [...cuts, ...voids], open: voids,
+        above: [...stairHoles(elements, false), ...voidHoles(over)],
+        upper: next ? { slab: Fl.slabOf(next), height: next.height, covered: (room) => {
+          const ring = M.ring(room), mid = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length };
+          return shown.includes(i + 1) && over.some((e) => e.type === 'room' && within(mid, M.ring(e)));
+        } } : null,
         slab: many ? Fl.slabOf(floor) : floor.slab || 0.08, under: i > 0 });
-      parts.push({ built, rise: at[i] - at[here] });
+      parts.push({ built, rise: at[i] - at[here], i });
       if (i === here) mine = built;
     }
     St.setCeiling(Fl.climbIn(floors, floors[here].id));
-    const join = (key) => {
-      const out = new Float32Array(parts.reduce((n, p) => n + p.built[key].length, 0));
+    const join = (key, list = parts) => {
+      const out = new Float32Array(list.reduce((n, p) => n + p.built[key].length, 0));
       let from = 0;
-      for (const { built, rise } of parts) {
+      for (const { built, rise } of list) {
         out.set(built[key], from);
         if (rise) for (let i = from + 1; i < from + built[key].length; i += 10) out[i] += rise;
         from += built[key].length;
@@ -1019,7 +1162,8 @@
       }
     }
     if (!Number.isFinite(min[0])) { min = [-3, 0, -3]; max = [3, 0, 3]; }
-    return { ...mine, solid, clear, lines: join('lines'), clearLines: join('clearLines'), min, max };
+    const overhead = parts.filter((p) => p.i >= here); // looking up through an opening, you see the ceilings above
+    return { ...mine, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid, clear, lines: join('lines'), clearLines: join('clearLines'), min, max };
   }
 
   const Mesh3D = { stack, hasTop, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
