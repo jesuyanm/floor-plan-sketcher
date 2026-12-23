@@ -3932,7 +3932,11 @@
   function switchProject(id, name, fresh) {
     save();
     try {
+      const leaving = projects.current();
+      // the untouched blank plan a new device starts with is not worth keeping beside real ones
+      const spare = id && !state.elements.length && leaving.name === 'My plan' && !account.meta().map[leaving.id];
       projects.open(id, name, fresh);
+      if (spare) projects.remove(leaving.id);
     } catch {
       say('There is no room left to keep another project. Delete one, or use Save file first.');
       return;
@@ -3965,12 +3969,17 @@
         }
         projects.clear(p.id);
         listProjects();
+        syncNow();
       });
       const remove = control('button', { type: 'button', textContent: 'Delete', className: 'danger' });
       remove.addEventListener('click', () => {
-        if (!confirm(`Delete “${p.name}” from this device? This cannot be undone.`)) return;
+        if (!confirm(SHARED ? `Delete “${p.name}” for everyone, on every device? This cannot be undone here.` : `Delete “${p.name}” from this device? This cannot be undone.`)) return;
         const result = projects.remove(p.id);
-        if (result === 'removed') { listProjects(); return; }
+        if (result === 'removed') { listProjects(); syncNow(); return; }
+        if (result === 'reset') { // the blank plan that takes over must not be saved over the deleted one
+          const store = account.meta();
+          if (store.map[p.id]) { store.map[`gone-${Date.now()}`] = store.map[p.id]; delete store.map[p.id]; account.saveMeta(store); }
+        }
         switching = true;
         location.reload();
       });
@@ -4118,7 +4127,15 @@
   /* Accounts and sign-in are switched off while the app is being tested: plans stay in this browser. Set to true to bring them back. */
   const ACCOUNTS = false;
   const account = window.Account.create();
-  if (!ACCOUNTS) { account.signedIn = () => false; account.user = () => ''; }
+  /* While testing, every project is saved online in one space that everyone who opens the app shares. It uses the
+     same syncing as accounts, without the sign-in. */
+  const SHARED = !ACCOUNTS;
+  if (SHARED) {
+    const send = account.request;
+    account.signedIn = () => true;
+    account.user = () => 'shared';
+    account.request = (method, path, body) => send(method, path.replace('/sync/', '/shared/'), body);
+  }
   const sync = { busy: false, again: null, timer: undefined, last: 0, problem: '' };
   const SYNC_MAX = 8000000;
 
@@ -4143,6 +4160,7 @@
     if (!account.signedIn()) return '';
     if (sync.busy) return 'Syncing…';
     if (sync.problem) return sync.problem;
+    if (SHARED) return sync.last ? `Saved online at ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(sync.last)}.` : 'Not saved online yet.';
     return sync.last ? `Saved to your account at ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(sync.last)}.` : 'Not synced yet.';
   }
   function refreshStatus() {
@@ -4151,6 +4169,9 @@
     $('opt-account').textContent = account.signedIn() ? `Account (${account.user()})…` : 'Account…';
     if ($('account').open && account.signedIn() && $('account-code').hidden) accountStatus(syncStatusText(), !!sync.problem);
     if ($('backups').open) showBackupStatus();
+    if (SHARED) $('projects-status').textContent = syncStatusText();
+    // projects arriving from online appear in an open list
+    if (SHARED && $('projects').open && !sync.busy) listProjects();
   }
 
   function scheduleSync() {
@@ -4172,7 +4193,7 @@
       const list = await account.request('GET', '/sync/plans');
       if (list.status !== 200) throw new Error(list.status === 0 ? 'Offline. It will sync when you are back online.' : (list.error || 'Sync failed.'));
       const store = account.meta();
-      if (store.owner && store.owner !== account.user() && localPlans().some((p) => !p.empty)) {
+      if (!SHARED && store.owner && store.owner !== account.user() && localPlans().some((p) => !p.empty)) {
         if (!window.confirm(`The plans on this iPad belong to another account. Add them to ${account.user()}?`)) {
           await account.signOut();
           say('Signed out. The plans on this iPad were not added.');
@@ -4188,7 +4209,8 @@
 
       const push = async (item, remote, base) => {
         if (item.data.length > SYNC_MAX) { notes.push(`"${item.name}" is too big to sync.`); return; }
-        const res = await account.request('PUT', '/sync/plan', { id: remote, name: item.name, base, data: item.data });
+        // a cleared project is saved as an empty drawing
+        const res = await account.request('PUT', '/sync/plan', { id: remote, name: item.name, base, data: item.data || JSON.stringify({ elements: [], layers: [M.newLayer('Plan')] }) });
         if (res.status === 200) { map[item.id] = { remote, rev: res.rev, hash: item.hash }; keep(); return; }
         if (res.status === 409) { await conflict(item, remote, res); return; }
         if (res.status === 413 || res.status === 400) { notes.push(res.error); return; }
@@ -4196,7 +4218,8 @@
       };
       // changed in two places: the other copy is kept as its own plan, and this one is sent on top
       const conflict = async (item, remote, other) => {
-        if (other.data && !other.deleted) {
+        const drawn = (text) => { try { return JSON.stringify(JSON.parse(text).elements); } catch { return text; } };
+        if (other.data && !other.deleted && !(other.name === item.name && drawn(other.data) === drawn(item.data))) {
           try {
             projects.add(`${other.name} (other device)`, other.data);
             notes.push(`"${item.name}" changed on two devices. The other version is saved as "${other.name} (other device)".`);
@@ -4284,11 +4307,11 @@
   }
 
   /* A plan fetched while open is saved in its own words; its fingerprint is taken once it is loaded here. */
-  function settleFetched() {
+  function settleFetched(opened) {
     const store = account.meta();
     const now = projects.current();
     const entry = store.map[now.id];
-    if (entry && entry.rehash) {
+    if (entry && (entry.rehash || entry.hash === window.Account.hash(planText(now.name, opened)))) {
       entry.hash = window.Account.hash(planText(now.name, JSON.stringify(stored())));
       delete entry.rehash;
       account.saveMeta(store);
@@ -4539,7 +4562,7 @@
     $('start-continue').textContent = `Continue “${now.name}”`;
     $('start-new').textContent = starting ? 'Start a plan' : 'New project';
     $('start-new').classList.toggle('primary', starting);
-    $('start-recent-box').hidden = starting || items.length < 2;
+    $('start-recent-box').hidden = (starting && !SHARED) || items.length < 2;
     $('start-recent').replaceChildren(...items.filter((p) => p.id !== current).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 6).map((p) => {
       const row = control('li', {});
       const open = control('button', { type: 'button', textContent: p.name });
@@ -4687,8 +4710,8 @@
   new ResizeObserver(() => { if (three && $('three').open) three.redraw(); }).observe($('three-canvas'));
 
   const firstVisit = !localStorage.getItem(STORE);
+  const opened = localStorage.getItem(STORE) || '';
   load();
-  settleFetched();
   state.snap = state.snap > 0 ? state.snap : 0.1;
   view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
@@ -4710,10 +4733,12 @@
   showProject();
   zoomAt({ x: 0, y: 0 }, 1);
   changed();
+  settleFetched(opened);
   remind();
   refreshStatus();
   syncNow();
-  if (account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
+  window.addEventListener('focus', () => syncNow()); // picks up what was done on another device
+  if (ACCOUNTS && account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
   // ask the browser not to clear this site when it needs space
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (firstVisit) openStart(true); // a plan that was open before the page reloaded simply stays open

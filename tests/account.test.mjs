@@ -453,3 +453,18 @@ test('changing RESET_EPOCH wipes an account the next time it is used', async () 
   const wiped = await call('POST', '/auth/login/password', { username: 'fresh1', password: 'another long password' });
   assert.notEqual(wiped.status, 200);
 });
+
+test('shared projects need no sign-in, outlast a fresh start and keep what was deleted', async () => {
+  const { call, accounts, env } = setup();
+  assert.deepStrictEqual((await call('GET', '/shared/plans')).plans, []);
+  const saved = await call('PUT', '/shared/plan', { id: 'p-shared-01', name: 'Flat', base: 0, data: '{"elements":[]}' });
+  assert.strictEqual(saved.rev, 1);
+  env.RESET_EPOCH = '2099-01-01';
+  assert.strictEqual((await call('GET', '/shared/plan?id=p-shared-01')).name, 'Flat');
+  assert.strictEqual((await call('PUT', '/shared/plan', { id: 'p-shared-01', name: 'Flat', base: 0, data: '{"elements":[1]}' })).status, 409);
+  assert.strictEqual((await call('DELETE', '/shared/plan?id=p-shared-01&base=1')).status, 200);
+  assert.ok((await call('GET', '/shared/plans')).plans[0].deleted);
+  assert.ok([...accounts.get('shared/projects').storage.map.keys()].includes('data:p-shared-01:0'));
+  assert.strictEqual((await call('POST', '/shared/delete', {})).status, 404);
+  assert.strictEqual((await call('GET', '/sync/plans')).status, 401);
+});

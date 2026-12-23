@@ -143,18 +143,30 @@ export class Account {
   get rpId() { return new URL(this.origin).hostname; }
 
   async fetch(request) {
-    await startFresh(this.storage, this.env);
     const url = new URL(request.url);
+    const open = url.pathname.startsWith('/shared/'); // the projects everyone shares, which a fresh start leaves alone
+    if (!open) await startFresh(this.storage, this.env);
     const op = `${request.method} ${url.pathname}`;
     try {
       const body = ['POST', 'PUT'].includes(request.method) ? await request.json().catch(() => ({})) : {};
       if (typeof body.username === 'string') body.username = body.username.toLowerCase();
       if ('username' in body && !NAME.test(body.username)) refuse(400, 'Use 3 to 32 letters, numbers, dashes or underscores for the name.');
-      const result = await this.route(op, body, url, request.headers.get('Authorization') || '');
+      const result = open ? await this.shared(op, body, url) : await this.route(op, body, url, request.headers.get('Authorization') || '');
       return Response.json(result ?? {});
     } catch (error) {
       if (error instanceof Refused) return Response.json({ error: error.message, ...(error.extra || {}) }, { status: error.status });
       return Response.json({ error: 'Something went wrong. Try again.' }, { status: 500 });
+    }
+  }
+
+  /* No sign-in. A deleted project's drawing is kept, so one removed by mistake can be brought back. */
+  async shared(op, body, url) {
+    switch (op) {
+      case 'GET /shared/plans': return this.plans();
+      case 'GET /shared/plan': return this.plan(url.searchParams.get('id'));
+      case 'PUT /shared/plan': return this.putPlan(body);
+      case 'DELETE /shared/plan': return this.deletePlan(url.searchParams.get('id'), Number(url.searchParams.get('base')) || 0, true);
+      default: return refuse(404, 'Not found.');
     }
   }
 
@@ -618,13 +630,13 @@ export class Account {
     return { rev: next.rev, updated: next.updated };
   }
 
-  async deletePlan(rawId, base) {
+  async deletePlan(rawId, base, keep = false) {
     const id = this.planKey(rawId);
     const meta = await this.storage.get(`plan:${id}`);
     if (!meta || meta.deleted) return {};
     if (meta.rev !== base) refuse(409, 'This plan changed on another device.');
-    await this.storage.put(`plan:${id}`, { ...meta, rev: meta.rev + 1, updated: Date.now(), size: 0, chunks: 0, deleted: true });
-    for (let i = 0; i < meta.chunks; i++) await this.storage.delete(`data:${id}:${i}`);
+    await this.storage.put(`plan:${id}`, { ...meta, rev: meta.rev + 1, updated: Date.now(), size: keep ? meta.size : 0, chunks: keep ? meta.chunks : 0, deleted: true });
+    for (let i = 0; !keep && i < meta.chunks; i++) await this.storage.delete(`data:${id}:${i}`);
     return {};
   }
 }
