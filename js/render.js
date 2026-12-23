@@ -1061,13 +1061,24 @@
     ctx.strokeStyle = INK;
     ctx.lineCap = 'square';
     ctx.lineJoin = 'miter';
-    const free = of('wall', 'curve');
+    // straight walls are drawn as shapes, mitred where they meet: all the edges first, then the fill over
+    // them, so walls that join read as one solid without lines across the joint
+    const shapes = of('wall').map((el) => { const [one, two] = Walls.freeFaces(el, state.elements, usual); return [one[0], one[1], two[1], two[0]]; });
+    if (style !== 'solid') {
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = heavy * 2;
+      for (const shape of shapes) { path(ctx, shape, true); ctx.stroke(); }
+    }
+    ctx.fillStyle = style === 'solid' ? INK : filling;
+    for (const shape of shapes) { path(ctx, shape, true); ctx.fill(); }
+    ctx.lineCap = 'square';
+    const free = of('curve');
     for (const el of free) {
       ctx.lineWidth = el.thick || usual;
       path(ctx, M.outline(el));
       ctx.stroke();
     }
-    if (style !== 'solid') { // the inside of each free wall, over the black edge lines
+    if (style !== 'solid') { // the inside of each curved wall, over the black edge lines
       ctx.strokeStyle = filling;
       for (const el of free) {
         ctx.lineWidth = Math.max(line, (el.thick || usual) - 2 * heavy);

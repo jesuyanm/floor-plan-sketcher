@@ -2115,6 +2115,16 @@
         points.push({ id: only1.id, kind: 'size', sx, sy, p: G.add(only1.c, out) });
       }
     }
+    // an arrow past each end of a chosen wall pulls it longer along its own line, corner or not
+    const side = only1 && only1.type === 'room' ? pickedWall() : null;
+    const line = only1 && only1.type === 'wall' ? [only1.a, only1.b] : side && side.line.length === 2 ? side.line : null;
+    if (line && G.dist(...line) > 0.01) {
+      line.forEach((end, index) => {
+        const away = G.unit(G.sub(end, line[1 - index]));
+        points.push({ id: only1.id, kind: 'extend', index, p: G.add(end, G.mul(away, 30 / view.scale)), end, away,
+          thick: side ? only1.pts[side.index].t : only1.thick });
+      });
+    }
     return [...points, { kind: 'turn', p: { x: box.cx, y: box.minY - above / view.scale }, pivot: { x: box.cx, y: box.cy } }];
   }
 
@@ -2140,7 +2150,7 @@
     ctx.lineWidth = px * 2;
     ctx.strokeStyle = R.ACCENT;
     for (const h of currentHandles()) {
-      const radius = (h.kind === 'add' ? 4.5 : 6.5) * px;
+      const radius = (h.kind === 'add' ? 4.5 : h.kind === 'extend' ? 9 : 6.5) * px;
       if (h.kind === 'turn') {
         ctx.beginPath(); ctx.moveTo(h.p.x, h.p.y); ctx.lineTo(h.p.x, h.p.y + 16 * px); ctx.stroke();
       }
@@ -2149,6 +2159,12 @@
       if (h.kind === 'size') ctx.rect(h.p.x - radius, h.p.y - radius, radius * 2, radius * 2);
       else ctx.arc(h.p.x, h.p.y, radius, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
+      if (h.kind === 'extend') { // a chevron pointing the way the wall will grow
+        const a = Math.atan2(h.away.y, h.away.x), tip = G.add(h.p, G.mul(h.away, 3 * px));
+        ctx.beginPath();
+        for (const turn of [2.4, -2.4]) { ctx.moveTo(tip.x, tip.y); ctx.lineTo(tip.x + Math.cos(a + turn) * 5.5 * px, tip.y + Math.sin(a + turn) * 5.5 * px); }
+        ctx.stroke();
+      }
       if (h.kind === 'add') {
         ctx.beginPath();
         ctx.moveTo(h.p.x - 2.5 * px, h.p.y); ctx.lineTo(h.p.x + 2.5 * px, h.p.y);
@@ -2294,6 +2310,20 @@
         const shift = G.rotate({ x: ((h.sx || 1) * (kept.w - e.w)) / 2, y: ((h.sy || 1) * (kept.h - e.h)) / 2 }, e.angle);
         return { ...kept, c: G.add(e.c, shift) };
       });
+      refreshInspector();
+      return;
+    }
+    if (h.kind === 'extend') {
+      const step = Math.min(state.snap, state.units === 'ft' ? U.INCH : 0.05);
+      const by = Math.round(G.dot(G.sub(world, action.from), h.away) / step) * step;
+      const to = G.add(h.end, G.mul(h.away, by));
+      const el = action.elements.find((e) => e.id === h.id);
+      if (el.type === 'wall') { // this end of this wall moves; whatever it joined stays where it was
+        const other = h.index ? el.a : el.b;
+        if (G.dot(G.sub(to, other), h.away) > 0.1) state.elements = action.elements.map((e) => (e === el ? { ...e, [h.index ? 'b' : 'a']: to } : e));
+      } else { // a side of a room carries on past its corner as a wall of its own
+        state.elements = by > 0.05 ? [...action.elements, { id: action.newId, layer: el.layer, type: 'wall', label: '', a: h.end, b: to, ...(h.thick ? { thick: h.thick } : {}) }] : action.elements;
+      }
       refreshInspector();
       return;
     }
@@ -3282,6 +3312,7 @@
     clearTimeout(done.hold);
     if (e.type === 'pointerup' && doubleTapped(e, done)) { draw(); return; }
     if (done.kind === 'handle') {
+      if (done.handle.kind === 'extend' && byId(done.newId)) { wallPick = null; select([byId(done.newId)]); }
       corner = done.handle.kind === 'point' ? { id: done.handle.id, index: done.handle.index } : null;
       if (done.pulled && done.moved) { // the new corner can be removed again
         wallPick = null;

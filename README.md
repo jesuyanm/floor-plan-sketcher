@@ -98,6 +98,11 @@ winders of 30 to 45 degrees turning no more than 90 degrees a set. The panel say
 (1.95 m) is not checked. When a straight or L-shaped stair is bigger than its room, the panel
 offers a reshaped L or winder stairs that fit with the same treads.
 
+## Walls and corners
+
+Walls that meet are mitred, so corners come to a point. Select a wall and drag the arrow past either end to extend it;
+from a corner of a room this adds a wall carrying straight on.
+
 ## Seating
 
 The library has low modern sofas, armchair, sectional and ottoman, high-back sofas and chairs, barrel, wing, channel-back

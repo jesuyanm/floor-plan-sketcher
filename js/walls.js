@@ -218,7 +218,52 @@
     return { centre, inside: Math.max(0, inside), outside };
   }
 
-  const Walls = { adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, targets, snapMeasure };
+  /* ---------- free walls meeting one another ---------- */
+
+  /* Every straight run that a free wall can join: other free walls and the sides of rooms. */
+  function runs(el, elements, fallback) {
+    const out = [];
+    for (const e of elements) {
+      if (e === el || e.id === el.id || e.layer !== el.layer) continue;
+      if (e.type === 'wall') out.push({ a: e.a, b: e.b, t: at(e.thick, fallback) });
+      else if (e.type === 'room' && !e.zone) e.pts.forEach((q, i) => {
+        const line = M.wallLine(e, i);
+        for (let k = 1; k < line.length; k++) out.push({ a: line[k - 1], b: line[k], t: at(q.t, fallback) });
+      });
+    }
+    return out;
+  }
+
+  /* The two faces of a free wall, shaped where it meets others: two walls turning a corner are mitred so both
+     faces come to a point, a wall ending among several reaches across them, and a free end is squared off half
+     the thickness past its end, as the plan draws it. Each face is [at a, at b]; the first is on the +normal side. */
+  function freeFaces(el, elements, fallback) {
+    const t = at(el.thick, fallback), u = G.unit(G.sub(el.b, el.a)), n = { x: -u.y, y: u.x };
+    const others = runs(el, elements, fallback);
+    const end = (p, away) => { // `away` points from the far end of this wall past p
+      const square = (reach) => [1, -1].map((s) => G.add(G.add(p, G.mul(n, (s * t) / 2)), G.mul(away, reach)));
+      const tol = (o) => Math.max(t, o.t) / 2 + 0.03;
+      const joined = others.flatMap((o) => {
+        const first = G.dist(p, o.a) <= tol(o), last = G.dist(p, o.b) <= tol(o);
+        return first || last ? [{ t: o.t, q: first ? o.a : o.b, v: G.unit(G.sub(first ? o.b : o.a, first ? o.a : o.b)) }] : [];
+      });
+      const turning = joined.filter((o) => Math.abs(G.cross(away, o.v)) > 0.25);
+      if (joined.length === 1 && turning.length === 1) {
+        const o = turning[0], back = G.mul(away, -1), on = { x: -o.v.y, y: o.v.x };
+        // the face of each wall that looks into the angle between them, and the one that looks out of it
+        const mine = G.dot(n, o.v) >= 0 ? 1 : -1, theirs = G.dot(on, back) >= 0 ? 1 : -1;
+        const points = [1, -1].map((s) => meet(G.add(p, G.mul(n, (s * t) / 2)), u, G.add(o.q, G.mul(on, (s * mine * theirs * o.t) / 2)), o.v));
+        if (points.every((q) => q && G.dist(q, p) <= 4 * Math.max(t, o.t))) return points;
+      }
+      if (joined.length) return square(turning.length ? Math.max(...turning.map((o) => o.t)) / 2 : 0);
+      const inside = others.some((o) => G.projectOnSegment(p, o.a, o.b).distance <= o.t / 2 + 0.03);
+      return square(inside ? 0 : t / 2);
+    };
+    const start = end(el.a, G.mul(u, -1)), finish = end(el.b, u);
+    return [[start[0], finish[0]], [start[1], finish[1]]];
+  }
+
+  const Walls = { freeFaces, adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, targets, snapMeasure };
 
   if (node && module.exports) module.exports = Walls;
   else root.Walls = Walls;

@@ -1316,7 +1316,9 @@
             !OUTSIDE.includes(kind), OUTSIDE.includes(kind) ? {} : trimOf(el));
         });
         ceiling(up, el, f, roof, el.double ? [] : [...above, ...zoneRoofs], openings.filter((o) => o.style === 'gablewall'), b3);
-      } else if (el.type === 'wall' || el.type === 'curve') {
+      } else if (el.type === 'wall') {
+        wallRun(b3, el.a, el.b, W.freeFaces(el, elements, usual), el.thick || usual, height, openings);
+      } else if (el.type === 'curve') {
         const line = M.outline(el), t = el.thick || usual;
         for (let i = 1; i < line.length; i++) {
           const a = line[i - 1], b = line[i];
