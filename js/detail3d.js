@@ -81,6 +81,22 @@
       pole(0, 0, 0.006, r * 0.7, t - 0.02, shade);
       round(0, 0, 0.06, 0.06, t - 0.02, t, shade);
     };
+    /* A low cognac leather sofa on slim black legs, with plump cushions; `chaise` adds the long seat on the right. */
+    const leather = (chaise) => {
+      const deep = chaise ? Math.min(0.95, h * 0.62) : h, arm = 0.16, run = w - 2 * arm;
+      const seats = Math.max(2, Math.round(run / 0.85)), each = run / seats, long = chaise ? each : 0;
+      for (const [x, y] of [[-hw + 0.06, -front + 0.06], [hw - 0.09, -front + 0.06], [-hw + 0.06, -front + deep - 0.09], [hw - 0.09, front - 0.09]]) box(x, y, 0.03, 0.03, 0, 0.14, C.black);
+      box(-hw, -front, w, deep, 0.14, 0.27, C.leather);
+      if (chaise) box(hw - long - arm, -front + deep, long + arm, h - deep, 0.14, 0.27, C.leather);
+      for (const x of [-hw, hw - arm]) box(x, -front, arm, deep, 0.27, 0.6, C.leather);
+      box(-hw + arm, -front, run, 0.16, 0.27, 0.66, C.leather);
+      for (let i = 0; i < seats; i++) {
+        const x = -hw + arm + i * each, last = chaise && i === seats - 1;
+        box(x + 0.008, -front + 0.16, each - 0.016, (last ? h : deep) - 0.18, 0.27, 0.43, C.leather);
+        box(x + 0.02, -front + 0.14, each - 0.04, 0.2, 0.43, 0.8, C.leather);
+      }
+      for (const [x, c, wide] of [[-hw + arm + 0.02, C.black, 0.42], [-hw + arm + 0.3, C.pillow, 0.36], [hw - arm - 0.46, C.pillow, 0.4]]) box(x, -front + 0.34, wide, 0.12, 0.43, 0.74, c);
+    };
     const stocked = (x, wide, t) => {
       box(x, -front, wide, 0.02, 0.09, t, C.darkwood);
       for (const u of [x, x + wide - 0.02]) box(u, -front, 0.02, h - 0.025, 0.09, t, C.wood);
@@ -441,6 +457,10 @@
       floorhole: () => { // just the trim round an opening
         for (const [x, y, bw, bd] of [[-hw, -front, w, 0.04], [-hw, front - 0.04, w, 0.04], [-hw, -front, 0.04, h], [hw - 0.04, -front, 0.04, h]]) box(x, y, bw, bd, 0, 0.004, C.wood);
       },
+      leathersofa: () => leather(false),
+      leathersectional: () => leather(true),
+      charcoalrug: () => { box(-hw, -front, w, h, 0, 0.018, C.charcoal); },
+      waverug: () => { box(-hw, -front, w, h, 0, 0.016, C.moss); },
       niche: () => { // a plaster recess with an arched top and oak shelves
         const t = high(2.2), side = Math.min(0.12, w * 0.14), span = w - side * 2;
         const rise = Math.min(span / 2, t * 0.3), spring = t - 0.14 - rise;

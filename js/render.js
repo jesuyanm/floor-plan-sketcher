@@ -5,6 +5,7 @@
 
   const INK = '#1c2326', PAPER = '#fbfbf8', GRID_MINOR = '#e9ebe6', GRID_MAJOR = '#d6d9d2';
   const ACCENT = '#7a5c3e', DANGER = '#b3261e', MUTED = '#6b6258', ROOM_FILL = 'rgba(70, 110, 120, 0.07)';
+  const TRANSITIONS = { brass: '#b3945c', oak: '#a8855c', black: '#33322f', marble: '#cfcac0' };
   const WALL = 0.15;
   const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
@@ -885,7 +886,7 @@
   }
 
   function drawAngles(ctx, view, elements, usual) {
-    for (const room of elements.filter((e) => e.type === 'room')) {
+    for (const room of elements.filter((e) => e.type === 'room' && !e.zone)) {
       // marked on the inside face, where a thick wall does not cover it
       const around = M.ring(room), inner = Walls.faces(around, usual).inner, n = room.pts.length;
       room.pts.forEach((p, i) => {
@@ -1008,7 +1009,7 @@
 
     for (const el of of('image')) drawImage(ctx, el, state.images);
 
-    for (const el of of('room')) {
+    for (const el of of('room').slice().sort((a, b) => !!a.zone - !!b.zone)) {
       path(ctx, M.outline(el), true);
       ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(el.fill) ? `${el.fill}b3` : ROOM_FILL;
       ctx.fill();
@@ -1033,7 +1034,16 @@
     const heavy = line * 2.2 * WEIGHT;
     const hatching = style === 'hatch' && root.Texture ? root.Texture.pattern(ctx, 'hatch', false, false) : null;
     const filling = style === 'outline' ? PAPER : hatching || INK;
-    for (const el of of('room')) { // the solid between the two faces, so each wall can differ
+    for (const el of of('room').filter((e) => e.zone)) { // an open-plan area: no walls, only where it starts and ends
+      ctx.save();
+      ctx.strokeStyle = TRANSITIONS[el.transition] || INK;
+      ctx.lineWidth = line * (el.transition ? 3 : 1.2);
+      if (!el.transition) ctx.setLineDash([line * 7, line * 5]);
+      path(ctx, M.outline(el), true);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const el of of('room').filter((e) => !e.zone)) { // the solid between the two faces, so each wall can differ
       const f = Walls.faces(M.ring(el), usual);
       ctx.beginPath();
       const rings = [Walls.ring(f.outer), Walls.ring(f.inner)];
@@ -1124,8 +1134,8 @@
       }
     }
     if (lengths) {
-      const rooms = state.elements.filter((e) => e.type === 'room');
-      for (const el of of('room')) drawRoomSizes(ctx, view, state, el, rooms);
+      const rooms = state.elements.filter((e) => e.type === 'room' && !e.zone);
+      for (const el of of('room').filter((e) => !e.zone)) drawRoomSizes(ctx, view, state, el, rooms);
     }
 
     for (const el of of('measure')) drawMeasure(ctx, view, state, el);
@@ -1137,7 +1147,11 @@
         const c = M.center(el);
         const named = M.nameShown(el, show);
         if (el.label && named) text(ctx, view, c, el.label, { size: 15, weight: 600 });
-        if (show.area) {
+        if (el.zone && show.area) { // its width by depth, and its floor area
+          const box = G.minAreaRect(el.pts), long = (m) => formatLength(m, state.units, state.precision);
+          text(ctx, view, { x: c.x, y: c.y + (el.label && named ? 19 / view.scale : 0) },
+            `${long(box.w)} × ${long(box.h)} · ${formatArea(G.polygonArea(M.outline(el)), state.units)}`, { size: 12 });
+        } else if (show.area) {
           const written = named ? state.elements.filter((e) => e.on === el.id).flatMap((e) => e.pts) : [];
           const below = written.length ? Math.max(c.y, Math.max(...written.map((p) => p.y)) + 12 / view.scale)
             : c.y + (el.label && named ? 19 / view.scale : 0);

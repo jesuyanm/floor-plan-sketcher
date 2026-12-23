@@ -483,7 +483,7 @@
   function againstWalls(el, elements, reach, thickness, back) {
     const walls = M.wallSegments(elements);
     const quarter = Math.PI / 2;
-    const rooms = new Map(elements.filter((e) => e.type === 'room').map((r) => {
+    const rooms = new Map(elements.filter((e) => e.type === 'room' && !e.zone).map((r) => {
       const outline = M.outline(r);
       const turns = outline.reduce((sum, p, i) => sum + G.cross(p, outline[(i + 1) % outline.length]), 0) < 0 ? -1 : 1;
       return [r.id, { outline, turns }];

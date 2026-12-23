@@ -138,7 +138,7 @@
 
   /* Two or more picked rooms become one room. Rooms that only nearly touch are nudged together first. */
   function rooms(elements, ids, reach = 0.35) {
-    const picked = elements.filter((e) => ids.has(e.id) && e.type === 'room' && e.pts && e.pts.length >= 3);
+    const picked = elements.filter((e) => ids.has(e.id) && e.type === 'room' && !e.zone && e.pts && e.pts.length >= 3);
     if (picked.length < 2) return { error: 'Pick two or more rooms to merge.' };
     if (picked.some((e) => e.pts.some(bowed))) return { error: 'Rooms with curved walls cannot be merged yet.' };
     const first = picked.reduce((best, e) => (Math.abs(turned(e.pts)) > Math.abs(turned(best.pts)) ? e : best), picked[0]);

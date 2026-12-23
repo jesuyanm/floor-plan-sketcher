@@ -611,7 +611,7 @@
     else useWord(name, centre, result.features && result.features.shape === 'box' ? box : null);
     say(L.find(name) || H.ROOM_WORDS.includes(name) ? `Got it: ${name}. I will remember that.` : `Added the label “${name}”.`);
   });
-  $('ask-words').append(...L.ITEMS.map((i) => Object.assign(document.createElement('option'), { value: i.name.toLowerCase() })));
+  $('ask-words').append(...L.ITEMS.filter((i) => !L.retired(i)).map((i) => Object.assign(document.createElement('option'), { value: i.name.toLowerCase() })));
 
   /* ---------- labels ---------- */
 
@@ -668,7 +668,7 @@
   }
   const wallTarget = () => pickedWall() || freeWall();
 
-  const thickTargets = () => chosen().filter((e) => ['wall', 'room', 'curve'].includes(e.type));
+  const thickTargets = () => chosen().filter((e) => ['wall', 'room', 'curve'].includes(e.type) && !e.zone);
 
   /* The thickness shown in the panel: the shared one, or null when they differ. */
   function thicknessShown() {
@@ -705,9 +705,64 @@
     }));
   }
 
+  /* Open-plan areas: parts of a room with a name, a size, flooring and a ceiling of their own, and no walls. */
+  function refreshArea(el) {
+    $('sel-zone-row').hidden = !el;
+    if (!el) return;
+    $('sel-zone').checked = !!el.zone;
+    $('sel-zone-add').hidden = !!el.zone;
+    $('sel-zone-fields').hidden = !el.zone;
+    $('sel-double-row').hidden = !!el.zone;
+    if (!el.zone) return;
+    const box = G.bbox(el.pts);
+    $('sel-zone-w').value = lengthText(box.w);
+    $('sel-zone-h').value = lengthText(box.h);
+    $('sel-transition').value = el.transition || '';
+    $('sel-zone-facts').textContent = `${U.formatArea(G.polygonArea(M.outline(el)), state.units)} of floor.`;
+  }
+  $('sel-zone').addEventListener('change', (e) => {
+    updateSelected((el) => {
+      const { zone, transition, ...rest } = el;
+      if (!e.target.checked) return rest;
+      const { double, ...open } = rest;
+      return { ...open, zone: true };
+    });
+    refreshInspector();
+  });
+  $('sel-zone-add').addEventListener('click', () => {
+    const room = only();
+    if (!room || room.type !== 'room') return;
+    // the left half of the room's floor to start with; drag its edges or type its size
+    const inner = G.bbox(W.faces(M.ring(room), state.wallThickness).inner.flat());
+    const mid = inner.minX + (inner.maxX - inner.minX) / 2;
+    const pts = [{ x: inner.minX, y: inner.minY }, { x: mid, y: inner.minY }, { x: mid, y: inner.maxY }, { x: inner.minX, y: inner.maxY }];
+    const area = { id: M.uid(), type: 'room', zone: true, label: 'Area', pts, layer: room.layer };
+    commit(state.elements.concat(area));
+    setTool('select');
+    select([area]);
+    refreshInspector();
+    draw();
+    say('Area added. Name it, type its size, and give it its own floor or ceiling.');
+  });
+  for (const [id, axis] of [['sel-zone-w', 'x'], ['sel-zone-h', 'y']]) {
+    $(id).addEventListener('change', (e) => {
+      const value = U.parseLength(e.target.value.trim(), state.units);
+      if (!(value >= 0.3 && value <= 60)) { say(state.units === 'ft' ? 'Type a size such as 9\' or 12\' 6".' : 'Type a size such as 2.7 or 270 cm.'); refreshInspector(); return; }
+      updateSelected((el) => { // stretched from its top or left edge
+        const box = G.bbox(el.pts), from = axis === 'x' ? box.minX : box.minY, now = axis === 'x' ? box.w : box.h;
+        return { ...el, pts: el.pts.map((p) => ({ ...p, [axis]: from + ((p[axis] - from) * value) / now })) };
+      });
+      refreshInspector();
+    });
+  }
+  $('sel-transition').addEventListener('change', (e) => updateSelected((el) => {
+    const { transition, ...rest } = el;
+    return e.target.value ? { ...rest, transition: e.target.value } : rest;
+  }));
+
   /* Width and depth of the selected room or walls: wall centres, inside and outside. */
   function sizesOf(shapes) {
-    if (shapes.length === 1 && shapes[0].type === 'room') return W.roomSizes(M.ring(shapes[0]), state.wallThickness, shapes[0].pts);
+    if (shapes.length === 1 && shapes[0].type === 'room') return W.roomSizes(M.ring(shapes[0]), shapes[0].zone ? 0 : state.wallThickness, shapes[0].pts);
     const size = E.sizeOf(shapes);
     const t = shapes.reduce((sum, e) => sum + (e.thick || state.wallThickness), 0) / shapes.length;
     return { centre: size, inside: { w: size.w - t, h: size.h - t }, outside: { w: size.w + t, h: size.h + t } };
@@ -863,7 +918,8 @@
     show('sel-hinge', type === 'door');
     show('sel-opening', type === 'door' || type === 'window' || type === 'sliding');
     show('sel-bend', type === 'wall');
-    show('sel-split', type === 'room');
+    show('sel-split', type === 'room' && !el.zone);
+    refreshArea(type === 'room' ? el : null);
     show('sel-lines', boxed);
     show('sel-point', type === 'room' && corner && corner.id === el.id && el.pts.length > 3);
     if (shapes) {
@@ -1300,11 +1356,13 @@
       chosen.every((el) => el.topThick === chosen[0].topThick) ? chosen[0].topThick : undefined);
     $('sel-mouldings').checked = rooms.every((el) => el.mouldings !== false);
     if (!rooms.length) return;
-    const kinds = new Set(rooms.map((r) => window.Mesh3D.ceilingOf(r, R.floorKind && !(/^#[0-9a-f]{6}$/i.test(r.fill || '')) ? R.floorKind(r.label) : null)));
+    // an open-plan area with no ceiling of its own shares the room's, so none is marked
+    const kinds = new Set(rooms.map((r) => r.zone && !r.ceiling ? '' : window.Mesh3D.ceilingOf(r, R.floorKind && !(/^#[0-9a-f]{6}$/i.test(r.fill || '')) ? R.floorKind(r.label) : null)));
     for (const b of $('sel-ceiling').children) b.setAttribute('aria-pressed', String(kinds.size === 1 && kinds.has(b.dataset.ceiling)));
     const same = (key) => (rooms.every((r) => r[key] === rooms[0][key]) ? rooms[0][key] || '' : '');
     for (const [id, key] of CEILING_FIELDS) $(id).value = same(key);
     $('sel-double').checked = rooms.every((r) => r.double);
+    $('sel-ceiling-name').textContent = rooms.every((r) => r.zone && !r.ceiling) ? 'Ceiling (the room\u2019s, until you pick one)' : 'Ceiling';
   }
   const CEILING_FIELDS = [['sel-ceiling-paint', 'ceilingFill'], ['sel-ceiling-trim', 'ceilingTrim'], ['sel-ceiling-size', 'ceilingSize'], ['sel-ceiling-depth', 'ceilingDepth']];
   const onRooms = (change) => commit(state.elements.map((el) => (el.type === 'room' && selected.has(el.id) ? change({ ...el }) : el)));
@@ -2585,7 +2643,7 @@
   }
 
   function buildLibrary() {
-    const everything = [...L.SETS, ...L.ITEMS];
+    const everything = [...L.SETS, ...L.ITEMS.filter((i) => !L.retired(i))];
     const recent = recentNames().map((n) => everything.find((i) => i.name === n)).filter(Boolean);
     const old = $('library-list').querySelector('[data-group="Used lately"]');
     if (old) old.remove();
@@ -3378,8 +3436,9 @@
   function roomList() {
     return visible().filter((e) => e.type === 'room').map((room, i) => {
       const around = M.ring(room);
-      const inside = W.roomSizes(around, state.wallThickness, room.pts).inside;
-      return { name: room.label || `Room ${i + 1}`, w: size(inside.w), h: size(inside.h), m2: W.insideArea(around, state.wallThickness) };
+      const wall = room.zone ? 0 : state.wallThickness; // an open-plan area is measured to its own edges
+      const inside = W.roomSizes(around, wall, room.pts).inside;
+      return { name: room.label || `Room ${i + 1}`, w: size(inside.w), h: size(inside.h), m2: W.insideArea(around, wall) };
     });
   }
 

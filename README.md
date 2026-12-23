@@ -10,6 +10,10 @@ The **Floors** menu adds floors above, or a basement below. Each floor has its o
 
 Select a room to choose its ceiling: flat, tray, coffered, diamond coffers, beams, panelled, boards, ceiling rose, gable (four-walled rooms) or none, with its colour, the colour of beams and mouldings, pattern spacing and depth or gable rise. **Double height** runs the room up through the floor above, with a rail where that floor has no wall. Stairs and the library's floor openings cut through floors and ceilings. In 3D, **Ceiling** shows it from inside only, always, or not at all.
 
+## Open-plan areas
+
+Split an open room into named areas with no walls. Select the room and press **Add open-plan area inside** (or draw a room and tick **Open-plan area (no walls)**). Name it, drag it or type its width and depth, and the plan shows its size and floor area. Each area can have its own floor, its own ceiling, and a transition strip (brass, oak, black metal or marble) where its floor meets the next.
+
 ## Run it
 
 Open `index.html` in a browser. There is nothing to install or build.
@@ -55,6 +59,8 @@ Labelling a shape `bed`, `sofa`, `table`, `desk`, `toilet`, `sink`, `bath`, `sta
   known length and type it. Imported files stay in your browser, and imported pictures are never sent to DeepSeek.
 
 ## Library
+
+Models that imported badly or were so detailed that they slowed the 3D view are no longer listed; plans that already hold one still open. A **Gable window wall, black frame** fills an end wall with glass up into a gable ceiling.
 
 **Library** (`B`) has about 440 items: doors, windows, furniture for each room, window seats and
 built-ins, kitchen, bathroom, heating, lighting, electrical, stairs, indoor plants, trees and garden,

@@ -343,6 +343,11 @@
   f('Coffee table, round pedestal, white', 'pedtable', 1.0, 1.0, 'white coffee table', { tall: 0.34 });
   f('Floor opening with railing', 'floorvoid', 2.0, 2.0, 'void|double height|floor opening|cutout');
   f('Floor opening, no railing', 'floorhole', 1.5, 1.5, 'floor hole');
+  item('Gable window wall, black frame', 'window', 4.0, 0, { style: 'gablewall', words: ['gable window', 'glass wall', 'window wall'] });
+  f('Leather sofa, cognac', 'leathersofa', 2.3, 0.95, 'leather sofa|cognac sofa|tan sofa');
+  f('Leather sectional, cognac', 'leathersectional', 2.9, 1.75, 'leather sectional|leather corner sofa');
+  f('Rug, charcoal, patterned', 'charcoalrug', 3.0, 2.2, 'patterned rug|charcoal rug|black rug');
+  f('Rug, green wave runner', 'waverug', 0.85, 2.4, 'green rug|wave rug');
   f('Black dome pendant', 'domependant', 0.42, 0.42, 'dome pendant', { lift: 1.7, tall: 0.7 });
   f('Black linear pendant with bulbs', 'linearpendant', 1.2, 0.18, 'linear pendant|island light', { lift: 1.75, tall: 0.65 });
   f('Waterfall island, marble and oak', 'waterfall', 2.6, 1.1, 'waterfall island|marble island');
@@ -965,10 +970,20 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   const LINES = ['wall', 'door', 'sliding', 'opening', 'window'];
 
+  /* No longer offered: models that came through badly, or are so detailed they slow the 3D view.
+     They stay known, so plans that already hold one still open and look as they did. */
+  const RETIRED = ['Kitchen, 4.5 m cabinet run with island, hood and stools', 'Panasonic NR-BW465XSVN fridge freezer',
+    'Fridge freezer, stainless steel', 'Range hood, chimney, flat canopy', 'Serving cart', 'Bookcase, brass frame, styled shelves',
+    'Bunk bed, dark wood, wide bottom bunk and stairs', 'Bunk bed set with a tower and slide', 'Shower door, glass, 85 cm',
+    'Kitchen sink, double bowl, with spring tap', 'Person sitting', 'Figure M-03X',
+    'Vanity, black, four drawers, brass handles', 'Floor lamp, jointed arm, black and brass'];
+  const retired = (entry) => RETIRED.includes(entry.name) || /^(Seated person|Person) \d+$/.test(entry.name);
+
   /* The item a typed word asks for: "door", "a king bed", "add a window". */
   function find(text) {
     const word = String(text).toLowerCase().trim().replace(/^add\s+/, '').replace(/^(a|an)\s+/, '');
-    const exact = (w) => ITEMS.find((i) => i.name.toLowerCase() === w) || ITEMS.find((i) => (i.words || []).includes(w));
+    const offered = ITEMS.filter((i) => !retired(i));
+    const exact = (w) => offered.find((i) => i.name.toLowerCase() === w) || offered.find((i) => (i.words || []).includes(w));
     return exact(word) || (word.endsWith('s') && exact(word.slice(0, -1))) || null;
   }
 
@@ -1001,6 +1016,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   /* Doors swap among doors and windows among windows. Furniture swaps within its
      part of the library; other things within their type. */
   function variants(el) {
+    return choices(el).filter((i) => !retired(i));
+  }
+  function choices(el) {
     if (['wall', 'curve'].includes(el.type)) return [];
     if (DOORS.includes(el.type)) return ITEMS.filter((i) => DOORS.includes(i.type));
     const mine = match(el);
@@ -1093,7 +1111,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Nightstand', 'top', 0.65), on('Nightstand', 'top', end(0.65)),
     on('Table lamp', 'top', 0.73), on('Table lamp', 'top', end(0.73)),
     put('Bench', 2.4, 2.5), on('Sliding wardrobe', 'bottom', 0),
-    put('Swivel armchair, cream bouclé, rounded', 4.05, 2.8, 90), put('Floor lamp, jointed arm, black and brass', 4.35, 3.45),
+    put('Swivel armchair, cream bouclé, rounded', 4.05, 2.8, 90), put('Floor lamp', 4.35, 3.45),
     on('Snake plant in a stone pot', 'top', 0.1), put('Chandelier, looped brass rings', 2.4, 1.4),
   ], 'tray');
   room('Kids’ room', 3.2, 3.0, 'Kids’ room', [
@@ -1165,7 +1183,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Sofa, three-seat, grey, slim black feet', 'bottom'), on('Wall art, abstract, black and gold', 'bottom'),
     put('Armchair, grey, curved back, black legs', 0.85, 2.0, -90), put('Armchair, grey, curved back, black legs', 4.15, 2.0, 90),
     put('Side table, gold pedestal, round top', 0.7, 3.3), put('Table lamp, orange glass globe', 0.7, 3.3),
-    put('Floor lamp, jointed arm, black and brass', 4.45, 0.4), put('Plant in a gold pot on a gold stand', 0.65, 0.5),
+    put('Floor lamp', 4.45, 0.4), put('Plant in a gold pot on a gold stand', 0.65, 0.5),
     put('Chandelier, five glass globes', 2.5, 2.0),
   ], 'beams');
   room('Dining room', 3.8, 3.6, 'Dining room', [
@@ -1300,7 +1318,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const SHAKER = ['Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
   if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
 
-  const Library = { ITEMS, SETS, find, make, build, variants, match, restyle };
+  const Library = { ITEMS, SETS, retired, find, make, build, variants, match, restyle };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Library;
   else root.Library = Library;

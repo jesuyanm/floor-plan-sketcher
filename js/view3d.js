@@ -135,6 +135,20 @@
         float soft = smoothstep(0.9, 1.0, abs(sin(uv.x * 1.1 - uv.y * 1.7 + warp * 1.8)));
         tone = 1.0 - 0.2 * fine * noise(uv * 3.0 + 4.0) - 0.05 * soft;
         gloss = 0.7;
+      } else if (m == 20.0) { // leather: soft mottling and a low sheen
+        tone = 0.9 + 0.14 * noise(uv * 4.0 + where.y * 3.0) + 0.06 * noise(uv * 19.0) + 0.03 * noise(uv * 90.0);
+        gloss = 0.35;
+      } else if (m == 21.0) { // a charcoal rug with rows of pale hand-knotted motifs
+        float row = floor(uv.y / 0.26), y = fract(uv.y / 0.26) - 0.5;
+        float kind = mod(row, 3.0), x = fract(uv.x / (kind < 0.5 ? 0.22 : 0.14) + hash(vec2(row, 1.0))) - 0.5;
+        float cross_ = min(abs(x - y), abs(x + y)) < 0.07 && abs(x) < 0.28 ? 1.0 : 0.0;
+        float diamond = abs(abs(x) + abs(y) - 0.3) < 0.06 ? 1.0 : 0.0;
+        float dash = abs(y) < 0.05 && abs(x) < 0.3 ? 1.0 : 0.0;
+        float mark = kind < 0.5 ? diamond : (kind < 1.5 ? cross_ : dash);
+        tone = 1.0 + mark * 1.1 * step(0.28, noise(uv * 40.0)) + 0.14 * (hash(floor(uv * 150.0)) - 0.5);
+      } else if (m == 22.0) { // flowing contour lines in moss greens
+        float g = sin((uv.x * 9.0 + noise(uv * 2.3) * 7.0 + noise(uv * 5.0) * 2.0) * 3.0);
+        tone = 0.92 + 0.28 * smoothstep(0.55, 0.9, g) - 0.14 * smoothstep(0.6, 0.95, -g) + 0.06 * (hash(floor(uv * 150.0)) - 0.5);
       } else if (m == 2.0) { // tile with grout
         vec2 t = uv / 0.3, f = fract(t), id = floor(t);
         float grout = (f.x < 0.02 || f.y < 0.02) ? 1.0 : 0.0;
@@ -197,7 +211,7 @@
       float sun = ndl * lit(ndl);
       if (sketch > 0.5 && !glass) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
         float lightv = 0.73 + 0.19 * sun + 0.08 * (n.y * 0.5 + 0.5);
-        gl_FragColor = vec4(min(vec3(1.0), albedo * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.1), m == 11.0 && shade.a >= 0.999 ? 0.98 : 1.0);
+        gl_FragColor = vec4(min(vec3(1.0), albedo * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13), m == 11.0 && shade.a >= 0.999 ? 0.98 : 1.0);
         return;
       }
       // sky light from above and bounce from the floor, less in low corners and under things
@@ -590,7 +604,7 @@ void main() {
       put(post.compose, 'pixel', 1 / width, 1 / height);
       put(post.compose, 'aoPixel', 1 / Math.max(1, width >> 1), 1 / Math.max(1, height >> 1));
       put(post.compose, 'clip', near, end);
-      put(post.compose, 'strength', sketchOn ? 0.3 : 0.9);
+      put(post.compose, 'strength', sketchOn ? 0.16 : 0.9);
       put(post.compose, 'sketch', sketchOn ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.activeTexture(gl.TEXTURE0);

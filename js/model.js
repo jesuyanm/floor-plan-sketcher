@@ -239,7 +239,7 @@
     const out = [];
     for (const el of elements) {
       if (el.type === 'wall') out.push({ a: el.a, b: el.b, id: el.id, t: el.thick });
-      if (el.type === 'room') {
+      if (el.type === 'room' && !el.zone) { // an open-plan area has no walls to lean on or be measured from
         ring(el).forEach((p, i, all) => out.push({ a: p, b: all[(i + 1) % all.length], id: el.id, t: p.t }));
       }
       if (el.type === 'curve') {

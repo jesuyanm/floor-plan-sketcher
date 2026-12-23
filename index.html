@@ -604,6 +604,16 @@
       <button type="button" id="sel-merge" hidden></button>
       <label id="sel-label-row">Label <input type="text" id="sel-label" maxlength="60"></label>
       <label id="sel-type-row">Type <select id="sel-type"></select></label>
+      <div id="sel-zone-row" class="choice" hidden>
+        <button type="button" id="sel-zone-add">Add open-plan area inside</button>
+        <label class="row"><input type="checkbox" id="sel-zone"> Open-plan area (no walls)</label>
+        <div id="sel-zone-fields" class="choice" hidden>
+          <label>Width <input type="text" id="sel-zone-w" autocomplete="off" autocorrect="off"></label>
+          <label>Depth <input type="text" id="sel-zone-h" autocomplete="off" autocorrect="off"></label>
+          <label>Floor transition strip <select id="sel-transition"><option value="">None</option><option value="brass">Brass</option><option value="oak">Oak</option><option value="black">Black metal</option><option value="marble">Marble</option></select></label>
+          <span id="sel-zone-facts"></span>
+        </div>
+      </div>
       <div id="sel-stair-row" class="choice" hidden>
         <span>Staircase</span>
         <p id="sel-stair-facts"></p>
@@ -666,7 +676,7 @@
         <label>Beam and moulding colour <select id="sel-ceiling-trim"><option value="">Usual</option><option value="#fbfaf7">White</option><option value="#c6a57c">Oak</option><option value="#98775a">Walnut</option><option value="#d5cec2">Greige</option><option value="#a9b39d">Sage</option><option value="#4c5650">Dark green</option><option value="#2e2c2a">Black</option></select></label>
         <label>Pattern spacing <select id="sel-ceiling-size"><option value="">Usual</option><option value="0.6">Close (60 cm, 2')</option><option value="0.9">90 cm, 3'</option><option value="1.2">120 cm, 4'</option><option value="1.8">Wide (180 cm, 6')</option></select></label>
         <label>Depth or gable rise <select id="sel-ceiling-depth"><option value="">Usual</option><option value="0.06">Shallow (6 cm)</option><option value="0.14">14 cm</option><option value="0.25">Deep (25 cm)</option><option value="0.9">Gable rise 90 cm</option><option value="1.8">Gable rise 1.8 m</option></select></label>
-        <label class="row"><input type="checkbox" id="sel-double"> Double height (open to the floor above)</label>
+        <label class="row" id="sel-double-row"><input type="checkbox" id="sel-double"> Double height (open to the floor above)</label>
       </div>
       <label id="sel-floor-row" hidden>Floor <select id="sel-floor"></select></label>
       <label id="sel-finish-row" hidden>Floor covering thickness <select id="sel-finish"></select></label>

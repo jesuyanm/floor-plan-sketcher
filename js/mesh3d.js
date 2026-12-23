@@ -20,17 +20,17 @@
     glass: '#b9d0da', wood: '#c6a57c', darkwood: '#98775a', white: '#f4f1ea', fabric: '#d8cebd', pillow: '#f2ede4',
     metal: '#aeb0ad', black: '#2e2c2a', leaf: '#6f8260', pot: '#bfa78d', water: '#8cc3cd', lawn: '#99ae78',
     paving: '#c6bfb2', deck: '#b9986f', rug: '#cdbfa8', grey: '#d5cec2', ceiling: '#f7f4ee',
-    marble: '#ebe7df', brass: '#b3945c',
+    marble: '#ebe7df', brass: '#b3945c', leather: '#b0805a', charcoal: '#454440', moss: '#77825f', frameblack: '#33322f',
   };
 
 
   /* What each surface is made of, told apart by colour. A solid face carries it in its alpha as 1 + id, so the
      viewer can paint boards, tile, grain, weave and gloss on it; see the fragment shader in view3d.js. */
-  const MATERIAL = { herringbone: 15, limestone: 16, marble: 17, planks: 18, veined: 19, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
+  const MATERIAL = { herringbone: 15, limestone: 16, marble: 17, planks: 18, veined: 19, leather: 20, motif: 21, wave: 22, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
   const MAT_OF = {
     [C.floor]: 'boards', [C.wood]: 'grain', [C.darkwood]: 'grain', [C.door]: 'grain', [C.deck]: 'deck', [C.fabric]: 'weave',
     [C.pillow]: 'weave', [C.metal]: 'metal', [C.white]: 'gloss', [C.lawn]: 'grass', [C.paving]: 'stone', [C.leaf]: 'leaves',
-    [C.rug]: 'rug', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'veined', [C.brass]: 'metal', '#ae916d': 'grain',
+    [C.rug]: 'rug', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'veined', [C.brass]: 'metal', '#ae916d': 'grain', [C.leather]: 'leather', [C.charcoal]: 'motif', [C.moss]: 'wave',
   };
   const matName = (hex) => MAT_OF[String(hex).toLowerCase()];
   const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
@@ -249,12 +249,12 @@
     }
     const api = { prism, shell, mesh, beam, solid, clear, lines, clearLines };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
-    api.quad = (pts, colour) => {
+    api.quad = (pts, colour, alpha = 1) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(...n) || 1;
       const nn = n.map((x) => (x / l) * (n[1] > 0 ? -1 : 1)); // ceilings face down
-      for (let i = 1; i + 1 < pts.length; i++) tri(solid, pts[0], pts[i], pts[i + 1], nn, rgb(colour), 1 + matId(colour));
-      pts.forEach((x, i) => edge(lines, x, pts[(i + 1) % pts.length]));
+      for (let i = 1; i + 1 < pts.length; i++) tri(alpha < 1 ? clear : solid, pts[0], pts[i], pts[i + 1], nn, rgb(colour), alpha < 1 ? alpha : 1 + matId(colour));
+      pts.forEach((x, i) => edge(alpha < 1 ? clearLines : lines, x, pts[(i + 1) % pts.length]));
     };
     api.line3 = (a, b) => edge(lines, a, b);
     api.line = (a, b, y) => edge(lines, [a.x, y, a.y], [b.x, y, b.y]);
@@ -276,6 +276,7 @@
 
   /* How high off the floor an opening starts and ends. */
   function heights(el, wall) {
+    if (el.style === 'gablewall') return [0, wall];
     if (el.type === 'window') {
       const sill = el.lift >= 0 && el.lift < wall ? el.lift : el.style === 'high' ? wall - 0.7 : el.style === 'picture' ? 0.5 : 0.9;
       return [sill, Math.min(wall, sill + (el.tall > 0 ? el.tall : el.style === 'high' ? 0.5 : el.style === 'picture' ? 1.6 : 1.2))];
@@ -400,6 +401,14 @@
     const d = G.sub(el.b, el.a), width = G.len(d), u = G.unit(d), n = { x: -u.y, y: u.x };
     const [low, high] = heights(el, tall);
     const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(n, k));
+    if (el.style === 'gablewall') { // floor-to-ceiling glass in slim black frames
+      const post = (t, half) => slab(b3, at(Math.max(0, t - half / width)), at(Math.min(1, t + half / width)), 0.09, 0, high, C.frameblack);
+      slab(b3, el.a, el.b, 0.025, 0, high, C.glass, { alpha: 0.28 });
+      const panes = Math.max(2, Math.round(width / 1.05));
+      for (let i = 0; i <= panes; i++) post(i / panes, i % panes ? 0.028 : 0.05);
+      for (const [y, half] of [[0.04, 0.04], ...(high > 2.3 ? [[2.15, 0.028]] : []), [high - 0.04, 0.04]]) slab(b3, el.a, el.b, 0.085, y - half, y + half, C.frameblack);
+      return;
+    }
     // the lining around the opening: a jamb each side and a head, with a sill under a window
     const jamb = Math.min(0.07, width / 6);
     const frameColour = FRAMES[el.frame] || C.frame, doorColour = el.frame === 'wood' || !FRAMES[el.frame] ? C.door : FRAMES[el.frame];
@@ -858,7 +867,7 @@
     const b = ring[(i + 1) % ring.length];
     return (a.y > p.y) !== (b.y > p.y) && p.x < a.x + ((p.y - a.y) / (b.y - a.y)) * (b.x - a.x) ? !inside_ : inside_;
   }, false);
-  function ceiling(b3, el, f, height, holes = []) {
+  function ceiling(b3, el, f, height, holes = [], glazing = [], walls = b3) {
     const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
     let style = ceilingOf(el, kind);
     if (style === 'none') return;
@@ -876,6 +885,11 @@
     // the room's longest wall sets which way a grid runs
     let u = { x: 1, y: 0 }, best = 0;
     ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], l = G.dist(p, q); if (l > best) { best = l; u = G.unit(G.sub(q, p)); } });
+    // glass on an end wall turns the ridge to run into it
+    const onEdge = (o) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]])
+      .find(([p, q]) => G.dist(G.mid(o.a, o.b), G.projectOnSegment(G.mid(o.a, o.b), p, q).point) < 0.4);
+    const glassEdge = style === 'gable' ? glazing.map(onEdge).find(Boolean) : null;
+    if (glassEdge) { const along = G.unit(G.sub(glassEdge[1], glassEdge[0])); u = { x: -along.y, y: along.x }; }
     const v = { x: -u.y, y: u.x };
     const span_ = (axis) => { const t = ring.map((p) => G.dot(p, axis)); return [Math.min(...t), Math.max(...t)]; };
     const point = (s, t) => G.add(G.mul(u, s), G.mul(v, t));
@@ -885,7 +899,18 @@
       const rise = depth(Math.min(1.8, (t1 - t0) * 0.3)), top = height + rise;
       const at = (s, t, y) => { const p = point(s, t); return [p.x, y, p.y]; };
       for (const t of [t0, t1]) b3.quad([at(s0, t, height), at(s1, t, height), at(s1, middle, top), at(s0, middle, top)], paint);
-      for (const s of [s0, s1]) b3.quad([at(s, t0, height), at(s, t1, height), at(s, middle, top)], C.wall);
+      for (const s of [s0, s1]) {
+        const glazed = glazing.some((o) => Math.abs(G.dot(G.mid(o.a, o.b), u) - s) < 0.4);
+        if (!glazed) { b3.quad([at(s, t0, height), at(s, t1, height), at(s, middle, top)], C.wall); continue; }
+        walls.quad([at(s, t0, height), at(s, t1, height), at(s, middle, top)], C.glass, 0.28);
+        const roofAt = (t) => height + rise * (1 - Math.abs(t - middle) / ((t1 - t0) / 2));
+        const panes = Math.max(2, Math.round((t1 - t0) / 1.05));
+        for (let i = 1; i < panes; i++) {
+          const t = t0 + ((t1 - t0) * i) / panes;
+          walls.prism([point(s - 0.04, t - 0.028), point(s + 0.04, t - 0.028), point(s + 0.04, t + 0.028), point(s - 0.04, t + 0.028)], height, roofAt(t), C.frameblack, { flat: true });
+        }
+        for (const t of [t0, t1]) walls.beam({ ...point(s, t), lo: height - 0.04, hi: height + 0.05 }, { ...point(s, middle), lo: top - 0.09, hi: top }, 0.09, C.frameblack);
+      }
       // tie beams across at the eaves, and one along the ridge
       const count = Math.max(1, Math.round((s1 - s0) / size(1.6)));
       for (let i = 1; i < count; i++) {
@@ -1027,6 +1052,36 @@
     });
   }
 
+  /* The flooring of a room or area: [colour, material]. */
+  function floorOf(el) {
+    const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
+    const chosen = { chevron: [C.floor, 'boards'], herringbone: [C.floor, 'herringbone'], limestone: ['#d9d0bf', 'limestone'], tile: ['#ded5c6', 'tile'], marble: [C.marble, 'marble'], paleoak: ['#cbb293', 'planks'] }[el.floor];
+    const finish = chosen || { wood: [C.floor, 'boards'], tile: ['#ded5c6', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
+    return { kind, finish };
+  }
+  /* The strips that can lie where one floor meets another. */
+  const TRANSITIONS = { brass: C.brass, oak: C.darkwood, black: C.frameblack, marble: C.marble };
+  function area_(b3, up, zone, elements, height, usual, holes, rims, above) {
+    const ring = without(M.ring(zone));
+    if (ring.length < 3) return;
+    const { kind, finish } = floorOf(zone);
+    const colour = finish ? finish[0] : /^#[0-9a-f]{6}$/i.test(zone.fill) ? zone.fill : null;
+    if (colour) layer(b3, ring, -0.006, 0.004, colour, { mat: finish && finish[1] }, holes, rims);
+    const strip = TRANSITIONS[zone.transition];
+    if (strip) {
+      // only where the area meets open floor, not where it runs along a wall
+      const walls = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length], p.t])
+        : e.type === 'wall' ? [[e.a, e.b, e.thick]] : []));
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length], mid = G.mid(a, b);
+        if (walls.some(([p, q, t]) => G.dist(mid, G.projectOnSegment(mid, p, q).point) < (t || usual) / 2 + 0.08)) return;
+        const u = G.unit(G.sub(b, a)), n = { x: -u.y * 0.025, y: u.x * 0.025 };
+        b3.prism([G.add(a, n), G.add(b, n), G.sub(b, n), G.sub(a, n)], 0, 0.009, strip, { flat: true });
+      });
+    }
+    if (zone.ceiling) ceiling(up, { ...zone, fill: '' }, { inner: W.faces(ring, 0.001).inner }, height, above);
+  }
+
   /* ---------- the whole plan ---------- */
 
   /* `elements` are those to show, `usual` the project's wall thickness. */
@@ -1034,8 +1089,11 @@
     const b3 = builder(), up = builder();
     const openings = elements.filter((e) => OPENINGS.includes(e.type));
 
+    // open-plan areas: their own flooring laid over the room's, their own ceiling cut into it
+    const zones = elements.filter((e) => e.type === 'room' && e.zone);
+    const zoneRoofs = zones.filter((z) => z.ceiling).flatMap((z) => triangulate(without(M.ring(z))));
     for (const el of elements) {
-      if (el.type === 'room') {
+      if (el.type === 'room' && !el.zone) {
         const corners = M.ring(el);
         const f = W.faces(corners, usual);
         const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
@@ -1058,7 +1116,7 @@
           wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, walls, openings,
             el.mouldings !== false && !OUTSIDE.includes(kind));
         });
-        ceiling(up, el, f, roof, el.double ? [] : above);
+        ceiling(up, el, f, roof, el.double ? [] : [...above, ...zoneRoofs], openings.filter((o) => o.style === 'gablewall'), b3);
       } else if (el.type === 'wall' || el.type === 'curve') {
         const line = M.outline(el), t = el.thick || usual;
         for (let i = 1; i < line.length; i++) {
@@ -1073,9 +1131,10 @@
       }
     }
     for (const el of openings) filling(b3, el, height);
+    for (const zone of zones) area_(b3, up, zone, elements, height, usual, holes, rims, above);
     // a rail round a double-height opening, wherever this floor has no wall to stop you
     if (open.length) {
-      const near = elements.flatMap((e) => (e.type === 'room' ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length]])
+      const near = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length]])
         : e.type === 'wall' ? [[e.a, e.b]] : []));
       for (const ring of open) ring.forEach((a, i) => {
         const b = ring[(i + 1) % ring.length], middle = G.mid(a, b);
