@@ -699,6 +699,11 @@
     const all = picked ? [picked.line[0].build] : thickTargets().flatMap((e) => (e.type === 'room' ? e.pts.map((p) => p.build) : [e.build]));
     const values = new Set(all.map((b) => b || ''));
     $('sel-build').value = values.size === 1 ? [...values][0] : 'mixed';
+    const highs = new Set((picked ? [picked.line[0].high] : thickTargets().flatMap((e) => (e.type === 'room' ? e.pts.map((p) => p.high) : [e.high]))).map((h) => h || 0));
+    const high = highs.size === 1 ? [...highs][0] : null, low = /^half/.test($('sel-build').value);
+    $('sel-high-name').textContent = low ? 'Height of the solid part' : 'Wall height';
+    $('sel-high').value = high ? lengthText(high) : '';
+    $('sel-high').placeholder = high === null ? 'Mixed' : low ? lengthText(1.0668) : 'Up to the ceiling';
     $('sel-build-name').textContent = picked || !thickTargets().some((e) => e.type === 'room') ? 'Made of' : 'All its walls are made of';
   }
 
@@ -706,6 +711,15 @@
     const picked = pickedWall(), el = only();
     const edge = picked ? { id: picked.el.id, index: picked.index } : el && el.type === 'wall' ? { id: el.id, index: 0 } : null;
     commit(W.setBuild(state.elements, thickTargets().map((e) => e.id), value, edge));
+    refreshInspector();
+  }
+
+  function setHigh(typed) {
+    const text = typed.trim(), value = text ? U.parseLength(text, state.units) : 0;
+    if (text && !(value >= 0.2 && value <= 8)) { say('Type a wall height such as 42" or 3\' 6".'); return refreshInspector(); }
+    const picked = pickedWall(), el = only();
+    const edge = picked ? { id: picked.el.id, index: picked.index } : el && el.type === 'wall' ? { id: el.id, index: 0 } : null;
+    commit(W.setHigh(state.elements, thickTargets().map((e) => e.id), value, edge));
     refreshInspector();
   }
 
@@ -1843,7 +1857,7 @@
     const bare = ({ x, y }) => ({ x, y });
     const walls = room.pts.map((p, i) => {
       const wall = { id: M.uid(), layer: room.layer, type: 'wall', label: '',
-        a: bare(p), b: bare(room.pts[(i + 1) % room.pts.length]), ...(p.t ? { thick: p.t } : {}), ...(p.build ? { build: p.build } : {}) };
+        a: bare(p), b: bare(room.pts[(i + 1) % room.pts.length]), ...(p.t ? { thick: p.t } : {}), ...(p.build ? { build: p.build } : {}), ...(p.high ? { high: p.high } : {}) };
       return p.arc ? E.setExtent(wall, p.arc) : wall;
     });
     const name = room.label ? [{ id: M.uid(), layer: room.layer, type: 'text', p: G.centroid(room.pts), text: room.label }] : [];
@@ -1892,6 +1906,7 @@
     }
     setThickness(value);
   });
+  $('sel-high').addEventListener('change', (e) => setHigh(e.target.value));
   $('sel-build').addEventListener('change', (e) => setBuild(e.target.value));
   $('sel-thick-all').addEventListener('click', () => setThickness(thicknessShown() || state.wallThickness, true));
 
@@ -2172,7 +2187,8 @@
       line.forEach((end, index) => {
         const away = G.unit(G.sub(end, line[1 - index]));
         points.push({ id: only1.id, kind: 'extend', index, p: G.add(end, G.mul(away, 30 / view.scale)), end, away,
-          thick: side ? only1.pts[side.index].t : only1.thick, build: side ? only1.pts[side.index].build : only1.build });
+          thick: side ? only1.pts[side.index].t : only1.thick, build: side ? only1.pts[side.index].build : only1.build,
+          high: side ? only1.pts[side.index].high : only1.high });
       });
     }
     return [...points, { kind: 'turn', p: { x: box.cx, y: box.minY - above / view.scale }, pivot: { x: box.cx, y: box.cy } }];
@@ -2372,7 +2388,7 @@
         const other = h.index ? el.a : el.b;
         if (G.dot(G.sub(to, other), h.away) > 0.1) state.elements = action.elements.map((e) => (e === el ? { ...e, [h.index ? 'b' : 'a']: to } : e));
       } else { // a side of a room carries on past its corner as a wall of its own
-        state.elements = by > 0.05 ? [...action.elements, { id: action.newId, layer: el.layer, type: 'wall', label: '', a: h.end, b: to, ...(h.thick ? { thick: h.thick } : {}), ...(h.build ? { build: h.build } : {}) }] : action.elements;
+        state.elements = by > 0.05 ? [...action.elements, { id: action.newId, layer: el.layer, type: 'wall', label: '', a: h.end, b: to, ...(h.thick ? { thick: h.thick } : {}), ...(h.build ? { build: h.build } : {}), ...(h.high ? { high: h.high } : {}) }] : action.elements;
       }
       refreshInspector();
       return;

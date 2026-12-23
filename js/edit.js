@@ -248,7 +248,10 @@
       const pts = el.pts.slice();
       // a corner keeps the thickness and curve of the wall that starts there; a new one
       // copies the thickness of the wall it split, and both halves come out straight
-      const keep = (from) => (from.t || from.build ? { x: p.x, y: p.y, ...(from.t ? { t: from.t } : {}), ...(from.build ? { build: from.build } : {}) } : p);
+      const keep = (from) => {
+        const { x, y, arc, ...made } = from; // thickness, what it is made of and how high it stands
+        return Object.keys(made).length ? { x: p.x, y: p.y, ...made } : p;
+      };
       if (handle.kind === 'add') {
         const { arc, ...straight } = pts[handle.index];
         pts[handle.index] = straight;

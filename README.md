@@ -240,7 +240,7 @@ Tap the + on a wall to add a corner. Corner angles can be shown or hidden on the
 
 - Walls are 6 inches (15 cm) thick to begin with. Change that for a whole project under Options, "Scale, grid and walls".
 - To change one wall, tap it with the Select tool: the panel shows only that wall, with its length, thickness, curve and **Delete this wall**. **Select whole room** goes back to the room, as does tapping inside it. A wall shared by two rooms changes in both.
-- **Made of** turns a wall, or all the walls of a room, into glass with black frames, a half wall (with or without glass above), a wood slat feature wall, an open slat divider, a fluted wall or fluted marble.
+- **Made of** turns a wall, or all the walls of a room, into glass with black frames, a half wall (with or without glass above), a wood slat feature wall, an open slat divider, a fluted wall or fluted marble. **Wall height** lowers a wall below the ceiling; on a half wall it sets the solid part (42 inches to begin with).
 - **Options → Open all doors / Close all doors**, also a button in the 3D view, sets every door at once; each door can still be set on its own.
 - Each room shows the length of every wall on the inside face and the outside face, and its floor area inside the walls. Under **Options**, "Show on the plan" has a separate tick box for inside sizes, outside sizes, centre-line sizes, door and window widths, floor area and corner angles, so any mix can be shown. Exports follow the same ticks.
 - Room names: "Room names (every room)" under "Show on the plan" shows or hides them all. A selected room also has **Show this room's name** for that one. Handwritten names hide the same way. Changing the tick for all rooms overrides the single ones.

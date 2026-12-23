@@ -63,7 +63,7 @@
     const out = [];
     room.pts.forEach((p, edge) => {
       for (const q of wallLine(room, edge).slice(0, -1)) {
-        out.push({ x: q.x, y: q.y, ...(p.t ? { t: p.t } : {}), ...(p.build ? { build: p.build } : {}), edge });
+        out.push({ x: q.x, y: q.y, ...(p.t ? { t: p.t } : {}), ...(p.build ? { build: p.build } : {}), ...(p.high ? { high: p.high } : {}), edge });
       }
     });
     return out;

@@ -79,6 +79,11 @@
     return setOnWalls(elements, ids, edge, 'build', 'build', build || null);
   }
 
+  /* How high walls stand; 0 goes back to the ceiling (or a half wall's usual height). */
+  function setHigh(elements, ids, high, edge) {
+    return setOnWalls(elements, ids, edge, 'high', 'high', high > 0 ? high : null);
+  }
+
   function setOnWalls(elements, ids, edge, pointKey, wallKey, value) {
     const chosen = edge ? elements.find((e) => e.id === edge.id) : null;
     let line = null;
@@ -270,7 +275,7 @@
     return [[start[0], finish[0]], [start[1], finish[1]]];
   }
 
-  const Walls = { freeFaces, adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, setBuild, targets, snapMeasure };
+  const Walls = { freeFaces, adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, setBuild, setHigh, targets, snapMeasure };
 
   if (node && module.exports) module.exports = Walls;
   else root.Walls = Walls;
