@@ -11,7 +11,13 @@
   const UNDER = [['sides', 'Side boards'], ['closed', 'Boxed in to the floor'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
   const PIECES = [['treads', 'Treads', '#c6a57c'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
     ['handrail', 'Handrail', '#98775a'], ['balusters', 'Railing infill', '#2e2c2a'], ['posts', 'Newel posts', '#98775a']];
-  const RISE = 0.18, RAIL = 0.9, THICK = 0.045, NOSE = 0.025;
+  const RAIL = 0.9, THICK = 0.045, NOSE = 0.025;
+  /* The usual house stair: a 7" riser and an 11" tread. CODE is what US residential code (IRC R311.7) allows:
+     risers no taller than 7 3/4", treads no shallower than 10", at least 36" wide. */
+  const RISE = 7 * 0.0254, TREAD = 11 * 0.0254;
+  const CODE = { rise: 7.75 * 0.0254, tread: 10 * 0.0254, width: 36 * 0.0254 };
+  /* How far a winder's inside corner is opened up, so each wedge is still 6" deep at its narrow end. */
+  const WIND = 0.23, UWIND = 0.76;
   const STANDARD = 39 * 0.0254; // the usual width of a house stair
 
   let ceiling = 2.4; // a stair with no height of its own climbs to the top of the walls
@@ -26,6 +32,8 @@
     return {
       steps: s.steps >= 3 && s.steps <= 40 ? Math.round(s.steps) : 0,
       width: s.width >= 0.4 && s.width <= 4 ? s.width : 0,
+      riser: s.riser >= 0.1 && s.riser <= 0.3 ? s.riser : RISE,
+      tread: s.tread >= 0.15 && s.tread <= 0.6 ? s.tread : TREAD,
       rail: pick(s.rail, RAILS), style: pick(s.style, RAIL_STYLES), under: pick(s.under, UNDER),
       nosing: s.nosing !== false, down: !!s.down,
       runner: /^#[0-9a-f]{6}$/i.test(s.runner) ? s.runner : '',
@@ -101,13 +109,21 @@
   const flatOf = (d, w, o) => Math.min(d, o.width ? w - 0.2 : w * 0.45);
   const armOf = (s, h, o) => Math.min(s, o.width ? h - 0.2 : h * 0.45);
 
+  /* How far each straight run stops short of a winding turn. */
+  function setBack(kind, w, h, d) {
+    if (kind === 'winder') return Math.min(WIND, Math.max(0, Math.min(w, h) - d - 0.05));
+    if (kind === 'uwinder') return Math.min(Math.max(0, (UWIND - (h - 2 * d)) / 2), Math.max(0, w - d - 0.05));
+    return 0;
+  }
+
   /* The width of the run and the length of each straight leg, not counting the corner or landing it turns on. */
   function dims(el) {
     const o = options(el), kind = kindOf(el), w = el.w, h = el.h, d = widthOf(kind, w, h, o.width);
     const out = (...runs) => ({ kind, width: d, runs: runs.map(([name, length]) => ({ name, length })) });
     if (kind === 'straight' || kind === 'landing') return out(['Length', Math.max(w, h)]);
-    if (kind === 'l' || kind === 'winder') return out(['First run', w - d], ['Second run', h - d]);
-    if (kind === 'u' || kind === 'uwinder') return out(['Each run', w - flatOf(d, w, o)]);
+    const back = setBack(kind, w, h, d);
+    if (kind === 'l' || kind === 'winder') return out(['First run', w - d - back], ['Second run', h - d - back]);
+    if (kind === 'u' || kind === 'uwinder') return out(['Each run', w - flatOf(d, w, o) - back]);
     if (kind === 'three') return out(['First and last run', w - d], ['Middle run', h - 2 * d]);
     if (kind === 't') return out(['Lower run', h - armOf(d, h, o)], ['Each side run', (w - d) / 2]);
     return out();
@@ -166,14 +182,81 @@
     if (kind === 'straight' || kind === 'landing') {
       const long = Math.max(a, d);
       [w, h] = el.w >= el.h ? [long, d] : [d, long];
-    } else if (kind === 'l' || kind === 'winder') { w = a + d; h = b + d; }
+    } else if (kind === 'l' || kind === 'winder') { const back = kind === 'winder' ? WIND : 0; w = a + d + back; h = b + d + back; }
     else if (kind === 'u' || kind === 'uwinder') {
       const gap = Math.max(0, el.h - 2 * now.width); // the space between the two runs
-      w = a + d; h = 2 * d + gap;
+      h = 2 * d + gap; w = a + d + (kind === 'uwinder' ? Math.max(0, (UWIND - gap) / 2) : 0);
     } else if (kind === 'three') { w = a + d; h = b + 2 * d; }
     else if (kind === 't') { w = 2 * b + d; h = a + d; }
     const stair = d ? { ...el.stair, width: d } : { ...el.stair };
     return { w, h, stair };
+  }
+
+  /* The footprint that keeps a stair comfortable after it has been stretched or its settings changed: the run stays
+     its own width (39" unless another was typed) and every tread keeps its depth, so dragging a side only moves treads
+     from one leg of a turning stair to another. `was` is the stair before the drag, to tell which side moved. */
+  function hold(el, was) {
+    const now = dims(el), kind = now.kind, o = options(el);
+    if (!now.runs.length) return { w: el.w, h: el.h, stair: { ...el.stair } };
+    const d = o.width || STANDARD, t = o.tread;
+    const gap = Math.max(0, el.h - 2 * d);
+    // the stair at this width with room to spare, to count the treads in its straight runs
+    const roomy = kind === 'straight' || kind === 'landing' ? { ...el, w: 6, h: d }
+      : { ...el, w: kind === 't' ? 9 : 5, h: kind === 'u' || kind === 'uwinder' ? 2 * d + gap : 5 };
+    const plan = layout({ ...roomy, stair: { ...el.stair, width: d } }), n = flights(plan);
+    const total = n.reduce((a, b) => a + b, 0);
+    const movedW = was && Math.abs(el.w - was.w) > 1e-6, movedH = was && Math.abs(el.h - was.h) > 1e-6;
+    const clamp = (v, least, most) => Math.max(least, Math.min(most, Math.round(v)));
+    const before = dims(was || el).runs.map((r) => r.length);
+    let runs;
+    if (kind === 'straight') runs = [total * t];
+    else if (kind === 'landing') runs = [total * t + Math.max(d, 0.9)];
+    else if (kind === 'l' || kind === 'winder') {
+      const back = kind === 'winder' ? WIND : 0;
+      const share = before[0] / (before[0] + before[1] || 1);
+      const a = movedW ? clamp((el.w - d - back) / t, 1, total - 1)
+        : movedH ? total - clamp((el.h - d - back) / t, 1, total - 1) : clamp(total * share, 1, total - 1);
+      runs = [a * t, (total - a) * t];
+    } else if (kind === 'u' || kind === 'uwinder') runs = [Math.ceil(total / 2) * t];
+    else if (kind === 'three') {
+      const share = before[0] / (2 * before[0] + before[1] || 1);
+      const ends = movedH ? clamp((total - clamp((el.h - 2 * d) / t, 1, total - 2)) / 2, 1, (total - 1) / 2)
+        : clamp(movedW ? (el.w - d) / t : total * share, 1, (total - 1) / 2);
+      runs = [ends * t, (total - 2 * ends) * t];
+    } else { // a split stair: one stem and two arms alike
+      const climb = n[0] + n[1];
+      const share = before[1] / (before[0] + before[1] || 1);
+      const arm = clamp(movedW ? (el.w - d) / 2 / t : movedH ? climb - (el.h - d) / t : climb * share, 1, climb - 1);
+      runs = [(climb - arm) * t, arm * t];
+    }
+    const base = kind === 'straight' || kind === 'landing' ? { ...el, w: el.w >= el.h ? 6 : d, h: el.w >= el.h ? d : 6 } : roomy;
+    return resize({ ...base, stair: { ...el.stair, width: d } }, { width: d, runs });
+  }
+
+  /* A footprint for this turning (or straight) stair that fits a space `across` by `deep`, trying every way of
+     sharing the treads between its legs, the most even first. `turned` means it fits a quarter turn round. */
+  function fitting(el, across, deep) {
+    const now = hold(el), size = { ...el, ...now }, kind = kindOf(size), o = options(size);
+    const tries = [now];
+    if (kind === 'l' || kind === 'winder') {
+      const total = flights(layout(size)).reduce((a, b) => a + b, 0);
+      const order = Array.from({ length: total - 1 }, (_, i) => i + 1).sort((a, b) => Math.abs(a - total / 2) - Math.abs(b - total / 2));
+      for (const a of order) tries.push(resize(size, { runs: [a * o.tread, (total - a) * o.tread] }));
+    }
+    for (const t of tries) {
+      if (t.w <= across && t.h <= deep) return { ...t, turned: false };
+      if (t.h <= across && t.w <= deep) return { ...t, turned: true };
+    }
+    return null;
+  }
+
+  /* What building code would say about this stair, in words; empty when it passes. */
+  function faults(plan) {
+    const out = [], d = depthOf(plan) || plan.going;
+    if (plan.rise > CODE.rise + 1e-4) out.push('The risers are taller than the 7 3/4" code limit: add steps.');
+    if (plan.kind !== 'spiral' && plan.kind !== 'curved' && d < CODE.tread - 1e-4) out.push('The treads are shallower than the 10" code minimum.');
+    if (plan.o.width && plan.o.width < CODE.width - 1e-4) out.push('Narrower than the 36" code minimum.');
+    return out;
   }
 
   /* Returns the steps in order of climbing. `fixed` counts the landings and winders, `want` the risers asked for. */
@@ -204,21 +287,22 @@
       return [...flight(to(0), to(run), wide, a), landing(mine.left, mine.right), ...flight(to(run + flat), to(long), wide, b)];
     }
     if (kind === 'l' || kind === 'winder') {
-      const d = widthOf(kind, w, h, o.width);
+      const d = widthOf(kind, w, h, o.width), s = setBack(kind, w, h, d);
       const cx = w / 2 - d, cy = Y + d;
-      const left = [P(cx, Y), P(w / 2, Y), P(w / 2, cy)], right = [P(cx, cy), P(cx, cy)];
+      const left = [P(cx - s, Y), P(w / 2, Y), P(w / 2, cy + s)];
+      const right = s ? [P(cx - s, cy), P(cx, cy), P(cx, cy + s)] : [P(cx, cy), P(cx, cy)];
       const turn = kind === 'l' ? [landing(left, right)] : winders(left, right, 3);
-      const [a, b] = even([w - d, h - d], turn.length);
-      return [...flight(P(X, Y + d / 2), P(cx, Y + d / 2), d, a), ...turn, ...flight(P(w / 2 - d / 2, cy), P(w / 2 - d / 2, h / 2), d, b)];
+      const [a, b] = even([w - d - s, h - d - s], turn.length);
+      return [...flight(P(X, Y + d / 2), P(cx - s, Y + d / 2), d, a), ...turn, ...flight(P(w / 2 - d / 2, cy + s), P(w / 2 - d / 2, h / 2), d, b)];
     }
     if (kind === 'u' || kind === 'uwinder') {
       const d = widthOf(kind, w, h, o.width);
-      const flat = flatOf(d, w, o), cx = w / 2 - flat;
-      const left = [P(cx, h / 2 - d), P(cx, Y + d)];
-      const right = [P(cx, h / 2), P(w / 2, h / 2), P(w / 2, Y), P(cx, Y)];
+      const flat = flatOf(d, w, o), cx = w / 2 - flat, s = setBack(kind, w, h, d), e = cx - s;
+      const left = s ? [P(e, h / 2 - d), P(cx, h / 2 - d), P(cx, Y + d), P(e, Y + d)] : [P(cx, h / 2 - d), P(cx, Y + d)];
+      const right = [P(e, h / 2), P(w / 2, h / 2), P(w / 2, Y), P(e, Y)];
       const turn = kind === 'u' ? [landing(left, right)] : winders(left, right, 5);
-      const [a, b] = even([w - flat, w - flat], turn.length);
-      return [...flight(P(X, h / 2 - d / 2), P(cx, h / 2 - d / 2), d, a), ...turn, ...flight(P(cx, Y + d / 2), P(X, Y + d / 2), d, b)];
+      const [a, b] = even([w - flat - s, w - flat - s], turn.length);
+      return [...flight(P(X, h / 2 - d / 2), P(e, h / 2 - d / 2), d, a), ...turn, ...flight(P(e, Y + d / 2), P(X, Y + d / 2), d, b)];
     }
     if (kind === 'three') {
       const d = widthOf(kind, w, h, o.width);
@@ -264,7 +348,9 @@
   function layout(el) {
     const o = options(el), kind = kindOf(el), w = el.w, h = el.h;
     const height = el.tall > 0 ? el.tall : ceiling;
-    const want = o.steps || Math.max(3, Math.round(height / RISE));
+    // as near the wanted riser as a whole number of steps comes, and never over the code maximum for a usual one
+    let want = o.steps || Math.max(3, Math.round(height / o.riser));
+    if (!o.steps && o.riser <= CODE.rise && height / want > CODE.rise + 1e-9) want++;
     let steps, rails, going, risers;
     const reach = (s) => len(sub(mid(s.left[s.left.length - 1], s.right[s.right.length - 1]), mid(s.left[0], s.right[0])));
     if (kind === 't') {
@@ -480,7 +566,7 @@
     return plan;
   }
 
-  const Stairs = { is, kindOf, options, dims, resize, depthOf, deepen, strip, STANDARD, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  const Stairs = { is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);

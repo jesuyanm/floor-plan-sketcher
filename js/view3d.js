@@ -482,7 +482,7 @@ void main() {
       program = derivs ? link(VERTEX, FRAGMENT(true)) : null;
       if (!program) { derivs = null; program = link(VERTEX, FRAGMENT(false)); }
       if (!program) throw new Error('This browser cannot show 3D.');
-      buffers = { ceiling: gl.createBuffer(), ceilingLines: gl.createBuffer(), solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer(), walker: gl.createBuffer(), walkerClear: gl.createBuffer() };
+      buffers = { ceiling: gl.createBuffer(), ceilingLines: gl.createBuffer(), solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer(), trimLines: gl.createBuffer(), walker: gl.createBuffer(), walkerClear: gl.createBuffer() };
       shadow = null;
       if (!small && gl.getExtension('WEBGL_depth_texture')) { // a map of what the sun can see, for shadows
         shadowProgram = link(SHADOW_VERTEX, SHADOW_FRAGMENT);
@@ -517,7 +517,7 @@ void main() {
     }
 
     function upload() {
-      for (const key of ['solid', 'clear', 'lines', 'clearLines', 'ceiling', 'ceilingLines']) {
+      for (const key of ['solid', 'clear', 'lines', 'clearLines', 'trimLines', 'ceiling', 'ceilingLines']) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
         gl.bufferData(gl.ARRAY_BUFFER, mesh[key] || new Float32Array(0), gl.STATIC_DRAW);
       }
@@ -904,6 +904,7 @@ void main() {
         gl.disable(gl.POLYGON_OFFSET_FILL);
         gl.uniform4f(paint, 0.34, 0.34, 0.36, 1);
         draw('lines', gl.LINES);
+        draw('trimLines', gl.LINES);
         if (under) draw('ceilingLines', gl.LINES);
         gl.uniform4f(paint, 0.62, 0.62, 0.65, 1); // glass, water and leaves: lighter lines you can see through
         draw('clearLines', gl.LINES);
@@ -913,8 +914,18 @@ void main() {
       gl.uniform1f(plain, 0);
       gl.uniform1f(gl.getUniformLocation(program, 'fogFrom'), outdoors ? Math.max(60, (cam.far || 0) * 2.5) : 1e9);
       if (outdoors) paintGround();
+      // the drawn look inks every edge of every piece, so the faces are set back a hair for the lines to sit on top
+      if (sketchOn) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); }
       draw('solid');
       if (under) draw('ceiling');
+      if (sketchOn) {
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.uniform1f(plain, 1);
+        gl.uniform4f(paint, 0.13, 0.12, 0.11, 1);
+        draw('lines', gl.LINES);
+        if (under) draw('ceilingLines', gl.LINES);
+        gl.uniform1f(plain, 0);
+      }
       if (follow) drawFigure('walker');
       // glass, water and leaves are drawn after, and do not hide each other
       gl.enable(gl.BLEND);

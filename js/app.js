@@ -52,6 +52,7 @@
   let writing = [];     // examples of this person's handwriting
   let held = [];        // small Draw strokes, kept a moment in case they are letters
   let heldTimer;
+  let settled = null;   // writing just judged, so the next letter can still join it
   let toolBeforeErase = 'draw';
   const pointers = new Map();
 
@@ -419,6 +420,7 @@
 
   /* A sink asked for over a square outline takes that outline's shape. */
   function shaped(element, box) {
+    if (window.Stairs.is(element)) return keepStair(element);
     if (!box || element.type !== 'sink' || element.style) return element;
     const side = (v) => G.roundTo(Math.min(1.8, Math.max(0.3, v)), 0.05);
     return { ...element, style: 'square', w: side(box.w), h: side(box.h), angle: 0, item: box.w < box.h * 1.2 && box.h < box.w * 1.2 ? 'Square sink' : 'Rectangular sink' };
@@ -474,7 +476,11 @@
     }
     const result = readStroke(raw);
     if (!result) return;
-    if (!result.confident) { openQuestion(result, raw); return; }
+    if (!result.confident) {
+      openQuestion(result, raw);
+      if (oneLetter([raw])) keepStrokes([raw], snapshot());
+      return;
+    }
 
     ghost = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : { pts: raw, start: performance.now() };
     apply(result, raw, 0);
@@ -776,7 +782,7 @@
     St.setCeiling(climb());
     const plan = St.layout(el), o = plan.o, form = plan.kind;
     const size = (m) => (state.units === 'ft' ? `${(m / 0.0254).toFixed(1)} in` : `${(m * 100).toFixed(1)} cm`);
-    const hard = plan.rise > 0.2 ? ' Steep: add steps.' : (St.depthOf(plan) || plan.going) < 0.22 ? ' Short treads: make it longer or use fewer steps.' : '';
+    const hard = St.faults(plan).map((f) => ` ${f}`).join('');
     $('sel-stair-facts').textContent = `${plan.risers} steps, ${size(plan.rise)} high and ${size(St.depthOf(plan) || plan.going)} deep, climbing ${U.formatLength(plan.height, state.units, state.precision)}.${hard}`;
     $('stair-steps').value = o.steps || '';
     $('stair-climb').value = el.tall > 0 ? lengthText(el.tall) : '';
@@ -811,14 +817,67 @@
     $('stair-nosing').checked = o.nosing;
     $('stair-down-row').hidden = form === 't';
     $('stair-down').checked = o.down;
+    suggestStairs(el);
   }
+
+  /* A staircase with its width and tread depth kept: after it is made, stretched or changed. */
+  function keepStair(el, was) {
+    const St = window.Stairs;
+    if (!St.is(el)) return el;
+    St.setCeiling(climb());
+    return { ...el, ...St.hold(el, was) };
+  }
+
+  /* When a straight or L-shaped stair is bigger than its room, offer a shape that fits with the same comfortable steps. */
+  let stairFix = null;
+  function suggestStairs(el) {
+    const St = window.Stairs, box = $('stair-suggest');
+    stairFix = null;
+    box.hidden = true;
+    const kind = St.kindOf(el);
+    if (!['straight', 'landing', 'l'].includes(kind)) return;
+    const rooms = visible().filter((e) => e.type === 'room' && G.pointInPolygon(el.c, M.ring(e)));
+    const room = rooms.find((e) => !e.zone) || rooms[0];
+    if (!room) return;
+    const inner = room.zone ? [M.ring(room)] : W.faces(M.ring(room), state.wallThickness).inner;
+    const turned = G.bbox(inner.flat().map((p) => G.rotate(p, -el.angle)));
+    const across = turned.maxX - turned.minX + 0.02, deep = turned.maxY - turned.minY + 0.02;
+    if ((el.w <= across && el.h <= deep) || (el.h <= across && el.w <= deep)) return;
+    const shape = (name) => L.restyle(el, L.ITEMS.find((i) => i.name === name));
+    const options = [
+      ['L-shaped stairs', 'Reshape the L to fit', 'An L with these treads fits if the legs are shared out differently.'],
+      ['Winder stairs', 'Use winder stairs', 'There is not room for this stair at a comfortable tread depth. Winder stairs turn the corner on three wedge steps and keep the same treads.'],
+      ['U-shaped winder stairs', 'Use U-shaped winder stairs', 'There is not room for an L at a comfortable tread depth. Winder stairs that double back fit, with the same treads.'],
+    ];
+    for (const [name, label, why] of options) {
+      const next = shape(name), fit = St.fitting(next, across, deep);
+      if (!fit) continue;
+      const angle = el.angle + (fit.turned ? Math.PI / 2 : 0);
+      // slid back inside the room
+      const half = (fit.turned ? { x: fit.h, y: fit.w } : { x: fit.w, y: fit.h });
+      const at = G.rotate(el.c, -el.angle);
+      const slide = (v, lo, hi, size) => Math.max(lo + size / 2, Math.min(hi - size / 2, v));
+      const c = G.rotate({ x: slide(at.x, turned.minX, turned.maxX, half.x), y: slide(at.y, turned.minY, turned.maxY, half.y) }, el.angle);
+      stairFix = { ...next, w: fit.w, h: fit.h, stair: fit.stair, angle, c };
+      $('stair-suggest-why').textContent = why;
+      $('stair-suggest-use').textContent = label;
+      $('stair-suggest-use').hidden = false;
+      box.hidden = false;
+      return;
+    }
+    const need = St.hold(shape('U-shaped winder stairs'));
+    $('stair-suggest-why').textContent = `No comfortable stair of this height fits this room. The smallest turning stair needs about ${lengthText(need.w)} by ${lengthText(need.h)}.`;
+    $('stair-suggest-use').hidden = true;
+    box.hidden = false;
+  }
+  $('stair-suggest-use').addEventListener('click', () => { const next = stairFix; if (next) updateSelected(() => next); });
 
   const setStair = (key, value) => updateSelected((el) => {
     const stair = { ...el.stair };
     if (value === undefined) delete stair[key]; else stair[key] = value;
     const next = { ...el, stair };
     if (!Object.keys(stair).length) delete next.stair;
-    return next;
+    return key === 'steps' ? keepStair(next, el) : next;
   });
 
   for (const [id, list] of [['stair-rail', 'RAILS'], ['stair-style', 'RAIL_STYLES'], ['stair-under', 'UNDER']]) {
@@ -830,20 +889,18 @@
   $('stair-climb').addEventListener('change', (e) => {
     const typed = e.target.value.trim(), value = typed ? U.parseLength(typed, state.units) : 0;
     if (typed && !(value >= 0.3 && value <= 10)) { say('Type how high the stairs climb, such as 2.7 m or 9\'.'); refreshInspector(); return; }
-    updateSelected((el) => { const { tall, ...rest } = el; return value ? { ...rest, tall: value } : rest; });
+    updateSelected((el) => { const { tall, ...rest } = el; return keepStair(value ? { ...rest, tall: value } : rest, el); });
   });
-  // a riser height is met with a whole number of steps, so it lands as close as the climb allows
+  // a riser height is met with a whole number of steps, so it lands as close as the climb allows; it is kept if the climb changes
   $('stair-rise').addEventListener('change', (e) => {
     const value = U.parseLength(e.target.value.trim(), state.units);
     if (!(value >= 0.1 && value <= 0.3)) { say('Type a riser height such as 7" or 18 cm.'); refreshInspector(); return; }
-    window.Stairs.setCeiling(climb());
-    updateSelected((el) => ({ ...el, stair: { ...el.stair, steps: Math.min(40, Math.max(3, Math.round(window.Stairs.layout(el).height / value))) } }));
+    updateSelected((el) => { const { steps, ...stair } = el.stair || {}; return keepStair({ ...el, stair: { ...stair, riser: value } }, el); });
   });
   $('stair-depth').addEventListener('change', (e) => {
     const value = U.parseLength(e.target.value.trim(), state.units);
     if (!(value >= 0.15 && value <= 0.6)) { say('Type a tread depth such as 10" or 25 cm.'); refreshInspector(); return; }
-    window.Stairs.setCeiling(climb()); // the same step count the panel shows
-    updateSelected((el) => ({ ...el, ...window.Stairs.deepen(el, value) }));
+    updateSelected((el) => keepStair({ ...el, stair: { ...el.stair, tread: value } }, el));
   });
   $('stair-style').addEventListener('change', (e) => setStair('style', e.target.value));
   $('stair-under').addEventListener('change', (e) => setStair('under', e.target.value));
@@ -856,7 +913,7 @@
     setStair('steps', typed ? value : undefined);
   });
   // the run's width and each leg's length are set on their own; the footprint follows from them
-  const resizeStair = (change) => updateSelected((el) => ({ ...el, ...window.Stairs.resize(el, change) }));
+  const resizeStair = (change) => updateSelected((el) => keepStair({ ...el, ...window.Stairs.resize(el, change) }, el));
   $('stair-width').addEventListener('change', (e) => {
     const value = U.parseLength(e.target.value.trim(), state.units);
     if (!(value >= 0.4 && value <= 4)) { say('Type a stair width such as 99 cm or 39".'); refreshInspector(); return; }
@@ -958,7 +1015,7 @@
     $('sel-style').replaceChildren(...styles.map((entry) => {
       const pick = control('button', { type: 'button', 'aria-pressed': String(entry === current) });
       pick.append(control('span', { textContent: entry.name }), thumbnailCopy(entry));
-      pick.addEventListener('click', () => updateSelected((el) => L.restyle(el, entry)));
+      pick.addEventListener('click', () => updateSelected((el) => keepStair(L.restyle(el, entry))));
       return pick;
     }));
 
@@ -1340,7 +1397,7 @@
   /* ---------- mouldings, cabinet fittings and door styles ---------- */
   const TRIM_FIELDS = [['sel-base', 'baseboard'], ['sel-crown', 'crown'], ['sel-wall-trim', 'wallTrim'], ['sel-trim-colour', 'trimColour']];
   const CABINETS = ['basecab', 'cornercab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'wallcab', 'glasscab', 'pantry', 'larder4', 'openlarder', 'larderwall',
-    'pantrywall', 'ovenwall', 'builtinshelves', 'bookshelf', 'fridgesurround', 'sideboard', 'cabinet', 'dresser', 'vanity', 'drawervanity', 'nightstand', 'shakerisland'];
+    'pantrywall', 'ovenwall', 'builtinshelves', 'bookshelf', 'fridgesurround', 'sideboard', 'cabinet', 'dresser', 'vanity', 'drawervanity', 'nightstand', 'shakerisland', 'kunit', 'kisland'];
   const SHELVES = ['bookshelf', 'builtinshelves', 'brassshelves', 'oakshelves', 'niche', 'seatshelves', 'cart'];
   function refreshFinishes(chosen) {
     const all = (list) => chosen.length > 0 && chosen.every((el) => M.BOXED.includes(el.type) && list.includes(el.style));
@@ -1351,7 +1408,76 @@
     if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-pulls').value = same('pulls'); }
     if (!$('sel-styled-row').hidden) $('sel-styled').checked = chosen.every((el) => el.styled !== false);
     if (!$('sel-leaf-row').hidden) $('sel-leaf').value = same('leaf');
+    refreshUnit(chosen);
+    refreshIsle(chosen);
   }
+
+  /* A cabinet's or island's own choices, shown when everything picked is the same sort of piece. */
+  const FRONTS = {
+    base: [['drawers', 'Drawers'], ['doors', 'Doors'], ['wide', 'Wide doors'], ['combo', 'Drawer over doors']],
+    wall: [['doors', 'Doors'], ['wide', 'Wide doors'], ['glass', 'Glass doors'], ['open', 'Open shelves']],
+    tall: [['combo', 'Drawers below, doors above'], ['doors', 'Doors below and above'], ['shelves', 'Drawers below, open shelves above']],
+  };
+  function refreshUnit(chosen) {
+    const first = chosen[0], kind = first && first.style === 'kunit' && ((first.unit || {}).kind || 'base');
+    const all = !!kind && chosen.every((el) => el.style === 'kunit' && ((el.unit || {}).kind || 'base') === kind);
+    $('sel-unit-row').hidden = !all;
+    if (!all) return;
+    const s = first.unit || {}, front = s.front || (kind === 'tall' ? 'combo' : kind === 'wall' ? 'doors' : 'drawers');
+    $('unit-front').replaceChildren(...FRONTS[kind].map(([value, name]) => new Option(name, value)));
+    $('unit-front').value = front;
+    $('unit-drawers-row').hidden = !(kind === 'base' ? front === 'drawers' : kind === 'tall' && front !== 'doors');
+    $('unit-drawers').value = s.drawers || 3;
+    $('unit-sink-row').hidden = kind !== 'base';
+    $('unit-sink').value = s.sink || '';
+    $('unit-split-row').hidden = $('unit-ovens-row').hidden = kind !== 'tall';
+    $('unit-split').value = lengthText(s.split || 0.9);
+    $('unit-ovens').checked = !!s.ovens;
+    $('unit-open-row').hidden = front === 'open';
+    $('unit-open').checked = !!s.open;
+  }
+  function refreshIsle(chosen) {
+    const all = chosen.length > 0 && chosen.every((el) => el.style === 'kisland');
+    $('sel-isle-row').hidden = !all;
+    if (!all) return;
+    const s = chosen[0].isle || {};
+    $('isle-seat').value = lengthText(s.seat >= 0 ? s.seat : 0.3);
+    $('isle-ends').value = s.ends || 'open';
+    $('isle-front').value = s.front || 'mix';
+    $('isle-drawers-row').hidden = !['drawers', 'mix'].includes(s.front || 'mix');
+    $('isle-drawers').value = s.drawers || 3;
+    for (const key of ['sink', 'hob', 'open']) $(`isle-${key}`).checked = !!s[key];
+  }
+  // one choice on every picked piece; an empty one is stored as nothing at all
+  const setPiece = (field, key, value) => commit(state.elements.map((el) => {
+    if (!selected.has(el.id)) return el;
+    const set = { ...el[field] };
+    if (value === undefined || value === '' || value === false) delete set[key]; else set[key] = value;
+    return { ...el, [field]: set };
+  }));
+  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front']]) {
+    $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
+  }
+  for (const [id, field] of [['unit-drawers', 'unit'], ['isle-drawers', 'isle']]) $(id).addEventListener('change', (e) => setPiece(field, 'drawers', Number(e.target.value)));
+  for (const [id, field, key] of [['unit-ovens', 'unit', 'ovens'], ['unit-open', 'unit', 'open'], ['isle-sink', 'isle', 'sink'], ['isle-hob', 'isle', 'hob'], ['isle-open', 'isle', 'open']]) {
+    $(id).addEventListener('change', (e) => setPiece(field, key, e.target.checked));
+  }
+  $('unit-split').addEventListener('change', (e) => {
+    const value = U.parseLength(e.target.value.trim(), state.units);
+    if (!(value >= 0.4 && value <= 1.6)) { say('Type how high the lower section goes, such as 36" or 90 cm.'); refreshInspector(); return; }
+    setPiece('unit', 'split', value);
+  });
+  // a longer overhang makes the top deeper; the cupboards stay where they are
+  $('isle-seat').addEventListener('change', (e) => {
+    const typed = e.target.value.trim(), value = /^0\s*("|in|cm|m|')?$/.test(typed) ? 0 : U.parseLength(typed, state.units);
+    if (!(value >= 0 && value <= 0.8)) { say('Type how far the top overhangs for seating, such as 12" or 30 cm (0 for none).'); refreshInspector(); return; }
+    commit(state.elements.map((el) => {
+      if (!selected.has(el.id)) return el;
+      const s = el.isle || {}, grow = value - (s.seat >= 0 ? s.seat : 0.3);
+      return { ...el, isle: { ...s, seat: value }, h: el.h + grow, c: G.add(el.c, G.rotate({ x: 0, y: grow / 2 }, el.angle || 0)) };
+    }));
+    refreshInspector();
+  });
   // one field on everything selected; the usual choice is stored as nothing at all
   const setFinish = (key, value) => commit(state.elements.map((el) => {
     if (!selected.has(el.id)) return el;
@@ -1516,9 +1642,9 @@
       const value = size === undefined ? undefined : below ? -size : size;
       if (value === undefined ? key === 'height' : !(value >= lo && value <= hi)) { say(hint); renderFloors(); return; }
       setFloor({ [key]: value });
-      // what hangs from the ceiling moves with it
-      if (key === 'height' && state.elements.some((el) => el.hung)) {
-        state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : el));
+      // what hangs from the ceiling moves with it, and stairs keep their treads for the new climb
+      if (key === 'height' && state.elements.some((el) => el.hung || window.Stairs.is(el))) {
+        state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : keepStair(el)));
         save();
         draw();
       }
@@ -1573,7 +1699,7 @@
       if (el.type === 'curve') return { ...el, r: value };
       return M.LINEAR.includes(el.type)
         ? { ...el, b: G.add(el.a, G.mul(G.unit(G.sub(el.b, el.a)), value)) }
-        : { ...el, [key]: value };
+        : keepStair({ ...el, [key]: value }, el);
     });
   }
   /* A typed length for the picked wall, on its inside face, outside face or middle. */
@@ -1721,7 +1847,29 @@
 
   function waitForWord() {
     clearTimeout(wordTimer);
-    if (word.length) wordTimer = setTimeout(readWord, WORD_PAUSE);
+    if (word.length) wordTimer = setTimeout(readWord, oneLetter(word) ? FIRST_LETTER_PAUSE : WORD_PAUSE);
+  }
+
+  /* One letter on its own, such as the D at the start of "door": the rest of the word is probably coming. */
+  const FIRST_LETTER_PAUSE = 2600; // ms
+  const oneLetter = (strokes) => strokes.length > 0 && strokes.length <= 2 && !!H.readLetter(strokes);
+  const keepStrokes = (strokes, before) => { settled = { strokes, before, after: snapshot(), tool, at: Date.now() }; };
+
+  /* The pen has gone on writing after the letters so far were judged too soon: take the question or the
+     result back and carry on with the same word. */
+  function rejoin(p) {
+    const was = settled;
+    settled = null;
+    if (!was || was.tool !== tool || Date.now() - was.at > 8000 || held.length || word.length) return;
+    const box = G.bbox(was.strokes.flat());
+    if (box.h * view.scale > LETTER_SIZE || !H.continues(was.strokes, p, 1 / view.scale)) return;
+    if (snapshot() !== was.after) return; // something else was changed since
+    pending = null;
+    ask.hidden = true;
+    closeChip();
+    if (was.after !== was.before) { stepHistory(history.past, history.future); history.future.pop(); }
+    if (tool === 'draw') held = was.strokes.slice(); else word = was.strokes.slice();
+    draw();
   }
 
   /* Turn a read word into what it stands for, where it was written. */
@@ -1797,8 +1945,8 @@
       pts: pts.length > 1 ? pts : [pts[0], pts[0]],
     }))));
     const ask = () => askWord(strokes, result, centre, 'Keep it as ink', keepInk);
-    if (result.confident) actOnWord(result.ranked[0].word, centre, ask);
-    else ask();
+    if (result.confident && !oneLetter(strokes)) actOnWord(result.ranked[0].word, centre, ask);
+    else { const before = snapshot(); ask(); keepStrokes(strokes, before); }
   }
 
   /* Acting without asking still leaves a way to say that was wrong. */
@@ -1848,7 +1996,7 @@
 
   function waitForLetters() {
     clearTimeout(heldTimer);
-    if (held.length) heldTimer = setTimeout(releaseHeld, held.length > 1 ? WRITING_PAUSE : LETTER_PAUSE);
+    if (held.length) heldTimer = setTimeout(releaseHeld, oneLetter(held) ? FIRST_LETTER_PAUSE : held.length > 1 ? WRITING_PAUSE : LETTER_PAUSE);
   }
 
   function drawStroke(raw) {
@@ -1882,7 +2030,7 @@
       ],
       pick: (i) => {
         if (i >= choices.length) { otherwise(); return; }
-        commit(state.elements.concat(onActive({ ...choices[i].element, id: M.uid() })));
+        commit(state.elements.concat(onActive({ ...keepStair(choices[i].element), id: M.uid() })));
       },
     }, strokes.flat());
   }
@@ -1915,18 +2063,25 @@
     const ruled = !strokes.some(H.isScrawl) && strokes.every(isStraight) && strokes.length < 5;
     const result = !ruled && H.looksWritten(strokes) ? H.read(strokes, writing) : null;
     // a clear word beats a drawing; a drawing beats a doubtful word
-    if (symbol && !(result && result.confident && result.ranked[0].score < 0.65)) { askSymbol(strokes, symbol, asShapes); return; }
+    if (symbol && !(result && result.confident && result.ranked[0].score < 0.65)) {
+      askSymbol(strokes, symbol, asShapes);
+      if (oneLetter(strokes)) keepStrokes(strokes, snapshot());
+      return;
+    }
     if (result && result.ranked[0].score <= 1.25) {
       const askAgain = () => askWord(strokes, result, centre, 'Keep as shapes', asShapes);
+      const before = snapshot();
       if (result.confident) actOnWord(result.ranked[0].word, centre, askAgain);
-      else askAgain();
+      else { askAgain(); keepStrokes(strokes, before); }
       return;
     }
     const letter = strokes.length <= 3 && !ruled && Math.max(box.w, box.h) * view.scale > 24 && H.readLetter(strokes);
     if (letter) {
+      const before = snapshot();
       commit(state.elements.concat(strokes.map((pts) => onActive({ id: M.uid(), type: 'ink', label: '', brush: 'pen',
         color: '#1c2326', width: 2.2 / view.scale, pts }))));
       offerChange(`Kept as the letter ${letter.letter.toUpperCase()}`, centre, asShapes);
+      keepStrokes(strokes, before);
       return;
     }
     asShapes();
@@ -2127,7 +2282,12 @@
         if (e.id !== h.id) return e;
         // the pen holds the knob, which sits a little outside the side or corner it moves
         const gap = G.rotate({ x: h.sx * 13 / view.scale, y: h.sy * 13 / view.scale }, e.angle);
-        return E.resizeSides(e, G.sub(world, gap), h.sx, h.sy, step);
+        const next = E.resizeSides(e, G.sub(world, gap), h.sx, h.sy, step);
+        if (!window.Stairs.is(e)) return next;
+        // a stair keeps its width and tread depth; the side opposite the pen stays put
+        const kept = keepStair(next, e);
+        const shift = G.rotate({ x: ((h.sx || 1) * (kept.w - e.w)) / 2, y: ((h.sy || 1) * (kept.h - e.h)) / 2 }, e.angle);
+        return { ...kept, c: G.add(e.c, shift) };
       });
       refreshInspector();
       return;
@@ -2208,6 +2368,7 @@
     noteRecent(entry.name);
     if (entry.type === 'set') { placeSet(entry, at); return; }
     let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(at, 0.05)) });
+    element = keepStair(element);
     element = M.BOXED.includes(element.type) ? settle(element, visible(), 0, true) : E.snapToWall(element, visible(), 0.6);
     element = restOn(element, visible());
     // ceiling lights and fans hang from the ceiling, whatever the wall height
@@ -2881,6 +3042,7 @@
       return;
     }
 
+    if (tool === 'draw' || tool === 'write') rejoin(world);
     // Drawing again while a question is open keeps the earlier stroke as ink.
     if (pending) answer(pending.result.candidates.findIndex((c) => c.key === 'sketch'));
     labelForm.hidden = true;
@@ -4941,7 +5103,7 @@
   $('three-height').addEventListener('change', (e) => {
     state.wallHeight = Number(e.target.value);
     // what hangs from the ceiling moves up or down with it
-    if (state.elements.some((el) => el.hung)) state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : el));
+    state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : keepStair(el)));
     save();
     three.show(model3d(), true);
   });

@@ -727,6 +727,27 @@
 
   /* ---------- stairs and structure ---------- */
   add('shakerisland', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); const n = Math.max(2, Math.round(k.w / 0.6)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, k.y + k.h * 0.7); line(k, k.x, k.y + k.h * 0.7, -k.x, k.y + k.h * 0.7); });
+  add('kunit', (k) => {
+    const s = (k.el && k.el.unit) || {};
+    k.rect(k.x, k.y, k.w, k.h);
+    if (s.kind === 'tall') { const n = Math.max(1, Math.round(k.w / 0.6)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, -k.y); }
+    else if (s.kind === 'wall') dashed(k, () => line(k, k.x, 0, -k.x, 0));
+    else line(k, k.x, -k.y - 0.04, -k.x, -k.y - 0.04);
+    if (s.sink) { const bw = Math.max(0.2, Math.min(k.w - 0.12, 0.76)); k.rect(-bw / 2, k.y + 0.13, bw, Math.max(0.2, k.h - 0.22), 0.05); dot(k, 0, k.y + 0.07, 0.022); }
+  });
+  add('kisland', (k) => {
+    const s = (k.el && k.el.isle) || {};
+    const seat = Math.max(0, Math.min(k.h - 0.35, s.seat >= 0 ? s.seat : 0.3)), edge = -k.y - seat, ends = s.ends || 'open';
+    k.rect(k.x, k.y, k.w, k.h, 0.02);
+    if (seat > 0.02) dashed(k, () => line(k, k.x, edge, -k.x, edge));
+    const full = ends === 'panels' ? [true, true] : [ends === 'fall' || ends === 'fallleft', ends === 'fall' || ends === 'fallright'];
+    if (full[0]) line(k, k.x + 0.045, k.y, k.x + 0.045, -k.y);
+    if (full[1]) line(k, -k.x - 0.045, k.y, -k.x - 0.045, -k.y);
+    const n = Math.max(1, Math.round(k.w / 0.6));
+    for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, k.y + 0.1);
+    if (s.sink) k.rect(-k.w * 0.22 - 0.28, k.y + 0.14, Math.min(0.56, k.w * 0.4), 0.38, 0.05);
+    if (s.hob) { const bx = s.sink ? k.w * 0.22 : 0; for (const [x, y] of [[-0.18, 0.2], [0.18, 0.2], [-0.18, 0.44], [0.18, 0.44]]) dot(k, bx + x, k.y + y, 0.07); }
+  });
   add('creamstool', (k) => { const r = Math.min(k.w, k.h) * 0.42; dot(k, 0, k.h * 0.05, r); k.rect(-r, -k.h / 2, 2 * r, k.h * 0.14, 0.03); });
   add('oventower fridgesurround', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, k.y, -k.x, -k.y); line(k, k.x, -k.y, -k.x, k.y); });
   add('glasscab', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, 0, -k.x, 0); });

@@ -91,6 +91,18 @@ empty means the wall height. **Pieces** removes or recolours the treads, risers,
 railing infill and posts.
 You can also set the height it climbs, the riser height and the tread depth, and lay a runner carpet.
 
+A new staircase has 7" risers and 11" treads, and holds its 39" width and tread depth while you move or stretch it
+until you type something else. Building code (IRC R311.7) allows risers up to 7 3/4", treads from 10" and width from
+36"; the panel says when a choice breaks one. When a straight or L-shaped stair is bigger than its room, the panel
+offers a reshaped L or winder stairs that fit with the same treads.
+
+## Cabinets and islands
+
+**Cabinet, any width** pieces (base, sink, wall and pantry wall) take any width; choose drawers, doors, wide doors, a
+sink, the pantry's drawer height, ovens, or show them open. Islands take a seating overhang depth and ends that are
+open, closed with side panels, or waterfall on either or both ends, with cupboard fronts, a sink and a cooktop.
+**Duplicate** and **Delete** sit at the top of the selection panel.
+
 ## Style
 
 Plans and the 3D view are in colour with warm neutrals: ivory walls with picture-frame mouldings, oak floors

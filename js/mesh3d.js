@@ -120,7 +120,7 @@
   }
 
   function builder() {
-    const solid = [], clear = [], lines = [], clearLines = [];
+    const solid = [], clear = [], lines = [], clearLines = [], trimLines = [];
     const edge = (to, a, b) => {
       for (const p of [a, b]) to.push(p[0], p[1], p[2], 0, 1, 0, 0, 0, 0, 1);
     };
@@ -129,7 +129,7 @@
       for (const p of [a, b, c]) to.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], colour[0], colour[1], colour[2], alpha);
     };
     /* An upright prism over a plan polygon, from height y0 to y1. */
-    function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat, bare = false, flat = false, under = false } = {}) {
+    function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat, bare = false, quiet = false, flat = false, under = false } = {}) {
       // a countertop made thicker or thinner: the marble slab and whatever reaches up to it
       const set = api.worktop;
       if (set) {
@@ -146,7 +146,7 @@
       const xs = polygon.map((q) => q.x), zs = polygon.map((q) => q.y), reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
       const round = !flat && alpha >= 1 && y1 - y0 > 0.05 && y1 - y0 < 2.2 && reach < 3.5 ? Math.min(0.014, (y1 - y0) * 0.3) : 0; // furniture-sized things get softened edges, walls do not
       // the outline: top, bottom (not on the ground) and an upright line wherever the side turns a corner
-      const pen = bare ? [] : alpha < 1 ? clearLines : lines, count = polygon.length;
+      const pen = bare ? [] : alpha < 1 ? clearLines : quiet ? trimLines : lines, count = polygon.length;
       polygon.forEach((p, i) => {
         const q = polygon[(i + 1) % count], o = polygon[(i + count - 1) % count];
         if (G.dist(p, q) < 1e-6) return;
@@ -247,7 +247,7 @@
       face(corner(a, 1, a.lo), corner(a, -1, a.lo), corner(b, -1, b.lo), corner(b, 1, b.lo));
       for (const [p, y0, y1] of [[a, a.lo, a.hi], [b, b.lo, b.hi]]) face(corner(p, -1, y0), corner(p, 1, y0), corner(p, 1, y1), corner(p, -1, y1));
     }
-    const api = { prism, shell, mesh, beam, solid, clear, lines, clearLines };
+    const api = { prism, shell, mesh, beam, solid, clear, lines, clearLines, trimLines };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
     api.quad = (pts, colour, alpha = 1) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -333,7 +333,13 @@
         const out = G.mul(side, k === 0 ? -across : across);
         for (const [lo, hi, proud] of profile) {
           const A = on(f, from), B = on(f, to);
-          b3.prism([A, B, G.add(B, G.mul(out, proud)), G.add(A, G.mul(out, proud))], lo, hi, colour);
+          b3.prism([A, B, G.add(B, G.mul(out, proud)), G.add(A, G.mul(out, proud))], lo, hi, colour, { quiet: true });
+        }
+        const low = Math.min(...profile.map((p) => p[0])), high = Math.max(...profile.map((p) => p[1]));
+        for (const [lo, hi, proud] of profile) { // one inked line where it meets the wall's face, above and below
+          const A = G.add(on(f, from), G.mul(out, proud)), B = G.add(on(f, to), G.mul(out, proud));
+          if (lo === low && lo > 0.01) b3.line(A, B, lo);
+          if (hi === high) b3.line(A, B, hi);
         }
       };
       if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) faces.forEach((f, k) => along(f, k, BASEBOARDS[trim.base] || BASEBOARDS[''], k ? C.frame : paint)); // a baseboard along the foot of each face; the chosen colour is the room side
@@ -346,24 +352,34 @@
       if (!moulded || trim.wall === 'none' || to - from < 0.3 || tall < 2) return;
       const inner = faces[0], outer = faces[1], n = G.unit(G.sub(inner[0], outer[0])), side = { x: -u.y, y: u.x };
       const into = G.dot(n, side) >= 0 ? side : G.mul(side, -1);
-      const strip = (s0, s1, y0, y1, proud) => {
+      const strip = (s0, s1, y0, y1, proud, quiet) => {
         if (y1 - y0 < 0.005 || s1 - s0 < 0.005) return;
         const A = on(inner, s0), B = on(inner, s1);
-        b3.prism([A, B, G.add(B, G.mul(into, proud)), G.add(A, G.mul(into, proud))], y0, y1, paint);
+        b3.prism([A, B, G.add(B, G.mul(into, proud)), G.add(A, G.mul(into, proud))], y0, y1, paint, { quiet });
+      };
+      // a single inked rectangle on the wall, for trim too fine to outline piece by piece
+      const ring = (s0, s1, lo, hi, proud) => {
+        const A = G.add(on(inner, s0), G.mul(into, proud)), B = G.add(on(inner, s1), G.mul(into, proud));
+        b3.line(A, B, lo); b3.line(A, B, hi);
+        b3.line3([A.x, lo, A.y], [A.x, hi, A.y]); b3.line3([B.x, lo, B.y], [B.x, hi, B.y]);
       };
       const frame = (s0, s1, lo, hi) => {
         if (s1 - s0 < 0.2 || hi - lo < 0.15) return;
         for (const [w2, proud, inset] of [[0.03, 0.016, 0], [0.012, 0.026, 0.009]]) {
           const a0 = s0 + inset, a1 = s1 - inset, l = lo + inset, h2 = hi - inset;
-          strip(a0, a1, l, l + w2, proud); strip(a0, a1, h2 - w2, h2, proud);
-          strip(a0, a0 + w2, l + w2, h2 - w2, proud); strip(a1 - w2, a1, l + w2, h2 - w2, proud);
+          strip(a0, a1, l, l + w2, proud, true); strip(a0, a1, h2 - w2, h2, proud, true);
+          strip(a0, a0 + w2, l + w2, h2 - w2, proud, true); strip(a1 - w2, a1, l + w2, h2 - w2, proud, true);
         }
+        ring(s0, s1, lo, hi, 0.017);
       };
       const panels = (lo, hi, every) => {
         const count = Math.max(1, Math.round((to - from) / every)), each = (to - from) / count;
         for (let i = 0; i < count; i++) frame(from + i * each + 0.11, from + (i + 1) * each - 0.11, lo, hi);
       };
-      const rail = (y) => { strip(from, to, y, y + 0.03, 0.022); strip(from, to, y + 0.03, y + 0.052, 0.034); };
+      const rail = (y) => {
+        strip(from, to, y, y + 0.03, 0.022, true); strip(from, to, y + 0.03, y + 0.052, 0.034, true);
+        for (const [at, proud] of [[y, 0.023], [y + 0.052, 0.035]]) b3.line(G.add(on(inner, from), G.mul(into, proud)), G.add(on(inner, to), G.mul(into, proud)), at);
+      };
       const kind = trim.wall || '', ceil = limit || tall - 0.11;
       if (kind === 'chair') { if (!limit || limit > 0.98) rail(0.9); return; }
       if (kind === 'wainscot') {
@@ -1234,7 +1250,7 @@
       route.push(spots.splice(best, 1)[0]);
     }
     return { spots: route, solid: new Float32Array(b3.solid), clear: new Float32Array(b3.clear), lines: new Float32Array(b3.lines),
-      clearLines: new Float32Array(b3.clearLines), ceiling: new Float32Array(up.solid), ceilingLines: new Float32Array(up.lines), ceilingAt: height, min, max };
+      clearLines: new Float32Array(b3.clearLines), trimLines: new Float32Array(b3.trimLines), ceiling: new Float32Array(up.solid), ceilingLines: new Float32Array(up.lines), ceilingAt: height, min, max };
   }
 
   /* Whether an item has a countertop whose thickness can be chosen. */
@@ -1292,7 +1308,7 @@
     }
     if (!Number.isFinite(min[0])) { min = [-3, 0, -3]; max = [3, 0, 3]; }
     const overhead = parts.filter((p) => p.i >= here); // looking up through an opening, you see the ceilings above
-    return { ...mine, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid, clear, lines: join('lines'), clearLines: join('clearLines'), min, max };
+    return { ...mine, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid, clear, lines: join('lines'), clearLines: join('clearLines'), trimLines: join('trimLines'), min, max };
   }
 
   const Mesh3D = { stack, hasTop, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };

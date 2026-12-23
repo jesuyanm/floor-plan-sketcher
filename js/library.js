@@ -367,6 +367,19 @@
   f('Open larder with stocked shelves', 'openlarder', 0.9, 0.6, 'larder|open pantry');
   f('Larder wall, full-height pantry cabinets', 'larderwall', 2.4, 0.62, 'larder wall|pantry wall');
   f('Shaker island with marble top', 'shakerisland', 2.6, 1.0, 'shaker island|oak island');
+  // cabinets to any width, with the fronts chosen afterwards
+  const unit = (name, w, d, words, set, more = {}) => f(name, 'kunit', w, d, words, { unit: set, ...more });
+  unit('Cabinet, drawers, any width', 0.6, 0.62, 'drawer cabinet|drawers cabinet', { kind: 'base', front: 'drawers' });
+  unit('Cabinet, doors, any width', 0.9, 0.62, 'door cabinet', { kind: 'base', front: 'doors' });
+  unit('Cabinet, drawer over doors', 0.9, 0.62, 'drawer and door cabinet', { kind: 'base', front: 'combo' });
+  unit('Sink cabinet with drawers', 0.9, 0.62, 'sink cabinet|sink drawers', { kind: 'base', front: 'drawers', drawers: 2, sink: 'under' });
+  unit('Sink cabinet with wide doors', 0.9, 0.62, 'sink cupboard', { kind: 'base', front: 'wide', sink: 'under' });
+  unit('Wall cabinet, any width', 0.9, 0.35, 'upper cabinet', { kind: 'wall', front: 'doors' }, { lift: 1.45, tall: 0.75 });
+  unit('Pantry wall, drawers below, doors above', 2.4, 0.62, 'built in pantry|pantry with drawers', { kind: 'tall', front: 'combo' }, { cab: 'ceiling' });
+  const island = (name, words, set, d = 1.1) => f(name, 'kisland', 2.4, d, words, { isle: set });
+  island('Island, waterfall edges', 'waterfall|island with waterfall', { seat: 0.3, ends: 'fall' });
+  island('Island with seating overhang', 'breakfast bar island|seating island', { seat: 0.3, ends: 'open' });
+  island('Island with seating and closed sides', 'island with side panels', { seat: 0.35, ends: 'panels' }, 1.15);
   f('Counter stool, cream and brass', 'creamstool', 0.45, 0.48, 'cream stool|counter stool');
   f('Bar stool', 'stool', 0.4, 0.4, 'stool|bar stool');
   f('Breakfast bar with stools', 'bar', 2.0, 1.0, 'breakfast bar|bar');
@@ -1005,6 +1018,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     if (entry.style) base.style = entry.style;
     if (entry.stair) base.stair = { ...entry.stair };
     if (entry.cab) base.cab = entry.cab;
+    if (entry.unit) base.unit = { ...entry.unit };
+    if (entry.isle) base.isle = { ...entry.isle };
     if (entry.model) { base.model = entry.model; if (entry.tall) base.tall = entry.tall; }
     if (entry.real) { // drawn from a real model, at that model's own size
       const r = entry.real;

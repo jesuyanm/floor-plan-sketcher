@@ -598,8 +598,14 @@
     </form>
 
     <aside id="inspector" class="inspector" aria-label="Selected item" hidden>
-      <button type="button" id="sel-close" aria-label="Close this panel">&#215;</button>
-      <h2 id="sel-title"></h2>
+      <div id="sel-head">
+        <button type="button" id="sel-close" aria-label="Close this panel">&#215;</button>
+        <h2 id="sel-title"></h2>
+        <div class="actions">
+          <button type="button" id="sel-duplicate">Duplicate</button>
+          <button type="button" id="sel-delete" class="danger">Delete</button>
+        </div>
+      </div>
       <p id="sel-many" hidden>Drag any of them to move all. Click one to pick just that one.</p>
       <button type="button" id="sel-merge" hidden></button>
       <label id="sel-label-row">Label <input type="text" id="sel-label" maxlength="60"></label>
@@ -617,6 +623,11 @@
       <div id="sel-stair-row" class="choice" hidden>
         <span>Staircase</span>
         <p id="sel-stair-facts"></p>
+        <p>Standard: 39" wide, 7" risers, 11" treads, held until you change them. Code allows risers up to 7 3/4", treads from 10" and width from 36".</p>
+        <div id="stair-suggest" hidden>
+          <p id="stair-suggest-why"></p>
+          <button type="button" id="stair-suggest-use"></button>
+        </div>
         <label>Height it climbs <input type="text" id="stair-climb" placeholder="Up to the ceiling"></label>
         <label>Height of each riser <input type="text" id="stair-rise"></label>
         <label id="stair-depth-row">Depth of each tread <input type="text" id="stair-depth"></label>
@@ -691,6 +702,24 @@
         <label>Cabinet moulding <select id="sel-cab"><option value="">Usual</option><option value="none">No crown</option><option value="full">Crown, light rail and plinth</option><option value="ceiling">Crown up to the ceiling</option></select></label>
         <label>Handles and hardware <select id="sel-pulls"><option value="">Brass</option><option value="black">Black</option></select></label>
       </div>
+      <div id="sel-unit-row" class="choice" hidden>
+        <label>Front <select id="unit-front"></select></label>
+        <label id="unit-drawers-row">Drawers in each stack <select id="unit-drawers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        <label id="unit-sink-row">Sink <select id="unit-sink"><option value="">No sink</option><option value="under">Under-mounted sink</option><option value="farm">Farmhouse sink</option></select></label>
+        <label id="unit-split-row">Height of the lower section <input type="text" id="unit-split" autocomplete="off" autocorrect="off"></label>
+        <label id="unit-ovens-row" class="row"><input type="checkbox" id="unit-ovens"> Double oven in the middle</label>
+        <label id="unit-open-row" class="row"><input type="checkbox" id="unit-open"> Show it open</label>
+        <span class="note">Change the width and depth at the top of this panel.</span>
+      </div>
+      <div id="sel-isle-row" class="choice" hidden>
+        <label>Seating overhang <input type="text" id="isle-seat" autocomplete="off" autocorrect="off"></label>
+        <label>Ends <select id="isle-ends"><option value="open">Open, overhang shows</option><option value="panels">Side panels, overhang hidden</option><option value="fall">Waterfall, both ends</option><option value="fallleft">Waterfall, left end</option><option value="fallright">Waterfall, right end</option></select></label>
+        <label>Cupboard fronts <select id="isle-front"><option value="mix">Drawers and doors</option><option value="drawers">Drawers</option><option value="doors">Doors</option><option value="wide">Wide doors</option></select></label>
+        <label id="isle-drawers-row">Drawers in each stack <select id="isle-drawers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        <label class="row"><input type="checkbox" id="isle-sink"> Sink in the top</label>
+        <label class="row"><input type="checkbox" id="isle-hob"> Cooktop in the top</label>
+        <label class="row"><input type="checkbox" id="isle-open"> Show it open</label>
+      </div>
       <label id="sel-styled-row" class="row" hidden><input type="checkbox" id="sel-styled"> Books and art on the shelves</label>
       <label id="sel-leaf-row" hidden>Door style <select id="sel-leaf"><option value="">Shaker, two panels</option><option value="shaker1">Shaker, one panel</option><option value="shaker5">Shaker, five panels</option><option value="half">Shaker, half glass</option><option value="glass">Full glass</option><option value="flush">Plain flat</option></select></label>
       <label id="sel-room-name-row" class="row"><input type="checkbox" id="sel-room-name"> <span id="sel-room-name-text">Show this room’s name</span></label>
@@ -751,7 +780,6 @@
       </div>
       <div class="actions">
         <button type="button" id="sel-lines">Edit lines</button>
-        <button type="button" id="sel-duplicate">Duplicate</button>
         <button type="button" id="sel-group">Group</button>
         <button type="button" id="sel-ungroup">Ungroup</button>
         <button type="button" id="sel-left" aria-label="Turn 15 degrees anticlockwise">↺ 15°</button>
@@ -766,7 +794,6 @@
         <button type="button" id="sel-point">Remove corner</button>
         <button type="button" id="sel-split">Split into walls</button>
         <button type="button" id="sel-whole" hidden>Select whole room</button>
-        <button type="button" id="sel-delete" class="danger">Delete</button>
       </div>
     </aside>
 
