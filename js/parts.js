@@ -34,7 +34,9 @@
   CATALOG['wardrobe:sliding'] = wardrobe;
 
   const keyOf = (el) => (typeof el === 'string' ? el : el.type === 'furniture' ? el.style || '' : `${el.type}:${el.style || ''}`);
-  const entry = (el) => CATALOG[keyOf(el)];
+  const Stairs = () => root.Stairs || (typeof require === 'function' ? require('./stairs.js') : null);
+  const isStair = (el) => typeof el !== 'string' && !!Stairs() && Stairs().is(el);
+  const entry = (el) => (isStair(el) ? Stairs().PIECES : CATALOG[keyOf(el)]);
 
   const MATERIALS = [['', 'As drawn'], ['plain', 'Painted'], ['grain', 'Wood grain'], ['stone', 'Stone'], ['metal', 'Metal'], ['gloss', 'Glass or gloss'], ['weave', 'Fabric']];
 
@@ -43,7 +45,7 @@
   const list = (el) => {
     const model = modelOf(el);
     if (model) return root.Models.groups(model).list.map((g) => ({ id: g.id, name: g.name, rgb: g.hex }));
-    const found = entry(el); return (typeof found === 'function' ? found(el) : found || []).map(([id, name]) => ({ id, name }));
+    const found = entry(el); return (typeof found === 'function' ? found(el) : found || []).map(([id, name, rgb]) => (rgb ? { id, name, rgb } : { id, name }));
   };
   const has = (el) => !!entry(el) || !!modelOf(el);
   const get = (el, id) => (el && el.parts && el.parts[id]) || {};

@@ -9,6 +9,7 @@
   const D = node ? require('./detail3d.js') : root.Detail3D;
   const F = node ? require('./fixtures3d.js') : root.Fixtures3D;
   const P = node ? require('./parts.js') : root.Parts;
+  const St = node ? require('./stairs.js') : root.Stairs;
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -72,7 +73,7 @@
       for (const p of [a, b, c]) to.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], colour[0], colour[1], colour[2], alpha);
     };
     /* An upright prism over a plan polygon, from height y0 to y1. */
-    function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat } = {}) {
+    function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat, bare = false } = {}) {
       if (!(y1 - y0 > 1e-4) || polygon.length < 3) return;
       const to = alpha < 1 ? clear : solid, side = rgb(colour), cap = rgb(top);
       const sideA = alpha < 1 ? alpha : 1 + matId(colour, mat), capA = alpha < 1 ? alpha : 1 + matId(top, mat);
@@ -80,7 +81,7 @@
       const xs = polygon.map((q) => q.x), zs = polygon.map((q) => q.y), reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
       const round = alpha >= 1 && y1 - y0 > 0.05 && y1 - y0 < 2.2 && reach < 3.5 ? Math.min(0.014, (y1 - y0) * 0.3) : 0; // furniture-sized things get softened edges, walls do not
       // the outline: top, bottom (not on the ground) and an upright line wherever the side turns a corner
-      const pen = alpha < 1 ? clearLines : lines, count = polygon.length;
+      const pen = bare ? [] : alpha < 1 ? clearLines : lines, count = polygon.length;
       polygon.forEach((p, i) => {
         const q = polygon[(i + 1) % count], o = polygon[(i + count - 1) % count];
         if (G.dist(p, q) < 1e-6) return;
@@ -177,7 +178,32 @@
       }
       if (!model.alpha) for (let i = 0; i + 5 < edges.length; i += 6) edge(lines, place(edges[i], edges[i + 1], edges[i + 2]), place(edges[i + 3], edges[i + 4], edges[i + 5]));
     }
-    return { prism, shell, mesh, solid, clear, lines, clearLines };
+    /* A straight member between two points that may be at different heights, `wide` across, with upright ends:
+       a handrail, a stair's side board, a sloped glass panel. Each end is { x, y (plan), lo, hi (heights) }. */
+    function beam(a, b, wide, colour, { alpha = 1, mat } = {}) {
+      const d = G.sub(b, a), l = G.len(d);
+      if (l < 1e-4) return;
+      const n = { x: (-d.y / l) * (wide / 2), y: (d.x / l) * (wide / 2) };
+      const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines, c = rgb(colour);
+      const shade = alpha < 1 ? alpha : 1 + matId(colour, mat);
+      const corner = (p, side, y) => [p.x + n.x * side, y, p.y + n.y * side];
+      const face = (p, q, r, s) => {
+        const u = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], v = [s[0] - q[0], s[1] - q[1], s[2] - q[2]];
+        const nn = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const m = Math.hypot(...nn) || 1, unit = nn.map((x) => x / m);
+        tri(to, p, q, r, unit, c, shade);
+        tri(to, p, r, s, unit, c, shade);
+      };
+      for (const side of [1, -1]) {
+        face(corner(a, side, a.lo), corner(b, side, b.lo), corner(b, side, b.hi), corner(a, side, a.hi));
+        edge(pen, corner(a, side, a.hi), corner(b, side, b.hi));
+        edge(pen, corner(a, side, a.lo), corner(b, side, b.lo));
+      }
+      face(corner(a, -1, a.hi), corner(a, 1, a.hi), corner(b, 1, b.hi), corner(b, -1, b.hi));
+      face(corner(a, 1, a.lo), corner(a, -1, a.lo), corner(b, -1, b.lo), corner(b, 1, b.lo));
+      for (const [p, y0, y1] of [[a, a.lo, a.hi], [b, b.lo, b.hi]]) face(corner(p, -1, y0), corner(p, 1, y0), corner(p, 1, y1), corner(p, -1, y1));
+    }
+    return { prism, shell, mesh, beam, solid, clear, lines, clearLines };
   }
 
   /* ---------- walls ---------- */
@@ -403,8 +429,8 @@
     let piece = null;
     const group = (id, draw) => { const before = piece; piece = id; try { draw(); } finally { piece = before; } };
     const dressed = (c, o) => {
-      if (!piece) return [colour(c), o];
-      const mine = P.colour(el, piece) || colour(c), mat = P.get(el, piece).mat;
+      if (!piece) return [St.is(el) ? c : colour(c), o];
+      const mine = P.colour(el, piece) || (St.is(el) && piece !== 'treads' ? c : colour(c)), mat = P.get(el, piece).mat;
       return [mine, mat ? { ...o, mat } : o];
     };
     const box = (x, y, bw, bh, y0, y1, c, o) => {
@@ -629,22 +655,19 @@
       box(-w * 0.38, 0.01, w * 0.76, 0.005, 0.6, 1.16, C.grey);
       return;
     }
-    if (el.type === 'stairs' || style === 'lstairs' || style === 'winder') {
-      if (style === 'spiral') {
-        for (let i = 0; i < 12; i++) {
-          const a = (i * Math.PI) / 6;
-          b3.prism([at(0, 0), at((Math.cos(a) * w) / 2, (Math.sin(a) * h) / 2), at((Math.cos(a + Math.PI / 6) * w) / 2, (Math.sin(a + Math.PI / 6) * h) / 2)],
-            (tall * i) / 12, (tall * (i + 1)) / 12, colour(C.wood));
-        }
-        return;
-      }
-      const run = long ? w : h, steps = Math.max(3, Math.round(run / 0.28)), tread = run / steps;
-      for (let i = 0; i < steps; i++) {
-        const y1 = (high(tall) * (i + 1)) / steps;
-        if (long) box(-w / 2 + i * tread, -h / 2, tread, h, 0, y1, C.wood);
-        else box(-w / 2, h / 2 - (i + 1) * tread, w, tread, 0, y1, C.wood);
-      }
-      return;
+    if (St.is(el)) {
+      const lifted = (p, y) => ({ ...at(p.x, p.y), lo: base + p.lo, hi: base + p.hi });
+      return St.solid(el, {
+        C, piece: (id, draw) => { if (P.on(el, id)) group(id, draw); },
+        prism: (pts, y0, y1, c, o) => {
+          const [col, opt] = dressed(c, o);
+          b3.prism(pts.map((p) => at(p.x, p.y)), base + y0, base + y1, col, opt);
+        },
+        beam: (a, b, wide, c, o) => {
+          const [col, opt] = dressed(c, o);
+          b3.beam(lifted(a), lifted(b), wide, col, opt);
+        },
+      });
     }
     if (el.type === 'plant') {
       const r = Math.min(w, h) / 2;

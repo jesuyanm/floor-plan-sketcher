@@ -584,6 +584,18 @@
       <button type="button" id="sel-merge" hidden></button>
       <label id="sel-label-row">Label <input type="text" id="sel-label" maxlength="60"></label>
       <label id="sel-type-row">Type <select id="sel-type"></select></label>
+      <div id="sel-stair-row" class="choice" hidden>
+        <span>Staircase</span>
+        <p id="sel-stair-facts"></p>
+        <label>Number of steps <input type="text" id="stair-steps" inputmode="numeric" placeholder="Worked out from the height"></label>
+        <label id="stair-width-row">Stair width <input type="text" id="stair-width" placeholder="Fitted to the box"></label>
+        <label>Railings <select id="stair-rail"></select></label>
+        <label id="stair-style-row">Railing style <select id="stair-style"></select></label>
+        <label>Underneath <select id="stair-under"></select></label>
+        <label id="stair-risers-row" class="row"><input type="checkbox" id="stair-risers"> Closed risers</label>
+        <label class="row"><input type="checkbox" id="stair-nosing"> Treads overhang (nosing)</label>
+        <label id="stair-down-row" class="row"><input type="checkbox" id="stair-down"> Climb the other way</label>
+      </div>
       <div id="sel-style-row" class="choice">
         <span id="sel-style-name">Style</span>
         <div id="sel-style" class="styles" role="group" aria-labelledby="sel-style-name"></div>
@@ -717,6 +729,7 @@
   <script src="js/library.js"></script>
   <script src="js/handwriting.js"></script>
   <script src="js/symbols.js"></script>
+  <script src="js/stairs.js"></script>
   <script src="js/parts.js"></script>
   <script src="js/fittings.js"></script>
   <script src="js/texture.js"></script>

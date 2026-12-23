@@ -533,3 +533,9 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 h1 #home-button { all: unset; cursor: pointer; font: inherit; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; }
 h1 #home-button:hover { background: rgba(11, 99, 206, 0.08); }
 h1 #home-button:focus-visible { outline: 2px solid #0b63ce; outline-offset: 1px; }
+
+/* staircase settings */
+#sel-stair-row label { display: block; margin: 6px 0 0; }
+#sel-stair-row label.row { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+#sel-stair-row[hidden], #sel-stair-row [hidden] { display: none; }
+#sel-stair-facts { margin: 4px 0 0; color: var(--ink); }

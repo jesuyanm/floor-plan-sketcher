@@ -695,6 +695,61 @@
     return { centre: size, inside: { w: size.w - t, h: size.h - t }, outside: { w: size.w + t, h: size.h + t } };
   }
 
+  /* A staircase's own settings, and what they come to: each riser's height and each tread's depth. */
+  function refreshStairs(el) {
+    const St = window.Stairs, stair = !!el && St.is(el);
+    $('sel-stair-row').hidden = !stair;
+    if (!stair) return;
+    St.setCeiling(wallHeight());
+    const plan = St.layout(el), o = plan.o, form = plan.kind;
+    const size = (m) => (state.units === 'ft' ? `${(m / 0.0254).toFixed(1)} in` : `${(m * 100).toFixed(1)} cm`);
+    const hard = plan.rise > 0.2 ? ' Steep: add steps.' : plan.going < 0.22 ? ' Short treads: make it longer or use fewer steps.' : '';
+    $('sel-stair-facts').textContent = `${plan.risers} steps, ${size(plan.rise)} high and ${size(plan.going)} deep, climbing ${U.formatLength(plan.height, state.units, state.precision)}.${hard}`;
+    $('stair-steps').value = o.steps || '';
+    $('stair-width').value = o.width ? lengthText(o.width) : '';
+    $('stair-width-row').hidden = form === 'straight' || form === 'landing' || form === 'spiral';
+    // mirrored, the climber's left and right change places
+    const swap = (id) => (el.flip && id === 'left' ? 'right' : el.flip && id === 'right' ? 'left' : id);
+    $('stair-rail').value = swap(o.rail);
+    $('stair-rail').onchange = (e) => setStair('rail', swap(e.target.value));
+    $('stair-style').value = o.style;
+    $('stair-style-row').hidden = o.rail === 'none';
+    $('stair-under').value = o.under;
+    const open = o.under === 'spine' || o.under === 'float';
+    $('stair-risers-row').hidden = open;
+    $('stair-risers').checked = P.on(el, 'risers');
+    $('stair-nosing').checked = o.nosing;
+    $('stair-down-row').hidden = form === 't';
+    $('stair-down').checked = o.down;
+  }
+
+  const setStair = (key, value) => updateSelected((el) => {
+    const stair = { ...el.stair };
+    if (value === undefined) delete stair[key]; else stair[key] = value;
+    const next = { ...el, stair };
+    if (!Object.keys(stair).length) delete next.stair;
+    return next;
+  });
+
+  for (const [id, list] of [['stair-rail', 'RAILS'], ['stair-style', 'RAIL_STYLES'], ['stair-under', 'UNDER']]) {
+    $(id).replaceChildren(...window.Stairs[list].map(([value, name]) => new Option(name, value)));
+  }
+  $('stair-style').addEventListener('change', (e) => setStair('style', e.target.value));
+  $('stair-under').addEventListener('change', (e) => setStair('under', e.target.value));
+  $('stair-nosing').addEventListener('change', (e) => setStair('nosing', e.target.checked ? undefined : false));
+  $('stair-down').addEventListener('change', (e) => setStair('down', e.target.checked || undefined));
+  $('stair-risers').addEventListener('change', (e) => updateSelected((el) => P.patch(el, 'risers', { off: !e.target.checked })));
+  $('stair-steps').addEventListener('change', (e) => {
+    const typed = e.target.value.trim(), value = Math.round(Number(typed));
+    if (typed && !(value >= 3 && value <= 40)) { say('Type a number of steps from 3 to 40.'); refreshInspector(); return; }
+    setStair('steps', typed ? value : undefined);
+  });
+  $('stair-width').addEventListener('change', (e) => {
+    const typed = e.target.value.trim(), value = typed ? U.parseLength(typed, state.units) : 0;
+    if (typed && !(value >= 0.4 && value <= 4)) { say('Type a stair width such as 90 cm or 3\'.'); refreshInspector(); return; }
+    setStair('width', typed ? value : undefined);
+  });
+
   function refreshInspector() {
     const el = only();
     inspector.hidden = !selected.size;
@@ -725,6 +780,7 @@
     show('sel-wall-row', (!!wall && !wall.el.pts.some((q) => Number.isFinite(q.arc) && Math.abs(q.arc) >= 1)) || !!free);
     if (free) for (const side of ['inside', 'outside', 'centre']) $(`sel-wall-${side}`).value = lengthText(free.now[side]);
     refreshInside(items);
+    refreshStairs(el);
     show('sel-drag-row', tool === 'select' && (type === 'room' || type === 'wall'));
     for (const mode of ['move', 'pull', 'bend']) $(`drag-${mode}`).setAttribute('aria-pressed', String(dragMode === mode));
     refreshThickness();

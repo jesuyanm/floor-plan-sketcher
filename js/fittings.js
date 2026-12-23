@@ -63,11 +63,6 @@
     const at = (a, b) => [tx + a * c - b * s, ty + a * s + b * c];
     k.stroke(at(-size, -size * 0.6), [tx, ty], at(-size, size * 0.6));
   };
-  const stairRun = (k, x, y, w, h, along) => {
-    k.rect(x, y, w, h);
-    if (along === 'x') for (let s = x + 0.28; s < x + w - 0.05; s += 0.28) line(k, s, y, s, y + h);
-    else for (let s = y + 0.28; s < y + h - 0.05; s += 0.28) line(k, x, s, x + w, s);
-  };
   const stool = (k, cx, cy, r) => { dot(k, cx, cy, r); dot(k, cx, cy, r * 0.65); };
   const chairsAround = (k, rx, ry, n, size) => {
     for (let i = 0; i < n; i++) {
@@ -731,17 +726,6 @@
   add('evcharger', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); k.mark('EV', k.h * 0.8); });
 
   /* ---------- stairs and structure ---------- */
-  add('lstairs', (k) => {
-    const { x, y, w, h } = k, d = Math.min(w, h) * 0.45;
-    stairRun(k, x, y, w - d, d, 'x'); k.rect(x + w - d, y, d, d); stairRun(k, x + w - d, y + d, d, h - d, 'y');
-    k.stroke([x + 0.15, y + d / 2], [x + w - d / 2, y + d / 2], [x + w - d / 2, y + h - 0.12]);
-    arrowHead(k, x + w - d / 2, y + h - 0.12, 0.18, Math.PI / 2);
-  });
-  add('winder', (k) => {
-    const { x, y, w, h } = k, d = Math.min(w, h) * 0.5;
-    stairRun(k, x, y, w - d, d, 'x'); k.rect(x + w - d, y, d, d); stairRun(k, x + w - d, y + d, d, h - d, 'y');
-    for (const a of [Math.PI / 6, Math.PI / 3]) line(k, x + w - d, y + d, x + w - d + d * Math.min(1, 1 / Math.tan(a)), y + d - d * Math.min(1, Math.tan(a)));
-  });
   add('ramp', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x + 0.15, 0, -k.x - 0.15, 0); arrowHead(k, -k.x - 0.15, 0, 0.2, 0); line(k, k.x, -k.y, -k.x, 0); line(k, k.x, k.y, -k.x, 0); });
   add('ladder', (k) => { line(k, k.x, k.y, -k.x, k.y); line(k, k.x, -k.y, -k.x, -k.y); for (let s = k.x + 0.15; s < -k.x; s += 0.25) line(k, s, k.y, s, -k.y); });
   add('railing', (k) => { line(k, k.x, 0, -k.x, 0); for (let s = k.x; s <= -k.x + 0.001; s += k.w / Math.max(2, Math.round(k.w / 0.5))) k.rect(s - 0.025, -0.025, 0.05, 0.05); });

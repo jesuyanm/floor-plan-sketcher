@@ -62,6 +62,15 @@ that, each piece changes on its own.
 Decks, paving, lawns, driveways and rugs are drawn underneath everything else. An eraser passing over
 their middle leaves them alone; touch an edge to erase one.
 
+## Stairs
+
+**Library > Stairs and structure** has straight, landing, L, winder, U, U winder, three-flight, split T,
+curved and spiral stairs, plus floating, centre-beam and boxed-in versions. Select a staircase to set the
+number of steps, width, which sides have railings, the railing style (spindles, glass, cables, half wall or
+handrail), what is underneath, risers, nosing and the direction of climb. **Height** is how far it climbs;
+empty means the wall height. **Pieces** removes or recolours the treads, risers, side boards, handrail,
+railing infill and posts.
+
 ## 3D view
 
 **3D** at the top shows the plan standing up: walls with their door and window openings, doors as far open

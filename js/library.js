@@ -646,10 +646,18 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   group = 'Stairs and structure';
   item('Straight stairs', 'stairs', 2.8, 1.0, typed('stairs|staircase|steps'));
   item('Wide stairs', 'stairs', 3.0, 1.5);
-  item('U-shaped stairs', 'stairs', 2.4, 2.1, { style: 'u' });
-  f('L-shaped stairs', 'lstairs', 2.4, 2.4, 'l stairs');
-  f('Winder stairs', 'winder', 2.0, 2.0, 'winder');
+  item('Stairs with a landing', 'stairs', 4.0, 1.0, { style: 'landing', ...typed('stairs with landing') });
+  item('L-shaped stairs', 'stairs', 2.8, 2.8, { style: 'l', ...typed('l stairs') });
+  item('Winder stairs', 'stairs', 2.4, 2.4, { style: 'winder', ...typed('winder') });
+  item('U-shaped stairs', 'stairs', 2.8, 2.1, { style: 'u', ...typed('u stairs') });
+  item('U-shaped winder stairs', 'stairs', 2.6, 2.0, { style: 'uwinder' });
+  item('Three-flight stairs', 'stairs', 2.8, 3.0, { style: 'three' });
+  item('Split T stairs', 'stairs', 4.2, 3.2, { style: 't', ...typed('t stairs|split stairs') });
+  item('Curved stairs', 'stairs', 2.8, 2.8, { style: 'curved', ...typed('curved stairs') });
   item('Spiral stairs', 'stairs', 1.8, 1.8, { style: 'spiral', round: true, ...typed('spiral stairs') });
+  item('Floating stairs, glass rail', 'stairs', 3.6, 1.0, { stair: { under: 'float', style: 'glass' }, ...typed('floating stairs') });
+  item('Open stairs, centre beam and cables', 'stairs', 3.6, 1.0, { stair: { under: 'spine', style: 'cable' } });
+  item('Boxed-in stairs, half walls', 'stairs', 3.6, 1.1, { stair: { under: 'closed', style: 'solid' } });
   f('Ramp', 'ramp', 3.0, 1.2, 'ramp');
   f('Ladder', 'ladder', 1.5, 0.5, 'ladder');
   f('Railing', 'railing', 2.0, 0.1, 'railing|handrail');
@@ -918,6 +926,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   function make(entry, c) {
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
+    if (entry.stair) base.stair = { ...entry.stair };
     if (entry.model) { base.model = entry.model; if (entry.tall) base.tall = entry.tall; }
     if (entry.real) { // drawn from a real model, at that model's own size
       const r = entry.real;
@@ -945,6 +954,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     if (['wall', 'curve'].includes(el.type)) return [];
     if (DOORS.includes(el.type)) return ITEMS.filter((i) => DOORS.includes(i.type));
     const mine = match(el);
+    if (el.type === 'stairs' || ['lstairs', 'winder'].includes(el.style)) return ITEMS.filter((i) => i.type === 'stairs');
     if (el.type !== 'furniture') return ITEMS.filter((i) => i.type === el.type && (!mine || kind(i) === kind(mine)));
     return mine ? ITEMS.filter((i) => kind(i) === kind(mine) && !LINES.includes(i.type) && i.type !== 'curve') : [];
   }
@@ -985,8 +995,14 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     }
     delete next.lift;
     delete next.lines;
-    delete next.tall;
-    delete next.parts;
+    // another shape of staircase keeps its height, its railings and whatever was changed on it
+    if (entry.type === 'stairs' && (el.type === 'stairs' || ['lstairs', 'winder'].includes(el.style))) {
+      if (entry.stair) next.stair = { ...el.stair, ...entry.stair };
+    } else {
+      delete next.tall;
+      delete next.parts;
+      delete next.stair;
+    }
     return { ...next, item: entry.name, w: entry.w, h: entry.h, round: !!entry.round, ...(entry.lift ? { lift: entry.lift } : {}), ...(entry.tall ? { tall: entry.tall } : {}) };
   }
 

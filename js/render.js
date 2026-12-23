@@ -415,6 +415,11 @@
       return;
     }
 
+    if (root.Stairs.is(el)) {
+      root.Stairs.draw(el, { ctx, line, shape, stroke, oval, mark });
+      done(); ctx.restore();
+      return;
+    }
     if (el.type === 'furniture') {
       root.Fittings.draw(el.style, { ctx, line, x, y, w, h, s: Math.min(w, h), rect, oval, stroke, shape, chair, mark, el, on: (id) => !(el.parts && el.parts[id] && el.parts[id].off) });
       done(); ctx.restore();
@@ -461,24 +466,12 @@
         }
         chair(x + s / 2, 0, s, Math.PI / 2); chair(x + w - s / 2, 0, s, -Math.PI / 2);
         rect(x + s * 0.85, y + s * 0.85, w - s * 1.7, h - s * 1.7, 0.04);
-      } else if (kind === 'stairs:u') {
-        rect(x, y, w, h);
-        const landing = Math.min(w * 0.35, h / 2), run = w - landing;
-        stroke([x + run, y], [x + run, y + h]);
-        stroke([x, 0], [x + run, 0]);
-        for (let sx = x + 0.28; sx < x + run - 0.05; sx += 0.28) stroke([sx, y], [sx, y + h]);
-        stroke([x + 0.15, h * 0.25], [x + run + landing / 2, h * 0.25], [x + run + landing / 2, -h * 0.25], [x + 0.15, -h * 0.25]);
-        stroke([x + 0.32, -h * 0.25 - 0.1], [x + 0.15, -h * 0.25], [x + 0.32, -h * 0.25 + 0.1]);
-      } else if (kind === 'stairs:spiral') {
-        oval(0, 0, w / 2, h / 2);
-        for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; stroke([0, 0], [(Math.cos(a) * w) / 2, (Math.sin(a) * h) / 2]); }
-        oval(0, 0, w * 0.1, h * 0.1);
       } else return false;
       return true;
     }
 
     // Long-axis symbols: draw as if the long side is horizontal.
-    const turn = ['stairs', 'counter'].includes(el.type) && h > w;
+    const turn = el.type === 'counter' && h > w;
     let W = w, H = h;
     if (turn) { ctx.rotate(Math.PI / 2); W = h; H = w; }
     const X = -W / 2, Y = -H / 2;
@@ -508,21 +501,6 @@
         ctx.beginPath(); ctx.moveTo(x + w * 0.1, y + h * 0.1); ctx.lineTo(x + w * 0.9, y + h * 0.9);
         ctx.moveTo(x + w * 0.9, y + h * 0.1); ctx.lineTo(x + w * 0.1, y + h * 0.9); ctx.stroke();
         break;
-      case 'stairs': {
-        rect(X, Y, W, H);
-        const treads = Math.max(3, Math.round(W / 0.28));
-        ctx.beginPath();
-        for (let i = 1; i < treads; i++) {
-          const sx = X + (W / treads) * i;
-          ctx.moveTo(sx, Y); ctx.lineTo(sx, Y + H);
-        }
-        // direction arrow
-        ctx.moveTo(X + W * 0.1, 0); ctx.lineTo(X + W * 0.9, 0);
-        ctx.moveTo(X + W * 0.9 - H * 0.15, -H * 0.12); ctx.lineTo(X + W * 0.9, 0);
-        ctx.lineTo(X + W * 0.9 - H * 0.15, H * 0.12);
-        ctx.stroke();
-        break;
-      }
       default:
         rect(x, y, w, h);
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + h); ctx.stroke();
@@ -968,6 +946,7 @@
   const SURFACE = '#98a1a4';
 
   function drawScene(ctx, state, view, width, height, opts = {}) {
+    root.Stairs.setCeiling(state.wallHeight || 2.4);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);

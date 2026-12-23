@@ -1,0 +1,378 @@
+/* Staircases. One layout, worked out in the item's own axes (centred on 0,0, y down the plan), is what both the plan
+   drawing and the 3D view are made from. A step is its two sides, each a line from where the foot lands to where it
+   leaves; "left" and "right" are those of a person climbing. A landing is simply a long, level step. */
+(function (root) {
+  'use strict';
+
+  const KINDS = { '': 'straight', landing: 'landing', l: 'l', lstairs: 'l', winder: 'winder', u: 'u', uwinder: 'uwinder',
+    three: 'three', t: 't', curved: 'curved', spiral: 'spiral' };
+  const RAILS = [['both', 'Both sides'], ['left', 'Left side'], ['right', 'Right side'], ['none', 'No railings']];
+  const RAIL_STYLES = [['spindles', 'Spindles'], ['glass', 'Glass panels'], ['cable', 'Cables'], ['solid', 'Solid half wall'], ['handrail', 'Handrail and posts']];
+  const UNDER = [['sides', 'Side boards'], ['closed', 'Boxed in to the floor'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
+  const PIECES = [['treads', 'Treads', '#b08a62'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
+    ['handrail', 'Handrail', '#7d5a3c'], ['balusters', 'Railing infill', '#f4f2ee'], ['posts', 'Newel posts', '#7d5a3c']];
+  const RISE = 0.18, RAIL = 0.9, THICK = 0.045, NOSE = 0.025;
+
+  let ceiling = 2.4; // a stair with no height of its own climbs to the top of the walls
+  const setCeiling = (h) => { if (h >= 1.5 && h <= 8) ceiling = h; };
+
+  const is = (el) => !!el && (el.type === 'stairs' || (el.type === 'furniture' && (el.style === 'lstairs' || el.style === 'winder')));
+  const kindOf = (el) => KINDS[el.style || ''] || 'straight';
+  const pick = (value, list) => (list.some(([id]) => id === value) ? value : list[0][0]);
+
+  function options(el) {
+    const s = el.stair || {};
+    return {
+      steps: s.steps >= 3 && s.steps <= 40 ? Math.round(s.steps) : 0,
+      width: s.width >= 0.4 && s.width <= 4 ? s.width : 0,
+      rail: pick(s.rail, RAILS), style: pick(s.style, RAIL_STYLES), under: pick(s.under, UNDER),
+      nosing: s.nosing !== false, down: !!s.down,
+    };
+  }
+
+  /* ---------- points ---------- */
+
+  const P = (x, y) => ({ x, y });
+  const add = (a, b) => P(a.x + b.x, a.y + b.y);
+  const sub = (a, b) => P(a.x - b.x, a.y - b.y);
+  const mul = (a, s) => P(a.x * s, a.y * s);
+  const len = (a) => Math.hypot(a.x, a.y);
+  const unit = (a) => mul(a, 1 / (len(a) || 1));
+  const lerp = (a, b, t) => add(a, mul(sub(b, a), t));
+  const mid = (a, b) => lerp(a, b, 0.5);
+
+  /* ---------- building blocks ---------- */
+
+  /* `count` even treads from the middle of the foot to the middle of the head, `width` wide. */
+  function flight(from, to, width, count) {
+    const u = unit(sub(to, from)), side = mul(P(u.y, -u.x), width / 2);
+    return Array.from({ length: count }, (_, i) => {
+      const a = lerp(from, to, i / count), b = lerp(from, to, (i + 1) / count);
+      return { left: [add(a, side), add(b, side)], right: [sub(a, side), sub(b, side)] };
+    });
+  }
+
+  /* The part of a line between two fractions of its length, keeping the corners in between. */
+  function stretch(path, t0, t1) {
+    const at = [0];
+    for (let i = 1; i < path.length; i++) at.push(at[i - 1] + len(sub(path[i], path[i - 1])));
+    const total = at[at.length - 1];
+    if (total < 1e-9) return [path[0], path[0]];
+    const point = (d) => {
+      let i = 1;
+      while (i < path.length - 1 && at[i] < d) i++;
+      return lerp(path[i - 1], path[i], (d - at[i - 1]) / ((at[i] - at[i - 1]) || 1));
+    };
+    const inner = path.filter((_, i) => at[i] > t0 * total + 1e-6 && at[i] < t1 * total - 1e-6);
+    return [point(t0 * total), ...inner, point(t1 * total)];
+  }
+  /* Tapered treads turning a corner: both sides are cut into the same number of parts. */
+  const winders = (left, right, count) => Array.from({ length: count }, (_, i) =>
+    ({ left: stretch(left, i / count, (i + 1) / count), right: stretch(right, i / count, (i + 1) / count) }));
+  const landing = (left, right) => ({ left, right, landing: true });
+
+  /* Treads shared out between flights by their length, at least one each. */
+  function share(lengths, total) {
+    const sum = lengths.reduce((a, b) => a + b, 0) || 1;
+    const out = lengths.map((l) => Math.max(1, Math.floor((total * l) / sum)));
+    let spare = total - out.reduce((a, b) => a + b, 0);
+    const order = lengths.map((l, i) => [(total * l) / sum - out[i], i]).sort((a, b) => b[0] - a[0]);
+    for (let k = 0; spare > 0; k++, spare--) out[order[k % order.length][1]]++;
+    return out;
+  }
+
+  /* ---------- the shapes ---------- */
+
+  /* Returns the steps in order of climbing. `fixed` counts the landings and winders, `want` the risers asked for. */
+  function shape(kind, w, h, o, want) {
+    const X = -w / 2, Y = -h / 2;
+    const even = (lengths, fixed) => share(lengths, Math.max(lengths.length, want - fixed));
+    if (kind === 'spiral' || kind === 'curved') {
+      const n = want, spiral = kind === 'spiral';
+      const sweep = spiral ? Math.min(Math.PI * 1.9, (n * Math.PI) / 7) : Math.PI / 2;
+      const start = spiral ? Math.PI / 2 : Math.PI;
+      const centre = spiral ? P(0, 0) : P(w / 2, h / 2);
+      const out = spiral ? P(w / 2, h / 2) : P(w, h);
+      const wide = Math.min(o.width || 1, w * 0.75, h * 0.75);
+      const inner = spiral ? mul(out, 0.14) : P(out.x - wide, out.y - wide);
+      const arc = (r, a, b) => [0, 0.5, 1].map((t) => { const q = a + (b - a) * t; return add(centre, P(Math.cos(q) * r.x, Math.sin(q) * r.y)); });
+      return Array.from({ length: n }, (_, i) => {
+        const a = start + (sweep * i) / n, b = start + (sweep * (i + 1)) / n;
+        return { left: arc(out, a, b), right: arc(inner, a, b) };
+      });
+    }
+    if (kind === 'straight' || kind === 'landing') {
+      // drawn climbing along its longer side
+      const along = w >= h, long = along ? w : h, wide = along ? h : w;
+      const to = (t) => (along ? P(-long / 2 + t, 0) : P(0, -long / 2 + t));
+      if (kind === 'straight') return flight(to(0), to(long), wide, want);
+      const flat = Math.min(Math.max(wide, 0.9), long * 0.4), run = (long - flat) / 2;
+      const [a, b] = even([run, run], 1), mine = flight(to(run), to(run + flat), wide, 1)[0];
+      return [...flight(to(0), to(run), wide, a), landing(mine.left, mine.right), ...flight(to(run + flat), to(long), wide, b)];
+    }
+    if (kind === 'l' || kind === 'winder') {
+      const d = Math.min(o.width || 1.1, w * 0.6, h * 0.6, o.width ? Infinity : Math.min(w, h) * 0.45);
+      const cx = w / 2 - d, cy = Y + d;
+      const left = [P(cx, Y), P(w / 2, Y), P(w / 2, cy)], right = [P(cx, cy), P(cx, cy)];
+      const turn = kind === 'l' ? [landing(left, right)] : winders(left, right, 3);
+      const [a, b] = even([w - d, h - d], turn.length);
+      return [...flight(P(X, Y + d / 2), P(cx, Y + d / 2), d, a), ...turn, ...flight(P(w / 2 - d / 2, cy), P(w / 2 - d / 2, h / 2), d, b)];
+    }
+    if (kind === 'u' || kind === 'uwinder') {
+      const d = Math.min(o.width || h * 0.47, h / 2);
+      const flat = Math.min(d, w * 0.45), cx = w / 2 - flat;
+      const left = [P(cx, h / 2 - d), P(cx, Y + d)];
+      const right = [P(cx, h / 2), P(w / 2, h / 2), P(w / 2, Y), P(cx, Y)];
+      const turn = kind === 'u' ? [landing(left, right)] : winders(left, right, 5);
+      const [a, b] = even([w - flat, w - flat], turn.length);
+      return [...flight(P(X, h / 2 - d / 2), P(cx, h / 2 - d / 2), d, a), ...turn, ...flight(P(cx, Y + d / 2), P(X, Y + d / 2), d, b)];
+    }
+    if (kind === 'three') {
+      const d = Math.min(o.width || 1, w * 0.45, h * 0.4);
+      const cx = w / 2 - d;
+      const first = landing([P(cx, h / 2 - d), P(cx, h / 2 - d)], [P(cx, h / 2), P(w / 2, h / 2), P(w / 2, h / 2 - d)]);
+      const second = landing([P(cx, Y + d), P(cx, Y + d)], [P(w / 2, Y + d), P(w / 2, Y), P(cx, Y)]);
+      const [a, b, c] = even([w - d, h - 2 * d, w - d], 2);
+      return [...flight(P(X, h / 2 - d / 2), P(cx, h / 2 - d / 2), d, a), first,
+        ...flight(P(w / 2 - d / 2, h / 2 - d), P(w / 2 - d / 2, Y + d), d, b), second,
+        ...flight(P(cx, Y + d / 2), P(X, Y + d / 2), d, c)];
+    }
+    return null;
+  }
+
+  /* A wide flight up to a landing that splits left and right. */
+  function split(w, h, o, want) {
+    const s = Math.min(o.width || Math.min(1.2, w * 0.4), w * 0.6), d = Math.min(s, h * 0.45);
+    const Y = -h / 2, head = Y + d;
+    const [a, b] = share([h - d, (w - s) / 2], Math.max(2, want - 1));
+    const stem = flight(P(0, h / 2), P(0, head), s, a);
+    const flat = { left: [P(-s / 2, head), P(-s / 2, Y)], right: [P(s / 2, head), P(s / 2, Y)], landing: true,
+      poly: [P(-s / 2, head), P(-s / 2, Y), P(s / 2, Y), P(s / 2, head)] };
+    const west = flight(P(-s / 2, Y + d / 2), P(-w / 2, Y + d / 2), d, b);
+    const east = flight(P(s / 2, Y + d / 2), P(w / 2, Y + d / 2), d, b);
+    return { stem, flat, west, east };
+  }
+
+  /* A line of rail points {x, y, k} along one side of some steps; k is the tread the point stands on. */
+  function chain(steps, side) {
+    const out = [];
+    const push = (p, k, level) => {
+      const last = out[out.length - 1];
+      if (last && len(sub(last, p)) < 1e-6) { if (k > last.k) last.k = k; last.level = level; } else out.push({ x: p.x, y: p.y, k, level });
+    };
+    steps.forEach((s, i) => {
+      const path = s[side];
+      for (let j = 0; j < path.length - 1; j++) push(path[j], s.k, !!s.landing);
+      if (s.landing || i === steps.length - 1) push(path[path.length - 1], s.k, !!s.landing);
+    });
+    return out;
+  }
+
+  function layout(el) {
+    const o = options(el), kind = kindOf(el), w = el.w, h = el.h;
+    const height = el.tall > 0 ? el.tall : ceiling;
+    const want = o.steps || Math.max(3, Math.round(height / RISE));
+    let steps, rails, going, risers;
+    const reach = (s) => len(sub(mid(s.left[s.left.length - 1], s.right[s.right.length - 1]), mid(s.left[0], s.right[0])));
+    if (kind === 't') {
+      const t = split(w, h, o, want), n = t.stem.length;
+      t.stem.forEach((s, i) => { s.k = i + 1; });
+      t.flat.k = n + 1;
+      for (const arm of [t.west, t.east]) arm.forEach((s, i) => { s.k = n + 2 + i; });
+      steps = [...t.stem, t.flat, ...t.west, ...t.east];
+      risers = n + 1 + t.west.length;
+      const back = [...t.west].reverse().map((s) => ({ left: [...s.right].reverse(), k: s.k }));
+      const flatBack = { left: [t.flat.poly[1], t.flat.poly[2]], k: t.flat.k, landing: true };
+      rails = [
+        { side: 'left', pts: chain([...t.stem, ...t.west], 'left') },
+        { side: 'right', pts: chain([...t.stem, ...t.east], 'right') },
+        { side: 'left', pts: chain([...back, flatBack, ...t.east], 'left') },
+      ];
+      going = reach(t.stem[0]);
+    } else {
+      steps = shape(kind, w, h, o, want);
+      if (o.down) steps = steps.reverse().map((s) => ({ ...s, left: [...s.right].reverse(), right: [...s.left].reverse() }));
+      steps.forEach((s, i) => { s.k = i + 1; });
+      risers = steps.length;
+      rails = [{ side: 'left', pts: chain(steps, 'left') }, { side: 'right', pts: chain(steps, 'right') }];
+      if (kind === 'spiral') rails = rails.filter((r) => r.side === (o.down ? 'right' : 'left')); // the pole is the other side
+      const plain = steps.filter((s) => !s.landing);
+      // on a turning stair the going is measured halfway across
+      going = plain.length ? plain.reduce((sum, s) => sum + reach(s), 0) / plain.length : 0;
+    }
+    const wanted = o.rail === 'both' ? () => true : (r) => r.side === o.rail;
+    for (const s of steps) if (!s.poly) s.poly = [...s.left, ...[...s.right].reverse()];
+    return { kind, o, height, steps, rails: rails.filter(wanted), risers, rise: height / risers, going };
+  }
+
+  /* The middle line a climber follows, for the arrow on the plan. */
+  function walk(plan) {
+    const run = plan.kind === 't' ? plan.steps.filter((s, i, all) => i <= all.findIndex((q) => q.landing)) : plan.steps;
+    const front = (s) => mid(s.left[0], s.right[0]), back = (s) => mid(s.left[s.left.length - 1], s.right[s.right.length - 1]);
+    const line = run.flatMap((s, i) => {
+      const a = front(s), before = run[i - 1], after = run[i + 1];
+      if (!s.landing || !before || !after) return [a];
+      // across a landing the line turns where a walker would, well clear of the treads either side
+      const u = unit(sub(a, front(before))), b = back(s), v = unit(sub(back(after), b));
+      const along = u.x * v.x + u.y * v.y;
+      if (along > 0.5) return [a];
+      if (along > -0.5) return [a, add(a, mul(u, (b.x - a.x) * u.x + (b.y - a.y) * u.y))];
+      const deep = Math.max(...s.poly.map((p) => (p.x - a.x) * u.x + (p.y - a.y) * u.y)) / 2;
+      return [a, add(a, mul(u, deep)), add(b, mul(u, deep))];
+    });
+    const last = run[run.length - 1];
+    line.push(mid(last.left[last.left.length - 1], last.right[last.right.length - 1]));
+    if (plan.kind !== 't') return [line];
+    const arm = (to) => { const flat = run[run.length - 1], c = P(0, (flat.poly[0].y + flat.poly[1].y) / 2);
+      return [...line.slice(0, -1), c, P(to, c.y)]; };
+    const xs = plan.steps.flatMap((s) => s.poly.map((p) => p.x));
+    return [arm(Math.min(...xs)), arm(Math.max(...xs))];
+  }
+
+  /* A rail line pushed in from the edge of the stair. A left rail has the stair on its right, and the other way round. */
+  function inset(pts, side, by) {
+    const sign = side === 'left' ? 1 : -1;
+    const normal = (a, b) => { const u = unit(sub(b, a)); return P(-u.y * sign, u.x * sign); };
+    return pts.map((p, i) => {
+      const before = i > 0 ? normal(pts[i - 1], p) : null, after = i < pts.length - 1 ? normal(p, pts[i + 1]) : null;
+      const n = unit(add(before || after, after || before));
+      const k = before && after ? Math.min(2, 1 / Math.max(0.3, n.x * before.x + n.y * before.y)) : 1;
+      return { ...p, ...add(p, mul(n, by * k)) };
+    });
+  }
+
+  /* Where newel posts stand: both ends and every sharp turn. */
+  const posts = (pts) => pts.filter((p, i) => {
+    if (i === 0 || i === pts.length - 1) return true;
+    const a = unit(sub(p, pts[i - 1])), b = unit(sub(pts[i + 1], p));
+    return a.x * b.x + a.y * b.y < 0.75;
+  });
+
+  /* ---------- on the plan ---------- */
+
+  function draw(el, kit) {
+    const { ctx, line, shape: face, stroke, oval, mark } = kit;
+    const plan = layout(el), on = (id) => !(el.parts && el.parts[id] && el.parts[id].off);
+    const pair = (p) => [p.x, p.y];
+    ctx.save();
+    if (!on('treads')) { ctx.setLineDash([line * 4, line * 3]); ctx.fillStyle = 'rgba(0, 0, 0, 0)'; }
+    for (const s of plan.steps) face(...s.poly.map(pair));
+    ctx.restore();
+    if (plan.kind === 'spiral') oval(0, 0, el.w * 0.07, el.h * 0.07);
+
+    for (const rail of plan.rails) {
+      if (on('handrail')) for (const by of [0.025, 0.075]) stroke(...inset(rail.pts, rail.side, by).map(pair));
+      if (on('posts')) for (const p of posts(inset(rail.pts, rail.side, 0.05))) face([p.x - 0.045, p.y - 0.045], [p.x + 0.045, p.y - 0.045], [p.x + 0.045, p.y + 0.045], [p.x - 0.045, p.y + 0.045]);
+    }
+
+    const size = Math.min(0.16, Math.min(el.w, el.h) * 0.14);
+    for (const way of walk(plan)) {
+      const end = way[way.length - 1], u = unit(sub(end, way[way.length - 2])), n = P(-u.y, u.x);
+      stroke(...way.map(pair));
+      const back = sub(end, mul(u, size));
+      stroke(pair(add(back, mul(n, size * 0.7))), pair(end), pair(sub(back, mul(n, size * 0.7))));
+      oval(way[0].x, way[0].y, size * 0.25, size * 0.25);
+    }
+    const first = plan.steps[0], start = mid(first.left[0], first.right[0]);
+    const next = mid(first.left[first.left.length - 1], first.right[first.right.length - 1]);
+    const at = add(start, add(mul(unit(sub(next, start)), size * 1.6), mul(P(-unit(sub(next, start)).y, unit(sub(next, start)).x), size * 1.1)));
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.rotate(-(el.angle || 0)); // the word stays upright
+    mark(plan.o.down ? 'DN' : 'UP', size * 1.1);
+    ctx.restore();
+  }
+
+  /* ---------- in 3D ---------- */
+
+  /* `kit` draws in the item's axes: prism(points, y0, y1, colour, options) and beam(a, b, wide, colour, options),
+     where a and b are {x, y, lo, hi}; kit.piece(id, fn) draws fn only while that piece is wanted. */
+  function solid(el, kit) {
+    const plan = layout(el), { o, rise, steps } = plan, { C, prism, beam, piece } = kit;
+    const open = o.under === 'spine' || o.under === 'float';
+    const round = (p, r, y0, y1, colour, sides = 6, options) => prism(Array.from({ length: sides }, (_, i) =>
+      P(p.x + Math.cos((i / sides) * Math.PI * 2) * r, p.y + Math.sin((i / sides) * Math.PI * 2) * r)), y0, y1, colour, options);
+    const floor = (y) => Math.max(0, y);
+
+    for (const s of steps) {
+      const z = s.k * rise;
+      const front = [s.left[0], s.right[0]], back = [s.left[s.left.length - 1], s.right[s.right.length - 1]];
+      const ahead = unit(sub(mid(...back), mid(...front)));
+      const nose = o.nosing && !s.landing ? mul(ahead, -NOSE) : P(0, 0);
+      piece('treads', () => {
+        const poly = s.poly.map((p) => (front.some((f) => len(sub(f, p)) < 1e-6) ? add(p, nose) : p));
+        prism(poly, z - THICK, z, C.wood, { mat: 'grain' });
+      });
+      if (!open) piece('risers', () => {
+        const a = front[0], b = front[1], deep = mul(ahead, 0.02), proud = mul(ahead, -0.003);
+        prism([add(a, proud), add(b, proud), add(b, deep), add(a, deep)], floor(z - rise - THICK), z - THICK, C.frame);
+      });
+      if (o.under === 'closed') prism(s.poly, 0, z - THICK, C.wall);
+      else if (s.landing && o.under !== 'float') piece('sides', () => prism(s.poly, floor(z - 0.22), z - THICK, C.frame));
+
+      if (s.landing) continue;
+      if (o.under === 'sides') piece('sides', () => {
+        for (const [path, other] of [[s.left, s.right], [s.right, s.left]]) {
+          const total = path.slice(1).reduce((t, p, i) => t + len(sub(p, path[i])), 0);
+          if (total < 0.02) continue;
+          const inward = mul(unit(sub(mid(other[0], other[other.length - 1]), mid(path[0], path[path.length - 1]))), 0.022);
+          let done = 0;
+          for (let i = 0; i + 1 < path.length; i++) {
+            const d = len(sub(path[i + 1], path[i]));
+            const end = (p, t) => ({ ...add(p, inward), lo: floor(z + rise * t - 0.29), hi: z + rise * t + 0.015 });
+            beam(end(path[i], done / total), end(path[i + 1], (done + d) / total), 0.035, C.frame);
+            done += d;
+          }
+        }
+      });
+      if (o.under === 'spine') piece('sides', () => {
+        const a = mid(...front), b = mid(...back);
+        beam({ ...a, lo: floor(z - rise - 0.24), hi: floor(z - rise - THICK) + 0.001 }, { ...b, lo: floor(z - 0.24), hi: z - THICK }, 0.14, C.darkwood);
+      });
+    }
+
+    if (plan.kind === 'spiral') round(P(0, 0), Math.min(el.w, el.h) * 0.07, 0, plan.height + RAIL, C.metal, 14);
+
+    for (const rail of plan.rails) {
+      const pts = inset(rail.pts, rail.side, 0.05).map((p) => ({ ...p, z: p.k * rise }));
+      const span = (i, lo, hi, wide, colour, options) => {
+        const a = pts[i], b = pts[i + 1];
+        beam({ x: a.x, y: a.y, lo: floor(a.z + lo), hi: a.z + hi }, { x: b.x, y: b.y, lo: floor(b.z + lo), hi: b.z + hi }, wide, colour, options);
+      };
+      for (let i = 0; i + 1 < pts.length; i++) {
+        piece('handrail', () => span(i, RAIL - 0.025, RAIL + 0.03, 0.055, C.darkwood, { mat: 'grain' }));
+        piece('balusters', () => {
+          if (o.style === 'glass') span(i, 0.07, RAIL - 0.09, 0.012, C.glass, { alpha: 0.35 });
+          if (o.style === 'cable') for (const y of [0.16, 0.31, 0.46, 0.61, 0.76]) span(i, y, y + 0.009, 0.009, C.metal);
+          if (o.style === 'solid') span(i, -0.29, RAIL - 0.025, 0.09, C.wall);
+        });
+      }
+      // upright spindles, evenly spaced along the whole rail and each standing on its own tread
+      if (o.style === 'spindles') piece('balusters', () => {
+        let next = 0.1, gone = 0;
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i], b = pts[i + 1], d = len(sub(b, a));
+          for (; d > 1e-6 && next < gone + d; next += 0.115) {
+            const t = (next - gone) / d, p = lerp(a, b, t), top = a.z + (b.z - a.z) * t + RAIL - 0.02;
+            round(p, 0.014, a.z, top, C.frame, 6, { bare: true }); // no ink round each one, or they merge into black
+          }
+          gone += d;
+        }
+      });
+      piece('posts', () => {
+        for (const p of posts(pts)) {
+          const foot = floor(p.z - rise), top = p.z + RAIL + 0.07;
+          const square = (r) => [P(p.x - r, p.y - r), P(p.x + r, p.y - r), P(p.x + r, p.y + r), P(p.x - r, p.y + r)];
+          prism(square(0.045), foot, top, C.darkwood, { mat: 'grain' });
+          prism(square(0.058), top, top + 0.025, C.darkwood, { mat: 'grain' });
+          round(p, 0.032, top + 0.025, top + 0.065, C.darkwood, 10);
+        }
+      });
+    }
+    return plan;
+  }
+
+  const Stairs = { is, kindOf, options, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
+  else root.Stairs = Stairs;
+})(this);
