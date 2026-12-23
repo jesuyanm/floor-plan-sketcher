@@ -350,6 +350,18 @@
   f('Rug, green wave runner', 'waverug', 0.85, 2.4, 'green rug|wave rug');
   f('Black dome pendant', 'domependant', 0.42, 0.42, 'dome pendant', { lift: 1.7, tall: 0.7 });
   f('Black linear pendant with bulbs', 'linearpendant', 1.2, 0.18, 'linear pendant|island light', { lift: 1.75, tall: 0.65 });
+  f('Built-in bookcase wall, books and art', 'builtinshelves', 2.4, 0.4, 'built in bookcase|bookcase wall|library wall');
+  f('Bookcase, brass frame, books and art', 'brassshelves', 1.6, 0.42, 'brass bookcase|etagere');
+  f('Pantry wall, shaker doors to the ceiling', 'pantrywall', 3.0, 0.62, 'pantry cupboards|tall cabinet wall', { cab: 'ceiling' });
+  f('Pantry wall with double oven', 'ovenwall', 3.0, 0.62, 'oven wall|double oven', { cab: 'ceiling' });
+  f('Fridge freezer, steel, with freezer drawers', 'steelfridge', 0.92, 0.75, 'steel fridge');
+  f('Chimney hood, flat steel canopy', 'flathood', 0.9, 0.5, 'flat hood', { lift: 1.55 });
+  f('Shower screen, glass and brass', 'showerdoor', 0.85, 0.12, 'shower door|glass shower door');
+  f('Double sink cabinet with spring tap', 'doublesink', 0.9, 0.62, 'double sink');
+  f('Vanity, black, brass handles', 'drawervanity', 1.2, 0.55, 'black vanity');
+  f('Bunk beds with drawer stairs', 'stairbunk', 2.55, 1.05, 'bunk bed with stairs');
+  f('Bunk beds with play tower and slide', 'towerbunk', 3.1, 2.3, 'bunk bed with slide');
+  f('Floor lamp, jointed, black and brass', 'jointlamp', 0.32, 1.0, 'reading lamp');
   f('Waterfall island, marble and oak', 'waterfall', 2.6, 1.1, 'waterfall island|marble island');
   f('Tall pantry cabinet, four doors', 'larder4', 0.9, 0.6, 'tall cabinet|pantry');
   f('Open larder with stocked shelves', 'openlarder', 0.9, 0.6, 'larder|open pantry');
@@ -939,7 +951,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Toddler', 'person', 0.3, 0.31, 'toddler|child|baby');
   f('Baby crawling', 'person', 0.22, 0.44, 'baby|infant|crawling');
   f('Man walking', 'person', 0.53, 0.66, 'walking|man|person');
-  f('Person sitting', 'person', 0.53, 0.73, 'sitting|person');
+  f('Person sitting', 'sitter', 0.53, 0.73, 'sitting|person');
   f('Large dog', 'dog', 0.3, 1.05, 'dog|labrador|large dog');
   f('Small dog', 'dog', 0.2, 0.55, 'small dog|terrier|dog');
   f('Puppy', 'dog', 0.15, 0.42, 'puppy|dog');
@@ -973,9 +985,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   /* No longer offered: models that came through badly, or are so detailed they slow the 3D view.
      They stay known, so plans that already hold one still open and look as they did. */
   const RETIRED = ['Kitchen, 4.5 m cabinet run with island, hood and stools', 'Panasonic NR-BW465XSVN fridge freezer',
-    'Fridge freezer, stainless steel', 'Range hood, chimney, flat canopy', 'Serving cart', 'Bookcase, brass frame, styled shelves',
+    'Fridge freezer, stainless steel', 'Range hood, chimney, flat canopy', 'Bookcase, brass frame, styled shelves',
     'Bunk bed, dark wood, wide bottom bunk and stairs', 'Bunk bed set with a tower and slide', 'Shower door, glass, 85 cm',
-    'Kitchen sink, double bowl, with spring tap', 'Person sitting', 'Figure M-03X',
+    'Kitchen sink, double bowl, with spring tap', 'Figure M-03X',
     'Vanity, black, four drawers, brass handles', 'Floor lamp, jointed arm, black and brass'];
   const retired = (entry) => RETIRED.includes(entry.name) || /^(Seated person|Person) \d+$/.test(entry.name);
 
@@ -992,6 +1004,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
     if (entry.stair) base.stair = { ...entry.stair };
+    if (entry.cab) base.cab = entry.cab;
     if (entry.model) { base.model = entry.model; if (entry.tall) base.tall = entry.tall; }
     if (entry.real) { // drawn from a real model, at that model's own size
       const r = entry.real;
@@ -1260,6 +1273,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const AWAY = { top: 0, right: 90, bottom: 180, left: -90 };
 
   /* The elements of a ready-made set, centred on c, without ids. */
+  kitchenSet('Kitchen wall with island and stools', 4.5, 2.75, [put('Fridge in an oak surround', 0.5, 0.36), put('Shaker drawer base, 60 cm', 1.3, 0.3), put('Shaker sink cabinet with farmhouse sink', 2.05, 0.31),
+    put('Shaker base cabinet, 60 cm', 2.8, 0.3), put('Shaker cooktop cabinet', 3.55, 0.31), put('Shaker base cabinet, 45 cm', 4.22, 0.3), put('Oak and plaster range hood', 3.55, 0.25, 0, 1.6),
+    put('Shaker glass wall cabinet', 1.4, 0.17, 0, 1.45), put('Waterfall island, marble and oak', 2.5, 1.85), put('Counter stool, cream and brass', 1.8, 2.5), put('Counter stool, cream and brass', 2.5, 2.5), put('Counter stool, cream and brass', 3.2, 2.5)]);
   kitchenSet("Kitchen tray with herbs, oils and seasoning", 0.47, 0.47, [put("Tray, 46 cm", 0.23, 0.23, 0, 0.00), put("Salt bowl", 0.17, 0.33, 0, 0.00), put("Pepper bowl", 0.29, 0.33, 0, 0.00), put("Oil bottle with herb sprigs", 0.12, 0.21, 0, 0.00), put("Olive oil bottle with olive", 0.19, 0.16, 0, 0.00), put("Oil and vinegar cruet", 0.24, 0.25, 0, 0.00), put("Potted rosemary", 0.33, 0.14, 0, 0.00)]);
   kitchenSet("Kitchen island with breakfast bar and two bar stools", 1.15, 3.68, [put("Kitchen island with breakfast bar, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put('Counter stool, cream and brass', 0.40, 1.05, 0, 0.00), put('Counter stool, cream and brass', 0.40, 0.42, 0, 0.00)]);
   kitchenSet("Kitchen island with two low stools", 1.38, 3.68, [put("Kitchen island with rail, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put("Low stool, wooden legs", 1.14, 2.63, 0, 0.00), put("Low stool, wooden legs", 1.14, 3.30, 0, 0.00)]);
@@ -1315,7 +1331,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
      the built-in shape stays for everything else, and for anything with parts to edit. */
   const REAL = typeof window === 'undefined' || typeof module !== 'undefined' ? null : root.RealMap;
   // these are drawn here as well: their downloaded models are dark, orange or plain
-  const SHAKER = ['Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
+  const SHAKER = ['Serving cart', 'Tall bookcase', 'Person sitting', 'Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
   if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
 
   const Library = { ITEMS, SETS, retired, find, make, build, variants, match, restyle };

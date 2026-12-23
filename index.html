@@ -433,7 +433,7 @@
         <select id="oe-bars"><option value="">None</option><option value="cross">One cross</option><option value="grid">Grid of small panes</option></select>
       </label>
       <label id="oe-leaf-row">Door leaf
-        <select id="oe-leaf"><option value="">Solid</option><option value="panel">Panelled</option><option value="half">Half glass</option><option value="glass">Full glass</option></select>
+        <select id="oe-leaf"><option value="">Shaker, two panels</option><option value="shaker1">Shaker, one panel</option><option value="shaker5">Shaker, five panels</option><option value="half">Shaker, half glass</option><option value="glass">Full glass</option><option value="flush">Plain flat</option></select>
       </label>
     </div>
     <div class="actions">
@@ -681,7 +681,18 @@
       <label id="sel-floor-row" hidden>Floor <select id="sel-floor"></select></label>
       <label id="sel-finish-row" hidden>Floor covering thickness <select id="sel-finish"></select></label>
       <label id="sel-top-row" hidden>Countertop thickness <select id="sel-top"></select></label>
-      <label id="sel-mouldings-row" class="row" hidden><input type="checkbox" id="sel-mouldings"> Wall mouldings and cornice</label>
+      <div id="sel-trim-row" class="choice" hidden>
+        <label>Baseboard <select id="sel-base"><option value="">Classic</option><option value="tall">Tall, stepped</option><option value="square">Flat modern</option><option value="none">None</option></select></label>
+        <label>Crown moulding <select id="sel-crown"><option value="">Classic</option><option value="deep">Deep, stepped</option><option value="square">Flat modern</option><option value="none">None</option></select></label>
+        <label>Wall trim <select id="sel-wall-trim"><option value="">Picture-frame panels</option><option value="wainscot">Wainscoting</option><option value="chair">Chair rail</option><option value="picture">Picture rail</option><option value="batten">Board and batten, part height</option><option value="fullbatten">Board and batten, full height</option><option value="shiplap">Shiplap</option><option value="none">None</option></select></label>
+        <label>Trim colour <select id="sel-trim-colour"><option value="">Ivory</option><option value="#fbfaf7">White</option><option value="#c6a57c">Oak</option><option value="#98775a">Walnut</option><option value="#d5cec2">Greige</option><option value="#a9b39d">Sage</option><option value="#4c5650">Dark green</option><option value="#2e2c2a">Black</option></select></label>
+      </div>
+      <div id="sel-cab-row" class="choice" hidden>
+        <label>Cabinet moulding <select id="sel-cab"><option value="">Usual</option><option value="none">No crown</option><option value="full">Crown, light rail and plinth</option><option value="ceiling">Crown up to the ceiling</option></select></label>
+        <label>Handles and hardware <select id="sel-pulls"><option value="">Brass</option><option value="black">Black</option></select></label>
+      </div>
+      <label id="sel-styled-row" class="row" hidden><input type="checkbox" id="sel-styled"> Books and art on the shelves</label>
+      <label id="sel-leaf-row" hidden>Door style <select id="sel-leaf"><option value="">Shaker, two panels</option><option value="shaker1">Shaker, one panel</option><option value="shaker5">Shaker, five panels</option><option value="half">Shaker, half glass</option><option value="glass">Full glass</option><option value="flush">Plain flat</option></select></label>
       <label id="sel-room-name-row" class="row"><input type="checkbox" id="sel-room-name"> <span id="sel-room-name-text">Show this room’s name</span></label>
       <div id="sel-open-row" class="choice">
         <label>How far open <output id="sel-open-value"></output> <input type="range" id="sel-open" min="0" max="180" step="5"></label>

@@ -745,6 +745,16 @@
   add('wishchair pedtable', (k) => { k.rect(k.x, k.y, k.w, k.h); });
   add('floorvoid floorhole', (k) => { k.rect(k.x, k.y, k.w, k.h); });
   add('leathersofa leathersectional', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.08); k.rect(k.x + 0.16, k.y + 0.16, k.w - 0.32, Math.min(k.h - 0.2, 0.7), 0.05); });
+  add('builtinshelves brassshelves pantrywall ovenwall', (k) => { k.rect(k.x, k.y, k.w, k.h); const n = Math.max(2, Math.round(k.w / 0.7)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, -k.y); });
+  add('steelfridge', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, -k.y - 0.08, -k.x, -k.y - 0.08); line(k, 0, -k.y - 0.08, 0, -k.y); });
+  add('flathood', (k) => dashed(k, () => { k.rect(k.x, k.y, k.w, k.h); k.rect(-k.w * 0.16, k.y, k.w * 0.32, k.h * 0.5); }));
+  add('showerdoor', (k) => { k.rect(k.x, -0.012, k.w, 0.024); });
+  add('doublesink', (k) => { k.rect(k.x, k.y, k.w, k.h); for (const x of [k.x + 0.06, 0.03]) k.rect(x, k.y + 0.13, k.w / 2 - 0.09, k.h - 0.21, 0.05); dot(k, 0, k.y + 0.07, 0.025); });
+  add('drawervanity', (k) => { k.rect(k.x, k.y, k.w, k.h); k.oval(0, 0.02, Math.min(0.24, k.w * 0.3), k.h * 0.3); dot(k, 0, k.y + 0.07, 0.022); });
+  add('stairbunk', (k) => { k.rect(k.x, k.y, k.w, k.h); const x = -k.x - Math.min(0.62, k.w * 0.25); line(k, x, k.y, x, -k.y); for (let i = 1; i < 5; i++) line(k, x + ((-k.x - x) * i) / 5, k.y, x + ((-k.x - x) * i) / 5, -k.y); k.rect(k.x + 0.1, k.y + 0.12, 0.34, k.h - 0.24, 0.05); });
+  add('towerbunk', (k) => { const d = Math.min(1.05, k.h * 0.48), bw = k.w * 0.62; k.rect(k.x, k.y, bw, d); k.rect(k.x + bw, k.y, k.w - bw, d); k.rect(k.x + bw + (k.w - bw) / 2 - 0.22, k.y + d, 0.44, k.h - d, 0.06); k.rect(k.x + 0.1, k.y + 0.12, 0.32, d - 0.24, 0.05); });
+  add('sitter', (k) => { k.oval(0, -k.h * 0.14, k.w / 2, k.h * 0.16); dot(k, 0, -k.h * 0.12, k.w * 0.18); k.rect(-0.15, -0.05, 0.12, 0.42, 0.05); k.rect(0.03, -0.05, 0.12, 0.42, 0.05); });
+  add('jointlamp', (k) => { dot(k, 0, k.y + 0.14, 0.14); line(k, 0, k.y + 0.14, 0, -k.y - 0.13); k.oval(0, -k.y - 0.13, 0.13, 0.13); });
   add('charcoalrug waverug', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); });
   add('domependant', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.08); });
   add('linearpendant', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); const n = Math.max(3, Math.round(k.w / 0.2)); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, 0, 0.035); });

@@ -14,6 +14,10 @@ Select a room to choose its ceiling: flat, tray, coffered, diamond coffers, beam
 
 Split an open room into named areas with no walls. Select the room and press **Add open-plan area inside** (or draw a room and tick **Open-plan area (no walls)**). Name it, drag it or type its width and depth, and the plan shows its size and floor area. Each area can have its own floor, its own ceiling, and a transition strip (brass, oak, black metal or marble) where its floor meets the next.
 
+## Trim, cabinets, shelves and doors
+
+Select a room to choose its **baseboard**, **crown moulding**, **wall trim** (picture-frame panels, wainscoting, chair rail, picture rail, board and batten, shiplap or none) and trim colour. Select a cabinet to choose its moulding (no crown, crown with light rail and plinth, or crown up to the ceiling) and brass or black hardware. Bookcases and open shelves come styled with books, art, vases and plants; untick **Books and art on the shelves** to empty them. Doors are shaker by default, with one, two or five panels, half glass, full glass or plain flat.
+
 ## Run it
 
 Open `index.html` in a browser. There is nothing to install or build.

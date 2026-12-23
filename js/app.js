@@ -1337,13 +1337,46 @@
     refreshInspector();
   });
 
+  /* ---------- mouldings, cabinet fittings and door styles ---------- */
+  const TRIM_FIELDS = [['sel-base', 'baseboard'], ['sel-crown', 'crown'], ['sel-wall-trim', 'wallTrim'], ['sel-trim-colour', 'trimColour']];
+  const CABINETS = ['basecab', 'cornercab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'wallcab', 'glasscab', 'pantry', 'larder4', 'openlarder', 'larderwall',
+    'pantrywall', 'ovenwall', 'builtinshelves', 'bookshelf', 'fridgesurround', 'sideboard', 'cabinet', 'dresser', 'vanity', 'drawervanity', 'nightstand', 'shakerisland'];
+  const SHELVES = ['bookshelf', 'builtinshelves', 'brassshelves', 'oakshelves', 'niche', 'seatshelves', 'cart'];
+  function refreshFinishes(chosen) {
+    const all = (list) => chosen.length > 0 && chosen.every((el) => M.BOXED.includes(el.type) && list.includes(el.style));
+    const same = (key) => (chosen.every((el) => el[key] === chosen[0][key]) ? chosen[0][key] || '' : '');
+    $('sel-cab-row').hidden = !all(CABINETS);
+    $('sel-styled-row').hidden = !all(SHELVES);
+    $('sel-leaf-row').hidden = !(chosen.length && chosen.every((el) => el.type === 'door' && el.style !== 'garage' && el.style !== 'accordion' && el.style !== 'revolving'));
+    if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-pulls').value = same('pulls'); }
+    if (!$('sel-styled-row').hidden) $('sel-styled').checked = chosen.every((el) => el.styled !== false);
+    if (!$('sel-leaf-row').hidden) $('sel-leaf').value = same('leaf');
+  }
+  // one field on everything selected; the usual choice is stored as nothing at all
+  const setFinish = (key, value) => commit(state.elements.map((el) => {
+    if (!selected.has(el.id)) return el;
+    const next = { ...el };
+    if (value === '' || value === undefined) delete next[key]; else next[key] = value;
+    return next;
+  }));
+  for (const [id, key] of [['sel-cab', 'cab'], ['sel-pulls', 'pulls'], ['sel-leaf', 'leaf']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
+  $('sel-styled').addEventListener('change', (e) => setFinish('styled', e.target.checked ? undefined : false));
+  for (const [id, key] of TRIM_FIELDS) {
+    $(id).addEventListener('change', (e) => onRooms((el) => {
+      // an older plan's unticked mouldings box becomes the two choices it stood for
+      if (el.mouldings === false) { el.crown = el.crown || 'none'; el.wallTrim = el.wallTrim || 'none'; delete el.mouldings; }
+      if (e.target.value === '') delete el[key]; else el[key] = e.target.value;
+      return el;
+    }));
+  }
+
   /* ---------- ceilings ---------- */
 
   function refreshCeiling(items) {
     const rooms = items.filter((e) => e.type === 'room');
     $('sel-ceiling-row').hidden = !rooms.length;
     $('sel-ceiling-more').hidden = !rooms.length;
-    $('sel-mouldings-row').hidden = !rooms.length;
+    $('sel-trim-row').hidden = !rooms.length || rooms.every((el) => el.zone);
     $('sel-floor-row').hidden = !rooms.length;
     $('sel-floor').value = rooms.length && rooms.every((el) => el.floor === rooms[0].floor) ? rooms[0].floor || '' : '';
     $('sel-finish-row').hidden = !rooms.length;
@@ -1354,7 +1387,11 @@
     $('sel-top-row').hidden = !tops;
     if (tops) thicknessChoices($('sel-top'), [0.02, 0.03, 0.04, 0.06, 0.1], 'Usual (4 cm)',
       chosen.every((el) => el.topThick === chosen[0].topThick) ? chosen[0].topThick : undefined);
-    $('sel-mouldings').checked = rooms.every((el) => el.mouldings !== false);
+    for (const [id, key] of TRIM_FIELDS) {
+      const values = rooms.map((el) => el[key] || (el.mouldings === false && (key === 'crown' || key === 'wallTrim') ? 'none' : ''));
+      $(id).value = values.every((v) => v === values[0]) ? values[0] || '' : '';
+    }
+    refreshFinishes(chosen);
     if (!rooms.length) return;
     // an open-plan area with no ceiling of its own shares the room's, so none is marked
     const kinds = new Set(rooms.map((r) => r.zone && !r.ceiling ? '' : window.Mesh3D.ceilingOf(r, R.floorKind && !(/^#[0-9a-f]{6}$/i.test(r.fill || '')) ? R.floorKind(r.label) : null)));
@@ -1488,11 +1525,6 @@
     });
   }
 
-  $('sel-mouldings').addEventListener('change', (e) => commit(state.elements.map((el) => {
-    if (el.type !== 'room' || !selected.has(el.id)) return el;
-    const { mouldings, ...rest } = el;
-    return e.target.checked ? rest : { ...rest, mouldings: false };
-  })));
 
   function refreshRoomName(items) {
     refreshCeiling(items);

@@ -293,8 +293,28 @@
   }
   const ARCH = 24; // pieces the curve is made of
 
+  /* Trim profiles: [bottom, top, how far proud] for baseboards, and [below the top, to below the top, proud] for crowns. */
+  const BASEBOARDS = {
+    '': [[0, 0.02, 0.024], [0.02, 0.115, 0.014], [0.115, 0.13, 0.022], [0.13, 0.142, 0.01]],
+    tall: [[0, 0.025, 0.03], [0.025, 0.17, 0.016], [0.17, 0.195, 0.028], [0.195, 0.215, 0.012]],
+    square: [[0, 0.09, 0.012]],
+    none: [],
+  };
+  const CROWNS = {
+    '': [[0.11, 0.085, 0.012], [0.085, 0.045, 0.032], [0.045, 0.004, 0.056]],
+    deep: [[0.21, 0.18, 0.016], [0.18, 0.135, 0.028], [0.135, 0.09, 0.055], [0.09, 0.048, 0.085], [0.048, 0.004, 0.115]],
+    square: [[0.075, 0.004, 0.03]],
+    none: [],
+  };
+  /* What trim a room asks for; an older plan's unticked mouldings box means no crown and no wall panels. */
+  function trimOf(el) {
+    const bare = el.mouldings === false;
+    return { base: el.baseboard || '', crown: el.crown || (bare ? 'none' : ''), wall: el.wallTrim || (bare ? 'none' : ''), colour: el.trimColour };
+  }
+
   /* One straight run of wall. `faces` are its two long sides, each [start, end]. */
-  function wallRun(b3, a, b, faces, thickness, tall, openings, moulded) {
+  function wallRun(b3, a, b, faces, thickness, tall, openings, moulded, trim = {}) {
+    const paint = /^#[0-9a-f]{6}$/i.test(trim.colour) ? trim.colour : C.frame;
     const span = G.dist(a, b);
     if (span < 1e-4) return;
     const u = G.unit(G.sub(b, a));
@@ -308,33 +328,63 @@
       if (to - from < 0.005) return;
       b3.prism([on(faces[0], from), on(faces[0], to), on(faces[1], to), on(faces[1], from)], y0, y1, C.wall,
         { top: y1 >= tall - 1e-3 ? C.top : C.wall });
-      if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) { // a skirting board along the foot of each face
-        const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
-        faces.forEach((f, k) => {
-          const push = G.mul(side, (k === 0 ? -across : across) * 0.014), A = on(f, from), B = on(f, to);
-          b3.prism([A, B, G.add(B, push), G.add(A, push)], 0, 0.11, C.frame);
-        });
+      const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
+      const along = (f, k, profile, colour) => {
+        const out = G.mul(side, k === 0 ? -across : across);
+        for (const [lo, hi, proud] of profile) {
+          const A = on(f, from), B = on(f, to);
+          b3.prism([A, B, G.add(B, G.mul(out, proud)), G.add(A, G.mul(out, proud))], lo, hi, colour);
+        }
+      };
+      if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) faces.forEach((f, k) => along(f, k, BASEBOARDS[trim.base] || BASEBOARDS[''], k ? C.frame : paint)); // a baseboard along the foot of each face; the chosen colour is the room side
+      if (moulded && y1 >= tall - 1e-3 && y1 - y0 > 0.15 && tall >= 2 && to - from > 0.02) { // the crown, running on over doors and windows
+        along(faces[0], 0, (CROWNS[trim.crown] || CROWNS['']).map(([under, over, proud]) => [tall - under, tall - over, proud]), paint);
       }
     };
-    /* Picture-frame mouldings and a cornice, on the face that looks into the room. */
-    const mouldings = (from, to) => {
-      if (!moulded || to - from < 0.55 || tall < 2) return;
+    /* Wall trim on the face that looks into the room; `limit` keeps it under a window sill. */
+    const mouldings = (from, to, limit) => {
+      if (!moulded || trim.wall === 'none' || to - from < 0.3 || tall < 2) return;
       const inner = faces[0], outer = faces[1], n = G.unit(G.sub(inner[0], outer[0])), side = { x: -u.y, y: u.x };
       const into = G.dot(n, side) >= 0 ? side : G.mul(side, -1);
       const strip = (s0, s1, y0, y1, proud) => {
+        if (y1 - y0 < 0.005 || s1 - s0 < 0.005) return;
         const A = on(inner, s0), B = on(inner, s1);
-        b3.prism([A, B, G.add(B, G.mul(into, proud)), G.add(A, G.mul(into, proud))], y0, y1, C.frame);
+        b3.prism([A, B, G.add(B, G.mul(into, proud)), G.add(A, G.mul(into, proud))], y0, y1, paint);
       };
-      strip(from, to, tall - 0.09, tall - 0.005, 0.045); // the cornice
-      const count = Math.max(1, Math.round((to - from) / 1.3)), each = (to - from) / count;
-      for (let i = 0; i < count; i++) {
-        const s0 = from + i * each + 0.13, s1 = from + (i + 1) * each - 0.13;
-        if (s1 - s0 < 0.2) continue;
-        for (const [lo, hi] of [[0.22, 0.82], [1.02, tall - 0.24]]) {
-          strip(s0, s1, lo, lo + 0.028, 0.014); strip(s0, s1, hi - 0.028, hi, 0.014);
-          strip(s0, s0 + 0.028, lo + 0.028, hi - 0.028, 0.014); strip(s1 - 0.028, s1, lo + 0.028, hi - 0.028, 0.014);
+      const frame = (s0, s1, lo, hi) => {
+        if (s1 - s0 < 0.2 || hi - lo < 0.15) return;
+        for (const [w2, proud, inset] of [[0.03, 0.016, 0], [0.012, 0.026, 0.009]]) {
+          const a0 = s0 + inset, a1 = s1 - inset, l = lo + inset, h2 = hi - inset;
+          strip(a0, a1, l, l + w2, proud); strip(a0, a1, h2 - w2, h2, proud);
+          strip(a0, a0 + w2, l + w2, h2 - w2, proud); strip(a1 - w2, a1, l + w2, h2 - w2, proud);
         }
+      };
+      const panels = (lo, hi, every) => {
+        const count = Math.max(1, Math.round((to - from) / every)), each = (to - from) / count;
+        for (let i = 0; i < count; i++) frame(from + i * each + 0.11, from + (i + 1) * each - 0.11, lo, hi);
+      };
+      const rail = (y) => { strip(from, to, y, y + 0.03, 0.022); strip(from, to, y + 0.03, y + 0.052, 0.034); };
+      const kind = trim.wall || '', ceil = limit || tall - 0.11;
+      if (kind === 'chair') { if (!limit || limit > 0.98) rail(0.9); return; }
+      if (kind === 'wainscot') {
+        const cap = Math.min(0.95, ceil - 0.05);
+        strip(from, to, 0.14, cap, 0.008); rail(cap);
+        panels(0.24, cap - 0.11, 0.75);
+        return;
       }
+      if (kind === 'batten' || kind === 'fullbatten') {
+        const cap = Math.min(kind === 'batten' ? 1.5 : ceil, ceil - 0.05);
+        strip(from, to, 0.14, cap, 0.006); strip(from, to, cap - 0.08, cap, 0.022);
+        if (kind === 'batten') strip(from, to, cap, cap + 0.028, 0.055);
+        const count = Math.max(1, Math.round((to - from) / 0.42)), each = (to - from) / count;
+        for (let i = 0; i <= count; i++) strip(Math.max(from, from + i * each - 0.03), Math.min(to, from + i * each + 0.03), 0.14, cap - 0.08, 0.022);
+        return;
+      }
+      if (kind === 'shiplap') { for (let y = 0.14; y < ceil - 0.02; y += 0.165) strip(from, to, y, Math.min(ceil, y + 0.158), 0.012); return; }
+      if (limit || to - from < 0.55) return;
+      if (kind === 'picture') { rail(tall - 0.5); return; }
+      panels(0.24, 0.84, 1.3);
+      panels(1.04, tall - 0.24, 1.3);
     };
     let at = 0;
     for (const gap of gapsIn(a, b, thickness, openings)) {
@@ -343,6 +393,7 @@
       const [low, high] = heights(gap.o, tall);
       const from = Math.max(at, gap.from);
       piece(from, gap.to, 0, low);
+      if (low > 0.5) mouldings(from, gap.to, low - 0.1);
       if (gap.o.style === 'arched' && gap.to - from > 0.1) {
         // the wall above follows the curve
         const curve = arch(gap.to - gap.from, high), middle = (s) => G.mid(on(faces[0], s), on(faces[1], s));
@@ -368,7 +419,30 @@
   const FRAMES = { white: C.frame, wood: C.wood, black: C.black, metal: C.metal };
   /* A door leaf: solid, with raised panels, half glazed or all glass. */
   function leaf(b3, a, b, thickness, y0, y1, el, colour) {
-    const kind = el.leaf || 'solid', span = G.dist(a, b);
+    const kind = el.leaf || 'shaker', span = G.dist(a, b);
+    const framed = kind === 'shaker' || kind === 'shaker1' || kind === 'shaker5' || kind === 'half';
+    if (framed && span > 0.25 && y1 - y0 > 0.8) {
+      // stiles and rails standing proud of sunk panels, with a slim bead round each panel
+      const u = G.unit(G.sub(b, a)), along = (s) => G.add(a, G.mul(u, s)), rise = y1 - y0;
+      const shade = (k) => (/^#[0-9a-f]{6}$/i.test(colour) ? `#${[1, 3, 5].map((i) => Math.round(parseInt(colour.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}` : colour);
+      const stile = Math.min(0.11, span / 6), top = 0.12, bottom = 0.22, rail = 0.1;
+      const piece = (s0, s1, lo, hi, t = thickness, c = colour, o) => slab(b3, along(s0), along(s1), t, lo, hi, c, o);
+      piece(0, stile, y0, y1); piece(span - stile, span, y0, y1);
+      piece(stile, span - stile, y0, y0 + bottom); piece(stile, span - stile, y1 - top, y1);
+      const breaks = kind === 'shaker1' ? [] : kind === 'shaker5' ? [0.2, 0.4, 0.6, 0.8].map((q) => y0 + bottom + (rise - bottom - top) * q) : [y0 + 0.98];
+      for (const z of breaks) piece(stile, span - stile, z - rail / 2, z + rail / 2);
+      const edges = [y0 + bottom, ...breaks.flatMap((z) => [z - rail / 2, z + rail / 2]), y1 - top];
+      for (let i = 0; i < edges.length; i += 2) {
+        const lo = edges[i], hi = edges[i + 1], glazed = kind === 'half' && i === edges.length - 2;
+        if (glazed) {
+          piece(stile, span - stile, lo, hi, 0.01, C.glass, { alpha: 0.35 });
+          piece(span / 2 - 0.012, span / 2 + 0.012, lo, hi, thickness * 0.7);
+          piece(stile, span - stile, (lo + hi) / 2 - 0.012, (lo + hi) / 2 + 0.012, thickness * 0.7);
+        } else piece(stile, span - stile, lo, hi, thickness * 0.35, shade(0.9));
+        for (const [s0, s1, z0, z1] of [[stile, span - stile, lo, lo + 0.014], [stile, span - stile, hi - 0.014, hi], [stile, stile + 0.014, lo, hi], [span - stile - 0.014, span - stile, lo, hi]]) piece(s0, s1, z0, z1, thickness * 0.7, shade(0.82));
+      }
+      return;
+    }
     if (kind === 'glass' && span > 0.2) {
       const u = G.unit(G.sub(b, a)), edge = Math.min(0.07, span / 5);
       slab(b3, a, G.add(a, G.mul(u, edge)), thickness, y0, y1, colour);
@@ -376,14 +450,6 @@
       slab(b3, a, b, thickness, y0, y0 + edge, colour);
       slab(b3, a, b, thickness, y1 - edge, y1, colour);
       slab(b3, a, b, 0.012, y0 + edge, y1 - edge, C.glass, { alpha: 0.4 });
-      return;
-    }
-    if (kind === 'half') {
-      const cut = y0 + (y1 - y0) * 0.5;
-      slab(b3, a, b, thickness, y0, cut, colour);
-      slab(b3, a, b, thickness, y1 - 0.08, y1, colour);
-      slab(b3, a, b, thickness * 0.9, y1 - 0.08, y1, colour);
-      slab(b3, a, b, 0.012, cut, y1 - 0.08, C.glass, { alpha: 0.4 });
       return;
     }
     slab(b3, a, b, thickness, y0, y1, colour);
@@ -426,6 +492,10 @@
       slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, high + 0.02, frameColour);
       slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, depth, low, high + 0.02, frameColour);
       slab(b3, G.sub(el.a, G.mul(u, 0.02)), G.add(el.b, G.mul(u, 0.02)), depth + 0.01, high, high + 0.045, frameColour);
+      // the casing's outer band and a cap over the head
+      slab(b3, el.a, G.add(el.a, G.mul(u, 0.018)), depth + 0.02, low, high + 0.045, frameColour);
+      slab(b3, G.sub(el.b, G.mul(u, 0.018)), el.b, depth + 0.02, low, high + 0.045, frameColour);
+      slab(b3, G.sub(el.a, G.mul(u, 0.035)), G.add(el.b, G.mul(u, 0.035)), depth + 0.035, high + 0.045, high + 0.065, frameColour);
       if (el.type === 'window') {
         slab(b3, G.sub(el.a, G.mul(u, 0.05)), G.add(el.b, G.mul(u, 0.05)), 0.24, low - 0.03, low + 0.02, frameColour); // the sill
         slab(b3, G.sub(el.a, G.mul(u, 0.02)), G.add(el.b, G.mul(u, 0.02)), depth, low - 0.09, low - 0.03, frameColour); // the apron under it
@@ -1114,7 +1184,7 @@
         corners.forEach((p, i) => {
           const q = corners[(i + 1) % corners.length];
           wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, walls, openings,
-            el.mouldings !== false && !OUTSIDE.includes(kind));
+            !OUTSIDE.includes(kind), OUTSIDE.includes(kind) ? {} : trimOf(el));
         });
         ceiling(up, el, f, roof, el.double ? [] : [...above, ...zoneRoofs], openings.filter((o) => o.style === 'gablewall'), b3);
       } else if (el.type === 'wall' || el.type === 'curve') {
