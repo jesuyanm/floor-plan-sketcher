@@ -12,12 +12,12 @@
   const PIECES = [['treads', 'Treads', '#c6a57c'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
     ['handrail', 'Handrail', '#98775a'], ['balusters', 'Railing infill', '#2e2c2a'], ['posts', 'Newel posts', '#98775a']];
   const RAIL = 0.9, THICK = 0.045, NOSE = 0.025;
-  /* The usual house stair: a 7" riser and an 11" tread. CODE is what US residential code (IRC R311.7) allows:
-     risers no taller than 7 3/4", treads no shallower than 10", at least 36" wide. */
+  /* The usual house stair: a 7" riser and an 11" tread. CODE is what the National Building Code, Alberta Edition
+     (Part 9, stairs inside a home, as applied in Edmonton) allows: risers 125 to 200 mm, treads 255 to 355 mm, at
+     least 860 mm wide, no flight climbing more than 3.7 m, and winders turning at most 90 degrees a set, each
+     tread 30 to 45 degrees. */
   const RISE = 7 * 0.0254, TREAD = 11 * 0.0254;
-  const CODE = { rise: 7.75 * 0.0254, tread: 10 * 0.0254, width: 36 * 0.0254 };
-  /* How far a winder's inside corner is opened up, so each wedge is still 6" deep at its narrow end. */
-  const WIND = 0.23, UWIND = 0.76;
+  const CODE = { rise: 0.2, riseMin: 0.125, tread: 0.255, treadMax: 0.355, width: 0.86, flight: 3.7 };
   const STANDARD = 39 * 0.0254; // the usual width of a house stair
 
   let ceiling = 2.4; // a stair with no height of its own climbs to the top of the walls
@@ -109,21 +109,13 @@
   const flatOf = (d, w, o) => Math.min(d, o.width ? w - 0.2 : w * 0.45);
   const armOf = (s, h, o) => Math.min(s, o.width ? h - 0.2 : h * 0.45);
 
-  /* How far each straight run stops short of a winding turn. */
-  function setBack(kind, w, h, d) {
-    if (kind === 'winder') return Math.min(WIND, Math.max(0, Math.min(w, h) - d - 0.05));
-    if (kind === 'uwinder') return Math.min(Math.max(0, (UWIND - (h - 2 * d)) / 2), Math.max(0, w - d - 0.05));
-    return 0;
-  }
-
   /* The width of the run and the length of each straight leg, not counting the corner or landing it turns on. */
   function dims(el) {
     const o = options(el), kind = kindOf(el), w = el.w, h = el.h, d = widthOf(kind, w, h, o.width);
     const out = (...runs) => ({ kind, width: d, runs: runs.map(([name, length]) => ({ name, length })) });
     if (kind === 'straight' || kind === 'landing') return out(['Length', Math.max(w, h)]);
-    const back = setBack(kind, w, h, d);
-    if (kind === 'l' || kind === 'winder') return out(['First run', w - d - back], ['Second run', h - d - back]);
-    if (kind === 'u' || kind === 'uwinder') return out(['Each run', w - flatOf(d, w, o) - back]);
+    if (kind === 'l' || kind === 'winder') return out(['First run', w - d], ['Second run', h - d]);
+    if (kind === 'u' || kind === 'uwinder') return out(['Each run', w - flatOf(d, w, o)]);
     if (kind === 'three') return out(['First and last run', w - d], ['Middle run', h - 2 * d]);
     if (kind === 't') return out(['Lower run', h - armOf(d, h, o)], ['Each side run', (w - d) / 2]);
     return out();
@@ -182,10 +174,10 @@
     if (kind === 'straight' || kind === 'landing') {
       const long = Math.max(a, d);
       [w, h] = el.w >= el.h ? [long, d] : [d, long];
-    } else if (kind === 'l' || kind === 'winder') { const back = kind === 'winder' ? WIND : 0; w = a + d + back; h = b + d + back; }
+    } else if (kind === 'l' || kind === 'winder') { w = a + d; h = b + d; }
     else if (kind === 'u' || kind === 'uwinder') {
       const gap = Math.max(0, el.h - 2 * now.width); // the space between the two runs
-      h = 2 * d + gap; w = a + d + (kind === 'uwinder' ? Math.max(0, (UWIND - gap) / 2) : 0);
+      w = a + d; h = 2 * d + gap;
     } else if (kind === 'three') { w = a + d; h = b + 2 * d; }
     else if (kind === 't') { w = 2 * b + d; h = a + d; }
     const stair = d ? { ...el.stair, width: d } : { ...el.stair };
@@ -212,10 +204,9 @@
     if (kind === 'straight') runs = [total * t];
     else if (kind === 'landing') runs = [total * t + Math.max(d, 0.9)];
     else if (kind === 'l' || kind === 'winder') {
-      const back = kind === 'winder' ? WIND : 0;
       const share = before[0] / (before[0] + before[1] || 1);
-      const a = movedW ? clamp((el.w - d - back) / t, 1, total - 1)
-        : movedH ? total - clamp((el.h - d - back) / t, 1, total - 1) : clamp(total * share, 1, total - 1);
+      const a = movedW ? clamp((el.w - d) / t, 1, total - 1)
+        : movedH ? total - clamp((el.h - d) / t, 1, total - 1) : clamp(total * share, 1, total - 1);
       runs = [a * t, (total - a) * t];
     } else if (kind === 'u' || kind === 'uwinder') runs = [Math.ceil(total / 2) * t];
     else if (kind === 'three') {
@@ -252,10 +243,13 @@
 
   /* What building code would say about this stair, in words; empty when it passes. */
   function faults(plan) {
-    const out = [], d = depthOf(plan) || plan.going;
-    if (plan.rise > CODE.rise + 1e-4) out.push('The risers are taller than the 7 3/4" code limit: add steps.');
-    if (plan.kind !== 'spiral' && plan.kind !== 'curved' && d < CODE.tread - 1e-4) out.push('The treads are shallower than the 10" code minimum.');
-    if (plan.o.width && plan.o.width < CODE.width - 1e-4) out.push('Narrower than the 36" code minimum.');
+    const out = [], d = depthOf(plan) || plan.going, treads = plan.kind !== 'spiral' && plan.kind !== 'curved';
+    if (plan.rise > CODE.rise + 1e-4) out.push('The risers are taller than the 200 mm (7 7/8") code limit: add steps.');
+    if (plan.rise < CODE.riseMin - 1e-4) out.push('The risers are shorter than the 125 mm (4 7/8") code minimum: use fewer steps.');
+    if (treads && d < CODE.tread - 1e-4) out.push('The treads are shallower than the 255 mm (10") code minimum.');
+    if (treads && d > CODE.treadMax + 1e-4) out.push('The treads are deeper than the 355 mm (14") code maximum.');
+    if (plan.o.width && plan.o.width < CODE.width - 1e-4) out.push('Narrower than the 860 mm (34") code minimum.');
+    if (['straight', 'winder', 'curved'].includes(plan.kind) && plan.height > CODE.flight + 1e-4) out.push('A flight may climb at most 3.7 m (12\' 1") without a landing.');
     return out;
   }
 
@@ -284,25 +278,30 @@
       if (kind === 'straight') return flight(to(0), to(long), wide, want);
       const flat = Math.min(Math.max(wide, 0.9), long * 0.4), run = (long - flat) / 2;
       const [a, b] = even([run, run], 1), mine = flight(to(run), to(run + flat), wide, 1)[0];
-      return [...flight(to(0), to(run), wide, a), landing(mine.left, mine.right), ...flight(to(run + flat), to(long), wide, b)];
+      const deep = run / Math.max(a, b); // code wants every tread alike, so a flight with a step fewer is that much shorter
+      return [...flight(to(0), to(run), wide, a), landing(mine.left, mine.right), ...flight(to(run + flat), to(run + flat + b * deep), wide, b)];
     }
     if (kind === 'l' || kind === 'winder') {
-      const d = widthOf(kind, w, h, o.width), s = setBack(kind, w, h, d);
+      const d = widthOf(kind, w, h, o.width);
       const cx = w / 2 - d, cy = Y + d;
-      const left = [P(cx - s, Y), P(w / 2, Y), P(w / 2, cy + s)];
-      const right = s ? [P(cx - s, cy), P(cx, cy), P(cx, cy + s)] : [P(cx, cy), P(cx, cy)];
-      const turn = kind === 'l' ? [landing(left, right)] : winders(left, right, 3);
-      const [a, b] = even([w - d - s, h - d - s], turn.length);
-      return [...flight(P(X, Y + d / 2), P(cx - s, Y + d / 2), d, a), ...turn, ...flight(P(w / 2 - d / 2, cy + s), P(w / 2 - d / 2, h / 2), d, b)];
+      const left = [P(cx, Y), P(w / 2, Y), P(w / 2, cy)], right = [P(cx, cy), P(cx, cy)];
+      const turn = kind === 'l' ? [landing(left, right)] : winders(left, right, 3); // three wedges of 30 degrees
+      const [a, b] = even([w - d, h - d], turn.length);
+      return [...flight(P(X, Y + d / 2), P(cx, Y + d / 2), d, a), ...turn, ...flight(P(w / 2 - d / 2, cy), P(w / 2 - d / 2, h / 2), d, b)];
     }
     if (kind === 'u' || kind === 'uwinder') {
       const d = widthOf(kind, w, h, o.width);
-      const flat = flatOf(d, w, o), cx = w / 2 - flat, s = setBack(kind, w, h, d), e = cx - s;
-      const left = s ? [P(e, h / 2 - d), P(cx, h / 2 - d), P(cx, Y + d), P(e, Y + d)] : [P(cx, h / 2 - d), P(cx, Y + d)];
-      const right = [P(e, h / 2), P(w / 2, h / 2), P(w / 2, Y), P(e, Y)];
-      const turn = kind === 'u' ? [landing(left, right)] : winders(left, right, 5);
-      const [a, b] = even([w - flat - s, w - flat - s], turn.length);
-      return [...flight(P(X, h / 2 - d / 2), P(e, h / 2 - d / 2), d, a), ...turn, ...flight(P(e, Y + d / 2), P(X, Y + d / 2), d, b)];
+      const flat = flatOf(d, w, o), cx = w / 2 - flat;
+      let turn;
+      if (kind === 'u') turn = [landing([P(cx, h / 2 - d), P(cx, Y + d)], [P(cx, h / 2), P(w / 2, h / 2), P(w / 2, Y), P(cx, Y)])];
+      else { // a set of winders may only turn 90 degrees: three wedges for the first quarter, a landing for the second
+        const pivot = P(cx, h / 2 - d);
+        turn = [...winders([pivot, pivot], [P(cx, h / 2), P(w / 2, h / 2), P(w / 2, h / 2 - d)], 3),
+          landing([pivot, P(cx, Y + d)], [P(w / 2, h / 2 - d), P(w / 2, Y), P(cx, Y)])];
+      }
+      const [a, b] = even([w - flat, w - flat], turn.length);
+      const deep = (w - flat) / Math.max(a, b); // every tread alike: the run with a step fewer stops short
+      return [...flight(P(X, h / 2 - d / 2), P(cx, h / 2 - d / 2), d, a), ...turn, ...flight(P(cx, Y + d / 2), P(cx - b * deep, Y + d / 2), d, b)];
     }
     if (kind === 'three') {
       const d = widthOf(kind, w, h, o.width);
@@ -537,7 +536,7 @@
         if (o.style === 'spindles') piece('balusters', () => span(i, RAIL - 0.16, RAIL - 0.148, 0.012, C.black));
         piece('balusters', () => {
           if (o.style === 'glass') span(i, 0.07, RAIL - 0.09, 0.012, C.glass, { alpha: 0.35 });
-          if (o.style === 'cable') for (const y of [0.16, 0.31, 0.46, 0.61, 0.76]) span(i, y, y + 0.009, 0.009, C.metal);
+          if (o.style === 'cable') for (const y of [0.09, 0.195, 0.3, 0.405, 0.51, 0.615, 0.72, 0.8]) span(i, y, y + 0.009, 0.009, C.metal);
           if (o.style === 'solid') span(i, -0.29, RAIL - 0.025, 0.09, C.wall);
         });
       }

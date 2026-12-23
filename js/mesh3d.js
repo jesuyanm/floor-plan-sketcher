@@ -1109,7 +1109,8 @@
   function railing(b3, a, b, y) {
     const l = G.dist(a, b);
     if (l < 0.1) return;
-    const u = G.unit(G.sub(b, a)), n = Math.max(1, Math.round(l / 0.13));
+    const u = G.unit(G.sub(b, a)), n = Math.max(1, Math.ceil(l / 0.11)); // gaps under 100 mm, as code asks of a guard
+
     const post = (p, half, top, colour) => b3.prism([{ x: p.x - half, y: p.y - half }, { x: p.x + half, y: p.y - half }, { x: p.x + half, y: p.y + half }, { x: p.x - half, y: p.y + half }], y, y + top, colour);
     for (let i = 1; i < n; i++) post(G.add(a, G.mul(u, (l * i) / n)), 0.008, 0.95, C.black);
     post(a, 0.035, 1.02, C.wood);

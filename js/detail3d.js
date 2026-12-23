@@ -871,7 +871,7 @@
       },
       floorvoid: () => { // a guard rail round an opening in the floor
         for (const [x, y, lw, ld] of [[-hw, -front, w, 0], [-hw, front, w, 0], [-hw, -front, 0, h], [hw, -front, 0, h]]) {
-          const n = Math.max(1, Math.round((lw + ld) / 0.13));
+          const n = Math.max(1, Math.ceil((lw + ld) / 0.11)); // gaps under 100 mm, as code asks of a guard
           for (let i = 0; i <= n; i++) pole(x + (lw * i) / n, y + (ld * i) / n, i % n ? 0.008 : 0.03, 0, i % n ? 0.95 : 1.02, i % n ? C.black : C.wood);
           box(x - 0.03, y - 0.03, lw + 0.06, ld + 0.06, 0.95, 1, C.wood);
         }
