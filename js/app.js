@@ -1405,7 +1405,7 @@
     $('sel-cab-row').hidden = !all(CABINETS);
     $('sel-styled-row').hidden = !all(SHELVES);
     $('sel-leaf-row').hidden = !(chosen.length && chosen.every((el) => el.type === 'door' && el.style !== 'garage' && el.style !== 'accordion' && el.style !== 'revolving'));
-    if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-pulls').value = same('pulls'); }
+    if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-pulls').value = same('pulls'); $('sel-cab-colour').value = same('cabColour'); }
     if (!$('sel-styled-row').hidden) $('sel-styled').checked = chosen.every((el) => el.styled !== false);
     if (!$('sel-leaf-row').hidden) $('sel-leaf').value = same('leaf');
     refreshUnit(chosen);
@@ -1485,7 +1485,8 @@
     if (value === '' || value === undefined) delete next[key]; else next[key] = value;
     return next;
   }));
-  for (const [id, key] of [['sel-cab', 'cab'], ['sel-pulls', 'pulls'], ['sel-leaf', 'leaf']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
+  $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));
+  for (const [id, key] of [['sel-cab', 'cab'], ['sel-pulls', 'pulls'], ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
   $('sel-styled').addEventListener('change', (e) => setFinish('styled', e.target.checked ? undefined : false));
   for (const [id, key] of TRIM_FIELDS) {
     $(id).addEventListener('change', (e) => onRooms((el) => {
@@ -3672,6 +3673,43 @@
     };
     return rows.map((r) => r.map(cell).join(',')).join('\r\n');
   }
+
+  /* The cabinet maker's list, on screen, on paper or as a spreadsheet. */
+  function schedule() {
+    const rooms = visible().filter((e) => e.type === 'room').map((r, i) => ({ r, name: r.label || `Room ${i + 1}`, ring: M.ring(r) }));
+    // an open-plan area names the spot before the room around it does
+    rooms.sort((a, b) => !!b.r.zone - !!a.r.zone);
+    return window.Schedule.rows(visible(), {
+      name: (el) => el.label || el.item || nameOf(el), len: size, measure: heightOf,
+      room: (el) => (rooms.find((q) => G.pointInPolygon(el.c, q.ring)) || { name: '' }).name,
+    });
+  }
+  const SCHEDULE_NOTE = 'Finished outside sizes as drawn in the plan. Measure on site before building.';
+  function scheduleParts(rows) {
+    return rows.length ? [table(window.Schedule.HEADS, rows), control('p', { textContent: SCHEDULE_NOTE })]
+      : [control('p', { textContent: 'No cabinets or islands yet. Add them from the Library.' })];
+  }
+  $('opt-schedule').addEventListener('click', () => {
+    closePopups();
+    $('menu').open = false;
+    const rows = schedule();
+    $('schedule-body').replaceChildren(...scheduleParts(rows));
+    $('schedule-print').disabled = $('schedule-save').disabled = !rows.length;
+    $('schedule').showModal();
+  });
+  $('schedule-close').addEventListener('click', () => $('schedule').close());
+  $('schedule-print').addEventListener('click', () => {
+    $('print-sheet').replaceChildren(control('h1', { textContent: 'Cabinet and island sizes' }), ...scheduleParts(schedule()));
+    $('schedule').close();
+    document.body.classList.add('printing-sheet');
+    window.print();
+  });
+  window.addEventListener('afterprint', () => { document.body.classList.remove('printing-sheet'); });
+  $('schedule-save').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob(['\ufeff', csv([window.Schedule.HEADS, ...schedule(), [], [SCHEDULE_NOTE]])], { type: 'text/csv' }));
+    download('cabinet-sizes.csv', url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
 
   $('opt-list').addEventListener('click', showList);
   $('list-close').addEventListener('click', () => $('list').close());

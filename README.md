@@ -100,6 +100,10 @@ offers a reshaped L or winder stairs that fit with the same treads.
 
 ## Cabinets and islands
 
+With cabinets or islands selected, **Cabinet colour** offers oak, white, greige, sage, deep green, charcoal, navy and
+walnut. **Options → Cabinet and island sizes** lists every cabinet and island with its room, size, colour and fronts,
+to print, save as a PDF or download as a spreadsheet for a cabinet maker.
+
 **Cabinet, any width** pieces (base, sink, wall and pantry wall) take any width; choose drawers, doors, wide doors, a
 sink, the pantry's drawer height, ovens, or show them open. Islands take a seating overhang depth and ends that are
 open, closed with side panels, or waterfall on either or both ends, with cupboard fronts, a sink and a cooktop.

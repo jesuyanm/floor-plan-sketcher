@@ -30,7 +30,7 @@
   const MAT_OF = {
     [C.floor]: 'boards', [C.wood]: 'grain', [C.darkwood]: 'grain', [C.door]: 'grain', [C.deck]: 'deck', [C.fabric]: 'weave',
     [C.pillow]: 'weave', [C.metal]: 'metal', [C.white]: 'gloss', [C.lawn]: 'grass', [C.paving]: 'stone', [C.leaf]: 'leaves',
-    [C.rug]: 'rug', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'veined', [C.brass]: 'metal', '#ae916d': 'grain', [C.leather]: 'leather', [C.charcoal]: 'motif', [C.moss]: 'wave',
+    [C.rug]: 'rug', '#7a5a43': 'grain', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'veined', [C.brass]: 'metal', '#ae916d': 'grain', [C.leather]: 'leather', [C.charcoal]: 'motif', [C.moss]: 'wave',
   };
   const matName = (hex) => MAT_OF[String(hex).toLowerCase()];
   const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
@@ -625,7 +625,10 @@
     // inside group(id, draw) a piece can be left out, recoloured or given another material
     let piece = null;
     const group = (id, draw) => { const before = piece; piece = id; try { draw(); } finally { piece = before; } };
+    // cabinets painted or stained another colour: it replaces the oak and nothing else
+    const stain = /^#[0-9a-f]{6}$/i.test(el.cabColour) ? el.cabColour : '';
     const dressed = (c, o) => {
+      if (stain && c === C.wood) return [stain, o];
       if (!piece) return [St.is(el) ? c : colour(c), o];
       const mine = P.colour(el, piece) || (St.is(el) && piece !== 'treads' ? c : colour(c)), mat = P.get(el, piece).mat;
       return [mine, mat ? { ...o, mat } : o];
@@ -659,7 +662,7 @@
 
     {
       const kind = style || el.type, usual = high(TALL[kind] || 0.6);
-      const k = { style: kind, el, w, h, box, round, C, high, top: usual, at, b3, base, tall, group };
+      const k = { style: kind, el, w, h, box, round, C: stain ? { ...C, wood: stain } : C, high, top: usual, at, b3, base, tall, group };
       if (F.detail(k) || D.detail(k)) return;
     }
     if (M.isGround(el)) {

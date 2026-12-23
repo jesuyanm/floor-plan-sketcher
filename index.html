@@ -82,6 +82,7 @@
         </label>
         <label class="row"><input type="checkbox" id="opt-hold"> Stop the page at 0, 0</label>
         <button type="button" id="opt-list">Furniture and room list…</button>
+        <button type="button" id="opt-schedule">Cabinet and island sizes…</button>
         <button type="button" id="opt-scale">Scale, grid and walls…</button>
         <hr>
         <button type="button" id="opt-import">Import…</button>
@@ -497,6 +498,17 @@
     </div>
   </dialog>
 
+  <dialog id="schedule" class="sheet wide" aria-labelledby="schedule-title">
+    <h2 id="schedule-title">Cabinet and island sizes</h2>
+    <div id="schedule-body"></div>
+    <div class="actions">
+      <button type="button" id="schedule-print" class="primary">Print or save as PDF</button>
+      <button type="button" id="schedule-save">Download spreadsheet (CSV)</button>
+      <button type="button" id="schedule-close" class="quiet">Close</button>
+    </div>
+  </dialog>
+  <div id="print-sheet" aria-hidden="true"></div>
+
   <main id="stage">
     <div id="remind" class="remind" role="status" hidden>
       <span>Your newest work has no copy outside this browser.</span>
@@ -700,6 +712,7 @@
       </div>
       <div id="sel-cab-row" class="choice" hidden>
         <label>Cabinet moulding <select id="sel-cab"><option value="">Usual</option><option value="none">No crown</option><option value="full">Crown, light rail and plinth</option><option value="ceiling">Crown up to the ceiling</option></select></label>
+        <label>Cabinet colour <select id="sel-cab-colour"></select></label>
         <label>Handles and hardware <select id="sel-pulls"><option value="">Brass</option><option value="black">Black</option></select></label>
       </div>
       <div id="sel-unit-row" class="choice" hidden>
@@ -837,6 +850,7 @@
   <script src="js/walker3d.js"></script>
   <script src="js/view3d.js"></script>
   <script src="js/ai.js"></script>
+  <script src="js/schedule.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

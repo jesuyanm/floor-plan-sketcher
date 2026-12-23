@@ -560,3 +560,19 @@ h1 #home-button:focus-visible { outline: 2px solid #7a5c3e; outline-offset: 1px;
   .topbar button, .topbar summary { padding-inline: 8px; }
   h1 { font-size: 12px; }
 }
+
+/* the cabinet maker's list goes to paper on its own */
+#print-sheet { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  body.printing-sheet { overflow: visible; height: auto; background: #fff; }
+  body.printing-sheet > * { display: none !important; }
+  body.printing-sheet > #print-sheet { display: block !important; color: #000; font-size: 11px; }
+  #print-sheet h1 { font-size: 16px; }
+  #print-sheet table { width: 100%; border-collapse: collapse; }
+  #print-sheet th, #print-sheet td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
+  #print-sheet tr { break-inside: avoid; }
+}
+#schedule-body { overflow-x: auto; margin-bottom: 12px; }
+#schedule-body table { border-collapse: collapse; font-size: 13px; }
+#schedule-body th, #schedule-body td { padding: 5px 8px 5px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
