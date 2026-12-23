@@ -165,14 +165,14 @@
   const hashed = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
   function drawFloor(ctx, view, el) {
-    const kind = floorKind(el.label);
+    const kind = el.floor || floorKind(el.label);
     if (!kind || ctx.beginGroup) return;
     const pts = M.outline(el), box = G.bbox(pts);
     const px = view ? view.scale : 60;
     ctx.save();
     path(ctx, pts, true);
     ctx.clip();
-    if (COLOUR) { ctx.fillStyle = FLOOR_COLOUR[kind]; ctx.fillRect(box.minX, box.minY, box.w, box.h); }
+    if (COLOUR) { ctx.fillStyle = FLOOR_COLOUR[kind] || FLOOR_COLOUR.wood; ctx.fillRect(box.minX, box.minY, box.w, box.h); }
     const ink = (a) => (COLOUR ? `rgba(95, 70, 40, ${a})` : `rgba(40, 52, 58, ${a})`);
     const hair = 1 / px;
     ctx.lineWidth = hair;
@@ -210,7 +210,30 @@
         }
       }
     };
-    if (kind === 'tile') {
+    if (kind === 'herringbone' || kind === 'chevron') {
+      const wide = 0.09;
+      if (wide * px >= 3) { // boards four widths long, laid corner to side and turned to point up the room
+        ctx.translate(box.minX, box.minY);
+        ctx.rotate(Math.PI / 4);
+        ctx.strokeStyle = ink(0.22);
+        ctx.beginPath();
+        const n = Math.ceil((box.w + box.h) / wide) + 8;
+        for (let y = -n; y <= n; y++) for (let x = -8; x <= n; x++) {
+          const k = (((x - y) % 8) + 8) % 8;
+          if (k === 0) ctx.rect(x * wide, y * wide, wide * 4, wide);
+          else if (k === 7) ctx.rect(x * wide, y * wide, wide, wide * 4);
+        }
+        ctx.stroke();
+      }
+    } else if (kind === 'limestone') {
+      if (0.6 * px >= 6) {
+        grid(0.6, 0.18);
+        ctx.fillStyle = ink(0.55);
+        for (let x = Math.floor(box.minX / 0.6) * 0.6; x <= box.maxX; x += 0.6) for (let y = Math.floor(box.minY / 0.6) * 0.6; y <= box.maxY; y += 0.6) {
+          ctx.beginPath(); ctx.moveTo(x - 0.06, y); ctx.lineTo(x, y - 0.06); ctx.lineTo(x + 0.06, y); ctx.lineTo(x, y + 0.06); ctx.fill();
+        }
+      }
+    } else if (kind === 'tile') {
       const t = 0.3;
       if (t * px >= 6) {
         for (let i = 0, x = Math.floor(box.minX / t) * t; x <= box.maxX; x += t, i++) {

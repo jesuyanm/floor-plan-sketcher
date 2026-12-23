@@ -25,7 +25,7 @@
 
   /* What each surface is made of, told apart by colour. A solid face carries it in its alpha as 1 + id, so the
      viewer can paint boards, tile, grain, weave and gloss on it; see the fragment shader in view3d.js. */
-  const MATERIAL = { plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
+  const MATERIAL = { herringbone: 15, limestone: 16, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13 };
   const MAT_OF = {
     [C.floor]: 'boards', [C.wood]: 'grain', [C.darkwood]: 'grain', [C.door]: 'grain', [C.deck]: 'deck', [C.fabric]: 'weave',
     [C.pillow]: 'weave', [C.metal]: 'metal', [C.white]: 'gloss', [C.lawn]: 'grass', [C.paving]: 'stone', [C.leaf]: 'leaves',
@@ -229,8 +229,16 @@
       return [sill, Math.min(wall, sill + (el.tall > 0 ? el.tall : el.style === 'high' ? 0.5 : el.style === 'picture' ? 1.6 : 1.2))];
     }
     const garage = el.style === 'garage';
-    return [0, Math.min(wall, el.tall > 0 ? el.tall : garage ? 2.15 : 2.05)];
+    return [0, Math.min(wall, el.tall > 0 ? el.tall : garage ? 2.15 : el.style === 'arched' ? 2.3 : 2.05)];
   }
+
+  /* The curve over an arched opening: its height at `t`, 0 to 1 across, and where it springs from. A wide
+     opening gets a flatter curve, so the arch still leaves room to walk through. */
+  function arch(width, high) {
+    const rise = Math.min(width / 2, high * 0.32), spring = high - rise;
+    return { spring, at: (t) => spring + rise * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)) };
+  }
+  const ARCH = 24; // pieces the curve is made of
 
   /* One straight run of wall. `faces` are its two long sides, each [start, end]. */
   function wallRun(b3, a, b, faces, thickness, tall, openings, moulded) {
@@ -282,7 +290,15 @@
       const [low, high] = heights(gap.o, tall);
       const from = Math.max(at, gap.from);
       piece(from, gap.to, 0, low);
-      piece(from, gap.to, high, tall);
+      if (gap.o.style === 'arched' && gap.to - from > 0.1) {
+        // the wall above follows the curve
+        const curve = arch(gap.to - gap.from, high), middle = (s) => G.mid(on(faces[0], s), on(faces[1], s));
+        for (let i = 0; i < ARCH; i++) {
+          const s0 = from + ((gap.to - from) * i) / ARCH, s1 = from + ((gap.to - from) * (i + 1)) / ARCH;
+          const end = (s) => ({ ...middle(s), lo: curve.at((s - gap.from) / (gap.to - gap.from)), hi: tall });
+          b3.beam(end(s0), end(s1), thickness, C.wall);
+        }
+      } else piece(from, gap.to, high, tall);
       at = Math.max(at, gap.to);
     }
     piece(at, span, 0, tall);
@@ -335,7 +351,16 @@
     // the lining around the opening: a jamb each side and a head, with a sill under a window
     const jamb = Math.min(0.07, width / 6);
     const frameColour = FRAMES[el.frame] || C.frame, doorColour = el.frame === 'wood' || !FRAMES[el.frame] ? C.door : FRAMES[el.frame];
-    if (el.style !== 'garage' && width > 0.2) {
+    if (el.style === 'arched' && width > 0.2) {
+      // the lining follows the curve: straight jambs up to where it springs, then round
+      const curve = arch(width, high), depth = 0.19, bend = 0.06;
+      slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, curve.spring, frameColour);
+      slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, depth, low, curve.spring, frameColour);
+      for (let i = 0; i < ARCH; i++) {
+        const end = (t) => ({ ...at(t), lo: curve.at(t) - bend, hi: curve.at(t) + 0.005 });
+        b3.beam(end(i / ARCH), end((i + 1) / ARCH), depth, frameColour);
+      }
+    } else if (el.style !== 'garage' && width > 0.2) {
       const depth = 0.17; // the casing stands a little proud of the wall on both sides
       slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, high + 0.02, frameColour);
       slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, depth, low, high + 0.02, frameColour);
@@ -817,7 +842,9 @@
         const corners = M.ring(el);
         const f = W.faces(corners, usual);
         const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
-        const finish = { wood: [C.floor, 'boards'], tile: ['#ded5c6', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
+        // a floor chosen for the room wins over the one its name suggests
+        const chosen = { chevron: [C.floor, 'boards'], herringbone: [C.floor, 'herringbone'], limestone: ['#d9d0bf', 'limestone'], tile: ['#ded5c6', 'tile'] }[el.floor];
+        const finish = chosen || { wood: [C.floor, 'boards'], tile: ['#ded5c6', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
         b3.prism(W.ring(f.outer), -0.08, 0, C.ground, finish ? { top: finish[0], mat: finish[1] } : { top: /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor });
         corners.forEach((p, i) => {
           const q = corners[(i + 1) % corners.length];

@@ -739,6 +739,7 @@
   add('domependant', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.08); });
   add('linearpendant', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); const n = Math.max(3, Math.round(k.w / 0.2)); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, 0, 0.035); });
   add('larder4 openlarder larderwall', (k) => { k.rect(k.x, k.y, k.w, k.h); const n = Math.max(2, Math.round(k.w / 0.6)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, -k.y); line(k, k.x, -k.y - 0.05, -k.x, -k.y - 0.05); });
+  add('niche', (k) => { k.rect(k.x, k.y, k.w, k.h); const side = Math.min(0.12, k.w * 0.14); line(k, k.x + side, k.y, k.x + side, -k.y); line(k, -k.x - side, k.y, -k.x - side, -k.y); });
   add('ramp', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x + 0.15, 0, -k.x - 0.15, 0); arrowHead(k, -k.x - 0.15, 0, 0.2, 0); line(k, k.x, -k.y, -k.x, 0); line(k, k.x, k.y, -k.x, 0); });
   add('ladder', (k) => { line(k, k.x, k.y, -k.x, k.y); line(k, k.x, -k.y, -k.x, -k.y); for (let s = k.x + 0.15; s < -k.x; s += 0.25) line(k, s, k.y, s, -k.y); });
   add('railing', (k) => { line(k, k.x, 0, -k.x, 0); for (let s = k.x; s <= -k.x + 0.001; s += k.w / Math.max(2, Math.round(k.w / 0.5))) k.rect(s - 0.025, -0.025, 0.05, 0.05); });

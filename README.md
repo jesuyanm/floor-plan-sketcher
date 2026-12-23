@@ -71,11 +71,13 @@ first run and a short second one make a shallow L), the number of steps, which s
 handrail), what is underneath, risers, nosing and the direction of climb. **Height** is how far it climbs;
 empty means the wall height. **Pieces** removes or recolours the treads, risers, side boards, handrail,
 railing infill and posts.
+You can also set the height it climbs, the riser height and the tread depth, and lay a runner carpet.
 
 ## Style
 
 Plans and the 3D view are in colour with warm neutrals: ivory walls with picture-frame mouldings, oak floors
-and Shaker cabinets, marble worktops and brass handles. A room's mouldings can be switched off when it is
+and Shaker cabinets, marble worktops and brass handles. A room's floor can be chevron or herringbone oak,
+limestone with dark insets or square tile. There are arched openings and an arched niche. A room's mouldings can be switched off when it is
 selected. Kitchen pieces include oven towers, a fridge surround, glass wall cabinets, larders and islands.
 
 ## 3D view

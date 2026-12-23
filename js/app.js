@@ -703,9 +703,18 @@
     St.setCeiling(wallHeight());
     const plan = St.layout(el), o = plan.o, form = plan.kind;
     const size = (m) => (state.units === 'ft' ? `${(m / 0.0254).toFixed(1)} in` : `${(m * 100).toFixed(1)} cm`);
-    const hard = plan.rise > 0.2 ? ' Steep: add steps.' : plan.going < 0.22 ? ' Short treads: make it longer or use fewer steps.' : '';
-    $('sel-stair-facts').textContent = `${plan.risers} steps, ${size(plan.rise)} high and ${size(plan.going)} deep, climbing ${U.formatLength(plan.height, state.units, state.precision)}.${hard}`;
+    const hard = plan.rise > 0.2 ? ' Steep: add steps.' : (St.depthOf(plan) || plan.going) < 0.22 ? ' Short treads: make it longer or use fewer steps.' : '';
+    $('sel-stair-facts').textContent = `${plan.risers} steps, ${size(plan.rise)} high and ${size(St.depthOf(plan) || plan.going)} deep, climbing ${U.formatLength(plan.height, state.units, state.precision)}.${hard}`;
     $('stair-steps').value = o.steps || '';
+    $('stair-climb').value = el.tall > 0 ? lengthText(el.tall) : '';
+    const depth = St.depthOf(plan), turns = form === 'curved' || form === 'spiral';
+    const small = (m) => (state.units === 'ft' ? `${Number((m / 0.0254).toFixed(2))}"` : `${Number((m * 100).toFixed(1))} cm`);
+    $('stair-rise').value = small(plan.rise);
+    $('stair-depth-row').hidden = turns;
+    $('stair-depth').value = turns ? '' : small(depth);
+    $('stair-runner').value = o.runner;
+    // the general height box says the same thing as "Height it climbs"
+    $('sel-tall-row').hidden = true;
     const dims = St.dims(el);
     $('stair-width-row').hidden = form === 'spiral';
     $('stair-width').value = dims.width ? lengthText(dims.width) : '';
@@ -742,6 +751,27 @@
   for (const [id, list] of [['stair-rail', 'RAILS'], ['stair-style', 'RAIL_STYLES'], ['stair-under', 'UNDER']]) {
     $(id).replaceChildren(...window.Stairs[list].map(([value, name]) => new Option(name, value)));
   }
+  $('stair-runner').replaceChildren(...[['', 'No runner'], ['#d8cebd', 'Oatmeal'], ['#b9ab97', 'Jute'], ['#7f8a72', 'Sage'],
+    ['#9b5f48', 'Terracotta'], ['#3f4a5c', 'Navy'], ['#3b3835', 'Charcoal']].map(([value, name]) => new Option(name, value)));
+  $('stair-runner').addEventListener('change', (e) => setStair('runner', e.target.value || undefined));
+  $('stair-climb').addEventListener('change', (e) => {
+    const typed = e.target.value.trim(), value = typed ? U.parseLength(typed, state.units) : 0;
+    if (typed && !(value >= 0.3 && value <= 10)) { say('Type how high the stairs climb, such as 2.7 m or 9\'.'); refreshInspector(); return; }
+    updateSelected((el) => { const { tall, ...rest } = el; return value ? { ...rest, tall: value } : rest; });
+  });
+  // a riser height is met with a whole number of steps, so it lands as close as the climb allows
+  $('stair-rise').addEventListener('change', (e) => {
+    const value = U.parseLength(e.target.value.trim(), state.units);
+    if (!(value >= 0.1 && value <= 0.3)) { say('Type a riser height such as 7" or 18 cm.'); refreshInspector(); return; }
+    window.Stairs.setCeiling(wallHeight());
+    updateSelected((el) => ({ ...el, stair: { ...el.stair, steps: Math.min(40, Math.max(3, Math.round(window.Stairs.layout(el).height / value))) } }));
+  });
+  $('stair-depth').addEventListener('change', (e) => {
+    const value = U.parseLength(e.target.value.trim(), state.units);
+    if (!(value >= 0.15 && value <= 0.6)) { say('Type a tread depth such as 10" or 25 cm.'); refreshInspector(); return; }
+    window.Stairs.setCeiling(wallHeight()); // the same step count the panel shows
+    updateSelected((el) => ({ ...el, ...window.Stairs.deepen(el, value) }));
+  });
   $('stair-style').addEventListener('change', (e) => setStair('style', e.target.value));
   $('stair-under').addEventListener('change', (e) => setStair('under', e.target.value));
   $('stair-nosing').addEventListener('change', (e) => setStair('nosing', e.target.checked ? undefined : false));
@@ -1239,6 +1269,8 @@
     const rooms = items.filter((e) => e.type === 'room');
     $('sel-ceiling-row').hidden = !rooms.length;
     $('sel-mouldings-row').hidden = !rooms.length;
+    $('sel-floor-row').hidden = !rooms.length;
+    $('sel-floor').value = rooms.length && rooms.every((el) => el.floor === rooms[0].floor) ? rooms[0].floor || '' : '';
     $('sel-mouldings').checked = rooms.every((el) => el.mouldings !== false);
     if (!rooms.length) return;
     const kinds = new Set(rooms.map((r) => window.Mesh3D.ceilingOf(r, R.floorKind && !(/^#[0-9a-f]{6}$/i.test(r.fill || '')) ? R.floorKind(r.label) : null)));
@@ -1254,6 +1286,13 @@
 
   /* ---------- room names ---------- */
 
+  $('sel-floor').replaceChildren(...[['', 'To suit the room’s name'], ['chevron', 'Chevron oak'], ['herringbone', 'Herringbone oak'],
+    ['limestone', 'Limestone with dark insets'], ['tile', 'Square tile']].map(([value, name]) => new Option(name, value)));
+  $('sel-floor').addEventListener('change', (e) => commit(state.elements.map((el) => {
+    if (el.type !== 'room' || !selected.has(el.id)) return el;
+    const { floor, ...rest } = el;
+    return e.target.value ? { ...rest, floor: e.target.value } : rest;
+  })));
   $('sel-mouldings').addEventListener('change', (e) => commit(state.elements.map((el) => {
     if (el.type !== 'room' || !selected.has(el.id)) return el;
     const { mouldings, ...rest } = el;

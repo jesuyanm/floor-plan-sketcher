@@ -28,6 +28,7 @@
       width: s.width >= 0.4 && s.width <= 4 ? s.width : 0,
       rail: pick(s.rail, RAILS), style: pick(s.style, RAIL_STYLES), under: pick(s.under, UNDER),
       nosing: s.nosing !== false, down: !!s.down,
+      runner: /^#[0-9a-f]{6}$/i.test(s.runner) ? s.runner : '',
     };
   }
 
@@ -49,7 +50,7 @@
     const u = unit(sub(to, from)), side = mul(P(u.y, -u.x), width / 2);
     return Array.from({ length: count }, (_, i) => {
       const a = lerp(from, to, i / count), b = lerp(from, to, (i + 1) / count);
-      return { left: [add(a, side), add(b, side)], right: [sub(a, side), sub(b, side)] };
+      return { left: [add(a, side), add(b, side)], right: [sub(a, side), sub(b, side)], flight: true };
     });
   }
 
@@ -77,7 +78,7 @@
     const sum = lengths.reduce((a, b) => a + b, 0) || 1;
     const out = lengths.map((l) => Math.max(1, Math.floor((total * l) / sum)));
     let spare = total - out.reduce((a, b) => a + b, 0);
-    const order = lengths.map((l, i) => [(total * l) / sum - out[i], i]).sort((a, b) => b[0] - a[0]);
+    const order = lengths.map((l, i) => [(total * l) / sum - out[i], i]).sort((a, b) => (Math.abs(b[0] - a[0]) > 1e-6 ? b[0] - a[0] : a[1] - b[1]));
     for (let k = 0; spare > 0; k++, spare--) out[order[k % order.length][1]]++;
     return out;
   }
@@ -110,6 +111,51 @@
     if (kind === 'three') return out(['First and last run', w - d], ['Middle run', h - 2 * d]);
     if (kind === 't') return out(['Lower run', h - armOf(d, h, o)], ['Each side run', (w - d) / 2]);
     return out();
+  }
+
+  /* How deep the treads of the first straight flight are. */
+  function depthOf(plan) {
+    const s = plan.steps.find((q) => !q.landing);
+    if (!s) return 0;
+    const at = (i) => mid(s.left[i < 0 ? s.left.length - 1 : i], s.right[i < 0 ? s.right.length - 1 : i]);
+    return len(sub(at(-1), at(0)));
+  }
+
+  /* How many treads each straight flight has, in the order of climbing from the foot of the stair as laid out. */
+  function flights(plan) {
+    const out = [];
+    let last = null;
+    for (const s of plan.steps) {
+      // the two arms of a split stair follow one another in the list but do not join
+      const joins = s.flight && last && len(sub(mid(last.left.at(-1), last.right.at(-1)), mid(s.left[0], s.right[0]))) < 1e-6;
+      if (s.flight) { if (joins) out[out.length - 1]++; else out.push(1); }
+      last = s.flight ? s : null;
+    }
+    return plan.o.down ? out.reverse() : out;
+  }
+
+  /* The footprint that gives every tread of the straight flights this depth: each leg is as long as its own treads. */
+  function deepen(el, depth) {
+    const now = dims(el), plan = layout(el), n = flights(plan);
+    if (!now.runs.length || !n.length || !(depth > 0)) return { w: el.w, h: el.h, stair: { ...el.stair } };
+    let runs;
+    if (now.kind === 'straight') runs = [n[0] * depth];
+    else if (now.kind === 'landing') runs = [(n[0] + n[n.length - 1]) * depth + Math.min(Math.max(now.width, 0.9), now.runs[0].length * 0.4)];
+    else runs = now.runs.map((_, i) => n[i] * depth); // the stair's runs are listed in the same order as its flights
+    return resize(el, { runs });
+  }
+
+  /* The middle part of a tread, which a runner covers. */
+  function strip(s, share = 0.19) {
+    const size = (path) => path.slice(1).reduce((t, p, i) => t + len(sub(p, path[i])), 0);
+    const by = len(sub(s.left[0], s.right[0])) * share;
+    const inner = (side) => {
+      const mine = s[side], other = s[side === 'left' ? 'right' : 'left'];
+      if (size(mine) > 1e-6) return inset(mine, side, by);
+      // on the pivot side of a turn: in from the corner, towards where the other side starts and ends
+      return [lerp(mine[0], other[0], share), lerp(mine[mine.length - 1], other[other.length - 1], share)];
+    };
+    return [...inner('left'), ...inner('right').reverse()];
   }
 
   /* The footprint and settings that give a stair this run width and these leg lengths. */
@@ -305,6 +351,12 @@
     if (!on('treads')) { ctx.setLineDash([line * 4, line * 3]); ctx.fillStyle = 'rgba(0, 0, 0, 0)'; }
     for (const s of plan.steps) face(...s.poly.map(pair));
     ctx.restore();
+    if (plan.o.runner) {
+      ctx.save();
+      ctx.fillStyle = plan.o.runner;
+      for (const s of plan.steps) face(...strip(s).map(pair));
+      ctx.restore();
+    }
     if (plan.kind === 'spiral') oval(0, 0, el.w * 0.07, el.h * 0.07);
 
     for (const rail of plan.rails) {
@@ -354,6 +406,13 @@
         const a = front[0], b = front[1], deep = mul(ahead, 0.02), proud = mul(ahead, -0.003);
         prism([add(a, proud), add(b, proud), add(b, deep), add(a, deep)], floor(z - rise - THICK), z - THICK, C.frame);
       });
+      if (o.runner) {
+        const cloth = strip(s), moved = cloth.map((p) => (front.some((f) => Math.abs((p.x - f.x) * ahead.x + (p.y - f.y) * ahead.y) < 1e-6) ? add(p, nose) : p));
+        prism(moved, z, z + 0.009, o.runner, { mat: 'weave' });
+        // and down the face of the step
+        const a = lerp(front[0], front[1], 0.19), b = lerp(front[0], front[1], 0.81), out = add(nose, mul(ahead, -0.009));
+        prism([add(a, out), add(b, out), add(b, nose), add(a, nose)], floor(z - rise), z + 0.009, o.runner, { mat: 'weave' });
+      }
       if (o.under === 'closed') prism(s.poly, 0, z - THICK, C.wall);
       else if (s.landing && o.under !== 'float') piece('sides', () => prism(s.poly, floor(z - 0.22), z - THICK, C.frame));
 
@@ -421,7 +480,7 @@
     return plan;
   }
 
-  const Stairs = { is, kindOf, options, dims, resize, STANDARD, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  const Stairs = { is, kindOf, options, dims, resize, depthOf, deepen, strip, STANDARD, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);

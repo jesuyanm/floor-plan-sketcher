@@ -94,3 +94,21 @@ test('a new width keeps the legs, and a new shape keeps the width', () => {
   const turned = Lib.restyle(set, shapes.find((i) => i.name === 'L-shaped stairs'));
   assert.ok(Math.abs(Stairs.dims(turned).width - 1.2) < 1e-9);
 });
+
+test('a tread depth can be chosen, and a runner laid', () => {
+  for (const name of ['Straight stairs', 'Stairs with a landing', 'L-shaped stairs', 'U-shaped stairs', 'Split T stairs']) {
+    const el = named(name);
+    const next = { ...el, ...Stairs.deepen(el, 0.28) };
+    for (const s of Stairs.layout(next).steps.filter((q) => q.flight)) {
+      const mid = (i) => ({ x: (s.left.at(i).x + s.right.at(i).x) / 2, y: (s.left.at(i).y + s.right.at(i).y) / 2 });
+      const deep = Math.hypot(mid(-1).x - mid(0).x, mid(-1).y - mid(0).y);
+      // a U's two runs share one length and a split stair's arms are alike, so a step over may differ slightly
+      assert.ok(Math.abs(deep - 0.28) < (/U-shaped|Split/.test(name) ? 0.06 : 0.005), `${name} ${deep}`);
+    }
+  }
+  for (const entry of shapes) {
+    const el = make(entry), laid = { ...el, stair: { ...el.stair, runner: '#d8cebd' } };
+    for (const s of Stairs.layout(laid).steps) for (const p of Stairs.strip(s)) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), entry.name);
+    assert.ok(size(laid) > size({ ...el, stair: { ...el.stair, runner: '' } }), entry.name);
+  }
+});

@@ -333,6 +333,25 @@
         for (const x of [-w * 0.3, w * 0.3]) pole(x, 0, 0.006, 0.234, t, C.black);
       },
       /* ---------- tall pantry cabinets ---------- */
+      niche: () => { // a plaster recess with an arched top and oak shelves
+        const t = high(2.2), side = Math.min(0.12, w * 0.14), span = w - side * 2;
+        const rise = Math.min(span / 2, t * 0.3), spring = t - 0.14 - rise;
+        const y = (s) => spring + rise * Math.sqrt(Math.max(0, 1 - (2 * s - 1) ** 2));
+        box(-hw, -front, w, 0.02, 0, t, C.grey); // the shadowed back
+        for (const x of [-hw, hw - side]) box(x, -front, side, h, 0, t, C.wall);
+        box(-hw + side, -front, span, h, 0, 0.09, C.wall);
+        for (let i = 0; i < 24; i++) {
+          const end = (s) => ({ ...k.at(-hw + side + span * s, 0), lo: k.base + y(s), hi: k.base + t });
+          b3.beam(end(i / 24), end((i + 1) / 24), h, C.wall);
+        }
+        const levels = [0.55, 0.95, 1.35].filter((z) => z < spring);
+        for (const [i, z] of levels.entries()) {
+          box(-hw + side, -front + 0.02, span, h - 0.04, z, z + 0.035, C.wood);
+          const cx = i % 2 ? span * 0.22 : -span * 0.2;
+          round(cx, 0, 0.055, 0.055, z + 0.035, z + 0.21, C.pot);
+          round(cx + 0.14, 0, 0.04, 0.04, z + 0.035, z + 0.13, C.pillow);
+        }
+      },
       larder4: () => {
         const t = high(2.2), mid = t * 0.6;
         box(-hw + 0.02, -front, w - 0.04, h - 0.06, 0, 0.09, C.darkwood);

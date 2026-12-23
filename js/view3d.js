@@ -94,6 +94,25 @@
         tone *= 0.97 + 0.05 * noise(vec2(across * 7.0, v * 70.0));
         relief = -0.0014 * seam + 0.0003 * noise(vec2(across * 9.0, v * 90.0));
         gloss = 0.3;
+      } else if (m == 15.0) { // herringbone: boards four widths long, each butting the side of the next
+        vec2 p = vec2(uv.x + uv.y, uv.y - uv.x) * 0.7071 / 0.09;
+        vec2 cell = floor(p), f = fract(p);
+        float k = mod(cell.x - cell.y, 8.0), flat_ = step(k, 3.5);
+        vec2 board = flat_ > 0.5 ? vec2(cell.x - k, cell.y) : vec2(cell.x, cell.y - (7.0 - k) + 101.0);
+        float side = flat_ > 0.5 ? f.y : f.x;
+        float end_ = flat_ > 0.5 ? (k < 0.5 ? f.x : 1.0) : (k > 6.5 ? f.y : 1.0);
+        float seam = (side < 0.04 || end_ < 0.04) ? 1.0 : 0.0;
+        tone = (0.93 + 0.12 * hash(board)) * (1.0 - 0.22 * seam) * (0.97 + 0.05 * noise(flat_ > 0.5 ? vec2(p.x * 1.5, p.y * 7.0) : vec2(p.y * 1.5, p.x * 7.0)));
+        relief = -0.0014 * seam;
+        gloss = 0.3;
+      } else if (m == 16.0) { // limestone flags, with a small dark inset at every corner, as in old Paris halls
+        vec2 t = uv / 0.6, f = fract(t), id = floor(t);
+        vec2 near = abs(t - floor(t + 0.5)) * 0.6;
+        float inset = near.x + near.y < 0.065 ? 1.0 : 0.0;
+        float grout = (f.x < 0.007 || f.y < 0.007) ? 1.0 : 0.0;
+        tone = (0.95 + 0.06 * hash(id) + 0.06 * (noise(uv * 7.0) - 0.5) + 0.03 * noise(uv * 45.0)) * (1.0 - 0.14 * grout) * (1.0 - 0.62 * inset);
+        relief = -0.001 * grout;
+        gloss = 0.35;
       } else if (m == 2.0) { // tile with grout
         vec2 t = uv / 0.3, f = fract(t), id = floor(t);
         float grout = (f.x < 0.02 || f.y < 0.02) ? 1.0 : 0.0;

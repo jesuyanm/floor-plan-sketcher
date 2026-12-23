@@ -29,7 +29,7 @@
   item('Triple sliding door', 'sliding', 2.7, 0, { style: 'triple' });
   item('Open doorway', 'opening', 0.9, 0, typed('opening|doorway'));
   item('Wide opening', 'opening', 1.8, 0);
-  item('Arched opening', 'opening', 1.2, 0, { style: 'arched', ...typed('arch|archway') });
+  item('Arched opening', 'opening', 1.2, 0, { style: 'arched', ...typed('arch|archway|arched doorway') });
 
   group = 'Windows';
   item('Window', 'window', 1.2, 0, typed('window'));
@@ -672,6 +672,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   // every staircase starts with a 39 inch run; the other measurements are its footprint
   const SW = 39 * 0.0254;
   const flight = (name, w, h, more = {}) => item(name, 'stairs', w, h, { ...more, stair: { width: SW, ...more.stair } });
+  f('Arched niche with shelves', 'niche', 0.9, 0.3, 'niche|arched niche|alcove');
   flight('Straight stairs', 2.8, SW, typed('stairs|staircase|steps'));
   item('Wide stairs', 'stairs', 3.0, 1.5);
   flight('Stairs with a landing', 4.0, SW, { style: 'landing', ...typed('stairs with landing') });
@@ -681,6 +682,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   flight('U-shaped winder stairs', 2.6, 2 * SW + 0.1, { style: 'uwinder' });
   flight('Three-flight stairs', 2.8, 3.0, { style: 'three' });
   flight('Split T stairs', 4.2, 3.2, { style: 't', ...typed('t stairs|split stairs') });
+  flight('Stairs with a runner', 3.6, SW, { stair: { runner: '#d8cebd', under: 'closed' } });
   flight('Curved stairs', 2.8, 2.8, { style: 'curved', ...typed('curved stairs') });
   item('Spiral stairs', 'stairs', 1.8, 1.8, { style: 'spiral', round: true, ...typed('spiral stairs') });
   flight('Floating stairs, glass rail', 3.6, SW, { stair: { under: 'float', style: 'glass' }, ...typed('floating stairs') });
@@ -1147,7 +1149,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     put('Chandelier, five glass globes', 2.5, 2.0),
   ], 'beams');
   room('Dining room', 3.8, 3.6, 'Dining room', [
-    on('Wide opening', 'left'), on('Wide window', 'bottom'),
+    on('Arched opening', 'left'), on('Wide window', 'bottom'),
     put('Dining set, dark wood, six oval-back chairs', 1.9, 1.95, 90), put('Lilies in a glass vase', 1.9, 1.95),
     on('Sideboard', 'top'),
     on('Table lamp', 'top', 1.3), on('Table lamp', 'top', end(1.3)), on('Vases, gold woven, a pair', 'top'),
