@@ -20,6 +20,6 @@ test('every redrawn piece builds a solid with inked edges and no broken numbers'
 
 test('upholstery recolours a sofa', () => {
   const sofa = L.ITEMS.find((i) => i.name === 'Low modern sofa, three seats');
-  const colours = (m) => new Set(Array.from({ length: m.solid.length / 10 }, (_, i) => m.solid.slice(i * 10 + 6, i * 10 + 9).join()));
-  assert.ok(colours(build(sofa, { upholstery: '#46566e' })).has([0x46 / 255, 0x56 / 255, 0x6e / 255].join()));
+  const colours = (m) => new Set(Array.from({ length: m.solid.length / 10 }, (_, i) => Array.from(m.solid.slice(i * 10 + 6, i * 10 + 9), (v) => Math.round(v * 255)).join()));
+  assert.ok(colours(build(sofa, { upholstery: '#46566e' })).has([0x46, 0x56, 0x6e].join()));
 });
