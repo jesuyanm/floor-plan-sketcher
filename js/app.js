@@ -1316,6 +1316,31 @@
 
   /* ---------- how far a door stands open ---------- */
 
+  /* Every door on every floor, fully open (a quarter turn for hinged ones) or shut, as one undo step. */
+  const setDoor = (open) => (el) => {
+    const swing = M.doorSwing(el);
+    return swing ? { ...el, open: open ? (swing.unit === '%' ? 100 : Math.min(90, swing.max)) : 0 } : el;
+  };
+  const doorsEverywhere = () => floorsNow().flatMap((f) => f.elements).filter((el) => M.doorSwing(el));
+  function allDoors(open) {
+    if (!doorsEverywhere().length) { say('There are no doors to open or close yet.'); return; }
+    const set = setDoor(open);
+    commit(state.elements.map(set), state.layers, { floors: state.floors.map((f) => (f.elements ? { ...f, elements: f.elements.map(set) } : f)) });
+    refreshInspector();
+    say(open ? 'All doors are open.' : 'All doors are closed.');
+  }
+  for (const [id, open] of [['opt-doors-open', true], ['opt-doors-close', false]]) $(id).addEventListener('click', () => { closePopups(); $('menu').open = false; allDoors(open); });
+  const doorsLabel = () => {
+    const doors = doorsEverywhere();
+    $('three-doors').hidden = !doors.length;
+    $('three-doors').textContent = doors.some((el) => M.doorOpen(el) > 0) ? 'Close all doors' : 'Open all doors';
+  };
+  $('three-doors').addEventListener('click', () => {
+    allDoors($('three-doors').textContent === 'Open all doors');
+    doorsLabel();
+    three.show(model3d(), true);
+  });
+
   /* The selected doors that can be set together: all of one kind of measure. */
   function openingDoors() {
     const doors = chosen().filter((e) => M.doorSwing(e));
@@ -5158,6 +5183,7 @@
       $('three-ceiling').value = localStorage.getItem(CEILING_KEY) || 'inside';
       three.ceilings($('three-ceiling').value);
       three.show(model3d());
+      doorsLabel();
     } catch (error) {
       $('three').close();
       say(error.message);
