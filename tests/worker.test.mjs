@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import worker, { DailyCap } from '../worker/worker.mjs';
 
 const ORIGIN = 'https://jesuyanm.github.io';
-const good = { image: 'data:image/png;base64,AAAA', width: 0.4, height: 0.7, options: ['toilet', 'sink'] };
+const good = { image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAAKA', width: 0.4, height: 0.7, options: ['toilet', 'sink'] };
 
 function setup({ limit = '5', answer = '{"key":"toilet","reason":"Fits"}', status = 200, allow = true } = {}) {
   const stored = new Map();

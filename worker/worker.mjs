@@ -9,6 +9,19 @@ const KINDS = ['wall', 'room', 'door', 'sliding', 'opening', 'window', 'column',
   'toilet', 'sink', 'bath', 'shower', 'wardrobe', 'counter', 'stove', 'fridge', 'stairs', 'lift',
   'box', 'curve', 'rect'];
 const MAX_BODY = 600_000;
+const MAX_SIDE = 640; // pixels: the app's own picture. A small file can hold a vast image, which costs far more to read.
+
+/* The width and height written at the head of a PNG, or null when it is not one. */
+export function pngSize(url) {
+  try {
+    const head = atob(url.slice(url.indexOf(',') + 1, url.indexOf(',') + 33));
+    if (head.slice(12, 16) !== 'IHDR') return null;
+    const at = (i) => [0, 1, 2, 3].reduce((n, k) => n * 256 + head.charCodeAt(i + k), 0);
+    return { width: at(16), height: at(20) };
+  } catch {
+    return null;
+  }
+}
 const MAX_ACCOUNT_BODY = 8_500_000;
 
 const SYSTEM = 'You read rough freehand sketches on a top-view architectural floor plan. '
@@ -131,7 +144,8 @@ export default {
       && Number.isFinite(width) && Number.isFinite(height)
       && Array.isArray(options) && options.length > 0 && options.length <= 8
       && options.every((k) => KINDS.includes(k));
-    if (!valid) return reply(400, { error: 'Bad request.' });
+    const size = valid && pngSize(image);
+    if (!size || size.width > MAX_SIDE || size.height > MAX_SIDE) return reply(400, { error: 'Bad request.' });
 
     const counter = env.CAP.get(env.CAP.idFromName('site'));
     const cap = await counter.fetch(`https://cap/?limit=${Number(env.DAILY_LIMIT) || 200}`);
