@@ -135,6 +135,18 @@
   f('Chaise lounge', 'chaise', 0.75, 1.7, 'chaise|chaise lounge');
   f('Swivel chair', 'swivel', 0.8, 0.8, 'swivel chair');
   f('Ottoman', 'ottoman', 0.7, 0.7, 'ottoman|footstool|pouf');
+  f('Low modern sofa, two seats', 'lowsofa2', 1.95, 1.02, 'low sofa|modern sofa');
+  f('Low modern sofa, three seats', 'lowsofa3', 2.75, 1.02, 'modular sofa|low modern sofa');
+  f('Low modern armchair', 'lowchair', 1.2, 1.02, 'low armchair|modern armchair');
+  f('Low modern sectional with chaise', 'lowsectional', 3.2, 1.75, 'modular sectional|low sectional');
+  f('Low modern ottoman', 'lowottoman', 0.95, 0.95, 'modular ottoman');
+  f('High-back sofa, three seats', 'highsofa', 2.3, 0.95, 'high back sofa');
+  f('High-back sofa, two seats', 'highsofa2', 1.65, 0.95, 'high back loveseat');
+  f('High-back armchair with head cushion', 'tallchair', 0.86, 0.92, 'high back armchair|high back chair');
+  f('Wing chair, tall back', 'wingchair', 0.84, 0.88, 'wing chair|wingback');
+  f('Channel-back chair', 'channelchair', 0.82, 0.82, 'channel chair|shell armchair');
+  f('Barrel chair, low back', 'barrelchair', 0.76, 0.76, 'barrel chair|tub chair');
+  f('Lounge chair, wood frame', 'woodlounge', 0.72, 0.82, 'lounge chair|wood armchair');
   item('Coffee table', 'table', 1.1, 0.6, typed('coffee table'));
   item('Round coffee table', 'table', 0.9, 0.9, { round: true });
   f('Side table', 'side', 0.5, 0.5, 'side table|end table');
@@ -339,6 +351,8 @@
   f('Reeded glass cabinet, black frame', 'reededcab', 0.9, 0.36, 'glass cabinet|reeded|fluted glass', { lift: 1.4, tall: 0.95 });
   f('Kitchen tap, black gooseneck', 'blacktap', 0.14, 0.26, 'black tap', { lift: 0.9 });
   f('Dining chair, black, curved back', 'wishchair', 0.52, 0.52, 'black chair|wishbone chair');
+  f('Dining chair, tall upholstered back', 'diningtall', 0.5, 0.56, 'high back dining chair|upholstered chair');
+  f('Dining chair, low curved back', 'diningcurve', 0.56, 0.54, 'low back dining chair|curved dining chair');
   f('Coffee table, round pedestal, oak', 'pedtable', 0.85, 0.85, 'pedestal coffee table', { tall: 0.4 });
   f('Coffee table, round pedestal, white', 'pedtable', 1.0, 1.0, 'white coffee table', { tall: 0.34 });
   f('Floor opening with railing', 'floorvoid', 2.0, 2.0, 'void|double height|floor opening|cutout');
@@ -1001,7 +1015,10 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Fridge freezer, stainless steel', 'Range hood, chimney, flat canopy', 'Bookcase, brass frame, styled shelves',
     'Bunk bed, dark wood, wide bottom bunk and stairs', 'Bunk bed set with a tower and slide', 'Shower door, glass, 85 cm',
     'Kitchen sink, double bowl, with spring tap', 'Figure M-03X',
-    'Vanity, black, four drawers, brass handles', 'Floor lamp, jointed arm, black and brass'];
+    'Vanity, black, four drawers, brass handles', 'Floor lamp, jointed arm, black and brass',
+    // these arrived as empty frames or a stool with no seat; the any-width cabinets and other stools do the job
+    'Low stool, wooden legs', 'Open base cabinet, 80 cm', 'Open base cabinet, 60 cm', 'Open base cabinet, 40 cm', 'Open base cabinet, 20 cm',
+    'Base cabinet, 80 cm, with drawer opening', 'Base cabinet, 100 cm, with two drawers', 'Base cabinet, 45 cm, with shelves'];
   const retired = (entry) => RETIRED.includes(entry.name) || /^(Seated person|Person) \d+$/.test(entry.name);
 
   /* The item a typed word asks for: "door", "a king bed", "add a window". */

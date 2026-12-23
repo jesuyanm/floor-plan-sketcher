@@ -988,6 +988,27 @@
       rounded(k, rest, y + 0.012, back * 0.9, back - 0.024, 0.06);
     }
   });
+  add('lowsofa2', (k) => sofa(k, k.x, k.y, k.w, k.h, 2));
+  add('lowsofa3 highsofa', (k) => sofa(k, k.x, k.y, k.w, k.h, 3));
+  add('highsofa2', (k) => sofa(k, k.x, k.y, k.w, k.h, 2));
+  add('lowchair tallchair wingchair woodlounge', (k) => sofa(k, k.x, k.y, k.w, k.h, 1));
+  add('lowsectional', (k) => {
+    const { x, y, w, h } = k, d = Math.min(1.05, h * 0.62), each = (w - 0.34) / 3;
+    sofa(k, x, y, w, d, 3);
+    rounded(k, x + w - 0.17 - each + 0.006, y + d * 0.27, each - 0.012, h - d * 0.27, 0.07);
+  });
+  add('lowottoman', (k) => { rounded(k, k.x, k.y, k.w, k.h, 0.09); fine(k, () => rounded(k, k.x + 0.05, k.y + 0.05, k.w - 0.1, k.h - 0.1, 0.07)); });
+  add('channelchair barrelchair', (k) => {
+    const c = k.ctx, r = k.s / 2;
+    circleSymbol(k);
+    path(k, () => { c.arc(0, 0, r * 0.96, Math.PI * 0.9, Math.PI * 2.1); c.arc(0, 0, r * 0.66, Math.PI * 2.1, Math.PI * 0.9, true); });
+    fine(k, () => dot(k, 0, r * 0.08, r * 0.55));
+  });
+  add('diningtall diningcurve', (k) => {
+    const { x, y, w, h } = k;
+    rounded(k, x, y + h * 0.1, w, h * 0.9, 0.08);
+    rounded(k, x + w * 0.04, y, w * 0.92, h * 0.16, 0.05);
+  });
   add('sofabed', (k) => {
     sofa(k, k.x, k.y, k.w, k.h, 2);
     dashed(k, () => k.ctx.strokeRect(k.x + 0.2, k.y + k.h * 0.4, k.w - 0.4, k.h * 0.52));

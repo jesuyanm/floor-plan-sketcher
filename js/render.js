@@ -666,8 +666,8 @@
     }
     if (el.type === 'window' && ['hung', 'awning', 'high', 'louvre', 'block', 'bow'].includes(el.style)) {
       if (el.style === 'bow') {
-        const depth = Math.min(0.5, width * 0.22);
-        for (const [inset, deep] of [[0, depth], [0.04, depth - 0.09]]) {
+        const depth = Math.min(0.5, width * 0.22) * -(el.side || -1);
+        for (const [inset, deep] of [[0, depth], [0.04, depth - 0.09 * Math.sign(depth)]]) {
           trace(Array.from({ length: 6 }, (_, i) => at(inset + ((1 - 2 * inset) * i) / 5, deep * Math.sin((Math.PI * i) / 5))));
         }
         return;
@@ -679,7 +679,7 @@
       if (el.style === 'awning') {
         trace([el.a, el.b], 1);
         ctx.setLineDash([line * 5, line * 4]);
-        trace([el.a, at(0.5, Math.min(0.4, width * 0.4)), el.b], 1);
+        trace([el.a, at(0.5, Math.min(0.4, width * 0.4) * -(el.side || -1)), el.b], 1);
         ctx.setLineDash([]);
       }
       if (el.style === 'louvre') for (let i = 1; i < 6; i++) trace([at(i / 6 - 0.04, -WALL / 2), at(i / 6 + 0.04, WALL / 2)], 1);
@@ -734,8 +734,8 @@
       return;
     }
     if (el.type === 'window' && el.style === 'bay') {
-      const depth = Math.min(0.55, width * 0.3);
-      for (const [inset, deep] of [[0, depth], [0.04, depth - 0.1]]) {
+      const depth = Math.min(0.55, width * 0.3) * -(el.side || -1);
+      for (const [inset, deep] of [[0, depth], [0.04, depth - 0.1 * Math.sign(depth)]]) {
         trace([at(inset), at(0.22 + inset / 2, deep), at(0.78 - inset / 2, deep), at(1 - inset)]);
       }
       return;

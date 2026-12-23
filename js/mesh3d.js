@@ -7,6 +7,7 @@
   const M = node ? require('./model.js') : root.Model;
   const W = node ? require('./walls.js') : root.Walls;
   const D = node ? require('./detail3d.js') : root.Detail3D;
+  const R = node ? require('./redrawn.js') : root.Redrawn;
   const F = node ? require('./fixtures3d.js') : root.Fixtures3D;
   const P = node ? require('./parts.js') : root.Parts;
   const St = node ? require('./stairs.js') : root.Stairs;
@@ -247,7 +248,37 @@
       face(corner(a, 1, a.lo), corner(a, -1, a.lo), corner(b, -1, b.lo), corner(b, 1, b.lo));
       for (const [p, y0, y1] of [[a, a.lo, a.hi], [b, b.lo, b.hi]]) face(corner(p, -1, y0), corner(p, 1, y0), corner(p, 1, y1), corner(p, -1, y1));
     }
-    const api = { prism, shell, mesh, beam, solid, clear, lines, clearLines, trimLines };
+    /* A skin over a stack of closed rings, all of one length, each point with its own normal: cushions, rods
+       and other rounded things. `inked` names the rings to outline, `ribs` the points to run a line up through. */
+    function loft(rings, colour, { alpha = 1, mat, inked = [], ribs = [], caps = true } = {}) {
+      const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines, c = rgb(colour);
+      const shade = alpha < 1 ? alpha : 1 + matId(colour, mat), n = rings[0].length;
+      const put = (v, normal) => { const m = normal || v.n; to.push(v.p[0], v.p[1], v.p[2], m[0], m[1], m[2], c[0], c[1], c[2], shade); };
+      const face = (a, b, d, normal) => { put(a, normal); put(b, normal); put(d, normal); };
+      for (let r = 0; r + 1 < rings.length; r++) for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n, a = rings[r][i], b = rings[r][j], d = rings[r + 1][j], e = rings[r + 1][i];
+        face(a, b, d); face(a, d, e);
+      }
+      const middle = (ring) => [0, 1, 2].map((k) => ring.reduce((s, v) => s + v.p[k], 0) / ring.length);
+      if (caps) for (const [end, next] of [[0, 1], [rings.length - 1, rings.length - 2]]) {
+        const ring = rings[end], o = middle(ring), inner = middle(rings[next]), d = [0, 1, 2].map((k) => o[k] - inner[k]), l = Math.hypot(...d) || 1;
+        const normal = d.map((v) => v / l), centre = { p: o };
+        for (let i = 0; i < n; i++) face(centre, ring[i], ring[(i + 1) % n], normal);
+      }
+      for (const r of inked) for (let i = 0; i < n; i++) edge(pen, rings[r][i].p, rings[r][(i + 1) % n].p);
+      for (const i of ribs) for (let r = 0; r + 1 < rings.length; r++) edge(pen, rings[r][i].p, rings[r + 1][i].p);
+    }
+    /* A flat leaf, its outline inked; seen from both sides. */
+    function leaf(points, colour) {
+      const c = rgb(colour), shade = 1 + matId(colour, 'leaves');
+      const centre = [0, 1, 2].map((k) => points.reduce((s, v) => s + v.p[k], 0) / points.length);
+      points.forEach((v, i) => {
+        const w = points[(i + 1) % points.length];
+        for (const p of [centre, v.p, w.p]) solid.push(p[0], p[1], p[2], 0, 1, 0, c[0], c[1], c[2], shade);
+        edge(lines, v.p, w.p);
+      });
+    }
+    const api = { prism, shell, mesh, beam, loft, leaf, solid, clear, lines, clearLines, trimLines };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
     api.quad = (pts, colour, alpha = 1) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -518,6 +549,7 @@
       }
     }
     if (el.type === 'opening') return;
+    if (el.type === 'window' && shapedWindow(b3, el, { low, high, width, u, n, at })) return;
     if (el.type === 'window') {
       const frame = FRAMES[el.frame] || C.frame, glazed = { double: 0.48, triple: 0.56 }[el.glaze] || 0.4;
       const panes = el.panes >= 1 ? Math.min(6, Math.round(el.panes)) : width > 0.9 ? 2 : 1;
@@ -558,7 +590,23 @@
     if (el.style === 'double' || el.style === 'french') { swung(el.a, width / 2, 1); swung(el.b, width / 2, -1); return; }
     if (el.style === 'pocket') { leaf(b3, at(Math.min(share, 0.95)), at(1), 0.045, 0.01, high, el, doorColour); return; }
     if (el.style === 'barn') { leaf(b3, at(share, 0.16), at(1 + share, 0.16), 0.045, 0.01, high + 0.05, el, doorColour); return; }
-    if (el.style === 'garage') { slab(b3, el.a, el.b, 0.06, 0, high, C.grey); return; }
+    if (el.style === 'garage') { // four hinged sections of raised panels, windows along the top one
+      const colour = FRAMES[el.frame] || C.frame, rows = 4, each = high / rows, count = Math.max(2, Math.round(width / 0.62));
+      for (let r = 0; r < rows; r++) {
+        const z = r * each;
+        if (r < rows - 1) slab(b3, el.a, el.b, 0.05, z + 0.004, z + each - 0.004, colour);
+        else { // the top section is a frame round its panes
+          slab(b3, el.a, el.b, 0.05, z + 0.004, z + 0.1, colour);
+          slab(b3, el.a, el.b, 0.05, high - 0.1, high, colour);
+          for (let i = 0; i <= count; i++) slab(b3, at(Math.max(0, i / count - 0.05 / width)), at(Math.min(1, i / count + 0.05 / width)), 0.05, z + 0.1, high - 0.1, colour);
+          slab(b3, el.a, el.b, 0.012, z + 0.1, high - 0.1, C.glass, { alpha: 0.5 });
+          continue;
+        }
+        for (let i = 0; i < count; i++) slab(b3, at(i / count + 0.06 / width), at((i + 1) / count - 0.06 / width), 0.068, z + 0.09, z + each - 0.09, colour);
+      }
+      slab(b3, at(0.5 - 0.08 / width), at(0.5 + 0.08 / width), 0.11, each * 0.9, each * 0.96, C.black); // the handle
+      return;
+    }
     if (el.style === 'bifold') {
       const fold = share * 1.45, reach = 0.25 * Math.cos(fold), deep = width * 0.25 * Math.sin(fold) * side;
       for (const [x, y] of [[el.a, at(reach, deep)], [at(reach, deep), at(2 * reach)], [el.b, at(1 - reach, deep)], [at(1 - reach, deep), at(1 - 2 * reach)]]) {
@@ -586,6 +634,67 @@
       return;
     }
     swung(el.a, width, 1);
+  }
+
+  /* Windows that are not one flat pane: bay, bow, louvre, glass block, awning and double-hung. */
+  function shapedWindow(b3, el, { low, high, width, u, n, at }) {
+    const style = el.style, frame = FRAMES[el.frame] || C.frame;
+    const glass = (a, b, y0, y1) => slab(b3, a, b, 0.018, y0, y1, C.glass, { alpha: 0.4 });
+    /* one framed light standing between two plan points */
+    const light = (a, b, y0, y1, t = 0.05) => {
+      const run = G.unit(G.sub(b, a)), side = 0.035;
+      if (G.dist(a, b) < 0.09) return;
+      slab(b3, a, G.add(a, G.mul(run, side)), t, y0, y1, frame);
+      slab(b3, G.sub(b, G.mul(run, side)), b, t, y0, y1, frame);
+      slab(b3, a, b, t, y0, y0 + 0.045, frame);
+      slab(b3, a, b, t, y1 - 0.045, y1, frame);
+      glass(a, b, y0 + 0.045, y1 - 0.045);
+    };
+    if (style === 'bay' || style === 'bow') { // lights standing out from the wall, on a seat board and under a little roof
+      const depth = (style === 'bay' ? Math.min(0.55, width * 0.3) : Math.min(0.5, width * 0.22)) * -(el.side || -1); // Flip side turns it round
+      const points = style === 'bay' ? [at(0), at(0.22, depth), at(0.78, depth), at(1)]
+        : Array.from({ length: 6 }, (_, i) => at(i / 5, depth * Math.sin((Math.PI * i) / 5)));
+      const outline = points.map((p, i) => (i && i < points.length - 1 ? G.add(p, G.mul(n, 0.06 * -(el.side || -1))) : p));
+      b3.prism(outline, Math.max(0, low - 0.07), low, frame);
+      b3.prism(outline, high, high + 0.09, frame);
+      for (let i = 0; i + 1 < points.length; i++) light(points[i], points[i + 1], low, high);
+      return true;
+    }
+    if (style === 'louvre') { // glass slats tipped open
+      light(el.a, el.b, low, high, 0.09);
+      const count = Math.max(3, Math.round((high - low - 0.1) / 0.13)), gap = (high - low - 0.09) / count;
+      for (let i = 0; i < count; i++) {
+        const z = low + 0.045 + gap * i;
+        b3.beam({ ...at(0.5, -0.05), lo: z + gap * 0.62, hi: z + gap * 0.66 }, { ...at(0.5, 0.05), lo: z + gap * 0.12, hi: z + gap * 0.16 }, width - 0.09, C.glass, { alpha: 0.55 });
+      }
+      return true;
+    }
+    if (style === 'block') { // a wall of glass bricks
+      const columns = Math.max(2, Math.round(width / 0.2)), rows = Math.max(2, Math.round((high - low) / 0.2));
+      for (let r = 0; r < rows; r++) for (let i = 0; i < columns; i++) {
+        slab(b3, at(i / columns + 0.006 / width), at((i + 1) / columns - 0.006 / width), 0.08, low + ((high - low) * r) / rows + 0.006, low + ((high - low) * (r + 1)) / rows - 0.006, C.glass, { alpha: 0.6 });
+      }
+      for (let i = 0; i <= columns; i++) slab(b3, at(Math.max(0, i / columns - 0.006 / width)), at(Math.min(1, i / columns + 0.006 / width)), 0.06, low, high, frame);
+      for (let r = 0; r <= rows; r++) { const z = low + ((high - low) * r) / rows; slab(b3, el.a, el.b, 0.06, Math.max(low, z - 0.006), Math.min(high, z + 0.006), frame); }
+      return true;
+    }
+    if (style === 'awning') { // hinged along the top and pushed out at the bottom
+      light(el.a, el.b, low, high, 0.08);
+      const out = Math.min(0.3, (high - low) * 0.3) * -(el.side || -1), wide = width - 0.12;
+      const sash = (t, w, colour, thick, options) => b3.beam({ ...at(t, 0), lo: high - 0.08, hi: high - 0.08 + thick }, { ...at(t, out), lo: low + 0.16, hi: low + 0.16 + thick }, w, colour, options);
+      sash(0.5, wide - 0.08, C.glass, 0.015, { alpha: 0.45 });
+      for (const t of [0.06 / width + 0.02 / width, 1 - 0.08 / width]) sash(t, 0.045, frame, 0.04);
+      slab(b3, at(0.06 / width, out), at(1 - 0.06 / width, out), 0.045, low + 0.12, low + 0.18, frame);
+      return true;
+    }
+    if (style === 'hung') { // two sashes, one in front of the other, with a meeting rail
+      const mid = (low + high) / 2;
+      light(G.add(el.a, G.mul(n, -0.028)), G.add(el.b, G.mul(n, -0.028)), mid - 0.025, high, 0.04);
+      light(G.add(el.a, G.mul(n, 0.022)), G.add(el.b, G.mul(n, 0.022)), low, mid + 0.025, 0.04);
+      slab(b3, at(0.5 - 0.05 / width, 0.05), at(0.5 + 0.05 / width, 0.05), 0.02, mid - 0.01, mid + 0.015, C.metal);
+      return true;
+    }
+    return false;
   }
 
   /* ---------- furniture and other things ---------- */
@@ -663,7 +772,7 @@
     {
       const kind = style || el.type, usual = high(TALL[kind] || 0.6);
       const k = { style: kind, el, w, h, box, round, C: stain ? { ...C, wood: stain } : C, high, top: usual, at, b3, base, tall, group };
-      if (F.detail(k) || D.detail(k)) return;
+      if (R.detail(k) || F.detail(k) || D.detail(k)) return;
     }
     if (M.isGround(el)) {
       const rug = style.endsWith('rug') || style === 'yogamat';

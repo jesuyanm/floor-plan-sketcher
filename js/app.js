@@ -1403,6 +1403,8 @@
     const all = (list) => chosen.length > 0 && chosen.every((el) => M.BOXED.includes(el.type) && list.includes(el.style));
     const same = (key) => (chosen.every((el) => el[key] === chosen[0][key]) ? chosen[0][key] || '' : '');
     $('sel-cab-row').hidden = !all(CABINETS);
+    $('sel-cloth-row').hidden = !(chosen.length && chosen.every((el) => (el.type === 'sofa' || el.type === 'furniture') && window.Redrawn.SOFT.includes(el.type === 'sofa' ? 'sofa' : el.style)));
+    if (!$('sel-cloth-row').hidden) $('sel-cloth').value = same('upholstery');
     $('sel-styled-row').hidden = !all(SHELVES);
     $('sel-leaf-row').hidden = !(chosen.length && chosen.every((el) => el.type === 'door' && el.style !== 'garage' && el.style !== 'accordion' && el.style !== 'revolving'));
     if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-pulls').value = same('pulls'); $('sel-cab-colour').value = same('cabColour'); }
@@ -1485,6 +1487,8 @@
     if (value === '' || value === undefined) delete next[key]; else next[key] = value;
     return next;
   }));
+  $('sel-cloth').replaceChildren(...window.Redrawn.UPHOLSTERY.map(([value, name]) => new Option(name, value)));
+  $('sel-cloth').addEventListener('change', (e) => setFinish('upholstery', e.target.value));
   $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));
   for (const [id, key] of [['sel-cab', 'cab'], ['sel-pulls', 'pulls'], ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
   $('sel-styled').addEventListener('change', (e) => setFinish('styled', e.target.checked ? undefined : false));
@@ -1765,7 +1769,7 @@
   $('sel-rotate').addEventListener('click', () => turnSelected(90));
   $('sel-mirror-x').addEventListener('click', () => transformSelected((e, pivot) => E.mirror(e, 'x', pivot)));
   $('sel-mirror-y').addEventListener('click', () => transformSelected((e, pivot) => E.mirror(e, 'y', pivot)));
-  $('sel-flip').addEventListener('click', () => updateSelected((el) => ({ ...el, side: -(el.side || 1) })));
+  $('sel-flip').addEventListener('click', () => updateSelected((el) => ({ ...el, side: -(el.side || (el.type === 'window' ? -1 : 1)) })));
   $('sel-hinge').addEventListener('click', () => updateSelected((el) => ({ ...el, a: el.b, b: el.a, side: -(el.side || 1) })));
   $('sel-lines').addEventListener('click', () => {
     const el = only();

@@ -21,13 +21,6 @@ window.RealMap = {
   "d": 0.987,
   "h": 1.023
  },
- "Recliner": {
-  "model": "real-mid_century_lounge_chair",
-  "picture": "models/real/mid_century_lounge_chair.png",
-  "w": 1.009,
-  "d": 1.19,
-  "h": 1.169
- },
  "Ottoman": {
   "model": "real-Ottoman_01",
   "picture": "models/real/Ottoman_01.png",
@@ -97,13 +90,6 @@ window.RealMap = {
   "w": 1.543,
   "d": 0.589,
   "h": 0.949
- },
- "Nightstand": {
-  "model": "real-painted_wooden_nightstand",
-  "picture": "models/real/painted_wooden_nightstand.png",
-  "w": 0.505,
-  "d": 0.509,
-  "h": 0.616
  },
  "Dresser": {
   "model": "real-vintage_wooden_drawer_01",
@@ -315,13 +301,6 @@ window.RealMap = {
   "d": 0.754,
   "h": 0.965
  },
- "Wood stove": {
-  "model": "real-barrel_stove",
-  "picture": "models/real/barrel_stove.png",
-  "w": 0.593,
-  "d": 0.593,
-  "h": 0.856
- },
  "Four-seat sofa": {
   "model": "real-q_couch_large",
   "picture": "models/real/q_couch_large.png",
@@ -342,27 +321,6 @@ window.RealMap = {
   "w": 0.206,
   "d": 0.203,
   "h": 0.507
- },
- "Monstera": {
-  "model": "real-q_houseplant",
-  "picture": "models/real/q_houseplant.png",
-  "w": 0.376,
-  "d": 0.376,
-  "h": 0.577
- },
- "Fiddle-leaf fig": {
-  "model": "real-q_houseplant",
-  "picture": "models/real/q_houseplant.png",
-  "w": 0.376,
-  "d": 0.376,
-  "h": 0.577
- },
- "Flowering pot plant": {
-  "model": "real-q_houseplant",
-  "picture": "models/real/q_houseplant.png",
-  "w": 0.376,
-  "d": 0.376,
-  "h": 0.577
  },
  "Floor lamp": {
   "model": "real-q_floor_light",
@@ -699,13 +657,6 @@ window.RealMap = {
   "w": 2.663,
   "d": 0.69,
   "h": 1.248
- },
- "Fern": {
-  "model": "built-fern",
-  "picture": "models/built/fern.png",
-  "w": 0.307,
-  "d": 0.385,
-  "h": 0.561
  },
  "Snake plant": {
   "model": "built-snake_plant",
@@ -3318,13 +3269,6 @@ window.RealMap = {
   "d": 2.149,
   "h": 1.159
  },
- "Sofa bed": {
-  "model": "scopia-futon",
-  "picture": "models/scopia/futon.png",
-  "w": 1.42,
-  "d": 2.113,
-  "h": 0.182
- },
  "Dishwasher": {
   "model": "scopia-dishwasher",
   "picture": "models/scopia/dishwasher.png",
@@ -3380,13 +3324,6 @@ window.RealMap = {
   "w": 0.2,
   "d": 0.2,
   "h": 0.501
- },
- "Aquarium": {
-  "model": "scopia-aquarium",
-  "picture": "models/scopia/aquarium.png",
-  "w": 0.702,
-  "d": 0.302,
-  "h": 0.52
  },
  "Hammock": {
   "model": "scopia-hammock",

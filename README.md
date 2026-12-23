@@ -98,6 +98,12 @@ winders of 30 to 45 degrees turning no more than 90 degrees a set. The panel say
 (1.95 m) is not checked. When a straight or L-shaped stair is bigger than its room, the panel
 offers a reshaped L or winder stairs that fit with the same treads.
 
+## Seating
+
+The library has low modern sofas, armchair, sectional and ottoman, high-back sofas and chairs, barrel, wing, channel-back
+and wood-frame chairs, and two upholstered dining chairs. With soft seating selected, **Upholstery** changes its fabric
+or leather.
+
 ## Cabinets and islands
 
 With cabinets or islands selected, **Cabinet colour** offers oak, white, greige, sage, deep green, charcoal, navy and
