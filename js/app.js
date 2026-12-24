@@ -108,7 +108,11 @@
     return { ...state, images: Object.fromEntries(Object.entries(state.images).filter(([k]) => used.has(k))) };
   }
 
+  let saveTimer;
+  const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); };
+  window.addEventListener('pagehide', () => save());
   function save() {
+    clearTimeout(saveTimer);
     if (switching) return;
     try {
       localStorage.setItem(STORE, JSON.stringify(stored()));
@@ -1722,7 +1726,7 @@
     if (rooms.length) thicknessChoices($('sel-finish'), [0.01, 0.012, 0.019, 0.02, 0.03, 0.05], 'Usual for this floor',
       rooms.every((el) => el.finish === rooms[0].finish) ? rooms[0].finish : undefined);
     const chosen = [...selected].map(byId).filter(Boolean);
-    const tops = chosen.length && chosen.every((el) => window.Mesh3D.hasTop(el));
+    const tops = chosen.length && chosen.every(hasTop);
     $('sel-top-row').hidden = !tops;
     if (tops) thicknessChoices($('sel-top'), [0.02, 0.03, 0.04, 0.06, 0.1], 'Usual (4 cm)',
       chosen.every((el) => el.topThick === chosen[0].topThick) ? chosen[0].topThick : undefined);
@@ -2413,10 +2417,22 @@
 
   /* How tall an item stands, from its own 3D shape. */
   const HANGS = /^(pendant|chandelier|ceiling (fan|light))/i;
-  const heightOf = (el) => {
+  /* Answers that take building an item in 3D to find, kept for items of the same make and size. */
+  const sizesBuilt = new Map();
+  function measureOnce(kind, el, work) {
+    const { id, c, angle, label, layer, lift, ...shape } = el;
+    const key = `${kind}|${wallHeight()}|${lift > 0}|${JSON.stringify(shape)}`;
+    if (sizesBuilt.has(key)) return sizesBuilt.get(key);
+    const value = work();
+    if (sizesBuilt.size > 600) sizesBuilt.clear();
+    if (value) sizesBuilt.set(key, value); // nothing yet may only mean its model is still loading
+    return value;
+  }
+  const heightOf = (el) => measureOnce('height', el, () => {
     const m = window.Mesh3D.build([{ ...el, lift: 0 }], { height: wallHeight(), usual: state.wallThickness });
     return m.max[1] > 0 ? m.max[1] : 0;
-  };
+  });
+  const hasTop = (el) => measureOnce('top', el, () => window.Mesh3D.hasTop(el));
   /* Things that tuck under a table or counter rather than stand on it. */
   const SEATS = /chair|stool|seat|bench|ottoman|pouf|sofa|couch|person|people|man |woman|child|dog|cat|horse|bin\b|trolley|cart/i;
   const NEVER_ON_TOP = ['chair', 'sofa', 'bed', 'table', 'column', 'stairs', 'lift', 'toilet', 'bath', 'shower', 'wardrobe', 'counter', 'stove', 'fridge'];
@@ -3585,7 +3601,7 @@
     clearTimeout(done.hold);
     if (done.kind === 'person') { fingerDown = null; save(); draw(); return; }
     // whatever was last clicked, moved or drawn is where the person goes to stand
-    if (e.type === 'pointerup' && !['pan', 'erase', 'scale'].includes(done.kind)) { standBy(toWorld(local(e))); save(); }
+    if (e.type === 'pointerup' && !['pan', 'erase', 'scale'].includes(done.kind)) { standBy(toWorld(local(e))); saveSoon(); }
     if (e.type === 'pointerup' && doubleTapped(e, done)) { draw(); return; }
     if (done.kind === 'handle') {
       if (done.handle.kind === 'extend' && byId(done.newId)) { wallPick = null; select([byId(done.newId)]); }
@@ -4036,7 +4052,8 @@
   /* Worked out again only when the plan changes. */
   function clearances() {
     const units = `${state.units}|${state.precision}|${state.wallThickness}|${state.layers.map((l) => +l.visible).join('')}`;
-    if (checked.from !== state.elements || checked.units !== units) {
+    // while something is being drawn or dragged the marks stay as they were, so the drag stays smooth
+    if (!action && (checked.from !== state.elements || checked.units !== units)) {
       checked = {
         from: state.elements, units,
         list: window.Checks.warnings(visible(), {

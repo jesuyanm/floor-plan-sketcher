@@ -75,6 +75,13 @@
     return out;
   }
 
+  const boxOf = (pts) => {
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  // a quick test that rules out most pairs before any of the close work
+  const near_ = (a, b, reach) => a[0] <= b[2] + reach && b[0] <= a[2] + reach && a[1] <= b[3] + reach && b[1] <= a[3] + reach;
+
   const roomOf = (p, rooms) => rooms.find((r) => inside(p, r.ring)) || null;
 
   /* ---------- clearance ---------- */
@@ -87,13 +94,17 @@
       if (OPENINGS.includes(el.type) || !el.c) return [];
       const { name, group } = describe(el);
       if (!solid(el, name, group)) return [];
-      return [{ el, name, shape: corners(el), room: roomOf(el.c, rooms) }];
+      const shape = corners(el);
+      return [{ el, name, shape, box: boxOf(shape), room: roomOf(el.c, rooms) }];
     });
-    const walls = wallShapes(elements, usual);
+    const walls = wallShapes(elements, usual), wallBoxes = new Map(walls.map((w) => [w, boxOf(w)]));
     const out = [];
     const warn = (text, at, room) => out.push({ text: room && room.name ? `${room.name}: ${text}` : text, at });
     // the first thing covering any of these points
-    const covering = (points, list) => list.find((t) => points.some((p) => inside(p, t.shape)));
+    const covering = (points, list) => {
+      const box = boxOf(points);
+      return list.find((t) => near_(t.box, box, 0) && points.some((p) => inside(p, t.shape)));
+    };
 
     for (const door of elements) {
       if (!['door', 'sliding', 'opening'].includes(door.type)) continue;
@@ -135,7 +146,7 @@
       const a = things[i];
       for (let j = i + 1; j < things.length; j++) {
         const b = things[j];
-        if (a.room !== b.room) continue;
+        if (a.room !== b.room || !near_(a.box, b.box, 1.1)) continue;
         const island = (isIsland(a) && isKitchen(b)) || (isIsland(b) && isKitchen(a));
         if (!island && !(isBig(a) && isBig(b))) continue;
         const gap = gapBetween(a.shape, b.shape);
@@ -147,7 +158,7 @@
 
     for (const t of things) {
       const { el } = t;
-      const near = (limit, floor) => walls.map((w) => ({ w, gap: gapBetween(t.shape, w) }))
+      const near = (limit, floor) => walls.filter((w) => near_(t.box, wallBoxes.get(w), limit)).map((w) => ({ w, gap: gapBetween(t.shape, w) }))
         .filter(({ w, gap }) => gap !== null && gap > floor && gap < limit && roomOf(G.mid(el.c, G.centroid(w)), rooms) === t.room)
         .sort((p, q) => p.gap - q.gap)[0];
       if (isIsland(t)) {
@@ -157,8 +168,10 @@
         const tight = near(0.6, -0.05);
         if (tight) warn(`no room to pull out the chairs of ${t.name}: ${len(Math.max(0, tight.gap))} to the wall.`, between(t.shape, tight.w), t.room);
       }
-      const others = things.filter((o) => o !== t);
-      const taken = (points, skip) => points.some((p) => walls.some((w) => inside(p, w)) || others.some((o) => o !== skip && inside(p, o.shape)));
+      if (el.type !== 'toilet' && el.type !== 'bed') continue;
+      const others = things.filter((o) => o !== t && near_(t.box, o.box, 0.8));
+      const beside = walls.filter((w) => near_(t.box, wallBoxes.get(w), 0.8));
+      const taken = (points) => points.some((p) => beside.some((w) => inside(p, w)) || others.some((o) => inside(p, o.shape)));
       if (el.type === 'toilet' && !/bidet|urinal/i.test(t.name)) {
         const front = [];
         for (let x = -el.w / 2 + 0.05; x <= el.w / 2 - 0.04; x += 0.08) for (let d = 0.06; d <= 0.52; d += 0.09) front.push(local(el, x, el.h / 2 + d));
@@ -170,7 +183,7 @@
         const side = (way) => {
           const points = [];
           for (let y = -el.h * 0.1; y <= el.h * 0.4; y += 0.15) for (const d of [0.15, 0.35, 0.55]) points.push(local(el, way * (el.w / 2 + d), y));
-          return points.some((p) => walls.some((w) => inside(p, w)) || others.some((o) => !BESIDE_BED.test(o.name) && inside(p, o.shape)));
+          return points.some((p) => beside.some((w) => inside(p, w)) || others.some((o) => !BESIDE_BED.test(o.name) && inside(p, o.shape)));
         };
         if (side(-1) && side(1)) warn(`less than 24 in (60 cm) to get in on either side of ${t.name}.`, el.c, t.room);
       }
