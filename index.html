@@ -603,6 +603,20 @@
     </div>
   </dialog>
 
+  <dialog id="stair-build" class="sheet" aria-labelledby="stair-build-title">
+    <h2 id="stair-build-title">Floor over these stairs</h2>
+    <p id="stair-build-fits"></p>
+    <label class="m"><span id="stair-build-label">Floor wanted</span><input type="text" id="stair-build-size" inputmode="decimal"></label>
+    <button type="button" id="stair-build-now" class="primary">Build it, stairs unchanged</button>
+    <h3>Or change the stairs to make room for at least that much</h3>
+    <label class="row"><input type="checkbox" id="stair-build-steps" checked> The number of steps may change</label>
+    <label class="row"><input type="checkbox" id="stair-build-narrow"> The stairs may be narrower, down to 34"</label>
+    <button type="button" id="stair-build-find">Find stairs that give this much</button>
+    <p id="stair-build-found" role="status"></p>
+    <ol id="stair-build-options"></ol>
+    <div class="actions"><button type="button" class="quiet" data-shut>Close</button></div>
+  </dialog>
+
   <dialog id="stair-section" class="sheet wide" aria-labelledby="stair-section-title">
     <h2 id="stair-section-title">Stairs from the side</h2>
     <div id="stair-section-body"></div>

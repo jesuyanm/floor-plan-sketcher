@@ -117,6 +117,9 @@ anything outside it in red. Each side is set on its own: railing, wall with a ha
 styles are iron bars, wood spindles, glass, cables, tall wood slats, a half wall, or posts with no bars. Walls sit
 just outside the width of the steps.
 
+The button asks how much floor you want. Build that much or all that fits, or have the program find stairs that
+give at least that much; if none can, it says the most that any layout gives.
+
 **Better layouts.** In the Stairs panel, **Find better layouts** tries straight, L and U shapes, turning either
 way, with the treads shared out every way, and ranks the ones that meet code and fit the room by what you choose
 matters most. The top of the stairs stays where it is and the width is kept. Each result shows a small plan and

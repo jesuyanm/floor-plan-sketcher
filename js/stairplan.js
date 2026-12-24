@@ -26,7 +26,20 @@
     };
   }
   const plan = (el, climb) => St.layout({ ...el, tall: el.tall > 0 ? el.tall : climb });
-  const flatFloor = (el, ctx) => St.cover({ ...el, tall: ctx.climb }, ctx.climb - ctx.slab - HEADROOM - margin(el));
+  /* The most level floor that fits over a stair, or with `want`, only about that many square metres of it,
+     measured from the foot. */
+  function flatFloor(el, ctx, want) {
+    const stair = { ...el, tall: ctx.climb }, limit = ctx.climb - ctx.slab - HEADROOM - margin(el);
+    const all = St.cover(stair, limit);
+    const size = (rect) => (rect ? area(St.floorShape(rect)) : 0);
+    if (!all || !(want > 0) || size(all) <= want + 0.02) return all;
+    let lo = limit - ctx.climb, hi = limit;
+    for (let i = 0; i < 30; i++) {
+      const t = (lo + hi) / 2;
+      if (size(St.cover(stair, t)) < want) lo = t; else hi = t;
+    }
+    return St.cover(stair, hi);
+  }
 
   /* ---------- the floor over a stair ---------- */
 
@@ -34,7 +47,7 @@
 
   /* Floor over `stair` among the elements of the floor above, replacing what the program put there before. One
      the user has since reshaped by hand is left alone. `make(rect)` builds a new floor extension element. */
-  function floorOver(stair, rect, elements, make) {
+  function floorOver(stair, rect, elements, make, want) {
     const mine = (e) => e.over === stair.id && !e.storage;
     const old = elements.find(mine);
     if (old && old.made && old.made !== shaped(old)) return { elements, kept: true };
@@ -43,6 +56,7 @@
     const made = { ...make(rect), ...rect, over: stair.id };
     if (!rect.shape) delete made.shape;
     made.made = shaped(made);
+    if (want > 0) made.want = want; else delete made.want; // a smaller floor than would fit stays that size
     return { elements: [...rest, made], made };
   }
 
@@ -56,7 +70,7 @@
         if (!fill.over || !fill.made || fill.storage || fill.lift > 0 || fill.made !== shaped(fill)) continue;
         const stair = floors[i - 1].elements.find((e) => e.id === fill.over);
         if (!stair || !upStair(stair)) { elements = elements.filter((e) => e !== fill); continue; }
-        const rect = flatFloor(stair, span(floors, i - 1, stair));
+        const rect = flatFloor(stair, span(floors, i - 1, stair), fill.want);
         if (rect && shaped({ ...fill, ...rect }) === fill.made && JSON.stringify(rect.shape) === JSON.stringify(fill.shape)) continue;
         if (!rect) { elements = elements.filter((e) => e !== fill); continue; }
         const next = { ...fill, ...rect };

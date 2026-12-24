@@ -1044,7 +1044,7 @@
     return svg;
   }
 
-  function layoutCard(m, now) {
+  function layoutCard(m, now, choose = () => useLayout(m)) {
     const card = document.createElement('li');
     const add = (tag, text) => { const node = document.createElement(tag); node.textContent = text; card.append(node); return node; };
     add('strong', layoutName(m));
@@ -1067,7 +1067,7 @@
     card.append(list);
     const use = add('button', 'Use this layout');
     use.type = 'button';
-    use.addEventListener('click', () => useLayout(m));
+    use.addEventListener('click', choose);
     return card;
   }
 
@@ -1087,9 +1087,9 @@
   }
   $('stair-find').addEventListener('click', findLayouts);
 
-  function floorOver(stair, rect, elements, layer) {
+  function floorOver(stair, rect, elements, layer, want) {
     const item = L.ITEMS.find((it) => it.style === 'floorfill');
-    return window.StairPlan.floorOver(stair, rect, elements, (r) => ({ ...L.make(item, r.c), id: M.uid(), layer }));
+    return window.StairPlan.floorOver(stair, rect, elements, (r) => ({ ...L.make(item, r.c), id: M.uid(), layer }), want);
   }
 
   /* ---------- looking closer at stairs ---------- */
@@ -1331,20 +1331,28 @@
 
   /* The stair takes the chosen layout, and the floor over it, if there is a floor above, is rebuilt to suit.
      Both are one step to undo. */
-  function useLayout(m) {
+  function useLayout(m, build = false) {
     const el = only();
     if (!el) return;
+    // asked to build the floor, and there is no floor above yet: add one, and stay on this floor
+    let base = state;
+    if (build && !stairSpan(el).above) {
+      const here = state.floor || Fl.GROUND;
+      base = { ...state, ...Fl.add(state, { copy: true, usual: wallHeight(), uid: M.uid, newLayer: M.newLayer }) };
+      base = { ...base, ...Fl.switchTo(base, here, wallHeight()) };
+    }
     const original = el.original || { style: el.style, w: el.w, h: el.h, c: el.c, angle: el.angle, flip: el.flip, type: el.type, stair: el.stair };
     const next = { ...m.el, id: el.id, layer: el.layer, original };
-    const elements = state.elements.map((e) => (e.id === el.id ? next : e));
-    const span = stairSpan(el);
-    let floors = null, note = 'Add a floor above to build the floor over it.';
-    if (span.above) {
-      const over = floorOver(next, m.cover, span.above.elements, span.above.active);
-      floors = Fl.set(state, span.above.id, { elements: over.elements }, wallHeight());
-      note = over.kept ? 'The floor over it was reshaped by hand, so it was left as it is.' : `The floor over it on ${span.above.name} was rebuilt.`;
+    const elements = base.elements.map((e) => (e.id === el.id ? next : e));
+    const all = Fl.all(base, wallHeight()), above = all[all.findIndex((f) => f.id === (base.floor || Fl.GROUND)) + 1];
+    let floors = base === state ? null : { floors: base.floors, floor: base.floor }, note = 'Add a floor above to build the floor over it.';
+    if (above) {
+      const over = floorOver(next, m.cover, above.elements, above.active);
+      floors = Fl.set(base, above.id, { elements: over.elements }, wallHeight());
+      note = over.kept ? 'The floor over it was reshaped by hand, so it was left as it is.' : `The floor over it on ${above.name} was rebuilt.`;
     }
-    commit(elements, state.layers, floors);
+    commit(elements, base.layers, floors);
+    renderFloors();
     clearLayouts();
     refreshInspector();
     draw();
@@ -1402,7 +1410,7 @@
     box.hidden = false;
   }
   /* One tap: floor on the level above, over as much of these stairs as Alberta's headroom allows. */
-  function floorOverStairs() {
+  function floorOverStairs(want) {
     const stair = only(), St = window.Stairs;
     if (!stair || !St.is(stair)) return;
     const down = !!(stair.stair && stair.stair.down);
@@ -1415,10 +1423,10 @@
     }
     if (i < 1) { say('There is no floor under these stairs yet. Add a basement under Floors first.'); return; }
     const climbing = Fl.climbIn(floors, floors[i - 1].id), slab = Fl.slabOf(floors[i]);
-    const rect = St.cover({ ...stair, tall: stair.tall > 0 ? stair.tall : climbing }, climbing - slab - 1.95);
+    const rect = window.StairPlan.flatFloor(stair, { climb: stair.tall > 0 ? stair.tall : climbing, slab }, want);
     if (!rect) { say('No step of these stairs has 1.95 m of headroom under a floor here.'); return; }
     const above = { ...state, ...next };
-    const { elements, made, kept } = floorOver(stair, rect, above.elements, above.active);
+    const { elements, made, kept } = floorOver(stair, rect, above.elements, above.active, want);
     if (kept) { say('The floor over these stairs was reshaped by hand. Delete it first to have it rebuilt.'); return; }
     if (next) goFloor({ ...next, elements }, true);
     else commit(elements);
@@ -1429,7 +1437,57 @@
     draw();
     say(`Floor built over the low end of the stairs on ${floorsNow().find((f) => f.id === state.floor).name}. Press Undo to take it back.`);
   }
-  $('stair-floor').addEventListener('click', floorOverStairs);
+  /* Asking first how much floor is wanted: what fits now, less than that, or stairs changed to give more. */
+  const AREA = () => (state.units === 'ft' ? { per: 0.09290304, name: 'sq ft' } : { per: 1, name: 'm²' });
+  const wanted = () => Math.max(0, parseFloat($('stair-build-size').value.replace(',', '.')) || 0) * AREA().per;
+  let fits = 0;
+  function askFloor() {
+    const stair = only();
+    if (!stair || !window.Stairs.is(stair)) return;
+    if (stair.stair && stair.stair.down) { floorOverStairs(); return; }
+    window.Stairs.setCeiling(climb(), drop());
+    const rect = window.StairPlan.flatFloor(stair, stairSpan(stair));
+    fits = rect ? window.Geo.polygonArea(window.Stairs.floorShape(rect)) : 0;
+    $('stair-build-fits').textContent = fits ? `As the stairs are now, up to ${floorArea(fits)} of floor fits.` : 'As the stairs are now, no floor fits over them with 1.95 m of headroom.';
+    $('stair-build-label').textContent = `Floor wanted (${AREA().name})`;
+    $('stair-build-size').value = String(Math.round((fits / AREA().per) * 10) / 10);
+    $('stair-build-found').textContent = '';
+    $('stair-build-options').replaceChildren();
+    sizeFloor();
+    $('stair-build').showModal();
+  }
+  function sizeFloor() {
+    const want = wanted(), now = $('stair-build-now');
+    now.disabled = !fits || !want;
+    now.textContent = want > fits + 0.05 ? `Build the ${floorArea(fits)} that fits, stairs unchanged` : 'Build it, stairs unchanged';
+    $('stair-build-options').replaceChildren();
+    $('stair-build-found').textContent = '';
+  }
+  $('stair-build-size').addEventListener('input', sizeFloor);
+  $('stair-build-now').addEventListener('click', () => {
+    const want = wanted();
+    $('stair-build').close();
+    floorOverStairs(want < fits - 0.05 ? want : undefined);
+  });
+  $('stair-build-find').addEventListener('click', () => {
+    const el = only();
+    if (!el) return;
+    const span = stairSpan(el), want = wanted();
+    const out = window.StairOpt.optimize(el, {
+      elements: visible(), climb: span.climb, slab: span.slab, usual: state.wallThickness, mode: $('stair-mode').value, minFloor: want,
+      keep: { ...kept(), steps: !$('stair-build-steps').checked }, width: $('stair-build-narrow').checked ? 34 * 0.0254 : 0,
+      blocks: (e) => window.Checks.stands(e, itemName(e), (L.match(e) || {}).group || ''),
+    });
+    $('stair-build-found').textContent = out.options.length ? `These give at least ${floorArea(want)}. The top of the stairs stays where it is.`
+      : out.now && out.most ? `No stairs that fit here give ${floorArea(want)}. The most any layout gives is ${floorArea(out.most)}. More needs a taller main floor, a thinner floor structure, or a raised storage deck (Storage ideas).`
+        : out.why;
+    $('stair-build-options').replaceChildren(...out.options.map((m) => {
+      const card = layoutCard(m, out.now, () => { $('stair-build').close(); useLayout(m, true); });
+      card.querySelector('button').textContent = 'Change the stairs and build the floor';
+      return card;
+    }));
+  });
+  $('stair-floor').addEventListener('click', askFloor);
 
   $('stair-suggest-use').addEventListener('click', () => { const next = stairFix; if (next) updateSelected(() => next); });
 

@@ -102,3 +102,22 @@ test('the floor plan check adds up areas and judges the starter home wishes', ()
   assert.strictEqual(by.Pantry, 'missed');
   assert.strictEqual(Fl.slabOf(floors([])[1]), 0.3);
 });
+
+test('a smaller floor can be asked for, and stays that size', () => {
+  const s = stair('s'), all = floors([s]), ctx = Plan.span(all, 0, s);
+  const size = (r) => r.w * r.h, full = Plan.flatFloor(s, ctx), half = Plan.flatFloor(s, ctx, size(full) / 2);
+  assert.ok(Math.abs(size(half) - size(full) / 2) < 0.03);
+  const fill = Plan.floorOver(s, half, [], make, size(full) / 2).elements[0];
+  const moved = Plan.refit(floors([{ ...s, c: { x: 1, y: 0 } }], [fill]));
+  assert.ok(Math.abs(size(moved[1][0]) - size(half)) < 0.03);
+});
+
+test('layouts can be asked to give at least so much floor, and say the most there is', () => {
+  const s = stair('s', { style: 'winder', w: 2.4, h: 4 }), ctx = { climb: 3.04, slab: 0.3 };
+  const out = Opt.optimize(s, { ...ctx, minFloor: 1.5 });
+  assert.ok(out.options.length);
+  for (const o of out.options) assert.ok(o.floor >= 1.48, `${o.floor}`);
+  const none = Opt.optimize(s, { ...ctx, minFloor: 50 });
+  assert.strictEqual(none.options.length, 0);
+  assert.ok(none.most > 1.5);
+});

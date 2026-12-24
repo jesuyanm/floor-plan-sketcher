@@ -571,18 +571,18 @@ h1 #home-button:focus-visible { outline: 2px solid #7a5c3e; outline-offset: 1px;
 #stair-better .note { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
 #stair-mode { min-height: 40px; max-width: 170px; }
 #stair-find { width: 100%; min-height: 44px; margin: 8px 0; }
-#stair-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-#stair-options li { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; background: #fff; color: var(--ink); }
-#stair-options li > strong { display: block; font-size: 13px; }
-#stair-options li > em { display: block; font-style: normal; font-size: 13px; font-weight: 600; margin: 2px 0 6px; }
-#stair-options svg { display: block; width: 100%; height: 130px; stroke: none; fill: var(--ink); }
-#stair-options svg .step { fill: none; stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
-#stair-options svg .over { fill: var(--accent); fill-opacity: 0.3; }
-#stair-options svg .was { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
-#stair-options dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 8px; font-size: 12px; }
-#stair-options dt { color: var(--muted); }
-#stair-options dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-#stair-options button, #stair-restore, #stair-tools button:not(.picks button), #stair-stack-body button, #stair-storage-body button { width: 100%; min-height: 44px; }
+:is(#stair-options, #stair-build-options) { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+:is(#stair-options, #stair-build-options) li { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; background: #fff; color: var(--ink); }
+:is(#stair-options, #stair-build-options) li > strong { display: block; font-size: 13px; }
+:is(#stair-options, #stair-build-options) li > em { display: block; font-style: normal; font-size: 13px; font-weight: 600; margin: 2px 0 6px; }
+:is(#stair-options, #stair-build-options) svg { display: block; width: 100%; height: 130px; stroke: none; fill: var(--ink); }
+:is(#stair-options, #stair-build-options) svg .step { fill: none; stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+:is(#stair-options, #stair-build-options) svg .over { fill: var(--accent); fill-opacity: 0.3; }
+:is(#stair-options, #stair-build-options) svg .was { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+:is(#stair-options, #stair-build-options) dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 8px; font-size: 12px; }
+:is(#stair-options, #stair-build-options) dt { color: var(--muted); }
+:is(#stair-options, #stair-build-options) dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+:is(#stair-options, #stair-build-options) button, #stair-restore, #stair-tools button:not(.picks button), #stair-stack-body button, #stair-storage-body button { width: 100%; min-height: 44px; }
 #stair-restore { margin-top: 8px; }
 #stair-locks summary, #plan-custom summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; }
 #stair-tools .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
@@ -715,3 +715,10 @@ h1 #home-button { display: block; }
 #schedule-body th, #schedule-body td { padding: 5px 8px 5px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
 #three-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; margin: 0; padding: 12px 18px; border-radius: 10px; background: #fff; border: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
 #three-wait[hidden] { display: none; }
+
+#stair-build .m { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; }
+#stair-build .m input { width: 110px; text-align: right; }
+#stair-build .row { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+#stair-build > button { width: 100%; min-height: 44px; margin: 6px 0; }
+#stair-build-options li { display: block; }
+#stair-build-options li > em { margin-bottom: 4px; }

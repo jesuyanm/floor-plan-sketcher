@@ -135,8 +135,8 @@
 
   /* ---------- the candidates ---------- */
 
-  function* candidates(el, now, ctx, keep) {
-    const d = now.plan.o.width || St.STANDARD;
+  function* candidates(el, now, ctx, keep, width) {
+    const d = width || now.plan.o.width || St.STANDARD;
     const n0 = now.plan.risers, height = now.plan.height;
     const counts = (keep.steps === false ? [n0 - 1, n0, n0 + 1] : [n0])
       .filter((n) => height / n <= St.CODE.rise + 1e-4 && height / n >= St.CODE.riseMin - 1e-4);
@@ -173,7 +173,7 @@
   /* Up to `count` of the best layouts for stair `el`. `elements` are its floor's, `climb` the height to the floor
      above and `slab` that floor's thickness. `keep` holds { steps, tread }. Returns { now, options, tried, blocked,
      why } where `why` is set when nothing can be offered. */
-  function optimize(el, { elements = [], climb, slab, usual = W.DEFAULT, mode = 'balanced', keep = {}, blocks, count = 4 }) {
+  function optimize(el, { elements = [], climb, slab, usual = W.DEFAULT, mode = 'balanced', keep = {}, blocks, count = 4, minFloor = 0, width = 0 }) {
     const beams = overhead(elements);
     if (el.stair && el.stair.down) return { options: [], why: 'Layouts can only be worked out for stairs that go up. Draw these on the floor they start from.' };
     const ctx = { climb, slab };
@@ -181,8 +181,8 @@
     if (now.plan.o.width && now.plan.o.width < St.CODE.width - 1e-4) return { now, options: [], why: 'These stairs are narrower than the 34" code minimum. Widen them first.' };
     const had = clashes(now, near), blocked = {};
     const found = [];
-    let tried = 0;
-    for (const raw of candidates(el, now, ctx, keep)) {
+    let tried = 0, most = 0; // the most floor any layout that fits would give
+    for (const raw of candidates(el, now, ctx, keep, width)) {
       tried++;
       const placed = arriving({ ...raw, tall: el.tall > 0 ? el.tall : climb }, now.top, now.topWay);
       const m = measure(placed, ctx);
@@ -195,6 +195,8 @@
       if (under(placed, m.plan, beams) < HEADROOM - 0.005) { blocked.beams = (blocked.beams || 0) + 1; continue; }
       const hit = clashes(m, near), bad = BLOCKED.find(([key]) => hit[key] > had[key] + 0.03);
       if (bad) { blocked[bad[0]] = (blocked[bad[0]] || 0) + 1; continue; }
+      most = Math.max(most, m.floor);
+      if (minFloor && m.floor < minFloor - 0.02) continue;
       if (el.tall > 0) placed.tall = el.tall; else delete placed.tall;
       const cos = m.footWay.x * now.footWay.x + m.footWay.y * now.footWay.y;
       const move = { moved: G.dist(m.foot, now.foot), turned: cos < 0.98 };
@@ -214,7 +216,7 @@
     const why = options.length ? '' : BLOCKED.filter(([key]) => blocked[key]).length
       ? `Nothing else fits: the other layouts ${BLOCKED.filter(([key]) => blocked[key]).map(([, text]) => text).join(', or ')}.`
       : 'No other layout meets code for this height.';
-    return { now, options, tried, blocked, why };
+    return { now, options, tried, blocked, why, most };
   }
 
   const StairOpt = { optimize, measure, ends, arriving, hand, overhead, under, approach, MODES, HEADROOM };
