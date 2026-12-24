@@ -149,3 +149,15 @@ test('each side of a stair can be a railing, a wall or open', () => {
   assert.notStrictEqual(size({ style: 'wood' }), size({ style: 'slats' }));
   assert.notStrictEqual(size({ walls: 'both' }), size({ walls: 'none' }));
 });
+
+test('moving the turn of an L stair keeps every tread the same depth and the top where it was', () => {
+  const S = require('../js/stairs.js'), IN = 0.0254;
+  const el = { type: 'stairs', style: 'l', c: { x: 1, y: 2 }, w: 60 * IN, h: 154.5 * IN, angle: 0, tall: 3, stair: { width: 39 * IN, steps: 16, tread: 10.5 * IN, split: 2, free: true } };
+  const top = (e) => S.place(e, { x: e.w / 2 - 39 * IN / 2, y: e.h / 2 });
+  const next = S.turnAfter(el, 3), turn = S.turning(next);
+  assert.strictEqual(turn.before, 3);
+  assert.strictEqual(turn.after, 12);
+  assert.ok(Math.abs(turn.going - 10.5 * IN) < 1e-6);
+  assert.ok(Math.abs(next.w - 70.5 * IN) < 1e-6);
+  assert.ok(Math.abs(top(next).x - top(el).x) < 1e-6 && Math.abs(top(next).y - top(el).y) < 1e-6);
+});

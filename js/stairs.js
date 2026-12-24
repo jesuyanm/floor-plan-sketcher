@@ -128,6 +128,30 @@
     return out();
   }
 
+  /* How an L or winder stair's treads are shared about its turn, or null for any other stair. `before` counts the
+     treads below the turn; `most` is as many as can go there. */
+  function turning(el) {
+    const kind = kindOf(el), o = options(el);
+    if ((kind !== 'l' && kind !== 'winder') || o.down || o.reverse) return null;
+    const plan = layout(el), before = Math.max(0, plan.steps.findIndex((s) => !s.flight));
+    const all = plan.risers - (kind === 'l' ? 1 : 3), d = widthOf(kind, el.w, el.h, o.width, o.split);
+    const deep = all > before ? (el.h - d) / (all - before) : 0;
+    const going = deep >= CODE.tread - 1e-4 && deep <= CODE.treadMax + 1e-4 ? deep : o.tread;
+    return { before, after: all - before, all, most: all - 1, width: d, going, steps: plan.risers };
+  }
+  /* The stair with `before` treads below its turn and every tread the same depth as now: it grows one way and
+     shrinks the other, and the top stays where it is. */
+  function turnAfter(el, before) {
+    const t = turning(el);
+    if (!t) return el;
+    const n = Math.max(0, Math.min(t.most, Math.round(before)));
+    const w = n * t.going + t.width, h = (t.all - n) * t.going + t.width;
+    const next = { ...el, w, h, stair: { ...el.stair, width: t.width, steps: t.steps, tread: t.going, split: n, free: true } };
+    const top = (e) => place(e, P(e.w / 2 - t.width / 2, e.h / 2)), was = top(el), now = top(next);
+    next.c = { x: el.c.x + was.x - now.x, y: el.c.y + was.y - now.y };
+    return next;
+  }
+
   /* How deep the treads of the first straight flight are. */
   function depthOf(plan) {
     const s = plan.steps.find((q) => q.flight) || plan.steps.find((q) => !q.landing);
@@ -801,7 +825,7 @@
     return out;
   }
 
-  const Stairs = { WALLS, handSize, cover, slices, shared, under, place, floorShape, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  const Stairs = { turning, turnAfter, WALLS, handSize, cover, slices, shared, under, place, floorShape, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);

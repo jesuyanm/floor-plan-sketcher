@@ -942,6 +942,9 @@
     $('stair-depth').value = turns ? '' : small(depth);
     // the general height box says the same thing as "Height it climbs"
     $('sel-tall-row').hidden = true;
+    const turn = St.turning(el);
+    $('stair-split-row').hidden = !turn;
+    if (turn) $('stair-split').value = turn.before;
     const dims = St.dims(el);
     $('stair-width-row').hidden = form === 'spiral';
     $('stair-width').value = dims.width ? lengthText(dims.width) : '';
@@ -1646,10 +1649,35 @@
     $('stair-build-now').disabled = unset || !got.rect || !got.fits;
     $('stair-build-partly').hidden = unset || got.fits || !got.rect;
     $('stair-build-partly').textContent = got.rect ? `Build only what fits, ${sq(got.area)}` : '';
-    $('stair-build-find').hidden = unset || (mode === 'auto' || mode === 'polygon' || mode === 'rect' || mode === 'ortho') && !note;
+    const bigger = (mode === 'auto' || mode === 'rect') && !note;
+    $('stair-build-find').hidden = unset || bigger || (mode === 'polygon' || mode === 'ortho') && !note;
     $('stair-build-deck').hidden = mode !== 'storage';
+    if (bigger) findBigger(el);
   }
-  for (const id of ['stair-build-mode', 'stair-build-purpose', 'stair-build-turned']) $(id).addEventListener('change', sizeFloor);
+  /* Stairs that would leave a bigger plain rectangle of floor, listed without being asked for. */
+  let searching = 0;
+  function findBigger(el) {
+    const mine = ++searching;
+    $('stair-build-found').textContent = 'Looking for stairs that give a bigger rectangle…';
+    setTimeout(() => {
+      if (mine !== searching || !$('stair-build').open) return;
+      const ground = searchGround(el), spec = { mode: 'rect', purpose: asked().purpose };
+      const of = (e) => window.FloorShape.extend(e, ground, spec);
+      const now = of(el), had = now.rect ? now.area : 0;
+      const out = window.StairOpt.optimize(el, {
+        ...ground, mode: 'upper', count: 40, maxMove: buildMove(), prefs: stairWants(),
+        keep: { ...kept(), steps: !$('stair-build-steps').checked }, width: $('stair-build-narrow').checked ? 34 * 0.0254 : 0,
+        accepts: (m) => { const got = of(m.el); return !!got.rect && got.area > had + 0.2; },
+      });
+      const best = out.options.map((m) => ({ m, got: of(m.el) })).sort((a, b) => b.got.area - a.got.area).slice(0, 4);
+      $('stair-build-found').textContent = best.length ? 'These stairs give a bigger rectangle. Preview one, then Apply.'
+        : 'No stairs that fit here, with what you have locked, give a bigger rectangle.';
+      $('stair-build-options').replaceChildren(...best.map(({ m, got }) => layoutCard(m, out.now, () => startPreview(m, out.now, true, spec),
+        `${sq(got.area)} rectangle, ${lengthText(got.rect.w)} by ${lengthText(got.rect.h)}: ${layoutName(m)}`)));
+    }, 30);
+  }
+  const buildMove = () => ($('stair-build-move').value === 'any' ? Infinity : +$('stair-build-move').value * 0.0254);
+  for (const id of ['stair-build-mode', 'stair-build-purpose', 'stair-build-turned', 'stair-build-move', 'stair-build-steps', 'stair-build-narrow']) $(id).addEventListener('change', sizeFloor);
   for (const id of ['stair-build-size', 'stair-build-w', 'stair-build-d']) $(id).addEventListener('input', sizeFloor);
   $('stair-build-now').addEventListener('click', () => { const spec = asked(); $('stair-build').close(); floorOverStairs(spec); });
   $('stair-build-partly').addEventListener('click', () => { const spec = asked(); $('stair-build').close(); floorOverStairs(spec); });
@@ -1667,7 +1695,7 @@
       return !!got.rect && got.fits && !tooSmall(got.rect, spec.purpose);
     };
     const out = window.StairOpt.optimize(el, {
-      ...ground, mode: mode === 'opening' ? 'upper' : $('stair-mode').value, maxMove: maxMove(), prefs: stairWants(),
+      ...ground, mode: mode === 'opening' ? 'upper' : $('stair-mode').value, maxMove: buildMove(), prefs: stairWants(),
       keep: { ...kept(), steps: !$('stair-build-steps').checked }, width: $('stair-build-narrow').checked ? 34 * 0.0254 : 0,
       ...(mode === 'opening' || mode === 'storage' ? {} : { accepts }),
     });
@@ -1768,6 +1796,11 @@
     if (!(value >= 0.15 && value <= 0.6)) { say('Type a tread depth such as 10" or 25 cm.'); refreshInspector(); return; }
     updateSelected((el) => { const { free, ...stair } = el.stair || {}; return keepStair({ ...el, stair: { ...stair, tread: value } }, el); });
   });
+  $('stair-split').addEventListener('change', (e) => {
+    const value = Number(e.target.value.trim()), turn = only() && window.Stairs.turning(only());
+    if (!turn || !(value >= 0 && value <= turn.most)) { say(`Type a number of steps from 0 to ${turn ? turn.most : 12}.`); refreshInspector(); return; }
+    changeStair((el) => window.Stairs.turnAfter(el, value));
+  });
   $('stair-nosing').addEventListener('change', (e) => setStair('nosing', e.target.checked ? undefined : false));
   $('stair-goes-up').addEventListener('click', () => setStair('down', undefined));
   $('stair-goes-down').addEventListener('click', () => setStair('down', true));
@@ -1792,7 +1825,14 @@
   for (const i of [0, 1]) {
     $(`stair-run${i}`).addEventListener('change', (e) => {
       const value = U.parseLength(e.target.value.trim(), state.units);
-      if (!(value >= 0.2 && value <= 20)) { say('Type the length of that run, such as 1.2 m or 4\'.'); refreshInspector(); return; }
+      const turn = only() && window.Stairs.turning(only());
+      if (!(value >= 0.2 && value <= 20) && !(turn && value >= 0 && value <= 20)) { say('Type the length of that run, such as 1.2 m or 4\'.'); refreshInspector(); return; }
+      // on a turning stair a longer run means more steps in it, not deeper ones
+      if (turn) {
+        const treads = Math.round(value / turn.going);
+        changeStair((el) => window.Stairs.turnAfter(el, i ? turn.all - treads : treads));
+        return;
+      }
       const runs = [];
       runs[i] = value;
       resizeStair({ runs });

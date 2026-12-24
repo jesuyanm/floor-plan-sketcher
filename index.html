@@ -647,7 +647,7 @@
       <h3>Changing the stairs</h3>
       <label class="row"><input type="checkbox" id="stair-build-steps" checked> The number of steps may change</label>
       <label class="row"><input type="checkbox" id="stair-build-narrow"> The stairs may be narrower, down to 34"</label>
-      <p class="note">How far the bottom step may move and what else is locked are set in the Stairs panel.</p>
+      <label class="m"><span>Bottom step may move</span><select id="stair-build-move"><option value="any">Any distance</option><option value="24">24 in</option><option value="12">12 in</option><option value="0">Not at all</option></select></label>
       <button type="button" id="stair-build-find">Find stairs that manage it</button>
       <p id="stair-build-found" role="status"></p>
       <ol id="stair-build-options"></ol>
@@ -866,6 +866,7 @@
         <label id="stair-depth-row" class="m"><span>Tread depth<small>10" to 14"</small></span><input type="text" id="stair-depth"></label>
         <label class="m"><span>Number of steps<small>blank works it out</small></span><input type="text" id="stair-steps" inputmode="numeric" placeholder="Auto"></label>
         <label class="m"><span>Height it climbs<small>blank goes to the ceiling</small></span><input type="text" id="stair-climb" placeholder="Auto"></label>
+        <label id="stair-split-row" class="m"><span>Steps before the turn<small>0 turns right at the bottom</small></span><input type="text" id="stair-split" inputmode="numeric"></label>
         <label id="stair-run0-row" class="m"><span id="stair-run0-name"></span><input type="text" id="stair-run0"></label>
         <label id="stair-run1-row" class="m"><span id="stair-run1-name"></span><input type="text" id="stair-run1"></label>
         <p class="m"><span>Space it takes on the floor</span><output id="stair-footprint"></output></p>
