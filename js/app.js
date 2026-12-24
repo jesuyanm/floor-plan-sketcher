@@ -6460,15 +6460,16 @@
     try {
       if ($('three-canvas').dataset.lost) renewCanvas();
       if (!three) three = window.View3D.create($('three-canvas'), { plain: plain3d });
-      // in colour, on the whole house, each time it opens
+      // in colour, at eye level where the person stands on the plan, each time it opens
       let saved = 'drawn';
       try { saved = localStorage.getItem('floorplan.style3d.v1') === 'real' ? 'real' : 'drawn'; } catch { /* default */ }
       setLook(saved);
       $('three-ceiling').value = localStorage.getItem(CEILING_KEY) || 'inside';
       three.ceilings($('three-ceiling').value);
       three.show(model3d());
-      showView('house'); // needs the model, to know how big the house is
       if (!state.person) standAtStart();
+      showView('house'); // needs the model, to know how big the house is; also the view to step back to
+      if (state.person && !preview) showView('eye');
       doorsLabel();
       $('three-wait').hidden = true;
       $('three-wait').textContent = 'Building the 3D view…';
