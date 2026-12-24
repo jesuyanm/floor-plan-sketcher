@@ -956,9 +956,8 @@
     $('stair-suggest-use').hidden = true;
     box.hidden = false;
   }
-  /* One tap: floor on the level above, over as much of these stairs as Alberta's headroom allows. A platform is
-     raised by the most that needs no guard, which lets it reach further. */
-  function floorOverStairs(lift) {
+  /* One tap: floor on the level above, over as much of these stairs as Alberta's headroom allows. */
+  function floorOverStairs() {
     const stair = only(), St = window.Stairs;
     if (!stair || !St.is(stair)) return;
     const down = !!(stair.stair && stair.stair.down);
@@ -971,12 +970,11 @@
     }
     if (i < 1) { say('There is no floor under these stairs yet. Add a basement under Floors first.'); return; }
     const climbing = Fl.climbIn(floors, floors[i - 1].id), slab = Fl.slabOf(floors[i]);
-    const rect = St.cover({ ...stair, tall: stair.tall > 0 ? stair.tall : climbing }, climbing - slab + lift - 1.95);
-    if (!rect) { say('No step of these stairs has 1.95 m of headroom under a floor here. Try the raised platform, or higher ceilings.'); return; }
+    const rect = St.cover({ ...stair, tall: stair.tall > 0 ? stair.tall : climbing }, climbing - slab - 1.95);
+    if (!rect) { say('No step of these stairs has 1.95 m of headroom under a floor here.'); return; }
     const above = { ...state, ...next };
-    const item = L.ITEMS.find((it) => it.style === 'floorfill' && (lift ? it.lift > 0 : !it.lift));
+    const item = L.ITEMS.find((it) => it.style === 'floorfill');
     const made = { ...L.make(item, rect.c), ...rect, id: M.uid(), layer: above.active, over: stair.id };
-    if (lift) made.lift = lift; else delete made.lift;
     const elements = [...above.elements.filter((e) => e.over !== stair.id), made];
     if (next) goFloor({ ...next, elements }, true);
     else commit(elements);
@@ -987,8 +985,7 @@
     draw();
     say(`Floor built over the low end of the stairs on ${floorsNow().find((f) => f.id === state.floor).name}. Press Undo to take it back.`);
   }
-  $('stair-floor').addEventListener('click', () => floorOverStairs(0));
-  $('stair-platform').addEventListener('click', () => floorOverStairs(0.6));
+  $('stair-floor').addEventListener('click', floorOverStairs);
 
   $('stair-suggest-use').addEventListener('click', () => { const next = stairFix; if (next) updateSelected(() => next); });
 

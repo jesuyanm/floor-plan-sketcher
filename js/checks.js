@@ -105,7 +105,7 @@
       if (covered.length) {
         const room = below.climb + lift - below.slab - Math.max(...covered.map((s) => s.high));
         if (room < 0.3) warn('This floor closes off the stairs where they come up. Shorten it.', el.c);
-        else if (room < HEADROOM - 0.005) warn(`Only ${len(room)} of headroom on the stairs under this floor; Alberta asks for ${len(HEADROOM)}. Shorten it, or raise it ${len(HEADROOM - room)} more as a platform.`, el.c);
+        else if (room < HEADROOM - 0.005) warn(`Only ${len(room)} of headroom on the stairs under this floor; Alberta asks for ${len(HEADROOM)}. Shorten it.`, el.c);
       }
       if (lift > GUARD_DROP) warn(`This platform is ${len(lift)} up. Over ${len(GUARD_DROP)} it needs a guard 900 mm high on its open sides.`, el.c);
     }

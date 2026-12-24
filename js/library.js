@@ -387,7 +387,6 @@
   f('Floor opening with railing', 'floorvoid', 2.0, 2.0, 'void|double height|floor opening|cutout');
   f('Floor opening, no railing', 'floorhole', 1.5, 1.5, 'floor hole');
   f('Floor extension over stairs', 'floorfill', 1.0, 1.0, 'extend floor|floor over stairs|floor extension');
-  f('Platform over stairs, raised', 'floorfill', 1.0, 1.0, 'platform over stairs|stair bulkhead|window seat over stairs', { lift: 0.45 });
   item('Gable window wall, black frame', 'window', 4.0, 0, { style: 'gablewall', words: ['gable window', 'glass wall', 'window wall'] });
   f('Leather sofa, cognac', 'leathersofa', 2.3, 0.95, 'leather sofa|cognac sofa|tan sofa');
   f('Leather sectional, cognac', 'leathersectional', 2.9, 1.75, 'leather sectional|leather corner sofa');

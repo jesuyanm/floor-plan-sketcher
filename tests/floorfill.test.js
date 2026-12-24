@@ -14,7 +14,7 @@ const upFirst = lay.steps[0].poly.reduce((t, p) => t + p.x, 0) / lay.steps[0].po
 test('floor over the foot of the stairs is fine, over the head it is not', () => {
   assert.deepStrictEqual(warned(floor(upFirst * 1.6, 0.4)), []);
   assert.match(warned(floor(-upFirst * 1.6, 0.4))[0], /closes off/);
-  assert.match(warned(floor(0, 0.6))[0], /headroom.*1\.95 m.*platform/);
+  assert.match(warned(floor(0, 0.6))[0], /headroom.*1\.95 m.*Shorten/);
 });
 
 test('raising it into a platform wins headroom, and a tall one asks for a guard', () => {
