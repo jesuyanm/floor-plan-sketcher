@@ -121,7 +121,19 @@ just outside the width of the steps.
 way, with the treads shared out every way, and ranks the ones that meet code and fit the room by what you choose
 matters most. The top of the stairs stays where it is and the width is kept. Each result shows a small plan and
 its figures; **Use this layout** changes the stair and rebuilds the floor over it, as one step to undo. It works
-from the drawing alone: joists, beams and ducts are not considered.
+from the drawing alone: joists, beams and ducts are not considered. **What must not change** locks the step
+count, tread depth, shape, turning direction, bottom step or floor space, and can ask for headroom above code.
+
+**Up or down** at the top of the panel says which floor the stairs go to; **Swap the bottom and top ends** turns
+the climb round. **Side section** draws the stairs from the side with the headroom. **Storage ideas** measures the
+space under them and offers raised storage decks over the part of the opening that cannot be floored.
+**Optimize all stacked stairs** treats stairs on following floors together. **Colour on the plan** tints headroom,
+floor, storage or walkway. Floor built with the button follows the stairs when they or the heights change, unless
+you have reshaped it.
+
+**Options > Floor plan check** adds up gross, inside, stair, hall, usable and storage areas, and compares the plan
+with a set of design preferences (starter home, townhouse, apartment, luxury or your own). These are preferences,
+not code, and rooms are recognised by their names.
 
 ## Walls and corners
 

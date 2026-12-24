@@ -89,7 +89,19 @@
   /* Headroom over stairs, as the Alberta edition of the National Building Code asks inside a home (9.8.2.2),
      and the guard it asks where a drop is more than 600 mm (9.8.8). */
   const HEADROOM = 1.95, GUARD_DROP = 0.6;
-  function headroom(elements, below, len, warn) {
+  function headroom(elements, below, len, warn, climb) {
+    // beams and bulkheads hung over this floor's own stairs
+    const Opt = need('./stairopt.js', 'StairOpt'), beams = Opt.overhead(elements);
+    if (beams.length) {
+      const St2 = need('./stairs.js', 'Stairs');
+      for (const el of elements.filter((e) => e.c && St2.is(e) && !(e.stair && e.stair.down))) {
+        const plan = St2.layout({ ...el, tall: el.tall > 0 ? el.tall : climb });
+        for (const b of beams) {
+          const room = Opt.under(el, plan, [b]);
+          if (room < HEADROOM - 0.005) warn(`Only ${len(Math.max(0, room))} of headroom on the stairs under this beam; Alberta asks for ${len(HEADROOM)}.`, b.el.c);
+        }
+      }
+    }
     if (!below) return;
     const St = need('./stairs.js', 'Stairs');
     const flights = [...below.elements.filter((e) => e.c && St.is(e) && !(e.stair && e.stair.down)), ...elements.filter((e) => e.c && St.is(e) && e.stair && e.stair.down)]
@@ -104,7 +116,8 @@
         if (room < 0.3) warn('This floor closes off the stairs where they come up. Shorten it.', at);
         else if (room < HEADROOM - 0.005) warn(`Only ${len(room)} of headroom on the stairs under this floor, ${len(HEADROOM - room)} short of the ${len(HEADROOM)} Alberta asks for. Shorten it.`, at);
       }
-      if (lift > GUARD_DROP) warn(`This platform is ${len(lift)} up. Over ${len(GUARD_DROP)} it needs a guard 900 mm high on its open sides.`, el.c);
+      // a raised storage deck is a cupboard base, not floor to walk on
+      if (lift > GUARD_DROP && !el.storage) warn(`This platform is ${len(lift)} up. Over ${len(GUARD_DROP)} it needs a guard 900 mm high on its open sides.`, el.c);
     }
   }
   /* Whether two convex shapes share any ground: no side of either separates them. */
@@ -168,7 +181,7 @@
       }
     }
 
-    headroom(elements, below, len, (text, at) => warn(text, at, roomOf(at, rooms)));
+    headroom(elements, below, len, (text, at) => warn(text, at, roomOf(at, rooms)), climb);
 
     // a staircase that breaks code is marked on the plan, not only in its own panel
     const St = need('./stairs.js', 'Stairs');

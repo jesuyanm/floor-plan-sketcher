@@ -54,13 +54,17 @@
     return { ...at, angle, c: { x: to.x - top.x, y: to.y - top.y } };
   }
 
+  /* Which way a stair turns between its foot and its top: 1 right, -1 left, 0 neither. */
+  const hand = (m) => { const c = m.footWay.x * m.topWay.y - m.footWay.y * m.topWay.x; return Math.abs(c) < 0.5 ? 0 : Math.sign(c); };
+
   /* Everything worked out about one layout. */
   function measure(el, { climb, slab }) {
+    const margin = el.stair && el.stair.margin > 0 ? el.stair.margin : 0;
     const plan = St.layout({ ...el, tall: el.tall > 0 ? el.tall : climb });
     const polys = plan.steps.map((s) => s.poly.map((p) => St.place(el, p)));
     // the top step is the floor arrived at, so it takes nothing from either storey
     const footprint = plan.steps.reduce((t, s, i) => t + (s.k < plan.risers ? area(polys[i]) : 0), 0);
-    const cover = St.cover({ ...el, tall: el.tall > 0 ? el.tall : climb }, climb - slab - HEADROOM);
+    const cover = St.cover({ ...el, tall: el.tall > 0 ? el.tall : climb }, climb - slab - HEADROOM - margin);
     const floor = cover ? area(St.floorShape(cover)) : 0;
     const winders = ['winder', 'uwinder'].includes(plan.kind) ? 3 : 0;
     const landings = plan.steps.filter((s) => s.landing).length;
@@ -74,6 +78,20 @@
   }
 
   /* ---------- does it fit ---------- */
+
+  /* Beams and bulkheads hung over this floor, each with the height of its underside. */
+  const OVERHEAD = /^(beam|soffit)$/;
+  const overhead = (elements) => elements.filter((e) => e.c && OVERHEAD.test(e.style || '') && e.lift > 1)
+    .map((e) => ({ el: e, under: e.lift, poly: G.rectCorners(e.c, e.w, e.h, e.angle || 0) }));
+  /* The least room between the climbing line and anything hung over it, or Infinity. */
+  function under(el, plan, beams) {
+    let least = Infinity;
+    for (const b of beams) {
+      const hit = St.under(el, plan, b.poly);
+      if (hit) least = Math.min(least, b.under - hit.high);
+    }
+    return least;
+  }
 
   function surroundings(elements, self, usual, blocks) {
     const walls = [], doors = [], things = [];
@@ -113,7 +131,7 @@
     return { walls: sum(near.walls), doors: sum(near.doors), things: sum(near.things), outside };
   }
   const BLOCKED = [['outside', 'would not fit inside the room'], ['walls', 'would run into a wall'],
-    ['doors', 'would block a door or doorway'], ['things', 'would run into something already there']];
+    ['doors', 'would block a door or doorway'], ['things', 'would run into something already there'], ['beams', 'would pass too close under a beam']];
 
   /* ---------- the candidates ---------- */
 
@@ -124,7 +142,7 @@
       .filter((n) => height / n <= St.CODE.rise + 1e-4 && height / n >= St.CODE.riseMin - 1e-4);
     const clamp = (g) => Math.max(St.CODE.tread, Math.min(St.CODE.treadMax, g));
     const goings = [...new Set((keep.tread ? [now.going] : [now.going, St.TREAD, St.CODE.tread]).map((g) => Math.round(clamp(g) * 10000) / 10000))];
-    const { split, tread, free, steps, ...settings } = el.stair || {};
+    const { split, tread, free, steps, reverse, ...settings } = el.stair || {};
     const base = { id: el.id, type: 'stairs', c: { x: 0, y: 0 }, angle: 0, ...(el.tall > 0 ? { tall: el.tall } : {}), ...(el.layer ? { layer: el.layer } : {}), ...(el.parts ? { parts: el.parts } : {}), ...(el.label ? { label: el.label } : {}) };
     for (const n of counts) {
       for (const g of goings) {
@@ -156,6 +174,7 @@
      above and `slab` that floor's thickness. `keep` holds { steps, tread }. Returns { now, options, tried, blocked,
      why } where `why` is set when nothing can be offered. */
   function optimize(el, { elements = [], climb, slab, usual = W.DEFAULT, mode = 'balanced', keep = {}, blocks, count = 4 }) {
+    const beams = overhead(elements);
     if (el.stair && el.stair.down) return { options: [], why: 'Layouts can only be worked out for stairs that go up. Draw these on the floor they start from.' };
     const ctx = { climb, slab };
     const now = measure(el, ctx), near = surroundings(elements, el, usual, blocks);
@@ -168,6 +187,12 @@
       const placed = arriving({ ...raw, tall: el.tall > 0 ? el.tall : climb }, now.top, now.topWay);
       const m = measure(placed, ctx);
       if (St.faults(m.plan).length) continue;
+      // whatever the user has asked to be left as it is
+      if (keep.kind && m.plan.kind !== now.plan.kind) continue;
+      if (keep.hand && hand(m) !== hand(now)) continue;
+      if (keep.foot && (G.dist(m.foot, now.foot) > 0.08 || m.footWay.x * now.footWay.x + m.footWay.y * now.footWay.y < 0.98)) continue;
+      if (keep.size && m.footprint > now.footprint + 0.05) continue;
+      if (under(placed, m.plan, beams) < HEADROOM - 0.005) { blocked.beams = (blocked.beams || 0) + 1; continue; }
       const hit = clashes(m, near), bad = BLOCKED.find(([key]) => hit[key] > had[key] + 0.03);
       if (bad) { blocked[bad[0]] = (blocked[bad[0]] || 0) + 1; continue; }
       if (el.tall > 0) placed.tall = el.tall; else delete placed.tall;
@@ -192,7 +217,7 @@
     return { now, options, tried, blocked, why };
   }
 
-  const StairOpt = { optimize, measure, ends, arriving, MODES, HEADROOM };
+  const StairOpt = { optimize, measure, ends, arriving, hand, overhead, under, approach, MODES, HEADROOM };
   if (typeof module !== 'undefined' && module.exports) module.exports = StairOpt;
   else root.StairOpt = StairOpt;
 })(this);

@@ -38,7 +38,7 @@
       riser: s.riser >= 0.1 && s.riser <= 0.3 ? s.riser : RISE,
       tread: s.tread >= 0.15 && s.tread <= 0.6 ? s.tread : TREAD,
       rail: pick(s.rail, RAILS), walls: pick(s.walls, WALLS), style: pick(s.style, RAIL_STYLES), under: pick(s.under, UNDER),
-      nosing: s.nosing !== false, down: !!s.down,
+      nosing: s.nosing !== false, down: !!s.down, reverse: !!s.reverse, // foot and top swapped over
       // treads below the turn of an L, when chosen; none at all puts the turn right at the foot
       split: Number.isFinite(s.split) && s.split >= 0 ? Math.round(s.split) : null,
       runner: /^#[0-9a-f]{6}$/i.test(s.runner) ? s.runner : '',
@@ -146,7 +146,7 @@
       if (s.flight) { if (joins) out[out.length - 1]++; else out.push(1); }
       last = s.flight ? s : null;
     }
-    return plan.o.down ? out.reverse() : out;
+    return plan.o.down !== plan.o.reverse ? out.reverse() : out;
   }
 
   /* The footprint that gives every tread of the straight flights this depth: each leg is as long as its own treads. */
@@ -396,7 +396,7 @@
       going = reach(t.stem[0]);
     } else {
       steps = shape(kind, w, h, o, want);
-      if (o.down) steps = steps.reverse().map((s) => ({ ...s, left: [...s.right].reverse(), right: [...s.left].reverse() }));
+      if (o.down !== o.reverse) steps = steps.reverse().map((s) => ({ ...s, left: [...s.right].reverse(), right: [...s.left].reverse() }));
       steps.forEach((s, i) => { s.k = i + 1; });
       risers = steps.length;
       rails = [{ side: 'left', pts: chain(steps, 'left') }, { side: 'right', pts: chain(steps, 'right') }];
@@ -545,7 +545,7 @@
         prism([add(a, out), add(b, out), add(b, nose), add(a, nose)], floor(z - rise), z + 0.009, o.runner, { mat: 'weave' });
       }
       // drawn without outlines of its own, or each step would rule a line down the wall under the stairs
-      if (o.under === 'closed') prism(s.poly, 0, z - THICK, C.wall, { bare: !!s.left });
+      if (o.under === 'closed') prism(s.poly, 0, z - THICK, C.wall, { bare: !!s.left, under: true }); // closed underneath too, over a well
       else if (s.landing && o.under !== 'float') piece('sides', () => prism(s.poly, floor(z - 0.22), z - THICK, C.frame));
 
       if (s.landing) continue;
@@ -768,26 +768,28 @@
      as { c, w, h, angle, shape? } on the plan: `shape` when it is not a plain rectangle, in halves of the box
      either way of its middle. It runs from the foot, and part way into a step where the limit falls there.
      Null when there is no room for any. */
-  function cover(el, limit) {
+  /* With `after`, only the part beyond where a floor limited to `after` would already reach. */
+  function cover(el, limit, after) {
     const plan = layout(el);
     const order = (plan.kind === 't' ? plan.steps.filter((s) => s.k <= plan.steps.find((q) => q.landing).k) : plan.steps)
       .slice().sort((a, b) => a.k - b.k);
     const taken = [];
     for (const s of order) {
       const front = s.k * plan.rise, back = level(plan, s) ? front : front + plan.rise;
-      if (back <= limit + 1e-9) { taken.push({ s, t: 1 }); continue; }
+      const from = after === undefined ? 0 : level(plan, s) ? (front <= after + 1e-9 ? 1 : 0) : Math.max(0, Math.min(1, (after - front) / plan.rise));
+      if (back <= limit + 1e-9) { if (from < 0.98) taken.push({ s, from, t: 1 }); continue; }
       const t = (limit - front) / plan.rise;
-      if (t > 0.02 && !level(plan, s)) taken.push({ s, t });
+      if (t > from + 0.02 && !level(plan, s)) taken.push({ s, from, t });
       break;
     }
     const high = slices(plan).filter((q) => q.high > limit + plan.rise / 8 + 1e-9);
-    const pieces = ({ s, t }) => (t >= 1 ? s.poly : part(s, 0, t));
+    const pieces = ({ s, from, t }) => (t >= 1 && !from ? s.poly : part(s, from, t));
     // where a stair winds back over itself, floor over its foot must not close in the steps above
     while (taken.length && taken.some((q) => high.some((o) => shared(pieces(q), o.poly) > 0.01))) taken.pop();
     if (!taken.length) return null;
     let outline;
     if (taken[0].s.left) {
-      const side = (name) => taken.flatMap(({ s, t }) => (t >= 1 ? s[name] : stretch(s[name], 0, t)));
+      const side = (name) => taken.flatMap(({ s, from, t }) => (t >= 1 && !from ? s[name] : stretch(s[name], from, t)));
       outline = tidy([...side('left'), ...side('right').reverse()]);
     } else outline = tidy(pieces(taken[0]));
     if (outline.length < 3 || areaOf(outline) < 0.05) return null;

@@ -210,7 +210,21 @@
   };
   const redo = () => stepHistory(history.future, history.past);
 
+  /* Floors the program built over stairs keep up with the stairs, the heights and the floor thickness. */
+  function followStairs() {
+    if (action || !window.StairPlan) return;
+    if (!state.elements.some((e) => e.made) && !state.floors.some((f) => (f.elements || []).some((e) => e.made))) return;
+    const floors = floorsNow(), changes = window.StairPlan.refit(floors);
+    if (!changes) return;
+    for (const [i, elements] of Object.entries(changes)) {
+      const id = floors[i].id;
+      if (id === (state.floor || Fl.GROUND)) state.elements = elements;
+      else state.floors = state.floors.map((f) => (f.id === id ? { ...f, elements } : f));
+    }
+  }
+
   function changed() {
+    followStairs();
     if (!state.layers.some((l) => l.id === state.active)) state.active = state.layers[state.layers.length - 1].id;
     renderLayers();
     $('floors-summary').textContent = state.floors.length > 1 ? (state.floors.find((f) => f.id === state.floor) || {}).name || 'Floors' : 'Floors';
@@ -310,6 +324,7 @@
     R.drawScene(ctx, state, view, stage.clientWidth, stage.clientHeight, { under: floorBelow() });
     updateScrollbars();
     ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.x, view.dpr * view.y);
+    paintOverlay();
     const px = 1 / view.scale;
     const ink = (pts, color, alpha = 1, dash, cap = 'round') => {
       ctx.save();
@@ -953,8 +968,13 @@
     $('stair-risers').checked = P.on(el, 'risers');
     $('stair-nosing').checked = o.nosing;
     $('stair-down-row').hidden = form === 't';
-    $('stair-down').checked = o.down;
+    $('stair-goes-up').setAttribute('aria-pressed', String(!o.down));
+    $('stair-goes-down').setAttribute('aria-pressed', String(o.down));
     $('stair-better').hidden = o.down;
+    $('stair-tools').hidden = o.down;
+    $('stair-margin').value = String((el.stair && el.stair.margin) || 0);
+    $('stair-restore').hidden = !el.original;
+    refreshOverlayPicks();
     // layouts worked out for the stair as it was are no use once it changes
     if (foundFor !== JSON.stringify(el)) clearLayouts();
     suggestStairs(el);
@@ -969,7 +989,22 @@
     $('stair-options').replaceChildren();
   }
   $('stair-mode').replaceChildren(...window.StairOpt.MODES.map(([value, name]) => new Option(name, value)));
-  for (const id of ['stair-mode', 'stair-keep-steps', 'stair-keep-tread']) $(id).addEventListener('change', () => { if (foundFor) findLayouts(); });
+  const LOCKS = ['steps', 'tread', 'kind', 'hand', 'foot', 'size'];
+  const kept = () => Object.fromEntries(LOCKS.map((k) => [k, $(`stair-keep-${k}`).checked]));
+  for (const id of ['stair-mode', ...LOCKS.map((k) => `stair-keep-${k}`)]) $(id).addEventListener('change', () => { if (foundFor) findLayouts(); });
+  $('stair-margin').addEventListener('change', () => { const v = +$('stair-margin').value; setStair('margin', v || undefined); });
+  const AUTO_KEY = 'floorplan.stairauto.v1';
+  let autoLayouts = localStorage.getItem(AUTO_KEY) !== 'off';
+  $('stair-auto').checked = autoLayouts;
+  $('stair-auto').addEventListener('change', () => { autoLayouts = $('stair-auto').checked; localStorage.setItem(AUTO_KEY, autoLayouts ? 'on' : 'off'); });
+  $('stair-restore').addEventListener('click', () => {
+    const el = only();
+    if (!el || !el.original) return;
+    const { original, ...rest } = el;
+    updateSelected(() => ({ ...rest, ...original }));
+    refreshInspector();
+    say('Back to the original layout.');
+  });
 
   /* The floor the stair climbs to: how far up it is and how thick. */
   function stairSpan(el) {
@@ -1043,7 +1078,7 @@
     window.Stairs.setCeiling(climb(), drop());
     const out = window.StairOpt.optimize(el, {
       elements: visible(), climb: span.climb, slab: span.slab, usual: state.wallThickness, mode: $('stair-mode').value,
-      keep: { steps: $('stair-keep-steps').checked, tread: $('stair-keep-tread').checked },
+      keep: kept(),
       blocks: (e) => window.Checks.stands(e, itemName(e), (L.match(e) || {}).group || ''),
     });
     foundFor = JSON.stringify(el);
@@ -1052,26 +1087,255 @@
   }
   $('stair-find').addEventListener('click', findLayouts);
 
-  /* Floor over `stair` among the elements of the floor above, replacing what the program put there before. One
-     the user has since reshaped by hand is left alone. */
   function floorOver(stair, rect, elements, layer) {
-    const shaped = (e) => JSON.stringify([e.c, e.w, e.h].flatMap((v) => (typeof v === 'number' ? [v.toFixed(3)] : [v.x.toFixed(3), v.y.toFixed(3)])));
-    const old = elements.find((e) => e.over === stair.id);
-    if (old && old.made && old.made !== shaped(old)) return { elements, kept: true };
-    const rest = elements.filter((e) => e.over !== stair.id);
-    if (!rect) return { elements: rest };
     const item = L.ITEMS.find((it) => it.style === 'floorfill');
-    const made = { ...L.make(item, rect.c), ...rect, id: M.uid(), layer, over: stair.id };
-    made.made = shaped(made);
-    return { elements: [...rest, made], made };
+    return window.StairPlan.floorOver(stair, rect, elements, (r) => ({ ...L.make(item, r.c), id: M.uid(), layer }));
   }
+
+  /* ---------- looking closer at stairs ---------- */
+
+  for (const button of document.querySelectorAll('dialog [data-shut]')) button.addEventListener('click', () => button.closest('dialog').close());
+  const node = (tag, text, props = {}) => control(tag, { ...props, ...(text === undefined ? {} : { textContent: text }) });
+  const sheet = (rows, head) => {
+    const out = node('table');
+    for (const [i, cells] of [...(head ? [head] : []), ...rows].entries()) {
+      const tr = node('tr');
+      for (const c of cells) tr.append(node(head && !i ? 'th' : 'td', c));
+      out.append(tr);
+    }
+    return out;
+  };
+
+  /* The stair chosen, with what surrounds it: heights, the floor shapes over it and the beams. */
+  function stairScene() {
+    const el = only();
+    if (!el || !window.Stairs.is(el)) return null;
+    const floors = floorsNow(), i = Math.max(0, floors.findIndex((f) => f.id === (state.floor || Fl.GROUND)));
+    const ctx = window.StairPlan.span(floors, i, el);
+    const fills = floors[i + 1] ? floors[i + 1].elements.filter((e) => e.style === 'floorfill' && e.c) : [];
+    return { el, floors, i, ctx, fills, beams: window.StairOpt.overhead(state.elements) };
+  }
+
+  function drawSection(cut) {
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    const top = cut.height + Math.max(1.2, cut.ceilings.length ? 0.6 : 1.2), pad = 0.45;
+    svg.setAttribute('viewBox', `${-pad} ${-top - 0.1} ${cut.length + pad * 2} ${top + 0.45}`);
+    svg.setAttribute('role', 'img');
+    const put = (tag, props, text) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(props)) n.setAttribute(k, v);
+      if (text) n.textContent = text;
+      svg.append(n);
+      return n;
+    };
+    const text = (x, y, words, anchor = 'middle') => put('text', { x, y: -y, 'font-size': Math.max(0.14, cut.length / 34), 'text-anchor': anchor }, words);
+    const line = (pts, name) => put('polyline', { class: name, points: pts.map(([x, y]) => `${x},${-y}`).join(' ') });
+    const profile = [[0, 0]];
+    for (const s of cut.steps) profile.push([s.x0, s.z], [s.x1, s.z]);
+    put('polygon', { class: 'stairs', points: [...profile, [cut.length, 0]].map(([x, y]) => `${x},${-y}`).join(' ') });
+    for (const c of cut.ceilings) put('rect', { class: 'floor', x: c.x0, y: -(c.y + cut.slab), width: c.x1 - c.x0 + 0.002, height: cut.slab });
+    const pitch = cut.steps.flatMap((s) => [[s.x0, s.z], [s.x1, s.top]]);
+    line(pitch, 'pitch');
+    line(pitch.map(([x, y]) => [x, y + 1.95]), 'need');
+    line([[cut.length + 0.2, 0], [cut.length + 0.2, cut.height]], 'dim');
+    text(cut.length + 0.2, cut.height + 0.12, lengthText(cut.height), 'end');
+    if (cut.lowest) {
+      line([[cut.lowest.x, cut.lowest.line], [cut.lowest.x, cut.lowest.line + cut.lowest.clear]], 'dim');
+      text(cut.lowest.x + 0.08, cut.lowest.line + cut.lowest.clear / 2, lengthText(cut.lowest.clear), 'start');
+    }
+    text(0, -0.25, 'Foot', 'start');
+    text(cut.length, -0.25, 'Top', 'end');
+    svg.setAttribute('aria-label', cut.lowest ? `Lowest headroom ${lengthText(cut.lowest.clear)}` : 'No floor over these stairs');
+    return svg;
+  }
+
+  $('stair-section-open').addEventListener('click', () => {
+    const s = stairScene();
+    if (!s) return;
+    const cut = window.StairPlan.section(s.el, s.ctx, s.fills, s.beams);
+    const facts = [
+      ['Floor to floor', lengthText(cut.height)], ['Steps', `${cut.steps.length}, ${lengthText(cut.rise)} high`],
+      ['Floor structure', lengthText(cut.slab)],
+      ['Lowest headroom under a floor or beam', cut.lowest ? lengthText(cut.lowest.clear) : 'Nothing over the stairs'],
+      ['Code asks for', lengthText(1.95)],
+      ['A level floor can reach', `${lengthText(cut.reach)} along the stairs from the foot`],
+    ];
+    if (cut.lowest && cut.lowest.clear < 1.945) facts.push(['To fix', `Raise the headroom ${lengthText(1.95 - cut.lowest.clear)}: stop the floor sooner, or lower the beam.`]);
+    $('stair-section-body').replaceChildren(drawSection(cut), node('p', 'Dashed: the line over the step edges. Dotted red: 1.95 m above it. Grey: floor or beam overhead. Turning stairs are unrolled.', { className: 'note' }), sheet(facts));
+    $('stair-section').showModal();
+  });
+
+  function showStorage() {
+    const s = stairScene();
+    if (!s) return;
+    const held = window.StairPlan.storage(s.el, s.ctx, s.ctx.upper);
+    const sq = (m2) => U.formatArea(m2, state.units);
+    const cube = (m3) => (state.units === 'ft' ? `${Math.round(m3 * 35.315)} cu ft` : `${m3.toFixed(1)} m³`);
+    const names = { full: 'Full height, 1.5 m or more', partial: 'Part height, 0.9 to 1.5 m', low: 'Low, under the slope', none: 'Too low to use' };
+    const out = [node('h3', 'Under the stairs'), sheet(Object.entries(names).map(([k, n]) => [n, sq(held.classes[k].area), cube(held.classes[k].volume)]), ['Space', 'Floor', 'Volume'])];
+    const ideas = node('ul');
+    for (const i of held.ideas) ideas.append(node('li', `${i.name}: up to ${lengthText(i.long)} along the stairs by ${lengthText(i.deep)} deep, at least ${lengthText(i.tall)} high. ${i.note}`));
+    out.push(held.ideas.length ? ideas : node('p', 'No part under these stairs is big enough for a cupboard.'));
+    out.push(node('h3', 'Over the stairs, upstairs'));
+    out.push(node('p', `Level floor can cover ${sq(held.flatArea)}. A shelf, linen cupboard or wardrobe can stand on it where it is 24" deep or more.`));
+    if (!held.decks.length) out.push(node('p', 'No raised storage deck fits beyond the level floor.'));
+    const list = node('ul');
+    for (const d of held.decks) {
+      const li = node('li', `Raised deck ${lengthText(d.lift)} up: adds ${sq(d.area)} with ${lengthText(d.tall)} to the ceiling (${cube(d.volume)}), and keeps ${lengthText(d.headroom)} over the stairs. Storage only, not somewhere to walk.`);
+      const add = node('button', 'Add this storage deck', { type: 'button' });
+      add.disabled = !s.floors[s.i + 1];
+      add.addEventListener('click', () => addDeck(d));
+      li.append(add);
+      list.append(li);
+    }
+    out.push(list);
+    if (held.decks.length && !s.floors[s.i + 1]) out.push(node('p', 'Add a floor above first.'));
+    $('stair-storage-body').replaceChildren(...out);
+    if (!$('stair-storage').open) $('stair-storage').showModal();
+  }
+  $('stair-storage-open').addEventListener('click', showStorage);
+
+  function addDeck(d) {
+    const s = stairScene();
+    if (!s) return;
+    const above = s.floors[s.i + 1], item = L.ITEMS.find((it) => it.style === 'floorfill');
+    const deck = { ...L.make(item, d.rect.c), ...d.rect, id: M.uid(), layer: above.active, over: s.el.id, storage: true, lift: d.lift, label: 'Storage' };
+    const elements = [...above.elements.filter((e) => !(e.over === s.el.id && e.storage)), deck];
+    commit(state.elements, state.layers, Fl.set(state, above.id, { elements }, wallHeight()));
+    $('stair-storage').close();
+    say(`Storage deck added on ${above.name}. Press Undo to take it back.`);
+  }
+
+  $('stair-stack-open').addEventListener('click', () => {
+    const floors = floorsNow();
+    const out = window.StairPlan.stack(floors, {
+      usual: state.wallThickness, mode: $('stair-mode').value, keep: kept(),
+      blocks: (e) => window.Checks.stands(e, itemName(e), (L.match(e) || {}).group || ''),
+    });
+    const body = [];
+    if (out.now) body.push(node('p', `Now: openings of ${floorArea(out.now.opening)} upstairs, and ${floorArea(out.now.ground)} of ground taken by the stack.`));
+    if (out.why) body.push(node('p', out.why));
+    const list = node('ol');
+    for (const c of out.options) {
+      const li = node('li', `${floorArea(Math.abs(c.gain))} ${c.gain >= 0 ? 'more' : 'less'} floor, ${floorArea(c.ground)} of ground. ${c.parts.map((p) => `${floors[p.floor].name}: ${layoutName(p)}`).join('; ')}.`);
+      const use = node('button', 'Use this arrangement', { type: 'button' });
+      use.addEventListener('click', () => useStack(c));
+      li.append(use);
+      list.append(li);
+    }
+    body.push(list, node('p', 'Each top step stays where it is. A rough check from the drawing: joists, beams and ducts are not included.', { className: 'note' }));
+    $('stair-stack-body').replaceChildren(...body);
+    $('stair-stack').showModal();
+  });
+
+  function useStack(choice) {
+    const floors = floorsNow().map((f) => ({ ...f }));
+    for (const part of choice.parts) {
+      const floor = floors[part.floor];
+      floor.elements = floor.elements.map((e) => (e.id === part.id ? { ...part.el, id: e.id, layer: e.layer, original: e.original || { style: e.style, w: e.w, h: e.h, c: e.c, angle: e.angle, flip: e.flip, type: e.type, stair: e.stair } } : e));
+    }
+    for (const part of choice.parts) {
+      const above = floors[part.floor + 1];
+      if (!above) continue;
+      const stair = floors[part.floor].elements.find((e) => e.id === part.id);
+      above.elements = floorOver(stair, part.cover, above.elements, above.active).elements;
+    }
+    const here = state.floor || Fl.GROUND;
+    const patch = { floors: state.floors.map((f) => (f.id === here ? f : { ...f, elements: floors.find((g) => g.id === f.id).elements })) };
+    commit(floors.find((f) => f.id === here).elements, state.layers, patch);
+    $('stair-stack').close();
+    clearLayouts();
+    refreshInspector();
+    draw();
+    say('Stacked stairs changed, with the floors over them. Press Undo to go back.');
+  }
+
+  /* Colour laid over the plan to show headroom, floor, storage or walking space. */
+  const OVERLAYS = [['', 'None'], ['headroom', 'Headroom'], ['floor', 'Floor'], ['storage', 'Storage'], ['walk', 'Walkway']];
+  const LEGENDS = {
+    '': [], headroom: [['good', 'clear'], ['close', 'only just'], ['bad', 'too low']], floor: [['floored', 'can be floor'], ['open', 'must stay open']],
+    storage: [['full', 'full height'], ['partial', 'part'], ['low', 'low'], ['none', 'unusable']], walk: [['stair', 'stairs'], ['clear', 'keep clear']],
+  };
+  let overlay = '';
+  function refreshOverlayPicks() {
+    picks('stair-overlay', OVERLAYS, overlay, (value) => { overlay = value; refreshOverlayPicks(); draw(); });
+    $('stair-legend').replaceChildren(...LEGENDS[overlay].flatMap(([band, words]) => {
+      const dot = node('i');
+      dot.style.background = window.StairPlan.BANDS[overlay][band];
+      return [dot, document.createTextNode(words)];
+    }));
+  }
+  /* The stairs on the floor being drawn, and those coming up from the floor below. Drawn in plan coordinates. */
+  function paintOverlay() {
+    if (!overlay) return;
+    const P = window.StairPlan, floors = floorsNow();
+    const here = Math.max(0, floors.findIndex((f) => f.id === (state.floor || Fl.GROUND)));
+    ctx.save();
+    for (const i of [here - 1, here]) {
+      if (i < 0) continue;
+      const fills = floors[i + 1] ? floors[i + 1].elements.filter((e) => e.style === 'floorfill' && e.c) : [];
+      for (const el of floors[i].elements.filter((e) => e.c && window.Stairs.is(e) && !(e.stair && e.stair.down))) {
+        for (const z of P.zones(el, P.span(floors, i, el), overlay, fills, window.StairOpt.overhead(floors[i].elements))) {
+          ctx.beginPath();
+          z.poly.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+          ctx.closePath();
+          ctx.globalAlpha = 0.45;
+          ctx.fillStyle = P.BANDS[overlay][z.band];
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  /* ---------- the floor plan check ---------- */
+
+  const PREF_KEY = 'floorplan.prefs.v1';
+  const prefs = () => ({ use: 'starter', custom: null, ...JSON.parse(localStorage.getItem(PREF_KEY) || '{}') });
+  const savePrefs = (next) => localStorage.setItem(PREF_KEY, JSON.stringify({ ...prefs(), ...next }));
+  function showPlanCheck() {
+    closePopups();
+    $('menu').open = false;
+    const E2 = window.Efficiency, saved = prefs();
+    const all = { ...E2.PRESETS, ...(saved.custom ? { custom: { ...saved.custom, name: 'My own' } } : {}) };
+    const use = all[saved.use] ? saved.use : 'starter', preset = all[use];
+    $('plan-preset').replaceChildren(...Object.entries(all).map(([id, p]) => new Option(p.name, id, false, id === use)));
+    const out = E2.analyze(floorsNow(), { preset, usual: state.wallThickness, describe: (e) => itemName(e), len: lengthText });
+    const sq = (m2) => U.formatArea(m2, state.units);
+    const rows = [['Gross, with walls', 'gross'], ['Inside the walls', 'net'], ['Stairs', 'stair'], ['Open over stairs', 'open'], ['Halls and entry', 'hall'],
+      ['Usable rooms', 'usable'], ['Storage rooms', 'storage'], ['Cupboards and closets', 'built'], ['Could be storage under stairs', 'under']]
+      .map(([name, key]) => [name, ...out.floors.map((f) => sq(f[key])), ...(out.floors.length > 1 ? [sq(out.totals[key])] : [])]);
+    const head = ['Area', ...out.floors.map((f) => f.name), ...(out.floors.length > 1 ? ['All'] : [])];
+    const marks = { met: 'Met', missed: 'Missed', unknown: 'Can’t tell' };
+    const wishes = sheet(out.wishes.map((w) => [w.label, marks[w.state], w.detail]), ['Preference', '', '']);
+    for (const td of wishes.querySelectorAll('td')) if (td.textContent === 'Missed') td.className = 'missed';
+    const share = out.totals.net ? Math.round((out.totals.hall / out.totals.net) * 100) : 0;
+    $('plancheck-body').replaceChildren(sheet(rows, head), node('p', `Halls and entry take ${share}% of the space inside the walls.`), wishes,
+      node('p', 'These are design preferences, not building code. Rooms are recognised by their names.', { className: 'note' }));
+    $('plan-fields').replaceChildren(...Object.entries(E2.LABELS).map(([key, label]) => {
+      const row = node('label', label), check = typeof preset[key] === 'boolean';
+      const input = node('input', undefined, check ? { type: 'checkbox', checked: preset[key] } : { type: 'text', value: preset[key] ? lengthText(preset[key]) : '' });
+      input.addEventListener('change', () => {
+        const value = check ? input.checked : input.value.trim() ? U.parseLength(input.value, state.units) : 0;
+        if (value === null || Number.isNaN(value)) return;
+        savePrefs({ use: 'custom', custom: { ...preset, [key]: value } });
+        showPlanCheck();
+      });
+      row.append(input);
+      return row;
+    }));
+    if (!$('plancheck').open) $('plancheck').showModal();
+  }
+  $('plan-preset').addEventListener('change', () => { savePrefs({ use: $('plan-preset').value }); showPlanCheck(); });
+  $('opt-plancheck').addEventListener('click', showPlanCheck);
 
   /* The stair takes the chosen layout, and the floor over it, if there is a floor above, is rebuilt to suit.
      Both are one step to undo. */
   function useLayout(m) {
     const el = only();
     if (!el) return;
-    const next = { ...m.el, id: el.id, layer: el.layer };
+    const original = el.original || { style: el.style, w: el.w, h: el.h, c: el.c, angle: el.angle, flip: el.flip, type: el.type, stair: el.stair };
+    const next = { ...m.el, id: el.id, layer: el.layer, original };
     const elements = state.elements.map((e) => (e.id === el.id ? next : e));
     const span = stairSpan(el);
     let floors = null, note = 'Add a floor above to build the floor over it.';
@@ -1195,7 +1459,13 @@
     updateSelected((el) => { const { free, ...stair } = el.stair || {}; return keepStair({ ...el, stair: { ...stair, tread: value } }, el); });
   });
   $('stair-nosing').addEventListener('change', (e) => setStair('nosing', e.target.checked ? undefined : false));
-  $('stair-down').addEventListener('change', (e) => setStair('down', e.target.checked || undefined));
+  $('stair-goes-up').addEventListener('click', () => setStair('down', undefined));
+  $('stair-goes-down').addEventListener('click', () => setStair('down', true));
+  $('stair-swap').addEventListener('click', () => {
+    const el = only();
+    if (!el) return;
+    setStair('reverse', (el.stair && el.stair.reverse) ? undefined : true);
+  });
   $('stair-risers').addEventListener('change', (e) => updateSelected((el) => P.patch(el, 'risers', { off: !e.target.checked })));
   $('stair-steps').addEventListener('change', (e) => {
     const typed = e.target.value.trim(), value = Math.round(Number(typed));
@@ -2843,6 +3113,11 @@
     standBy(element.c || at);
     commit(state.elements.concat(element));
     say(element.sits ? `${entry.name} added on top of ${nameOf(byId(element.sits)).toLowerCase()}.` : `${entry.name} added. Drag it to move it.`);
+    // found and shown, never applied by themselves: a stair just chosen should stay the stair chosen
+    if (window.Stairs.is(element) && autoLayouts) {
+      $('sec-stairs').open = true;
+      findLayouts();
+    }
   }
 
   /* A small drawing of each item, made with the same code that draws the plan. */

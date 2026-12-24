@@ -173,6 +173,7 @@
           <div class="tiles">
             <button type="button" id="opt-list"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span>Materials and items</span></button>
             <button type="button" id="opt-warnings"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg><span>Clearance check</span></button>
+            <button type="button" id="opt-plancheck"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Floor plan check</span></button>
             <button type="button" id="opt-schedule"><svg class="ic" aria-hidden="true"><use href="#i-cabinet"/></svg><span>Cabinet sizes</span></button>
           </div>
           <h3>This app</h3>
@@ -602,6 +603,32 @@
     </div>
   </dialog>
 
+  <dialog id="stair-section" class="sheet wide" aria-labelledby="stair-section-title">
+    <h2 id="stair-section-title">Stairs from the side</h2>
+    <div id="stair-section-body"></div>
+    <div class="actions"><button type="button" class="quiet" data-shut>Close</button></div>
+  </dialog>
+
+  <dialog id="stair-storage" class="sheet" aria-labelledby="stair-storage-title">
+    <h2 id="stair-storage-title">Storage under and over the stairs</h2>
+    <div id="stair-storage-body"></div>
+    <div class="actions"><button type="button" class="quiet" data-shut>Close</button></div>
+  </dialog>
+
+  <dialog id="stair-stack" class="sheet wide" aria-labelledby="stair-stack-title">
+    <h2 id="stair-stack-title">Stacked stairs</h2>
+    <div id="stair-stack-body"></div>
+    <div class="actions"><button type="button" class="quiet" data-shut>Close</button></div>
+  </dialog>
+
+  <dialog id="plancheck" class="sheet wide" aria-labelledby="plancheck-title">
+    <h2 id="plancheck-title">Floor plan check</h2>
+    <label>Design preferences <select id="plan-preset"></select></label>
+    <div id="plancheck-body"></div>
+    <details id="plan-custom"><summary>Change these preferences</summary><div id="plan-fields"></div></details>
+    <div class="actions"><button type="button" class="quiet" data-shut>Close</button></div>
+  </dialog>
+
   <dialog id="schedule" class="sheet wide" aria-labelledby="schedule-title">
     <h2 id="schedule-title">Cabinet and island sizes</h2>
     <div id="schedule-body"></div>
@@ -762,6 +789,11 @@
         <div class="sec-body">
       <div id="sel-stair-row" class="choice" hidden>
         <p id="sel-stair-facts"></p>
+        <div id="stair-way">
+          <h4>Up or down</h4>
+          <div id="stair-down-row" class="pair" role="group" aria-label="Up or down"><button type="button" id="stair-goes-up">Goes up</button><button type="button" id="stair-goes-down">Goes down</button></div>
+          <button type="button" id="stair-swap">Swap the bottom and top ends</button>
+        </div>
         <div id="stair-suggest" hidden>
           <p id="stair-suggest-why"></p>
           <button type="button" id="stair-suggest-use"></button>
@@ -782,17 +814,33 @@
         <h4>Carpet runner</h4><div id="stair-runner" class="picks runner" role="group" aria-label="Carpet runner"></div>
         <label id="stair-risers-row" class="row"><input type="checkbox" id="stair-risers"> Closed risers</label>
         <label class="row"><input type="checkbox" id="stair-nosing"> Treads overhang (nosing)</label>
-        <label id="stair-down-row" class="row"><input type="checkbox" id="stair-down"> Goes down to the floor below</label>
         <button type="button" id="stair-floor">Build floor over these stairs</button>
         <div id="stair-better">
           <h4>Better layouts</h4>
           <p class="note">Finds other shapes that leave more floor. The top of the stairs stays where it is, and the width stays the same.</p>
           <label class="m"><span>What matters most</span><select id="stair-mode"></select></label>
-          <label class="row"><input type="checkbox" id="stair-keep-steps" checked> Keep the number of steps</label>
-          <label class="row"><input type="checkbox" id="stair-keep-tread"> Keep the tread depth</label>
+          <details id="stair-locks"><summary>What must not change</summary>
+            <label class="row"><input type="checkbox" id="stair-keep-steps" checked> The number of steps</label>
+            <label class="row"><input type="checkbox" id="stair-keep-tread"> The tread depth</label>
+            <label class="row"><input type="checkbox" id="stair-keep-kind"> The shape</label>
+            <label class="row"><input type="checkbox" id="stair-keep-hand"> Which way it turns</label>
+            <label class="row"><input type="checkbox" id="stair-keep-foot"> Where the bottom step is</label>
+            <label class="row"><input type="checkbox" id="stair-keep-size"> No more floor space than now</label>
+            <label class="m"><span>Extra headroom<small>above the 1.95 m code minimum</small></span><select id="stair-margin"><option value="0">None</option><option value="0.0508">2 in (5 cm)</option><option value="0.1016">4 in (10 cm)</option></select></label>
+          </details>
           <button type="button" id="stair-find">Find better layouts</button>
           <p id="stair-found" class="note" role="status"></p>
           <ol id="stair-options"></ol>
+          <button type="button" id="stair-restore" hidden>Restore the original layout</button>
+          <label class="row"><input type="checkbox" id="stair-auto"> Look for better layouts when I add stairs</label>
+        </div>
+        <div id="stair-tools">
+          <h4>Look closer</h4>
+          <div class="pair"><button type="button" id="stair-section-open">Side section</button><button type="button" id="stair-storage-open">Storage ideas</button></div>
+          <button type="button" id="stair-stack-open">Optimize all stacked stairs</button>
+          <h4>Colour on the plan</h4>
+          <div id="stair-overlay" class="picks" role="group" aria-label="Colour on the plan"></div>
+          <p id="stair-legend" class="note"></p>
         </div>
       </div>
         </div>
@@ -1028,6 +1076,8 @@
   <script src="js/stairs.js"></script>
   <script src="js/floors.js"></script>
   <script src="js/stairopt.js"></script>
+  <script src="js/stairplan.js"></script>
+  <script src="js/efficiency.js"></script>
   <script src="js/parts.js"></script>
   <script src="js/dining.js"></script>
   <script src="js/fittings.js"></script>
