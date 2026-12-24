@@ -1592,7 +1592,7 @@
     $('sel-cab-row').hidden = !all(CABINETS);
     $('sel-front-row').hidden = !(chosen.length && chosen.every((el) => M.BOXED.includes(el.type) && FRONTED.includes(el.style || el.type)));
     if (!$('sel-front-row').hidden) $('sel-front').value = same('front');
-    $('sel-cloth-row').hidden = !(chosen.length && chosen.every((el) => (el.type === 'sofa' || el.type === 'furniture') && window.Redrawn.SOFT.includes(el.type === 'sofa' ? 'sofa' : el.style)));
+    $('sel-cloth-row').hidden = !(chosen.length && chosen.every((el) => window.Redrawn.own(el) || ((el.type === 'sofa' || el.type === 'furniture') && window.Redrawn.SOFT.includes(el.type === 'sofa' ? 'sofa' : el.style))));
     if (!$('sel-cloth-row').hidden) $('sel-cloth').value = same('upholstery');
     $('sel-styled-row').hidden = !all(SHELVES);
     $('sel-leaf-row').hidden = !(chosen.length && chosen.every((el) => el.type === 'door' && el.style !== 'garage' && el.style !== 'accordion' && el.style !== 'revolving'));

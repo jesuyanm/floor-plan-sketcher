@@ -41,7 +41,7 @@
   const MATERIALS = [['', 'As drawn'], ['plain', 'Painted'], ['grain', 'Wood grain'], ['stone', 'Stone'], ['metal', 'Metal'], ['gloss', 'Glass or gloss'], ['weave', 'Fabric']];
 
   /* a real model's pieces are its colour groups, once the model has arrived */
-  const modelOf = (el) => (el && el.style === 'model' && root.Models && root.Models.get ? root.Models.get(el.model) : null);
+  const modelOf = (el) => (el && el.style === 'model' && !(root.Redrawn && root.Redrawn.own(el)) && root.Models && root.Models.get ? root.Models.get(el.model) : null);
   const list = (el) => {
     const model = modelOf(el);
     if (model) return root.Models.groups(model).list.map((g) => ({ id: g.id, name: g.name, rgb: g.hex }));

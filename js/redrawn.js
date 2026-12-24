@@ -16,7 +16,7 @@
   };
   const PLAIN_SOFA = ['sofa', 'l', 'usofa', 'curvedsofa', 'sofabed', 'recliner'];
   const SOFT = [...Object.keys(SOFAS), ...PLAIN_SOFA, 'lowottoman', 'ottoman', 'beanbag', 'chaise', 'swivel', 'wingchair', 'channelchair',
-    'barrelchair', 'woodlounge', 'diningtall', 'diningcurve', 'lbanquette', 'nook', 'dine'];
+    'barrelchair', 'woodlounge', 'softking', 'rollsofa', 'diningtall', 'diningcurve', 'lbanquette', 'nook', 'dine'];
 
   const Dining = typeof module !== 'undefined' && module.exports ? require('./dining.js') : root.Dining;
 
@@ -94,6 +94,19 @@
 
     const taper = (x, y, tall, c = C.darkwood, splay = 0.025) =>
       rod([x + Math.sign(x) * splay, y + Math.sign(y) * splay, 0], [x, y, tall], 0.014, 0.027, c);
+
+    /* A stuffed cushion standing on its edge: plump in the middle, meeting in a seam all round, the corners a
+       little drawn out. cx, cy is its middle, z0 its foot; `lean` carries the top along y. */
+    const pillow = (cx, cy, z0, wide, tall, thick, colour, { lean = 0, turn = 0 } = {}) => {
+      const cos = Math.cos(turn), sin = Math.sin(turn), N = 28;
+      const rings = [[-1, 0.62], [-0.72, 0.87], [0, 1], [0.72, 0.87], [1, 0.62]].map(([t, k]) => Array.from({ length: N }, (_, i) => {
+        const a = (i / N) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), draw = 0.88 + 0.12 * Math.abs(Math.sin(2 * a)) ** 3; // corners drawn out, sides drawn in
+        const x = Math.sign(c) * Math.abs(c) ** 0.4 * (wide / 2) * k * draw, up = Math.sign(d) * Math.abs(d) ** 0.4 * (tall / 2) * k * draw;
+        const y = (t * thick) / 2 + lean * ((up + tall / 2) / tall), out = 1 - Math.abs(t) * 0.75;
+        return { p: world(cx + x * cos - y * sin, cy + x * sin + y * cos, z0 + tall / 2 + up), n: normal(c * out * cos - t * sin, c * out * sin + t * cos, d * out) };
+      }));
+      b3.loft(rings, colour, { mat: 'plain', inked: [2] });
+    };
 
     /* ---------- sofas ---------- */
     const KINDS = {
@@ -173,11 +186,59 @@
       b3.loft(rings, c, { mat: matOf(c), inked: [0, n], ribs: [1, 3, 6] });
     };
 
-    draw({ k, el, w, h, hw, hd, box, round, C, cloth, matOf, pad, rod, hull, taper, sofa, side, throwCushion, fourLegs, chair, curve, KINDS, world, normal, b3 });
+    draw({ k, el, w, h, hw, hd, box, round, C, cloth, matOf, pad, rod, hull, taper, sofa, side, throwCushion, fourLegs, chair, curve, KINDS, world, normal, b3, pillow });
     return true;
   }
 
   const DRAW = {
+    /* An upholstered bed with a tall panelled headboard, made up with a duvet, a folded-back top and pillows. */
+    softking({ el, w, h, pad, pillow, taper, cloth }) {
+      const hw = w / 2, hd = h / 2, frame = cloth('#ded6ca'), linen = '#e9e5dc', oat = '#e2dcd0', taupe = '#b9a991';
+      const top = el.tall > 0 ? el.tall : 1.26, head = -hd + 0.13;
+      for (const x of [-hw + 0.1, hw - 0.1]) for (const y of [-hd + 0.1, hd - 0.1]) taper(x, y, 0.07);
+      // headboard: a padded surround with two long panels
+      pad(0, -hd + 0.05, w, 0.1, 0.07, top, frame, { r: 0.04, roll: 0.035, mat: 'plain' });
+      pad(0, -hd + 0.115, w - 0.14, 0.06, 0.5, 0.86, frame, { r: 0.03, roll: 0.04, mat: 'plain' });
+      pad(0, -hd + 0.115, w - 0.14, 0.06, 0.875, top - 0.07, frame, { r: 0.03, roll: 0.04, mat: 'plain' });
+      // the frame round the mattress
+      pad(0, (head + hd) / 2, w, hd - head, 0.07, 0.36, frame, { r: 0.05, roll: 0.035, mat: 'plain' });
+      pad(0, (head + hd) / 2 - 0.01, w - 0.13, hd - head - 0.09, 0.34, 0.52, linen, { r: 0.09, roll: 0.05, mat: 'plain' });
+      // duvet, hanging a little over the sides, and its top turned back
+      const from = -hd + 0.76;
+      pad(0, (from + hd - 0.04) / 2, w - 0.07, hd - 0.04 - from, 0.4, 0.6, linen, { r: 0.13, roll: 0.09, mat: 'plain' });
+      pad(0, from + 0.1, w - 0.04, 0.34, 0.43, 0.645, oat, { r: 0.09, roll: 0.07, mat: 'plain' });
+      // two pillows standing against the headboard, two smaller ones in front
+      const each = (w - 0.2) / 2;
+      for (const side of [-1, 1]) {
+        pillow(side * each * 0.5, -hd + 0.28, 0.5, each, 0.45, 0.2, oat, { lean: -0.09 });
+        pillow(side * each * 0.47, -hd + 0.47, 0.5, each * 0.84, 0.33, 0.17, taupe, { lean: -0.09 });
+      }
+    },
+    /* A three-seat sofa with flared arms, loose back and seat cushions and four throw cushions. */
+    rollsofa({ el, w, h, pad: soft, pillow, hull, taper, cloth }) {
+      const pad = (...args) => soft(...args.slice(0, 7), { mat: 'plain', ...args[7] }), tone = lighten;
+      const hw = w / 2, hd = h / 2, c = cloth('#e8e3da'), tan = '#ad916b', oat = '#ded6c8';
+      const arm = Math.min(0.2, w * 0.09), tall = el.tall > 0 ? el.tall : 0.88, k = tall / 0.88;
+      const a = -hw + arm, b = hw - arm, each = (b - a) / 3, back = Math.min(0.2, h * 0.27);
+      for (const x of [-hw + 0.1, hw - 0.1]) for (const y of [-hd + 0.08, hd - 0.08]) taper(x, y, 0.08 * k);
+      pad(0, 0, w - 0.06, h - 0.03, 0.08 * k, 0.3 * k, c, { r: 0.05, roll: 0.03 });
+      pad(0, -hd + 0.07, w - 0.14, 0.14, 0.29 * k, 0.66 * k, c, { r: 0.05, roll: 0.04 });
+      for (const s of [-1, 1]) { // each arm widens a little as it rises, and runs higher at the back
+        const inner = s * (hw - arm), foot = s * (hw - 0.04), lip = s * hw;
+        hull([Math.min(inner, foot), -hd, Math.max(inner, foot), hd - 0.02], 0.29 * k, [Math.min(inner, lip), -hd, Math.max(inner, lip), hd - 0.05], 0.6 * k, c, { mat: 'plain' });
+        pad(s * (hw - arm * 0.5), -0.005, arm, h - 0.05, 0.585 * k, 0.655 * k, c, { r: arm * 0.45, roll: 0.045 });
+      }
+      for (let i = 0; i < 3; i++) {
+        const x = a + each * (i + 0.5);
+        pad(x, back / 2, each - 0.008, h - back, 0.3 * k, 0.47 * k, tone(c, 1.02), { r: 0.06, roll: 0.055 });
+        pad(x, -hd + 0.07 + back * 0.55, each - 0.012, back, 0.45 * k, tall, c, { r: 0.09, roll: 0.09, lean: -0.06 });
+      }
+      const front = -hd + back + 0.12;
+      for (const s of [-1, 1]) {
+        pillow(s * (hw - arm - 0.13), front + 0.02, 0.47 * k, 0.4, 0.36 * k, 0.14, oat, { lean: -0.09, turn: -s * 0.4 });
+        pillow(s * each * 0.62, front - 0.01, 0.47 * k, 0.37, 0.34 * k, 0.13, tan, { lean: -0.09, turn: -s * 0.08 });
+      }
+    },
     dine: (k) => Dining.draw3d(k),
 
     /* ---------- soft seating ---------- */
@@ -726,7 +787,12 @@
   }
   function pebble(round, x, y, r, z, c) { round(x, y, r, r * 0.7, z, z + r * 0.5, c); round(x, y, r * 0.6, r * 0.42, z + r * 0.5, z + r * 0.75, c); }
 
-  const Redrawn = { detail, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
+  /* Heavy models replaced by our own drawing of the same piece, in 3D only. One whose pieces have been
+     recoloured or removed by hand keeps its model, so that work is not lost. */
+  const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa' };
+  const own = (el) => (el && el.style === 'model' && !Object.keys(el.parts || {}).some((k) => /^g\d$/.test(k)) ? OWN[el.model] || null : null);
+
+  const Redrawn = { detail, own, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
   if (typeof module !== 'undefined' && module.exports) module.exports = Redrawn;
   else root.Redrawn = Redrawn;
 })(this);

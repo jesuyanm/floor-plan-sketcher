@@ -875,6 +875,8 @@
   function thing(b3, el, tall) {
     const style = el.style || '', w = el.w, h = el.h;
     if (!(w > 0 && h > 0) || FLAT.includes(style)) return;
+    const drawn = R.own(el);
+    if (drawn) { thing(b3, { ...el, type: 'furniture', style: drawn }, tall); return; }
     const flip = el.flip ? -1 : 1, cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
     const at = (x, y) => ({ x: el.c.x + x * flip * cos - y * sin, y: el.c.y + x * flip * sin + y * cos });
     const base = el.lift > 0 ? el.lift : 0;
