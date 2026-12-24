@@ -159,6 +159,33 @@
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) =>
       rotate({ x: c.x + (sx * w) / 2, y: c.y + (sy * h) / 2 }, angle, c));
 
+  /* How far a piece could be widened either way along its own width before meeting something. `c` is its middle,
+     `depth` how deep it is, and each shape a list of plan points (two for a line). Distances are from the middle,
+     left ones negative; null where nothing is in the way. Shapes reaching across the middle are not counted, so a
+     rug underneath or a wall the back is sunk into does not stop it. */
+  function freeSpan(c, angle, depth, shapes) {
+    let left = -Infinity, right = Infinity;
+    const half = Math.max(0.005, depth / 2 - 0.02);
+    for (const shape of shapes) {
+      let pts = shape.map((p) => rotate(sub(p, c), -angle));
+      for (const side of [1, -1]) { // keep only what lies within the piece's depth
+        const kept = [];
+        pts.forEach((a, i) => {
+          const b = pts[(i + 1) % pts.length], da = half - a.y * side, db = half - b.y * side;
+          if (da >= 0) kept.push(a);
+          if (da >= 0 !== db >= 0) kept.push({ x: a.x + ((b.x - a.x) * da) / (da - db), y: a.y + ((b.y - a.y) * da) / (da - db) });
+        });
+        pts = kept;
+        if (!pts.length) break;
+      }
+      if (!pts.length) continue;
+      const lo = Math.min(...pts.map((p) => p.x)), hi = Math.max(...pts.map((p) => p.x));
+      if (lo > 0.001) right = Math.min(right, lo);
+      else if (hi < -0.001) left = Math.max(left, hi);
+    }
+    return { left: left === -Infinity ? null : left, right: right === Infinity ? null : right };
+  }
+
   /* Gauss-Newton on true point-to-circle distance. The algebraic estimate alone
      shrinks the radius of a shaky short arc. */
   function refineCircle(pts, c, r) {
@@ -244,7 +271,7 @@
   const Geo = {
     add, sub, mul, dot, cross, len, dist, unit, mid, rotate, pathLength, resample,
     projectOnSegment, simplify, corners, bbox, signedArea, polygonArea, centroid,
-    pointInPolygon, minAreaRect, rectCorners, fitCircle, sweepAround, snapAngle,
+    pointInPolygon, minAreaRect, rectCorners, freeSpan, fitCircle, sweepAround, snapAngle,
     roundTo, snapPoint, soft,
   };
 

@@ -873,6 +873,16 @@
   const TREES = ['tree', 'leafytree', 'baretree', 'flowertree', 'fruittree', 'willow', 'pine', 'palm', 'treegroup'];
   const BUSHES = ['shrub', 'boxwood', 'flowershrub', 'grasses', 'flowerbed', 'planter', 'veggiebed'];
 
+  /* A piece marked to go up to the ceiling: whatever of its shape stops short (or pokes through) is stretched from
+     its own foot until the top meets the ceiling. `from` says where in each list the piece's vertices begin. */
+  function stretchTo(lists, from, ceiling) {
+    let foot = Infinity, top = -Infinity;
+    for (const i of [0, 1]) for (let n = from[i] + 1; n < lists[i].length; n += 10) { foot = Math.min(foot, lists[i].data[n]); top = Math.max(top, lists[i].data[n]); }
+    if (!(top - foot > 0.05) || !(ceiling - foot > 0.05) || Math.abs(top - ceiling) < 0.01) return;
+    const k = (ceiling - foot) / (top - foot);
+    lists.forEach((list, i) => { for (let n = from[i] + 1; n < list.length; n += 10) if (list.data[n] >= foot) list.data[n] = foot + (list.data[n] - foot) * k; });
+  }
+
   function thing(b3, el, tall) {
     const style = el.style || '', w = el.w, h = el.h;
     if (!(w > 0 && h > 0) || FLAT.includes(style)) return;
@@ -1561,8 +1571,10 @@
         floorExtension(b3, el, elements.filter((e) => e.type === 'room'), slab);
       } else if (M.BOXED.includes(el.type)) {
         if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
+        const all = [b3.solid, b3.clear, b3.lines, b3.clearLines, b3.trimLines], from = all.map((v) => v.length);
         thing(b3, el, height);
         b3.worktop = null;
+        if (el.reach) stretchTo(all, from, height);
       }
     }
     b3.inkCorners();

@@ -2061,6 +2061,11 @@
     $('sel-tall-row').hidden = !boxed;
     $('sel-lift-row').hidden = !boxed;
     $('sel-rest-row').hidden = !boxed || M.isGround(el);
+    $('sel-fit-row').hidden = !boxed || window.Stairs.is(el);
+    if (boxed) {
+      $('sel-to-ceiling').hidden = M.isGround(el) || !!el.hung;
+      $('sel-to-ceiling').setAttribute('aria-pressed', String(!!el.reach));
+    }
     if (boxed && !M.isGround(el)) {
       $('sel-on-floor').setAttribute('aria-pressed', String(!(el.lift > 0)));
       $('sel-on-top').setAttribute('aria-pressed', String(!!el.sits));
@@ -2111,6 +2116,13 @@
         return;
       }
       setOnSelected(key, value);
+      // a height typed by hand is no longer "up to the ceiling"; a new height off the floor keeps reaching it
+      updateSelected((el) => {
+        if (!el.reach) return el;
+        if (key === 'lift') return reaching(el);
+        const { reach, ...rest } = el;
+        return rest;
+      });
       if (key === 'lift') state.elements = state.elements.map((el) => { // a height typed by hand stays put
         if (!selected.has(el.id)) return el;
         const { sits, hung, liftSet, ...rest } = el;
@@ -2119,6 +2131,57 @@
       reseat(selected);
     });
   }
+  /* ---------- size to the room ---------- */
+  const reaching = (el) => ({ ...el, reach: true, tall: Math.max(0.05, +(wallHeight() - (el.lift > 0 ? el.lift : 0)).toFixed(3)) });
+  $('sel-to-ceiling').addEventListener('click', () => {
+    const el = only();
+    if (!el) return;
+    if (el.reach) updateSelected((e) => { const { reach, tall, ...rest } = e; return rest; });
+    else {
+      updateSelected(reaching);
+      say(`Now reaches the ceiling, ${lengthText(wallHeight())} up.`);
+    }
+    reseat(selected);
+    refreshInspector();
+  });
+
+  /* The walls, room edges and pieces at the same height that could stop `el` from getting wider. */
+  function inTheWay(el) {
+    const span = (o) => { const low = o.lift > 0 ? o.lift : 0; return [low, low + Math.max(0.02, heightOf(o))]; };
+    const [low, high] = span(el), edges = (pts) => pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
+    const shapes = [];
+    for (const o of visible()) {
+      if (o.id === el.id || o.sits === el.id) continue;
+      if (o.type === 'room') shapes.push(...edges(M.outline(o)));
+      else if (o.type === 'wall' || o.type === 'curve') {
+        const line = M.outline(o), t = (o.thick || state.wallThickness || 0.1) / 2;
+        for (let i = 1; i < line.length; i++) {
+          const a = line[i - 1], b = line[i], u = G.unit(G.sub(b, a)), n = { x: -u.y * t, y: u.x * t };
+          shapes.push([G.add(a, n), G.add(b, n), G.sub(b, n), G.sub(a, n)]);
+        }
+      } else if (M.BOXED.includes(o.type) && !M.isGround(o)) {
+        const [from, to] = span(o);
+        if (to > low + 0.01 && from < high - 0.01) shapes.push(M.outline(o));
+      }
+    }
+    return shapes;
+  }
+  $('sel-fill-width').addEventListener('click', () => {
+    const el = only();
+    if (!el) return;
+    const angle = el.angle || 0, found = G.freeSpan(el.c, angle, el.h, inTheWay(el));
+    if (found.left === null && found.right === null) { say('Nothing beside it to fill up to. Move it between two walls or pieces.'); return; }
+    const left = found.left === null ? -el.w / 2 : found.left, right = found.right === null ? el.w / 2 : found.right;
+    const width = right - left, shift = (left + right) / 2;
+    if (!(width >= 0.05)) { say('There is no room to either side.'); return; }
+    // a modelled piece would grow taller as it grows wider unless its height is held
+    const held = el.model && !(el.tall > 0) ? { tall: +heightOf(el).toFixed(3) } : {};
+    updateSelected((e) => ({ ...e, ...held, w: +width.toFixed(4), c: { x: e.c.x + Math.cos(angle) * shift, y: e.c.y + Math.sin(angle) * shift } }));
+    reseat(selected);
+    say(`Now ${lengthText(width)} wide.`);
+    refreshInspector();
+  });
+
   $('sel-show-name').addEventListener('change', (e) => setOnSelected('showName', e.target.checked));
   $('sel-fills').replaceChildren(...FILLS.map(([name, value]) => {
     const b = control('button', { type: 'button', className: 'swatch', title: name, 'aria-label': `${name} fill`, 'aria-pressed': 'false' });
@@ -2733,8 +2796,8 @@
       if (value === undefined ? key === 'height' : !(value >= lo && value <= hi)) { say(hint); renderFloors(); return; }
       setFloor({ [key]: value });
       // what hangs from the ceiling moves with it, and stairs keep their treads for the new climb
-      if (key === 'height' && state.elements.some((el) => el.hung || window.Stairs.is(el))) {
-        state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : keepStair(el)));
+      if (key === 'height' && state.elements.some((el) => el.hung || el.reach || window.Stairs.is(el))) {
+        state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : el.reach ? reaching(el) : keepStair(el)));
         save();
         draw();
       }
@@ -6521,7 +6584,7 @@
   $('three-height').addEventListener('change', (e) => {
     state.wallHeight = Number(e.target.value);
     // what hangs from the ceiling moves up or down with it
-    state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : keepStair(el)));
+    state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : el.reach ? reaching(el) : keepStair(el)));
     save();
     three.show(model3d(), true);
   });
