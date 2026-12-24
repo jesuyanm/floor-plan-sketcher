@@ -6633,6 +6633,25 @@
   const firstVisit = !localStorage.getItem(STORE);
   const opened = localStorage.getItem(STORE) || '';
   load();
+  /* Walls a fraction of a degree off are put square, on every floor, as one step that Undo takes back. */
+  function squareWalls(asked) {
+    const floors = floorsNow(), here = state.floor || Fl.GROUND;
+    let walls = 0, items = 0;
+    const squared = floors.map((f) => {
+      const out = window.Square.floor(f.elements);
+      walls += out.walls;
+      items += out.items;
+      return { ...f, elements: out.elements };
+    });
+    state.squared = 1;
+    if (!walls && !items) { if (Fl.everything(state).length) save(); if (asked) say('Every wall and piece is already square.'); return; }
+    const next = Fl.patch(squared, here);
+    commit(next.elements, next.layers, state.floors && state.floors.length ? { floors: next.floors, floor: next.floor, wallHeight: next.wallHeight } : null);
+    refreshInspector();
+    const what = [walls ? `${walls} wall${walls === 1 ? '' : 's'}` : '', items ? `${items} piece${items === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
+    say(`Squared up ${what} that ${walls + items === 1 ? 'was' : 'were'} slightly off. Press Undo to put ${walls + items === 1 ? 'it' : 'them'} back.`);
+  }
+  $('opt-square').addEventListener('click', () => { closePopups(); squareWalls(true); });
   state.snap = state.snap > 0 ? state.snap : 0.1;
   view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
@@ -6692,4 +6711,7 @@
       try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(sections)); } catch (e) { /* it is only a convenience */ }
     });
   }
+
+  // once for each plan saved before this, now that everything is set up
+  if (!state.squared) squareWalls(false);
 })();

@@ -104,7 +104,7 @@
   /* Every element on every floor of a saved plan. */
   const everything = (data) => [...(data.elements || []), ...(Array.isArray(data.floors) ? data.floors.flatMap((f) => (f && f.elements) || []) : [])];
 
-  const Floors = { GROUND, SLAB, slabOf, all, levels, climb, climbIn, drop, dropIn, switchTo, add, remove, set, everything };
+  const Floors = { GROUND, SLAB, slabOf, all, levels, climb, climbIn, drop, dropIn, switchTo, add, remove, set, everything, patch };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Floors;
   else root.Floors = Floors;
