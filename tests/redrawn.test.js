@@ -48,3 +48,15 @@ test('the toilet and plants drawn in place of their heavy models stay light', ()
     assert.ok(mesh.solid.every(Number.isFinite), style);
   }
 });
+
+test('the queen, California king and single beds are drawn in place of their heavy models', () => {
+  const Mesh = require('../js/mesh3d.js');
+  for (const [name, style, w, h] of [['queen', 'ironbed', 1.5, 2], ['cal_king', 'plumpking', 1.83, 2.13], ['twin_xl', 'kidbed', 0.97, 2.03], ['single', 'kidbed', 0.9, 2]]) {
+    const el = { id: 'a', type: 'furniture', style: 'model', model: `furn-rm_std_${name}_bed`, c: { x: 0, y: 0 }, w, h, angle: 0 };
+    assert.strictEqual(require('../js/redrawn.js').own(el), style);
+    const mesh = Mesh.build([el], { height: 2.44 });
+    const triangles = mesh.solid.length / 30;
+    assert.ok(triangles > 1500 && triangles < 16000, `${name}: ${triangles}`);
+    assert.ok(mesh.solid.every(Number.isFinite), name);
+  }
+});

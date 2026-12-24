@@ -214,6 +214,72 @@
   /* ---------- the drawings ---------- */
 
   const DRAW = {
+    /* The double bed with wooden posts, curled iron at head and foot, a printed cover and a white fold. */
+    ironbed(k) {
+      const { el, w, h, hw, hd, pad, cloth } = k, T = tools(k), wood = '#a97c48', iron = '#a39684';
+      const tall = el.tall > 0 ? el.tall : 1.31, x = hw - 0.05;
+      for (const [y, top] of [[-hd + 0.05, tall], [hd - 0.05, tall * 0.66]]) {
+        for (const s of [-x, x]) {
+          T.lathe([[0.02, 0], [0.032, 0.04], [0.024, 0.1], [0.036, 0.14], [0.036, top - 0.19], [0.026, top - 0.16], [0.04, top - 0.12], [0.034, top - 0.07], [0.018, top - 0.05], [0.028, top - 0.025], [0.006, top]], wood, { cx: s, cy: y, sides: 16, mat: 'grain', inkRows: [3, 4, 6] });
+        }
+        const rise = 0.15, base = top - 0.24, arch = (u, lift = 0) => [-x + 2 * x * u, y, base + lift + rise * Math.sin(Math.PI * u)];
+        for (const lift of [0.05, -0.04]) T.tube(range(9, (i) => arch(i / 8, lift)), 0.012, iron, { steps: 24, sides: 8, dome: false });
+        for (const z of [base - 0.12, 0.34]) T.tube([[-x, y, z], [x, y, z]], 0.012, iron, { steps: 2, sides: 8, dome: false });
+        for (let i = 1; i < 9; i++) T.tube([[-x + (2 * x * i) / 9, y, base - 0.3], [-x + (2 * x * i) / 9, y, base - 0.16]], 0.014, iron, { steps: 3, sides: 8 });
+        for (let i = 1; i < 9; i++) T.tube([[-x + (2 * x * i) / 9, y, 0.34], [-x + (2 * x * i) / 9, y, base - 0.3]], 0.005, iron, { steps: 2, sides: 5, dome: false });
+        for (const s of [-1, 1]) for (const [at, size] of [[0.16, 0.075], [0.34, 0.06]]) { // curls under the arch
+          const cx = s * at * x * 2, cz = base + rise * Math.cos(at * Math.PI) - 0.025;
+          T.tube(range(14, (i) => { const a = i * 0.62, r = size * (1 - i / 18); return [cx + s * Math.cos(a) * r, y, cz + Math.sin(a) * r * 0.7]; }), 0.006, iron, { steps: 26, sides: 6 });
+        }
+        T.skin([[[-0.11, y - 0.008, base + 0.1], [0.11, y - 0.008, base + 0.1], [0, y - 0.008, base - 0.03]], [[-0.11, y + 0.008, base + 0.1], [0.11, y + 0.008, base + 0.1], [0, y + 0.008, base - 0.03]]], iron, { inkRows: [0, 1], inkCols: [0, 1, 2] });
+      }
+      for (const s of [-1, 1]) T.tube([[s * (hw - 0.07), -hd + 0.05, 0.3], [s * (hw - 0.07), hd - 0.05, 0.3]], 0.02, iron, { steps: 2, sides: 8, dome: false });
+      const mw = hw - 0.09, white = '#eeebe4', print = cloth('#dcd2bf');
+      pad(0, 0, mw * 2, h - 0.2, 0.3, 0.5, white, { r: 0.08, roll: 0.05, mat: 'plain' });
+      pad(0, 0.14, mw * 2 + 0.09, h - 0.55, 0.32, 0.575, print, { r: 0.1, roll: 0.08, mat: 'plain' });
+      pad(0, h * 0.3, mw * 2 + 0.11, h * 0.34, 0.24, 0.585, white, { r: 0.1, roll: 0.09, mat: 'plain' });
+      T.turnback(mw + 0.04, -hd + 0.56, 0.575, 0.22, white, { long: 0.26 });
+      for (const s of [-1, 1]) T.pillow(s * mw * 0.48, -hd + 0.31, 0.48, mw * 0.9, 0.36, 0.17, white, { lean: 0.42, seed: s + 4 });
+      T.pillow(0, -hd + 0.45, 0.5, mw * 1.0, 0.28, 0.13, print, { lean: 0.55, seed: 9 });
+    },
+
+    /* A deep upholstered king: winged headboard with a padded top rail, thick base, a cloud of a duvet turned
+       back, a knitted runner and four pillows. */
+    plumpking(k) {
+      const { el, w, h, hw, hd, pad, pillow, taper, cloth } = k, T = tools(k);
+      const frame = cloth('#ded6ca'), linen = '#ebe7df', oat = '#ded6c8', taupe = '#b9a991';
+      const tall = el.tall > 0 ? el.tall : 1.26, head = -hd + 0.13;
+      for (const x of [-hw + 0.1, hw - 0.1]) for (const y of [-hd + 0.1, hd - 0.1]) taper(x, y, 0.07);
+      pad(0, -hd + 0.05, w, 0.1, 0.07, tall, frame, { r: 0.04, roll: 0.035, mat: 'plain' });
+      for (const [z0, z1] of [[0.5, 0.86], [0.875, tall - 0.07]]) pad(0, -hd + 0.115, w - 0.14, 0.06, z0, z1, frame, { r: 0.03, roll: 0.04, mat: 'plain' });
+      pad(0, (head + hd) / 2, w, hd - head, 0.07, 0.36, frame, { r: 0.05, roll: 0.035, mat: 'plain' });
+      pad(0, (head + hd) / 2 - 0.01, w - 0.13, hd - head - 0.09, 0.34, 0.52, linen, { r: 0.09, roll: 0.05, mat: 'plain' });
+      const from = -hd + 0.74;
+      pad(0, (from + hd - 0.04) / 2, w - 0.07, hd - 0.04 - from, 0.4, 0.6, linen, { r: 0.13, roll: 0.09, mat: 'plain' });
+      T.turnback(hw - 0.035, from - 0.02, 0.595, 0.19, oat, { long: 0.32 });
+      const each = (w - 0.2) / 2;
+      for (const s of [-1, 1]) {
+        pillow(s * each * 0.5, -hd + 0.28, 0.5, each, 0.45, 0.2, linen, { lean: -0.09 });
+        pillow(s * each * 0.47, -hd + 0.47, 0.5, each * 0.84, 0.33, 0.17, taupe, { lean: -0.09 });
+      }
+    },
+
+    /* A single bed: tall grey headboard, printed sheet, white duvet turned back, an orange cushion and a pale one. */
+    kidbed(k) {
+      const { el, w, h, hw, hd, pad, cloth } = k, T = tools(k);
+      const grey = cloth('#a2998f'), white = '#eeede9', tall = el.tall > 0 ? el.tall : 1.19, head = -hd + 0.1;
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) T.tube([[sx * (hw - 0.02), sy * (hd - 0.04), 0.008], [sx * (hw - 0.06), sy * (hd - 0.07), 0.05], [sx * (hw - 0.08), sy * (hd - 0.09), 0.14]], (t) => 0.01 + t * 0.014, '#35312d', { sides: 8, steps: 8 });
+      pad(0, -hd + 0.05, w, 0.1, 0.12, tall, grey, { r: 0.025, roll: 0.02, mat: 'plain' });
+      pad(0, (head + hd) / 2, w, hd - head, 0.13, 0.33, grey, { r: 0.04, roll: 0.03, mat: 'plain' });
+      pad(0, (head + hd) / 2, w - 0.05, hd - head - 0.05, 0.32, 0.48, '#dddbd6', { r: 0.08, roll: 0.05, mat: 'plain' });
+      const from = -hd + 0.68;
+      pad(0, (from + hd - 0.02) / 2, w - 0.02, hd - 0.02 - from, 0.36, 0.56, white, { r: 0.11, roll: 0.09, mat: 'plain' });
+      T.turnback(hw - 0.01, from - 0.02, 0.555, 0.19, '#f8f7f4', { long: 0.27 });
+      for (const x of [-0.035, 0.015]) T.line([x, h * 0.04, 0.563], [x, h * 0.3, 0.563]);
+      T.pillow(0, -hd + 0.23, 0.47, w * 0.76, 0.48, 0.15, '#cb6f43', { lean: 0.28 });
+      T.pillow(0, -hd + 0.4, 0.48, w * 0.55, 0.31, 0.14, '#dddcd8', { lean: 0.4, seed: 6 });
+    },
+
     /* A square one-piece toilet: a slim tank, a bowl flaring forward to a flat squared seat. */
     boxtoilet(k) {
       const { el, w, h, hw, hd, pad } = k, T = tools(k);
