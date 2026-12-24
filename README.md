@@ -105,9 +105,10 @@ winders of 30 to 45 degrees turning no more than 90 degrees a set. The panel say
 (1.95 m) is checked only under a floor extension (below). When a straight or L-shaped stair is bigger than its room, the panel
 offers a reshaped L or winder stairs that fit with the same treads.
 
-**Building floor over a stairwell.** Go to the floor above and place **Floor extension over stairs** (or
-**Platform over stairs, raised**, for a stepped bulkhead or window seat) from Library > Stairs and structure,
-then stretch it over the opening. The warnings say when the stairs below have less than 1.95 m of headroom
+**Building floor over a stairwell.** Select the stairs and press **Build floor over these stairs**. It goes on
+the floor above (added if there is none), sized to the lowest steps that keep the headroom. **Build a raised
+platform over them** lifts it 60 cm, the most that needs no guard, so it reaches further. You can also place
+either one yourself from Library > Stairs and structure and stretch it. The warnings say when the stairs below have less than 1.95 m of headroom
 under it, how much higher it would need to be, and when a raised platform is over 60 cm and needs a guard.
 **Height off the floor** raises it. Confirm the final design with your municipality's inspector.
 

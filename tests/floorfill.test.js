@@ -29,3 +29,14 @@ test('the extension is built as floor at its height', () => {
   const raised = Mesh.build([floor(0, 1, 0.5)], { height: 2.44, slab: 0.25 });
   assert.ok(Math.abs(raised.max[1] - 0.5) < 1e-6);
 });
+
+test('the floor built over stairs stops where the headroom runs out', () => {
+  const St = require('../js/stairs.js');
+  const stair = { id: 's', type: 'furniture', style: 'stairs', c: { x: 3, y: 2 }, w: 3.6, h: 1, angle: 0.5, tall: 2.74 };
+  const plan = St.layout(stair);
+  const flat = St.cover(stair, 2.74 - 0.3 - 1.95), raised = St.cover(stair, 2.74 - 0.3 + 0.6 - 1.95);
+  assert.strictEqual(Math.round(flat.w / (3.6 / plan.steps.length)), Math.floor(0.49 / plan.rise));
+  assert.ok(raised.w > flat.w * 2);
+  assert.strictEqual(flat.angle, 0.5);
+  assert.strictEqual(St.cover(stair, 0.1), null);
+});

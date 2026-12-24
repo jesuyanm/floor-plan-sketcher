@@ -566,7 +566,32 @@
     return plan;
   }
 
-  const Stairs = { is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  /* The floor that can be built over a flight: the lowest steps, those no higher than `limit`, as a rectangle
+     { c, w, h, angle } on the plan. Null when not even the first step leaves room. */
+  function cover(el, limit) {
+    const plan = layout(el), low = [...plan.steps].sort((a, b) => a.k - b.k);
+    const bounds = (steps) => {
+      const xs = steps.flatMap((s) => s.poly.map((p) => p.x)), ys = steps.flatMap((s) => s.poly.map((p) => p.y));
+      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    };
+    // a turning stair's box must not reach over steps that are too high for it
+    const over = (box, s) => {
+      const b = bounds([s]);
+      return b.x0 < box.x1 - 0.03 && b.x1 > box.x0 + 0.03 && b.y0 < box.y1 - 0.03 && b.y1 > box.y0 + 0.03;
+    };
+    let box = null;
+    for (let n = 1; n <= low.length && low[n - 1].k * plan.rise <= limit + 1e-9; n++) {
+      const next = bounds(low.slice(0, n));
+      if (low.slice(n).some((s) => s.k * plan.rise > limit + 1e-9 && over(next, s))) break;
+      box = next;
+    }
+    if (!box) return null;
+    const x = ((box.x0 + box.x1) / 2) * (el.flip ? -1 : 1), y = (box.y0 + box.y1) / 2;
+    const cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
+    return { c: { x: el.c.x + x * cos - y * sin, y: el.c.y + x * sin + y * cos }, w: box.x1 - box.x0, h: box.y1 - box.y0, angle: el.angle || 0 };
+  }
+
+  const Stairs = { cover, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);
