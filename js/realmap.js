@@ -2037,13 +2037,6 @@ window.RealMap = {
   "d": 2.38,
   "h": 0.367
  },
- "Low hedge, 2.5 m": {
-  "model": "furn-rm_hedge_low_box",
-  "picture": "models/furniture/rm_hedge_low_box.png",
-  "w": 2.533,
-  "d": 0.61,
-  "h": 0.673
- },
  "Flower bed, mixed planting": {
   "model": "furn-rm_flower_bed_mixed",
   "picture": "models/furniture/rm_flower_bed_mixed.png",

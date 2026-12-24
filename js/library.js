@@ -944,7 +944,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Ornamental grass, pink plumes", 'appliance', 1.489, 1.168, "ornamental grass|pink grass|fountain grass");
   f("Ornamental grass, tall green clump", 'appliance', 1.021, 1.299, "tall grass|grass clump");
   f("Grass mound, low and wide", 'appliance', 3.361, 2.38, "grass mound|low grass");
-  f("Low hedge, 2.5 m", 'appliance', 2.533, 0.61, "low hedge|box hedge|border hedge");
+  f("Low hedge, 2.5 m", 'hedge', 2.533, 0.61, "low hedge|box hedge|border hedge");
   f("Flower bed, mixed planting", 'appliance', 1.956, 1.222, "flower bed|mixed planting");
   f("Flower bed, yellow flowers", 'appliance', 1.956, 0.737, "yellow flower bed|yellow flowers");
   f("Flower bed, purple flowers", 'appliance', 1.956, 0.737, "purple flower bed|lavender bed|purple flowers");

@@ -948,10 +948,16 @@ void main() {
       stopMoving();
       mode = 'orbit';
       const size = sub(mesh.max, mesh.min);
-      orbit.target = [(mesh.min[0] + mesh.max[0]) / 2, top ? 0 : mesh.max[1] * (tight ? 0.4 : 0.2), (mesh.min[2] + mesh.max[2]) / 2];
+      // a little picture frames the piece itself, however high on the wall it hangs
+      // (the mesh's own lowest point is never above the floor, so a piece hung on a wall is measured here)
+      let foot = tight ? Infinity : 0;
+      if (tight) for (const data of [mesh.solid, mesh.clear]) for (let i = 1; i < data.length; i += 10) if (data[i] < foot) foot = data[i];
+      const low = Number.isFinite(foot) ? Math.max(0, foot) : 0, high = mesh.max[1] - low;
+      orbit.target = [(mesh.min[0] + mesh.max[0]) / 2, top ? 0 : low + high * (tight ? 0.4 : 0.2), (mesh.min[2] + mesh.max[2]) / 2];
       const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
       const reach = Math.max(size[0] / Math.min(aspect, 1.6), size[2], tight ? 0.2 : 3);
-      orbit.far = tight ? reach * 1.1 + mesh.max[1] * 1.1 : reach * (top ? 1.55 : 1.7) + mesh.max[1];
+      // a wide flat thing seen from a corner spreads across its diagonal, so a tight frame has to allow for that
+      orbit.far = tight ? Math.max(reach * 1.1 + high * 1.1, high * 1.8, Math.hypot(size[0], size[2]) * 1.3) : reach * (top ? 1.55 : 1.7) + mesh.max[1];
       orbit.turn = top ? 0 : 0.55;
       orbit.tilt = top ? 1.569 : 0.98;
       redraw();

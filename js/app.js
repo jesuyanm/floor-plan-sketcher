@@ -3564,7 +3564,7 @@
   let overheadGl = null, overheadCanvas = null;
   const overheadCache = new Map();
   let overheadSpent = 0;
-  function overheadPicture(el) {
+  function overheadPicture(el, finest = 180) {
     try {
       if (!window.View3D || !window.Mesh3D || !(el.w > 0.05) || !(el.h > 0.05)) return null;
       const { c, angle, id, layer, label, flip, ...rest } = el;
@@ -3585,7 +3585,7 @@
       const mesh = window.Mesh3D.build([{ ...el, id: 'o', layer: 'o', c: { x: 0, y: 0 }, angle: 0, flip: false }], { height: 2.4, usual: state.wallThickness || 0.1 });
       let picture = null;
       if (mesh.solid.length || mesh.clear.length) {
-        const per = Math.min(180, 640 / Math.max(el.w, el.h)), dpr = Math.min(2, window.devicePixelRatio || 1);
+        const per = Math.min(finest, 640 / Math.max(el.w, el.h)), dpr = Math.min(2, window.devicePixelRatio || 1);
         overheadCanvas.style.width = `${(el.w * per) / dpr}px`;
         overheadCanvas.style.height = `${(el.h * per) / dpr}px`;
         overheadGl.show(mesh, true);
@@ -3604,7 +3604,23 @@
     }
   }
   Render.setOverhead(overheadPicture);
-  const thumbnail = (entry) => (libraryView === '3d' && !(shownModel(entry) && !Mo.isLoaded(shownModel(entry).model)) && thumbnail3d(entry)) || thumbnail2d(entry);
+  /* Items drawn from a downloaded model have their pictures made ahead (tools/make_thumbs.js), so the library shows
+     the real shape without fetching the model. If a picture is missing the older stand-in takes its place. */
+  const pictureName = (entry) => `${entry.name} ${shownModel(entry).model}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function madeThumbnail(entry, view) {
+    const out = document.createElement('canvas');
+    out.width = out.height = 224;
+    out.setAttribute('aria-hidden', 'true');
+    const image = new Image();
+    image.onload = () => out.getContext('2d').drawImage(image, 0, 0, out.width, out.height);
+    image.onerror = () => out.replaceWith(thumbnail2d(entry));
+    image.src = `models/thumbs/${pictureName(entry)}-${view}.webp`;
+    return out;
+  }
+  const thumbnail = (entry) => {
+    if (shownModel(entry)) return madeThumbnail(entry, libraryView === '3d' ? '3d' : 'top');
+    return (libraryView === '3d' && thumbnail3d(entry)) || thumbnail2d(entry);
+  };
 
   function thumbnail2d(entry) {
     const size = 56, out = document.createElement('canvas');
@@ -3645,6 +3661,7 @@
   /* The inspector shows the same small drawings; each is made once. */
   const thumbs = new Map();
   function thumbnailCopy(entry) {
+    if (shownModel(entry)) return madeThumbnail(entry, 'top'); // loads by itself; a copy would be taken before it arrives
     if (!thumbs.has(entry)) thumbs.set(entry, thumbnail2d(entry));
     const source = thumbs.get(entry), copy = document.createElement('canvas');
     copy.width = source.width;
