@@ -16,7 +16,9 @@
   };
   const PLAIN_SOFA = ['sofa', 'l', 'usofa', 'curvedsofa', 'sofabed', 'recliner'];
   const SOFT = [...Object.keys(SOFAS), ...PLAIN_SOFA, 'lowottoman', 'ottoman', 'beanbag', 'chaise', 'swivel', 'wingchair', 'channelchair',
-    'barrelchair', 'woodlounge', 'diningtall', 'diningcurve', 'lbanquette', 'nook'];
+    'barrelchair', 'woodlounge', 'diningtall', 'diningcurve', 'lbanquette', 'nook', 'dine'];
+
+  const Dining = typeof module !== 'undefined' && module.exports ? require('./dining.js') : root.Dining;
 
   const lighten = (hex, k) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')}`;
 
@@ -171,11 +173,13 @@
       b3.loft(rings, c, { mat: matOf(c), inked: [0, n], ribs: [1, 3, 6] });
     };
 
-    draw({ k, el, w, h, hw, hd, box, round, C, cloth, matOf, pad, rod, hull, taper, sofa, side, throwCushion, fourLegs, chair, curve, KINDS, world, b3 });
+    draw({ k, el, w, h, hw, hd, box, round, C, cloth, matOf, pad, rod, hull, taper, sofa, side, throwCushion, fourLegs, chair, curve, KINDS, world, normal, b3 });
     return true;
   }
 
   const DRAW = {
+    dine: (k) => Dining.draw3d(k),
+
     /* ---------- soft seating ---------- */
     sofa: ({ sofa, KINDS, hw, hd, w }) => sofa(KINDS.usual, -hw, -hd, hw, hd, w < 1.2 ? { seats: 1 } : {}),
     l: ({ sofa, KINDS, hw, hd, w, h }) => {

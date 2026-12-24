@@ -4,6 +4,7 @@
   'use strict';
   const TAU = Math.PI * 2;
   const Parts = typeof module !== 'undefined' && module.exports ? require('./parts.js') : root.Parts;
+  const Dining = typeof module !== 'undefined' && module.exports ? require('./dining.js') : root.Dining;
 
   /* k carries the canvas, the box (x, y, w, h) and the drawing helpers. */
   const STYLES = {};
@@ -154,6 +155,7 @@
 
   /* ---------- dining ---------- */
   add('roundset', (k) => { const s = k.s * 0.2; chairsAround(k, k.w / 2 - s / 2, k.h / 2 - s / 2, 6, s); k.oval(0, 0, k.w * 0.31, k.h * 0.31); });
+  add('dine', (k) => Dining.plan(k));
   add('ovaltable', (k) => { k.oval(0, 0, k.w / 2, k.h / 2); k.oval(0, 0, k.w / 2 - 0.08, k.h / 2 - 0.08); });
   add('stool', (k) => stool(k, 0, 0, k.s / 2));
   add('bar', (k) => {

@@ -127,6 +127,8 @@ to print, save as a PDF or download as a spreadsheet for a cabinet maker.
 **Cabinet, any width** pieces (base, sink, wall and pantry wall) take any width; choose drawers, doors, wide doors, a
 sink, the pantry's drawer height, ovens, or show them open. Islands take a seating overhang depth and ends that are
 open, closed with side panels, or waterfall on either or both ends, with cupboard fronts, a sink and a cooktop.
+**Round dining sets** are under Dining in the library. Pick one, then change its table base, tabletop, base colour, number of chairs and chair style in the item panel. Chairs and tables can also be placed on their own.
+
 **Copy**, **Duplicate** and **Delete** sit at the top of the selection panel. After copying, tap **Paste** in the top bar, then tap the plan where it should go. It works across floors and projects.
 
 ## Style

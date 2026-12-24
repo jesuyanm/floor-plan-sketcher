@@ -1545,6 +1545,7 @@
     if (!$('sel-leaf-row').hidden) $('sel-leaf').value = same('leaf');
     refreshUnit(chosen);
     refreshIsle(chosen);
+    refreshDine(chosen);
   }
 
   /* A cabinet's or island's own choices, shown when everything picked is the same sort of piece. */
@@ -1571,6 +1572,31 @@
     $('unit-open-row').hidden = front === 'open';
     $('unit-open').checked = !!s.open;
   }
+  function refreshDine(chosen) {
+    const all = chosen.length > 0 && chosen.every((el) => el.style === 'dine');
+    $('sel-dine-row').hidden = !all;
+    if (!all) return;
+    const picks = chosen.map(window.Dining.options), tables = picks.every((o) => o.base);
+    for (const label of $('sel-dine-row').querySelectorAll('.dine-table')) label.hidden = !tables;
+    for (const key of ['base', 'top', 'finish', 'seats', 'chair']) {
+      $(`dine-${key}`).value = picks.every((o) => o[key] === picks[0][key]) ? String(picks[0][key]) : '';
+    }
+  }
+  for (const [key, list] of [['base', window.Dining.BASES], ['top', window.Dining.TOPS], ['finish', window.Dining.FINISHES], ['chair', window.Dining.CHAIRS]]) {
+    $(`dine-${key}`).replaceChildren(...list.map(([value, name]) => new Option(name, value)));
+    $(`dine-${key}`).addEventListener('change', (e) => { setPiece('dine', key, e.target.value); refreshInspector(); });
+  }
+  $('dine-seats').replaceChildren(...window.Dining.SEATS.map((n) => new Option(n ? String(n) : 'Table only', String(n))));
+  // the table keeps its size: chairs make the space it takes wider, and taking them all away narrows it
+  $('dine-seats').addEventListener('change', (e) => {
+    const seats = Number(e.target.value);
+    commit(state.elements.map((el) => {
+      if (!selected.has(el.id)) return el;
+      const had = window.Dining.options(el).seats, grow = (!had && seats ? 0.6 : 0) - (had && !seats ? 0.6 : 0);
+      return { ...el, dine: { ...el.dine, seats }, w: el.w + grow, h: el.h + grow };
+    }));
+    refreshInspector();
+  });
   function refreshIsle(chosen) {
     const all = chosen.length > 0 && chosen.every((el) => el.style === 'kisland');
     $('sel-isle-row').hidden = !all;

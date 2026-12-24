@@ -327,6 +327,35 @@
   f('Round set for 6', 'roundset', 2.2, 2.2);
   f('Oval table', 'ovaltable', 1.9, 1.05, 'oval table');
   item('Chair', 'chair', 0.5, 0.5, typed('chair'));
+  // round dining sets and their pieces, built from parts that can be swapped in the panel (see dining.js)
+  const dine = (name, w, h, parts, words) => f(name, 'dine', w, h, words, { dine: parts });
+  dine('Fluted oak table, four curved chairs', 1.82, 1.82, { base: 'fluted', top: 'oak', chair: 'curved', seats: 4 }, 'fluted dining set|round dining table');
+  dine('Glass table on a stone base, black leather chairs', 1.8, 1.8, { base: 'egg', top: 'glass', chair: 'sled', seats: 4 }, 'glass dining table|glass round table|stone base table');
+  dine('Glass table, crossed legs, wood chairs', 1.9, 1.9, { base: 'cross', top: 'glass', chair: 'wood', seats: 4 }, 'glass top table');
+  dine('Walnut table, crossed legs, two tub chairs', 1.82, 1.82, { base: 'cross', top: 'walnut', chair: 'tub', seats: 2 }, 'walnut dining set');
+  dine('White tulip table, woven chairs', 1.66, 1.66, { base: 'tulip', top: 'marble', finish: 'brass', chair: 'woven', seats: 4 }, 'tulip table|woven dining set');
+  dine('White pedestal table, moulded chairs', 1.66, 1.66, { base: 'tulip', top: 'white', chair: 'shell', seats: 4 }, 'white dining set');
+  dine('Cone table, leather bucket chairs', 1.75, 1.75, { base: 'cone', top: 'oak', chair: 'bucket', seats: 4 }, 'cone table');
+  dine('Scalloped walnut table, upholstered chairs', 1.95, 1.95, { base: 'scallop', top: 'walnut', chair: 'parsons', seats: 4 }, 'scalloped table');
+  dine('Pedestal table, cane-back chairs, six', 2.0, 2.0, { base: 'turned', top: 'oak', chair: 'cane', seats: 6 }, 'cane dining set');
+  dine('Turned pedestal table, black ladder-back chairs', 1.9, 1.9, { base: 'turned', top: 'oak', chair: 'ladder', seats: 4 }, 'ladder back dining set');
+  dine('Farmhouse round table, six chairs', 2.0, 2.0, { base: 'trestle', top: 'oak', chair: 'cloud', seats: 6 }, 'farmhouse dining set');
+  dine('Three-post walnut table, black-framed chairs', 1.8, 1.8, { base: 'posts', top: 'walnut', chair: 'curved', seats: 3 }, 'three post table');
+  dine('Eight-sided base table, six rounded chairs', 2.1, 2.1, { base: 'facet', top: 'walnut', chair: 'cloud', seats: 6 }, 'octagon base table');
+  dine('Grey marble table, six upholstered chairs', 2.1, 2.1, { base: 'cone', top: 'greymarble', finish: 'black', chair: 'tub', seats: 6 }, 'marble dining set');
+  dine('Splayed-leg walnut table, black chairs', 1.8, 1.8, { base: 'star', top: 'walnut', chair: 'sled', seats: 4 }, 'mid century dining set');
+  dine('Fluted round table, 120 cm', 1.2, 1.2, { base: 'fluted', top: 'oak', seats: 0 }, 'fluted table');
+  dine('Glass round table, stone base, 120 cm', 1.2, 1.2, { base: 'egg', top: 'glass', seats: 0 });
+  dine('Tulip round table, marble, 105 cm', 1.05, 1.05, { base: 'tulip', top: 'marble', seats: 0 });
+  dine('Scalloped round table, 137 cm', 1.37, 1.37, { base: 'scallop', top: 'walnut', seats: 0 });
+  dine('Oval fluted table, 180 cm', 1.8, 1.1, { base: 'fluted', top: 'stone', finish: 'oak', seats: 0 }, 'oval fluted table');
+  for (const [chair, name, words] of [['curved', 'Curved-back dining chair, cream', 'curved chair'], ['tub', 'Tub dining chair, cream', 'tub dining chair'],
+    ['parsons', 'Tall upholstered chair, olive', 'olive chair'], ['cloud', 'Rounded bouclé chair, wood legs', 'boucle dining chair'],
+    ['cane', 'Oval cane-back chair', 'cane chair'], ['wood', 'Wood chair with rail back', 'wood chair'], ['ladder', 'Black ladder-back chair', 'ladder back chair'],
+    ['shell', 'Moulded white chair, wood legs', 'moulded chair'], ['woven', 'Woven rattan dining chair', 'rattan chair'],
+    ['bucket', 'Leather bucket chair', 'leather dining chair'], ['sled', 'Black leather chair, metal frame', 'black leather chair']]) {
+    dine(name, 0.52, 0.55, { base: '', chair }, words);
+  }
   f('Shaker sink cabinet with farmhouse sink', 'sinkbase', 0.9, 0.62, 'farmhouse sink|shaker sink');
   f('Shaker cooktop cabinet', 'hobbase', 0.9, 0.62, 'shaker cooktop|gas cooktop cabinet');
   f('Shaker drawer base, 60 cm', 'drawerbase', 0.6, 0.6, 'drawer base');
@@ -1047,6 +1076,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     if (entry.front) base.front = entry.front;
     if (entry.unit) base.unit = { ...entry.unit };
     if (entry.isle) base.isle = { ...entry.isle };
+    if (entry.dine) base.dine = { ...entry.dine };
     if (entry.model) { base.model = entry.model; if (entry.tall) base.tall = entry.tall; }
     if (entry.real) { // drawn from a real model, at that model's own size
       const r = entry.real;
@@ -1118,6 +1148,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     }
     delete next.lift;
     delete next.lines;
+    delete next.dine;
+    if (entry.dine) next.dine = { ...entry.dine };
     // another shape of staircase keeps its height, its railings and whatever was changed on it
     if (entry.type === 'stairs' && (el.type === 'stairs' || ['lstairs', 'winder'].includes(el.style))) {
       if (entry.stair) next.stair = { ...el.stair, ...entry.stair };
