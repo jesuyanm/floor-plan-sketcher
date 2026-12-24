@@ -13,7 +13,7 @@
   /* ---------- what stands on the floor ---------- */
 
   // lies flat, hangs overhead or is fixed to a wall, so nobody walks into it
-  const FLAT = /^(rug|roundrug|charcoalrug|waverug|floorvoid|floorhole|gablewall|yogamat|walltv|screen|curtain|skylight|ceilingfan|splashtile|splashslab|splashzellige|worktopslab|kitchentap|blacktap|underlight|soffit|outlet|grabbar|towelrail|drain|hatch|beam|ramp|railing|chimney|niche|landing)$/;
+  const FLAT = /^(rug|roundrug|charcoalrug|waverug|floorvoid|floorhole|floorfill|gablewall|yogamat|walltv|screen|curtain|skylight|ceilingfan|splashtile|splashslab|splashzellige|worktopslab|kitchentap|blacktap|underlight|soffit|outlet|grabbar|towelrail|drain|hatch|beam|ramp|railing|chimney|niche|landing)$/;
   const OFF_FLOOR = ['Lighting', 'Electrical', 'Plan symbols', 'Decks and ground', 'Pools', 'Mirrors', 'People and pets'];
   const NAMED_FLAT = /\b(rug|mat|runner|painting|artwork|wall art|mirror|pendant|chandelier|ceiling light|shelf, wall)\b/i;
 
@@ -86,9 +86,44 @@
 
   /* ---------- clearance ---------- */
 
+  /* Headroom over stairs, as the Alberta edition of the National Building Code asks inside a home (9.8.2.2),
+     and the guard it asks where a drop is more than 600 mm (9.8.8). */
+  const HEADROOM = 1.95, GUARD_DROP = 0.6;
+  function headroom(elements, below, len, warn) {
+    if (!below) return;
+    const St = need('./stairs.js', 'Stairs');
+    const flights = [...below.elements.filter((e) => e.c && St.is(e) && !(e.stair && e.stair.down)), ...elements.filter((e) => e.c && St.is(e) && e.stair && e.stair.down)]
+      .map((el) => {
+        const lay = St.layout({ ...el, tall: el.tall > 0 ? el.tall : below.climb });
+        const flip = el.flip ? -1 : 1, cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
+        return lay.steps.map((s) => ({ high: s.k * lay.rise, shape: s.poly.map((p) => ({ x: el.c.x + p.x * flip * cos - p.y * sin, y: el.c.y + p.x * flip * sin + p.y * cos })) }));
+      }).flat();
+    for (const el of elements) {
+      if (el.style !== 'floorfill' || !el.c) continue;
+      const lift = el.lift > 0 ? el.lift : 0, inner = corners({ ...el, w: el.w - 0.04, h: el.h - 0.04 });
+      const covered = flights.filter((s) => overlaps(inner, s.shape));
+      if (covered.length) {
+        const room = below.climb + lift - below.slab - Math.max(...covered.map((s) => s.high));
+        if (room < 0.3) warn('This floor closes off the stairs where they come up. Shorten it.', el.c);
+        else if (room < HEADROOM - 0.005) warn(`Only ${len(room)} of headroom on the stairs under this floor; Alberta asks for ${len(HEADROOM)}. Shorten it, or raise it ${len(HEADROOM - room)} more as a platform.`, el.c);
+      }
+      if (lift > GUARD_DROP) warn(`This platform is ${len(lift)} up. Over ${len(GUARD_DROP)} it needs a guard 900 mm high on its open sides.`, el.c);
+    }
+  }
+  /* Whether two convex shapes share any ground: no side of either separates them. */
+  function overlaps(a, b) {
+    return [a, b].every((poly) => poly.every((p, i) => {
+      const q = poly[(i + 1) % poly.length], axis = { x: p.y - q.y, y: q.x - p.x };
+      if (Math.hypot(axis.x, axis.y) < 1e-9) return true;
+      const span = (pts) => { const d = pts.map((v) => G.dot(v, axis)); return [Math.min(...d), Math.max(...d)]; };
+      const [a0, a1] = span(a), [b0, b1] = span(b);
+      return a1 > b0 + 1e-9 && b1 > a0 + 1e-9;
+    }));
+  }
+
   /* `describe(el)` gives { name, group }; `len(m)` writes a length; `swings(el)` whether a door leaf turns.
-     Returns [{ text, at }]. */
-  function warnings(elements, { usual = W.DEFAULT, describe, len }) {
+     `below` is the floor underneath, { elements, climb, slab }, for headroom over its stairs. Returns [{ text, at }]. */
+  function warnings(elements, { usual = W.DEFAULT, describe, len, below }) {
     const rooms = elements.filter((e) => e.type === 'room' && !e.zone).map((r) => ({ ring: M.ring(r), name: r.label || '' }));
     const things = elements.flatMap((el) => {
       if (OPENINGS.includes(el.type) || !el.c) return [];
@@ -135,6 +170,8 @@
         if (found && found !== blocker) warn(`${found.name} is in front of a doorway. Leave 24 in (60 cm) clear.`, G.centroid(found.shape), found.room);
       }
     }
+
+    headroom(elements, below, len, (text, at) => warn(text, at, roomOf(at, rooms)));
 
     const isIsland = (t) => t.el.style === 'kisland' || ISLAND.test(t.name);
     const isKitchen = (t) => KITCHEN.test(t.el.style || '') || ['counter', 'stove', 'fridge'].includes(t.el.type) || isIsland(t);

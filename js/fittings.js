@@ -783,6 +783,14 @@
   add('branchlight', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.1); });
   add('wishchair pedtable', (k) => { k.rect(k.x, k.y, k.w, k.h); });
   add('floorvoid floorhole', (k) => { k.rect(k.x, k.y, k.w, k.h); });
+  add('floorfill', (k) => {
+    k.rect(k.x, k.y, k.w, k.h);
+    const n = Math.max(3, Math.round((k.w + k.h) / 0.22));
+    for (let i = 1; i < n; i++) { // hatched, as new framing is on a drawing
+      const d = ((k.w + k.h) * i) / n;
+      line(k, k.x + Math.min(d, k.w), k.y + Math.max(0, d - k.w), k.x + Math.max(0, d - k.h), k.y + Math.min(d, k.h));
+    }
+  });
   add('leathersofa leathersectional', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.08); k.rect(k.x + 0.16, k.y + 0.16, k.w - 0.32, Math.min(k.h - 0.2, 0.7), 0.05); });
   add('builtinshelves brassshelves pantrywall ovenwall', (k) => { k.rect(k.x, k.y, k.w, k.h); const n = Math.max(2, Math.round(k.w / 0.7)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, -k.y); });
   add('steelfridge', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, -k.y - 0.08, -k.x, -k.y - 0.08); line(k, 0, -k.y - 0.08, 0, -k.y); });

@@ -843,7 +843,8 @@
     ctx.restore();
   }
 
-  function drawRoomSizes(ctx, view, state, room, rooms) {
+  function drawRoomSizes(ctx, view, state, room, rooms, all) {
+    const blockers = all.filter((body) => body.layer === room.layer && state.elements.some((e) => e.id === body.id && e.type === 'wall'));
     const show = state.show || {}, gap = 10 / view.scale;
     const around = M.ring(room);
     const f = Walls.faces(around, state.wallThickness);
@@ -865,10 +866,17 @@
         if (!show[side]) continue;
         const [a, b] = segments[at];
         const away = G.mul(f.walls[at].inward, sign), p = G.add(G.mid(a, b), G.mul(away, gap));
-        // against another room this face is that room's inside, so the figure moves a quarter along
-        const shared = side === 'outside' && rooms.some((r) => r !== room && G.pointInPolygon(p, M.outline(r)));
-        drawDimension(ctx, view, a, b, state.units, G.sub(G.mid(a, b), away), state.precision, gap,
-          curved ? total(pieces.map((i) => segments[i])) : null, shared && !curved ? 0.25 : 0.5);
+        // against another room this face is that room's inside, which that room already says
+        if (side === 'outside' && rooms.some((r) => r !== room && G.pointInPolygon(p, M.outline(r)))) continue;
+        if (curved) {
+          drawDimension(ctx, view, a, b, state.units, G.sub(G.mid(a, b), away), state.precision, gap,
+            total(pieces.map((i) => segments[i])));
+          continue;
+        }
+        // a wall standing against this face splits its size into the clear stretches either side
+        for (const [from, to] of Walls.clearSpans(a, b, away, blockers)) {
+          drawDimension(ctx, view, from, to, state.units, G.sub(G.mid(from, to), away), state.precision, gap);
+        }
       }
     });
   }
@@ -1162,14 +1170,25 @@
     const show = state.show || {}; // each kind of figure has its own switch
     const lengths = show.inside || show.outside || show.centre;
     if (show.angles) drawAngles(ctx, view, elements, usual);
+    const rooms = lengths ? state.elements.filter((e) => e.type === 'room' && !e.zone) : [];
+    const all = lengths ? Walls.bodies(state.elements, usual) : [];
     if (lengths) {
       for (const el of of('wall')) {
         // between other walls a wall has an inside size (face to face), an outside size and a middle one
         const sizes = Walls.freeLengths(el, state.elements, usual), half = (el.thick || usual) / 2;
         const d = G.sub(el.b, el.a), n = G.unit({ x: -d.y, y: d.x }), m = G.mid(el.a, el.b);
         const side = (sign, length, gap) => drawDimension(ctx, view, el.a, el.b, state.units, G.sub(m, G.mul(n, sign)), state.precision, gap, length);
-        if (show.inside) side(1, sizes.inside, half + 11 / view.scale);
-        if (show.outside) side(-1, sizes.outside, half + 11 / view.scale);
+        const spans = show.inside || show.outside ? Walls.freeSpans(el, state.elements, usual, all) : null;
+        if (spans) { // each clear stretch of each face, called inside or outside by where that face looks
+          for (const { a, b, out } of spans) {
+            const mid = G.mid(a, b);
+            if (!show[Walls.indoors(G.add(mid, G.mul(out, 0.05)), rooms, all) ? 'inside' : 'outside']) continue;
+            drawDimension(ctx, view, a, b, state.units, G.sub(mid, out), state.precision, 10 / view.scale);
+          }
+        } else { // a wall on its own
+          if (show.inside) side(1, sizes.inside, half + 11 / view.scale);
+          if (show.outside) side(-1, sizes.outside, half + 11 / view.scale);
+        }
         if (show.centre) side(1, sizes.centre, half + (show.inside ? 25 : 11) / view.scale);
       }
       for (const el of of('curve')) { // length along the curve
@@ -1186,8 +1205,7 @@
       }
     }
     if (lengths) {
-      const rooms = state.elements.filter((e) => e.type === 'room' && !e.zone);
-      for (const el of of('room').filter((e) => !e.zone)) drawRoomSizes(ctx, view, state, el, rooms);
+      for (const el of of('room').filter((e) => !e.zone)) drawRoomSizes(ctx, view, state, el, rooms, all);
     }
 
     for (const el of of('measure')) drawMeasure(ctx, view, state, el);

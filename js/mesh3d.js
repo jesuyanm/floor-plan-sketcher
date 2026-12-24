@@ -1422,6 +1422,23 @@
       });
     });
   }
+  /* Floor carried out over a stair opening. `lift` raises it into a platform, which wins headroom underneath;
+     `slab` is how thick the floor framing is. */
+  function floorExtension(b3, el, zones, slab) {
+    const cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
+    const rect = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
+      const x = (i * el.w) / 2, y = (j * el.h) / 2;
+      return { x: el.c.x + x * cos - y * sin, y: el.c.y + x * sin + y * cos };
+    });
+    const room = zones.filter((z) => within(el.c, M.ring(z))).pop(), finish = room && floorOf(room).finish;
+    const lift = el.lift > 0 ? el.lift : 0, top = lift || 0.006, under = lift - slab;
+    b3.prism(rect, under, top - 0.006, '#f4f2ee', { under: true });
+    b3.prism(rect, top - 0.006, top, finish ? finish[0] : C.floor, { mat: finish ? finish[1] : 'boards', flat: true });
+    if (under > 0.01) rect.forEach((a, i) => { // the framed sides of a tall platform, down to the floor
+      const b = rect[(i + 1) % 4], u = G.unit(G.sub(b, a)), n = { x: -u.y * 0.03, y: u.x * 0.03 };
+      b3.prism([a, b, G.add(b, n), G.add(a, n)], 0, under, '#f4f2ee');
+    });
+  }
   /* The thickness of each kind of floor covering, unless the room is given its own. */
   const FINISH = { planks: 0.019, boards: 0.019, herringbone: 0.019, tile: 0.012, limestone: 0.02, marble: 0.02, deck: 0.025 };
   const finishOf = (el, mat) => (el.finish >= 0.003 && el.finish <= 0.15 ? el.finish : FINISH[mat] || 0);
@@ -1507,6 +1524,8 @@
           const u = G.unit(G.sub(b, a)), n = { x: (-u.y * t) / 2, y: (u.x * t) / 2 };
           wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings, false, {}, el.build, true, el.high);
         }
+      } else if (M.BOXED.includes(el.type) && el.style === 'floorfill') {
+        floorExtension(b3, el, zones, slab);
       } else if (M.BOXED.includes(el.type)) {
         if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
         thing(b3, el, height);

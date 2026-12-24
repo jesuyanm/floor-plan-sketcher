@@ -275,7 +275,78 @@
     return [[start[0], finish[0]], [start[1], finish[1]]];
   }
 
-  const Walls = { freeFaces, adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, setBuild, setHigh, targets, snapMeasure };
+  /* ---------- clear lengths: each face of a wall, cut where other walls stand against it ---------- */
+
+  /* Every wall as the four-cornered body the plan draws. */
+  function bodies(elements, fallback) {
+    const out = [];
+    for (const e of elements) {
+      if (e.type === 'wall') {
+        const [one, two] = freeFaces(e, elements, fallback);
+        out.push({ id: e.id, layer: e.layer, pts: [one[0], one[1], two[1], two[0]] });
+      } else if (e.type === 'room' && !e.zone) {
+        const f = faces(M.ring(e), fallback);
+        f.inner.forEach(([a, b], i) => out.push({ id: e.id, layer: e.layer, pts: [a, b, f.outer[i][1], f.outer[i][0]] }));
+      }
+    }
+    return out;
+  }
+
+  /* The stretch of a to b (as fractions) that lies inside a convex shape, or null. */
+  function covered(a, b, pts) {
+    const d = G.sub(b, a);
+    const turn = pts.reduce((sum, p, i) => sum + G.cross(p, pts[(i + 1) % pts.length]), 0) < 0 ? -1 : 1;
+    let from = 0, to = 1;
+    for (let i = 0; i < pts.length; i++) {
+      const edge = G.sub(pts[(i + 1) % pts.length], pts[i]);
+      const here = turn * G.cross(edge, G.sub(a, pts[i])), rate = turn * G.cross(edge, d);
+      if (Math.abs(rate) < 1e-12) { if (here < 0) return null; continue; }
+      const t = -here / rate;
+      if (rate > 0) from = Math.max(from, t); else to = Math.min(to, t);
+      if (from >= to) return null;
+    }
+    return [from, to];
+  }
+
+  /* The open stretches of a face from a to b. `out` points away from its wall. */
+  function clearSpans(a, b, out, blockers) {
+    // looked at a hair off the face, so a wall that only shares a corner or carries straight on does not count
+    const nudge = G.mul(out, 0.002), p = G.add(a, nudge), q = G.add(b, nudge);
+    const cuts = blockers.map((body) => covered(p, q, body.pts)).filter(Boolean).sort((x, y) => x[0] - y[0]);
+    const spans = [], long = G.dist(a, b), point = (t) => G.add(a, G.mul(G.sub(b, a), t));
+    let done = 0;
+    for (const [from, to] of [...cuts, [1, 1]]) {
+      if ((from - done) * long > 0.02) spans.push([point(done), point(from)]);
+      done = Math.max(done, to);
+    }
+    return spans;
+  }
+
+  /* The clear stretches along both faces of a free wall, or null for a wall that nothing touches. */
+  function freeSpans(el, elements, fallback, all = bodies(elements, fallback)) {
+    const u = G.unit(G.sub(el.b, el.a)), n = { x: -u.y, y: u.x };
+    const others = all.filter((body) => body.id !== el.id && body.layer === el.layer);
+    let touched = !!(adjoining(el, elements, el.a, fallback) || adjoining(el, elements, el.b, fallback));
+    const spans = freeFaces(el, elements, fallback).flatMap(([a, b], side) => {
+      const out = side ? G.mul(n, -1) : n, found = clearSpans(a, b, out, others);
+      if (found.length !== 1 || Math.abs(G.dist(...found[0]) - G.dist(a, b)) > 1e-6) touched = true;
+      return found.map(([from, to]) => ({ a: from, b: to, out }));
+    });
+    return touched ? spans : null;
+  }
+
+  /* Whether a spot is indoors: in a room, or with walls on every side of it. */
+  function indoors(p, rooms, all) {
+    if (rooms.some((room) => G.pointInPolygon(p, M.outline(room)))) return true;
+    for (let k = 0; k < 8; k++) {
+      const angle = (k * Math.PI) / 4 + 0.01;
+      const far = { x: p.x + Math.cos(angle) * 200, y: p.y + Math.sin(angle) * 200 };
+      if (!all.some((body) => covered(p, far, body.pts))) return false;
+    }
+    return true;
+  }
+
+  const Walls = { bodies, clearSpans, freeSpans, indoors, freeFaces, adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, setBuild, setHigh, targets, snapMeasure };
 
   if (node && module.exports) module.exports = Walls;
   else root.Walls = Walls;

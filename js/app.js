@@ -4053,6 +4053,13 @@
   /* ---------- clearance warnings ---------- */
 
   let checked = { from: null, units: '', list: [] };
+  /* The floor under the one being drawn, and how far up this one is, for headroom over its stairs. */
+  function stairsBelow() {
+    const Fl = window.Floors, floors = Fl.all(state, state.wallThickness);
+    const i = floors.findIndex((f) => f.id === (state.floor || Fl.GROUND));
+    if (i <= 0) return null;
+    return { elements: floors[i - 1].elements, climb: Fl.climbIn(floors, floors[i - 1].id), slab: Fl.slabOf(floors[i]) };
+  }
   /* Worked out again only when the plan changes. */
   function clearances() {
     const units = `${state.units}|${state.precision}|${state.wallThickness}|${state.layers.map((l) => +l.visible).join('')}`;
@@ -4061,7 +4068,7 @@
       checked = {
         from: state.elements, units,
         list: window.Checks.warnings(visible(), {
-          usual: state.wallThickness, len: (m) => size(m) || '0',
+          usual: state.wallThickness, len: (m) => size(m) || '0', below: stairsBelow(),
           describe: (el) => ({ name: itemName(el), group: (L.match(el) || {}).group || '' }),
         }),
       };

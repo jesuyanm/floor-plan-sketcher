@@ -1,0 +1,31 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const Checks = require('../js/checks.js');
+const Mesh = require('../js/mesh3d.js');
+const St = require('../js/stairs.js');
+
+const stairs = { id: 's', type: 'stairs', c: { x: 0, y: 0 }, w: 3.6, h: 0.99, angle: 0, stair: { width: 0.99 } };
+const below = { elements: [stairs], climb: 2.7, slab: 0.25 };
+const floor = (x, w, lift) => ({ id: 'f', type: 'furniture', style: 'floorfill', c: { x, y: 0 }, w, h: 1, angle: 0, ...(lift ? { lift } : {}) });
+const warned = (el) => Checks.warnings([el], { below, describe: () => ({ name: 'floor', group: '' }), len: (m) => `${m.toFixed(2)} m` }).map((w) => w.text);
+const lay = St.layout({ ...stairs, tall: 2.7 });
+const upFirst = lay.steps[0].poly.reduce((t, p) => t + p.x, 0) / lay.steps[0].poly.length < 0 ? -1 : 1; // which end the foot is at
+
+test('floor over the foot of the stairs is fine, over the head it is not', () => {
+  assert.deepStrictEqual(warned(floor(upFirst * 1.6, 0.4)), []);
+  assert.match(warned(floor(-upFirst * 1.6, 0.4))[0], /closes off/);
+  assert.match(warned(floor(0, 0.6))[0], /headroom.*1\.95 m.*platform/);
+});
+
+test('raising it into a platform wins headroom, and a tall one asks for a guard', () => {
+  const said = warned(floor(0, 0.6, 1.4));
+  assert.strictEqual(said.length, 1);
+  assert.match(said[0], /guard/);
+});
+
+test('the extension is built as floor at its height', () => {
+  const flat = Mesh.build([floor(0, 1)], { height: 2.44, slab: 0.25 });
+  assert.ok(Math.abs(flat.min[1] + 0.25) < 1e-6 && flat.max[1] < 0.02, `${flat.min[1]} ${flat.max[1]}`);
+  const raised = Mesh.build([floor(0, 1, 0.5)], { height: 2.44, slab: 0.25 });
+  assert.ok(Math.abs(raised.max[1] - 0.5) < 1e-6);
+});

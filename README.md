@@ -102,8 +102,14 @@ A new staircase has 7" risers and 11" treads, and holds its 39" width and tread 
 until you type something else. The limits are those of the National Building Code, Alberta Edition, for stairs inside
 a home (Edmonton): risers 125 to 200 mm, treads 255 to 355 mm, width 860 mm or more, 3.7 m at most in one flight, and
 winders of 30 to 45 degrees turning no more than 90 degrees a set. The panel says when a choice breaks one. Headroom
-(1.95 m) is not checked. When a straight or L-shaped stair is bigger than its room, the panel
+(1.95 m) is checked only under a floor extension (below). When a straight or L-shaped stair is bigger than its room, the panel
 offers a reshaped L or winder stairs that fit with the same treads.
+
+**Building floor over a stairwell.** Go to the floor above and place **Floor extension over stairs** (or
+**Platform over stairs, raised**, for a stepped bulkhead or window seat) from Library > Stairs and structure,
+then stretch it over the opening. The warnings say when the stairs below have less than 1.95 m of headroom
+under it, how much higher it would need to be, and when a raised platform is over 60 cm and needs a guard.
+**Height off the floor** raises it. Confirm the final design with your municipality's inspector.
 
 ## Walls and corners
 
@@ -260,6 +266,8 @@ Tap the + on a wall to add a corner. Corner angles can be shown or hidden on the
 - **Made of** turns a wall, or all the walls of a room, into glass with black frames, a half wall (with or without glass above), a wood slat feature wall, an open slat divider, a fluted wall or fluted marble. **Wall height** lowers a wall below the ceiling; on a half wall it sets the solid part (42 inches to begin with).
 - **Options → Drawing → Open all doors / Close all doors**, also a button in the 3D view, sets every door at once; each door can still be set on its own.
 - Each room shows the length of every wall on the inside face and the outside face, and its floor area inside the walls. Under **Options > View**, "Show on the plan" has a separate tick box for inside sizes, outside sizes, centre-line sizes, door and window widths, floor area and corner angles, so any mix can be shown. Exports follow the same ticks.
+- Each size is the clear stretch of that face. Where another wall meets or crosses a wall, its size splits into the
+  stretches either side, and a wall standing inside the house reads as inside on both faces.
 - Room names: "Room names (every room)" under "Show on the plan" shows or hides them all. A selected room also has **Show this room's name** for that one. Handwritten names hide the same way. Changing the tick for all rooms overrides the single ones.
 - Typed room widths and depths are inside sizes unless you switch "Typed sizes are".
 - The Measure tool places a measurement between two points. Its ends catch on corners and wall faces.
