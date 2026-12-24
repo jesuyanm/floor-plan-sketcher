@@ -1154,9 +1154,9 @@
     $('preview-bar').hidden = !preview;
     if (!preview) return;
     const here = (state.floor || Fl.GROUND) === preview.floorId;
-    $('preview-text').textContent = preview.m.reason ? `Cannot be used: it ${preview.m.reason}. Red marks show where.`
+    $('preview-text').textContent = preview.m.reason ? `As the plan is, this ${preview.m.reason}. Red marks show where. Apply it anyway if you will move what is in the way.`
       : `${layoutName(preview.m)}. Dashed: your stairs. Green: floor over them. Red: left open. Yellow: room to get on. Dot: lowest headroom.`;
-    $('preview-apply').disabled = !!preview.m.reason;
+    $('preview-apply').textContent = preview.m.reason ? 'Apply anyway' : 'Apply';
     $('preview-floor').textContent = here ? 'Look upstairs' : 'Look at the stairs’ floor';
     $('preview-floor').hidden = floorsNow().length < 2;
   }
@@ -1670,9 +1670,13 @@
         accepts: (m) => { const got = of(m.el); return !!got.rect && got.area > had + 0.2; },
       });
       const best = out.options.map((m) => ({ m, got: of(m.el) })).sort((a, b) => b.got.area - a.got.area).slice(0, 4);
+      // with none that fit, the ones something stands in the way of, so it can be seen and moved
+      const barred = best.length ? [] : (out.barred || []).map((m) => ({ m, got: of(m.el) })).sort((a, b) => b.got.area - a.got.area)
+        .filter((c, i, list) => list.findIndex((d) => Math.abs(d.got.area - c.got.area) < 0.05 && d.m.plan.kind === c.m.plan.kind) === i).slice(0, 4);
       $('stair-build-found').textContent = best.length ? 'These stairs give a bigger rectangle. Preview one, then Apply.'
-        : 'No stairs that fit here, with what you have locked, give a bigger rectangle.';
-      $('stair-build-options').replaceChildren(...best.map(({ m, got }) => layoutCard(m, out.now, () => startPreview(m, out.now, true, spec),
+        : barred.length ? 'Bigger rectangles are possible, but something is in the way of each. Preview one to see it in red.'
+          : 'No stairs of this kind, with what you have locked, give a bigger rectangle.';
+      $('stair-build-options').replaceChildren(...[...best, ...barred].map(({ m, got }) => layoutCard(m, out.now, () => startPreview(m, out.now, true, spec),
         `${sq(got.area)} rectangle, ${lengthText(got.rect.w)} by ${lengthText(got.rect.h)}: ${layoutName(m)}`)));
     }, 30);
   }

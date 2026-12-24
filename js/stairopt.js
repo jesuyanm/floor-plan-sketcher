@@ -269,7 +269,7 @@
     }, 0);
     now.strips = strips(now, near);
     now.label = comfortOf(now);
-    const had = clashes(now, near), hadUp = upstairs(now), blocked = {}, refused = [];
+    const had = clashes(now, near), hadUp = upstairs(now), blocked = {}, refused = [], barred = [];
     const found = [];
     let tried = 0, most = 0;
     const preferred = { tread: prefs.tread || St.TREAD, rise: prefs.rise || 0.19 };
@@ -298,6 +298,8 @@
         if (other) bad = ['stacked', other];
         Object.assign(m, { moved, turned, strips: strips(m, near) });
         if (bad) {
+          // what would give what was asked for, but for something in the way
+          if (accepts && accepts({ ...m, el: placed })) barred.push({ el: placed, ...m, ...compare(m, now), label: comfortOf(m), reason: bad[1] });
           blocked[bad[0]] = (blocked[bad[0]] || 0) + 1;
           if (bad[0] !== 'outside' && now.opening - m.opening > 0.2) refused.push({ el: placed, ...m, reason: bad[1] });
           continue;
@@ -329,7 +331,7 @@
     const reasons = () => [...new Set(Object.keys(blocked).map((k) => (BLOCKED.find(([key]) => key === k) || [k, k === 'upstairs' ? 'would open the floor upstairs under a wall, doorway or furniture' : k === 'beams' ? 'would pass too close under a beam' : 'would clash with the stair below'])[1]))].join(', or ');
     const why = options.length ? '' : want ? 'No layout that fits gives that.'
       : found.length || tried ? `Your stairs are already the best practical layout here.${Object.keys(blocked).length ? ` Some layouts were ruled out: they ${reasons()}.` : ''}` : 'No other layout meets code for this height.';
-    return { now, options, others, refused: refused.slice(0, 2), optimized: !options.length && !want, tried, blocked, why, most };
+    return { barred, now, options, others, refused: refused.slice(0, 2), optimized: !options.length && !want, tried, blocked, why, most };
   }
 
   const StairOpt = { optimize, measure, comfortOf, compare, ends, arriving, hand, overhead, under, approach, MODES, HEADROOM };
