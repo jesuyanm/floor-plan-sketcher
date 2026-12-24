@@ -659,3 +659,5 @@ h1 #home-button { display: block; }
 #schedule-body { overflow-x: auto; margin-bottom: 12px; }
 #schedule-body table { border-collapse: collapse; font-size: 13px; }
 #schedule-body th, #schedule-body td { padding: 5px 8px 5px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+#three-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; margin: 0; padding: 12px 18px; border-radius: 10px; background: #fff; border: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
+#three-wait[hidden] { display: none; }

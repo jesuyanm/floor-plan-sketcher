@@ -120,8 +120,28 @@
     return shape;
   }
 
+  /* A list of vertices, ten numbers each, kept packed as it grows: a big plan has millions of them. */
+  class Verts {
+    constructor() { this.data = new Float32Array(1280); this.length = 0; }
+    /* Room for `more` numbers on the end; returns the store to write them into. */
+    room(more) {
+      if (this.length + more > this.data.length) {
+        const bigger = new Float32Array(Math.max(this.data.length * 2, this.length + more));
+        bigger.set(this.data);
+        this.data = bigger;
+      }
+      return this.data;
+    }
+    push(a, b, c, d, e, f, g, h, i, j) {
+      const to = this.room(10), n = this.length;
+      to[n] = a; to[n + 1] = b; to[n + 2] = c; to[n + 3] = d; to[n + 4] = e; to[n + 5] = f; to[n + 6] = g; to[n + 7] = h; to[n + 8] = i; to[n + 9] = j;
+      this.length = n + 10;
+    }
+    packed() { return this.data.slice(0, this.length); }
+  }
+
   function builder() {
-    const solid = [], clear = [], lines = [], clearLines = [], trimLines = [];
+    const solid = new Verts(), clear = new Verts(), lines = new Verts(), clearLines = new Verts(), trimLines = new Verts();
     const edge = (to, a, b) => {
       for (const p of [a, b]) to.push(p[0], p[1], p[2], 0, 1, 0, 0, 0, 0, 1);
     };
@@ -211,15 +231,20 @@
       const [a, b, c] = axis;
       // normals follow the inverse of the stretch: each axis divided by its own length squared
       const by = axis.map((v) => 1 / (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] || 1));
-      const to = model.alpha ? clear : solid;
-      for (let i = 0, k = 0; i < verts.length; i += 3, k += 4) {
+      const to = model.alpha ? clear : solid, data = to.room((verts.length / 3) * 10);
+      let n = to.length;
+      for (let i = 0, k = 0; i < verts.length; i += 3, k += 4, n += 10) {
         const x = verts[i], y = verts[i + 1], z = verts[i + 2];
         const nx = normals[i] * by[0], ny = normals[i + 1] * by[1], nz = normals[i + 2] * by[2];
         const wx = a[0] * nx + b[0] * ny + c[0] * nz, wy = a[1] * nx + b[1] * ny + c[1] * nz, wz = a[2] * nx + b[2] * ny + c[2] * nz;
         const l = Math.hypot(wx, wy, wz) || 1;
-        to.push(o[0] + a[0] * x + b[0] * y + c[0] * z, o[1] + a[1] * x + b[1] * y + c[1] * z, o[2] + a[2] * x + b[2] * y + c[2] * z,
-          wx / l, wy / l, wz / l, paint[k], paint[k + 1], paint[k + 2], paint[k + 3]);
+        data[n] = o[0] + a[0] * x + b[0] * y + c[0] * z;
+        data[n + 1] = o[1] + a[1] * x + b[1] * y + c[1] * z;
+        data[n + 2] = o[2] + a[2] * x + b[2] * y + c[2] * z;
+        data[n + 3] = wx / l; data[n + 4] = wy / l; data[n + 5] = wz / l;
+        data[n + 6] = paint[k]; data[n + 7] = paint[k + 1]; data[n + 8] = paint[k + 2]; data[n + 9] = paint[k + 3];
       }
+      to.length = n;
       const { edges } = model;
       if (!model.alpha) for (let i = 0; i + 5 < edges.length; i += 6) edge(lines, place(edges[i], edges[i + 1], edges[i + 2]), place(edges[i + 3], edges[i + 4], edges[i + 5]));
     }
@@ -1509,9 +1534,9 @@
     }
 
     let min = [Infinity, 0, Infinity], max = [-Infinity, 0, -Infinity];
-    for (const list of [b3.solid, b3.clear]) {
-      for (let i = 0; i < list.length; i += 10) {
-        for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], list[i + k]); max[k] = Math.max(max[k], list[i + k]); }
+    for (const { data, length } of [b3.solid, b3.clear]) {
+      for (let i = 0; i < length; i += 10) {
+        for (let k = 0; k < 3; k++) { const v = data[i + k]; if (v < min[k]) min[k] = v; if (v > max[k]) max[k] = v; }
       }
     }
     if (!Number.isFinite(min[0])) { min = [-3, 0, -3]; max = [3, 0, 3]; }
@@ -1529,8 +1554,8 @@
       spots.forEach((p, i) => { if (Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.hypot(spots[best][0] - from[0], spots[best][1] - from[1])) best = i; });
       route.push(spots.splice(best, 1)[0]);
     }
-    return { spots: route, solid: new Float32Array(b3.solid), clear: new Float32Array(b3.clear), lines: new Float32Array(b3.lines),
-      clearLines: new Float32Array(b3.clearLines), trimLines: new Float32Array(b3.trimLines), ceiling: new Float32Array(up.solid), ceilingLines: new Float32Array(up.lines), ceilingAt: height, min, max };
+    return { spots: route, solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed(),
+      clearLines: b3.clearLines.packed(), trimLines: b3.trimLines.packed(), ceiling: up.solid.packed(), ceilingLines: up.lines.packed(), ceilingAt: height, min, max };
   }
 
   /* Whether an item has a countertop whose thickness can be chosen. */

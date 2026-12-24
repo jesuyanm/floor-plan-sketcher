@@ -40,6 +40,7 @@
   let pending = null;   // a stroke waiting for the user's answer
   let lastGuess = null; // the last auto-correction, so it can be changed
   let action = null;    // current pointer gesture
+  let lastBuilt = { key: '', mesh: null }; // the last 3D model, used again while nothing in it has changed
   let ghost = null;     // raw ink fading out after a correction
   let spaceDown = false;
   let placing = null;   // a library item waiting to be put down
@@ -3003,8 +3004,9 @@
     if (!$('library').hidden) { buildLibrary(); filterLibrary(); }
   }
   if (Mo) {
-    Mo.onChange(syncModelEntries); Mo.load();
+    Mo.onChange(() => { lastBuilt.key = ''; syncModelEntries(); }); Mo.load();
     Mo.onArrival((model) => { // a model that was still on its way is now ready to draw, and its pieces to list
+      lastBuilt.key = '';
       draw();
       if ([...selected].some((id) => { const e = byId(id); return e && e.model === model.id; })) refreshInspector();
     });
@@ -5553,8 +5555,12 @@
   const climb = () => Fl.climb(state, wallHeight()); // how far a staircase here has to go
   const drop = () => Fl.drop(state, wallHeight()); // and how far one going down has to drop
   const SHOW_KEY = 'floorplan.floorshow.v1';
-  const model3d = () => window.Mesh3D.stack(floorsNow(), { current: state.floor, show: $('three-show').value, usual: state.wallThickness,
-    seen: (f) => M.visibleElements(f) });
+  function model3d() {
+    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness };
+    const floors = floorsNow(), key = JSON.stringify([floors, state.layers, options]);
+    if (lastBuilt.key !== key) lastBuilt = { key, mesh: window.Mesh3D.stack(floors, { ...options, seen: (f) => M.visibleElements(f) }) };
+    return lastBuilt.mesh;
+  }
 
   $('three-open').addEventListener('click', () => {
     closePopups();
@@ -5566,6 +5572,12 @@
     $('three-show-row').hidden = state.floors.length < 2;
     $('three-show').value = localStorage.getItem(SHOW_KEY) || 'up';
     $('three').showModal();
+    // a big plan takes a moment to build, so the window and its notice are put on screen first
+    $('three-wait').hidden = false;
+    requestAnimationFrame(() => setTimeout(build3d));
+  });
+  function build3d() {
+    if (!$('three').open) return;
     try {
       if (!three) three = window.View3D.create($('three-canvas'));
       if (typeof applyStyle === 'function') { let drawn = true; try { drawn = localStorage.getItem('floorplan.style3d.v1') !== 'real'; } catch { /* default */ } applyStyle(drawn); }
@@ -5579,11 +5591,12 @@
       if (!state.person) standAtStart();
       if (state.person) goInside({ x: state.person.x, z: state.person.y, yaw: state.person.yaw });
       doorsLabel();
+      $('three-wait').hidden = true;
     } catch (error) {
       $('three').close();
       say(error.message);
     }
-  });
+  }
   const CEILING_KEY = 'floorplan.ceilings.v1';
   $('three-ceiling').addEventListener('change', (e) => {
     localStorage.setItem(CEILING_KEY, e.target.value);
