@@ -330,6 +330,7 @@
       ctx.stroke();
       ctx.restore();
     }
+    if (state.show.warnings !== false) drawWarnings(px);
     if (personShown()) drawPerson(px);
     if (action && action.kind === 'measure') R.drawMeasure(ctx, view, state, { a: action.from, b: action.to });
     if (selected.size && selecting() && !(action && action.kind === 'lasso')) { drawFront(px); drawHandles(px); }
@@ -3306,6 +3307,16 @@
     submitLabel();
     canvas.focus({ preventScroll: true });
 
+    // tapping a warning mark says what is wrong there
+    const warned = !placing && !pasting && e.button === 0 && !spaceDown
+      && (['select', 'lasso', 'pan'].includes(tool) || (penSeen && e.pointerType === 'touch')) && warningAt(p);
+    if (warned) {
+      say(warned.text.charAt(0).toUpperCase() + warned.text.slice(1));
+      fingerDown = null;
+      pointers.delete(e.pointerId);
+      return;
+    }
+
     // the person can be picked up with a finger, or with the Pencil when it is not drawing
     if (personShown() && !placing && !pasting && e.button === 0 && !spaceDown
       && (['select', 'lasso', 'pan'].includes(tool) || (penSeen && e.pointerType === 'touch'))) {
@@ -3916,21 +3927,33 @@
   const area = (m2) => R.formatArea(m2, state.units);
   const size = (m) => (m > 0 ? U.formatLength(m, state.units, state.precision) : '');
 
-  /* Items alike in name and size are counted together. */
-  function inventory() {
-    const items = new Map();
+  const OPENING_TYPES = ['door', 'sliding', 'opening', 'window'];
+  const itemName = (el) => (OPENING_TYPES.includes(el.type) ? (L.match(el) || {}).name || M.TYPE_NAMES[el.type]
+    : nameOf(el) === M.TYPE_NAMES[el.type] ? (L.match(el) || {}).name || nameOf(el) : nameOf(el));
+
+  /* The room a point is in; an open-plan area names the spot before the room around it does. */
+  function roomNamer() {
+    const rooms = visible().filter((e) => e.type === 'room').map((r, i) => ({ r, name: r.label || `Room ${i + 1}`, ring: M.ring(r) }));
+    rooms.sort((a, b) => !!b.r.zone - !!a.r.zone);
+    return (p) => (rooms.find((q) => G.pointInPolygon(p, q.ring)) || { name: '' }).name;
+  }
+
+  /* Items alike in name, size and room are counted together. Doors and windows are counted for the whole floor. */
+  function inventory(openings) {
+    const items = new Map(), roomAt = roomNamer();
     for (const el of visible()) {
-      const opening = ['door', 'sliding', 'opening', 'window'].includes(el.type);
-      if (!opening && !M.BOXED.includes(el.type)) continue;
-      const name = opening ? (L.match(el) || {}).name || M.TYPE_NAMES[el.type] : nameOf(el) === M.TYPE_NAMES[el.type]
-        ? (L.match(el) || {}).name || nameOf(el) : nameOf(el);
+      const opening = OPENING_TYPES.includes(el.type);
+      if (opening !== openings || (!opening && !M.BOXED.includes(el.type))) continue;
+      const name = itemName(el);
       const row = [el.label && el.label !== name ? `${name} (${el.label})` : name,
-        size(opening ? G.dist(el.a, el.b) : el.w), opening ? '' : size(el.h), size(el.tall), size(el.lift)];
+        size(opening ? G.dist(el.a, el.b) : el.w), size(opening ? el.tall : el.h), size(opening ? el.lift : el.tall)];
+      if (!opening) row.unshift(roomAt(el.c));
       const key = row.join('|');
       if (!items.has(key)) items.set(key, { count: 0, row });
       items.get(key).count++;
     }
-    return [...items.values()].sort((a, b) => a.row[0].localeCompare(b.row[0])).map((v) => [v.count, ...v.row]);
+    return [...items.values()].sort((a, b) => a.row[0].localeCompare(b.row[0]) || a.row[1].localeCompare(b.row[1]))
+      .map((v) => (openings ? [v.count, ...v.row] : [v.row[0], v.count, ...v.row.slice(1)]));
   }
 
   function roomList() {
@@ -3942,8 +3965,51 @@
     });
   }
 
-  const ITEM_HEADS = ['Count', 'Item', 'Width', 'Depth', 'Height', 'Off floor'];
+  const FLOOR_NAMES = { chevron: 'Chevron wood', herringbone: 'Herringbone wood', paleoak: 'Pale oak', limestone: 'Limestone', tile: 'Tile', marble: 'Marble', wood: 'Wood boards', slab: 'Concrete', grass: 'Grass', deck: 'Decking', water: 'Water' };
+  /* What each room takes: flooring, ceiling, wall paint and trim. Open-plan areas are part of their room. */
+  function materialList() {
+    const openings = visible().filter((e) => OPENING_TYPES.includes(e.type));
+    const total = { floor: 0, ceiling: 0, paint: 0, baseboard: 0, crown: 0 }, floors = new Map();
+    const length = (m) => size(m) || '–', flat = (m2) => (m2 > 0 ? area(m2) : '–');
+    const rows = visible().filter((e) => e.type === 'room' && !e.zone).map((room, i) => {
+      const kind = room.floor || R.floorKind(room.label), outdoor = ['grass', 'deck', 'water'].includes(kind);
+      const m = window.Checks.roomMaterials(room, openings, {
+        usual: state.wallThickness, tall: wallHeight(), gaps: window.Mesh3D.gapsIn, height: window.Mesh3D.heights, outdoor,
+      });
+      const finish = FLOOR_NAMES[kind] || 'Wood boards';
+      for (const key of Object.keys(total)) total[key] += m[key];
+      floors.set(finish, (floors.get(finish) || 0) + m.floor);
+      return [room.label || `Room ${i + 1}`, finish, flat(m.floor), flat(m.paint), flat(m.ceiling), length(m.baseboard), length(m.crown)];
+    });
+    if (rows.length) rows.push(['All rooms', '', flat(total.floor), flat(total.paint), flat(total.ceiling), length(total.baseboard), length(total.crown)]);
+    const order = [...floors].map(([name, m2]) => [`${name} flooring`, area(m2), 'Add about 10% for cutting and waste']);
+    if (total.paint > 0) order.push(['Wall paint', `${window.Checks.litres(total.paint)} L`, `${window.Checks.COATS} coats`]);
+    if (total.ceiling > 0) order.push(['Ceiling paint', `${window.Checks.litres(total.ceiling)} L`, `${window.Checks.COATS} coats`]);
+    if (total.baseboard > 0) order.push(['Baseboard', length(total.baseboard), 'Add about 10% for cuts']);
+    if (total.crown > 0) order.push(['Crown moulding', length(total.crown), 'Add about 10% for cuts']);
+    return { rows, order };
+  }
+
+  const ITEM_HEADS = ['Room', 'Count', 'Item', 'Width', 'Depth', 'Height'];
+  const OPENING_HEADS = ['Count', 'Door or window', 'Width', 'Height', 'Off floor'];
   const ROOM_HEADS = ['Room', 'Inside width', 'Inside depth', 'Floor area'];
+  const MATERIAL_HEADS = ['Room', 'Floor finish', 'Flooring', 'Wall paint', 'Ceiling', 'Baseboard', 'Crown'];
+  const ORDER_HEADS = ['Material', 'Amount', 'Note'];
+  const MATERIAL_NOTE = 'Worked out from the drawing, with doors and windows taken out of the walls. Paint is at 10 m² a litre. Walls standing on their own are not counted. Measure on site before ordering.';
+
+  /* Each part of the list: a heading, its columns, its rows and what to say when there are none. */
+  function listSections() {
+    const materials = materialList();
+    return [
+      ['To order', ORDER_HEADS, materials.order, 'Draw a room to see what it takes.'],
+      ['Materials by room', MATERIAL_HEADS, materials.rows, 'No rooms drawn yet.'],
+      ['Room sizes', ROOM_HEADS, roomList().map((r) => [r.name, r.w, r.h, area(r.m2)]), 'No rooms drawn yet.'],
+      ['Furniture and objects', ITEM_HEADS, inventory(false), 'Nothing placed yet. Add things from the Library.'],
+      ['Doors and windows', OPENING_HEADS, inventory(true), 'No doors or windows yet.'],
+    ];
+  }
+  const listParts = () => [...listSections().flatMap(([title, heads, rows, none]) => [control('h3', { textContent: title }),
+    rows.length ? table(heads, rows) : control('p', { textContent: none })]), control('p', { textContent: MATERIAL_NOTE })];
 
   function table(heads, rows) {
     const out = control('table', {});
@@ -3959,16 +4025,72 @@
   function showList() {
     closePopups();
     $('menu').open = false;
-    const items = inventory(), rooms = roomList();
-    const total = rooms.reduce((sum, r) => sum + r.m2, 0);
-    const parts = [control('h3', { textContent: rooms.length ? `Rooms: ${area(total)} inside` : 'Rooms' })];
-    parts.push(rooms.length ? table(ROOM_HEADS, rooms.map((r) => [r.name, r.w, r.h, area(r.m2)])) : control('p', { textContent: 'No rooms drawn yet.' }));
-    parts.push(control('h3', { textContent: 'Furniture, doors and windows' }));
-    parts.push(items.length ? table(ITEM_HEADS, items) : control('p', { textContent: 'Nothing placed yet. Add things from the Library.' }));
-    $('list-body').replaceChildren(...parts);
-    $('list-save').disabled = !items.length && !rooms.length;
+    $('list-body').replaceChildren(...listParts());
+    $('list-save').disabled = $('list-print').disabled = !listSections().some(([, , rows]) => rows.length);
     $('list').showModal();
   }
+
+  /* ---------- clearance warnings ---------- */
+
+  let checked = { from: null, units: '', list: [] };
+  /* Worked out again only when the plan changes. */
+  function clearances() {
+    const units = `${state.units}|${state.precision}|${state.wallThickness}|${state.layers.map((l) => +l.visible).join('')}`;
+    if (checked.from !== state.elements || checked.units !== units) {
+      checked = {
+        from: state.elements, units,
+        list: window.Checks.warnings(visible(), {
+          usual: state.wallThickness, len: (m) => size(m) || '0',
+          describe: (el) => ({ name: itemName(el), group: (L.match(el) || {}).group || '' }),
+        }),
+      };
+    }
+    return checked.list;
+  }
+  const warningAt = (p) => (state.show.warnings === false ? null : clearances().find((w) => G.dist(p, toScreen(w.at)) < 16));
+
+  function drawWarnings(px) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${13 * px}px system-ui, sans-serif`;
+    for (const { at } of clearances()) {
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, 9 * px, 0, Math.PI * 2);
+      ctx.fillStyle = '#f2b632';
+      ctx.fill();
+      ctx.lineWidth = 1.5 * px;
+      ctx.strokeStyle = '#1c2326';
+      ctx.stroke();
+      ctx.fillStyle = '#1c2326';
+      ctx.fillText('!', at.x, at.y + 0.5 * px);
+    }
+    ctx.restore();
+  }
+
+  function showWarnings() {
+    closePopups();
+    $('menu').open = false;
+    const list = clearances();
+    $('warnings-body').replaceChildren(list.length ? control('ul', {}) : control('p', { textContent: 'Nothing is too tight on this floor.' }));
+    for (const w of list) {
+      const button = control('button', { type: 'button', textContent: w.text.charAt(0).toUpperCase() + w.text.slice(1) });
+      button.addEventListener('click', () => { // show the place on the plan
+        $('warnings').close();
+        view.x = stage.clientWidth / 2 - w.at.x * view.scale;
+        view.y = stage.clientHeight / 2 - w.at.y * view.scale;
+        state.show = { ...state.show, warnings: true };
+        document.querySelector('[data-show="warnings"]').checked = true;
+        draw();
+      });
+      const row = control('li', {});
+      row.append(button);
+      $('warnings-body').firstChild.append(row);
+    }
+    $('warnings').showModal();
+  }
+  $('opt-warnings').addEventListener('click', showWarnings);
+  $('warnings-close').addEventListener('click', () => $('warnings').close());
 
   /* A spreadsheet file. Text that a spreadsheet would read as a formula is quoted off. */
   function csv(rows) {
@@ -4019,10 +4141,16 @@
   $('opt-list').addEventListener('click', showList);
   $('list-close').addEventListener('click', () => $('list').close());
   $('list-save').addEventListener('click', () => {
-    const rows = [ROOM_HEADS, ...roomList().map((r) => [r.name, r.w, r.h, area(r.m2)]), [], ITEM_HEADS, ...inventory()];
+    const rows = [...listSections().flatMap(([title, heads, body]) => [[title], heads, ...body, []]), [MATERIAL_NOTE]];
     const url = URL.createObjectURL(new Blob(['\ufeff', csv(rows)], { type: 'text/csv' }));
     download('floor-plan-list.csv', url);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $('list-print').addEventListener('click', () => {
+    $('print-sheet').replaceChildren(control('h1', { textContent: 'Materials and items' }), ...listParts());
+    $('list').close();
+    document.body.classList.add('printing-sheet');
+    window.print();
   });
 
   $('clear').addEventListener('click', () => {
@@ -5544,7 +5672,7 @@
   state.snap = state.snap > 0 ? state.snap : 0.1;
   view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
-  state.show = { names: true, person: true, ...state.show }; // plans saved before names could be hidden show them
+  state.show = { names: true, person: true, warnings: true, ...state.show }; // plans saved before names could be hidden show them
   for (const box of document.querySelectorAll('[data-show]')) box.checked = !!state.show[box.dataset.show];
   $('opt-lock').checked = state.lockWalls;
   $('opt-hold').checked = state.holdOrigin;

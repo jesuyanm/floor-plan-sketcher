@@ -1,0 +1,216 @@
+/* Two things worked out from the drawn plan: clearance warnings, and how much flooring, paint and trim
+   each room takes. */
+(function (root) {
+  'use strict';
+  const need = (file, name) => (typeof require === 'function' && typeof module !== 'undefined' ? require(file) : root[name]);
+  const G = need('./geometry.js', 'Geo');
+  const M = need('./model.js', 'Model');
+  const W = need('./walls.js', 'Walls');
+
+  const OPENINGS = ['door', 'sliding', 'opening', 'window'];
+  const HINGED = ['', 'double', 'french', 'swing', 'pivot'];
+
+  /* ---------- what stands on the floor ---------- */
+
+  // lies flat, hangs overhead or is fixed to a wall, so nobody walks into it
+  const FLAT = /^(rug|roundrug|charcoalrug|waverug|floorvoid|floorhole|gablewall|yogamat|walltv|screen|curtain|skylight|ceilingfan|splashtile|splashslab|splashzellige|worktopslab|kitchentap|blacktap|underlight|soffit|outlet|grabbar|towelrail|drain|hatch|beam|ramp|railing|chimney|niche|landing)$/;
+  const OFF_FLOOR = ['Lighting', 'Electrical', 'Plan symbols', 'Decks and ground', 'Pools', 'Mirrors', 'People and pets'];
+  const NAMED_FLAT = /\b(rug|mat|runner|painting|artwork|wall art|mirror|pendant|chandelier|ceiling light|shelf, wall)\b/i;
+
+  const SEAT = /chair|stool|ottoman|pouf|bench/i;
+  const ISLAND = /island/i;
+  const KITCHEN = /^(kunit|kisland|basecab|cornercab|drawerbase|sinkbase|hobbase|doublesink|pantry|larder4|openlarder|larderwall|pantrywall|ovenwall|oventower|fridgesurround|steelfridge|frenchfridge|freezer|range|walloven|dishwasher|l|ucounter|island|bar|shakerisland|waterfall)$/;
+  const BIG_TYPES = ['bed', 'sofa', 'wardrobe', 'counter', 'stove', 'fridge', 'bath', 'shower', 'column'];
+  const BIG_STYLES = /^(dine|roundset|ovaltable|diningtall|diningcurve|pedtable|leathersofa|leathersectional|lowsofa2|lowsofa3|highsofa|highsofa2|lowsectional|usofa|curvedsofa|sofabed|sideboard|bookshelf|dresser|piano|grand|desk|ldesk|execdesk|washer|dryer|washstack)$/;
+  const DINING = /^(dine|roundset|ovaltable|diningtall|diningcurve|pedtable)$/;
+  const BESIDE_BED = /nightstand|bedside|night table/i;
+
+  function solid(el, name, group) {
+    if (!M.BOXED.includes(el.type) || !el.c || el.lift > 0.15) return false;
+    if (FLAT.test(el.style || '') || OFF_FLOOR.includes(group)) return false;
+    return !NAMED_FLAT.test(name);
+  }
+
+  /* ---------- geometry ---------- */
+
+  const corners = (el) => G.rectCorners(el.c, el.w, el.h, el.angle || 0);
+  const local = (el, x, y) => G.add(el.c, G.rotate({ x, y }, el.angle || 0));
+  const inside = (p, ring) => G.pointInPolygon(p, ring);
+
+  /* The clear distance between two four-cornered shapes that face each other along at least `share`
+     metres, or null when they only meet corner to corner. Below zero, they overlap. */
+  function gapBetween(a, b, share = 0.3) {
+    let best = null;
+    for (const shape of [a, b]) {
+      for (let i = 0; i < 2; i++) {
+        const u = G.unit(G.sub(shape[i + 1], shape[i])), n = { x: -u.y, y: u.x };
+        const span = (pts, axis) => { const d = pts.map((p) => G.dot(p, axis)); return [Math.min(...d), Math.max(...d)]; };
+        const [a0, a1] = span(a, u), [b0, b1] = span(b, u), [c0, c1] = span(a, n), [d0, d1] = span(b, n);
+        if (Math.min(c1, d1) - Math.max(c0, d0) < share) continue;
+        const gap = Math.max(b0 - a1, a0 - b1);
+        if (best === null || gap > best) best = gap;
+      }
+    }
+    return best;
+  }
+
+  /* The stretch of clear floor between two shapes: the point to mark it at. */
+  const between = (a, b) => G.mid(G.centroid(a), G.centroid(b));
+
+  /* Every wall of the plan as a four-cornered shape. */
+  function wallShapes(elements, usual) {
+    const out = [];
+    for (const el of elements) {
+      if (el.type === 'room' && !el.zone) {
+        const f = W.faces(M.ring(el), usual);
+        // each side of a wall comes as its [start, end]
+        f.inner.forEach(([from, to], i) => {
+          if (G.dist(from, to) > 0.02) out.push([from, to, f.outer[i][1], f.outer[i][0]]);
+        });
+      } else if (el.type === 'wall') {
+        const [one, two] = W.freeFaces(el, elements, usual);
+        out.push([one[0], one[1], two[1], two[0]]);
+      }
+    }
+    return out;
+  }
+
+  const roomOf = (p, rooms) => rooms.find((r) => inside(p, r.ring)) || null;
+
+  /* ---------- clearance ---------- */
+
+  /* `describe(el)` gives { name, group }; `len(m)` writes a length; `swings(el)` whether a door leaf turns.
+     Returns [{ text, at }]. */
+  function warnings(elements, { usual = W.DEFAULT, describe, len }) {
+    const rooms = elements.filter((e) => e.type === 'room' && !e.zone).map((r) => ({ ring: M.ring(r), name: r.label || '' }));
+    const things = elements.flatMap((el) => {
+      if (OPENINGS.includes(el.type) || !el.c) return [];
+      const { name, group } = describe(el);
+      if (!solid(el, name, group)) return [];
+      return [{ el, name, shape: corners(el), room: roomOf(el.c, rooms) }];
+    });
+    const walls = wallShapes(elements, usual);
+    const out = [];
+    const warn = (text, at, room) => out.push({ text: room && room.name ? `${room.name}: ${text}` : text, at });
+    // the first thing covering any of these points
+    const covering = (points, list) => list.find((t) => points.some((p) => inside(p, t.shape)));
+
+    for (const door of elements) {
+      if (!['door', 'sliding', 'opening'].includes(door.type)) continue;
+      const width = G.dist(door.a, door.b);
+      if (width < 0.2) continue;
+      const u = G.unit(G.sub(door.b, door.a)), n = { x: -u.y, y: u.x }, side = door.side || 1;
+      const at = (s, k) => G.add(G.add(door.a, G.mul(u, s)), G.mul(n, k));
+      let blocker = null;
+      if (door.type === 'door' && HINGED.includes(door.style || '')) {
+        const leaves = door.style === 'double' || door.style === 'french' ? [[0, 1, width / 2], [width, -1, width / 2]]
+          : door.style === 'pivot' ? [[width / 4, 1, width * 0.75]] : [[0, 1, width]];
+        const sweep = [];
+        for (const [hinge, way, radius] of leaves) {
+          for (let turn = 10; turn <= 85; turn += 7.5) {
+            for (const r of [0.35, 0.55, 0.75, 0.97]) {
+              const a = (turn * Math.PI) / 180;
+              sweep.push(at(hinge + way * radius * r * Math.cos(a), side * radius * r * Math.sin(a)));
+            }
+          }
+        }
+        blocker = covering(sweep, things);
+        if (blocker) warn(`the door swings into ${blocker.name}.`, G.centroid(blocker.shape), blocker.room);
+      }
+      for (const way of [1, -1]) {
+        const step = [];
+        for (let s = 0.12; s <= width - 0.11; s += 0.1) for (let k = 0.15; k <= 0.6; k += 0.09) step.push(at(s, way * k));
+        const found = covering(step, things);
+        if (found && found !== blocker) warn(`${found.name} is in front of a doorway. Leave 24 in (60 cm) clear.`, G.centroid(found.shape), found.room);
+      }
+    }
+
+    const isIsland = (t) => t.el.style === 'kisland' || ISLAND.test(t.name);
+    const isKitchen = (t) => KITCHEN.test(t.el.style || '') || ['counter', 'stove', 'fridge'].includes(t.el.type) || isIsland(t);
+    const isDining = (t) => DINING.test(t.el.style || '');
+    const isBig = (t) => !SEAT.test(t.name) && !/coffee|side table|end table/i.test(t.name)
+      && (BIG_TYPES.includes(t.el.type) || BIG_STYLES.test(t.el.style || '') || isKitchen(t) || isDining(t));
+
+    for (let i = 0; i < things.length; i++) {
+      const a = things[i];
+      for (let j = i + 1; j < things.length; j++) {
+        const b = things[j];
+        if (a.room !== b.room) continue;
+        const island = (isIsland(a) && isKitchen(b)) || (isIsland(b) && isKitchen(a));
+        if (!island && !(isBig(a) && isBig(b))) continue;
+        const gap = gapBetween(a.shape, b.shape);
+        if (gap === null) continue;
+        if (island && gap > 0.15 && gap < 1.06) warn(`${len(gap)} between ${a.name} and ${b.name}. A kitchen aisle wants 42 in (107 cm).`, between(a.shape, b.shape), a.room);
+        else if (!island && gap > 0.15 && gap < 0.6) warn(`only ${len(gap)} to walk between ${a.name} and ${b.name}.`, between(a.shape, b.shape), a.room);
+      }
+    }
+
+    for (const t of things) {
+      const { el } = t;
+      const near = (limit, floor) => walls.map((w) => ({ w, gap: gapBetween(t.shape, w) }))
+        .filter(({ w, gap }) => gap !== null && gap > floor && gap < limit && roomOf(G.mid(el.c, G.centroid(w)), rooms) === t.room)
+        .sort((p, q) => p.gap - q.gap)[0];
+      if (isIsland(t)) {
+        const tight = near(0.9, 0.15);
+        if (tight) warn(`${len(tight.gap)} between ${t.name} and the wall. Leave at least 36 in (90 cm).`, between(t.shape, tight.w), t.room);
+      } else if (isDining(t)) {
+        const tight = near(0.6, -0.05);
+        if (tight) warn(`no room to pull out the chairs of ${t.name}: ${len(Math.max(0, tight.gap))} to the wall.`, between(t.shape, tight.w), t.room);
+      }
+      const others = things.filter((o) => o !== t);
+      const taken = (points, skip) => points.some((p) => walls.some((w) => inside(p, w)) || others.some((o) => o !== skip && inside(p, o.shape)));
+      if (el.type === 'toilet' && !/bidet|urinal/i.test(t.name)) {
+        const front = [];
+        for (let x = -el.w / 2 + 0.05; x <= el.w / 2 - 0.04; x += 0.08) for (let d = 0.06; d <= 0.52; d += 0.09) front.push(local(el, x, el.h / 2 + d));
+        if (taken(front)) warn('less than 21 in (53 cm) clear in front of the toilet.', el.c, t.room);
+        const sides = [-0.36, 0.36].flatMap((x) => [-0.1, 0.05, 0.2].map((y) => local(el, x, y)));
+        if (taken(sides)) warn('the middle of the toilet is under 15 in (38 cm) from a wall or fixture.', el.c, t.room);
+      }
+      if (el.type === 'bed') {
+        const side = (way) => {
+          const points = [];
+          for (let y = -el.h * 0.1; y <= el.h * 0.4; y += 0.15) for (const d of [0.15, 0.35, 0.55]) points.push(local(el, way * (el.w / 2 + d), y));
+          return points.some((p) => walls.some((w) => inside(p, w)) || others.some((o) => !BESIDE_BED.test(o.name) && inside(p, o.shape)));
+        };
+        if (side(-1) && side(1)) warn(`less than 24 in (60 cm) to get in on either side of ${t.name}.`, el.c, t.room);
+      }
+    }
+    return out.filter((w, i) => out.findIndex((o) => o.text === w.text && G.dist(o.at, w.at) < 0.3) === i);
+  }
+
+  /* ---------- materials ---------- */
+
+  const COATS = 2, COVER = 10; // square metres a litre, a coat
+
+  /* What one room takes. `height(o)` gives [bottom, top] of an opening. All lengths in metres. */
+  function roomMaterials(room, openings, { usual = W.DEFAULT, tall, gaps, height, outdoor = false }) {
+    const ring = M.ring(room), f = W.faces(ring, usual);
+    const floor = W.insideArea(ring, usual);
+    if (outdoor) return { floor, ceiling: 0, paint: 0, baseboard: 0, crown: 0 };
+    const high = room.double ? tall * 2 : tall;
+    let around = 0, holes = 0, doorways = 0;
+    ring.forEach((p, i) => {
+      const j = (i + 1) % ring.length, inner = G.dist(f.inner[i][0], f.inner[i][1]);
+      around += inner;
+      for (const g of gaps(p, ring[j], f.walls[i].t, openings)) {
+        const [lo, hi] = height(g.o, high), wide = Math.min(g.to - g.from, inner);
+        holes += wide * Math.max(0, hi - lo);
+        if (lo <= 0.01) doorways += wide;
+      }
+    });
+    const bare = room.mouldings === false;
+    return {
+      floor,
+      ceiling: floor,
+      paint: Math.max(0, around * high - holes),
+      baseboard: room.baseboard === 'none' ? 0 : Math.max(0, around - doorways),
+      crown: (room.crown || (bare ? 'none' : '')) === 'none' ? 0 : around,
+    };
+  }
+
+  const litres = (m2) => (m2 > 0 ? Math.ceil((m2 * COATS) / COVER) : 0);
+
+  const Checks = { warnings, roomMaterials, litres, gapBetween, solid, COATS, COVER };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Checks;
+  else root.Checks = Checks;
+})(this);

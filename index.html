@@ -133,6 +133,7 @@
           <label class="row"><input type="checkbox" data-show="area" checked> Floor area</label>
           <label class="row"><input type="checkbox" data-show="angles" checked> Corner angles</label>
           <label class="row"><input type="checkbox" data-show="person" checked> Person, where the 3D view starts</label>
+          <label class="row"><input type="checkbox" data-show="warnings" checked> Clearance warnings</label>
         </fieldset>
           <label class="row"><input type="checkbox" id="opt-colour"> Show the plan in colour</label>
           <label class="row">Walls drawn
@@ -169,7 +170,8 @@
           </div>
           <h3>Lists to print</h3>
           <div class="tiles">
-            <button type="button" id="opt-list"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span>Rooms and furniture</span></button>
+            <button type="button" id="opt-list"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span>Materials and items</span></button>
+            <button type="button" id="opt-warnings"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg><span>Clearance check</span></button>
             <button type="button" id="opt-schedule"><svg class="ic" aria-hidden="true"><use href="#i-cabinet"/></svg><span>Cabinet sizes</span></button>
           </div>
           <h3>This app</h3>
@@ -581,11 +583,20 @@
   </dialog>
 
   <dialog id="list" class="sheet wide" aria-labelledby="list-title">
-    <h2 id="list-title">What is in this plan</h2>
+    <h2 id="list-title">Materials and items on this floor</h2>
     <div id="list-body"></div>
     <div class="actions">
-      <button type="button" id="list-save" class="primary">Download spreadsheet (CSV)</button>
+      <button type="button" id="list-print" class="primary">Print or save as PDF</button>
+      <button type="button" id="list-save">Download spreadsheet (CSV)</button>
       <button type="button" id="list-close" class="quiet">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="warnings" class="sheet" aria-labelledby="warnings-title">
+    <h2 id="warnings-title">Clearance check</h2>
+    <div id="warnings-body"></div>
+    <div class="actions">
+      <button type="button" id="warnings-close" class="quiet">Close</button>
     </div>
   </dialog>
 
@@ -1016,6 +1027,7 @@
   <script src="js/view3d.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/schedule.js"></script>
+  <script src="js/checks.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

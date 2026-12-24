@@ -206,7 +206,8 @@ Select a door and set **How far open** with the slider or its buttons: 0 to 180 
   fill colour and "Show its name on the plan".
 - **Copy** and **Paste** (`Ctrl+C`, `Ctrl+V`), **Duplicate** (`Ctrl+D`), **Group** and **Ungroup**. With several selected, line them up or space them out.
 - Options > Drawing, **Lock walls and rooms**, keeps the building still while you arrange.
-- Options > Files, **Rooms and furniture**, counts what is in the plan with sizes and floor areas, and saves it as CSV.
+- Options > Files, **Materials and items**, gives what to order (flooring, wall and ceiling paint, baseboard, crown), what each room takes, room sizes, the furniture and objects in each room, and the doors and windows. It prints, saves as a PDF or downloads as a spreadsheet. It covers the floor you are on.
+- **Clearance warnings** are the yellow ! marks on the plan: a door that swings into something, a blocked doorway, a tight way between large pieces, a narrow kitchen aisle, chairs with no room to pull out, and too little room round a toilet or bed. Tap a mark with Select (or a finger when you draw with the Pencil) to read it, see them all with Options > Files > **Clearance check**, or hide them in Options > View. They are a guide, not a code inspection.
 
 **Edit lines** in the panel opens a window for changing how one piece of furniture or fixture is drawn: move
 points or whole lines, draw new ones, erase, or go back to the original. Nothing changes until you press

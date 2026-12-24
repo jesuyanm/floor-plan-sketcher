@@ -450,7 +450,9 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 #list-body table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 #list-body th, #list-body td { padding: 5px 8px 5px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 #list-body th { color: var(--muted); font-weight: 600; }
-#list-body td:nth-child(2) { white-space: normal; }
+#list-body td:nth-child(2), #list-body td:nth-child(3), #list-body p { white-space: normal; }
+#warnings-body ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+#warnings-body button { width: 100%; min-height: 44px; text-align: left; }
 @media (min-width: 721px) { #inspector { max-height: calc(100% - 80px); overscroll-behavior: contain; } } /* leaves the zoom buttons free */
 /* the cross stays in the panel's corner while the panel scrolls */
 #sel-head { position: sticky; top: -12px; z-index: 2; margin: -12px -12px 10px; padding: 12px 12px 8px; background: var(--panel); border-bottom: 1px solid var(--line); }
