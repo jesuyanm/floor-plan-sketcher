@@ -127,7 +127,7 @@ to print, save as a PDF or download as a spreadsheet for a cabinet maker.
 **Cabinet, any width** pieces (base, sink, wall and pantry wall) take any width; choose drawers, doors, wide doors, a
 sink, the pantry's drawer height, ovens, or show them open. Islands take a seating overhang depth and ends that are
 open, closed with side panels, or waterfall on either or both ends, with cupboard fronts, a sink and a cooktop.
-**Duplicate** and **Delete** sit at the top of the selection panel.
+**Copy**, **Duplicate** and **Delete** sit at the top of the selection panel. After copying, tap **Paste** in the top bar, then tap the plan where it should go. It works across floors and projects.
 
 ## Style
 
@@ -198,7 +198,7 @@ Select a door and set **How far open** with the slider or its buttons: 0 to 180 
 - Close the side panel with its cross, or tap the page with a finger.
 - Drag the square knob to resize it. The panel has width and depth, height, height off the floor,
   fill colour and "Show its name on the plan".
-- **Duplicate** (`Ctrl+D`), **Group** and **Ungroup**. With several selected, line them up or space them out.
+- **Copy** and **Paste** (`Ctrl+C`, `Ctrl+V`), **Duplicate** (`Ctrl+D`), **Group** and **Ungroup**. With several selected, line them up or space them out.
 - Options > Drawing, **Lock walls and rooms**, keeps the building still while you arrange.
 - Options > Files, **Rooms and furniture**, counts what is in the plan with sizes and floor areas, and saves it as CSV.
 

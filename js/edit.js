@@ -208,6 +208,7 @@
       if (el.group) copy.group = swap(el.group);
       if (el.note) copy.note = swap(el.note);
       if (el.on && fresh.has(el.on)) copy.on = fresh.get(el.on);
+      if (el.sits && fresh.has(el.sits)) copy.sits = fresh.get(el.sits); // stands on the copy, not the original
       return copy;
     });
   }

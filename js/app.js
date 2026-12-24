@@ -1022,7 +1022,7 @@
       $('sel-sizes').replaceChildren(`Inside ${pair(sizes.inside)}`, document.createElement('br'), `Outside ${pair(sizes.outside)}`);
     }
     // one wall of a room has its own panel: only what belongs to that wall
-    for (const id of ['sel-duplicate', 'sel-left', 'sel-right', 'sel-rotate', 'sel-mirror-x', 'sel-mirror-y']) show(id, !wall);
+    for (const id of ['sel-copy', 'sel-duplicate', 'sel-left', 'sel-right', 'sel-rotate', 'sel-mirror-x', 'sel-mirror-y']) show(id, !wall);
     show('sel-whole', !!wall);
     $('sel-delete-name').textContent = wall ? 'Delete this wall' : 'Delete';
     if (wall) {
@@ -1264,6 +1264,76 @@
     refreshInspector();
     say(beside ? 'Copied to the right. Drag the copy where you want it.' : 'Copied. Drag the copy where you want it.');
   }
+
+  /* ---------- copy and paste ---------- */
+
+  /* What was copied is kept on this device, so it can go on another floor or another project. */
+  const CLIPBOARD = 'floorplan.clipboard.v1';
+  let clip = null;
+  try {
+    const kept = JSON.parse(localStorage.getItem(CLIPBOARD));
+    const items = kept.items.filter(isElement);
+    if (items.length) clip = { items, images: kept.images || {} };
+  } catch { /* nothing copied yet */ }
+  let pasting = false; // Paste was tapped: the next tap on the plan says where
+  let pointedAt = null; // where the mouse or Pencil last was, for Ctrl+V
+
+  function setPasting(on) {
+    pasting = on && !!clip;
+    $('paste').setAttribute('aria-pressed', String(pasting));
+    $('paste').hidden = !clip;
+  }
+
+  function copySelected() {
+    if (!selected.size) return;
+    const ids = carried(true);
+    const items = JSON.parse(JSON.stringify(state.elements.filter((e) => ids.has(e.id))));
+    const images = {};
+    for (const el of items) if (el.type === 'image' && state.images[el.src]) images[el.src] = state.images[el.src];
+    clip = { items, images };
+    try { localStorage.setItem(CLIPBOARD, JSON.stringify(clip)); } catch { /* too big to keep: it can still be pasted until the app closes */ }
+    setPasting(false);
+    say('Copied. Tap Paste, then tap where you want it.');
+  }
+
+  /* A copy of the clipboard, with its middle at `at`. */
+  function pasteAt(at) {
+    if (!clip) return;
+    const open = (id) => state.layers.some((l) => l.id === id && l.visible && !l.locked);
+    if (!open(state.active)) {
+      say(`The layer "${activeLayer().name}" cannot be drawn on. Change it under Layers.`);
+      return;
+    }
+    let copies = E.duplicate(clip.items, clip.items.map((e) => e.id), M.uid, 0);
+    const box = E.bounds(copies);
+    const step = state.snap > 0 ? state.snap : 0.001; // whole steps, so walls stay on the grid
+    const by = { x: Math.round((at.x - box.cx) / step) * step, y: Math.round((at.y - box.cy) / step) * step };
+    const ids = new Set(copies.map((e) => e.id));
+    copies = copies.map((e) => {
+      let next = M.translate(e, by);
+      if (next.sits && !ids.has(next.sits)) { const { sits, lift, ...rest } = next; next = rest; } // what it stood on stayed behind
+      return { ...next, layer: open(next.layer) ? next.layer : state.active };
+    });
+    // a door or window copied by itself goes into the nearest wall
+    if (copies.length === 1 && !M.BOXED.includes(copies[0].type)) copies = [E.snapToWall(copies[0], visible(), 0.6)];
+    for (const [key, src] of Object.entries(clip.images)) if (!state.images[key] && String(src).startsWith('data:image/')) state.images[key] = src;
+    setTool('select');
+    select(copies);
+    commit(state.elements.concat(copies));
+    if (restAll(ids)) { save(); draw(); }
+    refreshInspector();
+    say('Pasted. Drag it to move it.');
+  }
+
+  const middleOfView = () => toWorld({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 });
+  $('sel-copy').addEventListener('click', copySelected);
+  $('paste').addEventListener('click', () => {
+    const on = !pasting;
+    if (on) { setTool('select'); dismiss(); } // the whole plan is clear to tap
+    setPasting(on);
+    if (on) say('Tap where you want it.');
+  });
+  setPasting(false);
 
   $('sel-merge').addEventListener('click', () => {
     const ids = new Set(selected);
@@ -3165,6 +3235,11 @@
       action = { kind: 'pan', last: p, down: { x: p.x, y: p.y, time: e.timeStamp } };
       return;
     }
+    if (pasting) {
+      pasteAt(world);
+      pointers.delete(e.pointerId);
+      return;
+    }
     if (placing) {
       const layer = activeLayer();
       if (!layer.visible || layer.locked) say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`);
@@ -3269,6 +3344,7 @@
   canvas.addEventListener('pointermove', (e) => {
     const p = local(e), world = toWorld(p);
     if (action && action.byPen && e.pointerType === 'touch') return;
+    if (e.pointerType !== 'touch') pointedAt = world;
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
     if (action && action.down) action.travel = Math.max(action.travel || 0, G.dist(p, action.down));
     if (action && action.travel > 6) clearTimeout(action.hold);
@@ -3476,7 +3552,8 @@
     if (e.pointerType !== 'touch' || !penSeen || !fingerDown || pointers.size) return;
     const at = local(e), still = G.dist(at, fingerDown) < 10 && e.timeStamp - fingerDown.time < 500;
     fingerDown = null;
-    if (still) dismiss();
+    if (still && pasting) pasteAt(toWorld(at));
+    else if (still) dismiss();
   });
   function dismiss() {
     selected.clear();
@@ -3621,6 +3698,7 @@
     tool = next;
     hoverId = null;
     placing = null;
+    setPasting(false);
     corner = null;
     wallPick = null;
     dragMode = 'move';
@@ -3652,6 +3730,7 @@
       word = [];
       held = [];
       closePopups();
+      setPasting(false);
       selected.clear();
       refreshInspector();
       $('menu').open = false;
@@ -3668,6 +3747,8 @@
       if (key === 'y') { e.preventDefault(); redo(); }
       if (key === 'a') { e.preventDefault(); setTool('select'); select(pickable()); refreshInspector(); }
       if (key === 'd') { e.preventDefault(); duplicateSelected(); }
+      if (key === 'c' && selected.size) { e.preventDefault(); copySelected(); }
+      if (key === 'v' && clip) { e.preventDefault(); pasteAt(pointedAt || middleOfView()); }
       return;
     }
     if (pending && /^[1-9]$/.test(key)) { answer(Number(key) - 1); return; }

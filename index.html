@@ -39,6 +39,8 @@
     <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><path d="M9 5H6v16h12V5h-3M9 3h6v4H9zM9 12h6M9 16h6"/></symbol>
+    <symbol id="i-duplicate" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 9V4H4v11h5M14.500 12v5M12 14.500h5"/></symbol>
     <symbol id="i-door" viewBox="0 0 24 24"><path d="M6 21V3h12v18M3 21h18M15 12v1"/></symbol>
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 4h8l10 10-7 7L4 11zM8 8v1"/></symbol>
     <symbol id="i-style" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.500 0 2-1 2-2 0-1.500-1-2 0-3s2-.500 3.500-.500A3.500 3.500 0 0021 12c0-5-4-9-9-9zM7.500 11v1M11 7v1M16 9v1"/></symbol>
@@ -82,6 +84,7 @@
     <div class="group">
       <button type="button" id="undo" title="Undo (Ctrl+Z)"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg><span>Undo</span></button>
       <button type="button" id="redo" title="Redo (Ctrl+Y)"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg><span>Redo</span></button>
+      <button type="button" id="paste" title="Paste what you copied (Ctrl+V)" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-paste"/></svg><span>Paste</span></button>
     </div>
     <button type="button" id="three-open" class="primary" title="Look at the plan in 3D"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg><span>3D view</span></button>
     <details id="layers-menu" class="menu">
@@ -709,7 +712,8 @@
         <button type="button" id="sel-close" aria-label="Close this panel">&#215;</button>
         <h2 id="sel-title"></h2>
         <div class="actions">
-          <button type="button" id="sel-duplicate"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Duplicate</span></button>
+          <button type="button" id="sel-copy" title="Copy (Ctrl+C)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+          <button type="button" id="sel-duplicate"><svg class="ic" aria-hidden="true"><use href="#i-duplicate"/></svg><span>Duplicate</span></button>
           <button type="button" id="sel-delete" class="danger"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span id="sel-delete-name">Delete</span></button>
         </div>
       </div>
