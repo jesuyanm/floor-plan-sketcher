@@ -110,9 +110,11 @@
 
   let saveTimer;
   const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); };
-  window.addEventListener('pagehide', () => save());
+  // only what is still waiting: a tab left open must not write over newer work as it closes
+  window.addEventListener('pagehide', () => { if (saveTimer !== undefined) save(); });
   function save() {
     clearTimeout(saveTimer);
+    saveTimer = undefined;
     if (switching) return;
     try {
       localStorage.setItem(STORE, JSON.stringify(stored()));
