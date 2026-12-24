@@ -136,3 +136,16 @@ test('stairs that break code are marked on the plan', () => {
   const long = fit.w >= fit.h ? 'w' : 'h';
   assert.match(marks(Stairs.handSize(fit, { ...fit, [long]: fit[long] * 1.6 }))[0], /^Stairs: .*deeper/);
 });
+
+test('each side of a stair can be a railing, a wall or open', () => {
+  const el = named('Enclosed stairs, walls both sides', { tall: 2.7 });
+  const plan = Stairs.layout(el);
+  assert.strictEqual(plan.walls.length, 2);
+  assert.ok(plan.rails.length === 2 && plan.rails.every((r) => r.wall), 'a handrail on each wall');
+  const open = Stairs.layout({ ...el, stair: { ...el.stair, rail: 'none', walls: 'none' } });
+  assert.deepStrictEqual([open.walls.length, open.rails.length], [0, 0]);
+  assert.strictEqual(Stairs.layout(named('Straight stairs', { tall: 2.7 })).walls.length, 0);
+  const Mesh = require('../js/mesh3d.js'), size = (stair) => Mesh.build([{ ...el, stair }], {}).solid.length;
+  assert.notStrictEqual(size({ style: 'wood' }), size({ style: 'slats' }));
+  assert.notStrictEqual(size({ walls: 'both' }), size({ walls: 'none' }));
+});

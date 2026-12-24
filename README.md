@@ -111,6 +111,11 @@ the floor above (added if there is none), sized to the lowest steps that keep th
 **Floor extension over stairs** yourself from Library > Stairs and structure and stretch it. The warnings say when the stairs below have less than 1.95 m of headroom
 under it. Confirm the final design with your municipality's inspector.
 
+**The Stairs panel.** Every measurement is in one list you can type into, with the Alberta limit beside it and
+anything outside it in red. Each side is set on its own: railing, wall with a handrail, wall only, or open. Railing
+styles are iron bars, wood spindles, glass, cables, tall wood slats, a half wall, or posts with no bars. Walls sit
+just outside the width of the steps.
+
 ## Walls and corners
 
 Walls that meet are mitred, so corners come to a point. Select a wall and drag the arrow past either end to extend it;

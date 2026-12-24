@@ -45,6 +45,7 @@
     <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 4h8l10 10-7 7L4 11zM8 8v1"/></symbol>
     <symbol id="i-style" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.500 0 2-1 2-2 0-1.500-1-2 0-3s2-.500 3.500-.500A3.500 3.500 0 0021 12c0-5-4-9-9-9zM7.500 11v1M11 7v1M16 9v1"/></symbol>
     <symbol id="i-size" viewBox="0 0 24 24"><path d="M4 20L20 4M13 4h7v7M11 20H4v-7"/></symbol>
+    <symbol id="i-stairs" viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V5h3"/></symbol>
     <symbol id="i-wall" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9.700h18M3 14.300h18M9 5v4.700M15 9.700v4.600M9 14.300V19"/></symbol>
     <symbol id="i-ceiling" viewBox="0 0 24 24"><path d="M3 4h18M6 4v5h12V4M12 9v5M9 17a3 3 0 016 0z"/></symbol>
     <symbol id="i-floor" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 12h18M12 3v18"/></symbol>
@@ -756,6 +757,36 @@
       </div>
         </div>
       </details>
+      <details class="sec" id="sec-stairs" open hidden>
+        <summary><svg class="ic" aria-hidden="true"><use href="#i-stairs"/></svg><span>Stairs</span></summary>
+        <div class="sec-body">
+      <div id="sel-stair-row" class="choice" hidden>
+        <p id="sel-stair-facts"></p>
+        <div id="stair-suggest" hidden>
+          <p id="stair-suggest-why"></p>
+          <button type="button" id="stair-suggest-use"></button>
+        </div>
+        <h4>Measurements</h4>
+        <label id="stair-width-row" class="m"><span>Width of steps<small>at least 34"</small></span><input type="text" id="stair-width"></label>
+        <label class="m"><span>Riser height<small>4 7/8" to 7 7/8"</small></span><input type="text" id="stair-rise"></label>
+        <label id="stair-depth-row" class="m"><span>Tread depth<small>10" to 14"</small></span><input type="text" id="stair-depth"></label>
+        <label class="m"><span>Number of steps<small>blank works it out</small></span><input type="text" id="stair-steps" inputmode="numeric" placeholder="Auto"></label>
+        <label class="m"><span>Height it climbs<small>blank goes to the ceiling</small></span><input type="text" id="stair-climb" placeholder="Auto"></label>
+        <label id="stair-run0-row" class="m"><span id="stair-run0-name"></span><input type="text" id="stair-run0"></label>
+        <label id="stair-run1-row" class="m"><span id="stair-run1-name"></span><input type="text" id="stair-run1"></label>
+        <p class="m"><span>Space it takes on the floor</span><output id="stair-footprint"></output></p>
+        <div id="stair-left-row"><h4>Left side going up</h4><div id="stair-left" class="picks" role="group" aria-label="Left side"></div></div>
+        <div id="stair-right-row"><h4>Right side going up</h4><div id="stair-right" class="picks" role="group" aria-label="Right side"></div></div>
+        <div id="stair-style-row"><h4>Railing style</h4><div id="stair-style" class="picks" role="group" aria-label="Railing style"></div></div>
+        <h4>Underneath</h4><div id="stair-under" class="picks" role="group" aria-label="Underneath"></div>
+        <h4>Carpet runner</h4><div id="stair-runner" class="picks runner" role="group" aria-label="Carpet runner"></div>
+        <label id="stair-risers-row" class="row"><input type="checkbox" id="stair-risers"> Closed risers</label>
+        <label class="row"><input type="checkbox" id="stair-nosing"> Treads overhang (nosing)</label>
+        <label id="stair-down-row" class="row"><input type="checkbox" id="stair-down"> Goes down to the floor below</label>
+        <button type="button" id="stair-floor">Build floor over these stairs</button>
+      </div>
+        </div>
+      </details>
       <details class="sec" id="sec-style" open>
         <summary><svg class="ic" aria-hidden="true"><use href="#i-style"/></svg><span>Style and finish</span></summary>
         <div class="sec-body">
@@ -767,30 +798,6 @@
       <button type="button" id="sel-opening">Edit door or window…</button>
       <button type="button" id="sel-flip">Swing other side</button>
       <button type="button" id="sel-hinge">Move hinge</button>
-      <div id="sel-stair-row" class="choice" hidden>
-        <span>Staircase</span>
-        <p id="sel-stair-facts"></p>
-        <button type="button" id="stair-floor">Build floor over these stairs</button>
-        <p>Standard: 39" wide, 7" risers, 11" treads. Drag the knobs to size the stairs by hand. Edmonton (Alberta code): risers 125 to 200 mm (4 7/8" to 7 7/8"), treads 255 to 355 mm (10" to 14"), width 860 mm (34") or more.</p>
-        <div id="stair-suggest" hidden>
-          <p id="stair-suggest-why"></p>
-          <button type="button" id="stair-suggest-use"></button>
-        </div>
-        <label>Height it climbs <input type="text" id="stair-climb" placeholder="Up to the ceiling"></label>
-        <label>Height of each riser <input type="text" id="stair-rise"></label>
-        <label id="stair-depth-row">Depth of each tread <input type="text" id="stair-depth"></label>
-        <label>Number of steps <input type="text" id="stair-steps" inputmode="numeric" placeholder="Worked out from the height"></label>
-        <label id="stair-width-row">Width of the treads <input type="text" id="stair-width"></label>
-        <label id="stair-run0-row"><span id="stair-run0-name"></span> <input type="text" id="stair-run0"></label>
-        <label id="stair-run1-row"><span id="stair-run1-name"></span> <input type="text" id="stair-run1"></label>
-        <label>Railings <select id="stair-rail"></select></label>
-        <label id="stair-style-row">Railing style <select id="stair-style"></select></label>
-        <label>Underneath <select id="stair-under"></select></label>
-        <label>Runner <select id="stair-runner"></select></label>
-        <label id="stair-risers-row" class="row"><input type="checkbox" id="stair-risers"> Closed risers</label>
-        <label class="row"><input type="checkbox" id="stair-nosing"> Treads overhang (nosing)</label>
-        <label id="stair-down-row" class="row"><input type="checkbox" id="stair-down"> Goes down to the floor below</label>
-      </div>
       <div id="sel-unit-row" class="choice" hidden>
         <label>Front <select id="unit-front"></select></label>
         <label id="unit-drawers-row">Drawers in each stack <select id="unit-drawers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>

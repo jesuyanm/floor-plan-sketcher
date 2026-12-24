@@ -7,11 +7,13 @@
   const KINDS = { '': 'straight', landing: 'landing', l: 'l', lstairs: 'l', winder: 'winder', u: 'u', uwinder: 'uwinder',
     three: 'three', t: 't', curved: 'curved', spiral: 'spiral' };
   const RAILS = [['both', 'Both sides'], ['left', 'Left side'], ['right', 'Right side'], ['none', 'No railings']];
-  const RAIL_STYLES = [['spindles', 'Iron bars'], ['glass', 'Glass panels'], ['cable', 'Cables'], ['solid', 'Solid half wall'], ['handrail', 'Handrail and posts']];
+  const RAIL_STYLES = [['spindles', 'Iron bars'], ['wood', 'Wood spindles'], ['glass', 'Glass panels'], ['cable', 'Cables'], ['slats', 'Tall wood slats'],
+    ['solid', 'Half wall'], ['handrail', 'Posts, no bars']];
+  const WALLS = [['none', 'No walls'], ['left', 'Left side'], ['right', 'Right side'], ['both', 'Both sides']];
   const UNDER = [['sides', 'Side boards'], ['closed', 'Boxed in to the floor'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
   const PIECES = [['treads', 'Treads', '#c6a57c'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
     ['handrail', 'Handrail', '#98775a'], ['balusters', 'Railing infill', '#2e2c2a'], ['posts', 'Newel posts', '#98775a']];
-  const RAIL = 0.9, THICK = 0.045, NOSE = 0.025;
+  const RAIL = 0.9, THICK = 0.045, NOSE = 0.025, WALL_THICK = 0.1;
   /* The usual house stair: a 7" riser and an 11" tread. CODE is what the National Building Code, Alberta Edition
      (Part 9, stairs inside a home, as applied in Edmonton) allows: risers 125 to 200 mm, treads 255 to 355 mm, at
      least 860 mm wide, no flight climbing more than 3.7 m, and winders turning at most 90 degrees a set, each
@@ -35,7 +37,7 @@
       width: s.width >= 0.4 && s.width <= 4 ? s.width : 0,
       riser: s.riser >= 0.1 && s.riser <= 0.3 ? s.riser : RISE,
       tread: s.tread >= 0.15 && s.tread <= 0.6 ? s.tread : TREAD,
-      rail: pick(s.rail, RAILS), style: pick(s.style, RAIL_STYLES), under: pick(s.under, UNDER),
+      rail: pick(s.rail, RAILS), walls: pick(s.walls, WALLS), style: pick(s.style, RAIL_STYLES), under: pick(s.under, UNDER),
       nosing: s.nosing !== false, down: !!s.down,
       runner: /^#[0-9a-f]{6}$/i.test(s.runner) ? s.runner : '',
     };
@@ -398,9 +400,11 @@
       // on a turning stair the going is measured halfway across
       going = plain.length ? plain.reduce((sum, s) => sum + reach(s), 0) / plain.length : 0;
     }
-    const wanted = o.rail === 'both' ? () => true : (r) => r.side === o.rail;
+    const onSide = (choice) => (r) => choice === 'both' || r.side === choice;
+    const wanted = onSide(o.rail), walls = rails.filter(onSide(o.walls));
+    rails = rails.map((r) => (walls.includes(r) ? { ...r, wall: true } : r));
     for (const s of steps) if (!s.poly) s.poly = [...s.left, ...[...s.right].reverse()];
-    return { kind, o, height, steps, rails: rails.filter(wanted), risers, rise: height / risers, going };
+    return { kind, o, height, steps, walls, rails: rails.filter(wanted), risers, rise: height / risers, going };
   }
 
   /* The middle line a climber follows, for the arrow on the plan. */
@@ -439,6 +443,13 @@
     });
   }
 
+  /* A line with the points that lie on a straight run taken out. */
+  const bends = (pts) => pts.filter((p, i) => {
+    if (i === 0 || i === pts.length - 1) return true;
+    const a = unit(sub(p, pts[i - 1])), b = unit(sub(pts[i + 1], p));
+    return a.x * b.x + a.y * b.y < 0.999;
+  });
+
   /* Where newel posts stand: both ends and every sharp turn. */
   const posts = (pts) => pts.filter((p, i) => {
     if (i === 0 || i === pts.length - 1) return true;
@@ -464,9 +475,19 @@
     }
     if (plan.kind === 'spiral') oval(0, 0, el.w * 0.07, el.h * 0.07);
 
+    ctx.save();
+    ctx.lineWidth = WALL_THICK;
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'miter';
+    for (const side of plan.walls) { // a solid wall just outside the stair's own width
+      ctx.beginPath();
+      inset(side.pts, side.side, -WALL_THICK / 2).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.stroke();
+    }
+    ctx.restore();
     for (const rail of plan.rails) {
       if (on('handrail')) for (const by of [0.025, 0.075]) stroke(...inset(rail.pts, rail.side, by).map(pair));
-      if (on('posts')) for (const p of posts(inset(rail.pts, rail.side, 0.05))) face([p.x - 0.045, p.y - 0.045], [p.x + 0.045, p.y - 0.045], [p.x + 0.045, p.y + 0.045], [p.x - 0.045, p.y + 0.045]);
+      if (on('posts') && !rail.wall && plan.o.style !== 'slats') for (const p of posts(inset(rail.pts, rail.side, 0.05))) face([p.x - 0.045, p.y - 0.045], [p.x + 0.045, p.y - 0.045], [p.x + 0.045, p.y + 0.045], [p.x - 0.045, p.y + 0.045]);
     }
 
     const size = Math.min(0.16, Math.min(el.w, el.h) * 0.14);
@@ -544,12 +565,44 @@
 
     if (plan.kind === 'spiral') round(P(0, 0), Math.min(el.w, el.h) * 0.07, 0, plan.height + RAIL, C.metal, 14);
 
+    // walls beside the stair, floor to the level above, just outside its width
+    for (const side of plan.walls) {
+      const pts = bends(inset(side.pts, side.side, -WALL_THICK / 2));
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const u = mul(unit(sub(pts[i + 1], pts[i])), WALL_THICK / 2); // carried on a little, to fill the corners
+        const a = i ? sub(pts[i], u) : pts[i], b = i + 2 < pts.length ? add(pts[i + 1], u) : pts[i + 1];
+        beam({ ...a, lo: 0, hi: plan.height }, { ...b, lo: 0, hi: plan.height }, WALL_THICK, C.wall);
+        // near the head of the stairs the wall rises on past the floor above, so the handrail stays against it
+        const top = (p) => p.k * rise + RAIL + 0.1, from = top(pts[i]), to = top(pts[i + 1]);
+        if (Math.max(from, to) <= plan.height) continue;
+        const t = from === to ? 0 : Math.max(0, Math.min(1, (plan.height - from) / (to - from)));
+        const start = from < plan.height ? lerp(a, b, t) : a, end = to < plan.height ? lerp(a, b, t) : b;
+        beam({ ...start, lo: plan.height, hi: Math.max(plan.height + 0.001, from) }, { ...end, lo: plan.height, hi: Math.max(plan.height + 0.001, to) }, WALL_THICK, C.wall);
+      }
+    }
+
     for (const rail of plan.rails) {
-      const pts = inset(rail.pts, rail.side, 0.05).map((p) => ({ ...p, z: p.k * rise }));
+      const pts = inset(rail.pts, rail.side, rail.wall ? 0.055 : 0.05).map((p) => ({ ...p, z: p.k * rise }));
       const span = (i, lo, hi, wide, colour, options) => {
         const a = pts[i], b = pts[i + 1];
         beam({ x: a.x, y: a.y, lo: floor(a.z + lo), hi: a.z + hi }, { x: b.x, y: b.y, lo: floor(b.z + lo), hi: b.z + hi }, wide, colour, options);
       };
+      if (rail.wall) { // only a handrail, held off the wall on brackets
+        const out = inset(rail.pts, rail.side, 0).map((p) => ({ ...p, z: p.k * rise }));
+        piece('handrail', () => {
+          let next = 0.25, gone = 0;
+          for (let i = 0; i + 1 < pts.length; i++) {
+            span(i, RAIL - 0.02, RAIL + 0.025, 0.045, C.darkwood, { mat: 'grain' });
+            const a = pts[i], b = pts[i + 1], d = len(sub(b, a));
+            for (; d > 1e-6 && next < gone + d; next += 1) {
+              const t = (next - gone) / d, y = a.z + (b.z - a.z) * t + RAIL - 0.04, at = { lo: y - 0.012, hi: y + 0.012 };
+              beam({ ...lerp(a, b, t), ...at }, { ...lerp(out[i], out[i + 1], t), ...at }, 0.022, C.black, { bare: true });
+            }
+            gone += d;
+          }
+        });
+        continue;
+      }
       for (let i = 0; i + 1 < pts.length; i++) {
         piece('handrail', () => span(i, RAIL - 0.025, RAIL + 0.03, 0.055, C.darkwood, { mat: 'grain' }));
         // a narrow iron rail below the handrail ties the bars together
@@ -572,7 +625,22 @@
           gone += d;
         }
       });
-      piece('posts', () => {
+      // square wood spindles, or slats running right up to the floor above
+      if (o.style === 'wood' || o.style === 'slats') piece('balusters', () => {
+        const slat = o.style === 'slats';
+        let next = 0.07, gone = 0;
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i], b = pts[i + 1], d = len(sub(b, a));
+          for (; d > 1e-6 && next < gone + d; next += slat ? 0.12 : 0.115) {
+            const t = (next - gone) / d, p = lerp(a, b, t), tread = a.z + (b.z - a.z) * t;
+            const u = mul(unit(sub(b, a)), slat ? 0.018 : 0.016), n = slat ? P(-u.y * 2.5, u.x * 2.5) : P(-u.y, u.x);
+            prism([add(sub(p, u), n), add(add(p, u), n), sub(add(p, u), n), sub(sub(p, u), n)], floor(tread - (slat ? rise : 0)),
+              slat ? Math.max(plan.height, tread + RAIL) : tread + RAIL - 0.02, C.darkwood, { mat: 'grain' });
+          }
+          gone += d;
+        }
+      });
+      if (o.style !== 'slats') piece('posts', () => {
         for (const p of posts(pts)) {
           const foot = floor(p.z - rise), top = p.z + RAIL + 0.07;
           const square = (r) => [P(p.x - r, p.y - r), P(p.x + r, p.y - r), P(p.x + r, p.y + r), P(p.x - r, p.y + r)];
@@ -610,7 +678,7 @@
     return { c: { x: el.c.x + x * cos - y * sin, y: el.c.y + x * sin + y * cos }, w: box.x1 - box.x0, h: box.y1 - box.y0, angle: el.angle || 0 };
   }
 
-  const Stairs = { handSize, cover, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  const Stairs = { WALLS, handSize, cover, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);

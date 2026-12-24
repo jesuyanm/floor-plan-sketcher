@@ -860,16 +860,60 @@
     return { centre: size, inside: { w: size.w - t, h: size.h - t }, outside: { w: size.w + t, h: size.h + t } };
   }
 
+  /* ---------- the staircase's picture buttons ---------- */
+  const SIDE_CHOICES = [['rail', 'Railing'], ['wallrail', 'Wall and handrail'], ['wall', 'Wall only'], ['open', 'Open']];
+  const RUNNERS = [['', 'None'], ['#d8cebd', 'Oatmeal'], ['#b9ab97', 'Jute'], ['#7f8a72', 'Sage'], ['#9b5f48', 'Terracotta'], ['#3f4a5c', 'Navy'], ['#3b3835', 'Charcoal']];
+  // little side views, drawn as paths
+  const SIDE_ICONS = { rail: 'M4 8h28M7 8v16M15 8v16M23 8v16M30 8v16M3 24h30', wallrail: 'M24 3h8v22h-8zM6 18l14-9M9 16v3M18 10v3', wall: 'M22 3h9v22h-9zM4 25h18', open: 'M4 25h8v-6h8v-6h8V7h4' };
+  const RAIL_ICONS = { spindles: 'M4 6h28M7 6v18M13 6v18M18 6v18M23 6v18M29 6v18M3 24h30', wood: 'M4 6h28M7 6h3v18H7zM16 6h3v18h-3zM26 6h3v18h-3zM3 24h30',
+    glass: 'M4 6h28M7 10h10v12H7zM20 10h10v12H20zM3 24h30', cable: 'M5 5v20M31 5v20M5 7h26M5 12h26M5 16h26M5 20h26', slats: 'M7 2v24M13 2v24M19 2v24M25 2v24M31 2v24',
+    solid: 'M4 8h28v17H4zM4 6h28', handrail: 'M4 8h28M6 4v21M30 4v21M3 25h30' };
+  const UNDER_ICONS = { sides: 'M4 25v-4h8v-6h8V9h8V4h6M4 25l30-21', closed: 'M4 25h28V4h-6v7h-7v6h-8v4H4z', spine: 'M4 20h8v-6h8V8h10M8 25L28 11', float: 'M4 23h9M13 17h9M22 11h9' };
+  function picks(id, list, current, choose, icons, swatches) {
+    $(id).replaceChildren(...list.map(([value, name]) => {
+      const button = control('button', { type: 'button', title: name });
+      button.setAttribute('aria-pressed', String(value === current));
+      if (swatches) { const chip = control('i', {}); chip.style.background = value || 'linear-gradient(135deg, #fff 46%, #b3261e 47% 53%, #fff 54%)'; button.append(chip); }
+      else if (icons) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS(svg.namespaceURI, 'path');
+        svg.setAttribute('viewBox', '0 0 36 28'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', icons[value]);
+        svg.append(path); button.append(svg);
+      }
+      button.append(control('span', { textContent: name }));
+      button.addEventListener('click', () => choose(value));
+      return button;
+    }));
+  }
+  /* One side of a staircase: a railing, a wall with or without a handrail, or nothing. */
+  function setSide(side, value) {
+    updateSelected((el) => {
+      const o = window.Stairs.options(el), other = side === 'left' ? 'right' : 'left';
+      const join = (now, on) => {
+        const theirs = now === 'both' || now === other;
+        return on && theirs ? 'both' : on ? side : theirs ? other : 'none';
+      };
+      return { ...el, stair: { ...el.stair, rail: join(o.rail, value === 'rail' || value === 'wallrail'), walls: join(o.walls, value === 'wall' || value === 'wallrail') } };
+    });
+    refreshInspector();
+  }
+
   /* A staircase's own settings, and what they come to: each riser's height and each tread's depth. */
   function refreshStairs(el) {
     const St = window.Stairs, stair = !!el && St.is(el);
     $('sel-stair-row').hidden = !stair;
+    $('sec-stairs').hidden = !stair;
     if (!stair) return;
     St.setCeiling(climb(), drop());
     const plan = St.layout(el), o = plan.o, form = plan.kind;
     const size = (m) => (state.units === 'ft' ? `${(m / 0.0254).toFixed(1)} in` : `${(m * 100).toFixed(1)} cm`);
     const hard = St.faults(plan).map((f) => ` ${f}`).join('');
-    $('sel-stair-facts').textContent = `${plan.risers} steps, ${size(plan.rise)} high and ${size(St.depthOf(plan) || plan.going)} deep, climbing ${U.formatLength(plan.height, state.units, state.precision)}.${hard}`;
+    $('sel-stair-facts').textContent = hard ? hard.trim() : `Meets Alberta code: ${plan.risers} steps, each ${size(plan.rise)} high and ${size(St.depthOf(plan) || plan.going)} deep.`;
+    $('sel-stair-facts').classList.toggle('bad', !!hard);
+    const flag = (id, bad) => $(id).closest('.m').classList.toggle('bad', !!bad), deep = St.depthOf(plan) || plan.going;
+    flag('stair-rise', plan.rise > St.CODE.rise + 1e-4 || plan.rise < St.CODE.riseMin - 1e-4);
+    flag('stair-depth', form !== 'curved' && form !== 'spiral' && (deep < St.CODE.tread - 1e-4 || deep > St.CODE.treadMax + 1e-4));
+    flag('stair-width', o.width && o.width < St.CODE.width - 1e-4);
+    $('stair-footprint').textContent = `${U.formatLength(el.w, state.units, state.precision)} × ${U.formatLength(el.h, state.units, state.precision)}`;
     $('stair-steps').value = o.steps || '';
     $('stair-climb').value = el.tall > 0 ? lengthText(el.tall) : '';
     const depth = St.depthOf(plan), turns = form === 'curved' || form === 'spiral';
@@ -877,7 +921,6 @@
     $('stair-rise').value = small(plan.rise);
     $('stair-depth-row').hidden = turns;
     $('stair-depth').value = turns ? '' : small(depth);
-    $('stair-runner').value = o.runner;
     // the general height box says the same thing as "Height it climbs"
     $('sel-tall-row').hidden = true;
     const dims = St.dims(el);
@@ -891,12 +934,20 @@
       $(`stair-run${i}`).value = lengthText(run.length);
     });
     // mirrored, the climber's left and right change places
-    const swap = (id) => (el.flip && id === 'left' ? 'right' : el.flip && id === 'right' ? 'left' : id);
-    $('stair-rail').value = swap(o.rail);
-    $('stair-rail').onchange = (e) => setStair('rail', swap(e.target.value));
-    $('stair-style').value = o.style;
-    $('stair-style-row').hidden = o.rail === 'none';
-    $('stair-under').value = o.under;
+    const has = (choice, side) => choice === 'both' || choice === side;
+    const sideOf = (mine) => (el.flip ? (mine === 'left' ? 'right' : 'left') : mine);
+    let railed = false;
+    for (const mine of ['left', 'right']) {
+      const side = sideOf(mine), wall = has(o.walls, side), rail = has(o.rail, side);
+      const now = wall ? (rail ? 'wallrail' : 'wall') : rail ? 'rail' : 'open';
+      railed = railed || now === 'rail';
+      picks(`stair-${mine}`, SIDE_CHOICES, now, (value) => setSide(side, value), SIDE_ICONS);
+      $(`stair-${mine}-row`).hidden = form === 'spiral' && mine === 'left';
+    }
+    picks('stair-style', St.RAIL_STYLES, o.style, (value) => setStair('style', value), RAIL_ICONS);
+    $('stair-style-row').hidden = !railed;
+    picks('stair-under', St.UNDER, o.under, (value) => setStair('under', value), UNDER_ICONS);
+    picks('stair-runner', RUNNERS, o.runner, (value) => setStair('runner', value || undefined), null, true);
     const open = o.under === 'spine' || o.under === 'float';
     $('stair-risers-row').hidden = open;
     $('stair-risers').checked = P.on(el, 'risers');
@@ -989,7 +1040,8 @@
 
   $('stair-suggest-use').addEventListener('click', () => { const next = stairFix; if (next) updateSelected(() => next); });
 
-  const setStair = (key, value) => updateSelected((el) => {
+  const changeStair = (change) => { updateSelected(change); refreshInspector(); };
+  const setStair = (key, value) => changeStair((el) => {
     const stair = { ...el.stair };
     if (value === undefined) delete stair[key]; else stair[key] = value;
     const next = { ...el, stair };
@@ -997,12 +1049,6 @@
     return key === 'steps' ? keepStair(next, el) : next;
   });
 
-  for (const [id, list] of [['stair-rail', 'RAILS'], ['stair-style', 'RAIL_STYLES'], ['stair-under', 'UNDER']]) {
-    $(id).replaceChildren(...window.Stairs[list].map(([value, name]) => new Option(name, value)));
-  }
-  $('stair-runner').replaceChildren(...[['', 'No runner'], ['#d8cebd', 'Oatmeal'], ['#b9ab97', 'Jute'], ['#7f8a72', 'Sage'],
-    ['#9b5f48', 'Terracotta'], ['#3f4a5c', 'Navy'], ['#3b3835', 'Charcoal']].map(([value, name]) => new Option(name, value)));
-  $('stair-runner').addEventListener('change', (e) => setStair('runner', e.target.value || undefined));
   $('stair-climb').addEventListener('change', (e) => {
     const typed = e.target.value.trim(), value = typed ? U.parseLength(typed, state.units) : 0;
     if (typed && !(value >= 0.3 && value <= 10)) { say('Type how high the stairs climb, such as 2.7 m or 9\'.'); refreshInspector(); return; }
@@ -1019,8 +1065,6 @@
     if (!(value >= 0.15 && value <= 0.6)) { say('Type a tread depth such as 10" or 25 cm.'); refreshInspector(); return; }
     updateSelected((el) => { const { free, ...stair } = el.stair || {}; return keepStair({ ...el, stair: { ...stair, tread: value } }, el); });
   });
-  $('stair-style').addEventListener('change', (e) => setStair('style', e.target.value));
-  $('stair-under').addEventListener('change', (e) => setStair('under', e.target.value));
   $('stair-nosing').addEventListener('change', (e) => setStair('nosing', e.target.checked ? undefined : false));
   $('stair-down').addEventListener('change', (e) => setStair('down', e.target.checked || undefined));
   $('stair-risers').addEventListener('change', (e) => updateSelected((el) => P.patch(el, 'risers', { off: !e.target.checked })));

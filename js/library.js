@@ -800,6 +800,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   flight('Floating stairs, glass rail', 3.6, SW, { stair: { under: 'float', style: 'glass' }, ...typed('floating stairs') });
   flight('Open stairs, centre beam and cables', 3.6, SW, { stair: { under: 'spine', style: 'cable' } });
   flight('Boxed-in stairs, half walls', 3.6, SW, { stair: { under: 'closed', style: 'solid' } });
+  flight('Enclosed stairs, walls both sides', 2.8, SW, { stair: { walls: 'both', under: 'closed' }, ...typed('enclosed stairs|closed stairs|stairs between walls') });
+  flight('Stairs with one wall and a railing', 2.8, SW, { stair: { walls: 'left', rail: 'both', style: 'wood' }, ...typed('stairs with a wall') });
+  flight('Enclosed L-shaped stairs', 2.8, 2.8, { style: 'l', stair: { walls: 'both', under: 'closed' }, ...typed('enclosed l stairs') });
+  flight('Enclosed U-shaped stairs', 2.8, 2 * SW + 0.1, { style: 'u', stair: { walls: 'both', under: 'closed' }, ...typed('enclosed u stairs') });
+  flight('Stairs with wood spindles', 3.6, SW, { stair: { style: 'wood' }, ...typed('wood railing stairs') });
+  flight('Stairs with tall wood slats', 3.6, SW, { stair: { style: 'slats', rail: 'right', walls: 'left' }, ...typed('slat stairs') });
   f('Ramp', 'ramp', 3.0, 1.2, 'ramp');
   f('Ladder', 'ladder', 1.5, 0.5, 'ladder');
   f('Railing', 'railing', 2.0, 0.1, 'railing|handrail');
