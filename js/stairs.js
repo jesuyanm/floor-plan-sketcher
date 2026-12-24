@@ -537,6 +537,21 @@
     ctx.restore();
   }
 
+  /* A tread's outline with its nosing added past the front edge. Nothing is taken from the tread itself, so no gap
+     can open behind it or beside it, whatever the angle of its front. */
+  function nosed(poly, front, ahead) {
+    const along = unit(sub(front[1], front[0]));
+    let out = P(-along.y * NOSE, along.x * NOSE);
+    if (out.x * ahead.x + out.y * ahead.y > 0) out = mul(out, -1);
+    const all = [...poly, add(front[1], out), add(front[0], out)]; // the outline runs ... front[1], then round to front[0]
+    const apart = all.filter((p, i) => len(sub(p, all[(i + 1) % all.length])) > 1e-6);
+    // a corner left in the middle of a straight side is dropped
+    return apart.filter((p, i) => {
+      const a = unit(sub(p, apart[(i + apart.length - 1) % apart.length])), b = unit(sub(apart[(i + 1) % apart.length], p));
+      return a.x * b.x + a.y * b.y < 0.99999;
+    });
+  }
+
   /* ---------- in 3D ---------- */
 
   /* `kit` draws in the item's axes: prism(points, y0, y1, colour, options) and beam(a, b, wide, colour, options),
@@ -553,12 +568,7 @@
       const front = [s.left[0], s.right[0]], back = [s.left[s.left.length - 1], s.right[s.right.length - 1]];
       const ahead = unit(sub(mid(...back), mid(...front)));
       const nose = o.nosing && !s.landing ? mul(ahead, -NOSE) : P(0, 0);
-      piece('treads', () => {
-        // a wedge's pointed tip is on its front and its back edge: only the front copy moves, or a gap opens behind it
-        const on = (edge, p) => edge.some((q) => len(sub(q, p)) < 1e-6), ends = [0, s.poly.length - 1];
-        const poly = s.poly.map((p, i) => (on(front, p) && (!on(back, p) || ends.includes(i)) ? add(p, nose) : p));
-        prism(poly, z - THICK, z, C.wood, { mat: 'grain' });
-      });
+      piece('treads', () => prism(o.nosing && !s.landing ? nosed(s.poly, front, ahead) : s.poly, z - THICK, z, C.wood, { mat: 'grain' }));
       if (!open) piece('risers', () => {
         const a = front[0], b = front[1], deep = mul(ahead, 0.02), proud = mul(ahead, -0.003);
         prism([add(a, proud), add(b, proud), add(b, deep), add(a, deep)], floor(z - rise - THICK), z - THICK, C.frame);

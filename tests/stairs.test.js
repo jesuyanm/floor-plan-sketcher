@@ -162,20 +162,23 @@ test('moving the turn of an L stair keeps every tread the same depth and the top
   assert.ok(Math.abs(top(next).x - top(el).x) < 1e-6 && Math.abs(top(next).y - top(el).y) < 1e-6);
 });
 
-test('nosing a winder never pulls its pointed tip back off the floor or tread behind it', () => {
-  const S = require('../js/stairs.js'), IN = 0.0254;
-  for (const more of [{ reverse: true }, { down: true }, {}]) {
-    const el = { id: 's', layer: 't', type: 'stairs', style: 'winder', c: { x: 0, y: 0 }, w: 49.5 * IN, h: 154.5 * IN, angle: 0, tall: 2.9,
-      stair: { width: 39 * IN, steps: 16, split: 0, nosing: true, ...more } };
+test('nosed treads still cover every part of every staircase, so no gap shows beside or behind one', () => {
+  const inside = (p, poly) => poly.reduce((c, a, i) => {
+    const b = poly[(i + poly.length - 1) % poly.length];
+    return (a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x ? !c : c;
+  }, false);
+  for (const entry of shapes) for (const turned of [{}, { down: true }, { reverse: true }]) for (const grown of [1, 1.6]) {
+    const base = make(entry), el = { ...base, w: base.w * grown, h: base.h * grown, stair: { ...base.stair, ...turned, nosing: true } };
     const treads = [];
-    const kit = { C: {}, prism: (pts, y0, y1, colour, o) => { if (o && o.mat === 'grain' && y1 - y0 < 0.05) treads.push({ pts, y1 }); },
-      beam() {}, stroke() {}, piece: (id, fn) => { if (id === 'treads') fn(); } };
-    const plan = S.solid(el, kit);
-    plan.steps.forEach((s, i) => {
-      if (s.landing) return;
-      const made = treads[i].pts;
-      for (const p of s.left.slice(-1).concat(s.right.slice(-1)))
-        assert.ok(made.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1e-6), `step ${s.k} lost its back corner`);
-    });
+    let wanted = false;
+    const kit = { C: {}, prism: (pts) => { if (wanted) treads.push(pts); }, beam() {}, stroke() {},
+      piece: (id, fn) => { wanted = id === 'treads'; if (wanted) fn(); wanted = false; } };
+    for (const s of Stairs.solid(el, kit).steps) {
+      const xs = s.poly.map((p) => p.x), ys = s.poly.map((p) => p.y);
+      for (let x = Math.min(...xs) + 0.0031; x < Math.max(...xs); x += 0.012) for (let y = Math.min(...ys) + 0.0037; y < Math.max(...ys); y += 0.012) {
+        const p = { x, y };
+        if (inside(p, s.poly)) assert.ok(treads.some((q) => inside(p, q)), `${entry.name} has a gap at step ${s.k}`);
+      }
+    }
   }
 });
