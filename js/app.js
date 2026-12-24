@@ -3552,7 +3552,7 @@
       }
       const parts = entry.type === 'set'
         ? L.build(entry, { x: 0, y: 0 }).map((part, i) => ({ id: `t${i}`, layer: 't', ...part, label: '' }))
-        : [{ id: 't', layer: 't', ...L.make(entry, { x: 0, y: 0 }) }];
+        : [{ id: 't', layer: 't', ...L.make(entry, { x: 0, y: 0 }), lift: 0 }];
       return solidThumb(parts);
     } catch (error) {
       return null;

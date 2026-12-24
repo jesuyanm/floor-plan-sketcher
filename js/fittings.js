@@ -1293,6 +1293,30 @@
     for (const px of [-0.12, 0, 0.12]) fine(k, () => rounded(k, px * w - w * 0.04, y + h * 0.4, w * 0.08, h * 0.2, w * 0.03)); // logs
     k.rect(x - 0.001, y + h * 0.72, w, h * 0.28, 0.01); // hearth
   });
+  /* the built-out fireplaces and media walls */
+  const Hearths = typeof module !== 'undefined' && module.exports ? require('./hearths.js') : root.Hearths;
+  for (const style of Hearths.STYLES) add(style, (k) => {
+    const { x, y, w, h, ctx } = k, p = Hearths.PLAN[style];
+    if (p.slats) { // a divider: its outline and the line of its uprights
+      k.rect(x, y, w, h, 0.01);
+      const n = Math.max(2, Math.round(w / p.slats));
+      for (let i = 1; i < n; i++) line(k, x + (w * i) / n, y + h * 0.15, x + (w * i) / n, y + h * 0.85);
+      return;
+    }
+    if (p.things) { for (let i = 0; i < p.things; i++) k.oval(x + (w * (i + 0.5)) / p.things, 0, Math.min(w / p.things, h) * 0.34, Math.min(w / p.things, h) * 0.34); return; }
+    if (p.round) { k.oval(0, 0, w / 2, h / 2); fine(k, () => k.oval(0, 0, w * 0.32, h * 0.32)); dot(k, 0, 0, k.s * 0.11); return; }
+    const deep = h * p.body, wide = w * (p.fire || 0);
+    if (p.bowed) { // a front that curves back to the wall
+      const r = Math.min(p.bowed, w / 2, h);
+      path(k, () => { ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.closePath(); });
+    } else k.rect(x, y, w, h, 0.015);
+    if (deep < h - 0.01) line(k, x, y + deep, x + w, y + deep); // where the hearth or shelf begins
+    if (p.shelves) for (const s of [-1, 1]) line(k, (s * w * p.shelves) / 2, y, (s * w * p.shelves) / 2, y + deep);
+    if (!wide) { k.rect(-w * 0.31, y, w * 0.62, h * 0.12, 0.005); return; } // the panel behind a floating unit
+    const top = p.through ? y : y + deep * 0.22, tall = p.through ? h : deep * 0.78;
+    k.rect(-wide / 2, top, wide, tall, 0.01);
+    fine(k, () => { for (let i = -2; i <= 2; i++) line(k, (i * wide) / 6, top + tall * 0.68, (i * wide) / 6 + wide * 0.03, top + tall * 0.32); });
+  });
   add('cornerfire', (k) => {
     const { x, y, w, h } = k;
     k.shape([x, y], [x + w, y], [x + w, y + h * 0.3], [x + w * 0.3, y + h], [x, y + h]);
