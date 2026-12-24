@@ -57,6 +57,14 @@
   /* Which way a stair turns between its foot and its top: 1 right, -1 left, 0 neither. */
   const hand = (m) => { const c = m.footWay.x * m.topWay.y - m.footWay.y * m.topWay.x; return Math.abs(c) < 0.5 ? 0 : Math.sign(c); };
 
+  /* `el` turned and moved so that it is got on at `from`, heading `way`. */
+  function starting(el, from, way) {
+    const at = { ...el, c: { x: 0, y: 0 }, angle: 0 }, mine = ends(at, St.layout(at));
+    const angle = Math.atan2(way.y, way.x) - Math.atan2(mine.footWay.y, mine.footWay.x);
+    const foot = G.rotate(mine.foot, angle);
+    return { ...at, angle, c: { x: from.x - foot.x, y: from.y - foot.y } };
+  }
+
   /* Everything worked out about one layout. */
   function measure(el, { climb, slab }) {
     const margin = el.stair && el.stair.margin > 0 ? el.stair.margin : 0;
@@ -93,26 +101,53 @@
     return least;
   }
 
+  /* Walls, doorways and things on one floor, and the room the stair is in. */
   function surroundings(elements, self, usual, blocks) {
     const walls = [], doors = [], things = [];
-    let room = null;
+    let room = null, name = '';
     const rooms = elements.filter((e) => e.type === 'room' && !e.zone);
     for (const r of rooms) {
       const f = W.faces(M.ring(r), usual);
       f.inner.forEach(([from, to], i) => { if (G.dist(from, to) > 0.02) walls.push([from, to, f.outer[i][1], f.outer[i][0]]); });
-      if (G.pointInPolygon(self.c, M.ring(r))) room = f.inner.map(([from]) => from);
+      if (G.pointInPolygon(self.c, M.ring(r))) { room = f.inner.map(([from]) => from); name = r.label || ''; }
     }
     for (const el of elements) {
-      if (el.id === self.id) continue;
+      if (el.id === self.id || el.over === self.id) continue;
       if (el.type === 'wall') {
         const [one, two] = W.freeFaces(el, elements, usual);
         walls.push([one[0], one[1], two[1], two[0]]);
       } else if (['door', 'sliding', 'opening'].includes(el.type) && el.a) {
-        const u = G.unit(G.sub(el.b, el.a)), n = { x: -u.y * DOORWAY, y: u.x * DOORWAY };
-        doors.push([G.add(el.a, n), G.add(el.b, n), G.sub(el.b, n), G.sub(el.a, n)]);
+        // room to walk up to it from both sides, and on the side a leaf swings, the whole leaf
+        const u = G.unit(G.sub(el.b, el.a)), width = G.dist(el.a, el.b), side = el.side || 1;
+        for (const way of [1, -1]) {
+          const reach = el.type === 'door' && way === side ? Math.max(DOORWAY, width) : DOORWAY;
+          const n = { x: -u.y * reach * way, y: u.x * reach * way };
+          doors.push([el.a, el.b, G.add(el.b, n), G.add(el.a, n)]);
+        }
       } else if (el.c && (St.is(el) || (blocks && blocks(el)))) things.push(G.rectCorners(el.c, el.w, el.h, el.angle || 0));
     }
-    return { walls, doors, things, room };
+    return { walls, doors, things, room, name };
+  }
+
+  /* A strip left between the stair and a wall that is too narrow to walk or put anything in. */
+  const STRIP = [0.08, 0.6];
+  function strips(m, near) {
+    if (!near.room) return 0;
+    let count = 0;
+    near.room.forEach((a, i) => {
+      const b = near.room[(i + 1) % near.room.length], l = G.dist(a, b);
+      if (l < 0.1) return;
+      const u = G.unit(G.sub(b, a)), off = [];
+      for (const p of m.polys.flat()) {
+        const along = G.dot(G.sub(p, a), u), far = Math.abs(u.x * (p.y - a.y) - u.y * (p.x - a.x));
+        if (along > -0.05 && along < l + 0.05) off.push({ along, far });
+      }
+      if (!off.length) return;
+      const least = Math.min(...off.map((o) => o.far));
+      const beside = off.filter((o) => o.far < least + 0.02).map((o) => o.along);
+      if (least > STRIP[0] && least < STRIP[1] && Math.max(...beside) - Math.min(...beside) > 0.5) count++;
+    });
+    return count;
   }
 
   /* The clear floor a climber steps off to get on. */
@@ -135,13 +170,17 @@
 
   /* ---------- the candidates ---------- */
 
-  function* candidates(el, now, ctx, keep, width) {
+  function* candidates(el, now, ctx, keep, width, prefs) {
     const d = width || now.plan.o.width || St.STANDARD;
     const n0 = now.plan.risers, height = now.plan.height;
+    // never steeper than the steeper of what is there and what is preferred: code limits are not the aim
+    const steepest = Math.min(St.CODE.rise, Math.max(now.plan.rise, prefs.rise));
     const counts = (keep.steps === false ? [n0 - 1, n0, n0 + 1] : [n0])
-      .filter((n) => height / n <= St.CODE.rise + 1e-4 && height / n >= St.CODE.riseMin - 1e-4);
+      .filter((n) => height / n <= steepest + 1e-4 && height / n >= St.CODE.riseMin - 1e-4);
     const clamp = (g) => Math.max(St.CODE.tread, Math.min(St.CODE.treadMax, g));
-    const goings = [...new Set((keep.tread ? [now.going] : [now.going, St.TREAD, St.CODE.tread]).map((g) => Math.round(clamp(g) * 10000) / 10000))];
+    const shallowest = Math.min(now.going || prefs.tread, prefs.tread);
+    const goings = [...new Set((keep.tread ? [now.going] : [now.going, prefs.tread])
+      .filter((g) => g >= shallowest - 1e-4).map((g) => Math.round(clamp(g) * 10000) / 10000))];
     const { split, tread, free, steps, reverse, ...settings } = el.stair || {};
     const base = { id: el.id, type: 'stairs', c: { x: 0, y: 0 }, angle: 0, ...(el.tall > 0 ? { tall: el.tall } : {}), ...(el.layer ? { layer: el.layer } : {}), ...(el.parts ? { parts: el.parts } : {}), ...(el.label ? { label: el.label } : {}) };
     for (const n of counts) {
@@ -162,64 +201,138 @@
     }
   }
 
+  /* Usable storage under it: the steps with 0.9 m or more beneath. */
+  const stored = (m) => m.plan.steps.reduce((t, p) => t + (p.k * m.plan.rise - 0.25 >= 0.9 ? area(p.poly) : 0), 0);
+
+  /* How it climbs, from its real rise, run, slope and turn. */
+  function comfortOf(m) {
+    const rise = m.plan.rise, going = m.going, slope = Math.round((Math.atan(rise / going) * 180) / Math.PI);
+    const label = rise > 0.194 || going < 0.26 || (m.winders && going < 0.27) ? 'Steep or tight'
+      : rise <= 0.185 && going >= 0.265 && !m.winders ? 'Easy' : 'Moderate';
+    return { label, slope };
+  }
+
+  /* What a layout does better and worse than the present one. A benefit has to be big enough to notice. */
+  function compare(m, now) {
+    const gain = now.opening - m.opening, ground = now.footprint - m.footprint, comfort = m.comfort - now.comfort, storage = stored(m) - stored(now);
+    const sq = (v) => `${Math.abs(v / 0.0929).toFixed(1)} sq ft`;
+    const benefits = [], costs = [];
+    if (gain >= 0.28) benefits.push(`${sq(gain)} smaller opening upstairs`); else if (gain <= -0.1) costs.push(`opening upstairs ${sq(gain)} bigger`);
+    if (ground >= 0.37) benefits.push(`${sq(ground)} less floor taken downstairs`); else if (ground <= -0.1) costs.push(`takes ${sq(ground)} more floor downstairs`);
+    if (comfort >= 0.15) benefits.push('easier to climb'); else if (comfort <= -0.1) costs.push('harder to climb');
+    if (storage >= 0.75) benefits.push(`${sq(storage)} more storage underneath`); else if (storage <= -0.75) costs.push('less storage underneath');
+    if (St.faults(now.plan).length) benefits.push('meets code where the present stair does not');
+    if (m.moved > 0.03 || m.turned) costs.push(`bottom step moves ${Math.round(m.moved / 0.0254)}"${m.turned ? ' and faces another way' : ''}`);
+    if (m.strips > now.strips) costs.push('leaves a narrow unusable strip beside a wall');
+    return { gain, ground, net: gain + ground, comfortChange: comfort, storage, benefits, costs };
+  }
+
+  /* Worth putting forward: a real benefit, not paid for by losing as much elsewhere. */
+  function worthIt(c, m, mode) {
+    if (!c.benefits.length) return false;
+    if (c.benefits.some((b) => /meets code/.test(b))) return true;
+    const big = c.net >= 0.9;
+    if (m.moved > 0.62 && !big) return false;
+    if (c.comfortChange < -0.15) return false;
+    if (mode === 'upper') return c.gain >= 0.28;
+    if (mode === 'ground') return c.ground >= 0.37;
+    if (mode === 'comfort') return c.comfortChange >= 0.15;
+    return c.net > 0.05 || (c.comfortChange >= 0.15 && c.net > -0.25);
+  }
+
   const SCORE = {
-    balanced: (m, move) => -m.opening * 3 - m.footprint + m.comfort * 1.5 - m.complexity * 0.4 - (move.turned ? 0.6 : 0) - move.moved * 0.2,
-    upper: (m, move) => -m.opening * 20 + m.comfort - move.moved * 0.05,
-    ground: (m, move) => -m.footprint * 20 - m.opening * 4 + m.comfort - move.moved * 0.05,
-    comfort: (m, move) => m.comfort * 20 - m.opening - move.moved * 0.05,
-    simple: (m, move) => -m.complexity * 20 - m.opening * 3 + m.comfort - move.moved * 0.05,
+    balanced: (m, c) => c.net * 3 + c.gain + c.comfortChange * 1.5 + c.storage * 0.2 - m.moved * 0.8 - (m.turned ? 0.6 : 0) - m.complexity * 0.2 - m.strips * 0.3,
+    upper: (m, c) => c.gain * 20 + c.comfortChange - m.moved * 0.5 - m.strips * 0.3,
+    ground: (m, c) => c.ground * 20 + c.gain * 4 + c.comfortChange - m.moved * 0.5,
+    comfort: (m, c) => c.comfortChange * 20 + c.net - m.moved * 0.5,
+    simple: (m, c) => -m.complexity * 20 + c.net * 3 + c.comfortChange - m.moved * 0.5,
   };
 
-  /* Up to `count` of the best layouts for stair `el`. `elements` are its floor's, `climb` the height to the floor
-     above and `slab` that floor's thickness. `keep` holds { steps, tread }. Returns { now, options, tried, blocked,
-     why } where `why` is set when nothing can be offered. */
-  function optimize(el, { elements = [], climb, slab, usual = W.DEFAULT, mode = 'balanced', keep = {}, blocks, count = 4, minFloor = 0, width = 0 }) {
+  /* Up to `count` layouts for stair `el` worth having instead of the present one. `elements` are its floor's,
+     `above` the floor's over it, `climb` the height to that floor and `slab` its thickness. `keep` holds what must
+     not change; `maxMove` how far the bottom step may go; `prefs` { tread, rise } the preferred step. `accepts(m)`
+     asks for more (a floor of some size or shape) and then every layout that gives it counts. `also(m)` returns a
+     reason to refuse one. Returns { now, options, others, refused, optimized, tried, blocked, why, most }. */
+  function optimize(el, { elements = [], above = [], climb, slab, usual = W.DEFAULT, mode = 'balanced', keep = {}, blocks, count = 4,
+    minFloor = 0, width = 0, maxMove = Infinity, prefs = {}, accepts, also, every = false }) {
+    const want = accepts || (minFloor ? (m) => m.floor >= minFloor - 0.02 : null);
     const beams = overhead(elements);
-    if (el.stair && el.stair.down) return { options: [], why: 'Layouts can only be worked out for stairs that go up. Draw these on the floor they start from.' };
+    if (el.stair && el.stair.down) return { options: [], others: [], refused: [], why: 'Layouts can only be worked out for stairs that go up. Draw these on the floor they start from.' };
     const ctx = { climb, slab };
     const now = measure(el, ctx), near = surroundings(elements, el, usual, blocks);
-    if (now.plan.o.width && now.plan.o.width < St.CODE.width - 1e-4) return { now, options: [], why: 'These stairs are narrower than the 34" code minimum. Widen them first.' };
-    const had = clashes(now, near), blocked = {};
+    if (now.plan.o.width && now.plan.o.width < St.CODE.width - 1e-4) return { now, options: [], others: [], refused: [], why: 'These stairs are narrower than the 34" code minimum. Widen them first.' };
+    const upper = surroundings(above, el, usual, blocks);
+    // how much of the opening a layout leaves lies under walls, doorways and things upstairs
+    const upstairs = (m) => [...upper.walls, ...upper.doors, ...upper.things].reduce((t, o) => {
+      const whole = m.polys.reduce((q, p, i) => q + (m.plan.steps[i].k < m.plan.risers ? St.shared(o, p) : 0), 0);
+      return t + Math.max(0, whole - (m.cover && whole ? St.shared(St.floorShape(m.cover), o) : 0));
+    }, 0);
+    now.strips = strips(now, near);
+    now.label = comfortOf(now);
+    const had = clashes(now, near), hadUp = upstairs(now), blocked = {}, refused = [];
     const found = [];
-    let tried = 0, most = 0; // the most floor any layout that fits would give
-    for (const raw of candidates(el, now, ctx, keep, width)) {
-      tried++;
-      const placed = arriving({ ...raw, tall: el.tall > 0 ? el.tall : climb }, now.top, now.topWay);
-      const m = measure(placed, ctx);
-      if (St.faults(m.plan).length) continue;
-      // whatever the user has asked to be left as it is
-      if (keep.kind && m.plan.kind !== now.plan.kind) continue;
-      if (keep.hand && hand(m) !== hand(now)) continue;
-      if (keep.foot && (G.dist(m.foot, now.foot) > 0.08 || m.footWay.x * now.footWay.x + m.footWay.y * now.footWay.y < 0.98)) continue;
-      if (keep.size && m.footprint > now.footprint + 0.05) continue;
-      if (under(placed, m.plan, beams) < HEADROOM - 0.005) { blocked.beams = (blocked.beams || 0) + 1; continue; }
-      const hit = clashes(m, near), bad = BLOCKED.find(([key]) => hit[key] > had[key] + 0.03);
-      if (bad) { blocked[bad[0]] = (blocked[bad[0]] || 0) + 1; continue; }
-      most = Math.max(most, m.floor);
-      if (minFloor && m.floor < minFloor - 0.02) continue;
-      if (el.tall > 0) placed.tall = el.tall; else delete placed.tall;
-      const cos = m.footWay.x * now.footWay.x + m.footWay.y * now.footWay.y;
-      const move = { moved: G.dist(m.foot, now.foot), turned: cos < 0.98 };
-      found.push({ el: placed, ...m, ...move, gain: now.opening - m.opening, score: (SCORE[mode] || SCORE.balanced)(m, move) });
+    let tried = 0, most = 0;
+    const preferred = { tread: prefs.tread || St.TREAD, rise: prefs.rise || 0.19 };
+    for (const raw of candidates(el, now, ctx, keep, width, preferred)) {
+      const tall = { ...raw, tall: el.tall > 0 ? el.tall : climb };
+      // the top stays where it is; with that unlocked, also try leaving the bottom where it is instead
+      const places = [arriving(tall, now.top, now.topWay)];
+      if (keep.top === false) places.push(starting(tall, now.foot, now.footWay));
+      for (const placed of places) {
+        tried++;
+        const m = measure(placed, ctx);
+        if (St.faults(m.plan).length) continue;
+        if (keep.kind && m.plan.kind !== now.plan.kind) continue;
+        if (keep.hand && hand(m) !== hand(now)) continue;
+        const moved = G.dist(m.foot, now.foot);
+        const turned = m.footWay.x * now.footWay.x + m.footWay.y * now.footWay.y < 0.98;
+        if (moved > (keep.foot ? 0.08 : maxMove + 0.005)) continue;
+        if ((keep.foot || keep.footWay) && turned) continue;
+        if (keep.topWay && m.topWay.x * now.topWay.x + m.topWay.y * now.topWay.y < 0.98) continue;
+        if (keep.size && m.footprint > now.footprint + 0.05) continue;
+        const hit = clashes(m, near);
+        let bad = BLOCKED.find(([key]) => hit[key] > had[key] + 0.03);
+        if (!bad && upstairs(m) > hadUp + 0.03) bad = ['upstairs', 'would open the floor upstairs under a wall, doorway or furniture'];
+        if (!bad && under(placed, m.plan, beams) < HEADROOM - 0.005) bad = ['beams', 'would pass too close under a beam'];
+        const other = !bad && also ? also({ ...m, el: placed }) : '';
+        if (other) bad = ['stacked', other];
+        Object.assign(m, { moved, turned, strips: strips(m, near) });
+        if (bad) {
+          blocked[bad[0]] = (blocked[bad[0]] || 0) + 1;
+          if (bad[0] !== 'outside' && now.opening - m.opening > 0.2) refused.push({ el: placed, ...m, reason: bad[1] });
+          continue;
+        }
+        most = Math.max(most, m.floor);
+        if (el.tall > 0) placed.tall = el.tall; else delete placed.tall;
+        if (want && !want({ ...m, el: placed })) continue;
+        const change = compare(m, now);
+        found.push({ el: placed, ...m, ...change, label: comfortOf(m), recommended: worthIt(change, m, mode), score: (SCORE[mode] || SCORE.balanced)(m, change) });
+      }
     }
     found.sort((a, b) => b.score - a.score);
     // a few that are really different: no two alike, and no more than two of a shape and hand
-    const options = [], shapes = {};
     const same = (a, b) => a.plan.kind === b.plan.kind && G.dist(a.foot, b.foot) < 0.05 && Math.abs(a.footprint - b.footprint) < 0.02 && Math.abs(a.floor - b.floor) < 0.02;
-    for (const c of found) {
-      const key = `${c.el.style}${!!c.el.flip}`;
-      if ((shapes[key] || 0) >= 2 || same(c, now) || options.some((o) => same(o, c))) continue;
-      shapes[key] = (shapes[key] || 0) + 1;
-      options.push(c);
-      if (options.length === count) break;
-    }
-    const why = options.length ? '' : BLOCKED.filter(([key]) => blocked[key]).length
-      ? `Nothing else fits: the other layouts ${BLOCKED.filter(([key]) => blocked[key]).map(([, text]) => text).join(', or ')}.`
-      : 'No other layout meets code for this height.';
-    return { now, options, tried, blocked, why, most };
+    const distinct = (list, limit, taken = []) => {
+      const out = [], shapes = {};
+      for (const c of list) {
+        const key = `${c.el.style}${!!c.el.flip}`;
+        if ((shapes[key] || 0) >= 2 || same(c, now) || [...taken, ...out].some((o) => same(o, c))) continue;
+        shapes[key] = (shapes[key] || 0) + 1;
+        out.push(c);
+        if (out.length === limit) break;
+      }
+      return out;
+    };
+    const options = distinct(found.filter((c) => every || want || c.recommended), count);
+    const others = distinct(found.filter((c) => !options.includes(c)), 6, options);
+    refused.sort((a, b) => a.opening - b.opening);
+    const reasons = () => [...new Set(Object.keys(blocked).map((k) => (BLOCKED.find(([key]) => key === k) || [k, k === 'upstairs' ? 'would open the floor upstairs under a wall, doorway or furniture' : k === 'beams' ? 'would pass too close under a beam' : 'would clash with the stair below'])[1]))].join(', or ');
+    const why = options.length ? '' : want ? 'No layout that fits gives that.'
+      : found.length || tried ? `Your stairs are already the best practical layout here.${Object.keys(blocked).length ? ` Some layouts were ruled out: they ${reasons()}.` : ''}` : 'No other layout meets code for this height.';
+    return { now, options, others, refused: refused.slice(0, 2), optimized: !options.length && !want, tried, blocked, why, most };
   }
 
-  const StairOpt = { optimize, measure, ends, arriving, hand, overhead, under, approach, MODES, HEADROOM };
+  const StairOpt = { optimize, measure, comfortOf, compare, ends, arriving, hand, overhead, under, approach, MODES, HEADROOM };
   if (typeof module !== 'undefined' && module.exports) module.exports = StairOpt;
   else root.StairOpt = StairOpt;
 })(this);

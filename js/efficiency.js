@@ -44,7 +44,7 @@
   function analyze(floors, { preset = PRESETS.starter, usual = W.DEFAULT, describe = (e) => e.style || e.type, len = (m) => `${m.toFixed(2)} m` } = {}) {
     const rooms = [], items = [], stairs = [];
     const out = floors.map((floor, i) => {
-      const t = { name: floor.name, gross: 0, net: 0, stair: 0, open: 0, hall: 0, storage: 0, built: 0, under: 0 };
+      const t = { name: floor.name, gross: 0, net: 0, stair: 0, open: 0, recovered: 0, partition: 0, hall: 0, storage: 0, built: 0, under: 0 };
       for (const el of floor.elements) {
         if (el.type === 'room' && !el.zone) {
           const r = { ...inside(el, usual), name: el.label || '', floor: i };
@@ -76,9 +76,17 @@
           const filled = floor.elements.filter((e) => e.over === stair.id && !(e.lift > 0))
             .reduce((sum, f) => sum + polys.reduce((q, p) => q + St.shared(St.floorShape(f), p), 0), 0);
           t.open += Math.max(0, whole - filled);
+          t.recovered += Math.min(whole, filled); // part of the room's own area, so not added to it again
         }
       }
-      t.usable = Math.max(0, t.net - t.hall - t.stair - t.open);
+      // walls standing inside a room take floor from it
+      const within = rooms.filter((r) => r.floor === i);
+      for (const el of floor.elements) {
+        if (el.type !== 'wall') continue;
+        const [one, two] = W.freeFaces(el, floor.elements, usual), shape = [one[0], one[1], two[1], two[0]];
+        if (within.some((r) => G.pointInPolygon(G.centroid(shape), r.ring))) t.partition += G.polygonArea(shape);
+      }
+      t.usable = Math.max(0, t.net - t.partition - t.hall - t.stair - t.open);
       return t;
     });
     const totals = out.reduce((sum, f) => {

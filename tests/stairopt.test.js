@@ -65,7 +65,7 @@ test('winders right at the foot give more floor than either drawn layout', () =>
 
 test('the optimizer keeps the top where it is, meets code and finds less opening', () => {
   const stair = example(2);
-  const out = Opt.optimize(stair, { climb, slab, mode: 'upper' });
+  const out = Opt.optimize(stair, { climb, slab, mode: 'upper', every: true });
   assert.ok(out.options.length >= 3);
   for (const o of out.options) {
     assert.ok(Math.hypot(o.top.x - out.now.top.x, o.top.y - out.now.top.y) < 1e-6);
@@ -96,7 +96,7 @@ test('layouts that would leave the room or hit a wall are not offered', () => {
 
 test('straight, L and U stairs can all be started from', () => {
   for (const [style, w, h] of [['', 4, 1], ['l', 2.8, 2.8], ['u', 2.8, 2]]) {
-    const out = Opt.optimize({ id: 's', type: 'stairs', style, c: { x: 0, y: 0 }, w, h, angle: 0.7, stair: {} }, { climb: 2.7, slab: 0.3 });
+    const out = Opt.optimize({ id: 's', type: 'stairs', style, c: { x: 0, y: 0 }, w, h, angle: 0.7, stair: {} }, { climb: 2.7, slab: 0.3, every: true });
     assert.ok(out.options.length, style);
   }
 });
@@ -120,4 +120,65 @@ test('floor carried round the turn is cut to its shape, and built that way in 3D
   assert.notStrictEqual(built.solid.length, open.solid.length);
   const said = Checks.warnings([floor], { below: { elements: [stair], climb: climb + 0.7, slab }, describe: () => ({ name: 'floor', group: '' }), len: (m) => m.toFixed(2) });
   assert.deepStrictEqual(said.filter((w) => /closes off/.test(w.text)), []);
+});
+
+const SQFT = 0.0929;
+
+test('small gains and long moves are not put forward, and the present stair can be the answer', () => {
+  const stair = example(2);
+  const out = Opt.optimize(stair, { climb, slab, maxMove: 12 * IN, prefs: { tread: 10.5 * IN, rise: 0.191 } });
+  for (const o of out.options) {
+    assert.ok(o.benefits.length, 'a benefit it can name');
+    assert.ok(o.moved <= 12.3 * IN, `${o.moved}`);
+    assert.ok(o.going >= 10.5 * IN - 1e-3, 'no shaving the tread down');
+    assert.ok(o.net > 0.05 || o.comfortChange >= 0.15);
+  }
+  for (const o of out.others) assert.ok(o.going >= 10.5 * IN - 1e-3);
+  if (!out.options.length) assert.match(out.why, /already the best practical layout/);
+  const one = Opt.compare({ ...out.now, opening: out.now.opening - SQFT, moved: 0, strips: 0 }, out.now);
+  assert.deepStrictEqual(one.benefits, [], 'one square foot is not a benefit');
+});
+
+test('climbing is called easy only when it is', () => {
+  const now = Opt.measure(example(2), ctx);
+  assert.notStrictEqual(Opt.comfortOf(now).label, 'Easy', 'winders and 7.49 in risers');
+  assert.strictEqual(Opt.comfortOf({ plan: { rise: 0.178 }, going: 0.279, winders: 0 }).label, 'Easy');
+  assert.strictEqual(Opt.comfortOf({ plan: { rise: 0.199 }, going: 0.255, winders: 0 }).label, 'Steep or tight');
+});
+
+test('a layout that would open the floor under furniture upstairs is refused', () => {
+  const stair = example(2);
+  const free = Opt.optimize(stair, { climb, slab, every: true });
+  const top = free.options[0];
+  const spot = top.polys[0].reduce((t, p) => ({ x: t.x + p.x / 4, y: t.y + p.y / 4 }), { x: 0, y: 0 });
+  const chest = { id: 'c', type: 'wardrobe', c: spot, w: 0.4, h: 0.4, angle: 0 };
+  const out = Opt.optimize(stair, { climb, slab, every: true, above: [chest], blocks: () => true });
+  const now = Opt.measure(stair, ctx);
+  const inNow = now.polys.reduce((t, p) => t + St.shared([{ x: spot.x - 0.2, y: spot.y - 0.2 }, { x: spot.x + 0.2, y: spot.y - 0.2 }, { x: spot.x + 0.2, y: spot.y + 0.2 }, { x: spot.x - 0.2, y: spot.y + 0.2 }], p), 0);
+  if (inNow < 0.01) assert.ok(!out.options.some((o) => Math.hypot(o.foot.x - top.foot.x, o.foot.y - top.foot.y) < 0.01 && o.el.style === top.el.style && o.el.stair.split === top.el.stair.split && !o.cover));
+  assert.ok(out.tried > 0);
+});
+
+test('with the top unlocked the foot can be the thing that stays', () => {
+  const stair = example(2);
+  const out = Opt.optimize(stair, { climb, slab, keep: { top: false, foot: true }, every: true });
+  for (const o of out.options) assert.ok(Math.hypot(o.foot.x - out.now.foot.x, o.foot.y - out.now.foot.y) <= 0.081);
+});
+
+test('extension shapes: rectangle inside orthogonal inside the most that fits', () => {
+  const Shape = require('../js/floorshape.js');
+  const stair = example(2), c = { climb: climb + 0.45, slab };
+  const size = (mode, more) => Shape.extend(stair, c, { mode, ...more });
+  const full = size('polygon'), rect = size('rect'), ortho = size('ortho');
+  assert.ok(rect.area <= ortho.area + 0.01 && ortho.area <= full.area + 0.01, `${rect.area} ${ortho.area} ${full.area}`);
+  assert.ok(!rect.rect.shape, 'a plain rectangle');
+  const auto = size('auto');
+  assert.ok(full.area - auto.area < Shape.NEAR + 0.01);
+  const fits = size('size', { w: 0.6, d: 0.5 }), over = size('size', { w: 3, d: 3 });
+  assert.ok(fits.fits && Math.abs(fits.rect.w - 0.6) < 0.01 && Math.abs(fits.rect.h - 0.5) < 0.01);
+  assert.ok(!over.fits && over.short > 1);
+  const box = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
+  const pts = St.floorShape(rect.rect), x = Math.min(...pts.map((p) => p.x)), y = Math.min(...pts.map((p) => p.y));
+  assert.ok(size('drawn', { target: box(x + 0.02, y + 0.02, 0.4, 0.4) }).fits);
+  assert.ok(!size('drawn', { target: box(x - 2, y - 2, 6, 8) }).fits);
 });

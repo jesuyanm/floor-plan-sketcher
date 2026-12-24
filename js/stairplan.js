@@ -7,6 +7,7 @@
   const St = need('./stairs.js', 'Stairs');
   const Fl = need('./floors.js', 'Floors');
   const Opt = need('./stairopt.js', 'StairOpt');
+  const Shape = need('./floorshape.js', 'FloorShape');
 
   const HEADROOM = Opt.HEADROOM;
   const STRUCTURE = 0.25; // tread, stringer and lining under a step
@@ -47,7 +48,7 @@
 
   /* Floor over `stair` among the elements of the floor above, replacing what the program put there before. One
      the user has since reshaped by hand is left alone. `make(rect)` builds a new floor extension element. */
-  function floorOver(stair, rect, elements, make, want) {
+  function floorOver(stair, rect, elements, make, spec) {
     const mine = (e) => e.over === stair.id && !e.storage;
     const old = elements.find(mine);
     if (old && old.made && old.made !== shaped(old)) return { elements, kept: true };
@@ -56,7 +57,7 @@
     const made = { ...make(rect), ...rect, over: stair.id };
     if (!rect.shape) delete made.shape;
     made.made = shaped(made);
-    if (want > 0) made.want = want; else delete made.want; // a smaller floor than would fit stays that size
+    if (spec) made.spec = spec; else delete made.spec; // the shape and size asked for, kept when the stair changes
     return { elements: [...rest, made], made };
   }
 
@@ -70,7 +71,7 @@
         if (!fill.over || !fill.made || fill.storage || fill.lift > 0 || fill.made !== shaped(fill)) continue;
         const stair = floors[i - 1].elements.find((e) => e.id === fill.over);
         if (!stair || !upStair(stair)) { elements = elements.filter((e) => e !== fill); continue; }
-        const rect = flatFloor(stair, span(floors, i - 1, stair), fill.want);
+        const rect = Shape.extend(stair, span(floors, i - 1, stair), fill.spec || (fill.want ? { mode: 'area', area: fill.want } : {})).rect;
         if (rect && shaped({ ...fill, ...rect }) === fill.made && JSON.stringify(rect.shape) === JSON.stringify(fill.shape)) continue;
         if (!rect) { elements = elements.filter((e) => e !== fill); continue; }
         const next = { ...fill, ...rect };
@@ -262,7 +263,7 @@
     if (!run.length) return { options: [], why: 'There are no stairs standing over one another on following floors.' };
     const each = run.map(({ floor, el }) => {
       const ctx = span(floors, floor, el);
-      const out = Opt.optimize(el, { elements: floors[floor].elements, usual, mode, keep, blocks, climb: ctx.climb, slab: ctx.slab, count: 12 });
+      const out = Opt.optimize(el, { elements: floors[floor].elements, usual, mode, keep, blocks, climb: ctx.climb, slab: ctx.slab, count: 12, every: true });
       const now = { ...Opt.measure(el, ctx), el };
       return { floor, id: el.id, ctx, list: [now, ...out.options] };
     });
@@ -286,7 +287,19 @@
     return { now, options, why: options.length ? '' : 'No stacked arrangement does better than the one drawn while keeping each stair’s top where it is.' };
   }
 
-  const StairPlan = { span, floorOver, shaped, refit, flatFloor, section, zones, BANDS, storage, chain, stack, stacks };
+  /* What a floor extension comes to: its area, the least headroom under it, what is left open over its stair. */
+  function figures(fill, stair, ctx) {
+    const lay = plan(stair, ctx.climb), shape = St.floorShape(fill);
+    const wells = lay.steps.filter((s) => s.k < lay.risers).map((s) => on(stair, s.poly));
+    const covered = wells.reduce((t, p) => t + St.shared(shape, p), 0);
+    const worst = St.under(stair, lay, shape);
+    return {
+      area: area(shape), covered, open: Math.max(0, wells.reduce((t, p) => t + area(p), 0) - covered),
+      headroom: worst ? ctx.climb + (fill.lift || 0) - ctx.slab - worst.high : null, at: worst && worst.at, margin: margin(stair),
+    };
+  }
+
+  const StairPlan = { figures, span, floorOver, shaped, refit, flatFloor, section, zones, BANDS, storage, chain, stack, stacks };
   if (typeof module !== 'undefined' && module.exports) module.exports = StairPlan;
   else root.StairPlan = StairPlan;
 })(this);

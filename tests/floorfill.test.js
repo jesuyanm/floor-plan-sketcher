@@ -58,3 +58,14 @@ test('a floor that stops just short of the far side of the opening leaves no slo
   assert.deepStrictEqual([short.solid.length, short.lines.length], [whole.solid.length, whole.lines.length]);
   assert.notStrictEqual(half.solid.length, whole.solid.length, 'a real opening stays open');
 });
+
+test('furniture left over the open part of the stairs is pointed out, and not once it is floored', () => {
+  const C = require('../js/checks.js');
+  const stair = { id: 's', layer: 't', type: 'stairs', style: 'stairs', c: { x: 2, y: 3 }, w: 1, h: 4, angle: 0 };
+  const sofa = { id: 'f', layer: 't', type: 'sofa', c: { x: 2, y: 3 }, w: 0.8, h: 1.2, angle: 0 };
+  const floor = { id: 'o', layer: 't', type: 'floorover', style: 'floorfill', c: { x: 2, y: 3 }, w: 1.2, h: 4.2, angle: 0 };
+  const run = (elements) => C.warnings(elements, { describe: () => ({ name: 'Sofa', group: '' }), len: (m) => `${m.toFixed(2)} m`, below: { elements: [stair], climb: 2.9, slab: 0.3 } })
+    .filter((w) => /stairwell/.test(w.text));
+  assert.strictEqual(run([sofa]).length, 1);
+  assert.strictEqual(run([sofa, floor]).length, 0);
+});

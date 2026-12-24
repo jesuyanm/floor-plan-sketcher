@@ -620,15 +620,39 @@
 
   <dialog id="stair-build" class="sheet" aria-labelledby="stair-build-title">
     <h2 id="stair-build-title">Floor over these stairs</h2>
-    <p id="stair-build-fits"></p>
-    <label class="m"><span id="stair-build-label">Floor wanted</span><input type="text" id="stair-build-size" inputmode="decimal"></label>
+    <label class="m"><span>What to build</span><select id="stair-build-mode">
+      <option value="auto">Best shape for the money</option>
+      <option value="polygon">The most floor possible</option>
+      <option value="rect">The largest rectangle</option>
+      <option value="ortho">The largest square-cornered shape</option>
+      <option value="size">A width and depth</option>
+      <option value="area">A number of square feet</option>
+      <option value="drawn">A shape I draw upstairs</option>
+      <option value="storage">The most storage</option>
+      <option value="opening">The smallest stair opening</option>
+    </select></label>
+    <label class="m"><span>What it is for</span><select id="stair-build-purpose">
+      <option value="">Nothing in particular</option><option>Bedroom</option><option>Hallway</option><option>Wardrobe</option><option>Linen closet</option><option>Laundry</option>
+    </select></label>
+    <label class="m" data-for="area"><span id="stair-build-label">Floor wanted</span><input type="text" id="stair-build-size" inputmode="decimal"></label>
+    <label class="m" data-for="size"><span>Width</span><input type="text" id="stair-build-w" placeholder="3' 0&quot;"></label>
+    <label class="m" data-for="size"><span>Depth</span><input type="text" id="stair-build-d" placeholder="2' 0&quot;"></label>
+    <label class="row" data-for="size"><input type="checkbox" id="stair-build-turned"> Turn it a quarter round</label>
+    <button type="button" id="stair-build-draw" data-for="drawn">Draw it on the floor upstairs</button>
+    <p id="stair-build-fits" role="status"></p>
     <button type="button" id="stair-build-now" class="primary">Build it, stairs unchanged</button>
-    <h3>Or change the stairs to make room for at least that much</h3>
-    <label class="row"><input type="checkbox" id="stair-build-steps" checked> The number of steps may change</label>
-    <label class="row"><input type="checkbox" id="stair-build-narrow"> The stairs may be narrower, down to 34"</label>
-    <button type="button" id="stair-build-find">Find stairs that give this much</button>
-    <p id="stair-build-found" role="status"></p>
-    <ol id="stair-build-options"></ol>
+    <button type="button" id="stair-build-partly" hidden></button>
+    <button type="button" id="stair-build-deck" hidden>Raised storage decks…</button>
+    <div>
+      <h3>Changing the stairs</h3>
+      <label class="row"><input type="checkbox" id="stair-build-steps" checked> The number of steps may change</label>
+      <label class="row"><input type="checkbox" id="stair-build-narrow"> The stairs may be narrower, down to 34"</label>
+      <p class="note">How far the bottom step may move and what else is locked are set in the Stairs panel.</p>
+      <button type="button" id="stair-build-find">Find stairs that manage it</button>
+      <p id="stair-build-found" role="status"></p>
+      <ol id="stair-build-options"></ol>
+    </div>
+    <p class="note">Worked out from the drawing only. Joists, beams, ducts and structure have not been checked, and this is not a permit approval.</p>
     <div class="actions"><button type="button" class="quiet" data-shut>Close</button></div>
   </dialog>
 
@@ -670,6 +694,11 @@
   <div id="print-sheet" aria-hidden="true"></div>
 
   <main id="stage">
+    <div id="preview-bar" class="plan-bar" hidden><p id="preview-text"></p>
+      <button type="button" id="preview-apply" class="primary">Apply</button><button type="button" id="preview-floor">Look upstairs</button>
+      <button type="button" id="preview-3d">See in 3D</button><button type="button" id="preview-cancel">Cancel</button></div>
+    <div id="draw-bar" class="plan-bar" hidden><p>Tap the corners of the floor you want.</p>
+      <button type="button" id="draw-done" class="primary">Done</button><button type="button" id="draw-back">Remove last corner</button><button type="button" id="draw-cancel">Cancel</button></div>
     <div id="remind" class="remind" role="status" hidden>
       <span>Your newest work has no copy outside this browser.</span>
       <button type="button" id="remind-save" class="primary">Save a copy</button>
@@ -813,6 +842,10 @@
       </div>
         </div>
       </details>
+      <div id="sel-over-row" class="choice" hidden>
+        <p id="sel-over-facts"></p>
+        <label>Shape <select id="sel-over-shape"><option value="auto">Best for the money</option><option value="polygon">The most possible</option><option value="rect">Rectangle</option><option value="ortho">Square-cornered</option><option value="area" disabled>A set number of square feet</option><option value="size" disabled>A set width and depth</option><option value="drawn" disabled>The shape you drew</option></select></label>
+      </div>
       <details class="sec" id="sec-stairs" open hidden>
         <summary><svg class="ic" aria-hidden="true"><use href="#i-stairs"/></svg><span>Stairs</span></summary>
         <div class="sec-body">
@@ -855,6 +888,12 @@
             <label class="row"><input type="checkbox" id="stair-keep-hand"> Which way it turns</label>
             <label class="row"><input type="checkbox" id="stair-keep-foot"> Where the bottom step is</label>
             <label class="row"><input type="checkbox" id="stair-keep-size"> No more floor space than now</label>
+            <label class="row"><input type="checkbox" id="stair-keep-top" checked> Where the top is</label>
+            <label class="row"><input type="checkbox" id="stair-keep-footWay"> The way you face getting on</label>
+            <label class="row"><input type="checkbox" id="stair-keep-topWay"> The way you face getting off</label>
+            <label class="m"><span>Bottom step may move<small>at most</small></span><select id="stair-move"><option value="0">Not at all</option><option value="6">6 in</option><option value="12" selected>12 in</option><option value="24">24 in</option><option value="any">Any distance</option></select></label>
+            <label class="m"><span>Tread I prefer<small>never made shallower</small></span><select id="stair-pref-tread"><option value="10">10 in</option><option value="10.5" selected>10.5 in</option><option value="11">11 in</option></select></label>
+            <label class="m"><span>Riser I prefer<small>never made taller</small></span><select id="stair-pref-rise"><option value="7.25">7.25 in</option><option value="7.5" selected>7.5 in</option><option value="7.875">7.875 in</option></select></label>
             <label class="m"><span>Extra headroom<small>above the 1.95 m code minimum</small></span><select id="stair-margin"><option value="0">None</option><option value="0.0508">2 in (5 cm)</option><option value="0.1016">4 in (10 cm)</option></select></label>
           </details>
           <button type="button" id="stair-find">Find better layouts</button>
@@ -1104,6 +1143,7 @@
   <script src="js/symbols.js"></script>
   <script src="js/stairs.js"></script>
   <script src="js/floors.js"></script>
+  <script src="js/floorshape.js"></script>
   <script src="js/stairopt.js"></script>
   <script src="js/stairplan.js"></script>
   <script src="js/efficiency.js"></script>

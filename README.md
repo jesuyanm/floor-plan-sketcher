@@ -117,15 +117,19 @@ anything outside it in red. Each side is set on its own: railing, wall with a ha
 styles are iron bars, wood spindles, glass, cables, tall wood slats, a half wall, or posts with no bars. Walls sit
 just outside the width of the steps.
 
-The button asks how much floor you want. Build that much or all that fits, or have the program find stairs that
-give at least that much; if none can, it says the most that any layout gives.
+The button opens **Floor over these stairs**. Choose the best shape for the money, the most floor possible, the
+largest rectangle or square-cornered shape, a width and depth, a number of square feet, a shape you draw on the
+floor above, the most storage, or the smallest opening, and say what it is for (hallway, wardrobe, linen and
+laundry have minimum sizes). It says what fits with the stairs as they are and will not build more than that.
+**Find stairs that manage it** looks for other stairs that do. Clicking the built floor shows its area, the
+opening left, the headroom under it and lets you change its shape.
 
-**Better layouts.** In the Stairs panel, **Find better layouts** tries straight, L and U shapes, turning either
-way, with the treads shared out every way, and ranks the ones that meet code and fit the room by what you choose
-matters most. The top of the stairs stays where it is and the width is kept. Each result shows a small plan and
-its figures; **Use this layout** changes the stair and rebuilds the floor over it, as one step to undo. It works
-from the drawing alone: joists, beams and ducts are not considered. **What must not change** locks the step
-count, tread depth, shape, turning direction, bottom step or floor space, and can ask for headroom above code.
+**Better layouts.** In the Stairs panel, **Find better layouts** tries other shapes against the walls, doors,
+furniture, landings, other stairs and the floor above, and shows only those that are really better than what you
+have, or says yours is already the best; **Show all alternatives** lists the rest and why. You lock what must not
+change, how far the bottom step may move (12 in unless you change it) and the tread and riser you prefer.
+**Preview on the plan** shows the change on both floors and in 3D before **Apply**. It works from the drawing
+alone: joists, beams, ducts and structure are not checked, and it is not a permit approval.
 
 **Up or down** at the top of the panel says which floor the stairs go to; **Swap the bottom and top ends** turns
 the climb round. **Side section** draws the stairs from the side with the headroom. **Storage ideas** measures the

@@ -120,6 +120,38 @@
       if (lift > GUARD_DROP && !el.storage) warn(`This platform is ${len(lift)} up. Over ${len(GUARD_DROP)} it needs a guard 900 mm high on its open sides.`, el.c);
     }
   }
+  /* What stands, or swings, out over the open part of the stairs coming up from below. */
+  function stairwell(elements, below, things, warn) {
+    if (!below) return;
+    const St = need('./stairs.js', 'Stairs');
+    const open = below.elements.filter((e) => e.c && St.is(e) && !(e.stair && e.stair.down)).flatMap((el) => {
+      const plan = St.layout({ ...el, tall: el.tall > 0 ? el.tall : below.climb });
+      return plan.steps.filter((s) => s.k < plan.risers).map((s) => s.poly.map((p) => St.place(el, p)));
+    });
+    if (!open.length) return;
+    const floors = elements.filter((e) => e.style === 'floorfill' && e.c && !(e.lift > 0)).map((e) => St.floorShape(e));
+    const over = (p) => open.some((w) => inside(p, w)) && !floors.some((f) => inside(p, f));
+    for (const t of things) {
+      if (St.is(t.el) || t.el.style === 'floorfill') continue;
+      const [x0, y0, x1, y1] = t.box, hits = [];
+      for (let i = 1; i < 8; i++) for (let k = 1; k < 8; k++) {
+        const p = { x: x0 + ((x1 - x0) * i) / 8, y: y0 + ((y1 - y0) * k) / 8 };
+        if (inside(p, t.shape) && over(p)) hits.push(p);
+      }
+      if (hits.length > 2) warn(`${t.name} stands over the open stairwell. Move it off, or select the stairs downstairs and build floor over that part.`, G.centroid(hits));
+    }
+    for (const door of elements) {
+      if (door.type !== 'door' || !HINGED.includes(door.style || '')) continue;
+      const width = G.dist(door.a, door.b), u = G.unit(G.sub(door.b, door.a)), n = { x: -u.y, y: u.x }, side = door.side || 1;
+      const hits = [];
+      for (let turn = 15; turn <= 90; turn += 7.5) for (const r of [0.5, 0.75, 0.95]) {
+        const a = (turn * Math.PI) / 180, p = G.add(G.add(door.a, G.mul(u, width * r * Math.cos(a))), G.mul(n, side * width * r * Math.sin(a)));
+        if (over(p)) hits.push(p);
+      }
+      if (hits.length > 1) warn('a door swings out over the open stairwell. Swing it the other way, move the door, or build floor under the swing.', G.centroid(hits));
+    }
+  }
+
   /* Whether two convex shapes share any ground: no side of either separates them. */
   function overlaps(a, b) {
     return [a, b].every((poly) => poly.every((p, i) => {
@@ -171,17 +203,18 @@
           }
         }
         blocker = covering(sweep, things);
-        if (blocker) warn(`the door swings into ${blocker.name}.`, G.centroid(blocker.shape), blocker.room);
+        if (blocker) warn(`the door swings into ${blocker.name}. Move it, or swing the door the other way.`, G.centroid(blocker.shape), blocker.room);
       }
       for (const way of [1, -1]) {
         const step = [];
         for (let s = 0.12; s <= width - 0.11; s += 0.1) for (let k = 0.15; k <= 0.6; k += 0.09) step.push(at(s, way * k));
         const found = covering(step, things);
-        if (found && found !== blocker) warn(`${found.name} is in front of a doorway. Leave 24 in (60 cm) clear.`, G.centroid(found.shape), found.room);
+        if (found && found !== blocker) warn(`${found.name} is in front of a doorway. Move it to leave 24 in (60 cm) clear.`, G.centroid(found.shape), found.room);
       }
     }
 
     headroom(elements, below, len, (text, at) => warn(text, at, roomOf(at, rooms)), climb);
+    stairwell(elements, below, things, (text, at) => warn(text, at, roomOf(at, rooms)));
 
     // a staircase that breaks code is marked on the plan, not only in its own panel
     const St = need('./stairs.js', 'Stairs');

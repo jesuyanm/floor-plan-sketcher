@@ -732,3 +732,16 @@ h1 #home-button { display: block; }
 .three-zoom { position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 8px; z-index: 1; }
 .three-zoom[hidden] { display: none; }
 .three-zoom button { width: 52px; height: 52px; font-size: 24px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.92); }
+
+/* previewing a layout, or drawing the floor wanted */
+.plan-bar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  width: min(94%, 640px); padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.plan-bar[hidden] { display: none; }
+.plan-bar p { flex-basis: 100%; margin: 0; font-size: 13px; text-align: center; }
+.plan-bar button { min-height: 44px; }
+#stair-build [hidden] { display: none; }
+#stair-build .m select { max-width: 230px; min-height: 40px; }
+#stair-build .note, #stair-options .cost { color: var(--muted); font-size: 12px; margin: 4px 0; }
+#stair-options em.bad, #stair-build-options em.bad { color: var(--danger); }
+#sel-over-row[hidden] { display: none; }
+#sel-over-facts { margin: 8px 0; font-size: 13px; }
