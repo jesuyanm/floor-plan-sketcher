@@ -554,7 +554,9 @@
       const ahead = unit(sub(mid(...back), mid(...front)));
       const nose = o.nosing && !s.landing ? mul(ahead, -NOSE) : P(0, 0);
       piece('treads', () => {
-        const poly = s.poly.map((p) => (front.some((f) => len(sub(f, p)) < 1e-6) ? add(p, nose) : p));
+        // a wedge's pointed tip is on its front and its back edge: only the front copy moves, or a gap opens behind it
+        const on = (edge, p) => edge.some((q) => len(sub(q, p)) < 1e-6), ends = [0, s.poly.length - 1];
+        const poly = s.poly.map((p, i) => (on(front, p) && (!on(back, p) || ends.includes(i)) ? add(p, nose) : p));
         prism(poly, z - THICK, z, C.wood, { mat: 'grain' });
       });
       if (!open) piece('risers', () => {
