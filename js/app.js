@@ -6120,16 +6120,15 @@
     if (!$('three').open) return;
     try {
       if (!three) three = window.View3D.create($('three-canvas'));
-      if (typeof applyStyle === 'function') { let drawn = true; try { drawn = localStorage.getItem('floorplan.style3d.v1') !== 'real'; } catch { /* default */ } applyStyle(drawn); }
-      three.look('colour'); // in colour each time it opens
-      $('three-look').setAttribute('aria-pressed', 'true');
-      $('three-look').textContent = 'As lines';
-      showEye(false);
+      // in colour, on the whole house, each time it opens
+      let saved = 'drawn';
+      try { saved = localStorage.getItem('floorplan.style3d.v1') === 'real' ? 'real' : 'drawn'; } catch { /* default */ }
+      setLook(saved);
       $('three-ceiling').value = localStorage.getItem(CEILING_KEY) || 'inside';
       three.ceilings($('three-ceiling').value);
       three.show(model3d());
+      showView('house'); // needs the model, to know how big the house is
       if (!state.person) standAtStart();
-      if (state.person) goInside({ x: state.person.x, z: state.person.y, yaw: state.person.yaw });
       doorsLabel();
       $('three-wait').hidden = true;
     } catch (error) {
@@ -6145,7 +6144,7 @@
   $('three-show').addEventListener('change', (e) => {
     localStorage.setItem(SHOW_KEY, e.target.value);
     three.show(model3d());
-    showEye(false);
+    showView('house');
   });
   $('three-height').addEventListener('change', (e) => {
     state.wallHeight = Number(e.target.value);
@@ -6155,18 +6154,23 @@
     three.show(model3d(), true);
   });
   const STYLE_KEY = 'floorplan.style3d.v1';
-  const applyStyle = (on) => {
-    three.style(on);
-    $('three-style').setAttribute('aria-pressed', String(on));
-    $('three-style').textContent = on ? 'Drawn look' : 'Realistic';
-    try { localStorage.setItem(STYLE_KEY, on ? 'drawn' : 'real'); } catch { /* not kept */ }
+  const pressed = (attribute, value) => {
+    for (const b of $('three').querySelectorAll(`[data-${attribute}]`)) b.setAttribute('aria-pressed', String(b.dataset[attribute] === value));
   };
-  $('three-style').addEventListener('click', () => applyStyle(!three.style()));
-  $('three-look').addEventListener('click', () => {
-    const colour = three.look() === 'lines';
-    three.look(colour ? 'colour' : 'lines');
-    $('three-look').setAttribute('aria-pressed', String(colour));
-    $('three-look').textContent = colour ? 'As lines' : 'In colour';
+  /* Drawn and realistic are kept for next time; lines is only for looking. */
+  function setLook(name) {
+    three.look(name === 'lines' ? 'lines' : 'colour');
+    if (name !== 'lines') {
+      three.style(name === 'drawn');
+      try { localStorage.setItem(STYLE_KEY, name); } catch { /* not kept */ }
+    }
+    pressed('look', name);
+  }
+  for (const b of $('three').querySelectorAll('[data-look]')) b.addEventListener('click', () => setLook(b.dataset.look));
+  $('three-settings').addEventListener('click', () => {
+    const open = $('three-settings-row').hidden;
+    $('three-settings-row').hidden = !open;
+    $('three-settings').setAttribute('aria-expanded', String(open));
   });
   /* Standing inside: your height sets how high the eyes are, a little under the top of the head. */
   const PEOPLE = { ft: [['4 ft (child)', 1.2192], ['5 ft', 1.524], ['5 ft 6 in', 1.6764], ['6 ft', 1.8288], ['6 ft 6 in', 1.9812]],
@@ -6174,13 +6178,13 @@
   const PERSON_KEY = 'floorplan.person.v1';
   const eyeOf = (person) => person * 0.94;
   const showEye = (on) => {
-    for (const id of ['three-eye-row', 'three-tour', 'three-pad', 'three-follow']) $(id).hidden = !on;
-    $('three-eye').setAttribute('aria-pressed', String(on));
+    for (const id of ['three-eye-row', 'three-pad']) $(id).hidden = !on;
+    $('three-zoom').hidden = on; // indoors, pinching walks instead
     $('three-tour').setAttribute('aria-pressed', 'false');
-    $('three-tour').textContent = 'Walk through';
+    $('three-tour').textContent = 'Walk me through';
     document.querySelector('.three-hint').textContent = on
-      ? 'Drag to look. Mouse wheel or pinch to walk, or hold the arrows or W A S D. A touchpad slide looks around.'
-      : 'Drag to turn. Mouse wheel or pinch to zoom. Right-drag or Shift-drag to slide. A touchpad slide turns it.';
+      ? 'Drag to look around. Pinch or hold the arrows to walk.'
+      : 'Drag to turn. Pinch to zoom. Two fingers slide the view.';
   };
   const goInside = (at) => {
     const choices = PEOPLE[state.units];
@@ -6199,10 +6203,22 @@
     draw();
   };
   $('three').addEventListener('close', leaveInside);
-  $('three-eye').addEventListener('click', () => {
-    if (three.inside()) { leaveInside(); three.frameAll(false); showEye(false); return; }
-    goInside(state.person && { x: state.person.x, z: state.person.y, yaw: state.person.yaw });
-  });
+  /* The button filled in is always the view on screen. Tapping it again puts the camera back. */
+  function showView(name) {
+    if (name === 'eye') {
+      pressed('view', 'eye');
+      goInside(state.person && { x: state.person.x, z: state.person.y, yaw: state.person.yaw });
+      return;
+    }
+    leaveInside();
+    three.frameAll(name === 'top');
+    showEye(false);
+    pressed('view', name);
+  }
+  for (const b of $('three').querySelectorAll('[data-view]')) b.addEventListener('click', () => showView(b.dataset.view));
+  for (const b of $('three').querySelectorAll('[data-camera]')) {
+    b.addEventListener('click', () => { three.follow(b.dataset.camera === 'behind'); pressed('camera', b.dataset.camera); });
+  }
   $('three-person').addEventListener('change', (e) => {
     localStorage.setItem(PERSON_KEY, e.target.value);
     three.eyeHeight(eyeOf(Number(e.target.value)));
@@ -6210,7 +6226,7 @@
   $('three-tour').addEventListener('click', () => {
     const on = three.walkthrough();
     $('three-tour').setAttribute('aria-pressed', String(on));
-    $('three-tour').textContent = on ? 'Stop walking' : 'Walk through';
+    $('three-tour').textContent = on ? 'Stop' : 'Walk me through';
   });
   for (const button of $('three-pad').querySelectorAll('button')) {
     const name = button.dataset.walk;
@@ -6221,18 +6237,10 @@
       three.hold(name, true);
       button.classList.add('held');
       $('three-tour').setAttribute('aria-pressed', 'false');
-      $('three-tour').textContent = 'Walk through';
+      $('three-tour').textContent = 'Walk me through';
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, stop);
   }
-  $('three-follow').addEventListener('click', () => {
-    const on = !three.following();
-    three.follow(on);
-    $('three-follow').setAttribute('aria-pressed', String(on));
-    $('three-follow').textContent = on ? 'Watch them walk' : 'See through their eyes';
-  });
-  $('three-corner').addEventListener('click', () => { leaveInside(); three.frameAll(false); showEye(false); });
-  $('three-top').addEventListener('click', () => { leaveInside(); three.frameAll(true); showEye(false); });
   $('three-in').addEventListener('click', () => three.zoom(0.8));
   $('three-out').addEventListener('click', () => three.zoom(1.25));
   $('three-close').addEventListener('click', () => $('three').close());

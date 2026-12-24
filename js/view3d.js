@@ -436,12 +436,12 @@ void main() {
     const eye = { x: 0, z: 0, yaw: 0, pitch: 0, height: 1.55 };
     let mode = 'orbit', tour = null, held = {}, last = 0, running = false;
     /* At eye level you can follow a person walking about (default) or see through their eyes. */
-    let follow = true;
+    let follow = false; // eye level means through your own eyes unless asked otherwise
     const walk = { phase: 0, amp: 0, lx: null, lz: null };
     const camera = () => (mode === 'eye' && follow
       ? { target: [eye.x, eye.height * 0.72, eye.z], turn: eye.yaw, tilt: Math.max(0.15, Math.min(1.2, 0.62 - eye.pitch * 0.6)), far: 3.4, near: 0.1, end: 400, fov: 0.62 }
       : mode === 'eye'
-      ? { target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.62 }
+      ? { target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.52 }
       : orbit);
 
     const SUN = unit([0.7, 0.8, 0.45]);
@@ -1110,7 +1110,7 @@ void main() {
     function stand(high, at) {
       walk.lx = null;
       if (high > 0) eye.height = high;
-      if (at) { stopMoving(); Object.assign(eye, { x: at.x, z: at.z, yaw: at.yaw, pitch: -0.3 }); mode = 'eye'; }
+      if (at) { stopMoving(); Object.assign(eye, { x: at.x, z: at.z, yaw: at.yaw, pitch: 0 }); mode = 'eye'; } // looking straight ahead
       else if (mode !== 'eye') {
         const first = (mesh.spots && mesh.spots[0]) || [(mesh.min[0] + mesh.max[0]) / 2, (mesh.min[2] + mesh.max[2]) / 2];
         Object.assign(eye, { x: first[0], z: first[1], pitch: 0 });

@@ -722,3 +722,13 @@ h1 #home-button { display: block; }
 #stair-build > button { width: 100%; min-height: 44px; margin: 6px 0; }
 #stair-build-options li { display: block; }
 #stair-build-options li > em { margin-bottom: 4px; }
+
+/* 3D view controls: grouped, with the one in use filled in */
+.three-bar .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 2px; gap: 2px; }
+.three-bar .seg button { border: 0; background: transparent; color: var(--ink); border-radius: calc(var(--radius) - 2px); padding: 0 12px; }
+.three-bar .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+.three-bar #three-settings[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.three-row { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 8px; border-top: 1px solid var(--line); }
+.three-zoom { position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 8px; z-index: 1; }
+.three-zoom[hidden] { display: none; }
+.three-zoom button { width: 52px; height: 52px; font-size: 24px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.92); }

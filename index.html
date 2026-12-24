@@ -540,22 +540,37 @@
   <dialog id="three" class="three" aria-labelledby="three-title">
     <div class="three-bar">
       <h2 id="three-title">3D view</h2>
-      <label id="three-show-row" hidden>Show <select id="three-show">
-        <option value="this">This floor</option><option value="up" selected>Up to this floor</option><option value="all">All floors</option></select></label>
-      <label>Wall height <select id="three-height"></select></label>
-      <label>Ceiling <select id="three-ceiling"><option value="inside">From inside</option><option value="always">Always show</option><option value="never">Hide</option></select></label>
-      <button type="button" id="three-look" aria-pressed="true">As lines</button>
-      <button type="button" id="three-style" aria-pressed="true" title="Drawn look like SketchUp, or realistic light and shadow">Drawn look</button>
-      <button type="button" id="three-eye" aria-pressed="false" title="Stand inside the plan and look around">Eye level</button>
-      <label id="three-eye-row" hidden>Your height <select id="three-person"></select></label>
-      <button type="button" id="three-follow" aria-pressed="true" hidden title="Watch the person walk, or see through their eyes">Watch them walk</button>
-      <button type="button" id="three-tour" aria-pressed="false" hidden>Walk through</button>
-      <button type="button" id="three-doors">Open all doors</button>
-      <button type="button" id="three-corner">Corner view</button>
-      <button type="button" id="three-top">Top view</button>
-      <button type="button" id="three-out" aria-label="Zoom out">−</button>
-      <button type="button" id="three-in" aria-label="Zoom in">+</button>
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="house" aria-pressed="true">Whole house</button>
+        <button type="button" data-view="top" aria-pressed="false">From above</button>
+        <button type="button" data-view="eye" aria-pressed="false">Eye level</button>
+      </div>
+      <div class="seg" role="group" aria-label="Style">
+        <button type="button" data-look="drawn" aria-pressed="true">Drawn</button>
+        <button type="button" data-look="real" aria-pressed="false">Realistic</button>
+        <button type="button" data-look="lines" aria-pressed="false">Lines</button>
+      </div>
+      <button type="button" id="three-settings" aria-expanded="false" aria-controls="three-settings-row">Settings</button>
       <button type="button" id="three-close" class="primary">Back to plan</button>
+      <div id="three-settings-row" class="three-row" hidden>
+        <label id="three-show-row" hidden>Floors shown <select id="three-show">
+          <option value="this">This floor</option><option value="up" selected>Up to this floor</option><option value="all">All floors</option></select></label>
+        <label>Wall height <select id="three-height"></select></label>
+        <label>Ceiling <select id="three-ceiling"><option value="inside">From inside</option><option value="always">Always show</option><option value="never">Hide</option></select></label>
+        <button type="button" id="three-doors">Open all doors</button>
+      </div>
+      <div id="three-eye-row" class="three-row" hidden>
+        <div class="seg" role="group" aria-label="Camera">
+          <button type="button" data-camera="mine" aria-pressed="true">My eyes</button>
+          <button type="button" data-camera="behind" aria-pressed="false">Behind me</button>
+        </div>
+        <label>Your height <select id="three-person"></select></label>
+        <button type="button" id="three-tour" aria-pressed="false">Walk me through</button>
+      </div>
+    </div>
+    <div class="three-zoom" id="three-zoom">
+      <button type="button" id="three-in" aria-label="Zoom in">+</button>
+      <button type="button" id="three-out" aria-label="Zoom out">−</button>
     </div>
     <p id="three-wait" role="status" hidden>Building the 3D view…</p>
     <canvas id="three-canvas" tabindex="0" aria-label="3D view of the plan. Drag to turn, use two fingers to move and zoom, or use the arrow keys."></canvas>
