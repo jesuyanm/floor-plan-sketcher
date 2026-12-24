@@ -1106,10 +1106,12 @@ void main() {
     function hold(name, on) { held[name] = on; if (on) { tour = null; kick(); } }
 
     /* Stand in the first room, looking along it. `high` is the height of the eyes in metres. */
-    function stand(high) {
+    /* `at` {x, z, yaw} is where to stand, when the plan says so. */
+    function stand(high, at) {
       walk.lx = null;
       if (high > 0) eye.height = high;
-      if (mode !== 'eye') {
+      if (at) { stopMoving(); Object.assign(eye, { x: at.x, z: at.z, yaw: at.yaw, pitch: -0.3 }); mode = 'eye'; }
+      else if (mode !== 'eye') {
         const first = (mesh.spots && mesh.spots[0]) || [(mesh.min[0] + mesh.max[0]) / 2, (mesh.min[2] + mesh.max[2]) / 2];
         Object.assign(eye, { x: first[0], z: first[1], pitch: 0 });
         const next = mesh.spots && mesh.spots[1];

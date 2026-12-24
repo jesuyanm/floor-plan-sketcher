@@ -141,6 +141,7 @@
       const w = JSON.parse(localStorage.getItem(WRITING));
       if (Array.isArray(w)) writing = w.filter((t) => typeof t.word === 'string' && t.word.length <= 30 && Array.isArray(t.columns));
     } catch { /* a damaged save starts a blank plan */ }
+    if (state.person && !(isPoint(state.person) && Number.isFinite(state.person.yaw))) delete state.person;
   }
 
   /* ---------- history ---------- */
@@ -329,6 +330,7 @@
       ctx.stroke();
       ctx.restore();
     }
+    if (personShown()) drawPerson(px);
     if (action && action.kind === 'measure') R.drawMeasure(ctx, view, state, { a: action.from, b: action.to });
     if (selected.size && selecting() && !(action && action.kind === 'lasso')) { drawFront(px); drawHandles(px); }
     if (action && action.kind === 'lasso' && action.pts.length > 1) ink(action.pts, R.ACCENT, 1, [8, 7], 'butt'); // square ends keep the gaps open
@@ -353,6 +355,51 @@
       if (t >= 1) ghost = null;
       else { ink(ghost.pts, R.ACCENT, (1 - t) * 0.6); draw(); }
     }
+  }
+
+  /* ---------- the person: where the 3D view starts ---------- */
+
+  /* state.person is { x, y, yaw }; they face (-sin yaw, -cos yaw), as the 3D view counts it. */
+  const facing = (yaw) => ({ x: -Math.sin(yaw), y: -Math.cos(yaw) });
+  const yawTo = (from, to) => Math.atan2(from.x - to.x, from.y - to.y);
+  const personShown = () => state.show.person !== false && !!state.person && state.elements.length > 0;
+  const turnDot = () => { const s = toScreen(state.person), f = facing(state.person.yaw); return { x: s.x + f.x * 30, y: s.y + f.y * 30 }; };
+
+  /* Stand a few steps from what was last touched, in the same room, looking at it. */
+  function standBy(p) {
+    const rooms = visible().filter((e) => e.type === 'room' && !e.zone).map((e) => M.outline(e));
+    const room = rooms.filter((r) => G.pointInPolygon(p, r)).sort((a, b) => G.polygonArea(a) - G.polygonArea(b))[0];
+    let at = { x: p.x, y: p.y + 1.6 };
+    if (room) {
+      const middle = G.centroid(room), away = G.dist(p, middle) > 0.3 ? G.unit(G.sub(middle, p)) : { x: 0, y: 1 };
+      const spots = [1.8, 1.4, 1, 0.6].flatMap((d) => [away, { x: -away.x, y: -away.y }].map((u) => G.add(p, G.mul(u, d))));
+      at = spots.find((q) => G.pointInPolygon(q, room)) || middle;
+    }
+    state.person = { x: at.x, y: at.y, yaw: yawTo(at, p) };
+  }
+  function standAtStart() {
+    const room = visible().find((e) => e.type === 'room' && !e.zone);
+    const first = room || visible().find((e) => e.type !== 'image');
+    if (first) standBy(M.center(first));
+  }
+
+  function drawPerson(px) {
+    const p = state.person, f = facing(p.yaw), side = { x: -f.y, y: f.x };
+    const at = (along, across) => ({ x: p.x + (f.x * along + side.x * across) * px, y: p.y + (f.y * along + side.y * across) * px });
+    const dot = (c, r, fill) => { ctx.beginPath(); ctx.arc(c.x, c.y, r * px, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
+    ctx.save();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2 * px;
+    ctx.beginPath(); // what they can see
+    ctx.moveTo(p.x, p.y);
+    for (const across of [-22, 22]) { const q = at(46, across); ctx.lineTo(q.x, q.y); }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(122, 90, 62, 0.22)';
+    ctx.fill();
+    dot(p, 13, '#7a5a3e');
+    dot(at(0, 0), 5.5, '#f1e6d8'); // head
+    dot(at(30, 0), 6, '#7a5a3e'); // drag to turn them
+    ctx.restore();
   }
 
   /* ---------- messages and popups ---------- */
@@ -1319,6 +1366,7 @@
     for (const [key, src] of Object.entries(clip.images)) if (!state.images[key] && String(src).startsWith('data:image/')) state.images[key] = src;
     setTool('select');
     select(copies);
+    standBy(at);
     commit(state.elements.concat(copies));
     if (restAll(ids)) { save(); draw(); }
     refreshInspector();
@@ -2572,6 +2620,7 @@
     if (HANGS.test(entry.name) && M.BOXED.includes(element.type)) element = { ...element, lift: Math.max(0, +(wallHeight() - heightOf(element)).toFixed(3)), hung: true };
     setTool('select');
     select([element]);
+    standBy(element.c || at);
     commit(state.elements.concat(element));
     say(element.sits ? `${entry.name} added on top of ${nameOf(byId(element.sits)).toLowerCase()}.` : `${entry.name} added. Drag it to move it.`);
   }
@@ -3257,6 +3306,15 @@
     submitLabel();
     canvas.focus({ preventScroll: true });
 
+    // the person can be picked up with a finger, or with the Pencil when it is not drawing
+    if (personShown() && !placing && !pasting && e.button === 0 && !spaceDown
+      && (['select', 'lasso', 'pan'].includes(tool) || (penSeen && e.pointerType === 'touch'))) {
+      const turning = G.dist(p, turnDot()) < 16, moving = !turning && G.dist(p, toScreen(state.person)) < 20;
+      if (turning || moving) {
+        action = { kind: 'person', turning, down: { x: p.x, y: p.y, time: e.timeStamp } };
+        return;
+      }
+    }
     if (e.button === 1 || e.button === 2 || spaceDown || tool === 'pan' || (penSeen && e.pointerType === 'touch')) {
       action = { kind: 'pan', last: p, down: { x: p.x, y: p.y, time: e.timeStamp } };
       return;
@@ -3387,6 +3445,12 @@
       return;
     }
 
+    if (action && action.kind === 'person') {
+      state.person = action.turning ? { ...state.person, yaw: yawTo(state.person, world) } : { ...state.person, x: world.x, y: world.y };
+      draw();
+      return;
+    }
+
     if (!action) {
       const hit = ['draw', 'ink', 'write', 'scale', 'pan', 'measure'].includes(tool) || placing ? null : hitAt(world, tool !== 'erase');
       const id = hit ? hit.id : null;
@@ -3508,6 +3572,9 @@
     if (done.kind === 'pinch') { if (!pointers.size) action = null; return; }
     action = null;
     clearTimeout(done.hold);
+    if (done.kind === 'person') { fingerDown = null; save(); draw(); return; }
+    // whatever was last clicked, moved or drawn is where the person goes to stand
+    if (e.type === 'pointerup' && !['pan', 'erase', 'scale'].includes(done.kind)) { standBy(toWorld(local(e))); save(); }
     if (e.type === 'pointerup' && doubleTapped(e, done)) { draw(); return; }
     if (done.kind === 'handle') {
       if (done.handle.kind === 'extend' && byId(done.newId)) { wallPick = null; select([byId(done.newId)]); }
@@ -3579,7 +3646,7 @@
     const at = local(e), still = G.dist(at, fingerDown) < 10 && e.timeStamp - fingerDown.time < 500;
     fingerDown = null;
     if (still && pasting) pasteAt(toWorld(at));
-    else if (still) dismiss();
+    else if (still) { standBy(toWorld(at)); save(); dismiss(); }
   });
   function dismiss() {
     selected.clear();
@@ -5362,6 +5429,8 @@
       $('three-ceiling').value = localStorage.getItem(CEILING_KEY) || 'inside';
       three.ceilings($('three-ceiling').value);
       three.show(model3d());
+      if (!state.person) standAtStart();
+      if (state.person) goInside({ x: state.person.x, z: state.person.y, yaw: state.person.yaw });
       doorsLabel();
     } catch (error) {
       $('three').close();
@@ -5413,15 +5482,26 @@
       ? 'Drag to look. Mouse wheel or pinch to walk, or hold the arrows or W A S D. A touchpad slide looks around.'
       : 'Drag to turn. Mouse wheel or pinch to zoom. Right-drag or Shift-drag to slide. A touchpad slide turns it.';
   };
-  $('three-eye').addEventListener('click', () => {
-    if (three.inside()) { three.frameAll(false); showEye(false); return; }
+  const goInside = (at) => {
     const choices = PEOPLE[state.units];
     $('three-person').replaceChildren(...choices.map(([name, v]) => new Option(name, v)));
     const saved = Number(localStorage.getItem(PERSON_KEY)) || choices[2][1];
     $('three-person').value = choices.reduce((best, c) => (Math.abs(c[1] - saved) < Math.abs(best[1] - saved) ? c : best))[1];
     showEye(true);
-    three.stand(eyeOf(Number($('three-person').value)));
+    three.stand(eyeOf(Number($('three-person').value)), at);
     $('three-canvas').focus();
+  };
+  // back on the plan, the person is left where they walked to
+  const leaveInside = () => {
+    if (!three || !three.inside()) return;
+    state.person = { x: three.eye.x, y: three.eye.z, yaw: three.eye.yaw };
+    save();
+    draw();
+  };
+  $('three').addEventListener('close', leaveInside);
+  $('three-eye').addEventListener('click', () => {
+    if (three.inside()) { leaveInside(); three.frameAll(false); showEye(false); return; }
+    goInside(state.person && { x: state.person.x, z: state.person.y, yaw: state.person.yaw });
   });
   $('three-person').addEventListener('change', (e) => {
     localStorage.setItem(PERSON_KEY, e.target.value);
@@ -5451,8 +5531,8 @@
     $('three-follow').setAttribute('aria-pressed', String(on));
     $('three-follow').textContent = on ? 'Watch them walk' : 'See through their eyes';
   });
-  $('three-corner').addEventListener('click', () => { three.frameAll(false); showEye(false); });
-  $('three-top').addEventListener('click', () => { three.frameAll(true); showEye(false); });
+  $('three-corner').addEventListener('click', () => { leaveInside(); three.frameAll(false); showEye(false); });
+  $('three-top').addEventListener('click', () => { leaveInside(); three.frameAll(true); showEye(false); });
   $('three-in').addEventListener('click', () => three.zoom(0.8));
   $('three-out').addEventListener('click', () => three.zoom(1.25));
   $('three-close').addEventListener('click', () => $('three').close());
@@ -5464,7 +5544,7 @@
   state.snap = state.snap > 0 ? state.snap : 0.1;
   view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
-  state.show = { names: true, ...state.show }; // plans saved before names could be hidden show them
+  state.show = { names: true, person: true, ...state.show }; // plans saved before names could be hidden show them
   for (const box of document.querySelectorAll('[data-show]')) box.checked = !!state.show[box.dataset.show];
   $('opt-lock').checked = state.lockWalls;
   $('opt-hold').checked = state.holdOrigin;

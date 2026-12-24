@@ -145,6 +145,10 @@ as you set them, floors, and furniture as simple shapes. Drag to turn, use two f
 or choose **Top view**. **Wall height** is kept with the project. A window's sill and height follow
 **Height off the floor** and **Height** where those are set.
 
+The round marker on the plan is the person the 3D view starts with. They move to whatever you last clicked,
+moved or drew. Drag them to put them somewhere else, or drag the small dot in front of them to turn them.
+Back on the plan, they are where you walked to. **Options** can hide them.
+
 ## Backups
 
 - Copies of each plan are made on this device while you work. **Options > Files > Backups** lists them and restores one.

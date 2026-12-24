@@ -36,10 +36,11 @@
 
   const indexOf = (floors, id) => Math.max(0, floors.findIndex((f) => f.id === id));
 
-  /* How far a staircase on floor `id` has to climb: to the floor above, or to its own ceiling if it is the top one. */
+  /* How far a staircase on floor `id` has to climb: to the floor above. With none drawn yet, to where one
+     would be: this floor's ceiling and the thickness of the next floor's structure. */
   function climbIn(floors, id) {
     const i = indexOf(floors, id);
-    if (i + 1 >= floors.length) return floors[i].height;
+    if (i + 1 >= floors.length) return Math.round((floors[i].height + SLAB.upper) * 10000) / 10000;
     const at = levels(floors), rise = at[i + 1] - at[i];
     return rise >= 1.5 && rise <= 8 ? Math.round(rise * 10000) / 10000 : floors[i].height;
   }

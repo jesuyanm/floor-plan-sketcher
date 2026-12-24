@@ -225,11 +225,11 @@
     }
     /* A straight member between two points that may be at different heights, `wide` across, with upright ends:
        a handrail, a stair's side board, a sloped glass panel. Each end is { x, y (plan), lo, hi (heights) }. */
-    function beam(a, b, wide, colour, { alpha = 1, mat } = {}) {
+    function beam(a, b, wide, colour, { alpha = 1, mat, bare = false } = {}) {
       const d = G.sub(b, a), l = G.len(d);
       if (l < 1e-4) return;
       const n = { x: (-d.y / l) * (wide / 2), y: (d.x / l) * (wide / 2) };
-      const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines, c = rgb(colour);
+      const to = alpha < 1 ? clear : solid, pen = bare ? [] : alpha < 1 ? clearLines : lines, c = rgb(colour);
       const shade = alpha < 1 ? alpha : 1 + matId(colour, mat);
       const corner = (p, side, y) => [p.x + n.x * side, y, p.y + n.y * side];
       const face = (p, q, r, s) => {
@@ -288,6 +288,30 @@
       pts.forEach((x, i) => edge(alpha < 1 ? clearLines : lines, x, pts[(i + 1) % pts.length]));
     };
     api.line3 = (a, b) => edge(lines, a, b);
+    const corners = [], walls = [];
+    /* A long side of a wall on the plan; `body` points from it into the wall. */
+    api.wallSide = (a, b, body, top) => walls.push({ a, b, body, top });
+    api.corner = (p, top, into) => corners.push({ p, top, into });
+    /* Draws the upright wall corners, leaving out those where one wall simply runs on into the next. */
+    api.inkCorners = () => {
+      for (const c of corners) {
+        // the other wall may meet this end exactly, or overlap it, as two rooms side by side do
+        const runsOn = corners.some((d) => {
+          if (Math.abs(c.top - d.top) >= 0.01 || G.dot(c.into, d.into) > -0.999) return false;
+          const gap = G.sub(c.p, d.p), along = G.dot(gap, d.into);
+          return along > -0.004 && along < 0.6 && Math.abs(gap.x * d.into.y - gap.y * d.into.x) < 0.004;
+        });
+        // nor where it sits part way along another wall's side, with its own wall going off into that one
+        const flush = !runsOn && walls.some((w) => {
+          const u = G.unit(G.sub(w.b, w.a)), gap = G.sub(c.p, w.a), along = G.dot(gap, u);
+          return w.top > c.top - 0.01 && along > 0.004 && along < G.dist(w.a, w.b) - 0.004
+            && Math.abs(gap.x * u.y - gap.y * u.x) < 0.004 && G.dot(c.into, w.body) > -0.1;
+        });
+        if (!runsOn && !flush) edge(lines, [c.p.x, 0, c.p.y], [c.p.x, c.top, c.p.y]);
+      }
+      corners.length = 0;
+      walls.length = 0;
+    };
     api.line = (a, b, y) => edge(lines, [a.x, y, a.y], [b.x, y, b.y]);
     return api;
   }
@@ -422,26 +446,29 @@
       }
       if (clad) cladding(from, to, y0, y1);
       b3.prism([on(faces[0], from), on(faces[0], to), on(faces[1], to), on(faces[1], from)], y0, y1, C.wall,
-        { top: y1 >= tall - 1e-3 ? C.top : C.wall });
-      const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
-      const along = (f, k, profile, colour) => {
-        const out = G.mul(side, k === 0 ? -across : across);
-        for (const [lo, hi, proud] of profile) {
-          const A = on(f, from), B = on(f, to);
-          b3.prism([A, B, G.add(B, G.mul(out, proud)), G.add(A, G.mul(out, proud))], lo, hi, colour, { quiet: true });
-        }
-        const low = Math.min(...profile.map((p) => p[0])), high = Math.max(...profile.map((p) => p[1]));
-        for (const [lo, hi, proud] of profile) { // one inked line where it meets the wall's face, above and below
-          const A = G.add(on(f, from), G.mul(out, proud)), B = G.add(on(f, to), G.mul(out, proud));
-          if (lo === low && lo > 0.01) b3.line(A, B, lo);
-          if (hi === high) b3.line(A, B, hi);
-        }
-      };
-      if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) faces.forEach((f, k) => clad && (bothSides || k === 0) ? null : along(f, k, BASEBOARDS[trim.base] || BASEBOARDS[''], k ? C.frame : paint)); // a baseboard along the foot of each face; the chosen colour is the room side
-      if (moulded && y1 >= tall - 1e-3 && y1 - y0 > 0.15 && tall >= 2 && to - from > 0.02) { // the crown, running on over doors and windows
-        along(faces[0], 0, (CROWNS[trim.crown] || CROWNS['']).map(([under, over, proud]) => [tall - under, tall - over, proud]), paint);
-      }
+        { top: y1 >= tall - 1e-3 ? C.top : C.wall, bare: true });
+      if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) faces.forEach((f, k) => clad && (bothSides || k === 0) ? null : along(from, to, f, k, BASEBOARDS[trim.base] || BASEBOARDS[''], k ? C.frame : paint)); // a baseboard along the foot of each face; the chosen colour is the room side
+      if (y1 >= tall - 1e-3 && y1 - y0 > 0.15) crown(from, to);
     };
+    /* A trim profile run along one face of the wall. */
+    function along(from, to, f, k, profile, colour) {
+      const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
+      const out = G.mul(side, k === 0 ? -across : across);
+      for (const [lo, hi, proud] of profile) {
+        const A = on(f, from), B = on(f, to);
+        b3.prism([A, B, G.add(B, G.mul(out, proud)), G.add(A, G.mul(out, proud))], lo, hi, colour, { bare: true });
+      }
+      const low = Math.min(...profile.map((p) => p[0])), high = Math.max(...profile.map((p) => p[1]));
+      for (const [lo, hi, proud] of profile) { // one inked line where it meets the wall's face, above and below
+        const A = G.add(on(f, from), G.mul(out, proud)), B = G.add(on(f, to), G.mul(out, proud));
+        if (lo === low && lo > 0.01) b3.line(A, B, lo);
+        if (hi === high) b3.line(A, B, hi);
+      }
+    }
+    /* The crown, running on over doors, windows and arches. */
+    function crown(from, to) {
+      if (moulded && tall >= 2 && to - from > 0.02) along(from, to, faces[0], 0, (CROWNS[trim.crown] || CROWNS['']).map(([under, over, proud]) => [tall - under, tall - over, proud]), paint);
+    }
     /* Wall trim on the face that looks into the room; `limit` keeps it under a window sill. */
     const mouldings = (from, to, limit) => {
       if (!moulded || build || stop || trim.wall === 'none' || to - from < 0.3 || tall < 2) return;
@@ -497,6 +524,36 @@
       panels(0.24, 0.84, 1.3);
       panels(1.04, tall - 0.24, 1.3);
     };
+    /* The inked edges of the solid part: along the top, up each end, and round each opening. */
+    function outlineWall() {
+      const top = low ? Math.min(half, tall) : stop || tall;
+      const gaps = gapsIn(a, b, thickness, openings).map((g) => { const [lo, hi] = heights(g.o, tall); return { from: g.from, to: g.to, lo: Math.min(lo, top), hi: Math.min(hi, top), spring: g.o.style === 'arched' && !low && !stop && !lo ? arch(g.to - g.from, hi).spring : 0 }; });
+      const point = (f, s, y) => { const p = on(f, s); return [p.x, y, p.y]; };
+      const draw = (f, s0, y0, s1, y1) => b3.line3(point(f, s0, y0), point(f, s1, y1));
+      const across = (s, y) => b3.line3(point(faces[0], s, y), point(faces[1], s, y));
+      // where an opening reaches the top there is no wall to run a line along
+      let from = 0;
+      const runs = [];
+      for (const g of gaps.filter((g) => g.hi >= top - 0.01 && g.lo < top - 0.01).sort((p, q) => p.from - q.from)) { runs.push([from, g.from]); from = Math.max(from, g.to); }
+      runs.push([from, span]);
+      faces.forEach((f, k) => b3.wallSide(on(f, 0), on(f, span), G.unit(G.sub(on(faces[1 - k], span / 2), on(f, span / 2))), top));
+      for (const f of faces) {
+        for (const [s0, s1] of runs) if (s1 - s0 > 0.005) draw(f, s0, top, s1, top);
+        for (const g of gaps) {
+          if (g.hi - g.lo < 0.01) continue;
+          // an arched head is inked with the curve itself, so its sides stop where the curve starts
+          for (const s of [g.from, g.to]) if (s > 0.005 && s < span - 0.005) draw(f, s, g.lo, s, g.spring || g.hi);
+          if (g.lo > 0.01) draw(f, g.from, g.lo, g.to, g.lo);
+          if (!g.spring && g.hi < top - 0.01) draw(f, g.from, g.hi, g.to, g.hi);
+        }
+      }
+      for (const g of gaps) for (const s of [g.from, g.to]) for (const y of [g.lo, g.spring || g.hi]) if (y > 0.01 && y < top - 0.01) across(s, y);
+      for (const [s, way] of [[0, 1], [span, -1]]) {
+        across(s, top);
+        // the upright corners are kept back until it is known whether another wall carries straight on from here
+        for (const f of faces) if (!gaps.some((g) => s >= g.from - 0.005 && s <= g.to + 0.005 && g.lo <= 0.01 && g.hi >= top - 0.01)) b3.corner(on(f, s), top, G.mul(u, way));
+      }
+    }
     let at = 0;
     for (const gap of gapsIn(a, b, thickness, openings)) {
       mouldings(at, gap.from);
@@ -511,13 +568,16 @@
         for (let i = 0; i < ARCH; i++) {
           const s0 = from + ((gap.to - from) * i) / ARCH, s1 = from + ((gap.to - from) * (i + 1)) / ARCH;
           const end = (s) => ({ ...middle(s), lo: curve.at((s - gap.from) / (gap.to - gap.from)), hi: tall });
-          b3.beam(end(s0), end(s1), thickness, C.wall);
+          b3.beam(end(s0), end(s1), thickness, C.wall, { bare: true });
+          for (const f of faces) { const p = on(f, s0), q = on(f, s1); b3.line3([p.x, end(s0).lo, p.y], [q.x, end(s1).lo, q.y]); }
         }
+        crown(from, gap.to);
       } else piece(from, gap.to, high, tall);
       at = Math.max(at, gap.to);
     }
     piece(at, span, 0, tall);
     mouldings(at, span);
+    if (!open) outlineWall();
   }
 
   /* A thin upright slab between two plan points. */
@@ -1282,7 +1342,35 @@
     const pieces = holes.length ? cut(polygon, holes) : null;
     if (!pieces) { b3.prism(polygon, y0, y1, colour, { ...options, flat: true }); return; }
     for (const piece of pieces) b3.prism(piece, y0, y1, colour, { ...options, flat: true, bare: true });
-    for (const ring of [polygon, ...rims]) ring.forEach((p, i) => b3.line(p, ring[(i + 1) % ring.length], y1));
+    polygon.forEach((p, i) => b3.line(p, polygon[(i + 1) % polygon.length], y1));
+    for (const [p, q] of outlineOf(rims)) b3.line(p, q, y1);
+  }
+  /* The edges round the outside of several holes taken together: where two of them touch or overlap,
+     as the steps of a staircase do, nothing is drawn between them. */
+  const inAny = (p, rings) => rings.some((ring) => ring.reduce((odd, a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    return (a.y > p.y) !== (b.y > p.y) && p.x < a.x + ((p.y - a.y) / (b.y - a.y)) * (b.x - a.x) ? !odd : odd;
+  }, false));
+  function outlineOf(rings) {
+    const out = [];
+    rings.forEach((ring) => ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length], l = G.dist(a, b);
+      if (l < 0.004) return;
+      const u = G.unit(G.sub(b, a)), n = { x: -u.y * 0.003, y: u.x * 0.003 };
+      // cut where any other ring has a corner on this edge
+      const cuts = [0, l];
+      for (const other of rings) for (const p of other) {
+        const gap = G.sub(p, a), s = G.dot(gap, u);
+        if (s > 0.004 && s < l - 0.004 && Math.abs(gap.x * u.y - gap.y * u.x) < 0.003) cuts.push(s);
+      }
+      cuts.sort((x, y) => x - y);
+      for (let k = 1; k < cuts.length; k++) {
+        if (cuts[k] - cuts[k - 1] < 0.004) continue;
+        const from = G.add(a, G.mul(u, cuts[k - 1])), to = G.add(a, G.mul(u, cuts[k])), mid = G.mid(from, to);
+        if (inAny(G.add(mid, n), rings) !== inAny(G.sub(mid, n), rings)) out.push([from, to]);
+      }
+    }));
+    return out;
   }
   /* A guard rail from a to b, standing on the floor at `y`. */
   function railing(b3, a, b, y) {
@@ -1351,7 +1439,7 @@
   /* ---------- the whole plan ---------- */
 
   /* `elements` are those to show, `usual` the project's wall thickness. */
-  function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [] } = {}) {
+  function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0 } = {}) {
     const b3 = builder(), up = builder();
     const openings = elements.filter((e) => OPENINGS.includes(e.type));
 
@@ -1398,6 +1486,16 @@
         b3.worktop = null;
       }
     }
+    b3.inkCorners();
+    // with the floor below out of sight, a stair going down is given the sides and bottom of its well
+    const wells = shaft > 0 ? stairHoles(elements, true) : [];
+    for (const [p, q] of outlineOf(wells)) {
+      const u = G.unit(G.sub(q, p)), n = { x: -u.y * 0.02, y: u.x * 0.02 };
+      const out = inAny(G.add(G.mid(p, q), n), wells) ? G.mul(n, -1) : n;
+      b3.prism([p, q, G.add(q, out), G.add(p, out)], -shaft, -0.02, C.wall, { bare: true });
+      b3.line(p, q, -shaft);
+    }
+    for (const step of wells) b3.prism(step, -shaft - 0.04, -shaft - 0.02, C.ground, { flat: true, bare: true });
     for (const el of openings) filling(b3, el, height);
     for (const zone of zones) area_(b3, up, zone, elements, height, usual, holes, rims, above);
     // a rail round a double-height opening, wherever this floor has no wall to stop you
@@ -1466,7 +1564,8 @@
           const ring = M.ring(room), mid = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length };
           return shown.includes(i + 1) && over.some((e) => e.type === 'room' && within(mid, M.ring(e)));
         } } : null,
-        slab: many ? Fl.slabOf(floor) : floor.slab || 0.08, under: i > 0 });
+        slab: many ? Fl.slabOf(floor) : floor.slab || 0.08, under: i > 0,
+        shaft: shown.includes(i - 1) ? 0 : Fl.dropIn(floors, floor.id) || floor.height });
       parts.push({ built, rise: at[i] - at[here], i });
       if (i === here) mine = built;
       // a stair coming down from a floor that is out of sight still lands on this one

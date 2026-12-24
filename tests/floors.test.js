@@ -13,7 +13,7 @@ test('a plan without floors is one ground floor at elevation nought', () => {
   const floors = Floors.all(start());
   assert.deepStrictEqual([floors.length, floors[0].id, floors[0].height], [1, 'g', 2.7]);
   assert.deepStrictEqual(Floors.levels(floors), [0]);
-  assert.strictEqual(Floors.climb(start()), 2.7);
+  assert.strictEqual(Floors.climb(start()), 3); // to the next level, not just the ceiling
 });
 
 test('floors stack by ceiling height and floor thickness, and each keeps its own drawing', () => {
