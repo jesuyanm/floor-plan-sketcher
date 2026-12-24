@@ -905,7 +905,8 @@
     const u = G.unit(G.sub(a, p)), v = G.unit(G.sub(b, p));
     if (Math.min(G.dist(a, p), G.dist(b, p)) * view.scale < 44) return;
     const angle = Math.acos(Math.max(-1, Math.min(1, G.dot(u, v))));
-    const degrees = Math.round((angle * 180) / Math.PI);
+    // to a tenth, and a right angle is only marked as one when it is one
+    const degrees = Math.round((angle * 1800) / Math.PI) / 10;
     if (degrees >= 178 || degrees <= 2) return;
     const reach = 18 / view.scale;
     ctx.save();

@@ -726,7 +726,9 @@
   /* ---------- selection panel ---------- */
 
   const chosen = () => state.elements.filter((e) => selected.has(e.id));
-  const degrees = (radians) => Math.round((((radians * 180) / Math.PI) % 360 + 360) % 360);
+  const exactDegrees = (radians) => (((radians * 180) / Math.PI) % 360 + 360) % 360;
+  // to a hundredth, without noughts that say nothing: 90, not 90.00
+  const degrees = (radians) => Number(exactDegrees(radians).toFixed(2)) % 360;
   const angleOfElement = (el) => (el.a ? Math.atan2(el.b.y - el.a.y, el.b.x - el.a.x) : el.angle);
 
   /* The wall of the selected room that was touched last. */
@@ -2839,7 +2841,7 @@
   $('sel-angle').addEventListener('change', (e) => {
     const el = only(), value = parseFloat(e.target.value);
     if (!el || !Number.isFinite(value)) { refreshInspector(); return; }
-    turnSelected(value - degrees(angleOfElement(el)));
+    turnSelected(value - exactDegrees(angleOfElement(el))); // from where it truly is, not the rounded figure shown
   });
   $('sel-sweep').addEventListener('change', (e) => {
     const value = parseFloat(e.target.value);
@@ -3388,8 +3390,12 @@
     if (h.kind === 'turn') {
       const angleTo = (p) => Math.atan2(p.y - h.pivot.y, p.x - h.pivot.x);
       let turn = angleTo(world) - angleTo(action.from);
-      const step = Math.PI / 12, nearest = Math.round(turn / step) * step;
-      if (Math.abs(turn - nearest) < 0.07) turn = nearest; // settles on 15° steps
+      // what settles on the 15° steps is the angle it ends at, so something a little askew can be put straight
+      const lead = action.elements.find((e) => action.turning.includes(e.id) && (e.a || Number.isFinite(e.angle)));
+      const base = lead ? angleOfElement(lead) : 0, total = base + turn;
+      const step = Math.PI / 12, nearest = Math.round(total / step) * step;
+      const one = Math.PI / 180; // otherwise whole degrees
+      turn = (Math.abs(total - nearest) < 0.07 ? nearest : Math.round(total / one) * one) - base;
       const ids = new Set(action.turning);
       state.elements = action.elements.map((e) => (ids.has(e.id) ? E.rotate(e, turn, h.pivot) : e));
       return;
@@ -4427,6 +4433,12 @@
       if (single) { // a lone door, window or piece of furniture clings to walls
         const moved = M.translate(lone, d);
         led = M.BOXED.includes(moved.type) ? settle(moved, rest) : E.snapToWall(moved, rest, 0.15); // a door catches only close to a wall
+        // out in the open, one a few degrees off square is taken to be meant square
+        if (M.BOXED.includes(moved.type) && led === moved && snapFeel().wall) {
+          const quarter = Math.PI / 2, square = Math.round((moved.angle || 0) / quarter) * quarter;
+          const off = (moved.angle || 0) - square;
+          if (off && Math.abs(off) < (4 * Math.PI) / 180) led = { ...moved, angle: square };
+        }
       }
       // riders keep their place on the lead, turning with it if a wall turned it
       const ride = (el) => {
