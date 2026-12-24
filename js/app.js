@@ -2116,6 +2116,7 @@
         return;
       }
       setOnSelected(key, value);
+      if (key === 'tall') setOnSelected('sized', value > 0); // typed here, so it is the piece's full height
       // a height typed by hand is no longer "up to the ceiling"; a new height off the floor keeps reaching it
       updateSelected((el) => {
         if (!el.reach) return el;
@@ -2136,7 +2137,7 @@
   $('sel-to-ceiling').addEventListener('click', () => {
     const el = only();
     if (!el) return;
-    if (el.reach) updateSelected((e) => { const { reach, tall, ...rest } = e; return rest; });
+    if (el.reach) updateSelected((e) => { const { reach, tall, sized, ...rest } = e; return rest; });
     else {
       updateSelected(reaching);
       say(`Now reaches the ceiling, ${lengthText(wallHeight())} up.`);

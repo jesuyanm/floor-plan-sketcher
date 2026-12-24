@@ -873,14 +873,37 @@
   const TREES = ['tree', 'leafytree', 'baretree', 'flowertree', 'fruittree', 'willow', 'pine', 'palm', 'treegroup'];
   const BUSHES = ['shrub', 'boxwood', 'flowershrub', 'grasses', 'flowerbed', 'planter', 'veggiebed'];
 
-  /* A piece marked to go up to the ceiling: whatever of its shape stops short (or pokes through) is stretched from
-     its own foot until the top meets the ceiling. `from` says where in each list the piece's vertices begin. */
-  function stretchTo(lists, from, ceiling) {
+  const listsOf = (b3) => [b3.solid, b3.clear, b3.lines, b3.clearLines, b3.trimLines];
+  /* The lowest and highest points of the faces added since `from`. */
+  function extent(lists, from) {
     let foot = Infinity, top = -Infinity;
     for (const i of [0, 1]) for (let n = from[i] + 1; n < lists[i].length; n += 10) { foot = Math.min(foot, lists[i].data[n]); top = Math.max(top, lists[i].data[n]); }
-    if (!(top - foot > 0.05) || !(ceiling - foot > 0.05) || Math.abs(top - ceiling) < 0.01) return;
-    const k = (ceiling - foot) / (top - foot);
+    return { foot, top };
+  }
+  /* Stretch what was added since `from`, from its own foot, until its top is at `target`. */
+  function stretchTo(lists, from, target) {
+    const { foot, top } = extent(lists, from);
+    if (!(top - foot > 0.004) || !(target - foot > 0.004) || Math.abs(top - target) < 0.004) return;
+    const k = (target - foot) / (top - foot);
     lists.forEach((list, i) => { for (let n = from[i] + 1; n < list.length; n += 10) if (list.data[n] >= foot) list.data[n] = foot + (list.data[n] - foot) * k; });
+  }
+
+  /* One piece, at the height it was given. Many shapes are drawn to a fixed height, so one that takes no notice of a
+     typed height (or of "up to the ceiling") is stretched to it. A shape that does answer to it is left as drawn. */
+  function sized(b3, el, ceiling) {
+    const lists = listsOf(b3), from = lists.map((v) => v.length);
+    thing(b3, el, ceiling);
+    if (el.reach) { stretchTo(lists, from, ceiling); return; }
+    if (!(el.tall > 0) || el.model || (root.Stairs && root.Stairs.is(el))) return;
+    const mine = extent(lists, from), base = el.lift > 0 ? el.lift : 0;
+    const target = (mine.foot > base + 0.02 ? mine.foot : base) + el.tall;
+    if (!Number.isFinite(mine.top) || Math.abs(mine.top - target) < 0.02) return;
+    // a height typed by hand is the piece's whole height, even where the shape only partly follows it
+    if (el.sized && !(mine.foot > base + 0.02)) { stretchTo(lists, from, target); return; }
+    const probe = builder(), bare = listsOf(probe), plain = { ...el };
+    delete plain.tall;
+    thing(probe, plain, ceiling);
+    if (Math.abs(extent(bare, bare.map(() => 0)).top - mine.top) < 0.005) stretchTo(lists, from, target);
   }
 
   function thing(b3, el, tall) {
@@ -1571,10 +1594,8 @@
         floorExtension(b3, el, elements.filter((e) => e.type === 'room'), slab);
       } else if (M.BOXED.includes(el.type)) {
         if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
-        const all = [b3.solid, b3.clear, b3.lines, b3.clearLines, b3.trimLines], from = all.map((v) => v.length);
-        thing(b3, el, height);
+        sized(b3, el, height);
         b3.worktop = null;
-        if (el.reach) stretchTo(all, from, height);
       }
     }
     b3.inkCorners();

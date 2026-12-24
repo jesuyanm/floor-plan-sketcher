@@ -694,7 +694,7 @@
     },
     /* A hall stand that divides the room: slats with coat hooks over a bench, a column of open shelves. */
     halltree: (kit) => {
-      const t = tools(kit), { box, rod, hw, hd, top, el } = t, oak = chosen(el, WALNUT), split = hw - Math.min(0.45, t.w * 0.32), high = Math.min(2.15, top);
+      const t = tools(kit), { box, rod, hw, hd, top, el } = t, oak = chosen(el, WALNUT), split = hw - Math.min(0.45, t.w * 0.32), high = el.tall > 0 ? top - 0.045 : Math.min(2.15, top);
       box(-hw, -hd, hw, hd, 0, 0.1, oak, { mat: 'grain' });
       box(-hw, -hd, split, hd, 0.38, 0.46, oak, { mat: 'grain' });
       for (const x of [-hw, split - 0.03]) box(x, -hd, x + 0.03, hd, 0.1, 0.38, oak, { mat: 'grain' });
@@ -714,7 +714,7 @@
     },
     /* Ribbed glass in a slim black frame with rounded shoulders, standing on a console. */
     reededscreen: (kit) => {
-      const t = tools(kit), { box, hw, hd, top, el, ribbon } = t, frame = chosen(el, IRON), high = Math.min(2.3, top), r = Math.min(0.24, hw * 0.45);
+      const t = tools(kit), { box, hw, hd, top, el, ribbon } = t, frame = chosen(el, IRON), high = el.tall > 0 ? top : Math.min(2.3, top), r = Math.min(0.24, hw * 0.45);
       box(-hw, -hd, hw, hd, 0.06, 0.78, '#cbbfae');
       box(-hw + 0.04, -hd + 0.04, hw - 0.04, hd - 0.04, 0, 0.06, frame);
       for (let i = 1; i < 3; i++) t.line([-hw + (t.w * i) / 3, hd, 0.07], [-hw + (t.w * i) / 3, hd, 0.77]);
@@ -745,7 +745,7 @@
     },
     /* A carved wooden lattice in a frame, light through it. */
     latticescreen: (kit) => {
-      const t = tools(kit), { box, hw, hd, top, el, line } = t, wood = chosen(el, OAK), high = Math.min(2.4, top);
+      const t = tools(kit), { box, hw, hd, top, el, line } = t, wood = chosen(el, OAK), high = el.tall > 0 ? top : Math.min(2.4, top);
       for (const x of [-hw, hw - 0.06]) box(x, -hd, x + 0.06, hd, 0, high, wood, { mat: 'grain' });
       box(-hw + 0.06, -hd, hw - 0.06, hd, 0, 0.12, wood, { mat: 'grain' });
       box(-hw + 0.06, -hd, hw - 0.06, hd, high - 0.06, high, wood, { mat: 'grain' });
@@ -762,7 +762,7 @@
     /* Brass rods in tall arched panels between floor and ceiling. */
     archscreen: (kit) => {
       const t = tools(kit), { box, hw, top, el, rod } = t, brass = chosen(el, '#b3945c');
-      const n = Math.max(2, Math.round(t.w / 0.5)), each = t.w / n, r = each / 2 - 0.03, spring = Math.min(2.3, top - 0.1) - r;
+      const n = Math.max(2, Math.round(t.w / 0.5)), each = t.w / n, r = each / 2 - 0.03, spring = (el.tall > 0 ? top - 0.1 : Math.min(2.3, top - 0.1)) - r;
       for (let i = 0; i < n; i++) {
         const cx = -hw + (i + 0.5) * each;
         for (const s of [-1, 1]) rod([cx + s * r, 0, 0], [cx + s * r, 0, spring], 0.014, 0.014, brass);

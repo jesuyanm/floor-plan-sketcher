@@ -21,3 +21,10 @@ test('a piece marked to reach the ceiling does, even when its shape ignores its 
   assert.ok(top(sofa) < 1.2);
   assert.ok(Math.abs(top({ ...sofa, reach: true }) - 2.7) < 0.02);
 });
+
+test('a typed height is met, whether or not the shape was drawn to it', () => {
+  const extent = (el) => { const m = Mesh.build([el], { height: 2.7432 }); let t = 0; for (let i = 1; i < m.solid.length; i += 10) t = Math.max(t, m.solid[i]); return t; };
+  const at = (style, more) => extent({ id: 'x', layer: 't', type: 'furniture', style, c: { x: 0, y: 0 }, w: 1.2, h: 0.4, angle: 0, ...more });
+  for (const style of ['latticescreen', 'reededscreen', 'halltree', 'archscreen']) assert.ok(Math.abs(at(style, { tall: 2.7432 }) - 2.7432) < 0.03, style);
+  assert.ok(Math.abs(at('marblewall', { tall: 0.9, sized: true }) - 0.9) < 0.03);
+});
