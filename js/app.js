@@ -1017,7 +1017,7 @@
   $('stair-depth').addEventListener('change', (e) => {
     const value = U.parseLength(e.target.value.trim(), state.units);
     if (!(value >= 0.15 && value <= 0.6)) { say('Type a tread depth such as 10" or 25 cm.'); refreshInspector(); return; }
-    updateSelected((el) => keepStair({ ...el, stair: { ...el.stair, tread: value } }, el));
+    updateSelected((el) => { const { free, ...stair } = el.stair || {}; return keepStair({ ...el, stair: { ...stair, tread: value } }, el); });
   });
   $('stair-style').addEventListener('change', (e) => setStair('style', e.target.value));
   $('stair-under').addEventListener('change', (e) => setStair('under', e.target.value));
@@ -1132,7 +1132,7 @@
     $('sel-style').replaceChildren(...styles.map((entry) => {
       const pick = control('button', { type: 'button', 'aria-pressed': String(entry === current) });
       pick.append(control('span', { textContent: entry.name }), thumbnailCopy(entry));
-      pick.addEventListener('click', () => updateSelected((el) => keepStair(L.restyle(el, entry))));
+      pick.addEventListener('click', () => updateSelected((el) => { const next = L.restyle(el, entry); if (next.stair) delete next.stair.free; return keepStair(next); }));
       return pick;
     }));
 
@@ -1950,7 +1950,7 @@
       if (el.type === 'curve') return { ...el, r: value };
       return M.LINEAR.includes(el.type)
         ? { ...el, b: G.add(el.a, G.mul(G.unit(G.sub(el.b, el.a)), value)) }
-        : keepStair({ ...el, [key]: value }, el);
+        : window.Stairs.is(el) ? window.Stairs.handSize(el, { ...el, [key]: value }) : { ...el, [key]: value };
     });
   }
   /* A typed length for the picked wall, on its inside face, outside face or middle. */
@@ -2565,11 +2565,7 @@
         // the pen holds the knob, which sits a little outside the side or corner it moves
         const gap = G.rotate({ x: h.sx * 13 / view.scale, y: h.sy * 13 / view.scale }, e.angle);
         const next = E.resizeSides(e, G.sub(world, gap), h.sx, h.sy, step);
-        if (!window.Stairs.is(e)) return next;
-        // a stair keeps its width and tread depth; the side opposite the pen stays put
-        const kept = keepStair(next, e);
-        const shift = G.rotate({ x: ((h.sx || 1) * (kept.w - e.w)) / 2, y: ((h.sy || 1) * (kept.h - e.h)) / 2 }, e.angle);
-        return { ...kept, c: G.add(e.c, shift) };
+        return window.Stairs.is(e) ? window.Stairs.handSize(e, next) : next; // a stair follows the pen too
       });
       refreshInspector();
       return;

@@ -190,7 +190,8 @@
      from one leg of a turning stair to another. `was` is the stair before the drag, to tell which side moved. */
   function hold(el, was) {
     const now = dims(el), kind = now.kind, o = options(el);
-    if (!now.runs.length) return { w: el.w, h: el.h, stair: { ...el.stair } };
+    // a stair sized by hand stays the size it was made
+    if (!now.runs.length || (el.stair && el.stair.free)) return { w: el.w, h: el.h, stair: { ...el.stair } };
     const d = o.width || STANDARD, t = o.tread;
     const gap = Math.max(0, el.h - 2 * d);
     // the stair at this width with room to spare, to count the treads in its straight runs
@@ -225,10 +226,28 @@
     return resize({ ...base, stair: { ...el.stair, width: d } }, { width: d, runs });
   }
 
+  /* `was` pulled out to the size of `next` by hand: it takes exactly that size, with no steps jumping about. A
+     straight stair's steps get as wide as it is; a U's get wider with its depth; other turning stairs keep their
+     run width and lengthen their legs. The stair is then left at that size. */
+  function handSize(was, next) {
+    const kind = kindOf(was), d = dims(was).width || STANDARD;
+    let { w, h } = next, width = d;
+    if (kind === 'straight' || kind === 'landing') {
+      const long = was.w >= was.h ? 'w' : 'h', cross = long === 'w' ? 'h' : 'w';
+      const size = { w, h };
+      size[long] = Math.max(size[long], size[cross] + 0.01); // never so short that it turns sideways
+      ({ w, h } = size);
+      width = size[cross];
+    } else if (kind === 'u' || kind === 'uwinder') width = d + (h - was.h) / 2;
+    width = Math.max(0.4, Math.min(4, width));
+    return { ...next, w, h, stair: { ...was.stair, width, free: true } };
+  }
+
   /* A footprint for this turning (or straight) stair that fits a space `across` by `deep`, trying every way of
      sharing the treads between its legs, the most even first. `turned` means it fits a quarter turn round. */
   function fitting(el, across, deep) {
-    const now = hold(el), size = { ...el, ...now }, kind = kindOf(size), o = options(size);
+    const { free, ...settings } = el.stair || {};
+    const now = hold({ ...el, stair: settings }), size = { ...el, ...now }, kind = kindOf(size), o = options(size);
     const tries = [now];
     if (kind === 'l' || kind === 'winder') {
       const total = flights(layout(size)).reduce((a, b) => a + b, 0);
@@ -591,7 +610,7 @@
     return { c: { x: el.c.x + x * cos - y * sin, y: el.c.y + x * sin + y * cos }, w: box.x1 - box.x0, h: box.y1 - box.y0, angle: el.angle || 0 };
   }
 
-  const Stairs = { cover, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  const Stairs = { handSize, cover, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);

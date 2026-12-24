@@ -98,8 +98,8 @@ empty means the wall height. **Pieces** removes or recolours the treads, risers,
 railing infill and posts.
 You can also set the height it climbs, the riser height and the tread depth, and lay a runner carpet.
 
-A new staircase has 7" risers and 11" treads, and holds its 39" width and tread depth while you move or stretch it
-until you type something else. The limits are those of the National Building Code, Alberta Edition, for stairs inside
+A new staircase has 7" risers and 11" treads and a 39" width. Drag its knobs and it takes exactly that size;
+typing a tread depth fits it to that again. The limits are those of the National Building Code, Alberta Edition, for stairs inside
 a home (Edmonton): risers 125 to 200 mm, treads 255 to 355 mm, width 860 mm or more, 3.7 m at most in one flight, and
 winders of 30 to 45 degrees turning no more than 90 degrees a set. The panel says when a choice breaks one. Headroom
 (1.95 m) is checked only under a floor extension (below). When a straight or L-shaped stair is bigger than its room, the panel

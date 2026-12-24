@@ -112,3 +112,18 @@ test('a tread depth can be chosen, and a runner laid', () => {
     assert.ok(size(laid) > size({ ...el, stair: { ...el.stair, runner: '' } }), entry.name);
   }
 });
+
+test('a stair pulled by hand takes exactly the size it is pulled to, and keeps it', () => {
+  for (const name of ['Straight stairs', 'L-shaped stairs', 'U-shaped stairs', 'Split T stairs']) {
+    const was = named(name);
+    for (const [dw, dh] of [[0.37, 0], [0, 0.21], [0.53, 0.29]]) {
+      const got = Stairs.handSize(was, { ...was, w: was.w + dw, h: was.h + dh });
+      assert.ok(Math.abs(got.w - was.w - dw) < 0.011 && Math.abs(got.h - was.h - dh) < 0.011, name);
+      const held = Stairs.hold(got, got);
+      assert.deepStrictEqual([held.w, held.h], [got.w, got.h], name);
+      assert.ok(Stairs.layout(got).steps.length > 3, name);
+    }
+  }
+  const straight = named('Straight stairs'), long = straight.w >= straight.h ? 'h' : 'w';
+  assert.ok(Math.abs(Stairs.dims(Stairs.handSize(straight, { ...straight, [long]: 1.2 })).width - 1.2) < 1e-6, 'wider steps');
+});
