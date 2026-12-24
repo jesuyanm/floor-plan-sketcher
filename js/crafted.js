@@ -93,8 +93,7 @@
 
     /* A stuffed cushion centred on c, half sizes a (across), b (deep), h (high). `boxy` near 0 is square and near
        1 round; `tilt` tips the top back, `turn` spins it; `crease` puffs it unevenly; `shape` bends it. */
-    const cushion = (c, [a, b, h], colour, { boxy = 0.45, edge = 0.6, tilt = 0, turn = 0, crease = 0, mat = 'plain', seam = true, shape, seed = 1 } = {}) => {
-      const M = 36, L = 14;
+    const cushion = (c, [a, b, h], colour, { boxy = 0.45, edge = 0.6, tilt = 0, turn = 0, crease = 0, mat = 'plain', seam = true, shape, seed = 1, around: M = 36, rings: L = 14 } = {}) => {
       const place = (x, y, z) => {
         if (shape) [x, y, z] = shape(x, y, z);
         const ct = Math.cos(tilt), st = Math.sin(tilt), y2 = y * ct - z * st, z2 = y * st + z * ct;
@@ -172,9 +171,9 @@
     };
 
     /* A bed pillow: two faces bulging between pinched corners, leaning back against what is behind it. */
-    const pillow = (cx, cy, z0, wide, tall, thick, colour, { lean = 0.32, turn = 0, mat = 'plain', seed = 3, flange = 0 } = {}) => {
+    const pillow = (cx, cy, z0, wide, tall, thick, colour, { lean = 0.32, turn = 0, mat = 'plain', seed = 3, flange = 0, around, rings } = {}) => {
       cushion([cx, cy, z0 + (tall / 2) * Math.cos(lean)], [wide / 2, thick / 2, tall / 2], colour, {
-        boxy: 0.5, edge: 0.75, turn, mat, seed, crease: 0.05, seam: false,
+        boxy: 0.5, edge: 0.75, turn, mat, seed, crease: 0.05, seam: false, around, rings,
         shape: (x, y, z) => {
           const u = x / (wide / 2), v = z / (tall / 2), pinch = 0.9 + 0.1 * Math.abs(u * v);
           const fat = 1 - 0.55 * Math.max(Math.abs(u), Math.abs(v)) ** 4;
@@ -220,27 +219,27 @@
       const tall = el.tall > 0 ? el.tall : 1.31, x = hw - 0.05;
       for (const [y, top] of [[-hd + 0.05, tall], [hd - 0.05, tall * 0.66]]) {
         for (const s of [-x, x]) {
-          T.lathe([[0.02, 0], [0.032, 0.04], [0.024, 0.1], [0.036, 0.14], [0.036, top - 0.19], [0.026, top - 0.16], [0.04, top - 0.12], [0.034, top - 0.07], [0.018, top - 0.05], [0.028, top - 0.025], [0.006, top]], wood, { cx: s, cy: y, sides: 16, mat: 'grain', inkRows: [3, 4, 6] });
+          T.lathe([[0.02, 0], [0.032, 0.04], [0.024, 0.1], [0.036, 0.14], [0.036, top - 0.19], [0.026, top - 0.16], [0.04, top - 0.12], [0.034, top - 0.07], [0.018, top - 0.05], [0.028, top - 0.025], [0.006, top]], wood, { cx: s, cy: y, sides: 8, mat: 'grain', inkRows: [3, 4, 6] });
         }
         const rise = 0.15, base = top - 0.24, arch = (u, lift = 0) => [-x + 2 * x * u, y, base + lift + rise * Math.sin(Math.PI * u)];
-        for (const lift of [0.05, -0.04]) T.tube(range(9, (i) => arch(i / 8, lift)), 0.012, iron, { steps: 24, sides: 8, dome: false });
-        for (const z of [base - 0.12, 0.34]) T.tube([[-x, y, z], [x, y, z]], 0.012, iron, { steps: 2, sides: 8, dome: false });
-        for (let i = 1; i < 9; i++) T.tube([[-x + (2 * x * i) / 9, y, base - 0.3], [-x + (2 * x * i) / 9, y, base - 0.16]], 0.014, iron, { steps: 3, sides: 8 });
-        for (let i = 1; i < 9; i++) T.tube([[-x + (2 * x * i) / 9, y, 0.34], [-x + (2 * x * i) / 9, y, base - 0.3]], 0.005, iron, { steps: 2, sides: 5, dome: false });
+        for (const lift of [0.05, -0.04]) T.tube(range(9, (i) => arch(i / 8, lift)), 0.012, iron, { steps: 10, sides: 4, dome: false });
+        for (const z of [base - 0.12, 0.34]) T.tube([[-x, y, z], [x, y, z]], 0.012, iron, { steps: 1, sides: 4, dome: false });
+        for (let i = 1; i < 9; i++) T.tube([[-x + (2 * x * i) / 9, y, base - 0.3], [-x + (2 * x * i) / 9, y, base - 0.16]], 0.014, iron, { steps: 1, sides: 4, dome: false });
+        for (let i = 1; i < 9; i++) T.tube([[-x + (2 * x * i) / 9, y, 0.34], [-x + (2 * x * i) / 9, y, base - 0.3]], 0.005, iron, { steps: 1, sides: 3, dome: false });
         for (const s of [-1, 1]) for (const [at, size] of [[0.16, 0.075], [0.34, 0.06]]) { // curls under the arch
           const cx = s * at * x * 2, cz = base + rise * Math.cos(at * Math.PI) - 0.025;
-          T.tube(range(14, (i) => { const a = i * 0.62, r = size * (1 - i / 18); return [cx + s * Math.cos(a) * r, y, cz + Math.sin(a) * r * 0.7]; }), 0.006, iron, { steps: 26, sides: 6 });
+          T.tube(range(10, (i) => { const a = i * 0.87, r = size * (1 - (i * 1.4) / 18); return [cx + s * Math.cos(a) * r, y, cz + Math.sin(a) * r * 0.7]; }), 0.006, iron, { steps: 10, sides: 3, dome: false });
         }
         T.skin([[[-0.11, y - 0.008, base + 0.1], [0.11, y - 0.008, base + 0.1], [0, y - 0.008, base - 0.03]], [[-0.11, y + 0.008, base + 0.1], [0.11, y + 0.008, base + 0.1], [0, y + 0.008, base - 0.03]]], iron, { inkRows: [0, 1], inkCols: [0, 1, 2] });
       }
-      for (const s of [-1, 1]) T.tube([[s * (hw - 0.07), -hd + 0.05, 0.3], [s * (hw - 0.07), hd - 0.05, 0.3]], 0.02, iron, { steps: 2, sides: 8, dome: false });
+      for (const s of [-1, 1]) T.tube([[s * (hw - 0.07), -hd + 0.05, 0.3], [s * (hw - 0.07), hd - 0.05, 0.3]], 0.02, iron, { steps: 1, sides: 4, dome: false });
       const mw = hw - 0.09, white = '#eeebe4', print = cloth('#dcd2bf');
       pad(0, 0, mw * 2, h - 0.2, 0.3, 0.5, white, { r: 0.08, roll: 0.05, mat: 'plain' });
       pad(0, 0.14, mw * 2 + 0.09, h - 0.55, 0.32, 0.575, print, { r: 0.1, roll: 0.08, mat: 'plain' });
       pad(0, h * 0.3, mw * 2 + 0.11, h * 0.34, 0.24, 0.585, white, { r: 0.1, roll: 0.09, mat: 'plain' });
       T.turnback(mw + 0.04, -hd + 0.56, 0.575, 0.22, white, { long: 0.26 });
-      for (const s of [-1, 1]) T.pillow(s * mw * 0.48, -hd + 0.31, 0.48, mw * 0.9, 0.36, 0.17, white, { lean: 0.42, seed: s + 4 });
-      T.pillow(0, -hd + 0.45, 0.5, mw * 1.0, 0.28, 0.13, print, { lean: 0.55, seed: 9 });
+      for (const s of [-1, 1]) T.pillow(s * mw * 0.48, -hd + 0.31, 0.48, mw * 0.9, 0.36, 0.17, white, { lean: 0.42, seed: s + 4, around: 20, rings: 9 });
+      T.pillow(0, -hd + 0.45, 0.5, mw * 1.0, 0.28, 0.13, print, { lean: 0.55, seed: 9, around: 20, rings: 9 });
     },
 
     /* A deep upholstered king: winged headboard with a padded top rail, thick base, a cloud of a duvet turned

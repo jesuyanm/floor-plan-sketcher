@@ -6119,7 +6119,8 @@
   function build3d() {
     if (!$('three').open) return;
     try {
-      if (!three) three = window.View3D.create($('three-canvas'));
+      if ($('three-canvas').dataset.lost) renewCanvas();
+      if (!three) three = window.View3D.create($('three-canvas'), { plain: plain3d });
       // in colour, on the whole house, each time it opens
       let saved = 'drawn';
       try { saved = localStorage.getItem('floorplan.style3d.v1') === 'real' ? 'real' : 'drawn'; } catch { /* default */ }
@@ -6131,9 +6132,10 @@
       if (!state.person) standAtStart();
       doorsLabel();
       $('three-wait').hidden = true;
+      $('three-wait').textContent = 'Building the 3D view…';
     } catch (error) {
       $('three').close();
-      say(error.message);
+      say(plain3d ? CRASHED : error.message);
     }
   }
   const CEILING_KEY = 'floorplan.ceilings.v1';
@@ -6244,7 +6246,37 @@
   $('three-in').addEventListener('click', () => three.zoom(0.8));
   $('three-out').addEventListener('click', () => three.zoom(1.25));
   $('three-close').addEventListener('click', () => $('three').close());
-  new ResizeObserver(() => { if (three && $('three').open) three.redraw(); }).observe($('three-canvas'));
+  /* The browser can throw the 3D drawing away when its graphics crash, leaving a blank page. The view is then
+     rebuilt on a fresh canvas without the costly effects; if that goes too, only restarting the browser helps. */
+  const CRASHED = 'The browser’s 3D graphics crashed. Your plan is saved: close the browser completely, open it again, and try 3D once more.';
+  let plain3d = false;
+  const resized3d = new ResizeObserver(() => { if (three && $('three').open) three.redraw(); });
+  function renewCanvas() {
+    const old = $('three-canvas'), fresh = old.cloneNode(false);
+    delete fresh.dataset.lost;
+    resized3d.unobserve(old);
+    old.replaceWith(fresh);
+    watchCanvas(fresh);
+    three = null;
+    plain3d = true;
+  }
+  function watchCanvas(canvas) {
+    resized3d.observe(canvas);
+    canvas.addEventListener('webglcontextrestored', () => { delete canvas.dataset.lost; });
+    canvas.addEventListener('webglcontextlost', () => {
+      canvas.dataset.lost = 'yes';
+      // given a moment to come back by itself before it is replaced
+      setTimeout(() => {
+        if (!canvas.dataset.lost || canvas !== $('three-canvas') || !$('three').open) return;
+        $('three-wait').hidden = false;
+        if (plain3d) { $('three-wait').textContent = CRASHED; return; }
+        $('three-wait').textContent = 'The 3D graphics stopped. Trying a lighter view…';
+        renewCanvas();
+        setTimeout(build3d, 300);
+      }, 1200);
+    });
+  }
+  watchCanvas($('three-canvas'));
 
   const firstVisit = !localStorage.getItem(STORE);
   const opened = localStorage.getItem(STORE) || '';

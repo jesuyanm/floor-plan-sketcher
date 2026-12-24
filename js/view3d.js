@@ -430,6 +430,7 @@ void main() {
 
   function create(canvas, options = {}) {
     const small = !!options.small; // little pictures: no shadows
+    const gentle = !!options.plain; // after a graphics crash: none of the costly effects
     let gl = null, sky = null, ground = null, post = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
     const orbit = { target: [0, 0, 0], turn: 0, tilt: 0.85, far: 10 };
     /* Standing inside the plan: a spot on the floor, which way you face, and how high your eyes are. */
@@ -460,7 +461,7 @@ void main() {
     }
 
     function start() {
-      gl = canvas.getContext('webgl', { antialias: true, alpha: !!options.alpha, premultipliedAlpha: true, preserveDrawingBuffer: true });
+      gl = canvas.getContext('webgl', { antialias: !gentle, alpha: !!options.alpha, premultipliedAlpha: true, preserveDrawingBuffer: true });
       if (!gl) throw new Error('This browser cannot show 3D.');
       const link = (vertex, fragment) => {
         const compile = (type, source) => {
@@ -484,7 +485,7 @@ void main() {
       if (!program) throw new Error('This browser cannot show 3D.');
       buffers = { ceiling: gl.createBuffer(), ceilingLines: gl.createBuffer(), solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer(), trimLines: gl.createBuffer(), walker: gl.createBuffer(), walkerClear: gl.createBuffer() };
       shadow = null;
-      if (!small && gl.getExtension('WEBGL_depth_texture')) { // a map of what the sun can see, for shadows
+      if (!small && !gentle && gl.getExtension('WEBGL_depth_texture')) { // a map of what the sun can see, for shadows
         shadowProgram = link(SHADOW_VERTEX, SHADOW_FRAGMENT);
         const depth = gl.createTexture(), colour = gl.createTexture(), frame = gl.createFramebuffer();
         gl.bindTexture(gl.TEXTURE_2D, depth);
@@ -503,7 +504,7 @@ void main() {
       sky = small ? null : link(QUAD, SKY);
       ground = gl.createBuffer();
       post = null;
-      if (!small && gl.getExtension('WEBGL_depth_texture')) {
+      if (!small && !gentle && gl.getExtension('WEBGL_depth_texture')) {
         const occlude = link(QUAD, OCCLUDE), compose = link(QUAD, COMPOSE), outline = link(QUAD, OUTLINE);
         if (occlude && compose) {
           const quad = gl.createBuffer();
@@ -816,7 +817,7 @@ void main() {
     function paint() {
       queued = false;
       if (!gl || !mesh || gl.isContextLost()) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = gentle ? 1 : Math.min(2, window.devicePixelRatio || 1);
       const width = Math.round(canvas.clientWidth * dpr), height = Math.round(canvas.clientHeight * dpr);
       if (!width || !height) return;
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
@@ -842,7 +843,7 @@ void main() {
         chosen = planes.filter((p) => dot(p.n, at) + p.d > 0.03 && seen(p))
           .map((p) => ({ ...p, score: p.area / (1 + Math.hypot(p.at[0] - at[0], p.at[1] - at[1], p.at[2] - at[2])) }))
           .sort((a, b) => b.score - a.score).slice(0, 3);
-        if (chosen.length) reflections(cam, width, height, chosen, !!sky);
+        if (chosen.length && !gentle) reflections(cam, width, height, chosen, !!sky);
         chosen = chosen.filter((p) => !p.skip);
       }
       const finishing = !lined && post && post.ok;
