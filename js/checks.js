@@ -123,7 +123,7 @@
 
   /* `describe(el)` gives { name, group }; `len(m)` writes a length; `swings(el)` whether a door leaf turns.
      `below` is the floor underneath, { elements, climb, slab }, for headroom over its stairs. Returns [{ text, at }]. */
-  function warnings(elements, { usual = W.DEFAULT, describe, len, below }) {
+  function warnings(elements, { usual = W.DEFAULT, describe, len, below, climb, drop }) {
     const rooms = elements.filter((e) => e.type === 'room' && !e.zone).map((r) => ({ ring: M.ring(r), name: r.label || '' }));
     const things = elements.flatMap((el) => {
       if (OPENINGS.includes(el.type) || !el.c) return [];
@@ -172,6 +172,15 @@
     }
 
     headroom(elements, below, len, (text, at) => warn(text, at, roomOf(at, rooms)));
+
+    // a staircase that breaks code is marked on the plan, not only in its own panel
+    const St = need('./stairs.js', 'Stairs');
+    for (const el of elements) {
+      if (!el.c || !St.is(el)) continue;
+      const height = el.tall > 0 ? el.tall : el.stair && el.stair.down ? drop : climb;
+      const faults = St.faults(St.layout(height ? { ...el, tall: height } : el));
+      if (faults.length) warn(`Stairs: ${faults.join(' ')}`, el.c, roomOf(el.c, rooms));
+    }
 
     const isIsland = (t) => t.el.style === 'kisland' || ISLAND.test(t.name);
     const isKitchen = (t) => KITCHEN.test(t.el.style || '') || ['counter', 'stove', 'fridge'].includes(t.el.type) || isIsland(t);

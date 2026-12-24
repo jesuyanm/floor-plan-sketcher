@@ -127,3 +127,12 @@ test('a stair pulled by hand takes exactly the size it is pulled to, and keeps i
   const straight = named('Straight stairs'), long = straight.w >= straight.h ? 'h' : 'w';
   assert.ok(Math.abs(Stairs.dims(Stairs.handSize(straight, { ...straight, [long]: 1.2 })).width - 1.2) < 1e-6, 'wider steps');
 });
+
+test('stairs that break code are marked on the plan', () => {
+  const Checks = require('../js/checks.js');
+  const marks = (el) => Checks.warnings([el], { climb: 2.7, drop: 2.7, len: (m) => `${m}`, describe: () => ({ name: 'Stairs', group: '' }) }).map((w) => w.text);
+  const good = named('Straight stairs'), fit = { ...good, ...Stairs.hold({ ...good, tall: 2.7 }) };
+  assert.deepStrictEqual(marks(fit), []);
+  const long = fit.w >= fit.h ? 'w' : 'h';
+  assert.match(marks(Stairs.handSize(fit, { ...fit, [long]: fit[long] * 1.6 }))[0], /^Stairs: .*deeper/);
+});

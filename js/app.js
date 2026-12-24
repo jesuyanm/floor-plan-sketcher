@@ -4089,13 +4089,13 @@
   }
   /* Worked out again only when the plan changes. */
   function clearances() {
-    const units = `${state.units}|${state.precision}|${state.wallThickness}|${state.layers.map((l) => +l.visible).join('')}`;
+    const units = `${state.units}|${state.precision}|${state.wallThickness}|${climb()}|${drop()}|${state.layers.map((l) => +l.visible).join('')}`;
     // while something is being drawn or dragged the marks stay as they were, so the drag stays smooth
     if (!action && (checked.from !== state.elements || checked.units !== units)) {
       checked = {
         from: state.elements, units,
         list: window.Checks.warnings(visible(), {
-          usual: state.wallThickness, len: (m) => size(m) || '0', below: stairsBelow(),
+          usual: state.wallThickness, len: (m) => size(m) || '0', below: stairsBelow(), climb: climb(), drop: drop(),
           describe: (el) => ({ name: itemName(el), group: (L.match(el) || {}).group || '' }),
         }),
       };
