@@ -223,6 +223,8 @@
       const height = el.tall > 0 ? el.tall : el.stair && el.stair.down ? drop : climb;
       const faults = St.faults(St.layout(height ? { ...el, tall: height } : el));
       if (faults.length) warn(`Stairs: ${faults.join(' ')}`, el.c, roomOf(el.c, rooms));
+      const off = reachFault(el, el.stair && el.stair.down ? drop : climb, len);
+      if (off) warn(`Stairs: ${off}`, el.c, roomOf(el.c, rooms));
     }
 
     const isIsland = (t) => t.el.style === 'kisland' || ISLAND.test(t.name);
@@ -312,7 +314,15 @@
 
   const litres = (m2) => (m2 > 0 ? Math.ceil((m2 * COATS) / COVER) : 0);
 
-  const Checks = { warnings, roomMaterials, litres, gapBetween, solid, stands: solid, COATS, COVER };
+  /* A stair given its own climbing height stays that tall when the floors change, and stops short of the next floor
+     or runs past it. A much lower one is a few steps to a porch or a sunken room, and meant. */
+  function reachFault(el, floor, len) {
+    if (!(el.tall > 0) || !(floor > 0) || el.tall < floor * 0.6 || Math.abs(el.tall - floor) < 0.012) return '';
+    const down = el.stair && el.stair.down, short = el.tall < floor;
+    return `set to climb ${len(el.tall)}, but the floor ${down ? 'below' : 'above'} is ${len(floor)} ${down ? 'down' : 'up'}, so they ${short ? 'stop' : 'go'} ${len(Math.abs(floor - el.tall))} ${short ? 'short' : 'too far'}. Clear "Height it climbs" to make them meet it.`;
+  }
+
+  const Checks = { reachFault, warnings, roomMaterials, litres, gapBetween, solid, stands: solid, COATS, COVER };
   if (typeof module !== 'undefined' && module.exports) module.exports = Checks;
   else root.Checks = Checks;
 })(this);

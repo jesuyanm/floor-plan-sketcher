@@ -927,7 +927,8 @@
     St.setCeiling(climb(), drop());
     const plan = St.layout(el), o = plan.o, form = plan.kind;
     const size = (m) => (state.units === 'ft' ? `${(m / 0.0254).toFixed(1)} in` : `${(m * 100).toFixed(1)} cm`);
-    const hard = St.faults(plan).map((f) => ` ${f}`).join('');
+    const off = window.Checks.reachFault(el, el.stair && el.stair.down ? drop() : climb(), lengthText);
+    const hard = [...St.faults(plan), ...(off ? [`These stairs are ${off}`] : [])].map((f) => ` ${f}`).join('');
     $('sel-stair-facts').textContent = hard ? hard.trim() : `Meets Alberta code: ${plan.risers} steps, each ${size(plan.rise)} high and ${size(St.depthOf(plan) || plan.going)} deep.`;
     $('sel-stair-facts').classList.toggle('bad', !!hard);
     const flag = (id, bad) => $(id).closest('.m').classList.toggle('bad', !!bad), deep = St.depthOf(plan) || plan.going;

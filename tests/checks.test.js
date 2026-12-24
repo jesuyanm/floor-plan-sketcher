@@ -39,3 +39,14 @@ test('materials take the openings out of the walls', () => {
   assert.ok(Math.abs(m.paint - (17.2 * 2.5 - 2.05)) < 1e-6);
   assert.strictEqual(C.litres(m.paint), 9);
 });
+
+test('a stair whose own climbing height misses the floor above is flagged', () => {
+  const C = require('../js/checks.js'), len = (m) => `${m.toFixed(3)} m`;
+  const stair = (tall, down) => ({ id: 's', type: 'stairs', c: { x: 0, y: 0 }, w: 1, h: 4, angle: 0, tall, stair: { down } });
+  assert.match(C.reachFault(stair(2.74), 2.89, len), /stop 0\.150 m short/);
+  assert.match(C.reachFault(stair(3.04), 2.89, len), /go 0\.150 m too far/);
+  assert.match(C.reachFault(stair(2.74, true), 2.89, len), /floor below/);
+  assert.strictEqual(C.reachFault(stair(2.89), 2.89, len), '');
+  assert.strictEqual(C.reachFault(stair(undefined), 2.89, len), '');
+  assert.strictEqual(C.reachFault(stair(0.6), 2.89, len), '');
+});
