@@ -51,6 +51,20 @@ test('floors are stacked in 3D with the one being drawn at height nought', () =>
   assert.ok(Mesh.stack(floors, { current: state.floor, show: 'this' }).min[1] > -0.31);
 });
 
+test('a stair that goes down is built below its floor, open to it and to the floor below', () => {
+  const flight = { id: 's', type: 'stairs', layer: 'a', c: { x: 0, y: 0 }, w: 3.6, h: 1, angle: 0, stair: { down: true } };
+  const floors = [
+    { id: 'b', height: 2.4, elements: [], layers: [] },
+    { id: 'g', height: 2.4, elements: [flight], layers: [] },
+  ];
+  const mesh = Mesh.stack(floors, { current: 'g', show: 'all' });
+  assert.ok(mesh.min[1] < -2.5, `it reaches the basement, not ${mesh.min[1]}`);
+  assert.ok(mesh.max[1] < 1.2, `only its rail stands above the floor, not ${mesh.max[1]}`);
+  // seen from the basement alone, the flight from above is still there
+  const below = Mesh.stack(floors, { current: 'b', show: 'this' });
+  assert.ok(below.max[1] > 2.4 && below.solid.length > 0);
+});
+
 test('stairs cut an opening in the floor above', () => {
   const square = [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 0, y: 4 }];
   const size = (pieces) => pieces.reduce((sum, p) => sum + Math.abs(p.reduce((t, a, i) => t + a.x * p[(i + 1) % p.length].y - a.y * p[(i + 1) % p.length].x, 0)) / 2, 0);

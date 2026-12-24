@@ -1053,12 +1053,14 @@
       return;
     }
     if (St.is(el)) {
-      const lifted = (p, y) => ({ ...at(p.x, p.y), lo: base + p.lo, hi: base + p.hi });
+      // one that goes down starts a storey lower and finishes level with this floor
+      const plan = St.layout(el), foot = base - (plan.o.down ? plan.height : 0);
+      const lifted = (p, y) => ({ ...at(p.x, p.y), lo: foot + p.lo, hi: foot + p.hi });
       return St.solid(el, {
         C, piece: (id, draw) => { if (P.on(el, id)) group(id, draw); },
         prism: (pts, y0, y1, c, o) => {
           const [col, opt] = dressed(c, o);
-          b3.prism(pts.map((p) => at(p.x, p.y)), base + y0, base + y1, col, opt);
+          b3.prism(pts.map((p) => at(p.x, p.y)), foot + y0, foot + y1, col, opt);
         },
         beam: (a, b, wide, c, o) => {
           const [col, opt] = dressed(c, o);
@@ -1451,7 +1453,7 @@
     let mine = null;
     for (const i of shown) {
       const floor = floors[i], elements = seen(floor);
-      St.setCeiling(Fl.climbIn(floors, floor.id));
+      St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
       // double-height rooms below open this floor; stairs and floor openings cut floors and the ceilings under them
       const voids = i > 0 ? seen(floors[i - 1]).filter((e) => e.type === 'room' && e.double)
         .map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).inner))).filter((r) => r.length > 2) : [];
@@ -1459,7 +1461,7 @@
       const next = floors[i + 1], over = next ? seen(next) : [];
       const built = build(elements, { height: floor.height, usual,
         holes: [...cuts, ...voids.flatMap((r) => triangulate(r))], rims: [...cuts, ...voids], open: voids,
-        above: [...stairHoles(elements, false), ...voidHoles(over)],
+        above: [...stairHoles(elements, false), ...voidHoles(over), ...stairHoles(over, true)],
         upper: next ? { slab: Fl.slabOf(next), height: next.height, covered: (room) => {
           const ring = M.ring(room), mid = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length };
           return shown.includes(i + 1) && over.some((e) => e.type === 'room' && within(mid, M.ring(e)));
@@ -1467,8 +1469,14 @@
         slab: many ? Fl.slabOf(floor) : floor.slab || 0.08, under: i > 0 });
       parts.push({ built, rise: at[i] - at[here], i });
       if (i === here) mine = built;
+      // a stair coming down from a floor that is out of sight still lands on this one
+      const coming = next && !shown.includes(i + 1) ? over.filter((e) => St.is(e) && e.stair && e.stair.down) : [];
+      if (coming.length) {
+        St.setCeiling(Fl.climbIn(floors, next.id), Fl.dropIn(floors, next.id));
+        parts.push({ built: build(coming, { height: next.height, usual }), rise: at[i + 1] - at[here], i: i + 1 });
+      }
     }
-    St.setCeiling(Fl.climbIn(floors, floors[here].id));
+    St.setCeiling(Fl.climbIn(floors, floors[here].id), Fl.dropIn(floors, floors[here].id));
     const join = (key, list = parts) => {
       const out = new Float32Array(list.reduce((n, p) => n + p.built[key].length, 0));
       let from = 0;

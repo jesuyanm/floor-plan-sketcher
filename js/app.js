@@ -810,7 +810,7 @@
     const St = window.Stairs, stair = !!el && St.is(el);
     $('sel-stair-row').hidden = !stair;
     if (!stair) return;
-    St.setCeiling(climb());
+    St.setCeiling(climb(), drop());
     const plan = St.layout(el), o = plan.o, form = plan.kind;
     const size = (m) => (state.units === 'ft' ? `${(m / 0.0254).toFixed(1)} in` : `${(m * 100).toFixed(1)} cm`);
     const hard = St.faults(plan).map((f) => ` ${f}`).join('');
@@ -855,7 +855,7 @@
   function keepStair(el, was) {
     const St = window.Stairs;
     if (!St.is(el)) return el;
-    St.setCeiling(climb());
+    St.setCeiling(climb(), drop());
     return { ...el, ...St.hold(el, was) };
   }
 
@@ -5311,6 +5311,7 @@
   const wallHeight = () => (state.wallHeight >= 1.5 && state.wallHeight <= 8 ? state.wallHeight : HEIGHTS[state.units][1][1]);
   const floorsNow = () => Fl.all(state, wallHeight());
   const climb = () => Fl.climb(state, wallHeight()); // how far a staircase here has to go
+  const drop = () => Fl.drop(state, wallHeight()); // and how far one going down has to drop
   const SHOW_KEY = 'floorplan.floorshow.v1';
   const model3d = () => window.Mesh3D.stack(floorsNow(), { current: state.floor, show: $('three-show').value, usual: state.wallThickness,
     seen: (f) => M.visibleElements(f) });

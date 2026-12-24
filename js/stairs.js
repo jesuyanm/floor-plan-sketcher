@@ -21,7 +21,8 @@
   const STANDARD = 39 * 0.0254; // the usual width of a house stair
 
   let ceiling = 2.4; // a stair with no height of its own climbs to the top of the walls
-  const setCeiling = (h) => { if (h >= 1.5 && h <= 8) ceiling = h; };
+  let well = 2.4; // how far a stair that goes down drops to the floor below
+  const setCeiling = (h, down = h) => { if (h >= 1.5 && h <= 8) ceiling = h; if (down >= 1.5 && down <= 8) well = down; };
 
   const is = (el) => !!el && (el.type === 'stairs' || (el.type === 'furniture' && (el.style === 'lstairs' || el.style === 'winder')));
   const kindOf = (el) => KINDS[el.style || ''] || 'straight';
@@ -346,7 +347,7 @@
 
   function layout(el) {
     const o = options(el), kind = kindOf(el), w = el.w, h = el.h;
-    const height = el.tall > 0 ? el.tall : ceiling;
+    const height = el.tall > 0 ? el.tall : o.down ? well : ceiling;
     // as near the wanted riser as a whole number of steps comes, and never over the code maximum for a usual one
     let want = o.steps || Math.max(3, Math.round(height / o.riser));
     if (!o.steps && o.riser <= CODE.rise && height / want > CODE.rise + 1e-9) want++;

@@ -44,6 +44,13 @@
     return rise >= 1.5 && rise <= 8 ? Math.round(rise * 10000) / 10000 : floors[i].height;
   }
   const climb = (state, usual) => climbIn(all(state, usual), state.floor || GROUND);
+  /* How far a staircase going down from floor `id` drops. With no floor below, a storey like this one. */
+  function dropIn(floors, id) {
+    const i = indexOf(floors, id);
+    if (i > 0) return climbIn(floors, floors[i - 1].id);
+    return Math.round((floors[i].height + slabOf(floors[i])) * 10000) / 10000;
+  }
+  const drop = (state, usual) => dropIn(all(state, usual), state.floor || GROUND);
 
   /* The parts of the state that change when the list becomes `floors` and floor `id` is the one being drawn. */
   function patch(floors, id) {
@@ -96,7 +103,7 @@
   /* Every element on every floor of a saved plan. */
   const everything = (data) => [...(data.elements || []), ...(Array.isArray(data.floors) ? data.floors.flatMap((f) => (f && f.elements) || []) : [])];
 
-  const Floors = { GROUND, SLAB, slabOf, all, levels, climb, climbIn, switchTo, add, remove, set, everything };
+  const Floors = { GROUND, SLAB, slabOf, all, levels, climb, climbIn, drop, dropIn, switchTo, add, remove, set, everything };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Floors;
   else root.Floors = Floors;

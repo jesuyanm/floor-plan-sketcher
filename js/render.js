@@ -1016,7 +1016,8 @@
   const SURFACE = '#98a1a4';
 
   function drawScene(ctx, state, view, width, height, opts = {}) {
-    root.Stairs.setCeiling(root.Floors ? root.Floors.climb(state, 2.4) : state.wallHeight || 2.4);
+    if (root.Floors) root.Stairs.setCeiling(root.Floors.climb(state, 2.4), root.Floors.drop(state, 2.4));
+    else root.Stairs.setCeiling(state.wallHeight || 2.4);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
