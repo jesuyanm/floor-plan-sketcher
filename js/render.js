@@ -1043,7 +1043,7 @@
       ctx.globalAlpha = 0.18;
       // the floor below does not show through floor built over its stairs
       for (const el of state.elements.filter((e) => e.style === 'floorfill' && e.c)) {
-        const box = M.outline(el);
+        const box = root.Stairs.floorShape(el);
         ctx.beginPath();
         ctx.rect(-view.x / view.scale - 1, -view.y / view.scale - 1, width / view.scale + 2, height / view.scale + 2);
         box.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
@@ -1161,7 +1161,7 @@
       if (el.style === 'floorfill' && !(el.lift > 0)) { // level floor: the room's own shows, with only a faint edge to find it by
         ctx.save();
         ctx.strokeStyle = SURFACE; ctx.lineWidth = line; ctx.setLineDash([line * 3, line * 5]);
-        path(ctx, M.outline(el), true);
+        path(ctx, root.Stairs.floorShape(el), true);
         ctx.stroke();
         ctx.restore();
         continue;

@@ -39,6 +39,8 @@
       tread: s.tread >= 0.15 && s.tread <= 0.6 ? s.tread : TREAD,
       rail: pick(s.rail, RAILS), walls: pick(s.walls, WALLS), style: pick(s.style, RAIL_STYLES), under: pick(s.under, UNDER),
       nosing: s.nosing !== false, down: !!s.down,
+      // treads below the turn of an L, when chosen; none at all puts the turn right at the foot
+      split: Number.isFinite(s.split) && s.split >= 0 ? Math.round(s.split) : null,
       runner: /^#[0-9a-f]{6}$/i.test(s.runner) ? s.runner : '',
     };
   }
@@ -98,7 +100,9 @@
 
   /* How wide the run itself is. A width that has been chosen is kept whatever the shape of the box, so that one leg
      of a turning stair can be long and the other short; with none chosen it is fitted to the box. */
-  function widthOf(kind, w, h, given) {
+  function widthOf(kind, w, h, given, split) {
+    // with the treads shared out by hand, one leg may be nothing but the turn, so the width is taken as given
+    if (split != null && (kind === 'l' || kind === 'winder')) return Math.max(0.2, Math.min(given || STANDARD, w, h));
     const short = Math.min(w, h), fit = (most) => Math.max(0.2, Math.min(given, most));
     if (kind === 'straight' || kind === 'landing') return short;
     if (kind === 'l' || kind === 'winder') return given ? fit(short - 0.2) : Math.min(1.1, short * 0.45);
@@ -114,7 +118,7 @@
 
   /* The width of the run and the length of each straight leg, not counting the corner or landing it turns on. */
   function dims(el) {
-    const o = options(el), kind = kindOf(el), w = el.w, h = el.h, d = widthOf(kind, w, h, o.width);
+    const o = options(el), kind = kindOf(el), w = el.w, h = el.h, d = widthOf(kind, w, h, o.width, o.split);
     const out = (...runs) => ({ kind, width: d, runs: runs.map(([name, length]) => ({ name, length })) });
     if (kind === 'straight' || kind === 'landing') return out(['Length', Math.max(w, h)]);
     if (kind === 'l' || kind === 'winder') return out(['First run', w - d], ['Second run', h - d]);
@@ -126,7 +130,7 @@
 
   /* How deep the treads of the first straight flight are. */
   function depthOf(plan) {
-    const s = plan.steps.find((q) => !q.landing);
+    const s = plan.steps.find((q) => q.flight) || plan.steps.find((q) => !q.landing);
     if (!s) return 0;
     const at = (i) => mid(s.left[i < 0 ? s.left.length - 1 : i], s.right[i < 0 ? s.right.length - 1 : i]);
     return len(sub(at(-1), at(0)));
@@ -304,11 +308,12 @@
       return [...flight(to(0), to(run), wide, a), landing(mine.left, mine.right), ...flight(to(run + flat), to(run + flat + b * deep), wide, b)];
     }
     if (kind === 'l' || kind === 'winder') {
-      const d = widthOf(kind, w, h, o.width);
+      const d = widthOf(kind, w, h, o.width, o.split);
       const cx = w / 2 - d, cy = Y + d;
       const left = [P(cx, Y), P(w / 2, Y), P(w / 2, cy)], right = [P(cx, cy), P(cx, cy)];
       const turn = kind === 'l' ? [landing(left, right)] : winders(left, right, 3); // three wedges of 30 degrees
-      const [a, b] = even([w - d, h - d], turn.length);
+      const treads = Math.max(2, want - turn.length);
+      const [a, b] = o.split != null ? [Math.min(o.split, treads - 1), treads - Math.min(o.split, treads - 1)] : even([w - d, h - d], turn.length);
       return [...flight(P(X, Y + d / 2), P(cx, Y + d / 2), d, a), ...turn, ...flight(P(w / 2 - d / 2, cy), P(w / 2 - d / 2, h / 2), d, b)];
     }
     if (kind === 'u' || kind === 'uwinder') {
@@ -513,7 +518,7 @@
   /* `kit` draws in the item's axes: prism(points, y0, y1, colour, options) and beam(a, b, wide, colour, options),
      where a and b are {x, y, lo, hi}; kit.piece(id, fn) draws fn only while that piece is wanted. */
   function solid(el, kit) {
-    const plan = layout(el), { o, rise, steps } = plan, { C, prism, beam, piece } = kit;
+    const plan = layout(el), { o, rise, steps } = plan, { C, prism, beam, piece, stroke } = kit;
     const open = o.under === 'spine' || o.under === 'float';
     const round = (p, r, y0, y1, colour, sides = 6, options) => prism(Array.from({ length: sides }, (_, i) =>
       P(p.x + Math.cos((i / sides) * Math.PI * 2) * r, p.y + Math.sin((i / sides) * Math.PI * 2) * r)), y0, y1, colour, options);
@@ -539,7 +544,8 @@
         const a = lerp(front[0], front[1], 0.19), b = lerp(front[0], front[1], 0.81), out = add(nose, mul(ahead, -0.009));
         prism([add(a, out), add(b, out), add(b, nose), add(a, nose)], floor(z - rise), z + 0.009, o.runner, { mat: 'weave' });
       }
-      if (o.under === 'closed') prism(s.poly, 0, z - THICK, C.wall);
+      // drawn without outlines of its own, or each step would rule a line down the wall under the stairs
+      if (o.under === 'closed') prism(s.poly, 0, z - THICK, C.wall, { bare: !!s.left });
       else if (s.landing && o.under !== 'float') piece('sides', () => prism(s.poly, floor(z - 0.22), z - THICK, C.frame));
 
       if (s.landing) continue;
@@ -562,6 +568,8 @@
         beam({ ...a, lo: floor(z - rise - 0.24), hi: floor(z - rise - THICK) + 0.001 }, { ...b, lo: floor(z - 0.24), hi: z - THICK }, 0.14, C.darkwood);
       });
     }
+
+    if (o.under === 'closed') boxed(plan, stroke);
 
     if (plan.kind === 'spiral') round(P(0, 0), Math.min(el.w, el.h) * 0.07, 0, plan.height + RAIL, C.metal, 14);
 
@@ -653,32 +661,145 @@
     return plan;
   }
 
-  /* The floor that can be built over a flight: the lowest steps, those no higher than `limit`, as a rectangle
-     { c, w, h, angle } on the plan. Null when not even the first step leaves room. */
-  function cover(el, limit) {
-    const plan = layout(el), low = [...plan.steps].sort((a, b) => a.k - b.k);
-    const bounds = (steps) => {
-      const xs = steps.flatMap((s) => s.poly.map((p) => p.x)), ys = steps.flatMap((s) => s.poly.map((p) => p.y));
-      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-    };
-    // a turning stair's box must not reach over steps that are too high for it
-    const over = (box, s) => {
-      const b = bounds([s]);
-      return b.x0 < box.x1 - 0.03 && b.x1 > box.x0 + 0.03 && b.y0 < box.y1 - 0.03 && b.y1 > box.y0 + 0.03;
-    };
-    let box = null;
-    for (let n = 1; n <= low.length && low[n - 1].k * plan.rise <= limit + 1e-9; n++) {
-      const next = bounds(low.slice(0, n));
-      if (low.slice(n).some((s) => s.k * plan.rise > limit + 1e-9 && over(next, s))) break;
-      box = next;
-    }
-    if (!box) return null;
-    const x = ((box.x0 + box.x1) / 2) * (el.flip ? -1 : 1), y = (box.y0 + box.y1) / 2;
-    const cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
-    return { c: { x: el.c.x + x * cos - y * sin, y: el.c.y + x * sin + y * cos }, w: box.x1 - box.x0, h: box.y1 - box.y0, angle: el.angle || 0 };
+  /* ---------- headroom ----------
+     Code measures headroom straight up from the sloped line over the nosings, not from the top of each step: over a
+     step that line climbs from the step's own height at its front to the next step's at its back. A landing is
+     level, and so is the last step, which is the floor arrived at. */
+  const level = (plan, s) => !!s.landing || !s.left || s.k >= plan.risers;
+  const part = (s, from, to) => [...stretch(s.left, from, to), ...stretch(s.right, from, to).reverse()];
+
+  /* Each step cut across into `n` slices, each with the height of that line at its back edge. */
+  function slices(plan, n = 8) {
+    return plan.steps.flatMap((s) => (level(plan, s) ? [{ poly: s.poly, high: s.k * plan.rise, k: s.k }]
+      : Array.from({ length: n }, (_, i) => ({ poly: part(s, i / n, (i + 1) / n), high: (s.k + (i + 1) / n) * plan.rise, k: s.k }))));
   }
 
-  const Stairs = { WALLS, handSize, cover, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  const areaOf = (poly) => Math.abs(poly.reduce((t, p, i) => { const q = poly[(i + 1) % poly.length]; return t + p.x * q.y - q.x * p.y; }, 0)) / 2;
+  /* How much ground a shape of any outline shares with a convex one. */
+  function shared(shape, convex) {
+    const turn = convex.reduce((t, p, i) => { const q = convex[(i + 1) % convex.length]; return t + p.x * q.y - q.x * p.y; }, 0) < 0 ? -1 : 1;
+    let out = shape;
+    for (let i = 0; i < convex.length && out.length; i++) {
+      const a = convex[i], b = convex[(i + 1) % convex.length];
+      if (len(sub(b, a)) < 1e-9) continue;
+      const side = (p) => turn * ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)), next = [];
+      out.forEach((p, j) => {
+        const q = out[(j + 1) % out.length], sp = side(p), sq = side(q);
+        if (sp >= 0) next.push(p);
+        if ((sp > 0 && sq < 0) || (sp < 0 && sq > 0)) next.push(lerp(p, q, sp / (sp - sq)));
+      });
+      out = next;
+    }
+    return out.length > 2 ? areaOf(out) : 0;
+  }
+
+  /* The highest the line over the nosings gets under a floor of this outline (on the plan), as { high, at }, or null
+     when the floor is not over the stair at all. A sliver of a few millimetres past a line is not counted. */
+  function under(el, plan, floor) {
+    const sliver = 0.002, on = (poly) => poly.map((p) => place(el, p));
+    let best = null;
+    for (const s of plan.steps) {
+      if (shared(floor, on(s.poly)) <= sliver) continue;
+      let from = 0, to = 1;
+      if (!level(plan, s)) {
+        for (let i = 0; i < 10; i++) {
+          const t = (from + to) / 2;
+          if (shared(floor, on(part(s, t, 1))) > sliver) from = t; else to = t;
+        }
+      }
+      const high = (s.k + (level(plan, s) ? 0 : from)) * plan.rise;
+      if (!best || high > best.high) {
+        const worst = on(level(plan, s) ? s.poly : part(s, from, 1));
+        best = { high, at: P(worst.reduce((t, p) => t + p.x, 0) / worst.length, worst.reduce((t, p) => t + p.y, 0) / worst.length) };
+      }
+    }
+    return best;
+  }
+
+  /* A point of the stair's own drawing, out on the plan. */
+  function place(el, p) {
+    const x = p.x * (el.flip ? -1 : 1), cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
+    return { x: el.c.x + x * cos - p.y * sin, y: el.c.y + x * sin + p.y * cos };
+  }
+
+  /* The outline on the plan of a floor extension: its box, or the shape it was cut to inside that box. */
+  function floorShape(el) {
+    const pts = el.shape && el.shape.length > 2 ? el.shape : [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+    return pts.map(([u, v]) => place(el, P(u * el.w, v * el.h)));
+  }
+
+  /* An outline without repeated points or points in the middle of a straight side. */
+  function tidy(pts) {
+    let out = pts.filter((p, i) => len(sub(p, pts[(i + 1) % pts.length])) > 1e-6);
+    out = out.filter((p, i) => {
+      const a = out[(i + out.length - 1) % out.length], b = out[(i + 1) % out.length];
+      return Math.abs((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) > 1e-7;
+    });
+    return out;
+  }
+
+  /* The outlines of the boxing under a stair: its stepped top along each side, the floor, and the corners. */
+  function boxed(plan, stroke) {
+    for (const name of ['left', 'right']) {
+      let end = null, height = 0, way = null;
+      const up = (p, from, to) => { if (Math.abs(to - from) > 1e-4) stroke(p, from, p, to); };
+      for (const s of plan.steps) {
+        if (!s.left) continue;
+        const path = s[name], top = s.k * plan.rise - THICK;
+        const joins = end && len(sub(end, path[0])) < 1e-6;
+        if (!joins) { if (end) up(end, 0, height); up(path[0], 0, top); way = null; } else up(path[0], height, top);
+        for (let i = 0; i + 1 < path.length; i++) {
+          const d = sub(path[i + 1], path[i]);
+          if (len(d) < 1e-6) continue;
+          const u = unit(d);
+          if (way && u.x * way.x + u.y * way.y < 0.87) up(path[i], 0, top); // the wall turns a corner here
+          way = u;
+          stroke(path[i], top, path[i + 1], top);
+          stroke(path[i], 0, path[i + 1], 0);
+        }
+        end = path[path.length - 1];
+        height = top;
+      }
+      if (end) up(end, 0, height);
+    }
+  }
+
+  /* The floor that can be built over a flight with the line over the nosings no higher than `limit` under it,
+     as { c, w, h, angle, shape? } on the plan: `shape` when it is not a plain rectangle, in halves of the box
+     either way of its middle. It runs from the foot, and part way into a step where the limit falls there.
+     Null when there is no room for any. */
+  function cover(el, limit) {
+    const plan = layout(el);
+    const order = (plan.kind === 't' ? plan.steps.filter((s) => s.k <= plan.steps.find((q) => q.landing).k) : plan.steps)
+      .slice().sort((a, b) => a.k - b.k);
+    const taken = [];
+    for (const s of order) {
+      const front = s.k * plan.rise, back = level(plan, s) ? front : front + plan.rise;
+      if (back <= limit + 1e-9) { taken.push({ s, t: 1 }); continue; }
+      const t = (limit - front) / plan.rise;
+      if (t > 0.02 && !level(plan, s)) taken.push({ s, t });
+      break;
+    }
+    const high = slices(plan).filter((q) => q.high > limit + plan.rise / 8 + 1e-9);
+    const pieces = ({ s, t }) => (t >= 1 ? s.poly : part(s, 0, t));
+    // where a stair winds back over itself, floor over its foot must not close in the steps above
+    while (taken.length && taken.some((q) => high.some((o) => shared(pieces(q), o.poly) > 0.01))) taken.pop();
+    if (!taken.length) return null;
+    let outline;
+    if (taken[0].s.left) {
+      const side = (name) => taken.flatMap(({ s, t }) => (t >= 1 ? s[name] : stretch(s[name], 0, t)));
+      outline = tidy([...side('left'), ...side('right').reverse()]);
+    } else outline = tidy(pieces(taken[0]));
+    if (outline.length < 3 || areaOf(outline) < 0.05) return null;
+    const xs = outline.map((p) => p.x), ys = outline.map((p) => p.y);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    const mirror = el.flip ? -1 : 1;
+    const out = { c: place(el, P(x0 + w / 2, y0 + h / 2)), w, h, angle: el.angle || 0 };
+    if (areaOf(outline) < w * h - 0.005) out.shape = outline.map((p) => [(mirror * (p.x - x0 - w / 2)) / w, (p.y - y0 - h / 2) / h]);
+    return out;
+  }
+
+  const Stairs = { WALLS, handSize, cover, slices, shared, under, place, floorShape, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);

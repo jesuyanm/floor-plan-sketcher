@@ -303,7 +303,8 @@
         edge(lines, v.p, w.p);
       });
     }
-    const api = { prism, shell, mesh, beam, loft, leaf, solid, clear, lines, clearLines, trimLines };
+    const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
+    const api = { prism, shell, mesh, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
     api.quad = (pts, colour, alpha = 1) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -1153,6 +1154,10 @@
           const [col, opt] = dressed(c, o);
           b3.beam(lifted(a), lifted(b), wide, col, opt);
         },
+        stroke: (p, y0, q, y1) => {
+          const a = at(p.x, p.y), b = at(q.x, q.y);
+          b3.stroke([a.x, foot + y0, a.y], [b.x, foot + y1, b.y]);
+        },
       });
     }
     if (el.type === 'plant') {
@@ -1422,22 +1427,35 @@
       });
     });
   }
-  /* The corners of a floor extension on the plan. */
-  function extensionRect(el) {
-    const cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
-    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
-      const x = (i * el.w) / 2, y = (j * el.h) / 2;
-      return { x: el.c.x + x * cos - y * sin, y: el.c.y + x * sin + y * cos };
-    });
-  }
   /* Extensions level with the floor: not things of their own, just places where an opening is floored over. */
-  const flatExtensions = (elements) => elements.filter((e) => e.style === 'floorfill' && e.c && !(e.lift > 0) && M.BOXED.includes(e.type)).map(extensionRect);
+  const flatExtensions = (elements, holes = []) => {
+    const floors = elements.filter((e) => e.style === 'floorfill' && e.c && !(e.lift > 0) && M.BOXED.includes(e.type)).map((e) => St.floorShape(e));
+    return floors.map((floor) => closeSlots(floor, floors, holes)).flatMap((f) => (f.length > 4 ? triangulate(f) : [f]));
+  };
+  /* A floor that stops a few centimetres short of the far side of an opening would leave a slot nobody meant, so
+     that side of it is carried on across. */
+  const SLOT = 0.08;
+  function closeSlots(floor, floors, holes) {
+    const out = floor.map((p) => ({ ...p })), turn = area(floor) < 0 ? -1 : 1;
+    floor.forEach((a, i) => {
+      const j = (i + 1) % floor.length, b = floor[j], d = G.sub(b, a), l = G.len(d);
+      if (l < 1e-6) return;
+      const n = { x: (d.y / l) * turn * SLOT, y: (-d.x / l) * turn * SLOT };
+      const closed = [0.1, 0.3, 0.5, 0.7, 0.9].filter((t) => {
+        const p = G.add(G.add(a, G.mul(d, t)), n);
+        return !holes.some((h) => within(p, h)) || floors.some((f) => f !== floor && within(p, f));
+      }).length;
+      if (closed < 3) return;
+      for (const k of [i, j]) out[k] = G.add(out[k], n);
+    });
+    return out;
+  }
   const closeUp = (holes, fills) => (fills.length ? holes.flatMap((hole) => cut(hole, fills) || [hole]) : holes);
 
   /* Floor carried out over a stair opening. `lift` raises it into a platform, which wins headroom underneath;
      `slab` is how thick the floor framing is. */
   function floorExtension(b3, el, rooms, slab) {
-    const rect = extensionRect(el);
+    const rect = St.floorShape(el);
     // an open-plan area's flooring lies over the room's
     const room = rooms.filter((r) => within(el.c, M.ring(r))).sort((a, b) => !!a.zone - !!b.zone).pop();
     // level with a room's floor, that floor simply carries on across: nothing separate to draw
@@ -1447,7 +1465,7 @@
     b3.prism(rect, under, top - 0.006, '#f4f2ee', { under: true });
     b3.prism(rect, top - 0.006, top, finish ? finish[0] : C.floor, { mat: finish ? finish[1] : 'boards', flat: true });
     if (under > 0.01) rect.forEach((a, i) => { // the framed sides of a tall platform, down to the floor
-      const b = rect[(i + 1) % 4], u = G.unit(G.sub(b, a)), n = { x: -u.y * 0.03, y: u.x * 0.03 };
+      const b = rect[(i + 1) % rect.length], u = G.unit(G.sub(b, a)), n = { x: -u.y * 0.03, y: u.x * 0.03 };
       b3.prism([a, b, G.add(b, n), G.add(a, n)], 0, under, '#f4f2ee');
     });
   }
@@ -1497,7 +1515,7 @@
   /* `elements` are those to show, `usual` the project's wall thickness. */
   function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0 } = {}) {
     const b3 = builder(), up = builder();
-    const fills = flatExtensions(elements);
+    const fills = flatExtensions(elements, holes);
     holes = closeUp(holes, fills);
     rims = closeUp(rims, fills);
     const openings = elements.filter((e) => OPENINGS.includes(e.type));
@@ -1620,7 +1638,7 @@
       const next = floors[i + 1], over = next ? seen(next) : [];
       const built = build(elements, { height: floor.height, usual,
         holes: [...cuts, ...voids.flatMap((r) => triangulate(r))], rims: [...cuts, ...voids], open: voids,
-        above: closeUp([...stairHoles(elements, false), ...voidHoles(over), ...stairHoles(over, true)], flatExtensions(over)),
+        above: ((below) => closeUp(below, flatExtensions(over, below)))([...stairHoles(elements, false), ...voidHoles(over), ...stairHoles(over, true)]),
         upper: next ? { slab: Fl.slabOf(next), height: next.height, covered: (room) => {
           const ring = M.ring(room), mid = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length };
           return shown.includes(i + 1) && over.some((e) => e.type === 'room' && within(mid, M.ring(e)));

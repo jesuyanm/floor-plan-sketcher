@@ -93,19 +93,16 @@
     if (!below) return;
     const St = need('./stairs.js', 'Stairs');
     const flights = [...below.elements.filter((e) => e.c && St.is(e) && !(e.stair && e.stair.down)), ...elements.filter((e) => e.c && St.is(e) && e.stair && e.stair.down)]
-      .map((el) => {
-        const lay = St.layout({ ...el, tall: el.tall > 0 ? el.tall : below.climb });
-        const flip = el.flip ? -1 : 1, cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
-        return lay.steps.map((s) => ({ high: s.k * lay.rise, shape: s.poly.map((p) => ({ x: el.c.x + p.x * flip * cos - p.y * sin, y: el.c.y + p.x * flip * sin + p.y * cos })) }));
-      }).flat();
+      .map((el) => ({ el, plan: St.layout({ ...el, tall: el.tall > 0 ? el.tall : below.climb }) }));
     for (const el of elements) {
       if (el.style !== 'floorfill' || !el.c) continue;
-      const lift = el.lift > 0 ? el.lift : 0, inner = corners({ ...el, w: el.w - 0.04, h: el.h - 0.04 });
-      const covered = flights.filter((s) => overlaps(inner, s.shape));
-      if (covered.length) {
-        const room = below.climb + lift - below.slab - Math.max(...covered.map((s) => s.high));
-        if (room < 0.3) warn('This floor closes off the stairs where they come up. Shorten it.', el.c);
-        else if (room < HEADROOM - 0.005) warn(`Only ${len(room)} of headroom on the stairs under this floor; Alberta asks for ${len(HEADROOM)}. Shorten it.`, el.c);
+      // a floor a centimetre or so past the line is near enough
+      const lift = el.lift > 0 ? el.lift : 0, floor = St.floorShape(el);
+      const worst = flights.map((f) => St.under(f.el, f.plan, floor)).filter(Boolean).sort((a, b) => b.high - a.high)[0];
+      if (worst) {
+        const room = below.climb + lift - below.slab - worst.high, at = worst.at; // the mark goes where the head would hit
+        if (room < 0.3) warn('This floor closes off the stairs where they come up. Shorten it.', at);
+        else if (room < HEADROOM - 0.005) warn(`Only ${len(room)} of headroom on the stairs under this floor, ${len(HEADROOM - room)} short of the ${len(HEADROOM)} Alberta asks for. Shorten it.`, at);
       }
       if (lift > GUARD_DROP) warn(`This platform is ${len(lift)} up. Over ${len(GUARD_DROP)} it needs a guard 900 mm high on its open sides.`, el.c);
     }
@@ -269,7 +266,7 @@
 
   const litres = (m2) => (m2 > 0 ? Math.ceil((m2 * COATS) / COVER) : 0);
 
-  const Checks = { warnings, roomMaterials, litres, gapBetween, solid, COATS, COVER };
+  const Checks = { warnings, roomMaterials, litres, gapBetween, solid, stands: solid, COATS, COVER };
   if (typeof module !== 'undefined' && module.exports) module.exports = Checks;
   else root.Checks = Checks;
 })(this);

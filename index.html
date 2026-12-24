@@ -784,6 +784,16 @@
         <label class="row"><input type="checkbox" id="stair-nosing"> Treads overhang (nosing)</label>
         <label id="stair-down-row" class="row"><input type="checkbox" id="stair-down"> Goes down to the floor below</label>
         <button type="button" id="stair-floor">Build floor over these stairs</button>
+        <div id="stair-better">
+          <h4>Better layouts</h4>
+          <p class="note">Finds other shapes that leave more floor. The top of the stairs stays where it is, and the width stays the same.</p>
+          <label class="m"><span>What matters most</span><select id="stair-mode"></select></label>
+          <label class="row"><input type="checkbox" id="stair-keep-steps" checked> Keep the number of steps</label>
+          <label class="row"><input type="checkbox" id="stair-keep-tread"> Keep the tread depth</label>
+          <button type="button" id="stair-find">Find better layouts</button>
+          <p id="stair-found" class="note" role="status"></p>
+          <ol id="stair-options"></ol>
+        </div>
       </div>
         </div>
       </details>
@@ -1017,6 +1027,7 @@
   <script src="js/symbols.js"></script>
   <script src="js/stairs.js"></script>
   <script src="js/floors.js"></script>
+  <script src="js/stairopt.js"></script>
   <script src="js/parts.js"></script>
   <script src="js/dining.js"></script>
   <script src="js/fittings.js"></script>

@@ -107,7 +107,8 @@ a yellow mark shows on the stairs on the plan. Headroom
 offers a reshaped L or winder stairs that fit with the same treads.
 
 **Building floor over a stairwell.** Select the stairs and press **Build floor over these stairs**. It goes on
-the floor above (added if there is none), sized to the lowest steps that keep the headroom. You can also place
+the floor above (added if there is none), carried as far up the stairs as keeps 1.95 m of headroom, measured
+straight up from the sloped line over the nosings (so it can stop part way along a step, and may be an L). You can also place
 **Floor extension over stairs** yourself from Library > Stairs and structure and stretch it. The warnings say when the stairs below have less than 1.95 m of headroom
 under it. Confirm the final design with your municipality's inspector.
 
@@ -115,6 +116,12 @@ under it. Confirm the final design with your municipality's inspector.
 anything outside it in red. Each side is set on its own: railing, wall with a handrail, wall only, or open. Railing
 styles are iron bars, wood spindles, glass, cables, tall wood slats, a half wall, or posts with no bars. Walls sit
 just outside the width of the steps.
+
+**Better layouts.** In the Stairs panel, **Find better layouts** tries straight, L and U shapes, turning either
+way, with the treads shared out every way, and ranks the ones that meet code and fit the room by what you choose
+matters most. The top of the stairs stays where it is and the width is kept. Each result shows a small plan and
+its figures; **Use this layout** changes the stair and rebuilds the floor over it, as one step to undo. It works
+from the drawing alone: joists, beams and ducts are not considered.
 
 ## Walls and corners
 

@@ -49,3 +49,12 @@ test('level floor over the stairs is the room floor carried across, with nothing
   assert.notStrictEqual(open.solid.length, whole.solid.length, 'the open well changes what is drawn');
   assert.deepStrictEqual([closed.solid.length, closed.lines.length], [whole.solid.length, whole.lines.length], 'no seam once it is floored over');
 });
+
+test('a floor that stops just short of the far side of the opening leaves no slot', () => {
+  const room = { id: 'r', type: 'room', layer: 'l', pts: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 4 }, { x: 0, y: 4 }] };
+  const hole = [[{ x: 2, y: 1.5 }, { x: 4, y: 1.5 }, { x: 4, y: 2.5 }, { x: 2, y: 2.5 }]];
+  const over = (w) => ({ id: 'f', type: 'furniture', style: 'floorfill', c: { x: 2 + w / 2, y: 2 }, w, h: 1, angle: 0 });
+  const whole = Mesh.build([room], {}), short = Mesh.build([room, over(1.95)], { holes: hole }), half = Mesh.build([room, over(1)], { holes: hole });
+  assert.deepStrictEqual([short.solid.length, short.lines.length], [whole.solid.length, whole.lines.length]);
+  assert.notStrictEqual(half.solid.length, whole.solid.length, 'a real opening stays open');
+});

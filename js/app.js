@@ -954,7 +954,137 @@
     $('stair-nosing').checked = o.nosing;
     $('stair-down-row').hidden = form === 't';
     $('stair-down').checked = o.down;
+    $('stair-better').hidden = o.down;
+    // layouts worked out for the stair as it was are no use once it changes
+    if (foundFor !== JSON.stringify(el)) clearLayouts();
     suggestStairs(el);
+  }
+
+  /* ---------- better layouts for a stair ---------- */
+
+  let foundFor = '';
+  function clearLayouts() {
+    foundFor = '';
+    $('stair-found').textContent = '';
+    $('stair-options').replaceChildren();
+  }
+  $('stair-mode').replaceChildren(...window.StairOpt.MODES.map(([value, name]) => new Option(name, value)));
+  for (const id of ['stair-mode', 'stair-keep-steps', 'stair-keep-tread']) $(id).addEventListener('change', () => { if (foundFor) findLayouts(); });
+
+  /* The floor the stair climbs to: how far up it is and how thick. */
+  function stairSpan(el) {
+    const floors = floorsNow(), i = Math.max(0, floors.findIndex((f) => f.id === (state.floor || Fl.GROUND)));
+    return { above: floors[i + 1], climb: el.tall > 0 ? el.tall : climb(), slab: floors[i + 1] ? Fl.slabOf(floors[i + 1]) : Fl.SLAB.upper };
+  }
+
+  function layoutName(m) {
+    const kinds = { straight: 'Straight', l: 'L with a landing', winder: 'L with winder steps', u: 'U with a landing', uwinder: 'U with winder steps' };
+    const turn = m.footWay.x * m.topWay.y - m.footWay.y * m.topWay.x;
+    const hand = m.plan.kind === 'straight' ? '' : /^u/.test(m.plan.kind) ? '' : turn > 0 ? ', turns right' : ', turns left';
+    return `${kinds[m.plan.kind] || m.plan.kind}${hand}`;
+  }
+
+  const floorArea = (m2) => U.formatArea(m2, state.units);
+
+  /* A small plan of one layout: its steps, the floor that can go over them, and the present stair dashed. */
+  function layoutSketch(m, now) {
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    const all = [...now.polys, ...m.polys].flat(), xs = all.map((p) => p.x), ys = all.map((p) => p.y), pad = 0.15;
+    const x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
+    svg.setAttribute('viewBox', `${x} ${y} ${Math.max(...xs) - x + pad} ${Math.max(...ys) - y + pad}`);
+    svg.setAttribute('aria-hidden', 'true');
+    const shape = (pts, name) => {
+      const poly = document.createElementNS(NS, 'polygon');
+      poly.setAttribute('points', pts.map((p) => `${p.x},${p.y}`).join(' '));
+      poly.setAttribute('class', name);
+      svg.append(poly);
+    };
+    if (m.cover) shape(window.Stairs.floorShape(m.cover), 'over');
+    for (const p of now.polys) shape(p, 'was');
+    for (const p of m.polys) shape(p, 'step');
+    // an arrow's tail at the foot, so the way up can be read
+    const dot = document.createElementNS(NS, 'circle');
+    dot.setAttribute('cx', m.foot.x); dot.setAttribute('cy', m.foot.y); dot.setAttribute('r', 0.09);
+    svg.append(dot);
+    return svg;
+  }
+
+  function layoutCard(m, now) {
+    const card = document.createElement('li');
+    const add = (tag, text) => { const node = document.createElement(tag); node.textContent = text; card.append(node); return node; };
+    add('strong', layoutName(m));
+    const gain = now.opening - m.opening;
+    add('em', Math.abs(gain) < 0.05 ? 'About the same floor upstairs'
+      : `${floorArea(Math.abs(gain))} ${gain > 0 ? 'more' : 'less'} floor upstairs than now`);
+    card.append(layoutSketch(m, now));
+    const list = document.createElement('dl');
+    const inch = (v) => (state.units === 'ft' ? `${(v / 0.0254).toFixed(2)}"` : `${(v * 100).toFixed(1)} cm`);
+    const row = (name, value) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = name; d.textContent = value; list.append(t, d); };
+    row('Floor over the stairs', floorArea(m.floor));
+    row('Opening left upstairs', floorArea(m.opening));
+    row('Space on this floor', floorArea(m.footprint));
+    row('Steps', `${m.plan.risers}, ${inch(m.plan.rise)} high`);
+    if (m.el.stair.split != null && ['l', 'winder'].includes(m.plan.kind)) row('Treads below the turn', m.el.stair.split || 'None, turns at the foot');
+    row('Tread depth', inch(m.going));
+    row('Lowest headroom under it', lengthText(m.headroom));
+    row('Climbing', m.comfort > 0.65 ? 'Easy' : m.comfort > 0.4 ? 'Fair' : 'Steep');
+    row('Foot of the stairs', m.moved < 0.03 && !m.turned ? 'Stays put' : `Moves ${lengthText(m.moved)}${m.turned ? ', faces another way' : ''}`);
+    card.append(list);
+    const use = add('button', 'Use this layout');
+    use.type = 'button';
+    use.addEventListener('click', () => useLayout(m));
+    return card;
+  }
+
+  function findLayouts() {
+    const el = only();
+    if (!el || !window.Stairs.is(el)) return;
+    const span = stairSpan(el);
+    window.Stairs.setCeiling(climb(), drop());
+    const out = window.StairOpt.optimize(el, {
+      elements: visible(), climb: span.climb, slab: span.slab, usual: state.wallThickness, mode: $('stair-mode').value,
+      keep: { steps: $('stair-keep-steps').checked, tread: $('stair-keep-tread').checked },
+      blocks: (e) => window.Checks.stands(e, itemName(e), (L.match(e) || {}).group || ''),
+    });
+    foundFor = JSON.stringify(el);
+    $('stair-found').textContent = out.why || `Now: ${floorArea(out.now.floor)} of floor can go over these stairs, leaving a ${floorArea(out.now.opening)} opening. A rough check from the drawing: joists, beams and ducts are not included.`;
+    $('stair-options').replaceChildren(...out.options.map((m) => layoutCard(m, out.now)));
+  }
+  $('stair-find').addEventListener('click', findLayouts);
+
+  /* Floor over `stair` among the elements of the floor above, replacing what the program put there before. One
+     the user has since reshaped by hand is left alone. */
+  function floorOver(stair, rect, elements, layer) {
+    const shaped = (e) => JSON.stringify([e.c, e.w, e.h].flatMap((v) => (typeof v === 'number' ? [v.toFixed(3)] : [v.x.toFixed(3), v.y.toFixed(3)])));
+    const old = elements.find((e) => e.over === stair.id);
+    if (old && old.made && old.made !== shaped(old)) return { elements, kept: true };
+    const rest = elements.filter((e) => e.over !== stair.id);
+    if (!rect) return { elements: rest };
+    const item = L.ITEMS.find((it) => it.style === 'floorfill');
+    const made = { ...L.make(item, rect.c), ...rect, id: M.uid(), layer, over: stair.id };
+    made.made = shaped(made);
+    return { elements: [...rest, made], made };
+  }
+
+  /* The stair takes the chosen layout, and the floor over it, if there is a floor above, is rebuilt to suit.
+     Both are one step to undo. */
+  function useLayout(m) {
+    const el = only();
+    if (!el) return;
+    const next = { ...m.el, id: el.id, layer: el.layer };
+    const elements = state.elements.map((e) => (e.id === el.id ? next : e));
+    const span = stairSpan(el);
+    let floors = null, note = 'Add a floor above to build the floor over it.';
+    if (span.above) {
+      const over = floorOver(next, m.cover, span.above.elements, span.above.active);
+      floors = Fl.set(state, span.above.id, { elements: over.elements }, wallHeight());
+      note = over.kept ? 'The floor over it was reshaped by hand, so it was left as it is.' : `The floor over it on ${span.above.name} was rebuilt.`;
+    }
+    commit(elements, state.layers, floors);
+    clearLayouts();
+    refreshInspector();
+    draw();
+    say(`Stairs changed. ${note} Press Undo to go back.`);
   }
 
   /* A staircase with its width and tread depth kept: after it is made, stretched or changed. */
@@ -1024,9 +1154,8 @@
     const rect = St.cover({ ...stair, tall: stair.tall > 0 ? stair.tall : climbing }, climbing - slab - 1.95);
     if (!rect) { say('No step of these stairs has 1.95 m of headroom under a floor here.'); return; }
     const above = { ...state, ...next };
-    const item = L.ITEMS.find((it) => it.style === 'floorfill');
-    const made = { ...L.make(item, rect.c), ...rect, id: M.uid(), layer: above.active, over: stair.id };
-    const elements = [...above.elements.filter((e) => e.over !== stair.id), made];
+    const { elements, made, kept } = floorOver(stair, rect, above.elements, above.active);
+    if (kept) { say('The floor over these stairs was reshaped by hand. Delete it first to have it rebuilt.'); return; }
     if (next) goFloor({ ...next, elements }, true);
     else commit(elements);
     selected.clear();
