@@ -664,6 +664,22 @@
   add('washer', (k) => machine(k, 'W'));
   add('dryer', (k) => machine(k, 'D'));
   add('washstack', (k) => { machine(k, 'W/D'); dashed(k, () => k.ctx.strokeRect(k.x + 0.04, k.y + 0.04, k.w - 0.08, k.h - 0.08)); });
+  add('washertop', (k) => machine(k, 'W'));
+  add('dryertop', (k) => machine(k, 'D'));
+  add('washtower', (k) => { machine(k, 'W/D'); dashed(k, () => k.ctx.strokeRect(k.x + 0.04, k.y + 0.04, k.w - 0.08, k.h - 0.08)); });
+  add('washcentre', (k) => { machine(k, 'W/D'); dashed(k, () => k.ctx.strokeRect(k.x + 0.04, k.y + 0.04, k.w - 0.08, k.h - 0.08)); });
+  add('washpair washpedestal', (k) => {
+    for (const [x, letter] of [[k.x, 'W'], [0.008, 'D']]) {
+      const wide = k.w / 2 - 0.008;
+      k.rect(x, k.y, wide, k.h, 0.03);
+      dot(k, x + wide / 2, k.h * 0.06, k.s * 0.32);
+      line(k, x, k.y + k.h * 0.14, x + wide, k.y + k.h * 0.14);
+      k.ctx.save();
+      k.ctx.translate(x + wide / 2, k.h * 0.06);
+      k.mark(letter, k.s * 0.28);
+      k.ctx.restore();
+    }
+  });
   add('laundrysink', (k) => {
     k.rect(k.x, k.y, k.w, k.h, 0.02);
     k.rect(k.x + 0.05, k.y + k.h * 0.22, k.w - 0.1, k.h * 0.7, 0.05);

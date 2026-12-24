@@ -857,7 +857,7 @@
     bookshelf: 1.9, cabinet: 1.8, closetshelf: 2, dresser: 0.85, sideboard: 0.6, nightstand: 0.55, vanity: 0.75,
     wallcab: 0.7, cornercab: 0.9, basecab: 0.9, ucounter: 0.9, barcounter: 1.1, bar: 1.05, stool: 0.7,
     lockers: 1.8, filing: 1.3, server: 2, copier: 1.1, reception: 1.1, frenchfridge: 1.8, freezer: 0.9,
-    washer: 0.9, dryer: 0.9, washstack: 1.8, dishwasher: 0.85, range: 0.92, walloven: 2, winerack: 1.2,
+    washer: 0.98, dryer: 0.98, washstack: 1.93, washertop: 1.1, dryertop: 1.1, washtower: 1.9, washcentre: 1.92, washpair: 0.98, washpedestal: 1.34, dishwasher: 0.85, range: 0.92, walloven: 2, winerack: 1.2,
     piano: 1.2, grand: 1, fireplace: 1.1, cornerfire: 1.1, woodstove: 0.8, radiator: 0.6, furnace: 1.6, heater: 1.5,
     shed: 2.3, greenhouse: 2.2, playhouse: 1.6, gazebo: 0.15, pergola: 0.1, fence: 1.4, gate: 1.4, railing: 1,
     hedge: 1, car: 1.4, pickup: 1.8, golfcart: 1.7, boat: 1, screen: 1.4, walltv: 0.8, divider: 1.7,
@@ -1178,7 +1178,7 @@
     const top = high(TALL[style] || 0.6);
     const lifted = el.lift > 0 || !['wallcab', 'hood'].includes(style);
     if (!lifted) return box(-w / 2, -h / 2, w, h, 1.4, 1.4 + top, C.wood);
-    whole(0, top, ['washer', 'dryer', 'washstack', 'dishwasher', 'radiator'].includes(style) ? C.white
+    whole(0, top, ['dishwasher', 'radiator'].includes(style) ? C.white
       : ['frenchfridge', 'appliance', 'freezer', 'winecooler', 'server', 'vending', 'atm'].includes(style) ? C.metal
       : ['car', 'pickup', 'golfcart', 'boat'].includes(style) ? C.fabric : style === 'hedge' ? C.leaf : C.wood);
   }

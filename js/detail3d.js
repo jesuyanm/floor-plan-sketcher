@@ -964,14 +964,6 @@
         }
         crown(t);
       },
-      washer: () => {
-        box(-hw, -front, w, h - 0.02, 0, top, C.white);
-        round(0, front - 0.02, w * 0.32, 0.012, top * 0.3, top * 0.3 + w * 0.6, C.metal);
-        box(-hw + 0.02, front - 0.02, w - 0.04, 0.02, top - 0.14, top - 0.02, C.grey);
-        for (let i = 0; i < 3; i++) round(-w * 0.25 + i * w * 0.25, front - 0.03, 0.02, 0.012, top - 0.1, top - 0.06, C.black);
-      },
-      dryer: () => { box(-hw, -front, w, h - 0.02, 0, top, C.white); round(0, front - 0.02, w * 0.3, 0.012, top * 0.3, top * 0.3 + w * 0.56, C.glass, { alpha: 0.5 }); box(-hw + 0.02, front - 0.02, w - 0.04, 0.02, top - 0.14, top - 0.02, C.grey); },
-      washstack: () => { box(-hw, -front, w, h - 0.02, 0, top, C.white); for (const y of [top * 0.22, top * 0.72]) round(0, front - 0.02, w * 0.27, 0.012, y, y + w * 0.5, C.metal); box(-hw + 0.02, front - 0.02, w - 0.04, 0.02, top * 0.5 - 0.04, top * 0.5 + 0.1, C.grey); },
       dishwasher: () => {
         box(-hw, -front, w, h - 0.02, 0, top, C.metal);
         box(-hw + 0.01, front - 0.02, w - 0.02, 0.02, 0.05, top - 0.04, C.metal);

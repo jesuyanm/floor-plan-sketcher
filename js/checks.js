@@ -21,7 +21,7 @@
   const ISLAND = /island/i;
   const KITCHEN = /^(kunit|kisland|basecab|cornercab|drawerbase|sinkbase|hobbase|doublesink|pantry|larder4|openlarder|larderwall|pantrywall|ovenwall|oventower|fridgesurround|steelfridge|frenchfridge|freezer|range|walloven|dishwasher|l|ucounter|island|bar|shakerisland|waterfall)$/;
   const BIG_TYPES = ['bed', 'sofa', 'wardrobe', 'counter', 'stove', 'fridge', 'bath', 'shower', 'column'];
-  const BIG_STYLES = /^(dine|roundset|ovaltable|diningtall|diningcurve|pedtable|leathersofa|leathersectional|lowsofa2|lowsofa3|highsofa|highsofa2|lowsectional|usofa|curvedsofa|sofabed|sideboard|bookshelf|dresser|piano|grand|desk|ldesk|execdesk|washer|dryer|washstack)$/;
+  const BIG_STYLES = /^(dine|roundset|ovaltable|diningtall|diningcurve|pedtable|leathersofa|leathersectional|lowsofa2|lowsofa3|highsofa|highsofa2|lowsectional|usofa|curvedsofa|sofabed|sideboard|bookshelf|dresser|piano|grand|desk|ldesk|execdesk|washer|dryer|washstack|washertop|dryertop|washtower|washcentre|washpair|washpedestal)$/;
   const DINING = /^(dine|roundset|ovaltable|diningtall|diningcurve|pedtable)$/;
   const BESIDE_BED = /nightstand|bedside|night table/i;
 

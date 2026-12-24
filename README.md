@@ -116,6 +116,9 @@ The library has low modern sofas, armchair, sectional and ottoman, high-back sof
 and wood-frame chairs, and two upholstered dining chairs. With soft seating selected, **Upholstery** changes its fabric
 or leather.
 
+**Laundry** has front-load and top-load washers and dryers (white or graphite), stacked sets, a one-piece
+wash tower, a top-load laundry centre, and a side-by-side pair with or without drawer pedestals.
+
 ## Cabinets and islands
 
 With cabinets, vanities, islands or wardrobes selected, **Door and drawer fronts** offers shaker, flat, fluted, fluted marble, frosted glass doors and mirror doors.

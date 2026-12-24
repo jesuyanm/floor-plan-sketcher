@@ -692,9 +692,18 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Wall tap and mixer, brass", 'appliance', 0.205, 0.201, "brass tap|brass wall tap", { lift: 0.95, keepReal: true });
 
   group = 'Laundry and utility';
-  f('Washing machine', 'washer', 0.6, 0.6, 'washer|washing machine');
-  f('Dryer', 'dryer', 0.6, 0.6, 'dryer');
-  f('Stacked washer and dryer', 'washstack', 0.7, 0.75, 'stacked washer');
+  f('Washing machine', 'washer', 0.69, 0.8, 'washer|washing machine');
+  f('Dryer', 'dryer', 0.69, 0.8, 'dryer');
+  f('Washing machine, graphite', 'washer', 0.69, 0.8, 'graphite washer|black washer', { fill: '#55585d' });
+  f('Dryer, graphite', 'dryer', 0.69, 0.8, 'graphite dryer|black dryer', { fill: '#55585d' });
+  f('Washing machine, top load', 'washertop', 0.69, 0.7, 'top load washer|top loader');
+  f('Dryer, top console', 'dryertop', 0.74, 0.72, 'top console dryer');
+  f('Stacked washer and dryer', 'washstack', 0.69, 0.82, 'stacked washer|stacked washer and dryer');
+  f('Wash tower', 'washtower', 0.69, 0.82, 'wash tower|laundry tower');
+  f('Wash tower, graphite', 'washtower', 0.69, 0.82, 'graphite wash tower|black wash tower', { fill: '#55585d' });
+  f('Laundry centre, top load', 'washcentre', 0.69, 0.79, 'laundry centre|laundry center');
+  f('Washer and dryer, side by side', 'washpair', 1.4, 0.8, 'washer and dryer|laundry pair');
+  f('Washer and dryer on pedestals', 'washpedestal', 1.4, 0.8, 'washer pedestals|pedestal washer and dryer');
   f('Laundry sink', 'laundrysink', 0.6, 0.55, 'laundry sink');
   f('Ironing board', 'ironing', 1.3, 0.35, 'ironing board');
   f('Drying rack', 'dryrack', 1.2, 0.6, 'drying rack');
@@ -1406,7 +1415,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const REAL = typeof window === 'undefined' || typeof module !== 'undefined' ? null : root.RealMap;
   // these are drawn here as well: their downloaded models are dark, orange or plain
   const SHAKER = ['Serving cart', 'Tall bookcase', 'Person sitting', 'Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
-  if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
+  // the laundry machines are drawn here, so no model stands in for them
+  const DRAWN = ['Washing machine'];
+  if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && !DRAWN.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
 
   const Library = { ITEMS, SETS, retired, find, make, build, variants, match, restyle };
 
