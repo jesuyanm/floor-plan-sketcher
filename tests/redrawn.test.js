@@ -35,3 +35,16 @@ test('the bed and sofa drawn in place of their heavy models', () => {
     assert.strictEqual(Redrawn.own({ ...el, parts: { g0: { off: true } } }), null);
   }
 });
+
+test('the toilet and plants drawn in place of their heavy models stay light', () => {
+  const Mesh = require('../js/mesh3d.js');
+  for (const [model, style, w, h, tall] of [['furn-rm_toilet_square', 'boxtoilet', 0.28, 0.54, 0.58], ['furn-rm_fiddle_leaf_fig_tree', 'figtree', 1.09, 1.07, 2.2],
+    ['furn-rm_monstera_black_pot', 'bigmonstera', 1.14, 0.87, 1.56], ['furn-rm_snake_plant_pot', 'blades', 0.39, 0.4, 0.5]]) {
+    const el = { id: 'a', type: 'furniture', style: 'model', model, c: { x: 0, y: 0 }, w, h, tall, angle: 0 };
+    assert.strictEqual(R.own(el), style);
+    const mesh = Mesh.build([el], { height: 2.44 });
+    const triangles = mesh.solid.length / 30;
+    assert.ok(triangles > 500 && triangles < 8000, `${style}: ${triangles}`);
+    assert.ok(mesh.solid.every(Number.isFinite), style);
+  }
+});

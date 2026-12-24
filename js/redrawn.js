@@ -19,6 +19,7 @@
     'barrelchair', 'woodlounge', 'softking', 'rollsofa', 'diningtall', 'diningcurve', 'lbanquette', 'nook', 'dine'];
 
   const Dining = typeof module !== 'undefined' && module.exports ? require('./dining.js') : root.Dining;
+  const Crafted = typeof module !== 'undefined' && module.exports ? require('./crafted.js') : root.Crafted;
 
   const lighten = (hex, k) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')}`;
 
@@ -241,6 +242,7 @@
   }
 
   const DRAW = {
+    ...Crafted.DRAW,
     washer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98); },
     dryer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98, { dryer: true }); },
     washertop(k) {
@@ -896,7 +898,8 @@
 
   /* Heavy models replaced by our own drawing of the same piece, in 3D only. One whose pieces have been
      recoloured or removed by hand keeps its model, so that work is not lost. */
-  const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa' };
+  const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa', 'furn-rm_toilet_square': 'boxtoilet',
+    'furn-rm_fiddle_leaf_fig_tree': 'figtree', 'furn-rm_monstera_black_pot': 'bigmonstera', 'furn-rm_snake_plant_pot': 'blades' };
   const own = (el) => (el && el.style === 'model' && !Object.keys(el.parts || {}).some((k) => /^g\d$/.test(k)) ? OWN[el.model] || null : null);
 
   const Redrawn = { detail, own, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };

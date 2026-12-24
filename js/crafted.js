@@ -1,0 +1,306 @@
+/* Curved drawings of furniture and plants: draped bedding, bent chair shells, leaves. They are built from skins
+   over rows of points, so they stay a few thousand triangles where a scanned model has fifty thousand. */
+(function (root) {
+  'use strict';
+
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ease = (t) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
+  const power = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+  /* Smooth unevenness, the same every time for the same place. */
+  const lumps = (x, y, seed = 0) => Math.sin(x * 13.1 + seed + Math.sin(y * 7.7)) * Math.sin(y * 11.3 - seed + Math.sin(x * 5.9)) * 0.7
+    + Math.sin(x * 29 + y * 17 + seed * 3) * 0.3;
+  const tint = (hex, k) => `#${[1, 3, 5].map((i) => clamp(Math.round(parseInt(hex.slice(i, i + 2), 16) * k), 0, 255).toString(16).padStart(2, '0')).join('')}`;
+
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const times = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const crossed = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = (a) => { const l = Math.hypot(...a) || 1; return times(a, 1 / l); };
+  /* A point part way along a chain of points, t from 0 to 1, rounded through the corners. */
+  const along = (pts, t) => {
+    const n = pts.length - 1, s = clamp(t, 0, 1) * n, i = Math.min(n - 1, Math.floor(s)), f = s - i;
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+    return p1.map((_, k) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * f + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * f * f + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * f * f * f));
+  };
+  const range = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
+
+  /* ---------- the building pieces ---------- */
+
+  function tools(k) {
+    const { b3, world, normal } = k;
+    const line = (a, b) => b3.line3(world(...a), world(...b));
+    const path = (pts) => { for (let i = 0; i + 1 < pts.length; i++) line(pts[i], pts[i + 1]); };
+
+    /* A skin over rows of points [x, y, z]; each row is a loop. Normals come from the neighbouring points. */
+    const skin = (rows, colour, { mat = 'plain', inkRows = [], inkCols = [], caps = true, alpha = 1 } = {}) => {
+      const n = rows[0].length, last = rows.length - 1;
+      const rings = rows.map((row, r) => row.map((p, i) => {
+        const across = sub(row[(i + 1) % n], row[(i + n - 1) % n]), up = sub(rows[Math.min(last, r + 1)][i], rows[Math.max(0, r - 1)][i]);
+        let v = crossed(across, up);
+        if (Math.hypot(...v) < 1e-9) v = [0, 0, r > last / 2 ? 1 : -1];
+        v = unit(v);
+        return { p: world(...p), n: normal(v[0], v[1], v[2]) };
+      }));
+      b3.loft(rings, colour, { mat, inked: inkRows, ribs: inkCols, caps, alpha });
+    };
+
+    /* A round or flattened bar following a chain of points, `radius(t)` thick, its ends domed over. */
+    const tube = (pts, radius, colour, { mat, sides = 10, steps = 14, squash = 1, dome = true } = {}) => {
+      const fat = typeof radius === 'function' ? radius : () => radius;
+      let side = null;
+      const frames = range(steps + 1, (s) => {
+        const t = s / steps, p = along(pts, t), dir = unit(sub(along(pts, Math.min(1, t + 0.01)), along(pts, Math.max(0, t - 0.01))));
+        const want = side || (Math.abs(dir[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]);
+        side = unit(sub(want, times(dir, want[0] * dir[0] + want[1] * dir[1] + want[2] * dir[2])));
+        return { p, dir, e: side, f: crossed(dir, side), r: fat(t) };
+      });
+      const ring = (c, fr, r) => range(sides, (i) => { const a = (i / sides) * TAU; return add(c, add(times(fr.e, Math.cos(a) * r * squash), times(fr.f, Math.sin(a) * r))); });
+      const rows = frames.map((fr) => ring(fr.p, fr, fr.r));
+      if (dome) for (const [end, way] of [[0, -1], [frames.length - 1, 1]]) {
+        const fr = frames[end], cap = [[0.45, 0.89], [0.8, 0.6], [1, 0.02]].map(([out, r]) => ring(add(fr.p, times(fr.dir, way * out * fr.r * 0.8)), fr, fr.r * r));
+        if (way < 0) rows.unshift(...cap.reverse()); else rows.push(...cap);
+      }
+      skin(rows, colour, { mat: mat || 'plain' });
+    };
+
+    /* A padded wall standing on a path seen from above: an arm, a chair back, a shell. At each point `at(t)`
+       gives its foot z0, top z1, thickness, and how far the top leans outward. Its ends are rounded off. */
+    const wall = (pts, at, colour, { mat = 'plain', steps = 40, ends = true, soft = 0.55, seams = [], bumps = 0 } = {}) => {
+      const N = 24, frame = (t) => {
+        const p = along(pts, t), d = unit(sub(along(pts, Math.min(1, t + 0.004)), along(pts, Math.max(0, t - 0.004))));
+        return { p, d, out: [d[1], -d[0], 0] };
+      };
+      const section = (fr, s, shrink) => range(N, (i) => {
+        const a = (i / N) * TAU, c = power(Math.cos(a), soft), v = power(Math.sin(a), soft), up = (v + 1) / 2;
+        const mid = (s.z0 + s.z1) / 2, z = mid + (up - 0.5) * (s.z1 - s.z0) * shrink;
+        const rough = bumps ? 1 + bumps * lumps(fr.p[0] * 3 + up, fr.p[1] * 3 + a) : 1;
+        const off = (c * s.thick * shrink * rough) / 2 + (s.lean || 0) * up ** 1.6 + (s.belly || 0) * Math.sin(Math.PI * up) * Math.max(0, c);
+        return [fr.p[0] + fr.out[0] * off, fr.p[1] + fr.out[1] * off, z + (s.drop ? s.drop * up : 0)];
+      });
+      const rows = range(steps + 1, (i) => { const t = i / steps; return section(frame(t), at(t), 1); });
+      if (ends) for (const [t, way] of [[0, -1], [1, 1]]) {
+        const fr = frame(t), s = at(t), cap = [[0.3, 0.92], [0.45, 0.7], [0.5, 0.2]].map(([out, shrink]) => section({ p: add(fr.p, times(fr.d, way * out * s.thick)), d: fr.d, out: fr.out }, s, shrink));
+        if (way < 0) rows.unshift(...cap.reverse()); else rows.push(...cap);
+      }
+      skin(rows, colour, { mat });
+      for (const i of seams) { // a sewn seam running the length of the wall
+        const a = (i / N) * TAU;
+        path(range(steps + 1, (j) => { const t = j / steps; return section(frame(t), at(t), 1.004)[Math.round((a / TAU) * N) % N]; }));
+      }
+    };
+
+    /* A stuffed cushion centred on c, half sizes a (across), b (deep), h (high). `boxy` near 0 is square and near
+       1 round; `tilt` tips the top back, `turn` spins it; `crease` puffs it unevenly; `shape` bends it. */
+    const cushion = (c, [a, b, h], colour, { boxy = 0.45, edge = 0.6, tilt = 0, turn = 0, crease = 0, mat = 'plain', seam = true, shape, seed = 1 } = {}) => {
+      const M = 36, L = 14;
+      const place = (x, y, z) => {
+        if (shape) [x, y, z] = shape(x, y, z);
+        const ct = Math.cos(tilt), st = Math.sin(tilt), y2 = y * ct - z * st, z2 = y * st + z * ct;
+        const cr = Math.cos(turn), sr = Math.sin(turn);
+        return [c[0] + x * cr - y2 * sr, c[1] + x * sr + y2 * cr, c[2] + z2];
+      };
+      const rows = range(L + 1, (j) => {
+        const v = -Math.PI / 2 + (j / L) * Math.PI, cv = power(Math.cos(v), edge) || 0, sv = power(Math.sin(v), edge);
+        return range(M, (i) => {
+          const u = (i / M) * TAU, x = power(Math.cos(u), boxy) * cv * a, y = power(Math.sin(u), boxy) * cv * b;
+          const wr = 1 + crease * lumps(x * 2.2, y * 2.2 + v, seed);
+          return place(x * (1 + (wr - 1) * 0.3), y * (1 + (wr - 1) * 0.3), sv * h * wr);
+        });
+      });
+      skin(rows, colour, { mat, caps: false, inkRows: seam ? [L / 2] : [] });
+    };
+
+    /* A solid turned on a lathe: `profile` is [radius, height] pairs from the bottom up. */
+    const lathe = (profile, colour, { cx = 0, cy = 0, sx = 1, sy = 1, sides = 32, mat = 'plain', flute = 0, ribs = 18, inkRows = [], caps = true } = {}) => {
+      skin(profile.map(([r, z]) => range(sides, (i) => {
+        const a = (i / sides) * TAU, f = 1 + flute * (Math.cos(a * ribs) + 0.5 * lumps(a, z * 3));
+        return [cx + Math.cos(a) * r * f * sx, cy + Math.sin(a) * r * f * sy, z];
+      })), colour, { mat, inkRows, caps });
+    };
+
+    /* Rows of rounded rectangles stacked up, each [z, halfWidth, back, front, corner]. */
+    const stack = (levels, colour, { mat = 'gloss', inkRows = [], inkCols = [] } = {}) => {
+      skin(levels.map(([z, hx, y0, y1, r]) => {
+        const out = [], q = Math.min(r, hx - 0.002, (y1 - y0) / 2 - 0.002);
+        [[1, y1, 0], [-1, y1, 1], [-1, y0, 2], [1, y0, 3]].forEach(([sx, y, n]) => range(5, (i) => {
+          const a = (n + i / 4) * (Math.PI / 2);
+          out.push([sx * (hx - q) + Math.cos(a) * q, (n < 2 ? y - q : y + q) + Math.sin(a) * q, z]);
+        }));
+        return out;
+      }), colour, { mat, inkRows, inkCols });
+    };
+
+    /* A leaf from its midrib to its edge. `outline` runs from the stalk round one side to the tip and back,
+       as [along 0..1, across -0.5..0.5]; `place` turns that into a point in space. */
+    const leaf = (outline, colour, place, { rib = true } = {}) => {
+      skin([outline.map(([u]) => place(clamp(u, 0.02, 0.96), 0)), outline.map(([u, v]) => place(u, v))], colour, { mat: 'leaves', caps: false, inkRows: [1] });
+      if (rib) path(range(7, (i) => place(0.02 + i * 0.15, 0)));
+    };
+
+    /* A duvet or blanket draped over a bed: across the top from -hx to hx, hanging `drop` down each side,
+       from y0 to y1. `foot` lets the far end fall over the end of the mattress. */
+    const drape = ({ hx, y0, y1, z, drop, colour, mat = 'plain', thick = 0.045, wrinkle = 0.012, seed = 2, foot = 0, head = 0.02, sag = 0.015, hem = 0.022, quilt = 0, hems = true }) => {
+      const R = 30, top = 18;
+      const surface = (x, y) => z + wrinkle * lumps(x * 1.1, y * 1.3, seed) + wrinkle * 0.6 * lumps(x * 2.6 + 1, y * 0.9, seed + 4)
+        - sag * (x / hx) ** 4;
+      const rows = range(R + 1, (r) => {
+        const t = r / R, y = mix(y0, y1, t);
+        const lead = ease(t * R / 2.5), fall = foot ? ease((t - 0.86) / 0.14) : 0;
+        const rim = 0.45 + 0.55 * Math.sqrt(lead);
+        const low = z - drop + hem * Math.sin(y * 10 + seed) + hem * 0.7 * lumps(y * 2, seed, seed);
+        const flare = (s) => hx + 0.018 * Math.max(0, Math.sin(y * 13 + seed * s)) + 0.006 * lumps(y * 3, s, seed);
+        const lift = (x) => mix(z - thick, surface(x, y), rim) - fall * foot + (1 - lead) * head * 0;
+        const row = [];
+        const sideAt = (s, f) => [s * (flare(s) - 0.012 * (1 - f)), y, mix(low, lift(s * hx) - thick, f)];
+        row.push(sideAt(-1, 0), sideAt(-1, 0.55));
+        row.push([-flare(-1) + 0.004, y, lift(-hx) - thick * 0.8], [-hx + thick * 0.45, y, lift(-hx) - thick * 0.15]);
+        for (let i = 0; i <= top; i++) { const x = mix(-hx + thick * 1.6, hx - thick * 1.6, i / top); row.push([x, y, lift(x)]); }
+        row.push([hx - thick * 0.45, y, lift(hx) - thick * 0.15], [flare(1) - 0.004, y, lift(hx) - thick * 0.8]);
+        row.push(sideAt(1, 0.55), sideAt(1, 0));
+        row.push([hx - thick, y, low + 0.01], [hx - thick, y, lift(hx) - thick * 1.6], [0, y, lift(0) - thick * 1.6], [-hx + thick, y, lift(-hx) - thick * 1.6], [-hx + thick, y, low + 0.01]);
+        return row;
+      });
+      const last = rows[0].length;
+      skin(rows, colour, { mat, inkRows: hems ? [0, R] : [], inkCols: hems ? [0, last - 6] : [] });
+      for (let q = 1; q <= quilt; q++) { // lines of stitching across
+        const y = mix(y0, y1, q / (quilt + 1));
+        path(range(21, (i) => { const x = mix(-hx + 0.04, hx - 0.04, i / 20); return [x, y, surface(x, y) + 0.003]; }));
+      }
+      return surface;
+    };
+
+    /* A bed pillow: two faces bulging between pinched corners, leaning back against what is behind it. */
+    const pillow = (cx, cy, z0, wide, tall, thick, colour, { lean = 0.32, turn = 0, mat = 'plain', seed = 3, flange = 0 } = {}) => {
+      cushion([cx, cy, z0 + (tall / 2) * Math.cos(lean)], [wide / 2, thick / 2, tall / 2], colour, {
+        boxy: 0.5, edge: 0.75, turn, mat, seed, crease: 0.05, seam: false,
+        shape: (x, y, z) => {
+          const u = x / (wide / 2), v = z / (tall / 2), pinch = 0.9 + 0.1 * Math.abs(u * v);
+          const fat = 1 - 0.55 * Math.max(Math.abs(u), Math.abs(v)) ** 4;
+          const zz = z * pinch;
+          return [x * pinch, y * fat - zz * Math.sin(lean), zz];
+        },
+      });
+      const c = Math.cos(turn), s = Math.sin(turn), edge = 0.93 + flange;
+      path(range(33, (i) => { // the piped seam round its face
+        const a = (i / 32) * TAU, u = power(Math.cos(a), 0.45) * edge, v = power(Math.sin(a), 0.45) * edge, pinch = 0.9 + 0.1 * Math.abs(u * v);
+        const x = u * (wide / 2) * pinch, zz = v * (tall / 2) * pinch, y = thick * 0.2 - zz * Math.sin(lean);
+        return [cx + x * c - y * s, cy + x * s + y * c, z0 + (tall / 2) * Math.cos(lean) + zz];
+      }));
+    };
+
+    /* The rolled edge of a turned-back duvet, lying across the bed at y. */
+    const fold = (hx, y, z, drop, colour, { r = 0.03, mat = 'linen', seed = 1 } = {}) => {
+      const pts = [[-hx - 0.012, y, z - drop], [-hx - 0.008, y, z - 0.07], [-hx * 0.9, y, z], ...range(5, (i) => [mix(-hx * 0.55, hx * 0.55, i / 4), y + 0.02 * lumps(i, seed), z + 0.008 * lumps(i * 2, seed + 2)]), [hx * 0.9, y, z], [hx + 0.008, y, z - 0.07], [hx + 0.012, y, z - drop]];
+      tube(pts, r, colour, { mat, steps: 40, sides: 12 });
+      path(range(41, (i) => { const p = along(pts, i / 40); return [p[0], p[1] + r * 1.01, p[2]]; }));
+    };
+
+    /* The top of a duvet folded back on itself: a rounded crease toward the pillows, a flat flap lying toward
+       the foot, both running down over the sides. */
+    const turnback = (hx, y, z, drop, colour, { long = 0.3, thick = 0.055 } = {}) => {
+      const rows = [[0, 0.004], [0.006, 0.55], [0.022, 0.86], [0.05, 1], [long - 0.02, 0.86], [long - 0.004, 0.7], [long, 0.12]].map(([d, k]) => {
+        const up = z + thick * k, out = hx + 0.022 * k, low = z - drop;
+        return [[-out, low], [-out, up - 0.075], [-out + 0.02, up - 0.022], [-hx + 0.07, up], [0, up], [hx - 0.07, up], [out - 0.02, up - 0.022], [out, up - 0.075], [out, low],
+          [hx - 0.03, low], [hx - 0.03, z - 0.05], [0, z - 0.05], [-hx + 0.03, z - 0.05], [-hx + 0.03, low]].map(([x, h]) => [x, y + d, h]);
+      });
+      skin(rows, colour, { inkRows: [0, 3, 6] });
+    };
+
+    return { line, path, skin, tube, wall, cushion, lathe, stack, leaf, drape, turnback, pillow };
+  }
+
+  /* ---------- the drawings ---------- */
+
+  const DRAW = {
+    /* A square one-piece toilet: a slim tank, a bowl flaring forward to a flat squared seat. */
+    boxtoilet(k) {
+      const { el, w, h, hw, hd, pad } = k, T = tools(k);
+      const white = '#f6f5f2', tall = el.tall > 0 ? el.tall : 0.58, s = tall / 0.58, X = w / 0.28, Y = h / 0.54;
+      const L = (z, x, y0, y1, r) => [z * s, x * X, y0 * Y, y1 * Y, r];
+      T.stack([L(0.005, 0.082, -0.27, -0.15, 0.02), L(0.3, 0.078, -0.268, -0.16, 0.02), L(0.56, 0.085, -0.27, -0.142, 0.02), L(0.578, 0.085, -0.27, -0.142, 0.02), L(0.58, 0.072, -0.258, -0.152, 0.02)], white, { inkRows: [0, 3] });
+      T.stack([L(0.005, 0.096, -0.11, 0.165, 0.025), L(0.13, 0.098, -0.11, 0.17, 0.025), L(0.235, 0.132, -0.125, 0.255, 0.025), L(0.3, 0.14, -0.13, 0.27, 0.022), L(0.325, 0.138, -0.13, 0.268, 0.022)], white, { inkRows: [0, 2] });
+      T.stack([L(0.12, 0.05, -0.17, -0.1, 0.01), L(0.29, 0.06, -0.17, -0.11, 0.01)], white, {});
+      T.stack([L(0.327, 0.139, -0.145, 0.27, 0.012), L(0.34, 0.14, -0.145, 0.27, 0.012)], '#e9e8e4', { inkRows: [0] });
+      T.stack([L(0.343, 0.14, -0.14, 0.27, 0.014), L(0.362, 0.139, -0.14, 0.269, 0.014), L(0.368, 0.128, -0.13, 0.258, 0.016)], white, { inkRows: [0, 1] });
+      pad(0, -0.206 * Y, 0.06, 0.035, tall, tall + 0.008, '#c2c5c3', { r: 0.015, roll: 0.004, mat: 'metal' });
+      T.line([0, -0.224 * Y, tall + 0.009], [0, -0.188 * Y, tall + 0.009]);
+      for (const x of [-0.06, 0.06]) pad(x * X, -0.128 * Y, 0.035, 0.022, 0.362 * s, 0.375 * s, '#c2c5c3', { r: 0.008, roll: 0.004, mat: 'metal' });
+      return hw + hd;
+    },
+
+    /* A fiddle-leaf fig as a standard: a slender crooked trunk under a dense crown of broad, wavy leaves. */
+    figtree(k) {
+      const { el, hw, hd } = k, T = tools(k), r = Math.min(hw, hd), tall = el.tall > 0 ? el.tall : 2.2, trunk = '#4b3a2a';
+      const spine = [[0, 0, 0], [0.012, 0.01, tall * 0.25], [-0.015, 0, tall * 0.5], [0.01, -0.008, tall * 0.72], [0, 0, tall * 0.9]];
+      T.tube(spine, (t) => 0.024 - 0.015 * t, trunk, { sides: 8, steps: 20 });
+      const outline = [[0, 0], [0.1, 0.13], [0.24, 0.24], [0.36, 0.2], [0.48, 0.3], [0.62, 0.45], [0.76, 0.5], [0.9, 0.38], [0.98, 0.2], [1, 0], [0.98, -0.2], [0.9, -0.38], [0.76, -0.5], [0.62, -0.45], [0.48, -0.3], [0.36, -0.2], [0.24, -0.24], [0.1, -0.13], [0, 0]];
+      const rnd = (n) => { const v = Math.sin(n * 91.7) * 43758.5453; return v - Math.floor(v); };
+      const N = 56;
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1), a = i * 2.39996 + rnd(i) * 1.1, z0 = tall * clamp(0.5 + t * 0.38 + (rnd(i + 7) - 0.5) * 0.09, 0.47, 0.9), base = along(spine, z0 / (tall * 0.9));
+        const out = r * (0.05 + 0.26 * Math.sin(Math.PI * clamp(t * 0.85 + 0.12, 0, 1)) * (0.45 + 0.75 * rnd(i + 3)));
+        const long = r * (0.45 + 0.18 * rnd(i + 11)), wide = long * 0.86, rise = mix(-0.55, 0.9, t) + (rnd(i + 5) - 0.5) * 1.1, roll = (rnd(i + 9) - 0.5) * 0.9;
+        const dir = [Math.cos(a), Math.sin(a)], start = [base[0] + dir[0] * out, base[1] + dir[1] * out, z0 + out * 0.3];
+        T.tube([base, start], 0.004, '#55603a', { sides: 4, steps: 2, dome: false });
+        T.leaf(outline, ['#3a4c23', '#465a29', '#31421f'][i % 3], (u, v) => {
+          const flat = u * long * Math.cos(rise), up = u * long * Math.sin(rise) - u * u * long * 0.3;
+          const wave = Math.sin(u * 11 + i) * 0.014 * Math.abs(v) + v * v * long * 0.35 + v * wide * Math.sin(roll);
+          return [start[0] + dir[0] * flat - dir[1] * v * wide, start[1] + dir[1] * flat + dir[0] * v * wide, start[2] + up + wave];
+        });
+      }
+    },
+
+    /* A full monstera: many split leaves on long arching stalks out of a black pot. */
+    bigmonstera(k) {
+      const { el, hw, hd } = k, T = tools(k), r = Math.min(hw, hd), tall = el.tall > 0 ? el.tall : 1.56, pot = tall * 0.24, pr = r * 0.36;
+      T.lathe([[pr * 0.86, 0], [pr * 0.95, 0.015], [pr, pot - 0.03], [pr * 1.02, pot], [pr * 0.9, pot], [pr * 0.88, pot - 0.025]], '#2a2a29', { inkRows: [1, 3, 4] });
+      T.lathe([[pr * 0.89, pot - 0.03], [pr * 0.02, pot - 0.012]], '#4d3b2c', { mat: 'stone' });
+      const half = [[0.0, 0.2], [0.04, 0.38], [0.14, 0.5], [0.27, 0.56], [0.39, 0.55], [0.32, 0.24], [0.33, 0.19], [0.39, 0.2], [0.53, 0.54], [0.66, 0.49], [0.54, 0.19], [0.56, 0.15], [0.62, 0.16], [0.79, 0.43], [0.89, 0.34], [0.74, 0.12], [0.77, 0.09], [0.83, 0.11], [0.97, 0.22]];
+      const outline = [[0.13, 0], ...half, [1.04, 0], ...half.slice().reverse().map(([u, v]) => [u, -v]), [0.13, 0]];
+      // [turn, how far out, how high, leaf size, tip of the leaf down]
+      const leaves = [[0.2, 0.5, 0.86, 1, 0.5], [1.7, 0.62, 0.62, 1.15, 0.6], [2.9, 0.55, 0.8, 0.95, 0.5], [4.3, 0.45, 0.93, 0.85, 0.2], [5.5, 0.66, 0.55, 1.1, 0.7],
+        [1.0, 0.35, 0.95, 0.8, 0.1], [3.6, 0.7, 0.5, 1.05, 0.7], [2.2, 0.3, 0.72, 0.9, 0.6], [0.9, 0.7, 0.42, 1, 0.8], [4.9, 0.55, 0.68, 0.95, 0.6], [1.5, 0.35, 0.47, 0.85, 0.7], [3.2, 0.2, 0.99, 0.7, -0.1], [6.0, 0.3, 0.76, 0.85, 0.4]];
+      leaves.forEach(([a, far, high, size, droop], i) => {
+        const dir = [Math.cos(a), Math.sin(a)], long = r * 0.76 * size, wide = long * 1.04;
+        const tip = [dir[0] * far * r, dir[1] * far * r, tall * high * 0.94];
+        const from = [dir[0] * pr * 0.35, dir[1] * pr * 0.35, pot - 0.02];
+        T.tube([from, [from[0] + (tip[0] - from[0]) * 0.3, from[1] + (tip[1] - from[1]) * 0.3, from[2] + (tip[2] - from[2]) * 0.75], tip], (t) => 0.011 - 0.006 * t, '#3f5516', { sides: 6, steps: 10, dome: false });
+        const tipped = droop * 0.75 - 0.1, cup = 0.12;
+        T.leaf(outline, ['#48650f', '#547215', '#3f5a0e'][i % 3], (u, v) => {
+          const q = u - 0.22, flat = q * long * Math.cos(tipped), drop = q * long * Math.sin(tipped) + q * q * long * 0.25;
+          return [tip[0] + dir[0] * flat - dir[1] * v * wide, tip[1] + dir[1] * flat + dir[0] * v * wide, tip[2] - drop + Math.abs(v) * wide * cup];
+        });
+      });
+      for (const [a, far] of [[0.8, 0.22], [2.6, 0.16], [4.4, 0.19]]) T.tube([[0, 0, pot], [Math.cos(a) * r * far, Math.sin(a) * r * far, tall * 0.34], [Math.cos(a + 0.7) * r * far * 0.6, Math.sin(a + 0.7) * r * far * 0.6, tall * 0.5]], 0.005, '#8a6a42', { sides: 5, steps: 10 });
+    },
+
+    /* Stiff, tapering blades curving out of a rounded grey pot. */
+    blades(k) {
+      const { el, hw, hd } = k, T = tools(k), r = Math.min(hw, hd), tall = el.tall > 0 ? el.tall : 0.5, pot = tall * 0.42, pr = r * 0.6;
+      T.lathe([[pr * 0.72, 0], [pr * 0.86, pot * 0.12], [pr * 0.98, pot * 0.55], [pr, pot * 0.82], [pr * 0.95, pot], [pr * 0.85, pot], [pr * 0.82, pot - 0.012]], '#77737a', { mat: 'stone', inkRows: [1, 4, 5] });
+      T.lathe([[pr * 0.83, pot - 0.016], [pr * 0.4, pot - 0.004], [pr * 0.02, pot]], '#5a4535', { mat: 'stone' });
+      for (let i = 0; i < 18; i++) {
+        const a = i * 2.4, d = pr * 0.7 * Math.sqrt((i + 1) / 19), at = { cx: Math.cos(a) * d, cy: Math.sin(a) * d, sides: 7, mat: 'stone' };
+        T.lathe([[0.009, pot - 0.008], [0.008, pot - 0.001], [0.001, pot + 0.002]], ['#6d5542', '#4a3829', '#7d6450'][i % 3], at);
+      }
+      // [turn, how far the tip reaches, how high it rises, width]
+      const set = [[0.2, 1.4, 0.95, 1], [1.5, 0.55, 0.82, 0.9], [2.7, 1.25, 0.88, 1], [3.9, 0.7, 1, 1], [5.1, 1.15, 0.7, 0.9], [0.9, 0.2, 0.92, 0.85], [2.1, 0.85, 0.55, 0.8], [3.3, 0.3, 0.74, 0.8], [4.5, 1.0, 0.56, 0.8], [5.8, 0.55, 0.86, 0.9], [1.1, 0.8, 0.44, 0.7]];
+      set.forEach(([a, far, high, fat], i) => {
+        const dir = [Math.cos(a), Math.sin(a)], top = pot + (tall - pot) * high * 1.02, out = r * far;
+        const spine = [[dir[0] * 0.012, dir[1] * 0.012, pot - 0.02], [dir[0] * out * 0.25, dir[1] * out * 0.25, mix(pot, top, 0.45)], [dir[0] * out * 0.62, dir[1] * out * 0.62, mix(pot, top, 0.8)], [dir[0] * out, dir[1] * out, top]];
+        const rows = range(11, (j) => {
+          const t = j / 10, p = along(spine, t), wd = 0.024 * fat * (1 - t ** 1.7) + 0.0008, up = 0.006 * (1 - t);
+          const sx = -dir[1] * wd, sy = dir[0] * wd;
+          return [[p[0] - sx, p[1] - sy, p[2] + up * 1.4], [p[0], p[1], p[2] - up], [p[0] + sx, p[1] + sy, p[2] + up * 1.4], [p[0], p[1], p[2] + up * 0.2]];
+        });
+        T.skin(rows, ['#24553c', '#2e6647', '#1d4731'][i % 3], { mat: 'leaves', inkCols: [0, 2] });
+      });
+    },
+  };
+
+  const Crafted = { DRAW };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Crafted;
+  else root.Crafted = Crafted;
+})(this);
