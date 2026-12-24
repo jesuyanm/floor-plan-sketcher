@@ -2794,8 +2794,8 @@
   "w": 0.584,
   "d": 0.613,
   "h": 0.817,
-  "triangles": 59623,
-  "bytes": 1252123,
+  "triangles": 10997,
+  "bytes": 230977,
   "words": [
    "tub chair",
    "green chair",
@@ -2879,8 +2879,8 @@
   "w": 0.969,
   "d": 0.854,
   "h": 0.651,
-  "triangles": 44079,
-  "bytes": 925699,
+  "triangles": 6500,
+  "bytes": 136540,
   "words": [
    "swivel armchair",
    "boucle armchair",
@@ -3062,8 +3062,8 @@
   "w": 2.331,
   "d": 0.882,
   "h": 0.756,
-  "triangles": 52088,
-  "bytes": 1093888,
+  "triangles": 3211,
+  "bytes": 67471,
   "words": [
    "green sofa",
    "velvet sofa",
@@ -3079,8 +3079,8 @@
   "w": 0.858,
   "d": 0.958,
   "h": 0.975,
-  "triangles": 53160,
-  "bytes": 1116400,
+  "triangles": 3699,
+  "bytes": 77719,
   "words": [
    "wingback chair",
    "wing chair",
@@ -3162,8 +3162,8 @@
   "w": 0.743,
   "d": 0.732,
   "h": 0.699,
-  "triangles": 53324,
-  "bytes": 1119844,
+  "triangles": 2561,
+  "bytes": 53821,
   "words": [
    "barrel chair",
    "cream barrel chair"
@@ -4248,8 +4248,8 @@
   "w": 0.398,
   "d": 0.412,
   "h": 0.499,
-  "triangles": 53594,
-  "bytes": 1125514,
+  "triangles": 1260,
+  "bytes": 26500,
   "words": [
    "green pouf",
    "velvet pouf",
@@ -4283,8 +4283,8 @@
   "w": 0.501,
   "d": 0.584,
   "h": 0.781,
-  "triangles": 50165,
-  "bytes": 1053505,
+  "triangles": 7593,
+  "bytes": 159493,
   "words": [
    "round back chair",
    "boucle chair",

@@ -1041,6 +1041,15 @@
     if (opts.under) { // the floor below, faint over this one, to line things up with
       ctx.save();
       ctx.globalAlpha = 0.18;
+      // the floor below does not show through floor built over its stairs
+      for (const el of state.elements.filter((e) => e.style === 'floorfill' && e.c)) {
+        const box = M.outline(el);
+        ctx.beginPath();
+        ctx.rect(-view.x / view.scale - 1, -view.y / view.scale - 1, width / view.scale + 2, height / view.scale + 2);
+        box.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.clip('evenodd');
+      }
       drawElements(ctx, { ...state, show: {} }, view, opts.under.map((e) => (e.type === 'room' ? { ...e, label: '', fill: '' } : e)).filter((e) => ['room', 'wall', 'curve', 'door', 'sliding', 'opening', 'window', 'stairs'].includes(e.type) || e.type === 'furniture' && root.Stairs.is(e)));
       ctx.restore();
     }
@@ -1148,7 +1157,18 @@
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
     // lowest first, so what stands on something is drawn over it
-    for (const el of of(...M.BOXED).map((e, i) => [e, i]).sort((a, b) => (a[0].lift || 0) - (b[0].lift || 0) || a[1] - b[1]).map((p) => p[0])) if (!M.isGround(el)) { ctx.strokeStyle = INK; grouped(el, () => drawSymbol(ctx, el, line * WEIGHT * 0.85)); }
+    for (const el of of(...M.BOXED).map((e, i) => [e, i]).sort((a, b) => (a[0].lift || 0) - (b[0].lift || 0) || a[1] - b[1]).map((p) => p[0])) if (!M.isGround(el)) {
+      if (el.style === 'floorfill' && !(el.lift > 0)) { // level floor: the room's own shows, with only a faint edge to find it by
+        ctx.save();
+        ctx.strokeStyle = SURFACE; ctx.lineWidth = line; ctx.setLineDash([line * 3, line * 5]);
+        path(ctx, M.outline(el), true);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      ctx.strokeStyle = INK;
+      grouped(el, () => drawSymbol(ctx, el, line * WEIGHT * 0.85));
+    }
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';

@@ -1422,15 +1422,27 @@
       });
     });
   }
-  /* Floor carried out over a stair opening. `lift` raises it into a platform, which wins headroom underneath;
-     `slab` is how thick the floor framing is. */
-  function floorExtension(b3, el, zones, slab) {
+  /* The corners of a floor extension on the plan. */
+  function extensionRect(el) {
     const cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
-    const rect = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
       const x = (i * el.w) / 2, y = (j * el.h) / 2;
       return { x: el.c.x + x * cos - y * sin, y: el.c.y + x * sin + y * cos };
     });
-    const room = zones.filter((z) => within(el.c, M.ring(z))).pop(), finish = room && floorOf(room).finish;
+  }
+  /* Extensions level with the floor: not things of their own, just places where an opening is floored over. */
+  const flatExtensions = (elements) => elements.filter((e) => e.style === 'floorfill' && e.c && !(e.lift > 0) && M.BOXED.includes(e.type)).map(extensionRect);
+  const closeUp = (holes, fills) => (fills.length ? holes.flatMap((hole) => cut(hole, fills) || [hole]) : holes);
+
+  /* Floor carried out over a stair opening. `lift` raises it into a platform, which wins headroom underneath;
+     `slab` is how thick the floor framing is. */
+  function floorExtension(b3, el, rooms, slab) {
+    const rect = extensionRect(el);
+    // an open-plan area's flooring lies over the room's
+    const room = rooms.filter((r) => within(el.c, M.ring(r))).sort((a, b) => !!a.zone - !!b.zone).pop();
+    // level with a room's floor, that floor simply carries on across: nothing separate to draw
+    if (room && !(el.lift > 0)) return;
+    const finish = room && floorOf(room).finish;
     const lift = el.lift > 0 ? el.lift : 0, top = lift || 0.006, under = lift - slab;
     b3.prism(rect, under, top - 0.006, '#f4f2ee', { under: true });
     b3.prism(rect, top - 0.006, top, finish ? finish[0] : C.floor, { mat: finish ? finish[1] : 'boards', flat: true });
@@ -1485,6 +1497,9 @@
   /* `elements` are those to show, `usual` the project's wall thickness. */
   function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0 } = {}) {
     const b3 = builder(), up = builder();
+    const fills = flatExtensions(elements);
+    holes = closeUp(holes, fills);
+    rims = closeUp(rims, fills);
     const openings = elements.filter((e) => OPENINGS.includes(e.type));
 
     // open-plan areas: their own flooring laid over the room's, their own ceiling cut into it
@@ -1525,7 +1540,7 @@
           wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings, false, {}, el.build, true, el.high);
         }
       } else if (M.BOXED.includes(el.type) && el.style === 'floorfill') {
-        floorExtension(b3, el, zones, slab);
+        floorExtension(b3, el, elements.filter((e) => e.type === 'room'), slab);
       } else if (M.BOXED.includes(el.type)) {
         if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
         thing(b3, el, height);
@@ -1605,7 +1620,7 @@
       const next = floors[i + 1], over = next ? seen(next) : [];
       const built = build(elements, { height: floor.height, usual,
         holes: [...cuts, ...voids.flatMap((r) => triangulate(r))], rims: [...cuts, ...voids], open: voids,
-        above: [...stairHoles(elements, false), ...voidHoles(over), ...stairHoles(over, true)],
+        above: closeUp([...stairHoles(elements, false), ...voidHoles(over), ...stairHoles(over, true)], flatExtensions(over)),
         upper: next ? { slab: Fl.slabOf(next), height: next.height, covered: (room) => {
           const ring = M.ring(room), mid = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length };
           return shown.includes(i + 1) && over.some((e) => e.type === 'room' && within(mid, M.ring(e)));

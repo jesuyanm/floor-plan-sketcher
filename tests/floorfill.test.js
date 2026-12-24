@@ -40,3 +40,12 @@ test('the floor built over stairs stops where the headroom runs out', () => {
   assert.strictEqual(flat.angle, 0.5);
   assert.strictEqual(St.cover(stair, 0.1), null);
 });
+
+test('level floor over the stairs is the room floor carried across, with nothing drawn on top', () => {
+  const room = { id: 'r', type: 'room', layer: 'l', floor: 'tile', pts: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 4 }, { x: 0, y: 4 }] };
+  const hole = [[{ x: 2, y: 1.5 }, { x: 4, y: 1.5 }, { x: 4, y: 2.5 }, { x: 2, y: 2.5 }]];
+  const over = { id: 'f', type: 'furniture', style: 'floorfill', c: { x: 3, y: 2 }, w: 2, h: 1, angle: 0 };
+  const whole = Mesh.build([room], {}), open = Mesh.build([room], { holes: hole }), closed = Mesh.build([room, over], { holes: hole });
+  assert.notStrictEqual(open.solid.length, whole.solid.length, 'the open well changes what is drawn');
+  assert.deepStrictEqual([closed.solid.length, closed.lines.length], [whole.solid.length, whole.lines.length], 'no seam once it is floored over');
+});
