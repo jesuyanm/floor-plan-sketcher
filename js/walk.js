@@ -10,7 +10,7 @@
   // things with no bulk, or over your head, that you walk across or under (and marks on the plan)
   const UNDERFOOT = /rug|runner|mat$|hatch|skylight|ceiling|pendant|chandelier|fan|detector|sprinkler|vent|beam|splash|curtain|blind|floorfill|\bdeck\b|paving|pavers|gravel|lawn|driveway|parking|drain$|\bramp\b|north|arrow|turning|section$|elevmark|outlet|gfci|switch|dimmer|jack$/i;
 
-  const bulky = (e) => e.c && e.w > 0 && e.h > 0 && !(e.lift > 0.2)
+  const bulky = (e) => e.c && e.w > 0 && e.h > 0 && !(e.lift > 0.2 && !(e.style === 'ironing' && e.open !== 0)) // a let-down board is in the way
     && !['room', 'image', 'label', 'text'].includes(e.type) && !UNDERFOOT.test(`${e.type} ${e.style || ''}`);
 
   /* The rectangles a piece stands on. L and U shapes are only their arms, so you can walk into the crook. */

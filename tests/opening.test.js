@@ -20,3 +20,15 @@ test('each starts as it was drawn before, and a sofa has nothing to open', () =>
   assert.strictEqual(M.doorOpen(piece('Ironing board')), 100);
   assert.strictEqual(M.doorSwing({ type: 'sofa', style: 'l' }), null);
 });
+
+test('the pulley airer and the ironing cabinet stand at the height set for them', () => {
+  const top = (el) => Mesh.build([el], { height: 2.74 }).max[1];
+  const cabinet = piece('Wall-mounted ironing cabinet'), airer = piece('Ceiling pulley airer');
+  assert.ok(Math.abs(cabinet.lift - 0.72) < 0.02 && Math.abs(airer.lift - 1.9) < 0.02);
+  assert.ok(Math.abs(top({ ...cabinet, lift: cabinet.lift + 0.2 }) - top(cabinet) - 0.2) < 0.001);
+  // a plan drawn before heights were kept looks as it did
+  assert.ok(Math.abs(top({ ...cabinet, lift: undefined }) - top(cabinet)) < 0.02);
+  // the pulleys stay on the ceiling while the slats move
+  assert.ok(top({ ...airer, lift: 2.2 }) < 2.8);
+  assert.notStrictEqual(drawn(airer), drawn({ ...airer, lift: 2.2 }));
+});

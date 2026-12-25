@@ -987,10 +987,10 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Ironing board', 'ironing', 1.3, 0.35, 'ironing board');
   f('Drying rack', 'dryrack', 1.2, 0.6, 'drying rack');
   f('Drying tower, three tiers', 'dryrack', 0.75, 0.6, 'drying tower|tiered airer', { unit: { kind: 'tower' } });
-  f('Ceiling pulley airer', 'dryrack', 1.4, 0.55, 'pulley airer|ceiling airer|clothes airer', { unit: { kind: 'wall' } });
+  f('Ceiling pulley airer', 'dryrack', 1.4, 0.55, 'pulley airer|ceiling airer|clothes airer', { unit: { kind: 'wall' }, lift: 1.9 });
   f('Ironing board with iron', 'ironing', 1.3, 0.35, 'ironing station', { unit: { kind: 'iron' } });
   f('Tabletop ironing board', 'ironing', 0.75, 0.3, 'small ironing board', { unit: { kind: 'table' } });
-  f('Wall-mounted ironing cabinet', 'ironing', 0.45, 1.05, 'fold down ironing board', { unit: { kind: 'wall' } });
+  f('Wall-mounted ironing cabinet', 'ironing', 0.45, 1.05, 'fold down ironing board', { unit: { kind: 'wall' }, lift: 0.72 });
   f('Steam iron', 'iron', 0.35, 0.2, 'iron|clothes iron', { lift: 0.9 });
   f('Water heater', 'heater', 0.55, 0.55, 'heater|water heater|boiler');
   f('Water softener', 'softener', 0.45, 0.45, 'water softener');
