@@ -357,8 +357,13 @@
     if (kind === 'cabinet' || kind === 'farmhouse') {
       const apron = kind === 'farmhouse', bx = Math.min(0.27, hw - 0.06), back = -hd + 0.12, frontY = apron ? hd + 0.012 : hd - 0.055;
       sinkbase(t, wood, rim, [-bx, bx, back, apron ? hd : frontY], QUARTZ);
-      tub(t, 0, back, frontY, bx, apron ? rim + 0.004 : rim - 0.02, apron ? 0.24 : 0.28, apron ? CERAMIC : STEEL, apron ? 'gloss' : 'metal');
-      if (apron) soft(t, 0, bx + 0.012, frontY - 0.03, frontY + 0.008, rim - 0.26, rim - 0.006, CERAMIC, { r: 0.02 });
+      if (!apron) tub(t, 0, back, frontY, bx, rim - 0.02, 0.28, STEEL, 'metal');
+      else { // the same fireclay sink as in the kitchen, with the cupboard closed up round it
+        t.bowl(-bx, back, bx * 2, hd - 0.015 - back, rim - 0.008, 0.24, CERAMIC, { radius: 0.055, wall: 0.022, outer: 0.006 });
+        t.apronFront(-bx, bx, hd + 0.008, rim - 0.27, rim - 0.002, CERAMIC);
+        for (const [a, b] of [[-hw, -bx], [bx, hw]]) box(a, hd - 0.058, b, hd - 0.04, rim - 0.3, rim - 0.035, wood);
+        box(-bx, hd - 0.058, bx, hd - 0.04, rim - 0.3, rim - 0.27, wood);
+      }
       const doors = w > 0.7 ? 2 : 2, dw = (w - 0.012) / doors;
       for (let i = 0; i < doors; i++) face(t, -hw + 0.006 + i * dw + 0.002, dw - 0.004, 0.095, rim - (apron ? 0.27 : 0.045), hd - 0.04, wood, i ? 'left' : 'right', BLACK);
       tap(0, -hd + 0.065, rim, 'goose', apron ? BRASS : CHROME);

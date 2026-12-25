@@ -326,14 +326,19 @@
       const strips = hole ? [[-hw, y0, hole.x, y1], [hole.x + hole.w, y0, hw, y1], [hole.x, y0, hole.x + hole.w, hole.y], [hole.x, hole.y + hole.d, hole.x + hole.w, y1]] : [[-hw, y0, hw, y1]];
       for (const [a, b, c, d] of strips) box(a, b, c, d, z0, z1, C.marble, { bare: true, flat: true });
       const edge = (a, b) => { for (const z of [z0, z1]) line([a[0], a[1], z], [b[0], b[1], z]); };
-      edge([-hw, y1], [hw, y1]);
+      const through = !!hole && hole.y + hole.d >= y1 - 0.001; // an apron sink breaks the front edge
+      if (!through) edge([-hw, y1], [hw, y1]);
+      else {
+        for (const [a, b] of [[-hw, hole.x], [hole.x + hole.w, hw]]) edge([a, y1], [b, y1]);
+        for (const x of [hole.x, hole.x + hole.w]) line([x, y1, z0], [x, y1, z1]);
+      }
       edge([-hw, y0], [hw, y0]);
       for (const [x, shut] of [[-hw, !join.l], [hw, !join.r]]) if (shut) {
         edge([x, y0], [x, y1]);
         for (const y of [y0, y1]) line([x, y, z0], [x, y, z1]);
       }
       if (hole) for (const [a, b] of [[[hole.x, hole.y], [hole.x + hole.w, hole.y]], [[hole.x + hole.w, hole.y], [hole.x + hole.w, hole.y + hole.d]],
-        [[hole.x + hole.w, hole.y + hole.d], [hole.x, hole.y + hole.d]], [[hole.x, hole.y + hole.d], [hole.x, hole.y]]]) edge(a, b);
+        ...(through ? [] : [[[hole.x + hole.w, hole.y + hole.d], [hole.x, hole.y + hole.d]]]), [[hole.x, hole.y + hole.d], [hole.x, hole.y]]]) edge(a, b);
     };
     /* The recessed base, run through to a neighbour so there is no notch between them. */
     const toe = (x0 = -hw + (join.l ? 0 : 0.02), x1 = hw - (join.r ? 0 : 0.02), y1 = hd - 0.08) => {
@@ -366,9 +371,9 @@
     };
 
     /* A real bowl: a floor well below the rim, walls all round, a drain. */
-    const bowl = (x, y, bw, bd, rim, deep, colour, { radius = 0.05, wall = 0.012 } = {}) => {
+    const bowl = (x, y, bw, bd, rim, deep, colour, { radius = 0.05, wall = 0.012, outer = radius } = {}) => {
       const ring = (inset) => {
-        const r = Math.max(0.006, Math.min(radius - inset * 0.5, (bw - 2 * inset) / 2, (bd - 2 * inset) / 2)), pts = [];
+        const r = Math.max(0.006, Math.min((inset ? radius : outer) - inset * 0.5, (bw - 2 * inset) / 2, (bd - 2 * inset) / 2)), pts = [];
         const cx = x + bw / 2, cy = y + bd / 2, ax = bw / 2 - inset - r, ay = bd / 2 - inset - r;
         [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], n) => {
           for (let i = 0; i <= 6; i++) {
@@ -387,6 +392,34 @@
       round(dx, dy, 0.04, 0.04, foot + 0.003, foot + 0.004, DARKSTEEL);
       for (let i = 0; i < 6; i++) round(dx + Math.cos((i / 6) * Math.PI * 2) * 0.025, dy + Math.sin((i / 6) * Math.PI * 2) * 0.025, 0.006, 0.006, foot + 0.004, foot + 0.0045, C.black, { bare: true });
       round(dx, dy, 0.011, 0.011, foot + 0.004, foot + 0.01, CHROME);
+    };
+
+    /* The front of a fireclay or metal apron sink: one thick slab, its two front corners and its top and
+       bottom edges rounded over, as they come out of the mould. */
+    const apronFront = (x0, x1, yFront, z0, z1, colour) => {
+      const T = (typeof module !== 'undefined' && module.exports ? require('./crafted.js') : root.Crafted).tools({ b3, world, normal });
+      const e = 0.012, r = 0.02, back = yFront - 0.035;
+      const ring = (inset, z) => {
+        const a = x0 + inset, b = x1 - inset, f = yFront - inset, q = Math.max(0.008, r - inset), pts = [[a, back, z], [b, back, z]];
+        for (const [cx, from] of [[b - q, 0], [a + q, 1]]) for (let i = 0; i <= 5; i++) {
+          const turn = (from + i / 5) * (Math.PI / 2);
+          pts.push([cx + Math.cos(turn) * q, f - q + Math.sin(turn) * q, z]);
+        }
+        return pts;
+      };
+      T.skin([ring(e, z0), ring(e * 0.3, z0 + e * 0.3), ring(0, z0 + e), ring(0, z1 - e), ring(e * 0.3, z1 - e * 0.3), ring(e, z1)], colour, { mat: 'gloss', inkRows: [0, 5] });
+      for (const x of [x0, x1]) line([x, yFront - r, z0 + e], [x, yFront - r, z1 - e]);
+    };
+    /* The dimples beaten into a hammered sink: little shallow discs, no two in quite the same place. */
+    const dimples = (x0, x1, y, z0, z1, colour) => {
+      const T = (typeof module !== 'undefined' && module.exports ? require('./crafted.js') : root.Crafted).tools({ b3, world, normal });
+      const lit = `#${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(colour.slice(i, i + 2), 16) * 1.09 + 6)).toString(16).padStart(2, '0')).join('')}`;
+      const step = 0.038;
+      for (let row = 0, z = z0; z <= z1; z += step * 0.8, row++) for (let i = 0, x = x0 + (row % 2) * step * 0.5; x <= x1; x += step, i++) {
+        const jx = Math.sin(row * 12.9 + i * 78.2) * 0.006, jz = Math.sin(row * 39.3 + i * 11.1) * 0.005, r = 0.012 + Math.sin(row * 7.7 + i * 3.3) * 0.0025;
+        const disc = (size, out) => Array.from({ length: 8 }, (_, n) => [x + jx + Math.cos((n / 8) * Math.PI * 2) * size, y + out, z + jz + Math.sin((n / 8) * Math.PI * 2) * size]);
+        T.skin([disc(r, 0.0004), disc(r * 0.55, 0.0022)], lit, { mat: 'metal' });
+      }
     };
 
     /* A tap standing at (x, y), reaching toward +y. Its pipes are swept smooth, as a bent tube is. */
@@ -498,7 +531,7 @@
       lever(0.07);
     };
 
-    return { k, el, s, w, h, hw, hd, b3, C, rod, world, normal, at, prism, box, line, front, faceOn, counter, top, toe, shell, basket, bowl, tap, join, knobColour, round };
+    return { k, el, s, w, h, hw, hd, b3, C, rod, world, normal, at, prism, box, line, front, faceOn, counter, top, toe, shell, basket, bowl, tap, join, knobColour, round, apronFront, dimples };
   }
 
   /* ---------- dishwashers: the door you see, and what is behind it ---------- */
@@ -674,7 +707,7 @@
   const BOWLS = { steel: STEEL, white: ENAMEL, black: CAST, copper: '#b2704a', brass: '#b89455', grey: '#77797c', biscuit: '#e4d9c3', sage: '#97a28c', navy: '#3c4a60' };
   const METALS = { black: BLACKPAINT, chrome: CHROME, nickel: '#aeb0ab', copper: '#b2704a', white: ENAMEL };
   function sink(t) {
-    const { s, w, h, hw, hd, box, front, top, toe, shell, bowl, tap, join, C, rod } = t;
+    const { s, w, h, hw, hd, box, front, top, toe, shell, bowl, tap, join, C, rod, apronFront, dimples } = t;
     const type = s.type || 'under', yf = hd - PROUD, metal = METALS[s.tap] || C.brass;
     const apron = ['farm', 'farmdouble', 'farmlow', 'farmdrainer'].includes(type), round_ = type === 'bar' || type === 'round';
     const material = type === 'integrated' ? C.marble : /^#/.test(s.bowl) ? s.bowl : BOWLS[s.bowl] || (apron ? ENAMEL : STEEL);
@@ -696,21 +729,28 @@
     const split = parts.length > 1;
     if (apron) {
       // the fireclay sink: its front stands proud of the doors and is the front of the bowl
-      for (const [a, b] of [[-hw, hole.x - 0.012], [hole.x + hole.w + 0.012, hw]]) box(a, yf - 0.018, b, yf, TOP - 0.31, TOP - SLAB, C.wood, { bare: true });
+      for (const [a, b] of [[-hw, hole.x], [hole.x + hole.w, hw]]) box(a, yf - 0.018, b, yf, TOP - 0.31, TOP - SLAB, C.wood, { bare: true });
+      box(hole.x, yf - 0.018, hole.x + hole.w, yf, TOP - 0.31, TOP - 0.29, C.wood, { bare: true }); // the rail it sits on
+      if (board) { // under the drainboard, a shallow drawer rather than a blank panel
+        const u = hole.x + hole.w + 0.008;
+        if (hw - u > 0.25) front(u, hw - u - 0.007, TOP - 0.29, TOP - SLAB - 0.01, 'drawer');
+      }
       if (material === STEEL) { // a stainless apron bows gently out toward you
-        const a = hole.x - 0.012, b = hole.x + hole.w + 0.012;
-        const bow = Array.from({ length: 9 }, (_, i) => [b - ((b - a) * i) / 8, hd + 0.035 + Math.sin((i / 8) * Math.PI) * 0.032]);
+        const a = hole.x, b = hole.x + hole.w;
+        const bow = Array.from({ length: 9 }, (_, i) => [b - ((b - a) * i) / 8, hd + 0.02 + Math.sin((i / 8) * Math.PI) * 0.022]);
         t.prism([[a, yf], [b, yf], ...bow], TOP - 0.3, TOP - 0.02, material, { flat: true });
-      } else box(hole.x - 0.012, yf, hole.x + hole.w + 0.012, hd + 0.045, TOP - 0.3, TOP - 0.02, material);
-      if (s.fluted) for (let x = hole.x + 0.02; x < hole.x + hole.w - 0.02; x += 0.045) box(x, hd + 0.045, x + 0.022, hd + 0.056, TOP - 0.29, TOP - 0.035, material);
-      if (s.hammered) for (let x = hole.x + 0.04, row = 0; x < hole.x + hole.w - 0.03; x += 0.05, row++) for (let z = TOP - 0.27 + (row % 2) * 0.025; z < TOP - 0.06; z += 0.05) t.round(x, hd + 0.046, 0.016, 0.003, z, z + 0.022, s.bowl === 'copper' ? '#c4845c' : '#c7a569', { bare: true });
+      } else apronFront(hole.x, hole.x + hole.w, hd + 0.03, TOP - 0.29, TOP - 0.006, material);
+      if (s.fluted) for (let x = hole.x + 0.038; x < hole.x + hole.w - 0.05; x += 0.045) rod([x + 0.011, hd + 0.028, TOP - 0.262], [x + 0.011, hd + 0.028, TOP - 0.038], 0.012, 0.012, material, { sides: 10, ink: false });
+      if (s.hammered) dimples(hole.x + 0.045, hole.x + hole.w - 0.045, hd + 0.03, TOP - 0.262, TOP - 0.035, material);
     }
-    const rim = apron ? TOP - 0.02 : type === 'topmount' ? TOP + 0.012 : TOP - 0.006;
+    const rim = apron ? TOP - 0.012 : type === 'topmount' ? TOP + 0.012 : TOP - 0.006;
     let x = hole.x;
     parts.forEach((part, i) => {
       const wide = hole.w * part, deep = type === 'bar' ? 0.16 : type === 'trough' ? 0.18 : type === 'triple' && i === 1 ? 0.11 : type === 'offset' && i === 1 ? 0.15 : apron ? 0.24 : 0.22;
-      bowl(x + (split ? 0.006 : 0), hole.y, wide - (split ? 0.012 : 0), apron ? hole.d - 0.02 : hole.d, rim, deep, material,
-        { radius: round_ ? hole.w / 2 : s.corner === 'sharp' ? 0.004 : s.corner === 'round' ? 0.095 : apron || type === 'integrated' || type === 'trough' ? 0.025 : 0.045, wall: apron ? 0.026 : 0.012 });
+      // an apron sink's bowls fill its whole width and run into its front, so nothing shows through
+      const gap = split && !apron ? 0.006 : 0;
+      const radius = round_ ? hole.w / 2 : s.corner === 'sharp' ? 0.004 : s.corner === 'round' ? 0.095 : apron ? 0.055 : type === 'integrated' || type === 'trough' ? 0.025 : 0.045;
+      bowl(x + gap, hole.y, wide - gap * 2, apron ? hole.d - 0.016 : hole.d, rim, deep, material, { radius, wall: apron ? 0.022 : 0.012, outer: apron ? 0.006 : radius });
       x += wide;
     });
     // what sits in and round a working sink
