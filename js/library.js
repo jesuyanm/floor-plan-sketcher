@@ -1533,7 +1533,36 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Sink unit, single bowl, with spring tap', 'Built-in oven in a cabinet, 60 cm', 'Built-in appliance, 57 cm, stainless', 'Tall cabinet with built-in appliance, 60 cm',
     'Curtain panel, sheer linen',
     // its downloaded pattern is a blur of squares; the drawn rugs replace it
-    'Rug, brown and cream, 1.1 × 2.4 m'];
+    'Rug, brown and cream, 1.1 × 2.4 m',
+    // the audit of every item: models that draw ragged, blotchy or broken, and second copies of one already there
+    'Bedside table, rose-gold frame, white drawer', 'Headboard, curved, woven tan, 2.1 m', 'Headboard, tall rattan, 2.1 m',
+    'Bed made up with grey bedding, 2.5 m wide', 'Bed, 120 cm, tall grey panel headboard, white bedding', 'Bed, single, charcoal throw on a white base',
+    'Bed, single, tall wood headboard, orange cushions', 'Bed, double, teal upholstered headboard', 'Bed, single, dark grey headboard, patterned throw',
+    'Bed, small double, mint green with drawers', 'Mattress on the floor with bedding', 'Bed, double, iron headboard and wooden posts',
+    'Bed, king, beige upholstered, tall headboard', 'Kids bed, pink floral bedding', 'Kids house bed with a trundle', 'Loft bed, oak, with a ladder',
+    'Bunk bed, oak, with a ladder', 'Cot, white, with a canopy', 'Kids teepee bed', 'Kids bed, scalloped headboard, moon and stars',
+    'Kids alcove bed in an arched wooden niche', 'Coffee table, round, gold frame', 'Side table, gold pedestal, round top',
+    'Side table, round wood top, brass stem', 'Pouf, round, pale yellow', 'Egg chair, red wire frame, white seat', 'Lounge chair and ottoman, woven leather straps',
+    'Side table, stone top on a gold base, with decor', 'Sofa, dark green velvet, low back, 2.3 m', 'Wingback armchair, dark green',
+    'Egg chair and footstool, patterned fabric', 'Pouf, square, teal pattern', 'Tub chair, blue velvet, brass cantilever base', 'Side table, solid wood drum',
+    'Coffee table, black marble, brass base, 2.3 m', 'Armchair, grey shell, black legs', 'Antelope head sculpture on a stand', 'Stack of magazines and books',
+    'Cushion, orange, soft', 'Books, white spines, in a stack', 'Lilies in a glass vase', 'Eiffel Tower ornament on books', 'Urn, dark carved wood, with lid',
+    'Wall art, abstract, black and gold', 'Wall art, black and wood panels', 'Dining chair, round back, dark green, metal legs',
+    'Tub dining chair, dark green bouclé', 'Dining chair, patterned fabric, walnut shell', 'Dining chair, cream bouclé, dark wood legs',
+    'Dining chair, walnut frame, cream seat', 'Dining chair, dark wood, tall slatted back', 'Dining set, oak table, six grey chairs',
+    'Dining table, oak, carved top, 2 m', 'Bistro set, round table, two rattan chairs', 'Dining armchair, walnut, open curved arms',
+    'Dining set, dark wood, six oval-back chairs', 'Dining set, dark wood table, white chairs', 'Dining armchair, woven frame, cream seat',
+    'Dining set, rough wood table, pale chairs', 'Dining set, grey top, eight white chairs', 'Bar stool, chrome', 'Kitchen tap, pull-down',
+    'Kitchen tap, spring spout', 'Pot filler tap, folding arm, wall mounted', 'Microwave oven', 'Refrigerator, grey, top freezer', 'Fridge, white',
+    'Fridge, aluminium finish', 'Bosch B36CD50SNS French door fridge', 'Fridge freezer, black and white, with display', 'Fridge freezer, tall, 60 cm',
+    'Fridge freezer, steel, with water dispenser', 'Range hood, chimney, angled front', 'Pendant lamp, black woven shade', 'Wall lamp, white swing arm',
+    'Tissue box, square', 'Bathtub, freestanding, oval, with overflow', 'Toiletry bottles and jars, set of six', 'Toilet, smart, with bidet seat, no cistern',
+    'Toilet, slim, tall cistern', 'Toilet, rounded cistern', 'Toilet, classic two-piece', 'Toilet, one-piece, low cistern', 'Pedestal basin, oval, three tap holes',
+    'Office chair, pale grey, on castors', 'Desk lamp, white dome, long arm', 'Office chair, white upholstered swivel', 'Plate of cooked meat', 'Tray, 46 cm',
+    'Salt bowl', 'Olive oil bottle with olive', 'Dinner plate', 'Drinking glass', 'Pot, black, round', 'Washing machine, front loading, steel',
+    'Fireplace (detailed)', 'Office chair, detailed', 'Baby crib, detailed', 'Dishwasher, detailed', 'Double vanity, detailed',
+    'Corner bathtub, detailed', 'Freestanding island bath', 'Jacuzzi, detailed', 'Television, detailed', 'Aquarium, detailed', 'Bonsai tree',
+    'Rattan sofa', 'Beach chair', 'Step ladder', 'Baby high chair', 'Indoor exercise bike',];
   const retired = (entry) => RETIRED.includes(entry.name) || /^(Seated person|Person) \d+$/.test(entry.name);
 
   // still found by writing their name, but left off the shelves beside the fuller versions
@@ -1687,7 +1716,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Single door', 'bottom', end(0.2)), on('Window', 'left'), on('Window', 'right'),
     on('Curtain panel, sheer', 'left', 0.9), on('Curtain panel, sheer', 'left', end(0.9)),
     on('Curtain panel, sheer', 'right', 0.9), on('Curtain panel, sheer', 'right', end(0.9)),
-    put('Rug', 2.4, 2.2), on('Bed, king, beige upholstered, tall headboard', 'top'),
+    put('Rug', 2.4, 2.2), on('King bed', 'top'),
     on('Nightstand', 'top', 0.65), on('Nightstand', 'top', end(0.65)),
     on('Table lamp', 'top', 0.73), on('Table lamp', 'top', end(0.73)),
     put('Bench', 2.4, 2.5), on('Sliding wardrobe', 'bottom', 0),
@@ -1696,7 +1725,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   ], 'tray');
   room('Kids’ room', 3.2, 3.0, 'Kids’ room', [
     on('Single door', 'bottom', end(0.15)), on('Window', 'top', end(0.35)),
-    on('Kids house bed with a trundle', 'top', 0), on('Small desk and chair', 'right', 0.9),
+    on('Single bed', 'top', 0), on('Small desk and chair', 'right', 0.9),
     on('Toy box', 'bottom', 0), on('Storage basket, woven wicker', 'bottom', 1.0),
     put('Bean bag', 1.7, 0.55), put('Ceiling light', 1.6, 1.5),
   ]);
@@ -1717,7 +1746,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   room('Powder room', 1.6, 1.5, 'Powder room', [
     on('Narrow door', 'bottom'), on('Toilet, close-coupled, round seat', 'top', 0.25),
     on('Round wall basin with tap and trap', 'right', 0.15), on('Round wall mirror', 'right', 0.04),
-    on('Wall art, black and wood panels', 'left'), put('Pendant lamp, cluster of white drops', 0.8, 0.75),
+    on('Wall mirror', 'left'), put('Pendant lamp, cluster of white drops', 0.8, 0.75),
   ]);
   room('Kitchen, one wall', 4.4, 2.8, 'Kitchen', [
     on('Single door', 'bottom', end(0.2)), on('Window', 'top', 1.4),
@@ -1757,40 +1786,40 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   room('Living room', 5.0, 4.0, 'Living room', [
     on('Single door', 'right', end(0.2)), on('Wide window', 'left'),
     on('Curtain panel, sheer', 'left', 0.45), on('Curtain panel, sheer', 'left', end(0.45)),
-    put('Rug', 2.5, 2.0), put('Coffee table, round, gold frame', 2.5, 2.0),
-    put('Stack of magazines and books', 2.3, 2.0), put('Vase with a pink blossom branch', 2.8, 1.9),
+    put('Rug', 2.5, 2.0), put('Round coffee table', 2.5, 2.0),
+    put('Vase with a pink blossom branch', 2.8, 1.9),
     on('Media cabinet', 'top'), on('Wall-mounted TV', 'top'),
-    on('Sofa, three-seat, grey, slim black feet', 'bottom'), on('Wall art, abstract, black and gold', 'bottom'),
+    on('Sofa, three-seat, grey, slim black feet', 'bottom'), on('Wall mirror', 'bottom'),
     put('Armchair, grey, curved back, black legs', 0.85, 2.0, -90), put('Armchair, grey, curved back, black legs', 4.15, 2.0, 90),
-    put('Side table, gold pedestal, round top', 0.7, 3.3), put('Table lamp, orange glass globe', 0.7, 3.3),
+    put('Side table', 0.7, 3.3), put('Table lamp, orange glass globe', 0.7, 3.3),
     put('Floor lamp', 4.45, 0.4), put('Plant in a gold pot on a gold stand', 0.65, 0.5),
     put('Chandelier, five glass globes', 2.5, 2.0),
   ], 'beams');
   room('Dining room', 3.8, 3.6, 'Dining room', [
     on('Arched opening', 'left'), on('Wide window', 'bottom'),
-    put('Dining set, dark wood, six oval-back chairs', 1.9, 1.95, 90), put('Lilies in a glass vase', 1.9, 1.95),
+    put('Dining set for 6', 1.9, 1.95, 90), put('Flowering pot plant', 1.9, 1.95),
     on('Sideboard', 'top'),
     on('Table lamp', 'top', 1.3), on('Table lamp', 'top', end(1.3)), on('Vases, gold woven, a pair', 'top'),
-    on('Wall art, black and wood panels', 'top', null, 1.3),
+    on('Wall mirror', 'top', null, 1.3),
     put('Plant in a gold pot on a gold stand', 3.4, 3.1), put('Chandelier, brass branches, clear globes', 1.9, 1.95),
   ], 'coffered');
   room('Home office', 3.0, 2.8, 'Office', [
     on('Single door', 'bottom', end(0.15)), on('Window', 'left'),
     on('Square table', 'top'), on('Desktop computer with keyboard and mouse', 'top', 0.88),
-    on('Desk lamp, white dome, long arm', 'top', end(0.88)), put('Office chair, white upholstered swivel', 1.5, 1.15, 180),
-    on('Bookcase, brass frame, styled shelves', 'right', 0.2), on('Filing cabinet', 'bottom', 0.1),
+    on('Table lamp', 'top', end(0.88)), put('Office chair', 1.5, 1.15, 180),
+    on('Tall bookcase', 'right', 0.2), on('Filing cabinet', 'bottom', 0.1),
     on('Snake plant in a stone pot', 'top', 0.1), put('Pendant lamp, black dome shade', 1.5, 0.5),
   ]);
   room('Window seat room', 2.8, 2.8, 'Reading nook', [
     on('Open doorway', 'bottom'), on('Wide window', 'top'),
-    on('Window seat with shelves', 'top'), on('Cushion, orange, soft', 'top', 0.45, 0.48), on('Cushion, teal', 'top', end(0.45), 0.48),
-    put('Round rug', 1.4, 1.65), put('Side table, solid wood drum', 1.4, 1.35), put('Stack of magazines and books', 1.4, 1.35, 0, 0.4),
-    on('Floor lamp, jointed arm, black and brass', 'bottom', 0.15), on('Two ferns in grey pots', 'bottom', end(0.1)),
+    on('Window seat with shelves', 'top'), on('Cushion, teal', 'top', 0.45, 0.48), on('Cushion, teal', 'top', end(0.45), 0.48),
+    put('Round rug', 1.4, 1.65), put('Side table', 1.4, 1.35),
+    on('Floor lamp', 'bottom', 0.15), on('Two ferns in grey pots', 'bottom', end(0.1)),
     put('Ceiling light', 1.4, 1.4),
   ]);
   room('Laundry room', 2.4, 1.8, 'Laundry', [
     on('Single door', 'bottom'),
-    on('Washing machine, front loading, steel', 'top', 0.1), on('Dryer', 'top', 0.75), on('Laundry sink', 'top', end(0.1)),
+    on('Washing machine', 'top', 0.1), on('Dryer', 'top', 0.75), on('Laundry sink', 'top', end(0.1)),
     on('Shaker wall cabinet, 70 cm', 'top', 0.1, 1.52), on('Shaker wall cabinet, 70 cm', 'top', 0.75, 1.52),
     on('Round laundry basket, wooden slats', 'left', end(0.1)), put('Ceiling light', 1.2, 0.9),
   ]);
@@ -1843,10 +1872,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   kitchenSet('Kitchen wall with island and stools', 4.5, 2.75, [put('Fridge in an oak surround', 0.5, 0.36), put('Shaker drawer base, 60 cm', 1.3, 0.3), put('Shaker sink cabinet with farmhouse sink', 2.05, 0.31),
     put('Shaker base cabinet, 60 cm', 2.8, 0.3), put('Shaker cooktop cabinet', 3.55, 0.31), put('Shaker base cabinet, 45 cm', 4.22, 0.3), put('Oak and plaster range hood', 3.55, 0.25, 0, 1.6),
     put('Shaker glass wall cabinet', 1.4, 0.17, 0, 1.45), put('Waterfall island, marble and oak', 2.5, 1.85), put('Counter stool, cream and brass', 1.8, 2.5), put('Counter stool, cream and brass', 2.5, 2.5), put('Counter stool, cream and brass', 3.2, 2.5)]);
-  kitchenSet("Kitchen tray with herbs, oils and seasoning", 0.47, 0.47, [put("Tray, 46 cm", 0.23, 0.23, 0, 0.00), put("Salt bowl", 0.17, 0.33, 0, 0.00), put("Pepper bowl", 0.29, 0.33, 0, 0.00), put("Oil bottle with herb sprigs", 0.12, 0.21, 0, 0.00), put("Olive oil bottle with olive", 0.19, 0.16, 0, 0.00), put("Oil and vinegar cruet", 0.24, 0.25, 0, 0.00), put("Potted rosemary", 0.33, 0.14, 0, 0.00)]);
   kitchenSet("Kitchen island with breakfast bar and two bar stools", 1.15, 3.68, [put("Kitchen island with breakfast bar, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put('Counter stool, cream and brass', 0.40, 1.05, 0, 0.00), put('Counter stool, cream and brass', 0.40, 0.42, 0, 0.00)]);
-  kitchenSet("Kitchen island with two low stools", 1.38, 3.68, [put("Kitchen island with rail, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put("Low stool, wooden legs", 1.14, 2.63, 0, 0.00), put("Low stool, wooden legs", 1.14, 3.30, 0, 0.00)]);
-  kitchenSet("Place settings for two", 0.41, 1.2, [put("Dinner plate", 0.15, 0.80, 0, 0.02), put("Dinner plate", 0.15, 0.17, 0, 0.02), put("Knife, fork and spoon", 0.22, 0.82, 0, 0.00), put("Knife, fork and spoon", 0.22, 0.19, 0, 0.00), put("Drinking glass", 0.29, 0.52, 0, 0.00), put("Drinking glass", 0.29, 1.14, 0, 0.00)]);
+  kitchenSet("Kitchen island with two low stools", 1.38, 3.68, [put("Kitchen island with rail, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put("Counter stool, cream and brass", 1.14, 2.63, 0, 0.00), put("Counter stool, cream and brass", 1.14, 3.30, 0, 0.00)]);
 
   function build(set, c, thickness = 0.12) {
     const origin = { x: c.x - set.w / 2, y: c.y - set.h / 2 };
@@ -1900,7 +1927,11 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   // these are drawn here as well: their downloaded models are dark, orange or plain
   const SHAKER = ['Serving cart', 'Tall bookcase', 'Person sitting', 'Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
   // the laundry machines are drawn here, so no model stands in for them
-  const DRAWN = ['Washing machine'];
+  // (the beds, sofas and plain tables too: their models drew ragged, and the drawn ones are to size and can be changed)
+  const DRAWN = ['Washing machine',
+    'Single bed', 'Twin XL bed', 'Double bed', 'Queen bed', 'King bed', 'California king bed', 'Bunk bed', 'Day bed', 'Four-poster bed', 'Tall chest',
+    'Vanity dresser', 'Coffee table', 'Round coffee table', 'Side table', 'Square table', 'Bare round table', 'Two-seat sofa', 'Three-seat sofa', 'Four-seat sofa',
+    'L-shaped sofa', 'Dishwasher', 'Rocking chair', 'Picnic table', 'Fire pit',];
   if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && !DRAWN.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
 
   // these are drawn standing in pots now, and are named for them
