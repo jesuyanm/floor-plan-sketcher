@@ -206,6 +206,7 @@
     }
     /* An upright prism over a plan polygon, from height y0 to y1. */
     function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat, bare = false, quiet = false, flat = false, under = false } = {}) {
+      if (api.probe) { api.probe.push(polygon); return; } // only being asked where something would go
       // a countertop made thicker or thinner: the marble slab and whatever reaches up to it
       const set = api.worktop;
       if (set) {
@@ -382,6 +383,25 @@
     }
     const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
     const api = { pane: '', panes: 0, handles: 0, shelves: null, face: null, prism, shell, mesh, verts, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
+    /* Doors and drawers: note how much is drawn, draw the front, then swing or slide what was added. `h` is the
+       hinge on the floor plan, `a` the way along the closed front and `n` the way out of it. */
+    const all = [solid, clear, lines, clearLines, trimLines];
+    api.mark = () => all.map((v) => v.length);
+    api.move = (mark, { h, a, n, angle = 0, slide = 0 }) => {
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const turned = (x, z) => {
+        const u = x * a[0] + z * a[1], v = x * n[0] + z * n[1], u2 = u * c - v * s, v2 = u * s + v * c;
+        return [a[0] * u2 + n[0] * v2, a[1] * u2 + n[1] * v2];
+      };
+      all.forEach((store, k) => {
+        const d = store.data;
+        for (let i = mark[k]; i < store.length; i += 10) {
+          const [x, z] = turned(d[i] - h[0], d[i + 2] - h[1]);
+          d[i] = h[0] + x + n[0] * slide; d[i + 2] = h[1] + z + n[1] * slide;
+          [d[i + 3], d[i + 5]] = turned(d[i + 3], d[i + 5]);
+        }
+      });
+    };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
     api.quad = (pts, colour, alpha = 1, up = false, inked = true) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -1174,6 +1194,7 @@
       const kind = style || el.type, usual = high(TALL[kind] || 0.6);
       D.setFronts(el.front);
       D.setHardware(el, base);
+      D.setOpening(b3, Number.isFinite(el.open) ? M.doorOpen(el) / 100 : 0); // untouched pieces draw as they were made
       const k = { style: kind, el, w, h, box, round, C: stain ? { ...C, wood: stain } : C, high, top: usual, at, b3, base, tall, group };
       const drawn = R.detail(k) || F.detail(k) || D.detail(k), has = D.used();
       if (has.handles) b3.handles++;
@@ -1359,8 +1380,8 @@
       group('shelf', () => box(-w / 2 + 0.02, -h / 2 + 0.02, w - 0.04, deep - 0.04, top - 0.38, top - 0.36, C.wood));
       group('rail', () => box(-w / 2 + 0.03, -h / 2 + deep / 2 - 0.012, w - 0.06, 0.024, top - 0.5, top - 0.476, C.metal));
       for (let i = 0; i < doors; i++) group(`d${i + 1}`, () => D.shaker((u, uw, out, thick, y0, y1, c, o) => box(u, h / 2 - 0.022 + out, uw, thick, y0, y1, c, o),
-        -w / 2 + i * dw + 0.004, dw - 0.008, 0.07, top - 0.01, C.wood, C.brass, 'none'));
-      group('handles', () => {
+        -w / 2 + i * dw + 0.004, dw - 0.008, 0.07, top - 0.01, C.wood, C.brass, 'none', i % 2 ? 'left' : 'right'));
+      if (!(M.doorOpen(el) > 0)) group('handles', () => {
         for (let i = 0; i < doors; i++) {
           const edge = i % 2 ? -w / 2 + i * dw + 0.05 : -w / 2 + (i + 1) * dw - 0.06;
           box(edge, h / 2, 0.012, 0.012, 0.95, 1.2, C.brass);

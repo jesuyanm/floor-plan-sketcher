@@ -11,6 +11,7 @@
   const WHITE = '#f2f1ee', CERAMIC = '#fbfaf7', OAK = '#c6a476', QUARTZ = '#eeeae3', STEEL = '#b9bec2', CHROME = '#c4c9cc',
     BLACK = '#2b2a29', GLOW = '#fff1cd', WICKER = '#b28d5f', LINEN = '#e8e1d2', GREY = '#8d8e8c', JAR = '#d6e3e3', BRASS = '#b28a4a';
   const unitOf = (el) => el.unit || {};
+  const D = () => (node ? require('./detail3d.js') : root.Detail3D);
   const heightOf = (el, usual) => (el.tall > 0 ? el.tall : usual);
   /* The soft-shape tools again, working about the point `cx` along. */
   const about = (t, cx) => (cx ? crafted().tools({ b3: t.k.b3 || t.b3, world: (x, y, z) => t.world(cx + x, y, z), normal: t.normal }) : t.T);
@@ -56,18 +57,22 @@
     soft(t, cx, hx, -hd, front, z0, z1, p.body, { r: 0.028 });
     if (panel) controls(t, p, cx, wide, front, z1 - 0.15, z1 - 0.022, !dryer);
     const z = z0 + (top - z0) * 0.56, r = Math.min(wide * 0.385, (top - z0) * 0.41);
-    rings(t, cx, z, [[r * 1.02, front], [r, front + 0.022], [r * 0.93, front + 0.036], [r * 0.79, front + 0.036]], p.ring, { ink: [0, 2, 3] });
-    rings(t, cx, z, [[r * 0.79, front + 0.036], [r * 0.7, front + 0.014]], '#2a2d31', { ink: [] }); // the seal
+    const grip = dryer ? -1 : 1; // the handle is on this side, the hinge on the other
+    const at = (u, uw, out, thick, lo, hi, c, o) => t.box(u, front + out, u + uw, front + out + thick, lo, hi, c, o);
     rings(t, cx, z, [[r * 0.7, front + 0.006], [0.001, front + 0.008]], !p.white ? '#363c43' : dryer ? '#8a9299' : '#434c55', { ink: [] }); // the drum
     for (const [q, n] of [[0.56, 26], [0.42, 20], [0.28, 14]]) for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + q * 9, x = cx + Math.cos(a) * r * q, h = z + Math.sin(a) * r * q;
       t.T.path([[x - 0.004, front + 0.011, h], [x + 0.004, front + 0.011, h]]);
     }
     for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; t.T.tube([[cx + Math.cos(a) * r * 0.3, front + 0.014, z + Math.sin(a) * r * 0.3], [cx + Math.cos(a) * r * 0.66, front + 0.014, z + Math.sin(a) * r * 0.66]], 0.009, '#8a9096', { steps: 2, sides: 8 }); }
+    D().swung(at, cx - grip * r, cx + grip * r, 0.036, z - r, z + r, () => { // the door
+    rings(t, cx, z, [[r * 1.02, front], [r, front + 0.022], [r * 0.93, front + 0.036], [r * 0.79, front + 0.036]], p.ring, { ink: [0, 2, 3] });
+    rings(t, cx, z, [[r * 0.79, front + 0.036], [r * 0.7, front + 0.014]], '#2a2d31', { ink: [] }); // the seal
     rings(t, cx, z, [[r * 0.7, front + 0.036], [r * 0.55, front + 0.062], [r * 0.3, front + 0.076], [0.001, front + 0.08]], '#7d95a6', { ink: [0], alpha: 0.3 }); // the glass
     for (const [q, from, to] of [[0.55, 1.75, 2.75], [0.45, 1.9, 2.5]]) t.T.path(Array.from({ length: 9 }, (_, i) => { const a = from + ((to - from) * i) / 8; return [cx + Math.cos(a) * r * q, front + 0.082, z + Math.sin(a) * r * q]; })); // its shine
-    const grip = dryer ? -1 : 1; // the handle, set into the ring
+    // the handle, set into the ring
     t.T.tube([[cx + grip * r * 0.9, front + 0.04, z + r * 0.24], [cx + grip * r * 0.9, front + 0.052, z], [cx + grip * r * 0.9, front + 0.04, z - r * 0.24]], 0.013, p.trim, { steps: 12, sides: 10 });
+    });
     const low = z0 + 0.085;
     t.T.path([[cx - hx + 0.025, front + 0.002, low + 0.02], [cx + hx - 0.025, front + 0.002, low + 0.02]]);
     if (!dryer) { // the flap over the pump filter

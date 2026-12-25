@@ -2540,10 +2540,10 @@
 
   /* Every door on every floor, fully open (a quarter turn for hinged ones) or shut, as one undo step. */
   const setDoor = (open) => (el) => {
-    const swing = M.doorSwing(el);
+    const swing = M.OPENINGS.includes(el.type) && M.doorSwing(el);
     return swing ? { ...el, open: open ? (swing.unit === '%' ? 100 : Math.min(90, swing.max)) : 0 } : el;
   };
-  const doorsEverywhere = () => floorsNow().flatMap((f) => f.elements).filter((el) => M.doorSwing(el));
+  const doorsEverywhere = () => floorsNow().flatMap((f) => f.elements).filter((el) => M.OPENINGS.includes(el.type) && M.doorSwing(el));
   function allDoors(open) {
     if (!doorsEverywhere().length) { say('There are no doors to open or close yet.'); return; }
     const set = setDoor(open);

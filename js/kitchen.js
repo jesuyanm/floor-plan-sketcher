@@ -281,7 +281,8 @@
   /* ---------- the drawing kit ---------- */
   function tools(kit) {
     const { k, el, w, h, hw, hd, b3, C, rod, world, normal } = kit;
-    const s = unitOf(el), join = el.join || {};
+    const asked = el.open > 0 ? true : el.open === 0 ? false : null; // opened or shut from the panel
+    const s = asked === null ? unitOf(el) : { ...unitOf(el), open: asked }, join = el.join || {};
     const at = (x, y) => k.at(x, y);
     const prism = (pts, z0, z1, c, o) => b3.prism(pts.map(([x, y]) => at(x, y)), k.base + z0, k.base + z1, c, o);
     const box = (x0, y0, x1, y1, z0, z1, c, o) => {
@@ -1749,7 +1750,7 @@
   }
 
   const draws = { tapset: tapset('chrome', 'pulldown'), kitchentap: tapset('brass', 'goose'), blacktap: tapset('black', 'goose'), kshelf: shelves, kdishtop: dishtop, kfridge: fridge, kpantry: pantry, kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
-    dishwasher: (t) => base({ ...t, s: { type: 'dishwasher' } }), ksink: sink, sinkbase: (t) => sink({ ...t, s: { type: 'farm' } }),
+    dishwasher: (t) => base({ ...t, s: { type: 'dishwasher', open: t.s.open } }), ksink: sink, sinkbase: (t) => sink({ ...t, s: { type: 'farm' } }),
     doublesink: (t) => sink({ ...t, s: { type: 'double', faucet: 'spring', tap: 'black' } }), drainsink: (t) => sink({ ...t, s: { type: 'drainer', tap: 'chrome' } }),
     kcorner: corner, cornercab: corner, krange: range, range, stove: range, kcooktop: cooktop, cooktop, hobbase,
     ktower: tower, walloven: tower, khood: hood, hood };

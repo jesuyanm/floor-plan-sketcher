@@ -92,14 +92,34 @@
   }
   function ironing(k) {
     const { hw, hd, w, h, box } = k, T = tools(k), k2 = kind(k, 'board');
+    const share = (k.el.open >= 0 ? k.el.open : 100) / 100;
     if (k2 === 'wall') { // a shallow cabinet on the wall with the board let down out of it
       const back = -hd, z = 0.82;
       box(-0.22, back, 0.44, 0.015, 0.72, 1.62, OAK);
       for (const x of [-0.22, 0.2]) box(x, back, 0.02, 0.12, 0.72, 1.62, OAK);
       for (const zz of [0.72, 1.25, 1.6]) box(-0.2, back, 0.4, 0.12, zz, zz + 0.02, OAK);
       ironAt(T, 0, back + 0.065, 1.27, 0.2);
-      T.skin([0, 1].map((t) => { const y = back + 0.08 + t * (h - 0.08), b = 0.17 * (t ? 0.3 : 1); return [[-b, y, z], [b, y, z], [b, y, z + 0.035], [-b, y, z + 0.035]]; }), '#d8cfbc', { mat: 'weave', inkRows: [0, 1], inkCols: [0, 1, 2, 3] });
-      T.tube([[0, back + 0.02, 0.74], [0, back + h * 0.55, z - 0.005]], 0.012, CHROME, { steps: 2 });
+      if (share <= 0) { // shut: the board is up inside, behind its door
+        box(-0.22, back + 0.12, 0.44, 0.02, 0.72, 1.62, OAK);
+        box(0.13, back + 0.14, 0.018, 0.018, 1.12, 1.2, CHROME);
+        return;
+      }
+      // the board turns on a pin at its foot, from upright in the cabinet to level
+      const tip = share * (Math.PI / 2), up = Math.cos(tip), out = Math.sin(tip), y0 = back + 0.08;
+      const long = Math.min(h - 0.08, 0.78 + out * (h - 0.86));
+      const on = (x, r, t) => [x, y0 + r * out + t * up, z + r * up - t * out];
+      T.skin([0, 1].map((e) => { const b = 0.17 * (e ? 0.3 : 1), r = e * long; return [on(-b, r, 0), on(b, r, 0), on(b, r, 0.035), on(-b, r, 0.035)]; }), '#d8cfbc', { mat: 'weave', inkRows: [0, 1], inkCols: [0, 1, 2, 3] });
+      T.tube([[0, back + 0.02, 0.74], on(0, long * 0.55, -0.005)], 0.012, CHROME, { steps: 2 });
+      return;
+    }
+    if (share < 0.5) { // folded: on the table its legs lie flat, a full one stands up against the wall
+      if (k2 === 'table') { boardTop(T, hw, hd, 0.02, '#d8cfbc'); for (const s of [-1, 1]) T.tube([[-hw * 0.65, s * hd * 0.6, 0.01], [hw * 0.45, s * hd * 0.6, 0.01]], 0.008, CHROME, { steps: 2 }); return; }
+      const stood = ([x, y, t]) => [-y, -hd + 0.04 + t * 1, x + hw + 0.02]; // length up, its underside to the wall
+      const U = { skin: (rows, c, o) => T.skin(rows.map((r) => r.map(stood)), c, o), tube: (pts, r, c, o) => T.tube(pts.map(stood), r, c, o) };
+      boardTop(U, hw - 0.02, hd, 0.05, k2 === 'iron' ? '#b9c6cc' : '#d8cfbc');
+      for (const s of [-1, 1]) U.tube([[-hw * 0.7, s * hd * 0.55, 0.03], [hw * 0.45, s * hd * 0.55, 0.03]], 0.012, CHROME, { steps: 2 });
+      for (const x of [-hw * 0.7, hw * 0.45]) U.tube([[x, -hd * 0.7, 0.028], [x, hd * 0.7, 0.028]], 0.014, CHROME, { steps: 2 });
+      if (k2 === 'iron') ironAt(T, hw * 0.35, hd * 0.2, 0, 0.25);
       return;
     }
     const z = k2 === 'table' ? 0.14 : 0.88;
@@ -138,6 +158,23 @@
   function dryrack(k) {
     const { hw, hd, w, h } = k, T = tools(k), k2 = kind(k, 'wings');
     const bar = (a, b, r = 0.008, c = SHELL) => T.tube([a, b], r, c, { steps: 2, sides: 10 });
+    const share = (k.el.open >= 0 ? k.el.open : k2 === 'wall' ? 50 : 100) / 100;
+    if (share < 0.5 && k2 === 'wings') { // folded flat and leant against the wall
+      const y = -hd + 0.06;
+      for (const x of [-hw * 0.62, hw * 0.62]) bar([x, y + 0.05, 0.014], [x, y, 1.12], 0.012, CHROME);
+      for (const x of [-hw * 0.4, hw * 0.4]) bar([x, y + 0.1, 0.014], [x, y + 0.02, 0.86], 0.012, CHROME);
+      for (let i = 0; i < 8; i++) bar([-hw * 0.62, y + 0.012, 0.2 + i * 0.13], [hw * 0.62, y + 0.012, 0.2 + i * 0.13], 0.005);
+      return;
+    }
+    if (share < 0.5 && k2 === 'tower') { // closed up like a book, on its wheels
+      const H = 1.45;
+      for (const y of [-hd + 0.03, -hd + 0.11]) {
+        for (const x of [-hw + 0.02, hw - 0.02]) { bar([x, y, 0.05], [x, y, H], 0.013, CHROME); wheel(T, x, y, 0.028, 0.026, 0.02); }
+        for (let z = 0.3; z < H; z += 0.14) bar([-hw + 0.02, y, z], [hw - 0.02, y, z], 0.006);
+        bar([-hw + 0.02, y, H], [hw - 0.02, y, H], 0.011, CHROME);
+      }
+      return;
+    }
     if (k2 === 'tower') {
       const H = 1.45;
       for (const x of [-hw + 0.02, hw - 0.02]) { for (const s of [-1, 1]) { bar([x, s * (hd - 0.03), 0.05], [x, s * (hd - 0.03), H], 0.013, CHROME); wheel(T, x, s * (hd - 0.03), 0.028, 0.026, 0.02); } bar([x, -hd + 0.03, H], [x, hd - 0.03, H], 0.011, CHROME); }
@@ -148,7 +185,7 @@
       return;
     }
     if (k2 === 'wall') { // a pulley airer: slats hung on two iron ends from the ceiling
-      const z = 1.9;
+      const z = 2.2 - share * 0.6; // let down to hang the washing, or pulled up out of the way
       for (let i = 0; i < 5; i++) { const y = -hd + 0.05 + (i * (h - 0.1)) / 4, zz = z + (i === 2 ? 0.09 : i % 2 ? 0.045 : 0); T.skin([-hw, hw].map((x) => [[x, y - 0.02, zz], [x, y + 0.02, zz], [x, y + 0.02, zz + 0.016], [x, y - 0.02, zz + 0.016]]), OAK, { mat: 'grain', inkRows: [0, 1], inkCols: [0, 1, 2, 3] }); }
       for (const x of [-hw + 0.1, hw - 0.1]) {
         T.tube([[x, -hd + 0.03, z - 0.005], [x, -hd * 0.5, z + 0.05], [x, 0, z + 0.12], [x, hd * 0.5, z + 0.05], [x, hd - 0.03, z - 0.005]], 0.008, BLACK, { steps: 20 });

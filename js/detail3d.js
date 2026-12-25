@@ -114,7 +114,50 @@
     }
   }
 
-  function shaker(place, u, wide, y0, y1, colour, brass, pull) {
+  /* How far the piece being drawn stands open, 0 to 1, and the mesh to move its fronts in. */
+  let opener = null;
+  const setOpening = (b3, share) => { opener = b3 && b3.mark && share > 0.001 ? { b3, share: Math.min(1, share) } : null; };
+
+  /* `draw` a front, then swing it on a hinge at `hinge` along the face (its other edge at `free`), or pull it
+     straight out by `slide`. `place` is the same as for a shaker front, and `out` is where the hinge pin sits. */
+  function swung(place, hinge, free, out, y0, y1, draw, slide = 0) {
+    if (!opener) return draw();
+    const { b3, share } = opener;
+    const spot = (u, o) => {
+      b3.probe = [];
+      place(u - 0.002, 0.004, o - 0.002, 0.004, y0, y1, '#000000'); // a speck: its middle is the spot
+      const poly = b3.probe[0];
+      b3.probe = null;
+      return poly && [poly.reduce((t, p) => t + p.x, 0) / poly.length, poly.reduce((t, p) => t + p.y, 0) / poly.length];
+    };
+    const h = spot(hinge, out), f = spot(free, out), front = spot(hinge, out + 1);
+    if (!h || !f || !front) return draw();
+    const unit = (p) => { const l = Math.hypot(p[0] - h[0], p[1] - h[1]) || 1; return [(p[0] - h[0]) / l, (p[1] - h[1]) / l]; };
+    const mark = b3.mark();
+    draw();
+    b3.move(mark, { h, a: unit(f), n: unit(front), angle: slide ? 0 : share * ((100 * Math.PI) / 180), slide: slide * share });
+  }
+
+  function shaker(place, u, wide, y0, y1, colour, brass, pull, hand) {
+    const side = hand || pull, leaf = () => front(place, u, wide, y0, y1, colour, brass, pull);
+    if (!opener || !['left', 'right', 'drawer'].includes(side)) return leaf();
+    const INSIDE = '#5b4a39';
+    place(u, wide, 0.0004, 0.0012, y0, y1, INSIDE, { bare: true }); // the shadow inside, once the front is away
+    if (side === 'drawer') { // the box comes out with its front
+      const deep = 0.36;
+      return swung(place, u, u + wide, 0, y0, y1, () => {
+        for (const x of [u + 0.018, u + wide - 0.03]) place(x, 0.012, -deep, deep, y0 + 0.016, y1 - Math.min(0.04, (y1 - y0) * 0.3), colour);
+        place(u + 0.03, wide - 0.06, -deep, deep, y0 + 0.016, y0 + 0.028, colour);
+        leaf();
+      }, deep * 0.92);
+    }
+    if (y1 - y0 > 0.45) place(u + 0.012, wide - 0.024, 0.0015, 0.004, (y0 + y1) / 2, (y0 + y1) / 2 + 0.018, colour); // a shelf
+    // the handle sits at `side`, so the hinges are down the other edge
+    const hinge = side === 'right' ? u : u + wide;
+    swung(place, hinge, side === 'right' ? u + wide : u, 0.022, y0, y1, leaf);
+  }
+
+  function front(place, u, wide, y0, y1, colour, brass, pull) {
     let rail = Math.max(0.018, Math.min(0.062, wide / 5, (y1 - y0) / 4));
     // the sunk panel sits a shade darker than its frame, with a slim bead stepping down to it
     const shade = (k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(colour.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
@@ -1882,7 +1925,7 @@
     return false;
   }
 
-  const Detail3D = { detail, shaker, setFronts, setHardware, hwColour, spread, used };
+  const Detail3D = { detail, shaker, swung, setOpening, setFronts, setHardware, hwColour, spread, used };
   if (typeof module !== 'undefined' && module.exports) module.exports = Detail3D;
   else root.Detail3D = Detail3D;
 })(this);

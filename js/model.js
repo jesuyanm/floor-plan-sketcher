@@ -159,12 +159,28 @@
 
   /* How far a door can stand open, or null for one that does not vary. Hinged
      doors are measured in degrees; sliding and folding ones in percent. */
+  /* Furniture with fronts, lids or legs that move, by style (or type), with how it is first drawn. */
+  const OPENS = { ironing: 100, dryrack: 100 };
+  for (const style of [
+    'wardrobe', 'sliding', 'dresser', 'windowseatstore', 'sideboard', 'cabinet', 'sinkbase', 'hobbase', 'drawerbase', 'oventower',
+    'fridgesurround', 'builtinshelves', 'pantrywall', 'ovenwall', 'doublesink', 'drawervanity', 'waterfall', 'larder4', 'openlarder',
+    'larderwall', 'shakerisland', 'kunit', 'kisland', 'filing', 'counter', 'l', 'island', 'basecab', 'wallcab', 'pantry', 'cornercab',
+    'walloven', 'fridge', 'frenchfridge', 'freezer', 'drainsink', 'trashpull', 'basin', 'basins', 'basinrect', 'basinsrect', 'washer',
+    'dryer', 'washstack', 'washtower', 'washpair', 'washpedestal', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity',
+    'vanitytower', 'kbase', 'kcorner', 'ksink', 'ktower', 'kpantry', 'kfridge', 'legvanity', 'roundvanity', 'slabvanity', 'closetlit',
+    'laundrysink', 'lniche', 'lcounter', 'turnisland', 'archpantry', 'dishwasher',
+  ]) OPENS[style] = 0;
   function doorSwing(el) {
     const style = el.style || '';
     const degrees = (usual, max) => ({ unit: '\u00b0', usual, max });
     const share = (usual) => ({ unit: '%', usual, max: 100 });
     if (el.type === 'sliding') return share(0);
-    if (el.type !== 'door') return null;
+    if (el.type !== 'door') {
+      let usual = OPENS[style || el.type];
+      if (usual === undefined || OPENINGS.includes(el.type) || (style === 'l' && el.type !== 'counter')) return null;
+      if (style === 'dryrack' && el.unit && el.unit.kind === 'wall') usual = 50; // the pulley airer hangs half way
+      return share(el.unit && el.unit.open ? 100 : usual);
+    }
     if (['', 'double', 'french'].includes(style)) return degrees(90, 180);
     if (style === 'swing') return degrees(90, 120);
     if (style === 'pivot') return degrees(90, 90);
