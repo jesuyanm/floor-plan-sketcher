@@ -226,6 +226,54 @@
     ['Round rug, Persian medallion', 'roundrug', 2.0, 2.0, 'round persian rug', 'persian'],
     ['Round rug, wool with border', 'roundrug', 2.0, 2.0, 'round wool rug', 'border'],
   ]) f(name, style, w, h, words, { unit: { rug } });
+  for (const [name, style, w, h, words, rug, colours] of [
+    ['Rug, Persian, blue', 'rug', 2.4, 1.7, 'persian rug blue', 'persian', 'blue'],
+    ['Rug, Persian, green', 'rug', 2.4, 1.7, 'persian rug green', 'persian', 'green'],
+    ['Rug, Persian, blush', 'rug', 2.4, 1.7, 'persian rug blush', 'persian', 'blush'],
+    ['Rug, Persian, black', 'rug', 2.4, 1.7, 'persian rug black', 'persian', 'black'],
+    ['Rug, Persian, terracotta', 'rug', 2.4, 1.7, 'persian rug terracotta', 'persian', 'terracotta'],
+    ['Rug, shag, ivory', 'rug', 2.4, 1.7, 'shag', 'shag', 'ivory'],
+    ['Rug, shag, charcoal', 'rug', 2.4, 1.7, 'charcoal shag', 'shag', 'charcoal'],
+    ['Rug, shag, blush', 'rug', 2.4, 1.7, 'blush shag', 'shag', 'blush'],
+    ['Rug, sisal herringbone', 'rug', 2.4, 1.7, 'herringbone rug', 'sisal', 'natural'],
+    ['Rug, sisal, charcoal binding', 'rug', 2.4, 1.7, 'bound sisal', 'sisal', 'ivory'],
+    ['Rug, plaid, sage', 'rug', 2.4, 1.7, 'plaid rug|gingham', 'gingham', 'sage'],
+    ['Rug, plaid, navy', 'rug', 2.4, 1.7, 'navy plaid', 'gingham', 'navy'],
+    ['Rug, chevron, mustard', 'rug', 2.4, 1.7, 'chevron rug', 'chevron', 'mustard'],
+    ['Rug, chevron, ocean', 'rug', 2.4, 1.7, 'ocean chevron', 'chevron', 'ocean'],
+    ['Rug, diamonds, charcoal', 'rug', 2.4, 1.7, 'diamond rug', 'lattice', 'charcoal'],
+    ['Rug, diamonds, terracotta', 'rug', 2.4, 1.7, 'terracotta diamonds', 'lattice', 'terracotta'],
+    ['Rug, Greek key, ivory', 'rug', 2.4, 1.7, 'greek key rug', 'greek', 'ivory'],
+    ['Rug, Greek key, navy', 'rug', 2.4, 1.7, 'navy greek key', 'greek', 'navy'],
+    ['Rug, dotted, blush', 'rug', 2.4, 1.7, 'polka dot rug|dotted rug', 'dots', 'blush'],
+    ['Rug, trellis, sage', 'rug', 2.4, 1.7, 'sage trellis', 'trellis', 'sage'],
+    ['Rug, striped, terracotta', 'rug', 2.4, 1.7, 'terracotta stripes', 'stripe', 'terracotta'],
+    ['Rug, checkerboard, sage', 'rug', 2.4, 1.7, 'sage check', 'check', 'sage'],
+    ['Square rug, Persian', 'rug', 2.0, 2.0, 'square rug', 'persian'],
+    ['Square rug, Persian, blue', 'rug', 2.0, 2.0, 'square blue rug', 'persian', 'blue'],
+    ['Square rug, checkerboard', 'rug', 2.0, 2.0, 'square checkerboard', 'check'],
+    ['Square rug, diamonds', 'rug', 2.0, 2.0, 'square diamonds', 'lattice', 'navy'],
+    ['Square rug, shag', 'rug', 1.8, 1.8, 'square shag', 'shag', 'natural'],
+    ['Square rug, Greek key', 'rug', 2.0, 2.0, 'square greek key', 'greek', 'charcoal'],
+    ['Round rug, Persian, blue', 'roundrug', 2.0, 2.0, 'round blue rug', 'persian', 'blue'],
+    ['Round rug, Persian, blush', 'roundrug', 2.0, 2.0, 'round blush rug', 'persian', 'blush'],
+    ['Round rug, shag, ivory', 'roundrug', 1.6, 1.6, 'round shag', 'shag', 'ivory'],
+    ['Round rug, shag, charcoal', 'roundrug', 1.6, 1.6, 'round charcoal shag', 'shag', 'charcoal'],
+    ['Round rug, sunburst', 'roundrug', 2.0, 2.0, 'sunburst rug', 'sunburst', 'mustard'],
+    ['Round rug, rings, terracotta', 'roundrug', 2.0, 2.0, 'ringed rug', 'bands', 'terracotta'],
+    ['Round rug, rings, ocean', 'roundrug', 2.0, 2.0, 'ocean rings', 'bands', 'ocean'],
+    ['Round rug, flower, blush', 'roundrug', 1.8, 1.8, 'flower rug', 'petals', 'blush'],
+    ['Round rug, braided, navy', 'roundrug', 2.0, 2.0, 'braided rug', 'jute', 'navy'],
+    ['Round rug, braided, sage', 'roundrug', 2.0, 2.0, 'sage braided rug', 'jute', 'sage'],
+    ['Oval rug, braided jute', 'roundrug', 2.4, 1.6, 'oval rug', 'jute'],
+    ['Oval rug, Persian', 'roundrug', 2.4, 1.6, 'oval persian rug', 'persian', 'green'],
+    ['Oval rug, shag', 'roundrug', 2.4, 1.6, 'oval shag', 'shag', 'ivory'],
+    ['Oval rug, wool with border', 'roundrug', 2.4, 1.6, 'oval wool rug', 'border', 'natural'],
+    ['Runner rug, Persian, blue', 'rug', 0.75, 2.4, 'blue runner', 'persian', 'blue'],
+    ['Runner rug, chevron', 'rug', 0.75, 2.4, 'chevron runner', 'chevron', 'charcoal'],
+    ['Runner rug, plaid', 'rug', 0.75, 2.4, 'plaid runner', 'gingham', 'natural'],
+    ['Runner rug, sisal', 'rug', 0.75, 2.4, 'sisal runner', 'sisal', 'natural'],
+  ]) f(name, style, w, h, words, { unit: { rug, colours } });
   f('Floor lamp', 'lamp', 0.4, 0.4, 'lamp|floor lamp');
   item('Plant', 'plant', 0.5, 0.5, { round: true, ...typed('plant') });
   item('Large plant', 'plant', 0.9, 0.9, { round: true });
@@ -1594,6 +1642,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   // the laundry machines are drawn here, so no model stands in for them
   const DRAWN = ['Washing machine'];
   if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && !DRAWN.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
+
+  // these are drawn standing in pots now, and are named for them
+  const POTTED = { 'Banana plant, young, no pot': 'Banana plant, young, in a basket', 'Rubber plant, no pot': 'Rubber plant in a black pot',
+    'Palm, small, no pot': 'Palm, small, in a white pot', 'Palm, kentia, no pot': 'Palm, kentia, in a basket',
+    'Areca palm, no pot': 'Areca palm in a cream pot', 'Bird of paradise, no pot': 'Bird of paradise in a stone pot' };
+  for (const entry of ITEMS) if (POTTED[entry.name]) { entry.was = entry.name; entry.name = POTTED[entry.name]; }
 
   const Library = { ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
 

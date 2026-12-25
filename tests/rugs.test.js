@@ -7,7 +7,7 @@ const Mesh = require('../js/mesh3d.js');
 const rugs = L.ITEMS.filter((i) => Rugs.STYLES.includes(i.style));
 
 test('every rug is filed under Rugs and has a pattern of its own', () => {
-  assert.ok(rugs.length >= 18);
+  assert.ok(rugs.length >= 60);
   for (const entry of rugs) {
     assert.strictEqual(entry.group, 'Rugs', entry.name);
     assert.ok(Rugs.shapes(L.make(entry, { x: 0, y: 0 })).list.length >= 4, entry.name);

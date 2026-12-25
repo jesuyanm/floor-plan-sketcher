@@ -12,7 +12,7 @@ const map = JSON.parse(source.slice(source.indexOf('{'), source.lastIndexOf('}')
 test('every item with a real model names a library item and a model that ships', () => {
   assert.ok(Object.keys(map).length > 40);
   for (const [name, r] of Object.entries(map)) {
-    assert.ok(L.ITEMS.some((i) => i.name === name), `${name} is not in the library`);
+    assert.ok(L.ITEMS.some((i) => i.name === name || i.was === name), `${name} is not in the library`);
     const folder = r.model.startsWith('real-') ? 'real' : r.model.startsWith('built-') ? 'built' : r.model.startsWith('crowd-') ? 'crowd' : r.model.startsWith('furn-') ? 'furniture' : 'scopia';
     const id = r.model.replace(/^(real|scopia|built|crowd|furn)-/, '');
     assert.ok(fs.existsSync(path.join(root, 'models', folder, `${id}.bin`)), `${r.model} has no file`);
