@@ -12,6 +12,7 @@
 
   group = 'Doors';
   item('Single door', 'door', 0.9, 0, typed('door|single door'));
+  for (const inches of [24, 28, 30, 32, 34, 36]) item(`Door, ${inches} in wide`, 'door', inches * 0.0254, 0, typed(`${inches} in door|${inches} inch door|${inches}" door|door ${inches}`));
   item('Narrow door', 'door', 0.7, 0);
   item('Wide door', 'door', 1.05, 0);
   item('Double door', 'door', 1.5, 0, { style: 'double' });
@@ -1742,6 +1743,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const cabinet = entry.type === 'furniture' && standardSize(entry.style, entry.unit, entry.w, entry.h, entry.tall);
     const bed = entry.type === 'bed' && BEDS.find(([name]) => name.test(entry.name));
     const usual = USUAL.find(([name]) => name.test(entry.name));
+    if (entry.type === 'door' && !['garage', 'revolving', 'barn'].includes(entry.style)) { // the door's own width, and 2 in of jamb round it
+      const own = usual ? usual[1] : Math.round(entry.w / IN);
+      const sold = entry.sidelights ? own : [24, 28, 30, 32, 34, 36, 42, 48, 54, 60, 64, 72].reduce((a, b) => (Math.abs(b - own) < Math.abs(a - own) ? b : a));
+      entry.w = (sold + 2) * IN;
+      return;
+    }
     if (cabinet) Object.assign(entry, cabinet);
     else if (bed) Object.assign(entry, { w: bed[1] * IN, h: bed[2] * IN });
     else if (usual) Object.assign(entry, { w: usual[1] * IN, ...(usual[2] ? { h: usual[2] * IN } : {}) });

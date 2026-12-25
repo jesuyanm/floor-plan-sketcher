@@ -561,7 +561,8 @@
   }
 
   function drawOpening(ctx, el, line, WALL) {
-    const d = G.sub(el.b, el.a), width = G.len(d), u = G.unit(d), n = { x: -u.y, y: u.x };
+    let d = G.sub(el.b, el.a), width = G.len(d);
+    const u = G.unit(d), n = { x: -u.y, y: u.x };
     // clear the wall underneath
     ctx.lineCap = 'butt';
     ctx.strokeStyle = PAPER;
@@ -579,6 +580,11 @@
     ctx.lineWidth = line * 1.5;
     const jamb = (p) => path(ctx, [G.add(p, G.mul(n, WALL / 2)), G.sub(p, G.mul(n, WALL / 2))]);
     jamb(el.a); ctx.stroke(); jamb(el.b); ctx.stroke();
+    if (root.Model.sizedDoor(el)) { // the jambs, then the door itself hung between them
+      el = root.Model.doorLeaf(el);
+      d = G.sub(el.b, el.a); width = G.len(d);
+      jamb(el.a); ctx.stroke(); jamb(el.b); ctx.stroke();
+    }
 
     if (el.type === 'opening' && el.style !== 'arched') return;
     const side = el.side || 1, out = G.mul(n, side);
@@ -1120,7 +1126,7 @@
     const heavy = line * 2.2 * WEIGHT;
     const hatching = style === 'hatch' && root.Texture ? root.Texture.pattern(ctx, 'hatch', false, false) : null;
     const filling = style === 'outline' ? PAPER : hatching || INK;
-    for (const el of of('room').filter((e) => e.zone)) { // an open-plan area: no walls, only where it starts and ends
+    for (const el of of('room').filter((e) => e.zone && !e.space)) { // an open-plan area: no walls, only where it starts and ends
       ctx.save();
       ctx.strokeStyle = TRANSITIONS[el.transition] || INK;
       ctx.lineWidth = line * (el.transition ? 3 : 1.2);
@@ -1227,6 +1233,26 @@
   }
 
   /* Sizes, measurements and names. */
+  /* Where a room's name goes: its middle, unless a space inside it lies there. */
+  function nameSpot(room, elements) {
+    const c = room.namedAt || M.center(room);
+    if (room.zone) return c;
+    const inside = elements.filter((e) => e.type === 'room' && e.zone && G.pointInPolygon(G.centroid(e.pts), room.pts));
+    const covered = (p) => inside.some((z) => G.pointInPolygon(p, z.pts));
+    if (!covered(c)) return c;
+    const box = G.bbox(room.pts), edges = [room, ...inside].flatMap((e) => e.pts.map((p, i, r) => [p, r[(i + 1) % r.length]]));
+    let best = c, most = 0;
+    for (let i = 1; i < 12; i++) {
+      for (let j = 1; j < 12; j++) {
+        const p = { x: box.minX + (box.w * i) / 12, y: box.minY + (box.h * j) / 12 };
+        if (!G.pointInPolygon(p, room.pts) || covered(p)) continue;
+        const clear = Math.min(...edges.map(([a, b]) => G.dist(p, G.projectOnSegment(p, a, b).point)));
+        if (clear > most) { most = clear; best = p; }
+      }
+    }
+    return best;
+  }
+
   function annotate(ctx, state, view, elements) {
     const usual = state.wallThickness || WALL;
     const of = (...types) => elements.filter((e) => types.includes(e.type));
@@ -1264,7 +1290,9 @@
     if (show.openings) {
       for (const el of of('door', 'sliding', 'opening', 'window')) {
         const t = Walls.thicknessAt(state.elements, G.mid(el.a, el.b), usual);
-        drawDimension(ctx, view, el.a, el.b, state.units, null, state.precision, t / 2 + 25 / view.scale);
+        // a door reads as its own width, not the frame's
+        const leaf = M.doorLeaf(el);
+        drawDimension(ctx, view, leaf.a, leaf.b, state.units, null, state.precision, t / 2 + 25 / view.scale, M.sizedDoor(el) ? M.doorSize(el) : null);
       }
     }
     if (lengths) {
@@ -1277,7 +1305,7 @@
       if (el.type === 'text') {
         text(ctx, view, el.p, el.text, { size: 14, weight: 600 });
       } else if (el.type === 'room') {
-        const c = M.center(el);
+        const c = nameSpot(el, state.elements); // clear of any space inside it
         const named = M.nameShown(el, show);
         if (el.label && named) text(ctx, view, c, el.label, { size: 15, weight: 600 });
         if (el.zone && show.area) { // its width by depth, and its floor area
@@ -1288,8 +1316,9 @@
           const written = named ? state.elements.filter((e) => e.on === el.id).flatMap((e) => e.pts) : [];
           const below = written.length ? Math.max(c.y, Math.max(...written.map((p) => p.y)) + 12 / view.scale)
             : c.y + (el.label && named ? 19 / view.scale : 0);
+          const walled = el.zone ? 0 : state.elements.reduce((sum, z) => sum + (z.space === el.id ? G.polygonArea(z.pts) : 0), 0);
           text(ctx, view, { x: c.x, y: below },
-            formatArea(show.centre && !show.inside && !show.outside ? G.polygonArea(M.outline(el)) : Walls.insideArea(M.ring(el), state.wallThickness), state.units),
+            formatArea((show.centre && !show.inside && !show.outside ? G.polygonArea(M.outline(el)) : Walls.insideArea(M.ring(el), state.wallThickness)) - walled, state.units),
             { size: 12, color: MUTED });
         }
       } else if (el.showName) {

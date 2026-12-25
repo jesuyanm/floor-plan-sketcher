@@ -195,7 +195,9 @@
   /* `describe(el)` gives { name, group }; `len(m)` writes a length; `swings(el)` whether a door leaf turns.
      `below` is the floor underneath, { elements, climb, slab }, for headroom over its stairs. Returns [{ text, at }]. */
   function warnings(elements, { usual = W.DEFAULT, describe, len, below, climb, drop }) {
-    const rooms = elements.filter((e) => e.type === 'room' && !e.zone).map((r) => ({ ring: M.ring(r), name: r.label || '' }));
+    // a walled-off space answers for its own ground before the room around it does
+    const rooms = elements.filter((e) => e.type === 'room' && (!e.zone || e.space)).sort((a, b) => !!b.space - !!a.space)
+      .map((r) => ({ ring: M.ring(r), name: r.label || '' }));
     const things = elements.flatMap((el) => {
       if (OPENINGS.includes(el.type) || !el.c) return [];
       const { name, group } = describe(el);
@@ -215,6 +217,14 @@
     for (const door of elements) {
       if (!['door', 'sliding', 'opening'].includes(door.type)) continue;
       const width = G.dist(door.a, door.b);
+      if (door.type === 'door' && M.sizedDoor(door)) { // the smallest door the building code takes, by what it leads to
+        const u0 = G.unit(G.sub(door.b, door.a)), mid = G.mid(door.a, door.b);
+        const sides = [0.25, -0.25].map((k) => roomOf({ x: mid.x - u0.y * k, y: mid.y + u0.x * k }, rooms)).filter(Boolean).map((r) => r.name);
+        const size = M.doorSize(door), has = (words) => sides.some((name) => words.test(name));
+        const [least, what] = has(/bath|wash|powder|ensuite|shower|toilet|\bwc\b|walk.?in|closet|pantry/i) ? [0.61, 'a bathroom or closet door']
+          : has(/utility|mechanical|furnace|laundry/i) || door.sidelights > 0 || door.pull === 'bar' ? [0.81, 'an entrance or utility room door'] : [0.76, 'a room door'];
+        if (size < least - 0.004) warn(`this door is ${len(size)} wide. Code asks at least ${len(least)} for ${what}.`, mid, roomOf(mid, rooms));
+      }
       if (width < 0.2) continue;
       const u = G.unit(G.sub(door.b, door.a)), n = { x: -u.y, y: u.x }, side = door.side || 1;
       const at = (s, k) => G.add(G.add(door.a, G.mul(u, s)), G.mul(n, k));

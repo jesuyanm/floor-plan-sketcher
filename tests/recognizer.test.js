@@ -220,7 +220,8 @@ test('a door brought near a wall lines up with it', () => {
   const door = L.make(L.find('door'), { x: 0.2, y: 2 });
   const snapped = E.snapToWall(door, [wall]);
   assert.ok(Math.abs(snapped.a.x) < 1e-6 && Math.abs(snapped.b.x) < 1e-6);
-  assert.ok(Math.abs(Math.abs(snapped.b.y - snapped.a.y) - 36 * 0.0254) < 1e-6);
+  assert.ok(Math.abs(Math.abs(snapped.b.y - snapped.a.y) - 38 * 0.0254) < 1e-6); // a 36 in door in its frame opening
+  assert.ok(Math.abs(require('../js/model.js').doorSize(snapped) - 36 * 0.0254) < 1e-6);
 });
 
 test('the lasso takes what is inside the loop and what the loop touches', () => {

@@ -137,7 +137,7 @@
     const kind = KEYWORDS[label.toLowerCase()];
     // A full-size room named "Bath" or "WC" is a room name, not a fixture.
     const bigRoom = el.type === 'room' && Math.min(G.minAreaRect(el.pts).w, G.minAreaRect(el.pts).h) > 2.2;
-    if (kind && kind !== el.type && !bigRoom) {
+    if (kind && kind !== el.type && !bigRoom && !el.zone) { // a named space stays a space
       const next = convert(el, kind);
       if (next) return { ...next, label };
     }
@@ -179,6 +179,24 @@
     const swing = doorSwing(el);
     if (!swing) return 0;
     return Number.isFinite(el.open) ? Math.min(swing.max, Math.max(0, el.open)) : swing.usual;
+  }
+
+  /* A door is sold by the width of the door itself. In the plan it is drawn and stored as the frame opening cut in
+     the wall, which is 2 in wider: a 3/4 in jamb and 1/4 in of shim each side. Garage, revolving and barn doors
+     are sized by what they cover. */
+  const JAMB = 0.0254;
+  const sizedDoor = (el) => el.type === 'door' && !['garage', 'revolving', 'barn'].includes(el.style);
+  function doorSize(el) {
+    const clear = Math.hypot(el.b.x - el.a.x, el.b.y - el.a.y) - (sizedDoor(el) ? 2 * JAMB : 0);
+    const lights = sizedDoor(el) && el.sidelights > 0 && clear > 1.1 ? el.sidelights * Math.min(0.36, (clear - 0.8) / el.sidelights) : 0;
+    return Math.max(0, clear - lights);
+  }
+  /* The same door between its jambs: where the leaf hangs. */
+  function doorLeaf(el) {
+    const long = Math.hypot(el.b.x - el.a.x, el.b.y - el.a.y);
+    if (!sizedDoor(el) || long < 0.2) return el;
+    const x = ((el.b.x - el.a.x) / long) * JAMB, y = ((el.b.y - el.a.y) / long) * JAMB;
+    return { ...el, a: { ...el.a, x: el.a.x + x, y: el.a.y + y }, b: { ...el.b, x: el.b.x - x, y: el.b.y - y } };
   }
 
   /* A room's name shows or not as set for the whole plan, unless the room says otherwise. */
@@ -320,7 +338,7 @@
     groupOf, within, imageAt, newLayer, visibleElements, editableElements,
     uid, TYPE_NAMES, LINEAR, BOXED, KEYWORDS, arcOf, wallLine, ring, outline, center, convert, applyLabel,
     hitTest, translate, wallSegments, distanceToEdges,
-    GROUND, isGround, doorSwing, doorOpen, nameShown, hiddenNotes,
+    GROUND, isGround, doorSwing, doorOpen, nameShown, hiddenNotes, JAMB, sizedDoor, doorSize, doorLeaf,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Model;

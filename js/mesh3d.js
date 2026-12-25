@@ -794,7 +794,8 @@
 
   /* The leaf of a door or the pane of a window, standing in its opening. */
   function filling(b3, el, tall) {
-    const d = G.sub(el.b, el.a), width = G.len(d), u = G.unit(d), n = { x: -u.y, y: u.x };
+    let d = G.sub(el.b, el.a), width = G.len(d);
+    const u = G.unit(d), n = { x: -u.y, y: u.x };
     const [low, high] = heights(el, tall);
     const at = (t, k = 0) => G.add(G.add(el.a, G.mul(u, width * t)), G.mul(n, k));
     if (el.style === 'gablewall') { // floor-to-ceiling glass in slim black frames
@@ -811,6 +812,14 @@
     const hardware = Doors.HARDWARE[el.hardware] || C.metal;
     if (el.style === 'arched' && width > 0.2) {
       archway(b3, el, at, n, width, arch(width, high), el.frame === 'plaster' ? null : frameColour);
+    } else if (M.sizedDoor(el) && width > 0.2) {
+      // a slim jamb lines the opening, and the casing is laid on the wall face round it, clear of the door
+      const jamb = M.JAMB, depth = 0.17, casing = 0.0635;
+      for (const [a, b] of [[el.a, G.add(el.a, G.mul(u, jamb))], [G.sub(el.b, G.mul(u, jamb)), el.b]]) slab(b3, a, b, 0.13, low, high + 0.0254, frameColour);
+      slab(b3, el.a, el.b, 0.13, high, high + 0.0254, frameColour);
+      slab(b3, G.sub(el.a, G.mul(u, casing)), el.a, depth, low, high + 0.0254, frameColour);
+      slab(b3, el.b, G.add(el.b, G.mul(u, casing)), depth, low, high + 0.0254, frameColour);
+      slab(b3, G.sub(el.a, G.mul(u, casing + 0.02)), G.add(el.b, G.mul(u, casing + 0.02)), depth + 0.02, high + 0.0254, high + 0.0254 + casing, frameColour);
     } else if (el.style !== 'garage' && width > 0.2 && !Windows.shaped(el)) {
       const depth = 0.17; // the casing stands a little proud of the wall on both sides
       slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, high + 0.02, frameColour);
@@ -855,6 +864,8 @@
       slab(b3, at(slid, 0.025), at(slid + 0.55, 0.025), 0.03, 0, high, C.glass, { alpha: 0.45 });
       return;
     }
+    el = M.doorLeaf(el); // from here on, only the door itself: what was typed as its width
+    d = G.sub(el.b, el.a); width = G.len(d);
     const side = el.side || 1, open = M.doorOpen(el), turned = (open * Math.PI) / 180, share = open / 100;
     // hinged at `hinge`, closed along the wall (`along` 1 or -1), swung to `side`
     const swung = (hinge, radius, along) => {

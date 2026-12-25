@@ -163,7 +163,8 @@
     if (history.past.length > 200) history.past.shift();
     history.future.length = 0;
     if (floors) Object.assign(state, floors); // another floor, or other floors, come with it
-    state.elements = fallen(next);
+    // walls drawn inside a room close off spaces that can be named on their own
+    state.elements = window.Spaces.sync(fallen(next), state.wallThickness);
     state.layers = layers;
     noteChange();
     changed();
@@ -827,9 +828,11 @@
     if (!el) return;
     $('sel-zone').checked = !!el.zone;
     $('sel-zone-add').hidden = !!el.zone;
+    $('sel-zone').parentElement.hidden = !!el.space;
     $('sel-zone-fields').hidden = !el.zone;
     $('sel-double-row').hidden = !!el.zone;
     if (!el.zone) return;
+    for (const id of ['sel-zone-w', 'sel-zone-h']) $(id).parentElement.hidden = !!el.space; // the walls set its size
     const box = G.bbox(el.pts);
     $('sel-zone-w').value = lengthText(box.w);
     $('sel-zone-h').value = lengthText(box.h);
@@ -848,17 +851,20 @@
   $('sel-zone-add').addEventListener('click', () => {
     const room = only();
     if (!room || room.type !== 'room') return;
-    // the left half of the room's floor to start with; drag its edges or type its size
+    // half of the room's floor to start with, the free half if there is one; drag its edges or type its size
     const inner = G.bbox(W.faces(M.ring(room), state.wallThickness).inner.flat());
     const mid = inner.minX + (inner.maxX - inner.minX) / 2;
-    const pts = [{ x: inner.minX, y: inner.minY }, { x: mid, y: inner.minY }, { x: mid, y: inner.maxY }, { x: inner.minX, y: inner.maxY }];
-    const area = { id: M.uid(), type: 'room', zone: true, label: 'Area', pts, layer: room.layer };
+    const taken = state.elements.some((e) => e.zone && G.pointInPolygon({ x: (inner.minX + mid) / 2, y: (inner.minY + inner.maxY) / 2 }, e.pts));
+    const [left, right] = taken ? [mid, inner.maxX] : [inner.minX, mid];
+    const pts = [{ x: left, y: inner.minY }, { x: right, y: inner.minY }, { x: right, y: inner.maxY }, { x: left, y: inner.maxY }];
+    const area = { id: M.uid(), type: 'room', zone: true, label: '', pts, layer: room.layer };
     commit(state.elements.concat(area));
     setTool('select');
     select([area]);
     refreshInspector();
     draw();
-    say('Area added. Name it, type its size, and give it its own floor or ceiling.');
+    openLabel(area, M.center(area));
+    say('Space added. Name it, then drag its edges or type its size.');
   });
   for (const [id, axis] of [['sel-zone-w', 'x'], ['sel-zone-h', 'y']]) {
     $(id).addEventListener('change', (e) => {
@@ -2021,6 +2027,10 @@
     }
     $('sel-radius-name').textContent = `Radius (${state.units})`;
     if (linear) $('sel-w').value = lengthText(G.dist(el.a, el.b));
+    if (linear && M.sizedDoor(el)) {
+      $('sel-w-name').textContent = `Door width, in a ${lengthText(G.dist(el.a, el.b))} frame opening`;
+      $('sel-w').value = lengthText(M.doorSize(el));
+    }
     if (boxed) { // several alike show a size only when they all share it
       const shared = (key) => (!same || same.every((e) => Math.abs(e[key] - el[key]) < 0.001) ? lengthText(el[key]) : '');
       $('sel-w').value = shared('w');
@@ -3076,7 +3086,7 @@
     updateSelected((el) => {
       if (el.type === 'curve') return { ...el, r: value };
       return M.LINEAR.includes(el.type)
-        ? { ...el, b: G.add(el.a, G.mul(G.unit(G.sub(el.b, el.a)), value)) }
+        ? { ...el, b: G.add(el.a, G.mul(G.unit(G.sub(el.b, el.a)), M.sizedDoor(el) ? G.dist(el.a, el.b) + value - M.doorSize(el) : value)) }
         : window.Stairs.is(el) ? window.Stairs.handSize(el, { ...el, [key]: value })
           : key === 'h' && !only() ? { ...el, h: value, c: G.add(el.c, G.rotate({ x: 0, y: (value - el.h) / 2 }, el.angle || 0)) } : { ...el, [key]: value };
     });
@@ -4124,7 +4134,7 @@
     editing = { id: el.id, draft: { ...el } };
     const d = editing.draft, window_ = d.type === 'window';
     $('oe-title').textContent = window_ ? 'Window' : d.type === 'sliding' ? 'Sliding door' : 'Door';
-    $('oe-width').value = lengthText(G.dist(d.a, d.b));
+    $('oe-width').value = lengthText(M.sizedDoor(d) ? M.doorSize(d) : G.dist(d.a, d.b));
     $('oe-height').value = optionalLength(d.tall);
     $('oe-sill').value = optionalLength(d.lift);
     for (const key of OE_KEYS) $(`oe-${key}`).value = d[key] != null ? String(d[key]) : '';
@@ -4152,7 +4162,7 @@
   $('oe-width').addEventListener('input', (e) => {
     const value = U.parseLength(e.target.value.trim(), state.units);
     if (!(value >= 0.2 && value <= 20)) return;
-    opening((d) => ({ ...d, b: G.add(d.a, G.mul(G.unit(G.sub(d.b, d.a)), value)) }));
+    opening((d) => ({ ...d, b: G.add(d.a, G.mul(G.unit(G.sub(d.b, d.a)), M.sizedDoor(d) ? G.dist(d.a, d.b) + value - M.doorSize(d) : value)) }));
   });
   for (const key of OE_KEYS) {
     $(`oe-${key}`).addEventListener('change', (e) => opening((d) => {
@@ -5302,7 +5312,7 @@
       if (opening !== openings || (!opening && !M.BOXED.includes(el.type))) continue;
       const name = itemName(el);
       const row = [el.label && el.label !== name ? `${name} (${el.label})` : name,
-        size(opening ? G.dist(el.a, el.b) : el.w), size(opening ? el.tall : el.h), size(opening ? el.lift : el.tall)];
+        size(opening ? (M.sizedDoor(el) ? M.doorSize(el) : G.dist(el.a, el.b)) : el.w), size(opening ? el.tall : el.h), size(opening ? el.lift : el.tall)];
       if (!opening) row.unshift(roomAt(el.c));
       const key = row.join('|');
       if (!items.has(key)) items.set(key, { count: 0, row });
@@ -5312,12 +5322,16 @@
       .map((v) => (openings ? [v.count, ...v.row] : [v.row[0], v.count, ...v.row.slice(1)]));
   }
 
+  const walledOff = (room) => state.elements.reduce((sum, z) => sum + (z.space === room.id ? G.polygonArea(z.pts) : 0), 0);
+
   function roomList() {
     return visible().filter((e) => e.type === 'room').map((room, i) => {
       const around = M.ring(room);
       const wall = room.zone ? 0 : state.wallThickness; // an open-plan area is measured to its own edges
       const inside = W.roomSizes(around, wall, room.pts).inside;
-      return { name: room.label || `Room ${i + 1}`, w: size(inside.w), h: size(inside.h), m2: W.insideArea(around, wall) };
+      // what is walled off inside a room is listed on its own, not counted twice
+      const walled = room.zone ? 0 : walledOff(room);
+      return { name: room.label || `Room ${i + 1}`, w: size(inside.w), h: size(inside.h), m2: W.insideArea(around, room.space ? 0 : wall) - walled };
     });
   }
 
@@ -5327,12 +5341,19 @@
     const openings = visible().filter((e) => OPENING_TYPES.includes(e.type));
     const total = { floor: 0, ceiling: 0, paint: 0, baseboard: 0, crown: 0 }, floors = new Map();
     const length = (m) => size(m) || '–', flat = (m2) => (m2 > 0 ? area(m2) : '–');
-    const rows = visible().filter((e) => e.type === 'room' && !e.zone).map((room, i) => {
+    const rows = visible().filter((e) => e.type === 'room' && (!e.zone || e.space)).map((room, i) => {
       const kind = room.floor || R.floorKind(room.label), outdoor = ['grass', 'deck', 'water'].includes(kind);
       const m = window.Checks.roomMaterials(room, openings, {
         usual: state.wallThickness, tall: wallHeight(), gaps: window.Mesh3D.gapsIn, height: window.Mesh3D.heights, outdoor,
       });
       const finish = FLOOR_NAMES[kind] || 'Wood boards';
+      if (room.space) { // a walled-off space: its own flooring; its walls are counted with the room around it
+        const floor = G.polygonArea(room.pts);
+        total.floor += floor;
+        floors.set(finish, (floors.get(finish) || 0) + floor);
+        return [room.label || `Room ${i + 1}`, finish, flat(floor), '–', '–', '–', '–'];
+      }
+      m.floor = Math.max(0, m.floor - walledOff(room));
       for (const key of Object.keys(total)) total[key] += m[key];
       floors.set(finish, (floors.get(finish) || 0) + m.floor);
       return [room.label || `Room ${i + 1}`, finish, flat(m.floor), flat(m.paint), flat(m.ceiling), length(m.baseboard), length(m.crown)];
@@ -7273,6 +7294,7 @@
   const firstVisit = !localStorage.getItem(STORE);
   const opened = localStorage.getItem(STORE) || '';
   load();
+  state.elements = window.Spaces.sync(state.elements, state.wallThickness); // plans with walls already drawn in a room
   function evenDepths() {
     const floors = floorsNow(), here = state.floor || Fl.GROUND;
     let any = false;
