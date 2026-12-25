@@ -927,3 +927,19 @@ for (const seed of [3, 11, 58]) {
     assert.ok(found && rightAngles(found.pts));
   });
 }
+
+test('a change of style is only ever to the same sort of thing, and really changes it', () => {
+  const offered = (name) => Lib.variants(Lib.make(Lib.find(name), { x: 0, y: 0 })).map((i) => i.name);
+  const all = (name, pattern) => { const got = offered(name); assert.ok(got.length > 1, name); for (const other of got) assert.match(other, pattern, `${name} offered ${other}`); };
+  all('Sink cabinet, white farmhouse', /sink/i);
+  all('Double bed', /bed/i);
+  all('Dishwasher', /dishwasher/i);
+  all('Coffee table', /coffee table/i);
+  const plain = Lib.make(Lib.find('Dishwasher'), { x: 1, y: 2 });
+  const other = Lib.restyle(plain, Lib.find('Dishwasher, two drawers'));
+  assert.deepStrictEqual(other.unit, Lib.find('Dishwasher, two drawers').unit);
+  assert.strictEqual(other.c.x, 1);
+  const door = Lib.make(Lib.find('Six panel door, white'), { x: 0, y: 0 });
+  const slab = Lib.restyle(door, Lib.find('Louvred door, white'));
+  assert.strictEqual(slab.leaf, Lib.find('Louvred door, white').leaf);
+});

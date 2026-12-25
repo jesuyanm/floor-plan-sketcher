@@ -1715,25 +1715,110 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   }
   function choices(el) {
     if (['wall', 'curve'].includes(el.type)) return [];
-    if (DOORS.includes(el.type)) return ITEMS.filter((i) => DOORS.includes(i.type));
-    const mine = match(el);
     if (el.type === 'stairs' || ['lstairs', 'winder'].includes(el.style)) return ITEMS.filter((i) => i.type === 'stairs');
-    if (el.type !== 'furniture') return ITEMS.filter((i) => i.type === el.type && (!mine || kind(i) === kind(mine)));
-    return mine ? ITEMS.filter((i) => kind(i) === kind(mine) && !LINES.includes(i.type) && i.type !== 'curve') : [];
+    const mine = match(el);
+    if (!mine) return [];
+    const family = kind(mine);
+    return ITEMS.filter((i) => kind(i) === family);
   }
 
-  /* What an item is, finely enough that a toilet is offered other toilets, a bathroom vanity other bathroom
-     vanities, and a makeup vanity other makeup vanities. Anything else is kept with its part of the library. */
+  /* What an item is, finely enough that only real alternatives are offered for it: a sink cabinet other sink
+     cabinets and not taps, a dishwasher other dishwashers, a bed other beds. */
   const MAKEUP = ['vanity', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity', 'vanitytower', 'hollywoodvanity'];
   const MIRRORS = ['mirror', 'wallmirror', 'roundmirror', 'ovalmirror', 'archmirror', 'sunburst', 'medcab', 'ledmirror', 'hollywoodmirror', 'chevalmirror', 'leanermirror', 'mirrorrobe', 'tablemirror'];
+  // by style first, where a style settles it
+  const BY_KIND = {
+    'sink cabinet': 'ksink sinkbase doublesink drainsink', 'kitchen tap': 'tapset kitchentap blacktap potfiller',
+    'corner cabinet': 'kcorner cornercab', 'wall cabinet': 'wallcab glasscab reededcab liftcab', 'base cabinet': 'basecab drawerbase trashpull hobbase',
+    'tall cabinet': 'pantry kpantry larder4 openlarder larderwall pantrywall ovenwall', 'island': 'kisland shakerisland waterfall ucounter',
+    'range hood': 'hood khood oakhood chimneyhood flathood', 'backsplash': 'splashtile splashslab splashzellige splashvert', 'kitchen shelf': 'kshelf oakshelves',
+    'range': 'range krange stove', 'cooktop': 'cooktop kcooktop', 'wall oven': 'walloven ktower oventower', 'countertop dishwasher': 'kdishtop',
+    'bed': 'daybed fourposter roundbed murphy bedslat bedpanel bedstore bedmetal bedchannel bedlow',
+    'kids bed': 'crib toddler loft trundle stairbunk towerbunk', 'window seat': 'windowseat windowseatstore bayseat seatshelves banquette lbanquette nook',
+    'sofa': 'usofa curvedsofa sofabed lowsofa2 lowsofa3 lowsectional highsofa highsofa2 leathersofa leathersectional',
+    'armchair': 'recliner chaise swivel lowchair tallchair wingchair channelchair barrelchair woodlounge rocker beanbag',
+    'ottoman': 'ottoman tuftround tuftvelvet storeotto knitpouf lowottoman mushroomstool', 'bench': 'bench tuftbench mudbench',
+    'bar stool': 'stool creamstool saddlestool', 'dining chair': 'wishchair diningtall diningcurve', 'dining set': 'roundset ovaltable',
+    'side table': 'side nesting', 'console table': 'console', 'coffee table': 'pedtable', 'tv': 'walltv', 'media unit': 'sideboard floatmedia',
+    'fireplace': 'fireplace cornerfire woodstove linearwall marblewall ledgestone cabinfire archfire curvedfire flutedfire parisfire caststone hangfire throughfire benchstove mediawall slatmedia builtinmedia flutedwall hoodfire nichefire beamfire reedniche cottagefire',
+    'bookcase': 'bookshelf builtinshelves brassshelves closetshelf plastershelves', 'display cabinet': 'cabinet', 'chest of drawers': 'dresser chest',
+    'room divider': 'partition divider slatbench halltree reededscreen steelscreen latticescreen archscreen slatwall', 'piano': 'piano grand',
+  };
+  const STYLE_KIND = new Map(Object.entries(BY_KIND).flatMap(([name, styles]) => styles.split(' ').map((x) => [x, name])));
+  // then by what it is called
+  const NAMED = [
+    [/dishwasher/i, 'dishwasher'], [/pot filler|\btaps?\b|faucet/i, 'kitchen tap'], [/wine|ice maker|beverage/i, 'drinks fridge'], [/fridge|refrigerator|freezer/i, 'fridge'],
+    [/microwave/i, 'microwave'], [/^(plant|potted|palm|monstera|fern|cactus|snake plant|bird|yucca|dracaena|eucalyptus|fiddle|aloe|rubber|banana|peace|bushy|dieffenbachia|red-leaf|calathea|tall palm|pothos|areca|ficus|blue agave|two ferns|small tree|trailing|hanging p|leafy|flowering p|olive tree|bamboo|succulent|herb)/i, 'plant'],
+    [/cushion|pillow/i, 'cushion'], [/vase|jar|bottle/i, 'vase'], [/basket|storage box/i, 'basket'],
+    [/\bcrib\b|kids bed|bunk/i, 'kids bed'], [/^bed\b|\bbed with\b|headboard/i, 'bed'],
+    [/dining chair|wood chair|ladder-back|cane-back chair|bucket chair|leather chair|moulded .*chair|rattan dining|tub .*chair|upholstered chair|bouclé chair|oval cane/i, 'dining chair'],
+    [/office chair|desk chair/i, 'office chair'], [/bar stool|counter stool/i, 'bar stool'],
+    [/pouf|ottoman/i, 'ottoman'], [/sofa|loveseat|sectional|settee/i, 'sofa'], [/armchair|egg chair|lounge chair|swivel.*chair|barrel chair|hanging egg/i, 'armchair'],
+    [/coffee table/i, 'coffee table'], [/side table|end table/i, 'side table'], [/low cabinet/i, 'media unit'],
+    [/(set for|table,.*chairs|round table|oval .*table)/i, 'dining set'], [/desk/i, 'desk'],
+  ];
+  // names that settle it whatever the style or shelf says, in order
+  const FIRST = [
+    [/table.*chair|chairs.*table|set for \d|\bset of \d.*table/i, 'dining set'],
+    [/^dishwasher|countertop dishwasher/i, 'dishwasher'], [/\bisland\b(?!.*(light|pendant))/i, 'island'], [/bird bath/i, 'bird bath'], [/under-cabinet light/i, 'under-cabinet light'], [/^wall cabinet/i, 'wall cabinet'], [/outdoor shower/i, 'outdoor shower'], [/chest freezer/i, 'fridge'], [/wine cooler|ice maker/i, 'drinks fridge'],
+    [/^(basin tap|wall basin tap|wall tap)/i, 'basin tap'], [/^(kitchen tap|pot filler)/i, 'kitchen tap'],
+    [/vanity (unit|,)|^vanity,|double vanity|bathroom vanity|vanity with|fluted.*vanity/i, 'bathroom vanity'],
+    [/toilet(?! roll| brush)|bidet|urinal/i, 'toilet'], [/shower screen/i, 'shower screen'], [/shower column/i, 'shower column'],
+    [/towel (rail|radiator)/i, 'towel rail'], [/laundry sink/i, 'laundry sink'], [/shower(?! curtain)/i, 'shower'],
+    [/bathtub|\bbath\b|soaking tub/i, 'bathtub'], [/basin|^(double )?(square |rectangular )?sink$/i, 'basin'],
+    [/mirrored wardrobe|wardrobe/i, 'wardrobe'], [/^(?!.*(mantel|bench)).*mirror/i, 'mirror'],
+    [/range hood|chimney hood/i, 'range hood'],
+    [/^(washing machine|dryer|washer|stacked washer|wash tower|laundry centre)/i, 'washer and dryer'],
+    [/ironing|steam iron/i, 'ironing'], [/drying|airer/i, 'drying rack'], [/vacuum/i, 'vacuum'], [/^shoe (rack|cabinet)/i, 'shoe rack'],
+    [/ceiling fan/i, 'ceiling fan'], [/radiator|baseboard heater/i, 'heater'], [/supply vent|return grille|exhaust fan/i, 'vent'],
+    [/outlet/i, 'outlet'], [/switch$/i, 'switch'], [/data jack|tv jack/i, 'jack'], [/detector/i, 'detector'],
+    [/pendant|chandelier|island light/i, 'hanging light'], [/floor lamp|arc floor/i, 'floor lamp'], [/table lamp/i, 'table lamp'],
+    [/^(ceiling light|recessed light|track light|fluorescent light|light panel)/i, 'ceiling light'], [/wall light|flood light/i, 'wall light'],
+    [/floor opening/i, 'floor opening'], [/^(square|round|steel) column/i, 'column'],
+    [/lounger|deck chair/i, 'lounger'], [/porch swing|hammock/i, 'swing seat'], [/^(cantilever )?parasol/i, 'parasol'],
+    [/grill|pizza oven|outdoor kitchen/i, 'outdoor cooking'], [/fire pit|fire bowl/i, 'fire pit'], [/^(shed|pergola|gazebo|greenhouse)$/i, 'garden building'],
+    [/fence|^gate$/i, 'fence'], [/trampoline|swing set|^slide$|sandbox|playhouse/i, 'play'], [/picnic table|table with parasol/i, 'outdoor table'],
+    [/shrub|hedge|boxwood/i, 'shrub'], [/grass(?!.*vase)(?!es)/i, 'grass'], [/flower bed|vegetable bed/i, 'garden bed'],
+    [/^(tree|pine tree|flowering tree|fruit tree|willow tree|bare tree|group of trees)$/i, 'tree'],
+    [/treadmill|exercise bike|elliptical|rowing machine|weight bench|squat rack|dumbbell/i, 'exercise'], [/step ladder/i, 'step ladder'],
+    [/(pool|ping pong|air hockey|foosball|poker) table/i, 'games table'], [/^(car|compact car|suv|pickup truck)$/i, 'car'], [/bicycle|motorcycle/i, 'bicycle'],
+    [/printer|copier/i, 'printer'], [/christmas tree/i, 'christmas tree'], [/clothes rail/i, 'clothes rail'],
+    [/dining armchair|^chair$|guest chair/i, 'dining chair'], [/shoe bench|dining booth/i, 'bench'], [/^sideboard|^tv unit/i, 'media unit'],
+    [/(large|small) dog|puppy|sleeping dog|^dog$|^cat( sitting| standing)?$|kitten|rabbit|chicken|^horse$/i, 'animal'],
+    [/^(man|woman|girl|teenager|child|toddler|baby|person|black man|asian man|latino man|south asian man|black woman|asian woman|latina woman)\b(?!.*(bed|chair))/i, 'person'],
+  ];
+  // and things with nothing else like them, which are offered nothing but themselves
+  const ALONE = /^(bin$|trash and|wall-mounted tv|speaker|projector screen|aquarium|coat rack|valet stand|toy box|tool chest|lateral file|changing table|high chair|playpen|kids table|desktop computer|wine rack$|wine bottles|serving cart|breakfast bar|basketball hoop|soffit|arched niche|ramp|ladder|railing|beam overhead|chimney|skylight|floor hatch|floor drain|under-cabinet light|lift|furnace|air conditioner|outdoor condenser|thermostat|doorbell|security camera|electrical panel|water heater|water softener|sump pit|sauna|grab bar|rock|pond|stepping stones|mailbox|outdoor shower|fountain|dog house|outdoor lamp post|workbench|lawn mower|ev charger|golf cart|boat|dartboard|drum kit|yoga mat)\b/i;
   function kind(i) {
-    const s = i.style || '';
-    if (i.type !== 'furniture') return i.type;
+    const s = i.style || '', name = i.name;
+    if (DOORS.includes(i.type)) return /garage/i.test(name) ? 'garage door' : /front door|modern door|revolving/i.test(name) ? 'front door' : 'door';
+    if (i.type === 'window') return 'window';
+    if (i.type === 'plant') return 'plant';
+    const first = FIRST.find(([pattern]) => pattern.test(name));
+    if (first) return first[1];
+    if (ALONE.test(name)) return `only:${name}`;
+    if (i.type === 'bed') return s === 'bunk' ? 'kids bed' : 'bed';
+    if (s === 'curtain') return /rod\b|curtain rod/i.test(name) && !/^Curtains/.test(name) ? 'curtain rod' : /blind|shade|shutter/i.test(name) ? 'blind' : 'curtain';
+    if (/rug$/i.test(s) || /^(Rug|Round rug|Square rug|Oval rug|Runner rug|Cowhide rug)\b/.test(name)) return 'rug';
+    if (s === 'kunit' || s === 'kbase') {
+      const u = i.unit || {};
+      if (u.type === 'dishwasher') return 'dishwasher';
+      if (u.kind === 'wall') return 'wall cabinet';
+      if (u.kind === 'tall') return 'tall cabinet';
+      return 'base cabinet';
+    }
+    if (s === 'kfridge') return /wine|drink/i.test(name) ? 'drinks fridge' : 'fridge';
     if (/^basins?(rect)?$/.test(s)) return 'bathroom vanity';
     if (MAKEUP.includes(s)) return 'makeup vanity';
     if (['vstool', 'vchair'].includes(s)) return 'vanity seat';
     if (MIRRORS.includes(s)) return 'mirror';
-    return `group:${i.group}`;
+    if (STYLE_KIND.has(s)) return STYLE_KIND.get(s);
+    if (i.type === 'sofa') return s === 'l' || i.w >= 1.3 ? 'sofa' : 'armchair';
+    if (i.type === 'table') return s === 'chairs' ? 'dining set' : s === 'desk' ? 'desk' : /coffee/i.test(name) ? 'coffee table' : 'table';
+    const named = NAMED.find(([pattern]) => pattern.test(name));
+    if (named) return named[1];
+    if (s === 'dine') return /chair/i.test(name) && !/table/i.test(name) ? 'dining chair' : 'dining set';
+    return `${i.type}:${i.group}`;
   }
 
   /* Which item an element currently is: by the name it was made from, else by style and size. */
@@ -1751,6 +1836,11 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const next = { ...el, type: entry.type, style: entry.style || '' };
     delete next.open;
     delete next.model;
+    // what made it look the way it did goes; what the new one is made of comes with it
+    for (const key of ['unit', 'isle', 'leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'winShape', 'winBars', 'winTrim', 'shutterColour']) delete next[key];
+    for (const key of ['unit', 'isle']) if (entry[key]) next[key] = { ...entry[key] };
+    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'cab', 'front', 'fill']) if (entry[key]) next[key] = entry[key];
+    next.item = entry.name;
     if (entry.real) return { ...next, ...make(entry, el.c), id: el.id, layer: el.layer, label: el.label, angle: el.angle, flip: el.flip };
     if (el.a) {
       if (LINES.includes(entry.type) && entry.type !== 'wall') next.side = el.side || -1;
