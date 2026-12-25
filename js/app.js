@@ -4639,7 +4639,7 @@
   }
 
   /* The kinds of item down the side of the library, each with its picture. */
-  const CATEGORY_ICONS = { All: 'all', 'Ready-made rooms': 'home', Doors: 'door', Windows: 'window', Bedroom: 'bed', 'Seats and built-ins': 'chair',
+  const CATEGORY_ICONS = { All: 'all', 'Ready-made rooms': 'home', Doors: 'door', Windows: 'window', Bedroom: 'bed', 'Seats and built-ins': 'chair', 'Mudroom and entry': 'mudroom',
     Kids: 'kids', Living: 'sofa', Plants: 'plant', Decor: 'decor', Rugs: 'rug', 'Curtains and blinds': 'curtain', Dining: 'dining', Office: 'office', Kitchen: 'kitchen', Bathroom: 'bath',
     'Laundry and utility': 'laundry', 'Heating and cooling': 'heat', Lighting: 'light', Electrical: 'power', 'Stairs and structure': 'stairs',
     Outdoor: 'tree', Pools: 'pool', 'Decks and ground': 'deck', Garden: 'plant', 'Gym and leisure': 'gym', 'Garage and vehicles': 'car',

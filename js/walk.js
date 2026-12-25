@@ -24,7 +24,8 @@
     else if (style === 'usofa') { const d = Math.min(0.85, w * 0.28, h * 0.5); rects = [back(d), left(d), right(d)]; }
     else if ((e.type === 'sofa' && style === 'l') || style === 'lowsectional' || style === 'leathersectional') {
       rects = [back(Math.min(0.95, h * 0.6, w * 0.45)), right(Math.min(1, w * 0.36))];
-    } else if (style === 'lbanquette') { const d = Math.min(0.6, Math.min(w, h) * 0.4); rects = [back(d), left(d)]; }
+    } else if (style === 'cornermud') { const d = Math.min(0.41, w * 0.45, h * 0.45); rects = [back(d), left(d)]; }
+    else if (style === 'lbanquette') { const d = Math.min(0.6, Math.min(w, h) * 0.4); rects = [back(d), left(d)]; }
     const cos = Math.cos(e.angle || 0), sin = Math.sin(e.angle || 0), flip = e.flip ? -1 : 1;
     return rects.map(([x0, y0, x1, y1]) => {
       const u = ((x0 + x1) / 2) * flip, v = (y0 + y1) / 2;

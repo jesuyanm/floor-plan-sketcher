@@ -1689,7 +1689,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const named = BY_NAME.find(([pattern]) => pattern.test(i.name));
     return named ? named[1] : 'On the counter';
   };
-  for (const i of ITEMS) i.group = i.style === 'curtain' ? 'Curtains and blinds' : /rug$/.test(i.style || '') || /^(Rug,|Runner rug|Cowhide rug)/.test(i.name) ? 'Rugs' : homeOf(i);
+  const ENTRY = ['mudbench', 'shoerack', 'halltree', 'slatbench', 'coatrack', 'lockers'];
+  for (const i of ITEMS) i.group = ENTRY.includes(i.style) || i.name === 'Broom cupboard' ? 'Mudroom and entry' : i.style === 'curtain' ? 'Curtains and blinds' : /rug$/.test(i.style || '') || /^(Rug,|Runner rug|Cowhide rug)/.test(i.name) ? 'Rugs' : homeOf(i);
   const KITCHEN_GROUPS = ['Base cabinets', 'Corner cabinets', 'Wall cabinets', 'Pantry and tall', 'Islands and counters', 'Sinks and taps', 'Ranges and cooktops',
     'Ovens and microwaves', 'Range hoods', 'Fridges and dishwashers', 'Backsplashes and shelves', 'On the counter'];
 
@@ -1817,6 +1818,28 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   /* ---------- finished bathrooms, dressing rooms and kitchens (interiors.js) ---------- */
   const inch = (v) => Math.round(v * 254) / 10000;
   const piece = (name, style, w, d, words, extra = {}) => f(name, style, inch(w), inch(d), words, extra);
+  group = 'Mudroom and entry';
+  piece('Mudroom wall, wardrobe, drawers and slatted hook bench, 90 in', 'mudwall', 90, 18, 'mudroom|mud room|built in|built-in storage|entryway|hall tree|coat closet|bench', { tall: inch(90) });
+  piece('Mudroom wall, white fronts, 90 in', 'mudwall', 90, 18, 'mudroom|built in|entryway|white mudroom', { tall: inch(90), unit: { paint: '#efece5' } });
+  piece('Mudroom wall, sage fronts, 90 in', 'mudwall', 90, 18, 'mudroom|built in|entryway|sage mudroom', { tall: inch(90), unit: { paint: '#98a08a' } });
+  piece('Mudroom wardrobe and hook bench, compact, 60 in', 'mudwall', 60, 18, 'mudroom|compact mudroom|small entry|built in', { tall: inch(84) });
+  piece('Mudroom lockers, open, three bays, sage', 'mudlockers', 54, 16, 'mudroom lockers|cubbies|boot cubby|entryway', { tall: inch(84) });
+  piece('Mudroom lockers, open, two bays, white', 'mudlockers', 36, 16, 'mudroom lockers|cubbies|small entry', { tall: inch(84), unit: { paint: '#efece5' } });
+  piece('Mudroom lockers with vented doors, three bays', 'closedlockers', 54, 16, 'mudroom lockers|closed lockers|entryway', { tall: inch(84) });
+  piece('Built-in shoe tower, open shelves and boot space', 'shoewall', 36, 14, 'shoe storage|built in shoe|shoe shelves|shoe wall|boot storage', { tall: inch(84) });
+  piece('Built-in shoe cupboard, shaker doors', 'shoecupboard', 36, 14, 'shoe storage|shoe cupboard|shoe closet|built in shoe', { tall: inch(84) });
+  piece('Shoe bench with two deep drawers and cushion', 'shoebench', 48, 16, 'shoe storage|shoe bench|drawer bench|window seat|entry bench');
+  piece('Slim tip-out shoe cabinet, 10 in deep', 'tipout', 30, 10, 'shoe cabinet|narrow entry|slim shoe storage|flip drawer|small space', { tall: inch(48) });
+  piece('Broom cupboard, tools, bucket and shelves, 24 in', 'broomcab', 24, 16, 'broom storage|broom closet|cleaning cupboard|mop storage|utility', { tall: inch(84) });
+  piece('Broom cupboard, standing open, 24 in', 'broomcab', 24, 16, 'broom storage|broom closet|open broom cupboard|mop', { tall: inch(84), open: 100 });
+  piece('Broom cupboard, slim, 16 in', 'broomcab', 16, 14, 'broom storage|narrow broom cupboard|small space', { tall: inch(71) });
+  piece('Cleaning cupboard, wide, with side shelves, 30 in', 'broomcab', 30, 16, 'broom storage|cleaning cupboard|vacuum cupboard', { tall: inch(84) });
+  piece('Broom and mop rail on the wall', 'toolrail', 30, 6, 'broom holder|mop holder|tool rail|broom storage|small space');
+  piece('Fold-down wall bench with hooks', 'foldbench', 36, 15, 'fold down bench|folding bench|wall seat|small entry|small space');
+  piece('Corner mudroom bench, cubbies, slats and hooks', 'cornermud', 48, 48, 'corner bench|corner mudroom|l shaped bench|small space|entry', { tall: inch(76) });
+  piece('Hall tree with mirror, hooks and drawer bench, 30 in', 'mirrorhall', 30, 15, 'hall tree|entry mirror|narrow entry|small space|exit', { tall: inch(76) });
+  piece('Peg rail with shelf, coats and hat', 'pegrail', 36, 10, 'peg rail|shaker pegs|coat hooks|wall hooks|small space|by the door', { lift: inch(52) });
+  piece('Boot tray with pebbles and rain boots', 'boottray', 30, 15, 'boot tray|wet boots|by the door|back door');
   group = 'Bathroom';
   piece('Vanity, oak on slim legs, square basin and wall tap, 48 in', 'legvanity', 48, 21, 'oak vanity|vanity on legs|vessel basin vanity|bathroom vanity', { tall: inch(36) });
   piece('Vanity, floating walnut, round basin and wall tap, 36 in', 'roundvanity', 36, 21, 'walnut vanity|floating vanity|round basin|vessel basin', { lift: inch(12), tall: inch(26) });
@@ -1904,7 +1927,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
     if (entry.fill) base.fill = entry.fill;
-    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'noChairs', 'look']) if (entry[key]) base[key] = entry[key];
+    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'noChairs', 'look', 'open']) if (entry[key]) base[key] = entry[key];
     if (entry.type === 'window') { if (entry.tall) base.tall = entry.tall; if (entry.lift !== undefined) base.lift = entry.lift; }
     if (entry.stair) base.stair = { ...entry.stair };
     if (entry.cab) base.cab = entry.cab;
@@ -2158,6 +2181,17 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
       put('Ceiling light', 1.4, 1.6),
     ]);
   }
+  room('Mudroom, built-in wall and broom cupboard', 2.9, 2.3, 'Mudroom', [
+    on('Single door', 'bottom', end(0.15)), on('Mudroom wall, wardrobe, drawers and slatted hook bench, 90 in', 'top'),
+    on('Broom cupboard, tools, bucket and shelves, 24 in', 'left', 0.85), on('Boot tray with pebbles and rain boots', 'bottom', 0.25),
+    put('Ceiling light', 1.45, 1.25),
+  ]);
+  room('Small entry, lockers and slim shoe cabinet', 1.8, 1.8, 'Entry', [
+    on('Single door', 'bottom', 0.12), on('Mudroom lockers, open, two bays, white', 'top'),
+    on('Slim tip-out shoe cabinet, 10 in deep', 'left', 0.55), on('Peg rail with shelf, coats and hat', 'right', 0.5, 52 * 0.0254),
+    put('Ceiling light', 0.9, 0.95),
+  ]);
+  for (const set of SETS.slice(-2)) set.wallTrim = 'none'; // plain walls behind the built-ins
   room('Bathroom with tub', 2.4, 2.1, 'Bathroom', [
     on('Narrow door', 'right', end(0.1)), on('Small window', 'left', 0.9),
     on('Bathtub', 'top', 0), on('Vanity unit, wood top, dark front', 'bottom', 0, 0.4),
@@ -2412,7 +2446,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const out = [];
     if (set.walls) {
       const corners = [[0, 0], [set.w, 0], [set.w, set.h], [0, set.h]];
-      out.push({ type: 'room', label: set.label, pts: corners.map(([x, y]) => ({ x: origin.x + x, y: origin.y + y })) }); // ceilings start flat; others are chosen
+      out.push({ type: 'room', label: set.label, ...(set.wallTrim ? { wallTrim: set.wallTrim } : {}), pts: corners.map(([x, y]) => ({ x: origin.x + x, y: origin.y + y })) }); // ceilings start flat; others are chosen
     }
     set.parts.forEach((part, index) => {
       const entry = entryNamed(part.name);

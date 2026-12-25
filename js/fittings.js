@@ -1351,6 +1351,8 @@
   for (const style of Kids.PLANS) add(style, (k) => Kids.plan(k, style, k.el || {}, { line, dot }));
   const Nook = typeof module !== 'undefined' && module.exports ? require('./nook.js') : root.Nook;
   for (const style of Nook.PLANS) add(style, (k) => Nook.plan(k, style, k.el || {}, { line, dot }));
+  const Mudroom = typeof module !== 'undefined' && module.exports ? require('./mudroom.js') : root.Mudroom;
+  for (const style of Mudroom.PLANS) add(style, (k) => Mudroom.plan(k, style, k.el || {}, { line, dot }));
   for (const style of Laundry.PLANS) add(style, (k) => Laundry.plan(k, style, k.el || {}, { line, dot }));
   /* the built-out fireplaces and media walls */
   const Hearths = typeof module !== 'undefined' && module.exports ? require('./hearths.js') : root.Hearths;

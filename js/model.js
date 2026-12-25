@@ -172,6 +172,8 @@
     'range', 'krange', 'stove', 'microwave', 'bunk', 'stairbunk', 'widebunk', 'toybins', 'kidwardrobe', 'playkitchen', 'opencloset',
   ]) OPENS[style] = 0;
   OPENS.folddesk = 100;
+  OPENS.foldbench = 100;
+  for (const style of ['mudwall', 'closedlockers', 'shoecupboard', 'shoebench', 'tipout', 'broomcab', 'mirrorhall']) OPENS[style] = 0;
   /* Tables and desks that come with chairs: for these the same control pulls the chairs out. */
   const SEATING = ['chairs', 'dine', 'desk', 'ldesk', 'execdesk', 'builtindesk', 'kidstable', 'nook', 'poker', 'conference', 'roundset', 'kdesk', 'loft', 'oakdesk'];
   for (const style of SEATING) OPENS[style] = 0;
@@ -179,14 +181,22 @@
      room. `reach` keeps the open depth, `h` is what it takes up now, and its back stays where it is on the wall. */
   const IRON_SHUT = 0.19, IRON_DOOR = 0.62; // the cabinet with its knob; with the door swung out
   function folded(el) {
+    if (el.style === 'foldbench' && el.c && el.h > 0) { // a wall seat: flat against the wall when up
+      const share = (el.open >= 0 ? Math.min(100, el.open) : 100) / 100;
+      return resized(el, share <= 0 ? 0.1 : Math.max(0.1, 0.06 + 0.32 * Math.cos((1 - share) * (Math.PI / 2))));
+    }
     if (el.style !== 'ironing' || (el.unit || {}).kind !== 'wall' || !el.c || !(el.h > 0)) return el;
     const was = el.reach || (el.h > 0.4 ? el.h : 1.0414), reach = el.h > was ? el.h : was;
     const share = (el.open >= 0 ? Math.min(100, el.open) : 100) / 100;
     const s = Math.sin(share * (Math.PI / 2));
     const h = share <= 0 ? IRON_SHUT : Math.min(reach, Math.max(IRON_DOOR, 0.12 + (0.78 + s * (reach - 0.86)) * s));
-    if (el.reach === reach && Math.abs(el.h - h) < 1e-9) return el;
+    return resized(el, h, el.reach === reach ? {} : { reach });
+  }
+  /* The same thing made `h` deep, its back staying where it is. */
+  function resized(el, h, more = {}) {
+    if (!Object.keys(more).length && Math.abs(el.h - h) < 1e-9) return el;
     const a = el.angle || 0, d = (h - el.h) / 2;
-    return { ...el, reach, h, c: { ...el.c, x: el.c.x - Math.sin(a) * d, y: el.c.y + Math.cos(a) * d } };
+    return { ...el, ...more, h, c: { ...el.c, x: el.c.x - Math.sin(a) * d, y: el.c.y + Math.cos(a) * d } };
   }
   const seating = (el) => SEATING.includes(el.style || '') && !(el.dine && (el.dine.base === '' || el.dine.seats === 0));
   const chaired = (el) => seating(el) && !el.noChairs && !(['desk', 'kdesk', 'oakdesk'].includes(el.style) && el.h < 0.8 && (el.unit || {}).kind !== 'corner');

@@ -514,7 +514,7 @@
   }
 
   const DRAW = { stepladder, highchair, treadmill, bike, exbike, printer, copier, ironing, iron, dryrack, shoerack, vacuum, robovac };
-  const Household = { DRAW };
+  const Household = { DRAW, pairs };
   if (node) module.exports = Household;
   else root.Household = Household;
 })(this);
