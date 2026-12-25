@@ -800,7 +800,7 @@
   add('linearpendant', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); const n = Math.max(3, Math.round(k.w / 0.2)); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, 0, 0.035); });
   add('larder4 openlarder larderwall', (k) => { k.rect(k.x, k.y, k.w, k.h); const n = Math.max(2, Math.round(k.w / 0.6)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, -k.y); line(k, k.x, -k.y - 0.05, -k.x, -k.y - 0.05); });
   add('niche', (k) => { k.rect(k.x, k.y, k.w, k.h); const side = Math.min(0.12, k.w * 0.14); line(k, k.x + side, k.y, k.x + side, -k.y); line(k, -k.x - side, k.y, -k.x - side, -k.y); });
-  add('splashtile splashslab splashzellige worktopslab', (k) => k.rect(k.x, k.y, k.w, k.h));
+  add('splashtile splashslab splashzellige splashvert potfiller worktopslab', (k) => k.rect(k.x, k.y, k.w, k.h));
   add('chimneyhood', (k) => { k.rect(k.x, k.y, k.w, k.h); k.rect(-k.w * 0.17, k.y, k.w * 0.34, k.h * 0.55); });
   add('kitchentap', (k) => { k.rect(-0.02, k.y + 0.02, 0.04, k.h - 0.04); line(k, -0.06, -k.y - 0.02, 0.06, -k.y - 0.02); });
   add('ramp', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x + 0.15, 0, -k.x - 0.15, 0); arrowHead(k, -k.x - 0.15, 0, 0.2, 0); line(k, k.x, -k.y, -k.x, 0); line(k, k.x, k.y, -k.x, 0); });

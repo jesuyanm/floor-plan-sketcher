@@ -582,6 +582,7 @@
   f('Backsplash, subway tile', 'splashtile', 1.8, 0.02, 'backsplash|splashback|subway tile', { lift: 0.9, tall: 0.5 });
   f('Backsplash, marble slab', 'splashslab', 1.8, 0.02, 'marble backsplash', { lift: 0.9, tall: 0.5 });
   f('Backsplash, zellige squares', 'splashzellige', 1.8, 0.02, 'zellige|zellige backsplash', { lift: 0.9, tall: 0.5 });
+  f('Backsplash, vertical ivory tile', 'splashvert', 1.8, 0.02, 'vertical subway tile|ivory tile|handmade tile', { lift: 0.9, tall: 0.5 });
   f('Countertop, marble slab', 'worktopslab', 1.8, 0.63, 'countertop|worktop slab', { lift: 0.86, tall: 0.04 });
   f('Kitchen tap, brass gooseneck', 'kitchentap', 0.14, 0.26, 'tap|faucet', { lift: 0.9 });
   f('Chimney hood, stainless', 'chimneyhood', 0.9, 0.5, 'chimney hood|exhaust hood|stainless hood', { lift: 1.55 });
@@ -1430,6 +1431,19 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     ['farmhouse with drainboard', 1.4, 'farmhouse drainboard', { type: 'farmdrainer', faucet: 'pillar' }],
     ['vintage, two pillar taps', 0.9, 'vintage sink|belfast sink|pillar taps', { type: 'farm', faucet: 'pillar', tap: 'chrome' }],
   ]) basin(`Sink cabinet, ${name}`, w, words, unit);
+  group = 'Backsplashes and shelves';
+  for (const [name, metal] of [['brass', 'brass'], ['black', 'black']]) f(`Pot filler, ${name}`, 'potfiller', 0.45, 0.14, 'pot filler|pot tap|tap over the stove', { lift: 1.25, tall: 0.12, unit: { metal } });
+  const shelf = (name, w, unit, tall = 0.76) => f(name, 'kshelf', w, 0.28, 'shelf|shelves|floating shelves|open shelves|oak shelves', { unit, lift: 1.4, tall });
+  for (const [look, bracket] of [['floating', 'hidden'], ['on brass brackets', 'brass'], ['on oak corbels', 'corbel'], ['on black iron brackets', 'iron'], ['with brass gallery rails', 'rail']]) {
+    for (const w of [0.45, 0.9]) shelf(`Three oak shelves ${look}, ${Math.round(w * 100)} cm`, w, { bracket, count: 3 });
+  }
+  for (const [look, wood] of [['walnut', 'walnut'], ['pale oak', 'light'], ['white', 'white'], ['black', 'black']]) shelf(`Three ${look} floating shelves, 60 cm`, 0.6, { bracket: 'hidden', wood, count: 3 });
+  shelf('Two floating oak shelves, 90 cm', 0.9, { bracket: 'hidden', count: 2 }, 0.42);
+  shelf('Single floating oak shelf, 1.2 m', 1.2, { bracket: 'hidden', count: 1 }, 0.05);
+  shelf('Single oak shelf on brass brackets, 90 cm', 0.9, { bracket: 'brass', count: 1 }, 0.032);
+  for (const [name, style] of [['marble slab', 'splashslab'], ['subway tile', 'splashtile'], ['zellige squares', 'splashzellige'], ['vertical ivory tile', 'splashvert']]) {
+    for (const w of [1.8, 2.7]) f(`Full-height backsplash, ${name}, ${w} m`, style, w, 0.02, `tall backsplash|${name} backsplash|splashback`, { lift: 0.9, tall: 1.5 });
+  }
   group = 'Fridges and dishwashers';
   const wash = (name, w, words, unit) => fit(name, 'kbase', w, 0.6, `dishwasher|${words}`, { type: 'dishwasher', ...unit });
   for (const [name, w, words, unit] of [
@@ -1476,7 +1490,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Pantry and tall': 'pantry larder4 openlarder larderwall pantrywall ovenwall kpantry', 'Islands and counters': 'ucounter shakerisland waterfall kisland worktopslab',
     'Sinks and taps': 'sinkbase doublesink drainsink kitchentap blacktap', 'Ranges and cooktops': 'range cooktop hobbase stove', 'Ovens and microwaves': 'walloven oventower microwave',
     'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge kfridge kdishtop freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
-    'Backsplashes and shelves': 'splashtile splashslab splashzellige oakshelves', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
+    'Backsplashes and shelves': 'splashtile splashslab splashzellige splashvert potfiller oakshelves kshelf', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
     Decor: 'charcoalrug waverug', Lighting: 'brasspendant branchlight domependant linearpendant jointlamp', Electrical: 'outlet',
     'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk', Bathroom: 'drawervanity showerdoor',
     Bedroom: 'wardrobe', 'Dividers and partitions': 'slatwall',
@@ -1647,6 +1661,15 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const on = (name, wall, place = null, lift = 0) => ({ name, wall, place, lift });
   const put = (name, x, y, turn = 0, lift = 0) => ({ name, x, y, turn, lift });
   const kitchenSet = (name, w, h, parts) => SETS.push({ group: 'Kitchen sets', name, type: 'set', w, h, walls: false, grouped: true, parts });
+  // the sink under a window: full-height marble, and open shelves to each side of where the window goes
+  kitchenSet('Sink wall with open shelves each side', 2.7, 0.62, [
+    put('Full-height backsplash, marble slab, 2.7 m', 1.35, 0.01), put('Three-drawer base, 90 cm', 0.45, 0.31), put('Sink cabinet, white farmhouse', 1.35, 0.31), put('Cabinet, drawers, any width', 2.25, 0.31),
+    put('Three oak shelves on oak corbels, 45 cm', 0.3, 0.14), put('Three oak shelves on oak corbels, 45 cm', 2.4, 0.14),
+  ]);
+  kitchenSet('Range wall with floating shelves and plaster hood', 2.7, 0.65, [
+    put('Full-height backsplash, vertical ivory tile, 2.7 m', 1.35, 0.01), put('Three-drawer base, 90 cm', 0.45, 0.33), put('Three-drawer base, 90 cm', 2.25, 0.33),
+    put('Range, six burners', 1.35, 0.33), put('Plaster hood, tapered, oak band', 1.35, 0.26), put('Pot filler, brass', 1.35, 0.09),
+    put('Three pale oak floating shelves, 60 cm', 0.34, 0.15), put('Three pale oak floating shelves, 60 cm', 2.36, 0.15)]);
   const room = (name, w, h, label, parts, ceiling) => SETS.push({ group: 'Ready-made rooms', name, type: 'set', w, h, walls: true, label, parts, ...(ceiling ? { ceiling } : {}) });
   const yard = (name, w, h, parts) => SETS.push({ group: 'Ready-made yards', name, type: 'set', w, h, walls: false, parts });
 

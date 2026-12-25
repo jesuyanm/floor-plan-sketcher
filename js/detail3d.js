@@ -115,12 +115,25 @@
     const crown = (t, y0 = 0) => {
       if (el.cab === 'none') return;
       let top2 = y0 + t;
-      if (el.cab === 'ceiling') {
-        const reach = k.tall - base - 0.1;
-        if (reach > top2 + 0.02) { box(-hw, -front, w, h - 0.02, top2, reach, C.wood); top2 = reach; }
+      if (el.cab === 'ceiling' || el.cab === 'stacked') { // a plain panel up to the moulding, or a second cupboard
+        const reach = k.tall - base - 0.07;
+        if (reach > top2 + 0.02) {
+          box(-hw, -front, w, h - 0.025, top2, reach, C.wood);
+          if (el.cab === 'stacked' && reach - top2 >= 0.18) {
+            const n = Math.max(1, Math.round(w / 0.5)), each = w / n, rows = reach - top2 > 1 ? 2 : 1, rise = (reach - top2 - 0.012) / rows;
+            for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
+              shaker(face, -hw + i * each + 0.004, each - 0.008, top2 + 0.01 + r * rise, top2 + 0.006 + (r + 1) * rise, C.wood, C.brass, i % 2 ? 'left' : 'right');
+            }
+          }
+          top2 = reach;
+        }
       }
-      const steps = el.cab === 'ceiling' ? [[0.012, 0.025], [0.024, 0.025], [0.042, 0.03], [0.058, 0.02]] : [[0.008, 0.018], [0.02, 0.022], [0.034, 0.022]];
-      for (const [out, rise] of steps) { box(-hw - out, -front, w + 2 * out, h + out, top2, top2 + rise, C.wood); top2 += rise; }
+      // the moulding stops flush on a side with a neighbour, so two runs of it never cross
+      const join = el.join || {};
+      for (const [out, rise] of [[0.008, 0.018], [0.02, 0.022], [0.034, 0.022]]) {
+        const left = join.cl ? 0 : out, right = join.cr ? 0 : out;
+        box(-hw - left, -front, w + left + right, h + out, top2, top2 + rise, C.wood); top2 += rise;
+      }
       if (el.cab === 'full' && y0 > 0) box(-hw, front - 0.045, w, 0.022, y0 - 0.045, y0, C.wood); // the light rail
     };
 
@@ -512,6 +525,19 @@
       }
     };
 
+    /* A piece of a backsplash, with windows, doors and the like cut out of it. It is a thin skin on the wall, so
+       that shelves and whatever else hangs there stand in front of it. */
+    const skin = Math.min(h, 0.01), rise = (el.join && el.join.rise) || 0;
+    const splash = (x, y, bw, bd, z0, z1, c, o) => {
+      let parts = [[x, x + bw, z0, z1]];
+      for (const cut of (el.join && el.join.cuts) || []) {
+        const lo = cut.z0 - base, hi = cut.z1 - base;
+        parts = parts.flatMap(([a, b, p, q]) => (cut.x1 <= a || cut.x0 >= b || hi <= p || lo >= q ? [[a, b, p, q]]
+          : [[a, cut.x0, p, q], [cut.x1, b, p, q], [Math.max(a, cut.x0), Math.min(b, cut.x1), p, lo], [Math.max(a, cut.x0), Math.min(b, cut.x1), hi, q]]));
+      }
+      for (const [a, b, p, q] of parts) if (b - a > 0.004 && q - p > 0.004) box(a, y, b - a, bd, p, q, c, o);
+    };
+
     const shape = {
       dresser: () => drawers(top, top > 1.1 ? 5 : 3, w > 0.9 ? 2 : 1),
       vanity: () => drawers(top, 2, w > 0.7 ? 2 : 1),
@@ -832,19 +858,35 @@
       /* ---------- tall pantry cabinets ---------- */
       /* ---------- kitchen parts added on their own ---------- */
       splashtile: () => { // white subway tiles in a running bond, grout showing between
-        const t = high(0.5), rows = Math.max(1, Math.round(t / 0.077)), tall = t / rows;
-        box(-hw, -front, w, h * 0.5, 0, t, C.grey);
+        const t = high(0.5) + rise, rows = Math.max(1, Math.round(t / 0.077)), tall = t / rows;
+        splash(-hw, -front, w, skin * 0.5, 0, t, C.grey);
         for (let r = 0; r < rows; r++) for (let x = -hw - (r % 2) * 0.076; x < hw - 0.004; x += 0.152) {
           const a = Math.max(-hw, x), b = Math.min(hw, x + 0.149);
-          if (b - a > 0.01) box(a, -front + h * 0.5, b - a, h * 0.5, r * tall, r * tall + tall - 0.003, C.white);
+          if (b - a > 0.01) splash(a, -front + skin * 0.5, b - a, skin * 0.5, r * tall, r * tall + tall - 0.003, C.white);
         }
       },
-      splashslab: () => box(-hw, -front, w, h, 0, high(0.5), C.marble),
+      splashvert: () => { // narrow handmade tiles stood upright in straight columns, each a little its own ivory
+        const t = high(0.5) + rise, rows = Math.max(1, Math.round(t / 0.155)), tall = t / rows, shades = ['#efe8d8', '#e9e1ce', '#f3eee1', '#ece4d3'];
+        const n = Math.max(1, Math.round(w / 0.055)), wide = w / n;
+        splash(-hw, -front, w, skin * 0.5, 0, t, C.grey);
+        for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) splash(-hw + i * wide, -front + skin * 0.5, wide - 0.003, skin * 0.5, r * tall, r * tall + tall - 0.003, shades[(i * 5 + r * 3 + (i >> 2)) % 4], { mat: 'gloss' });
+      },
+      splashslab: () => splash(-hw, -front, w, skin, 0, high(0.5) + rise, C.marble),
       splashzellige: () => { // small square glazed tiles, each a slightly different shade
-        const t = high(0.5), rows = Math.max(1, Math.round(t / 0.1)), tall = t / rows, shades = ['#eee8dc', '#e6dfd0', '#f2eee5', '#e9e1cf'];
+        const t = high(0.5) + rise, rows = Math.max(1, Math.round(t / 0.1)), tall = t / rows, shades = ['#eee8dc', '#e6dfd0', '#f2eee5', '#e9e1cf'];
         const n = Math.max(1, Math.round(w / 0.1)), wide = w / n;
-        box(-hw, -front, w, h * 0.5, 0, t, C.grey);
-        for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) box(-hw + i * wide, -front + h * 0.5, wide - 0.003, h * 0.5 - ((i * 5 + r * 3) % 3) * 0.001, r * tall, r * tall + tall - 0.003, shades[(i * 7 + r * 3) % 4], { mat: 'gloss' });
+        splash(-hw, -front, w, skin * 0.5, 0, t, C.grey);
+        for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) splash(-hw + i * wide, -front + skin * 0.5, wide - 0.003, skin * 0.5 - ((i * 5 + r * 3) % 3) * 0.0005, r * tall, r * tall + tall - 0.003, shades[(i * 7 + r * 3) % 4], { mat: 'gloss' });
+      },
+      potfiller: () => { // a jointed tap on the wall over the range, folded out halfway
+        const metal = (el.unit && el.unit.metal) === 'black' ? '#2b2b2c' : '#b28a4a', z = 0.06;
+        round(0, -front + 0.008, 0.035, 0.008, z - 0.035, z + 0.035, metal);
+        box(-0.012, -front, 0.024, 0.06, z - 0.012, z + 0.012, metal);
+        box(-0.012, -front + 0.05, w * 0.42, 0.022, z - 0.011, z + 0.011, metal);
+        round(w * 0.42 - 0.012, -front + 0.061, 0.018, 0.018, z - 0.03, z + 0.05, metal);
+        box(w * 0.42 - 0.012 - w * 0.3, -front + 0.05, w * 0.3, 0.022, z + 0.03, z + 0.05, metal);
+        round(w * 0.12 - 0.012, -front + 0.061, 0.014, 0.014, z - 0.07, z + 0.04, metal);
+        box(0.02, -front + 0.03, 0.012, 0.05, z - 0.006, z + 0.006, metal);
       },
       chimneyhood: () => { // a stainless canopy with its duct running up
         const t = high(0.9);

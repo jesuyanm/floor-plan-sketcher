@@ -29,7 +29,7 @@
       'openlarder', 'larderwall', 'pantrywall', 'ovenwall', 'fridgesurround', 'steelfridge', 'frenchfridge', 'winecooler', 'trashpull', 'kfridge', 'kpantry'].includes(el.style)))
     || el.type === 'fridge';
   /* Things up on the wall only line up with other things up on the wall. */
-  const high = (el) => (el.lift > 0 && el.lift >= 1) || ['wallcab', 'glasscab', 'reededcab'].includes(el.style) || !!unitOf(el).wall || unitOf(el).kind === 'wall';
+  const high = (el) => (el.lift > 0 && el.lift >= 1) || ['wallcab', 'glasscab', 'reededcab', 'kshelf'].includes(el.style) || !!unitOf(el).wall || unitOf(el).kind === 'wall';
 
   const turned = (v, a) => ({ x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) });
   const local = (of, p) => turned({ x: p.x - of.c.x, y: p.y - of.c.y }, -(of.angle || 0));
@@ -90,8 +90,93 @@
     return best ? { ...el, c: best.c, angle: best.angle } : el;
   }
 
+  /* How far off the floor a hung cabinet or hood starts, or null for anything a backsplash does not stop under. */
+  const underside = (o) => {
+    const style = o.style || '', s = unitOf(o);
+    const hung = ['wallcab', 'glasscab', 'reededcab', 'underlight'].includes(style) || (style === 'kunit' && s.kind === 'wall') || (style === 'kcorner' && s.wall);
+    if (hung) return o.lift > 0 ? o.lift : 1.4;
+    return /hood$/.test(style) && o.lift > 1 ? o.lift : null;
+  };
+
+  /* A backsplash covers wall and nothing else: it is cut round windows, doors and openings, trim and all, stops
+     where its wall ends, and climbs to meet the underside of a cabinet or hood hung a little above it.
+     { cuts: [{ x0, x1 } along its face, { z0, z1 } off the floor], rise: how much taller it is drawn }. */
+  function splashes(elements, height, of) {
+    const tiles = elements.filter((e) => e.c && String(e.style || '').startsWith('splash'));
+    if (!tiles.length) return;
+    const holes = elements.filter((e) => e.a && e.b && ['window', 'door', 'opening', 'sliding'].includes(e.type));
+    const walls = elements.filter((e) => e.type === 'wall' && e.a && e.b);
+    for (const a of tiles) {
+      const hw = a.w / 2, back = -a.h / 2, sill0 = a.lift > 0 ? a.lift : 0, own = sill0 + (a.tall > 0 ? a.tall : 0.5);
+      // on the same wall: running the same way, within the thickness of a wall of the tile's back
+      const behind = (from, to) => {
+        const p = local(a, from), q = local(a, to);
+        return Math.abs(p.y - q.y) <= 0.05 && p.y <= back + 0.15 && p.y >= back - 0.35 ? [Math.min(p.x, q.x), Math.max(p.x, q.x)] : null;
+      };
+      const cuts = [], cut = (x0, x1, z0, z1) => { x0 = Math.max(-hw, x0); x1 = Math.min(hw, x1); if (x1 - x0 > 0.02 && z1 - z0 > 0.01) cuts.push({ x0, x1, z0, z1 }); };
+
+      // hung cabinets and hoods just above: the tile runs up to meet them
+      const meets = elements.flatMap((o) => {
+        const low = o.c ? underside(o) : null;
+        if (low === null || low <= own + 0.005 || low - own > 0.7 || Math.abs(wrap((o.angle || 0) - (a.angle || 0))) > 0.04) return [];
+        const p = local(a, o.c);
+        if (Math.abs(p.y - o.h / 2 - back) > 0.15 || p.x + o.w / 2 <= -hw || p.x - o.w / 2 >= hw) return [];
+        return [{ x0: Math.max(-hw, p.x - o.w / 2), x1: Math.min(hw, p.x + o.w / 2), z: low }];
+      });
+      const top = meets.reduce((z, m) => Math.max(z, m.z), own), rise = top - own;
+      if (rise > 0) { // above its own height it shows only where something is there to meet
+        const xs = [...new Set([-hw, hw, ...meets.flatMap((m) => [m.x0, m.x1])])].sort((x, y) => x - y);
+        for (let i = 0; i + 1 < xs.length; i++) {
+          const mid = (xs[i] + xs[i + 1]) / 2, reach = meets.reduce((z, m) => (mid > m.x0 && mid < m.x1 ? Math.max(z, m.z) : z), own);
+          cut(xs[i], xs[i + 1], reach, top);
+        }
+      }
+
+      for (const o of holes) {
+        const span = behind(o.a, o.b);
+        if (!span) continue;
+        const window_ = o.type === 'window';
+        const sill = !window_ ? 0 : o.lift >= 0 ? o.lift : o.style === 'high' ? height - 0.7 : o.style === 'picture' ? 0.5 : 0.9;
+        let head = sill + (o.tall > 0 ? o.tall : !window_ ? 2.05 : o.style === 'high' ? 0.5 : o.style === 'picture' ? 1.6 : 1.2);
+        if (window_ && o.winTop) head = height; // to the ceiling, or with its moulding filling the rest
+        cut(span[0] - 0.035, span[1] + 0.035, window_ ? sill - 0.09 : 0, head + 0.065);
+      }
+
+      const runs = walls.map((w) => behind(w.a, w.b)).filter(Boolean).filter(([x0, x1]) => x1 > -hw && x0 < hw);
+      if (runs.length) {
+        const from = Math.min(...runs.map((r) => r[0])), to = Math.max(...runs.map((r) => r[1]));
+        cut(-hw, from - 0.08, 0, Math.max(top, height));
+        cut(to + 0.08, hw, 0, Math.max(top, height));
+      }
+      if (cuts.length) of(a).cuts = cuts;
+      if (rise > 0) of(a).rise = rise;
+    }
+  }
+
+  /* Two cupboards side by side share one run of moulding: it does not stick out into the neighbour. */
+  const CROWNED = ['kunit', 'wallcab', 'glasscab', 'reededcab', 'kcorner', 'kpantry', 'pantry', 'ktower', 'kfridge', 'pantrywall', 'ovenwall', 'larder4', 'openlarder', 'larderwall', 'bookshelf', 'builtinshelves'];
+  const crowned = (e) => e.c && CROWNED.includes(e.style) && !(e.style === 'kunit' && (unitOf(e).kind || 'base') === 'base') && !(e.style === 'kcorner' && !unitOf(e).wall);
+  const crownTop = (e, height) => {
+    if (e.cab === 'ceiling' || e.cab === 'stacked' || e.reach) return height;
+    const hung = underside(e), kind = unitOf(e).kind;
+    return (e.lift > 0 ? e.lift : hung || 0) + (e.tall > 0 ? e.tall : hung !== null ? 0.75 : e.style === 'pantry' ? 2.1 : kind === 'tall' ? 2.4 : 2.2);
+  };
+  function crowns(elements, of) {
+    const all = elements.filter(crowned);
+    for (const a of all) {
+      for (const b of all) {
+        if (a === b || Math.abs(wrap((b.angle || 0) - (a.angle || 0))) > 0.04) continue;
+        const p = local(a, b.c);
+        if (Math.abs((p.y - b.h / 2) + a.h / 2) > 0.08 || Math.abs(Math.abs(p.x) - (a.w + b.w) / 2) > 0.035) continue;
+        // a shorter neighbour leaves this crown free to turn the corner above it
+        if (crownTop(b, 9) < crownTop(a, 9) - 0.03) continue;
+        of(a)[p.x > 0 ? 'cr' : 'cl'] = true;
+      }
+    }
+  }
+
   /* For each cabinet, the sides that meet a neighbour ({ l, r, f }) and the hole a sink set over it needs. */
-  function joins(elements) {
+  function joins(elements, height = 2.74) {
     const out = new Map();
     const of = (el) => { if (!out.has(el.id)) out.set(el.id, {}); return out.get(el.id); };
     const bases = elements.filter((e) => e.c && topped(e));
@@ -107,6 +192,8 @@
         }
       }
     }
+    splashes(elements, height, of);
+    crowns(elements, of);
     for (const s of elements) {
       if (s.type !== 'sink' || !s.c) continue;
       for (const a of bases) {
@@ -833,9 +920,27 @@
     }
     if (el.cab !== 'none') {
       let up = tall;
-      if (el.cab === 'ceiling') { const reach = (k.tall || 2.4) - 0.1; if (reach > up) { box(-hw, -hd, hw, yf, up, reach, C.wood); up = reach; } }
-      for (const [out, rise] of [[0.008, 0.018], [0.02, 0.022], [0.034, 0.022]]) { box(-hw - out, -hd, hw + out, hd + out - PROUD, up, up + rise, C.wood); up += rise; }
+      if (toCeiling(el)) { const reach = (k.tall || 2.4) - 0.07; if (reach > up) { above(t, -hw, hw, yf, up, reach); up = reach; } }
+      moulding(t, up);
     }
+  }
+
+  /* The space between a cupboard and the ceiling: a plain panel, or a second cupboard with doors of its own. */
+  function above(t, x0, x1, yf, from, to) {
+    const { el, box, front } = t;
+    box(x0, -t.hd, x1, yf, from, to, t.C.wood);
+    if (el.cab !== 'stacked' || to - from < 0.18) return;
+    const w = x1 - x0, n = Math.max(1, Math.round(w / 0.5)), each = (w - 0.008) / n, rows = to - from > 1 ? 2 : 1, rise = (to - from - 0.012) / rows;
+    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
+      front(x0 + 0.004 + i * each + 0.002, each - 0.006, from + 0.01 + r * rise, from + 0.006 + (r + 1) * rise, i % 2 ? 'left' : 'right', yf);
+    }
+  }
+  const toCeiling = (el) => el.cab === 'ceiling' || el.cab === 'stacked';
+  /* The stepped moulding along the top, `from` upwards, stopping flush on a side that has a neighbour. */
+  function moulding(t, from, x0 = -t.hw, x1 = t.hw, y1 = t.hd - PROUD) {
+    const join = t.el.join || {};
+    let up = from;
+    for (const [out, rise] of [[0.008, 0.018], [0.02, 0.022], [0.034, 0.022]]) { t.box(x0 - (join.cl ? 0 : out), -t.hd, x1 + (join.cr ? 0 : out), y1 + out, up, up + rise, t.C.wood); up += rise; }
   }
 
   /* ---------- hoods built as a feature ---------- */
@@ -1207,12 +1312,12 @@
     }
     if (!s.surround) return;
     // tall panels each side and a deep cupboard across the top
-    const top = Math.max(H + 0.34, el.tall > 0 ? el.tall : 2.3);
+    const top = toCeiling(el) ? Math.max(H + 0.34, (t.k.tall || 2.4) - t.k.base - 0.07) : Math.max(H + 0.34, el.tall > 0 ? el.tall : 2.3);
     for (const x of [-hw, hw - 0.038]) box(x, -hd, x + 0.038, hd, 0, top, C.wood);
     box(-hw + 0.038, -hd, hw - 0.038, hd - PROUD, H + 0.03, top, C.wood);
     const n = w > 0.75 ? 2 : 1, each = (w - 0.076) / n;
     for (let i = 0; i < n; i++) t.front(-hw + 0.041 + i * each, each - 0.006, H + 0.045, top - 0.015, i ? 'left' : 'right');
-    if (el.cab !== 'none') for (const [out, z0, z1] of [[0.008, 0, 0.018], [0.02, 0.018, 0.04], [0.034, 0.04, 0.062]]) box(-hw - out, -hd, hw + out, hd + out, top + z0, top + z1, C.wood);
+    if (el.cab !== 'none') moulding(t, top, -hw, hw, hd);
   }
 
   /* ---------- pantries ---------- */
@@ -1247,8 +1352,8 @@
     const crown = () => {
       if (el.cab === 'none') return;
       let up = H;
-      if (el.cab === 'ceiling') { const reach = (k.tall || 2.4) - k.base - 0.1; if (reach > up) { box(-hw, -hd, hw, yf, up, reach, C.wood); up = reach; } }
-      for (const [out, rise] of [[0.008, 0.018], [0.02, 0.022], [0.034, 0.022]]) { box(-hw - out, -hd, hw + out, hd + out - PROUD, up, up + rise, C.wood); up += rise; }
+      if (toCeiling(el)) { const reach = (k.tall || 2.4) - k.base - 0.07; if (reach > up) { above(t, -hw, hw, yf, up, reach); up = reach; } }
+      moulding(t, up);
     };
 
     if (type === 'walkin' || type === 'walkinl') {
@@ -1338,7 +1443,48 @@
     crown();
   }
 
-  const draws = { kdishtop: dishtop, kfridge: fridge, kpantry: pantry, kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
+  /* ---------- open shelves on the wall ---------- */
+  const SHELFWOOD = { oak: '#c6a57c', light: '#d9bd93', walnut: '#7a5a43', white: '#f1eee7', black: '#34322f' };
+  /* Everyday things set out along a shelf, a different group for each `seed`, none taller than `room`. */
+  const dressed = (t, x0, x1, y, deep, z, room, seed) => {
+    const { box, round, C } = t, cy = y + deep * 0.5;
+    for (let x = x0 + 0.03, i = seed; ; i++) {
+      const kind = ((i * 3 + seed) % 6 + 6) % 6, wide = [0.17, 0.1, 0.15, 0.13, 0.19, 0.09][kind];
+      if (x + wide > x1 - 0.02) return;
+      const mid = x + wide / 2, up = (v) => Math.min(v, room);
+      if (kind === 0) for (let n = 0; n < 5; n++) round(mid, cy, 0.08 - (n % 2) * 0.004, 0.08 - (n % 2) * 0.004, z + n * 0.014, z + n * 0.014 + 0.01, '#f4f2ec'); // plates
+      else if (kind === 1) { round(mid, cy, 0.045, 0.045, z, z + up(0.17), C.glass, { alpha: 0.45 }); round(mid, cy, 0.04, 0.04, z + 0.002, z + up(0.11), '#c9a66b'); round(mid, cy, 0.048, 0.048, z + up(0.17), z + up(0.19), C.wood); } // a jar
+      else if (kind === 2) for (let n = 0; n < 3; n++) round(mid, cy, 0.045 + n * 0.012, 0.045 + n * 0.012, z + n * 0.028, z + n * 0.028 + 0.026, n % 2 ? '#d8cebd' : '#f4f2ec'); // bowls
+      else if (kind === 3) { round(mid, cy, 0.045, 0.045, z, z + up(0.09), '#e8e2d6'); for (const [dx, dy, r, lo] of [[0, 0, 0.05, 0.09], [-0.035, 0.01, 0.035, 0.12], [0.038, -0.01, 0.038, 0.11], [0.005, 0.008, 0.03, 0.16]]) round(mid + dx, cy + dy, r, r, z + up(lo), z + up(lo + 0.05), C.leaf); } // a plant
+      else if (kind === 4) { const h = up(0.22); box(x + 0.02, y + 0.012, x + wide - 0.02, y + 0.03, z, z + h * 0.82, '#a9794c'); box(mid - 0.018, y + 0.012, mid + 0.018, y + 0.03, z + h * 0.82, z + h, '#a9794c'); } // a board leaning
+      else for (const dx of [-0.022, 0.022]) round(mid + dx, cy + dx, 0.02, 0.02, z, z + up(0.11), C.glass, { alpha: 0.4 }); // glasses
+      x += wide + 0.035;
+    }
+  };
+  function shelves(t) {
+    const { el, s, w, h, hw, hd, box, rod } = t;
+    const n = Math.max(1, Math.min(6, s.count || 3)), total = el.tall > 0 ? el.tall : 0.76, z0 = el.lift > 0 ? 0 : 1.4;
+    const thick = s.bracket === 'hidden' || !s.bracket ? 0.05 : 0.032, gap = n > 1 ? (total - thick) / (n - 1) : 0;
+    const wood = own(el, SHELFWOOD[s.wood] || SHELFWOOD.oak), IRONWORK = '#2b2b2c', GOLD = '#b28a4a';
+    for (let i = 0; i < n; i++) {
+      const z = z0 + i * gap, top = z + thick;
+      box(-hw, -hd, hw, hd, z, top, wood);
+      const at = [-hw + Math.min(0.08, w * 0.15), hw - Math.min(0.08, w * 0.15) - 0.022];
+      if (s.bracket === 'corbel') for (const x of at) { box(x, -hd, x + 0.035, -hd + h * 0.75, z - 0.035, z, wood); box(x, -hd, x + 0.035, -hd + h * 0.45, z - 0.075, z - 0.035, wood); box(x, -hd, x + 0.035, -hd + h * 0.2, z - 0.13, z - 0.075, wood); }
+      else if (s.bracket === 'brass' || s.bracket === 'iron') for (const x of at) {
+        const c = s.bracket === 'brass' ? GOLD : IRONWORK;
+        box(x, -hd, x + 0.022, -hd + 0.012, z - 0.14, z, c); box(x, -hd, x + 0.022, -hd + h * 0.8, z - 0.012, z, c);
+        rod([x + 0.011, -hd + 0.012, z - 0.13], [x + 0.011, -hd + h * 0.72, z - 0.012], 0.006, 0.006, c, { sides: 6 });
+      } else if (s.bracket === 'rail') { // brass posts and a rail that keeps things from sliding off
+        for (const x of [-hw + 0.012, hw - 0.012]) for (const y of [-hd + 0.012, hd - 0.012]) rod([x, y, top], [x, y, top + 0.055], 0.006, 0.006, GOLD, { sides: 6 });
+        rod([-hw + 0.012, hd - 0.012, top + 0.055], [hw - 0.012, hd - 0.012, top + 0.055], 0.006, 0.006, GOLD, { sides: 6 });
+        for (const x of [-hw + 0.012, hw - 0.012]) rod([x, -hd + 0.012, top + 0.055], [x, hd - 0.012, top + 0.055], 0.006, 0.006, GOLD, { sides: 6 });
+      }
+      if (el.styled !== false) dressed(t, -hw, hw, -hd, h, top, (i < n - 1 ? gap - thick : 0.34) - 0.03, i * 2 + Math.round(w * 7) + (s.seed || 0));
+    }
+  }
+
+  const draws = { kshelf: shelves, kdishtop: dishtop, kfridge: fridge, kpantry: pantry, kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
     dishwasher: (t) => base({ ...t, s: { type: 'dishwasher' } }), ksink: sink, sinkbase: (t) => sink({ ...t, s: { type: 'farm' } }),
     doublesink: (t) => sink({ ...t, s: { type: 'double', faucet: 'spring', tap: 'black' } }), drainsink: (t) => sink({ ...t, s: { type: 'drainer', tap: 'chrome' } }),
     kcorner: corner, cornercab: corner, krange: range, range, stove: range, kcooktop: cooktop, cooktop, hobbase,
@@ -1391,6 +1537,8 @@
     } else if (style === 'ktower') {
       k.rect(x, y, w, h); k.rect(x + 0.06, y + h * 0.18, w - 0.12, h * 0.68); line(k, x + 0.12, y + h - 0.05, x + w - 0.12, y + h - 0.05);
       k.mark(s.type === 'double' ? '2 OV' : s.type === 'combo' ? 'OV+MW' : 'OV', k.s * 0.22);
+    } else if (style === 'kshelf') {
+      k.rect(x, y, w, h); line(k, x, y + h * 0.3, x + w, y + h * 0.3);
     } else if (style === 'kdishtop') {
       k.rect(x, y, w, h, 0.03); line(k, x, y + h - 0.05, x + w, y + h - 0.05); k.mark('DW', k.s * 0.3);
     } else if (style === 'kfridge') {
@@ -1413,7 +1561,7 @@
     }
   }
 
-  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop'], run, nook, joins, topped, inRun, isCorner };
+  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner };
   if (typeof module !== 'undefined' && module.exports) module.exports = Kitchen;
   else root.Kitchen = Kitchen;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -102,6 +102,7 @@
     if (key === 'left') return moved(clamp(h.left + value, h.left, h.right - m.width), m.width);
     if (key === 'right') return moved(clamp(h.right - value - m.width, h.left, h.right - m.width), m.width);
     const window_ = o.type === 'window';
+    if (key === 'tall' || key === 'head') { const { winTop, ...typed } = o; o = typed; } // a typed height ends "to the ceiling"
     if (key === 'sill') {
       if (!window_) return o;
       const sill = clamp(value, 0, h.height - 0.15);

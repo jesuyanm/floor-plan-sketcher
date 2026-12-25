@@ -364,6 +364,9 @@
     if (el.style === 'gablewall') return [0, wall];
     if (el.type === 'window') {
       const sill = el.lift >= 0 && el.lift < wall ? el.lift : el.style === 'high' ? wall - 0.7 : el.style === 'picture' ? 0.5 : 0.9;
+      // taken to the ceiling: right up to it, casing and all, or stopping under a moulding that finishes it off
+      if (el.winTop === 'full') return [sill, wall - 0.066];
+      if (el.winTop === 'crown') return [sill, wall - 0.2];
       return [sill, Math.min(wall, sill + (el.tall > 0 ? el.tall : el.style === 'high' ? 0.5 : el.style === 'picture' ? 1.6 : 1.2))];
     }
     const garage = el.style === 'garage';
@@ -715,6 +718,11 @@
         slab(b3, G.sub(el.a, G.mul(u, 0.02)), G.add(el.b, G.mul(u, 0.02)), depth, low - 0.09, low - 0.03, frameColour); // the apron under it
       }
     }
+    if (el.type === 'window' && el.winTop === 'crown' && el.style !== 'gablewall') { // a frieze and a stepped cornice up to the ceiling
+      for (const [from, to, depth, out] of [[0.065, 0.13, 0.18, 0.04], [0.13, 0.155, 0.21, 0.055], [0.155, 0.18, 0.235, 0.07], [0.18, 0.2, 0.26, 0.085]]) {
+        slab(b3, G.sub(el.a, G.mul(u, out)), G.add(el.b, G.mul(u, out)), depth, high + from, Math.min(tall, high + to), frameColour);
+      }
+    }
     if (el.type === 'opening') return;
     if (Windows.has(el)) { Windows.place(b3, el, el.a, el.b, low, high, FRAMES[el.frame] || C.frame); return; }
     if (el.type === 'window' && shapedWindow(b3, el, { low, high, width, u, n, at })) return;
@@ -926,6 +934,7 @@
     for (const i of [0, 1]) for (let n = from[i] + 1; n < lists[i].length; n += 10) { foot = Math.min(foot, lists[i].data[n]); top = Math.max(top, lists[i].data[n]); }
     return { foot, top };
   }
+  const OWNTALL = ['kunit', 'wallcab', 'glasscab', 'kcorner', 'kpantry', 'pantry', 'ktower'];
   /* Stretch what was added since `from`, from its own foot, until its top is at `target`. */
   function stretchTo(lists, from, target) {
     const { foot, top } = extent(lists, from);
@@ -940,6 +949,9 @@
     const lists = listsOf(b3), from = lists.map((v) => v.length);
     thing(b3, el, ceiling);
     if (el.reach) { stretchTo(lists, from, ceiling); return; }
+    // cupboards keep the height of their body, with the moulding above it, so neighbours of one height line up;
+    // one finished to the ceiling must not be squashed back down to that height
+    if (OWNTALL.includes(el.style) && (!el.sized || el.cab === 'ceiling' || el.cab === 'stacked')) return;
     if (!(el.tall > 0) || el.model || (root.Stairs && root.Stairs.is(el))) return;
     const mine = extent(lists, from), base = el.lift > 0 ? el.lift : 0;
     const target = (mine.foot > base + 0.02 ? mine.foot : base) + el.tall;
@@ -1601,7 +1613,7 @@
   /* `elements` are those to show, `usual` the project's wall thickness. */
   function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0 } = {}) {
     const b3 = builder(), up = builder();
-    const met = Kitchen.joins(elements); // which cabinets share a countertop, and where a sink is set in one
+    const met = Kitchen.joins(elements, height); // which cabinets share a countertop, and where a sink is set in one
     const fills = flatExtensions(elements, holes);
     holes = closeUp(holes, fills);
     rims = closeUp(rims, fills);

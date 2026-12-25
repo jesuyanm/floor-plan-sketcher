@@ -13,7 +13,7 @@
   /* ---------- what stands on the floor ---------- */
 
   // lies flat, hangs overhead or is fixed to a wall, so nobody walks into it
-  const FLAT = /^(rug|roundrug|charcoalrug|waverug|floorvoid|floorhole|floorfill|gablewall|yogamat|walltv|screen|curtain|skylight|ceilingfan|splashtile|splashslab|splashzellige|worktopslab|kitchentap|blacktap|underlight|soffit|outlet|grabbar|towelrail|drain|hatch|beam|ramp|railing|chimney|niche|landing)$/;
+  const FLAT = /^(rug|roundrug|charcoalrug|waverug|floorvoid|floorhole|floorfill|gablewall|yogamat|walltv|screen|curtain|skylight|ceilingfan|splashtile|splashslab|splashzellige|splashvert|potfiller|worktopslab|kitchentap|blacktap|underlight|soffit|outlet|grabbar|towelrail|drain|hatch|beam|ramp|railing|chimney|niche|landing)$/;
   const OFF_FLOOR = ['Lighting', 'Electrical', 'Plan symbols', 'Decks and ground', 'Pools', 'Mirrors', 'People and pets'];
   const NAMED_FLAT = /\b(rug|mat|runner|painting|artwork|wall art|mirror|pendant|chandelier|ceiling light|shelf, wall)\b/i;
 
