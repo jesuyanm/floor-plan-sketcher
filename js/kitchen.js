@@ -982,7 +982,7 @@
   const veins = new Map();
   const otr = ({ t, z }) => { // a microwave hung over the range, with the fan under it
     const { el, s, w, hd, box } = t, tall = el.tall > 0 ? el.tall : 0.43, deep = Math.min(t.h, 0.42);
-    Appliances.stand(t.b3, Appliances.make('counter', w, tall, deep - 0.02, s.finish || 'steel', { bar: true }), t.world, 0, -t.hd + deep, 1, z);
+    Appliances.stand(t.b3, Appliances.make('otr', w, tall, deep - 0.02, s.finish || 'steel'), t.world, 0, -t.hd + deep, 1, z);
     for (const x of [-w * 0.42, 0.01]) box(x, -hd + 0.06, x + w * 0.4, -hd + deep - 0.06, z - 0.006, z, '#8a8c8a', { quiet: true });
   };
   const MADE = {
@@ -1329,6 +1329,28 @@
       else if (type === 'side') two(x0 + (x1 - x0) * 0.42, 0.05, H);
       else if (type === 'twin') { two(mid, 0.05, H - 0.1); for (let i = 0; i < 9; i++) box(x0 + 0.03, yf, x1 - 0.03, yf + 0.012 + (i % 2) * 0.006, H - 0.09 + i * 0.009, H - 0.085 + i * 0.009, metal); }
       else { door(x0, x1, 0.05, H, 'left'); inner(x0, x1, 0.05, H, false); } // a single door: a column, or a small one
+      // the hinge covers on top, and the grille across the toe
+      for (const x of [x0 + 0.02, x1 - 0.11]) box(x, yf - 0.06, x + 0.09, face - 0.006, H, H + 0.022, DARKSTEEL);
+      for (let i = 0; i < 3; i++) box(x0 + 0.07, yf - 0.03, x1 - 0.07, yf - 0.026, 0.01 + i * 0.012, 0.015 + i * 0.012, DARKSTEEL, { quiet: true });
+      // on the right hand door: a touch screen, or a dark glass panel that lights to show what is inside
+      if ((s.screen || s.window) && !open) {
+        const a = mid + 0.05, b = x1 - 0.085, z0 = s.window ? H * 0.5 : H * 0.55, z1 = s.window ? H - 0.1 : H * 0.55 + 0.52;
+        box(a, face, b, face + 0.005, z0, z1, BLACKPAINT);
+        if (s.screen) {
+          box(a + 0.015, face + 0.005, b - 0.015, face + 0.007, z0 + 0.03, z1 - 0.02, '#eef3f4');
+          box(a + 0.03, face + 0.007, b - 0.03, face + 0.009, z1 - 0.19, z1 - 0.045, '#7fb0c9', { quiet: true });
+          for (let i = 0; i < 3; i++) box(a + 0.03 + i * 0.09, face + 0.007, a + 0.095 + i * 0.09, face + 0.009, z0 + 0.06, z0 + 0.13, ['#e6a04c', '#8fae45', '#b8617a'][i], { quiet: true });
+          box(a + 0.03, face + 0.007, b - 0.03, face + 0.009, z0 + 0.17, z0 + 0.25, '#cfd8da', { quiet: true });
+        } else {
+          box(a + 0.015, face + 0.005, b - 0.015, face + 0.007, z0 + 0.02, z1 - 0.02, GLASS);
+          const each = (z1 - z0 - 0.06) / 3;
+          for (let i = 0; i < 3; i++) {
+            const z = z0 + 0.03 + i * each;
+            box(a + 0.02, face + 0.007, b - 0.02, face + 0.008, z, z + 0.006, '#6b7880', { quiet: true });
+            for (let n = 0, x = a + 0.035; x < b - 0.06; n++, x += 0.062) box(x, face + 0.007, x + 0.04, face + 0.008, z + 0.006, z + 0.006 + each * (0.4 + ((n + i) % 3) * 0.16), ['#5d7f96', '#8a6a4c', '#6f8a5f', '#9a5d55'][(n + i) % 4], { quiet: true });
+          }
+        }
+      }
       if (s.water && !open) { // the dispenser set into the left hand door
         const cx = type === 'side' ? x0 + (x1 - x0) * 0.21 : type === 'french' || type === 'french4' || type === 'twin' ? x0 + (mid - x0) * 0.52 : mid;
         const z = Math.min(H - 0.55, 0.98);

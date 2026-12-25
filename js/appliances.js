@@ -76,6 +76,21 @@
       microFace(k, -W / 2, foot, W / 2, H, f, o);
       for (let i = 0; i < 6; i++) k.s.line([W / 2 + 0.001, H * 0.3 + i * 0.02, -D * 0.75], [W / 2 + 0.001, H * 0.3 + i * 0.02, -D * 0.45]); // air slots
     },
+    /* Hung over the range: a wide door with its window and bar, the controls beside it and the fan's louvres under. */
+    otr(k, W, H, D, f) {
+      k.s.box(-W / 2, 0, -D, W / 2, H, -0.004, f.body);
+      const foot = Math.min(0.075, H * 0.18), split = W / 2 - Math.min(0.17, W * 0.23);
+      k.flat(-W / 2, foot, W / 2, H, 0.001, f.face, true);
+      k.window_(-W / 2 + 0.03, foot + 0.035, split - 0.07, H - 0.045, 0.004);
+      k.handle(split - 0.05, foot + 0.04, split - 0.028, H - 0.05, f.body);
+      k.s.line([split, foot, 0.006], [split, H, 0.006]);
+      k.flat(split + 0.012, foot + 0.015, W / 2 - 0.012, H - 0.018, 0.004, GLASS, true);
+      const a = split + 0.028, b = W / 2 - 0.028;
+      for (let i = 0; i < 4; i++) k.flat(a + (b - a) * (0.14 + i * 0.2), H - 0.066, a + (b - a) * (0.14 + i * 0.2) + (b - a) * 0.1, H - 0.042, 0.007, DISPLAY);
+      for (let r = 0; r < 5; r++) for (let i = 0; i < 3; i++) k.disc(a + ((b - a) * (i + 0.5)) / 3, H - 0.11 - r * ((H - foot - 0.15) / 5), 0.008, 0.004, 0.007, '#8d9096', 8);
+      k.flat(-W / 2, 0, W / 2, foot - 0.006, 0.004, f.body, true);
+      for (let i = 0; i < 3; i++) k.flat(-W * 0.4, 0.014 + i * 0.016, W * 0.4, 0.021 + i * 0.016, 0.006, '#3a3b3d');
+    },
     /* Set into a cabinet with a trim frame, vent slots above. */
     builtin(k, W, H, D, f, o) {
       k.s.box(-W / 2, 0, -0.02, W / 2, H, 0.008, f.face);

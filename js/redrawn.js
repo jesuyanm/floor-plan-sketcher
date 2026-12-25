@@ -297,7 +297,13 @@
     for (const [x, y] of buttons) T.lathe([[0.022, 0.392], [0.018, 0.408], [0.002, 0.415]], lighten(usual, 0.72), { cx: x, cy: y, sides: 12, inkRows: [0] });
   }
 
+  /* The plain fridges and freezer are the same machines as the fitted ones, standing on their own. */
+  const standing = (unit) => (k) => Kitchen.DRAW.kfridge({ ...k, el: { ...k.el, unit } });
+
   const DRAW = {
+    fridge: standing({ type: 'top', finish: 'steel' }),
+    frenchfridge: standing({ type: 'french', finish: 'steel' }),
+    freezer: standing({ type: 'column', finish: 'steel' }),
     ...Crafted.DRAW,
     ...Hearths.DRAW,
     ...Kitchen.DRAW,

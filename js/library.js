@@ -1510,6 +1510,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   cool('Bottom freezer fridge in a cabinet surround', 0.84, 0.7, 'fridge surround|built in fridge', { type: 'bottom', surround: true }, 2.3);
   cool('French door fridge, standing open', 0.91, 0.75, 'open fridge', { type: 'french', open: true }, 1.78);
   cool('All-fridge column', 0.61, 0.65, 'column fridge', { type: 'column' }, 2.13);
+  cool('All-freezer column', 0.61, 0.65, 'column freezer|freezer', { type: 'column' }, 2.13);
+  cool('Upright freezer', 0.76, 0.72, 'freezer|standing freezer', { type: 'column', finish: 'white' }, 1.7);
+  for (const [colour, finish] of [['stainless', 'steel'], ['black stainless', 'blacksteel']]) {
+    cool(`French door fridge with door screen, ${colour}`, 0.91, 0.75, 'smart fridge|screen fridge', { type: 'french', finish, screen: true }, 1.78);
+    cool(`French door fridge with glass window, ${colour}`, 0.91, 0.75, 'window fridge|knock on fridge', { type: 'french', finish, window: true, water: true }, 1.78);
+  }
   cool('Fridge and freezer columns', 1.22, 0.65, 'twin columns|column fridge', { type: 'twin' }, 2.13);
   cool('Fridge and freezer columns, cabinet front', 1.22, 0.65, 'panel ready|integrated fridge', { type: 'twin', finish: 'panel' }, 2.13);
   for (const [colour, finish] of [['cream', 'cream'], ['mint', 'mint'], ['red', 'red'], ['pale blue', 'blue'], ['black', 'black']]) cool(`Retro fridge, ${colour}`, 0.6, 0.65, 'retro fridge|vintage fridge', { type: 'retro', finish }, 1.55);
@@ -1555,7 +1561,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   /* No longer offered: models that came through badly, or are so detailed they slow the 3D view.
      They stay known, so plans that already hold one still open and look as they did. */
-  const RETIRED = ['Kitchen, 4.5 m cabinet run with island, hood and stools', 'Panasonic NR-BW465XSVN fridge freezer', 'Tall open cabinet, 50 cm', 'Open wall cabinet, 70 cm',
+  const RETIRED = ['Under-counter fridge', 'Kitchen, 4.5 m cabinet run with island, hood and stools', 'Panasonic NR-BW465XSVN fridge freezer', 'Tall open cabinet, 50 cm', 'Open wall cabinet, 70 cm',
     'Fridge freezer, stainless steel', 'Range hood, chimney, flat canopy', 'Bookcase, brass frame, styled shelves',
     'Bunk bed, dark wood, wide bottom bunk and stairs', 'Bunk bed set with a tower and slide', 'Shower door, glass, 85 cm',
     'Kitchen sink, double bowl, with spring tap', 'Figure M-03X',
