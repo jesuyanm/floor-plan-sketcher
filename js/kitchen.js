@@ -208,6 +208,35 @@
     return out;
   }
 
+  /* Where cabinets and counters stand against each other. Each seam is the stretch of side they share, as
+     { a, b, p, q }: the two ids and the ends on the plan. No line is drawn there, so a run reads as one piece. */
+  const APPLIANCE = ['krange', 'range', 'steelfridge', 'frenchfridge', 'kfridge', 'winecooler'];
+  const joined = (el) => !!el.c && (el.type === 'counter' || (el.type === 'furniture' && (String(el.style || '').startsWith('splash') || (inRun(el) && !APPLIANCE.includes(el.style)))));
+  function seams(elements) {
+    const sides = (el) => {
+      const ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => { const p = turned({ x: (x * el.w) / 2, y: (y * el.h) / 2 }, el.angle || 0); return { x: el.c.x + p.x, y: el.c.y + p.y }; });
+      return ring.map((p, i) => [p, ring[(i + 1) % 4]]);
+    };
+    const all = elements.filter(joined), out = [];
+    for (let i = 0; i < all.length; i++) {
+      for (let j = i + 1; j < all.length; j++) {
+        const a = all[i], b = all[j];
+        if (Math.hypot(a.c.x - b.c.x, a.c.y - b.c.y) > (Math.hypot(a.w, a.h) + Math.hypot(b.w, b.h)) / 2 + 0.05) continue;
+        for (const [p, q] of sides(a)) {
+          const long = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / long, uy = (q.y - p.y) / long;
+          for (const [r, s] of sides(b)) {
+            if (Math.abs(ux * (s.y - r.y) - uy * (s.x - r.x)) > 0.03 * Math.hypot(s.x - r.x, s.y - r.y)) continue;
+            if (Math.abs((r.x + s.x) / 2 * -uy + (r.y + s.y) / 2 * ux - (p.x * -uy + p.y * ux)) > 0.02) continue;
+            const t0 = (r.x - p.x) * ux + (r.y - p.y) * uy, t1 = (s.x - p.x) * ux + (s.y - p.y) * uy;
+            const from = Math.max(0, Math.min(t0, t1)), to = Math.min(long, Math.max(t0, t1));
+            if (to - from > 0.05) out.push({ a: a.id, b: b.id, p: { x: p.x + ux * from, y: p.y + uy * from }, q: { x: p.x + ux * to, y: p.y + uy * to } });
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   /* ---------- the drawing kit ---------- */
   function tools(kit) {
     const { k, el, w, h, hw, hd, b3, C, rod, world, normal } = kit;
@@ -1561,7 +1590,7 @@
     }
   }
 
-  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner };
+  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner, seams };
   if (typeof module !== 'undefined' && module.exports) module.exports = Kitchen;
   else root.Kitchen = Kitchen;
 })(typeof window !== 'undefined' ? window : globalThis);

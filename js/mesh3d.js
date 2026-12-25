@@ -343,6 +343,46 @@
       walls.length = 0;
     };
     api.line = (a, b, y) => edge(lines, [a.x, y, a.y], [b.x, y, b.y]);
+    /* Takes out the lines where two pieces meet. `ranges` says which stretches of each line list an element drew,
+       and only between the heights both pieces reach: a tall cupboard keeps its outline above the counter. */
+    api.unseam = (seams, ranges) => {
+      [lines, trimLines].forEach((list, which) => {
+        const cuts = new Map(); // where a segment starts -> what is left of it
+        const span = (id) => {
+          let foot = Infinity, top = -Infinity;
+          for (const all of ranges.get(id) || []) for (let i = all[0]; i < all[1]; i += 10) { foot = Math.min(foot, all.lines.data[i + 1]); top = Math.max(top, all.lines.data[i + 1]); }
+          return [foot, top];
+        };
+        for (const { a, b, p, q } of seams) {
+          if (!ranges.has(a) || !ranges.has(b)) continue;
+          const one = span(a), two = span(b), lo = Math.max(one[0], two[0]) - 0.004, hi = Math.min(one[1], two[1]) + 0.004;
+          const long = G.dist(p, q), u = G.unit(G.sub(q, p)), d = list.data;
+          const on = (i) => { const x = d[i] - p.x, z = d[i + 2] - p.y, along = x * u.x + z * u.y; return Math.abs(x * u.y - z * u.x) <= 0.004 && along >= -0.045 && along <= long + 0.045; };
+          for (const id of [a, b]) {
+            const [from, to] = ranges.get(id)[which];
+            for (let i = from; i + 19 < to; i += 20) {
+              if (!on(i) || !on(i + 10)) continue;
+              let left = cuts.has(i) ? cuts.get(i) : [[d[i + 1], d[i + 11]]];
+              left = left.flatMap(([y0, y1]) => {
+                const low = Math.min(y0, y1), high = Math.max(y0, y1);
+                if (low >= lo && high <= hi) return [];
+                if (high - low < 1e-4) return [[y0, y1]];
+                return [[low, Math.min(high, lo)], [Math.max(low, hi), high]].filter(([m, n]) => n - m > 0.012);
+              });
+              cuts.set(i, left);
+            }
+          }
+        }
+        if (!cuts.size) return;
+        const old = list.data.slice(0, list.length);
+        list.length = 0;
+        for (let i = 0; i + 19 < old.length; i += 20) {
+          const part = cuts.get(i);
+          if (!part) { list.room(20).set(old.subarray(i, i + 20), list.length); list.length += 20; continue; }
+          for (const [y0, y1] of part) edge(list, [old[i], y0, old[i + 2]], [old[i + 10], y1, old[i + 12]]);
+        }
+      });
+    };
     return api;
   }
 
@@ -1674,6 +1714,7 @@
     // open-plan areas: their own flooring laid over the room's, their own ceiling cut into it
     const zones = elements.filter((e) => e.type === 'room' && e.zone);
     const zoneRoofs = zones.filter((z) => z.ceiling).flatMap((z) => triangulate(without(M.ring(z))));
+    const seams = Kitchen.seams(elements), touching = new Set(seams.flatMap((s) => [s.a, s.b])), ranges = new Map();
     for (const el of elements) {
       if (el.type === 'room' && !el.zone) {
         const corners = M.ring(el);
@@ -1712,10 +1753,13 @@
         floorExtension(b3, el, elements.filter((e) => e.type === 'room'), slab);
       } else if (M.BOXED.includes(el.type)) {
         if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
+        const from = [b3.lines.length, b3.trimLines.length];
         sized(b3, met.has(el.id) ? { ...el, join: met.get(el.id) } : el, height);
+        if (touching.has(el.id)) ranges.set(el.id, [b3.lines, b3.trimLines].map((v, i) => Object.assign([from[i], v.length], { lines: v })));
         b3.worktop = null;
       }
     }
+    b3.unseam(seams, ranges);
     b3.inkCorners();
     // with the floor below out of sight, a stair going down is given the sides and bottom of its well
     const wells = shaft > 0 ? stairHoles(elements, true) : [];

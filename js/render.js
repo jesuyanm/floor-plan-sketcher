@@ -1065,6 +1065,27 @@
     }
   }
 
+  /* Cabinets and counters that stand together have no line between them: the strip over the seam is painted with
+     what lies just inside the one piece, so fronts and counters run straight across. */
+  function unseam(ctx, elements, line) {
+    if (!root.Kitchen || !ctx.canvas || ctx.beginGroup || !ctx.getTransform) return;
+    for (const { a, p, q } of root.Kitchen.seams(elements)) {
+      const piece = elements.find((e) => e.id === a);
+      const long = Math.hypot(q.x - p.x, q.y - p.y);
+      let nx = -(q.y - p.y) / long, ny = (q.x - p.x) / long; // across the seam, turned to point into the piece
+      if ((piece.c.x - p.x) * nx + (piece.c.y - p.y) * ny < 0) { nx = -nx; ny = -ny; }
+      const half = line * 2, step = half * 2.2, m = ctx.getTransform();
+      ctx.save();
+      ctx.beginPath();
+      [[p, -half], [q, -half], [q, half], [p, half]].forEach(([at, off], i) => ctx[i ? 'lineTo' : 'moveTo'](at.x + nx * off, at.y + ny * off));
+      ctx.closePath();
+      ctx.clip();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(ctx.canvas, -(m.a * nx + m.c * ny) * step, -(m.b * nx + m.d * ny) * step);
+      ctx.restore();
+    }
+  }
+
   function drawElements(ctx, state, view, elements) {
     const line = 1 / view.scale;
     const of = (...types) => elements.filter((e) => types.includes(e.type));
@@ -1179,6 +1200,7 @@
       ctx.strokeStyle = INK;
       grouped(el, () => drawSymbol(ctx, el, line * WEIGHT * 0.85));
     }
+    unseam(ctx, elements, line * WEIGHT * 0.85);
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
