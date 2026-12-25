@@ -31,7 +31,8 @@
 
   function detail(k) {
     const { el, w, h, box, round, at, base, b3, C } = k;
-    const style = el.type === 'sofa' ? (el.style === 'l' ? 'l' : 'sofa') : k.style;
+    const style = el.type === 'sofa' ? (el.style === 'l' ? 'l' : 'sofa') : el.type === 'toilet' ? 'toilet'
+      : el.type === 'sink' && /vessel$/.test(el.style || '') ? 'vesselbasin' : k.style;
     const draw = DRAW[style];
     // an L-shaped counter or staircase is not an L-shaped sofa
     if (!draw || ((style === 'l' || style === 'sofa') && el.type !== 'sofa') || (style === 'bed' && w > h)) return false;
@@ -501,7 +502,167 @@
     if (kind === 'slatrail') for (const z of [H * 0.34, H * 0.66]) box(-hw, -0.034, w, 0.068, z, z + 0.035, c);
   }
 
+  /* ---------- the bathroom: china is lofted in one piece, outside and in ---------- */
+  const CHINA = '#f6f5f1', SEAT = '#edece7', PLATE = '#aeb4b9';
+  const LOOP = 40;
+  /* A rounded outline at height z: `back` and `front` are where it ends down the page; a small power is squarer. */
+  const oval = (z, rx, back, front, pb = 0.6, pf = 0.95, cx = 0) => {
+    const mid = back + (front - back) * 0.45, sign = (v, p) => Math.sign(v) * Math.abs(v) ** p;
+    return Array.from({ length: LOOP }, (_, i) => {
+      const a = (i / LOOP) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), p = s < 0 ? pb : pf;
+      return [cx + sign(c, p) * rx, mid + sign(s, p) * (s < 0 ? mid - back : front - mid), typeof z === 'function' ? z(a) : z];
+    });
+  };
+
+  /* A bowl with its seat and lid down. `o` says how it stands and how square it is. */
+  function pan(k, T, o) {
+    const { hd } = k, { rx, back, front, rim, foot = 0, skirt = false, sq = false, seat = true } = o;
+    const pb = sq ? 0.3 : 0.55, pf = sq ? 0.4 : 0.92, len = front - back;
+    const lv = (t) => foot + (rim - foot) * t;
+    const rows = skirt
+      ? [[0, 0.8, 0, 0.14], [0.03, 0.84, 0, 0.12], [0.35, 0.86, 0, 0.1], [0.7, 0.93, 0, 0.04], [0.9, 1, 0, 0], [1, 1, 0, 0]]
+      : [[0, 0.64, 0.2, 0.2], [0.07, 0.62, 0.2, 0.21], [0.16, 0.5, 0.23, 0.25], [0.4, 0.5, 0.2, 0.22], [0.62, 0.72, 0.1, 0.11], [0.8, 0.93, 0.02, 0.03], [0.92, 1, 0, 0], [1, 0.99, 0, 0.005]];
+    T.skin(rows.map(([t, sx, b, f]) => oval(lv(t), rx * sx, back + len * b, front - len * f, pb, pf)), CHINA, { mat: 'gloss', inkRows: [rows.length - 1] });
+    if (!skirt) for (const s of [-1, 1]) T.path([[s * rx * 0.52, back + len * 0.24, foot + 0.02], [s * rx * 0.55, back + len * 0.2, lv(0.3)], [s * rx * 0.62, back + len * 0.34, lv(0.55)], [s * rx * 0.55, back + len * 0.56, lv(0.42)], [s * rx * 0.46, back + len * 0.6, foot + 0.02]]); // the trapway moulded into the side
+    if (!seat) return;
+    const sb = back + len * 0.09;
+    const ring = (z, m) => oval(z, rx * 1.01 - m, sb + m, front + 0.008 - m, pb, pf);
+    T.skin([ring(rim + 0.002, 0.012), ring(rim + 0.008, 0), ring(rim + 0.022, 0), ring(rim + 0.026, 0.008)], SEAT, { mat: 'gloss', inkRows: [1, 3] });
+    T.skin([ring(rim + 0.03, 0.01), ring(rim + 0.034, 0.002), ring(rim + 0.046, 0.006), ring(rim + 0.056, 0.035), ring(rim + 0.059, rx * 0.6)], CHINA, { mat: 'gloss', inkRows: [1] }); // the lid, a little domed
+    for (const s of [-1, 1]) T.tube([[s * rx * 0.55, sb - 0.008, rim + 0.04], [s * rx * 0.25, sb - 0.008, rim + 0.04]], 0.013, PLATE, { steps: 3, sides: 8 });
+  }
+
+  /* The cistern on its deck, lid oversailing, with a two-part button on top. */
+  function cistern(k, T, { wide, deep, z0, z1, sq = false, lever = false }) {
+    const { hd, C } = k, y0 = -hd + 0.004, y1 = y0 + deep, r = sq ? 0.008 : 0.035, hx = wide / 2;
+    T.stack([[z0, hx * 0.9, y0, y1 - 0.012, r], [z0 + 0.03, hx * 0.93, y0, y1 - 0.008, r], [z1 - 0.04, hx * 0.98, y0, y1, r], [z1 - 0.035, hx * 0.98, y0, y1, r]], CHINA, { inkRows: [0, 3] });
+    T.stack([[z1 - 0.035, hx, y0, y1 + 0.006, r + 0.004], [z1 - 0.008, hx, y0, y1 + 0.006, r + 0.004], [z1, hx - 0.012, y0 + 0.01, y1 - 0.006, r]], CHINA, { inkRows: [0, 1] });
+    if (lever) { T.tube([[-hx + 0.05, y1, z1 - 0.09], [-hx + 0.05, y1 + 0.022, z1 - 0.09], [-hx + 0.13, y1 + 0.022, z1 - 0.1]], 0.009, PLATE, { steps: 8, sides: 8 }); return; }
+    const cy = (y0 + y1) / 2;
+    T.lathe([[0.028, z1], [0.028, z1 + 0.007], [0.022, z1 + 0.01]], PLATE, { cx: 0, cy, sides: 18, mat: 'gloss', inkRows: [1] });
+    T.line([0, cy - 0.022, z1 + 0.011], [0, cy + 0.022, z1 + 0.011]);
+  }
+
+  function toilet(k) {
+    const { el, hw, hd, w, h, box, C } = k, T = softAt(k), style = el.style || '';
+    const sq = style === 'square', rx = Math.min(hw * 0.92, 0.19), front = hd - 0.012;
+    if (style === 'squat') return squat(k, T);
+    if (style === 'wall') { // hung clear of the floor, the cistern inside the wall and only its plate showing
+      const back = -hd + 0.004;
+      T.skin([[0.17, 0.5, 0.56], [0.19, 0.66, 0.66], [0.25, 0.86, 0.84], [0.33, 0.98, 0.98], [0.4, 1, 1]].map(([z, sx, f]) => oval(z, rx * sx, back, back + (front - back) * f, 0.3, 0.92)), CHINA, { mat: 'gloss', inkRows: [4] });
+      pan(k, T, { rx, back, front, rim: 0.4, foot: 0.38, skirt: true });
+      box(-0.12, -hd, 0.24, 0.012, 0.95, 1.11, CHINA);
+      for (const x of [-0.052, 0.048]) box(x - 0.042, -hd + 0.012, 0.09, 0.005, 0.975, 1.085, PLATE);
+      return;
+    }
+    if (style === 'smart') { // no cistern: a low rounded housing behind a heated seat, its side arm
+      const back = -hd + 0.02;
+      pan(k, T, { rx, back, front, rim: 0.39, skirt: true });
+      T.stack([[0.39, rx * 1.04, back, back + h * 0.28, 0.07], [0.48, rx * 1.04, back, back + h * 0.27, 0.08], [0.52, rx * 0.95, back + 0.01, back + h * 0.23, 0.07], [0.53, rx * 0.7, back + 0.03, back + h * 0.19, 0.05]], CHINA, { inkRows: [0, 2] });
+      T.stack([[0.405, 0.022, back + h * 0.28, back + h * 0.55, 0.012], [0.43, 0.022, back + h * 0.28, back + h * 0.55, 0.012]], SEAT, { inkRows: [0, 1] });
+      box(-0.05, back + h * 0.275, 0.1, 0.006, 0.46, 0.49, '#4a5054');
+      return;
+    }
+    const onepiece = style === 'onepiece', skirt = onepiece || style === 'skirted' || style === 'back' || sq;
+    const rim = style === 'adatoilet' || el.type === 'adatoilet' ? 0.42 : 0.385;
+    const deep = style === 'back' ? Math.min(0.14, h * 0.26) : Math.min(0.19, h * 0.27);
+    const back = -hd + deep * 0.72;
+    pan(k, T, { rx, back, front, rim, skirt, sq });
+    if (style === 'back') { // a boxed-in unit, the bowl flat against it
+      box(-hw, -hd, w, deep, 0, 0.8, '#e6e2da');
+      box(-hw - 0.004, -hd, w + 0.008, deep + 0.008, 0.8, 0.825, CHINA);
+      T.lathe([[0.03, 0.825], [0.03, 0.832], [0.024, 0.835]], PLATE, { cx: 0, cy: -hd + deep / 2, sides: 18, mat: 'gloss', inkRows: [1] });
+      return;
+    }
+    // the deck the cistern bolts to, carried down to the floor behind the bowl
+    T.stack([[skirt ? 0 : 0.2, rx * (skirt ? 0.74 : 0.5), -hd + 0.03, back + 0.08, 0.05], [rim - 0.06, rx * (skirt ? 0.82 : 0.78), -hd + 0.012, back + 0.09, 0.05], [rim, rx * 0.92, -hd + 0.006, back + 0.1, 0.04]], CHINA, { inkRows: [2] });
+    if (style === 'corner') { // a three-sided cistern tucked into the corner
+      const y0 = -hd + 0.004, y1 = y0 + deep + 0.03;
+      const tri = (z, m) => [[-hw + m, y0 + m], [-hw + m, y0 + m], [hw - m, y0 + m], [hw - m, y0 + m], [rx - m, y1 - m], [rx - m, y1 - m], [-rx + m, y1 - m], [-rx + m, y1 - m]].map(([x, y]) => [x, y, z]);
+      T.skin([tri(rim, 0.012), tri(0.75, 0), tri(0.75, -0.006), tri(0.785, -0.006), tri(0.79, 0.01)], CHINA, { mat: 'gloss', inkRows: [0, 1, 3], inkCols: [0, 2, 4, 6] });
+      T.lathe([[0.028, 0.79], [0.028, 0.797], [0.022, 0.8]], PLATE, { cx: 0, cy: y0 + deep * 0.5, sides: 18, mat: 'gloss', inkRows: [1] });
+      return;
+    }
+    cistern(k, T, { wide: Math.min(w, sq ? w * 0.98 : 0.42), deep, z0: rim, z1: onepiece ? 0.68 : 0.78, sq, lever: style === 'round' });
+  }
+
+  /* A floor pan set in a ribbed china tray, the bowl really sinking into it. */
+  function squat(k, T) {
+    const { hw, hd, w, h, box, C } = k;
+    const front = hd * 0.72, back = -hd * 0.72, rx = hw * 0.42;
+    const tray = (z, m) => oval(z, hw - m, -hd + m, hd - m, 0.18, 0.18);
+    const hole = (z, m) => oval(z, rx - m, back + m, front - m, 0.8, 0.8);
+    T.skin([tray(0, 0), tray(0.085, 0), tray(0.1, 0.012), tray(0.1, 0.04), hole(0.1, -0.012), hole(0.09, 0.004), hole(0.035, 0.035), hole(0.012, 0.075)], CHINA, { mat: 'gloss', inkRows: [1, 4] });
+    T.lathe([[0.04, 0.013], [0.035, 0.018]], '#8f969a', { cx: 0, cy: back + 0.12, sides: 16, inkRows: [1] });
+    for (const s of [-1, 1]) {
+      const x = s * (rx + (hw - rx) * 0.5), half = (hw - rx) * 0.34;
+      T.stack([[0.1, half, -h * 0.2, h * 0.24, 0.03], [0.116, half, -h * 0.2, h * 0.24, 0.03], [0.12, half - 0.008, -h * 0.19, h * 0.23, 0.025]], SEAT, { inkRows: [1] });
+    }
+  }
+
+  function bidet(k) {
+    const { hw, hd, h, C } = k, T = softAt(k), rx = Math.min(hw * 0.92, 0.185), back = -hd + 0.02, front = hd - 0.012, len = front - back, rim = 0.39;
+    const ring = (z, sx, b, f) => oval(z, rx * sx, back + len * b, front - len * f, 0.55, 0.92);
+    const inner = (z, m) => oval(z, rx - m, back + len * 0.24 + m * 0.6, front - m, 0.7, 0.92);
+    T.skin([ring(0, 0.72, 0.12, 0.17), ring(0.05, 0.68, 0.13, 0.19), ring(0.18, 0.6, 0.14, 0.22), ring(0.3, 0.88, 0.04, 0.05), ring(0.37, 1, 0, 0), ring(rim, 0.98, 0.005, 0.008),
+      inner(rim, 0.028), inner(0.375, 0.038), inner(0.31, 0.06), inner(0.28, 0.1)], CHINA, { mat: 'gloss', inkRows: [5, 6] });
+    T.lathe([[0.022, 0.282], [0.018, 0.287]], PLATE, { cx: 0, cy: back + len * 0.62, sides: 14, inkRows: [1] });
+    T.lathe([[0.024, rim], [0.02, rim + 0.012], [0.017, rim + 0.075], [0.012, rim + 0.085]], PLATE, { cx: 0, cy: back + len * 0.12, sides: 16, mat: 'gloss', inkRows: [0, 3] });
+    T.tube([[0, back + len * 0.12, rim + 0.05], [0, back + len * 0.24, rim + 0.062], [0, back + len * 0.31, rim + 0.04]], 0.011, PLATE, { steps: 10, sides: 8 });
+    T.tube([[0, back + len * 0.12, rim + 0.09], [0, back + len * 0.2, rim + 0.115]], 0.007, PLATE, { steps: 3, sides: 8 });
+  }
+
+  /* A wall urinal: one china shell, tall at the back and dipping to a lip at the front. */
+  function urinal(k) {
+    const { hw, hd, C, box } = k, T = softAt(k), back = -hd + 0.004, front = hd;
+    const top = (a) => { const f = Math.max(0, Math.sin(a)); return 1.16 - 0.48 * f ** 0.45; };
+    const shell = (t, sx, f, m = 0) => oval((a) => 0.42 + (top(a) - 0.42) * t - (t > 0.99 ? m * 0.3 : 0), hw * sx - m, back + m * 0.7, back + (front - back) * f - m, 0.35, 0.85);
+    T.skin([shell(0, 0.3, 0.4), shell(0.04, 0.5, 0.62), shell(0.14, 0.76, 0.85), shell(0.32, 0.94, 0.98), shell(0.62, 1, 1), shell(1, 0.96, 0.95),
+      shell(1, 0.96, 0.95, 0.03), shell(0.6, 0.92, 0.92, 0.035), shell(0.32, 0.86, 0.86, 0.045), shell(0.2, 0.7, 0.72, 0.06)], CHINA, { mat: 'gloss', inkRows: [5, 6] });
+    T.lathe([[0.028, 0.56], [0.022, 0.567]], '#8f969a', { cx: 0, cy: back + hd, sides: 14, inkRows: [1] });
+    T.tube([[0, back + 0.035, 1.15], [0, back + 0.035, 1.34]], 0.013, PLATE, { steps: 3, sides: 10 });
+    T.tube([[0, back + 0.035, 1.3], [0, back + 0.005, 1.3]], 0.02, PLATE, { steps: 3, sides: 10 });
+    T.lathe([[0.026, 1.19], [0.032, 1.205], [0.032, 1.25], [0.024, 1.262]], PLATE, { cx: 0, cy: back + 0.035, sides: 18, mat: 'gloss', inkRows: [0, 3] });
+    T.tube([[0.03, back + 0.035, 1.228], [0.085, back + 0.035, 1.228]], 0.008, PLATE, { steps: 3, sides: 8 });
+  }
+
+  /* A china bowl sitting on a shut oak vanity, a tall tap behind it. */
+  function vesselbasin(k) {
+    const { el, hw, hd, w, h, box, C, rod } = k, T = softAt(k), ovalShape = el.style === 'ovalvessel';
+    const rx = hw * 0.9, ry = Math.min((h - 0.1) / 2, ovalShape ? h : rx), cy = hd - ry - 0.01, deck = 0.76, rim = deck + 0.14;
+    box(-hw, -hd, w, h - 0.02, 0.09, deck - 0.03, C.wood);
+    box(-hw + 0.02, -hd, w - 0.04, h - 0.08, 0, 0.09, '#8d7658'); // the recessed plinth
+    box(-hw - 0.012, -hd, w + 0.024, h + 0.008, deck - 0.03, deck, '#e9e6df'); // a stone top
+    const doors = w > 0.5 ? 2 : 2, dw = (w - 0.012) / doors;
+    for (let i = 0; i < doors; i++) {
+      const x = -hw + 0.006 + i * dw, f = hd - 0.02;
+      box(x + 0.004, f, dw - 0.008, 0.016, 0.1, deck - 0.04, C.wood);
+      T.path([[x + 0.05, f + 0.018, 0.15], [x + dw - 0.05, f + 0.018, 0.15], [x + dw - 0.05, f + 0.018, deck - 0.09], [x + 0.05, f + 0.018, deck - 0.09], [x + 0.05, f + 0.018, 0.15]]); // the shaker panel
+      const kx = i === 0 ? x + dw - 0.028 : x + 0.028;
+      T.tube([[kx, f + 0.03, deck - 0.2], [kx, f + 0.03, deck - 0.11]], 0.006, '#b89a62', { steps: 3, sides: 8 });
+    }
+    const ring = (z, s, m = 0) => oval(z, rx * s - m, cy - ry * s + m, cy + ry * s - m, 0.95, 0.95);
+    T.skin([ring(deck, 0.55), ring(deck + 0.012, 0.66), ring(deck + 0.045, 0.86), ring(deck + 0.09, 0.97), ring(rim - 0.008, 1), ring(rim, 0.985),
+      ring(rim, 0.985, 0.014), ring(rim - 0.02, 0.95, 0.016), ring(deck + 0.07, 0.86, 0.02), ring(deck + 0.038, 0.62, 0.02), ring(deck + 0.028, 0.3)], CHINA, { mat: 'gloss', inkRows: [0, 5, 6] });
+    T.lathe([[0.022, deck + 0.029], [0.016, deck + 0.033]], PLATE, { cx: 0, cy, sides: 14, inkRows: [1] });
+    const ty = Math.max(-hd + 0.035, cy - ry - 0.03);
+    T.lathe([[0.024, deck], [0.016, deck + 0.02], [0.015, rim + 0.13], [0.01, rim + 0.14]], PLATE, { cx: 0, cy: ty, sides: 16, mat: 'gloss', inkRows: [0, 3] });
+    T.tube([[0, ty, rim + 0.09], [0, ty + 0.07, rim + 0.105], [0, ty + 0.13, rim + 0.07]], 0.011, PLATE, { steps: 12, sides: 10 });
+    T.tube([[0, ty, rim + 0.14], [0, ty - 0.012, rim + 0.165], [0, ty + 0.05, rim + 0.19]], 0.007, PLATE, { steps: 8, sides: 8 });
+  }
+
+  function adatoilet(k) { // a taller seat between two grab rails
+    const { hw, hd } = k, T = softAt(k), inner = { ...k, el: { ...k.el, type: 'adatoilet', style: '' }, w: 0.42, hw: 0.21 };
+    toilet(inner);
+    for (const s of [-1, 1]) {
+      const x = s * (hw - 0.04);
+      T.tube([[x, -hd + 0.01, 0.74], [x, hd - 0.12, 0.74], [x, hd - 0.04, 0.72], [x, hd - 0.04, 0.64], [x, hd - 0.14, 0.62], [x, -hd + 0.01, 0.62]], 0.017, PLATE, { steps: 40, sides: 10, dome: false });
+      for (const z of [0.62, 0.74]) T.lathe([[0.042, z - 0.008], [0.042, z + 0.008]], PLATE, { cx: x, cy: -hd + 0.035, sides: 14, inkRows: [0, 1] });
+    }
+  }
+
   const DRAW = {
+    toilet, adatoilet, bidet, urinal, vesselbasin,
     partition,
     divider: (k) => partition({ ...k, el: { ...k.el, unit: { kind: 'barnx', wood: 'walnut' } } }),
     fridge: standing({ type: 'top', finish: 'steel' }),
