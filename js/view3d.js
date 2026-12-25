@@ -1088,8 +1088,13 @@ void main() {
     /* Move `ahead` metres the way you face and `aside` to your right. */
     function step(ahead, aside) {
       stopTour();
-      eye.x += -Math.sin(eye.yaw) * ahead + Math.cos(eye.yaw) * aside;
-      eye.z += -Math.cos(eye.yaw) * ahead - Math.sin(eye.yaw) * aside;
+      const x = eye.x + -Math.sin(eye.yaw) * ahead + Math.cos(eye.yaw) * aside;
+      const z = eye.z + -Math.cos(eye.yaw) * ahead - Math.sin(eye.yaw) * aside;
+      // a wall stops you, and you slide along it; someone already standing in one can walk out
+      const walls = mesh.walk, stops = (px, pz) => walls && walls.wall(px, pz, 0.12) && !walls.wall(eye.x, eye.z, 0.12);
+      if (!stops(x, z)) Object.assign(eye, { x, z });
+      else if (!stops(x, eye.z)) eye.x = x;
+      else if (!stops(eye.x, z)) eye.z = z;
       redraw();
     }
     const SPEED = 1.4; // a walking pace, metres a second
@@ -1104,23 +1109,25 @@ void main() {
         step(ahead * SPEED * dt, aside * SPEED * dt);
         if (x === eye.x && z === eye.z && !turn) redraw();
       } else if (tour) {
-        const goal = tour.spots[tour.at];
-        const dx = goal[0] - eye.x, dz = goal[1] - eye.z, d = Math.hypot(dx, dz);
         if (tour.wait > 0) {
           tour.wait -= dt;
-          eye.yaw += Math.sin(now / 900) * 0.0015; // a slow look about while standing in a room
-        } else if (d < 0.1) {
-          tour.at = (tour.at + 1) % tour.spots.length;
-          tour.wait = 1.6;
+          eye.yaw += 0.35 * dt; // a slow look about while standing in a room
+        } else if (!tour.path.length) {
+          leg();
         } else {
-          const want = Math.atan2(-dx, -dz);
-          let gap = want - eye.yaw;
-          gap = Math.atan2(Math.sin(gap), Math.cos(gap));
-          eye.yaw += Math.max(-1.8 * dt, Math.min(1.8 * dt, gap));
-          eye.pitch += (0 - eye.pitch) * Math.min(1, 3 * dt);
-          if (Math.abs(gap) < 0.5) {
-            const go = Math.min(d, SPEED * dt);
-            eye.x += (dx / d) * go; eye.z += (dz / d) * go;
+          const goal = tour.path[0], dx = goal[0] - eye.x, dz = goal[1] - eye.z, d = Math.hypot(dx, dz);
+          if (d < 0.05) {
+            tour.path.shift();
+            if (!tour.path.length) tour.wait = 2.2;
+          } else {
+            let gap = Math.atan2(-dx, -dz) - eye.yaw;
+            gap = Math.atan2(Math.sin(gap), Math.cos(gap));
+            eye.yaw += Math.sign(gap) * Math.min(Math.abs(gap), Math.max(0.3, Math.abs(gap) * 3) * dt, 2.2 * dt);
+            eye.pitch += (0 - eye.pitch) * Math.min(1, 3 * dt);
+            if (Math.abs(gap) < 0.6) {
+              const go = Math.min(d, SPEED * 0.8 * dt);
+              eye.x += (dx / d) * go; eye.z += (dz / d) * go;
+            }
           }
         }
         paint();
@@ -1147,15 +1154,26 @@ void main() {
       redraw();
     }
     const eyeHeight = (high) => { if (high > 0) { eye.height = high; redraw(); } return eye.height; };
+    /* The next stretch of the tour: the way to the next stop that can be reached from here. */
+    function leg() {
+      for (let tries = 0; tries < tour.spots.length; tries++) {
+        tour.at = (tour.at + 1) % tour.spots.length;
+        const goal = tour.spots[tour.at];
+        if (Math.hypot(goal[0] - eye.x, goal[1] - eye.z) < 0.3) continue;
+        const path = mesh.walk ? mesh.walk.path([eye.x, eye.z], goal) : [goal];
+        if (path) { tour.path = path.slice(); return; }
+      }
+      tour.wait = 2; // nowhere else to go: look about
+    }
     /* Walk from room to room by itself; call again to stop. */
     function walkthrough(on = !tour) {
       if (!on) { tour = null; return false; }
       if (mode !== 'eye') stand();
-      const spots = (mesh.spots || []).slice();
-      if (spots.length < 2) { const mid = [(mesh.min[0] + mesh.max[0]) / 2, (mesh.min[2] + mesh.max[2]) / 2]; spots.push(mid, [mesh.min[0] + 0.8, mesh.min[2] + 0.8], [mesh.max[0] - 0.8, mesh.max[2] - 0.8]); }
+      const spots = mesh.walk ? mesh.walk.stops() : (mesh.spots || []).slice();
+      if (!spots.length) return false;
       let at = 0, best = Infinity;
       spots.forEach((p, i) => { const d = Math.hypot(p[0] - eye.x, p[1] - eye.z); if (d < best) { best = d; at = i; } });
-      tour = { spots, at: (at + 1) % spots.length, wait: 0 };
+      tour = { spots, at: at - 1 + spots.length, wait: 0, path: [] };
       kick();
       return true;
     }

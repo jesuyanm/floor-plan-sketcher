@@ -12,6 +12,7 @@
   const P = node ? require('./parts.js') : root.Parts;
   const St = node ? require('./stairs.js') : root.Stairs;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
+  const Walk = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.Walk;
   const Doors = node ? require('./doors.js') : root.Doors;
   const Windows = node ? require('./windows.js') : root.Windows;
   const Fl = node ? require('./floors.js') : root.Floors;
@@ -748,7 +749,6 @@
       slab(b3, G.sub(el.a, G.mul(u, 0.035)), G.add(el.b, G.mul(u, 0.035)), depth + 0.035, high + 0.045, high + 0.065, frameColour);
       if (el.type === 'window') {
         slab(b3, G.sub(el.a, G.mul(u, 0.05)), G.add(el.b, G.mul(u, 0.05)), 0.24, low - 0.03, low + 0.02, frameColour); // the sill
-        slab(b3, G.sub(el.a, G.mul(u, 0.02)), G.add(el.b, G.mul(u, 0.02)), depth, low - 0.09, low - 0.03, frameColour); // the apron under it
       }
     }
     if (el.type === 'window' && el.winTop === 'crown' && el.style !== 'gablewall') { // a frieze and a stepped cornice up to the ceiling
@@ -1875,7 +1875,7 @@
       spots.forEach((p, i) => { if (Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.hypot(spots[best][0] - from[0], spots[best][1] - from[1])) best = i; });
       route.push(spots.splice(best, 1)[0]);
     }
-    return { spots: route, solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed(),
+    return { walk: Walk.make(elements, usual), spots: route, solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed(),
       clearLines: b3.clearLines.packed(), trimLines: b3.trimLines.packed(), ceiling: up.solid.packed(), ceilingLines: up.lines.packed(), ceilingAt: height, min, max };
   }
 

@@ -1,0 +1,164 @@
+/* Walking about inside: where a person can stand on one floor, and the way from one place to another through the
+   doorways and round the furniture. Plan coordinates in metres, as {x, y}; spots and paths are [x, y] pairs. */
+(function (root) {
+  'use strict';
+
+  const M = typeof module !== 'undefined' && module.exports ? require('./model.js') : root.Model;
+
+  const CELL = 0.1, BODY = 0.2;
+  const THROUGH = ['door', 'sliding', 'opening'];
+  // things with no bulk, or over your head, that you walk across or under
+  const UNDERFOOT = /rug|runner|mat$|hatch|skylight|ceiling|pendant|chandelier|fan|detector|sprinkler|vent|beam|splash|curtain|blind/i;
+
+  const bulky = (e) => e.c && e.w > 0 && e.h > 0 && !(e.lift > 0.2)
+    && !['room', 'image', 'label', 'text'].includes(e.type) && !UNDERFOOT.test(`${e.type} ${e.style || ''}`);
+
+  function make(elements, usual = 0.15) {
+    const walls = M.wallSegments(elements).map((s) => ({ a: s.a, b: s.b, half: (s.t || usual) / 2 }));
+    const doors = elements.filter((e) => THROUGH.includes(e.type) && e.a && e.b);
+    const things = elements.filter(bulky);
+    const rooms = elements.filter((e) => e.type === 'room' && !e.zone);
+
+    const along = (p, a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y, long = dx * dx + dy * dy || 1;
+      const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / long;
+      const u = Math.max(0, Math.min(1, t));
+      return { t, long: Math.sqrt(long), d: Math.hypot(p.x - a.x - dx * u, p.y - a.y - dy * u) };
+    };
+    /* In a doorway: between its jambs, and no further from it than the wall is thick. */
+    const inDoor = (p, reach, body) => doors.some((o) => {
+      const s = along(p, o.a, o.b), jamb = Math.min(body * 0.6, s.long / 2 - 0.08) / s.long;
+      return s.d <= reach && s.t >= jamb && s.t <= 1 - jamb;
+    });
+    const wall = (x, y, body = BODY) => {
+      const p = { x, y };
+      return walls.some((w) => along(p, w.a, w.b).d < w.half + body && !inDoor(p, w.half + body + 0.1, body));
+    };
+    const thing = (x, y, body = BODY * 0.8) => things.some((e) => {
+      const dx = x - e.c.x, dy = y - e.c.y, cos = Math.cos(e.angle || 0), sin = Math.sin(e.angle || 0);
+      return Math.abs(dx * cos + dy * sin) < e.w / 2 + body && Math.abs(dy * cos - dx * sin) < e.h / 2 + body;
+    });
+
+    const points = [...walls.flatMap((w) => [w.a, w.b]), ...things.map((e) => e.c)];
+    if (!points.length) points.push({ x: -3, y: -3 }, { x: 3, y: 3 });
+    const x0 = Math.min(...points.map((p) => p.x)) - 0.6, y0 = Math.min(...points.map((p) => p.y)) - 0.6;
+    const x1 = Math.max(...points.map((p) => p.x)) + 0.6, y1 = Math.max(...points.map((p) => p.y)) + 0.6;
+    const size = Math.max(CELL, Math.sqrt(((x1 - x0) * (y1 - y0)) / 60000)); // a big house gets a coarser grid
+    const cols = Math.ceil((x1 - x0) / size), rows = Math.ceil((y1 - y0) / size);
+    const where = (i) => [x0 + ((i % cols) + 0.5) * size, y0 + (Math.floor(i / cols) + 0.5) * size];
+    const cellOf = (x, y) => Math.max(0, Math.min(rows - 1, Math.floor((y - y0) / size))) * cols + Math.max(0, Math.min(cols - 1, Math.floor((x - x0) / size)));
+    let walled = null, filled = null;
+    const grids = () => {
+      if (walled) return;
+      walled = new Uint8Array(cols * rows); filled = new Uint8Array(cols * rows);
+      for (let i = 0; i < walled.length; i++) {
+        const [x, y] = where(i);
+        walled[i] = wall(x, y) ? 1 : 0;
+        filled[i] = walled[i] || thing(x, y) ? 1 : 0;
+      }
+    };
+    const nearestFree = (grid, x, y) => {
+      let best = -1, far = Infinity;
+      for (let i = 0; i < grid.length; i++) {
+        if (grid[i]) continue;
+        const [px, py] = where(i), d = (px - x) ** 2 + (py - y) ** 2;
+        if (d < far) { far = d; best = i; }
+      }
+      return best;
+    };
+
+    const sight = (grid, a, b) => {
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (size / 2));
+      for (let i = 1; i < n; i++) if (grid[cellOf(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)]) return false;
+      return true;
+    };
+
+    function search(grid, from, to) {
+      const start = nearestFree(grid, from[0], from[1]), goal = nearestFree(grid, to[0], to[1]);
+      if (start < 0 || goal < 0) return null;
+      const cost = new Float64Array(grid.length).fill(Infinity), back = new Int32Array(grid.length).fill(-1);
+      const heap = [];
+      const push = (i, f) => {
+        let n = heap.length; heap.push([f, i]);
+        while (n && heap[(n - 1) >> 1][0] > heap[n][0]) { const up = (n - 1) >> 1; [heap[up], heap[n]] = [heap[n], heap[up]]; n = up; }
+      };
+      const pop = () => {
+        const top = heap[0], last = heap.pop();
+        if (heap.length) {
+          heap[0] = last;
+          for (let n = 0; ;) {
+            let low = n;
+            for (const c of [2 * n + 1, 2 * n + 2]) if (c < heap.length && heap[c][0] < heap[low][0]) low = c;
+            if (low === n) break;
+            [heap[low], heap[n]] = [heap[n], heap[low]]; n = low;
+          }
+        }
+        return top[1];
+      };
+      const gx = goal % cols, gy = Math.floor(goal / cols);
+      cost[start] = 0; push(start, 0);
+      while (heap.length) {
+        const i = pop();
+        if (i === goal) break;
+        const cx = i % cols, cy = Math.floor(i / cols);
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const x = cx + dx, y = cy + dy;
+            if ((!dx && !dy) || x < 0 || y < 0 || x >= cols || y >= rows) continue;
+            const j = y * cols + x;
+            if (grid[j] || (dx && dy && (grid[cy * cols + x] || grid[y * cols + cx]))) continue;
+            const c = cost[i] + (dx && dy ? Math.SQRT2 : 1);
+            if (c < cost[j]) { cost[j] = c; back[j] = i; push(j, c + Math.hypot(x - gx, y - gy)); }
+          }
+        }
+      }
+      if (goal !== start && back[goal] < 0) return null;
+      const cells = [];
+      for (let i = goal; i >= 0; i = i === start ? -1 : back[i]) cells.push(where(i));
+      cells.reverse();
+      // pull the line tight: keep only the corners that have to be walked round
+      const out = [];
+      for (let i = 0; i < cells.length - 1;) {
+        let j = cells.length - 1;
+        while (j > i + 1 && !sight(grid, cells[i], cells[j])) j--;
+        out.push(cells[j]); i = j;
+      }
+      return out.length ? out : [cells[0]];
+    }
+
+    /* The way from one spot to another, as the corners to walk to. Round the furniture if there is a way; failing
+       that, keeping to the doorways; null when the two are not joined at all. */
+    function path(from, to) {
+      grids();
+      return search(filled, from, to) || search(walled, from, to);
+    }
+
+    /* Places worth stopping: clear floor near the middle of each room, or a few round the only one. */
+    function stops() {
+      grids();
+      const free = (x, y) => { const i = nearestFree(filled, x, y); return i < 0 ? [x, y] : where(i); };
+      const middle = (ring) => [ring.reduce((t, p) => t + p.x, 0) / ring.length, ring.reduce((t, p) => t + p.y, 0) / ring.length];
+      let out = rooms.map((r) => M.ring(r)).filter((r) => r.length).map((r) => free(...middle(r)));
+      if (out.length < 2) {
+        const ring = rooms.length ? M.ring(rooms[0]) : [{ x: x0 + 0.6, y: y0 + 0.6 }, { x: x1 - 0.6, y: y0 + 0.6 }, { x: x1 - 0.6, y: y1 - 0.6 }, { x: x0 + 0.6, y: y1 - 0.6 }];
+        const [mx, my] = middle(ring);
+        out = [out[0] || free(mx, my), ...ring.map((p) => free((p.x * 2 + mx) / 3, (p.y * 2 + my) / 3))];
+      }
+      // nearest first, so the tour does not cross the house and back
+      const route = [out.shift()];
+      while (out.length) {
+        const [fx, fy] = route[route.length - 1];
+        let best = 0;
+        out.forEach((p, i) => { if (Math.hypot(p[0] - fx, p[1] - fy) < Math.hypot(out[best][0] - fx, out[best][1] - fy)) best = i; });
+        route.push(out.splice(best, 1)[0]);
+      }
+      return route;
+    }
+
+    return { wall, thing, path, stops };
+  }
+
+  const Walk = { make };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Walk;
+  else root.Walk = Walk;
+})(this);

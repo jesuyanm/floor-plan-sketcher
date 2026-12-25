@@ -563,7 +563,26 @@
         parts = parts.flatMap(([a, b, p, q]) => (cut.x1 <= a || cut.x0 >= b || hi <= p || lo >= q ? [[a, b, p, q]]
           : [[a, cut.x0, p, q], [cut.x1, b, p, q], [Math.max(a, cut.x0), Math.min(b, cut.x1), p, lo], [Math.max(a, cut.x0), Math.min(b, cut.x1), hi, q]]));
       }
-      for (const [a, b, p, q] of parts) if (b - a > 0.004 && q - p > 0.004) box(a, y, b - a, bd, p, q, c, o);
+      const kept = parts.filter(([a, b, p, q]) => b - a > 0.004 && q - p > 0.004);
+      // tiles are each ruled; a slab (and the grout behind tiles) is ruled only round its real edge, however it was cut
+      const whole = c === C.marble || c === C.grey;
+      for (const [a, b, p, q] of kept) box(a, y, b - a, bd, p, q, c, whole ? { ...o, bare: true } : o);
+      if (!whole) return;
+      const xs = [...new Set(kept.flatMap(([a, b]) => [a, b]))].sort((m, k) => m - k), zs = [...new Set(kept.flatMap(([, , p, q]) => [p, q]))].sort((m, k) => m - k);
+      const filled = (i, j) => i >= 0 && j >= 0 && i < xs.length - 1 && j < zs.length - 1
+        && kept.some(([a, b, p, q]) => a <= xs[i] + 1e-6 && b >= xs[i + 1] - 1e-6 && p <= zs[j] + 1e-6 && q >= zs[j + 1] - 1e-6);
+      const point = (x, z) => { const s = at(x, y + bd); return [s.x, base + z, s.y]; };
+      // walk each cut line and stroke the unbroken stretches where there is slab on one side only
+      const rule = (lines, steps, edge, draw) => lines.forEach((v, i) => {
+        let from = null;
+        for (let j = 0; j < steps.length; j++) {
+          const on = j < steps.length - 1 && edge(i, j);
+          if (on && from === null) from = steps[j];
+          if (!on && from !== null) { draw(v, from, steps[j]); from = null; }
+        }
+      });
+      rule(xs, zs, (i, j) => filled(i - 1, j) !== filled(i, j), (x, lo, hi) => b3.stroke(point(x, lo), point(x, hi)));
+      rule(zs, xs, (j, i) => filled(i, j - 1) !== filled(i, j), (z, lo, hi) => b3.stroke(point(lo, z), point(hi, z)));
     };
 
     const shape = {

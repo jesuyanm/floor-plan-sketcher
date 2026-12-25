@@ -165,7 +165,7 @@
         const sill = !window_ ? 0 : o.lift >= 0 ? o.lift : o.style === 'high' ? height - 0.7 : o.style === 'picture' ? 0.5 : 0.9;
         let head = sill + (o.tall > 0 ? o.tall : !window_ ? 2.05 : o.style === 'high' ? 0.5 : o.style === 'picture' ? 1.6 : 1.2);
         if (window_ && o.winTop) head = height; // to the ceiling, or with its moulding filling the rest
-        cut(span[0] - 0.035, span[1] + 0.035, window_ ? sill - 0.09 : 0, head + 0.065);
+        cut(span[0] - 0.035, span[1] + 0.035, window_ ? sill - 0.03 : 0, head + 0.065);
       }
 
       const runs = walls.map((w) => behind(w.a, w.b)).filter(Boolean).filter(([x0, x1]) => x1 > -hw && x0 < hw);
