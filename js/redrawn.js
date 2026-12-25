@@ -21,6 +21,7 @@
   const Dining = typeof module !== 'undefined' && module.exports ? require('./dining.js') : root.Dining;
   const Crafted = typeof module !== 'undefined' && module.exports ? require('./crafted.js') : root.Crafted;
   const Hearths = typeof module !== 'undefined' && module.exports ? require('./hearths.js') : root.Hearths;
+  const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Outdoors = typeof module !== 'undefined' && module.exports ? require('./outdoors.js') : root.Outdoors;
 
   const lighten = (hex, k) => `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('')}`;
@@ -246,6 +247,7 @@
   const DRAW = {
     ...Crafted.DRAW,
     ...Hearths.DRAW,
+    ...Kitchen.DRAW,
     ...Outdoors.DRAW,
     washer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98); },
     dryer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98, { dryer: true }); },

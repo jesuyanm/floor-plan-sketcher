@@ -133,11 +133,28 @@
     };
 
     /* ---------- basins and vanities ---------- */
-    const bowl = (cx, cy, rx, ry, e, top, depth = 0.04) => { // a basin sunk into a top
-      solid(cx, cy, rx, ry, e, top, top + 0.004, C.white);
-      solid(cx, cy, rx * 0.86, ry * 0.86, e, top + 0.004, top + 0.006, C.grey);
-      solid(cx, cy, 0.025, 0.025, 2, top + 0.006, top + 0.008, C.metal); // the plug
-      return depth;
+    /* A slab from (x0, y0) to (x1, y1) with a hole the shape of the outline: the rim is matched point for point to
+       the slab's edge, so it closes up with no gap. */
+    const holed = (x0, y0, x1, y1, cx, cy, rx, ry, e, z0, z1, c, o) => {
+      const inner = outline(cx, cy, rx, ry, e);
+      const outer = inner.map(([x, y]) => {
+        const dx = x - cx, dy = y - cy;
+        const t = Math.min(dx > 1e-9 ? (x1 - cx) / dx : dx < -1e-9 ? (x0 - cx) / dx : Infinity, dy > 1e-9 ? (y1 - cy) / dy : dy < -1e-9 ? (y0 - cy) / dy : Infinity);
+        return [cx + dx * t, cy + dy * t];
+      });
+      for (const q of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { // the corners of the slab are kept sharp
+        let at2 = 0;
+        outer.forEach((r, i) => { if (Math.hypot(r[0] - q[0], r[1] - q[1]) < Math.hypot(outer[at2][0] - q[0], outer[at2][1] - q[1])) at2 = i; });
+        outer[at2] = q;
+      }
+      b3.shell(pts(outer), pts(inner), base + z0, base + z1, c, o);
+    };
+    /* A basin sunk below `top`: its walls, its floor and the drain. */
+    const bowl = (cx, cy, rx, ry, e, top, depth = 0.13, c = C.white) => {
+      wall(cx, cy, rx, ry, e, 0.014, top - depth, top, c);
+      solid(cx, cy, rx - 0.008, ry - 0.008, e, top - depth - 0.012, top - depth, c);
+      solid(cx, cy, 0.028, 0.028, 2, top - depth, top - depth + 0.003, C.metal); // the plug
+      solid(cx, cy, 0.012, 0.012, 2, top - depth + 0.003, top - depth + 0.005, C.black);
     };
     // oak Shaker doors and drawers with brass pulls, as in the kitchen
     const shaker = (x, y, bw, z0, z1, pull, c = C.wood) => (typeof module !== 'undefined' && module.exports ? require('./detail3d.js') : root.Detail3D)
@@ -151,12 +168,22 @@
       }
     };
     const vanityCabinet = (count, rect) => {
-      const top = 0.85, depthSlab = 0.035;
-      cabinet(top - depthSlab, Math.max(2, count * 2));
-      box(-hw - 0.012, -fr - 0.012, w + 0.024, h + 0.012, top - depthSlab, top, C.grey, { top: C.white }); // the stone top, a little proud
-      for (let i = 0; i < count; i++) {
-        const cx = -hw + (w * (i + 0.5)) / count;
-        bowl(cx, 0.02, Math.min(w / count * 0.36, 0.26), Math.min(h * 0.32, 0.2), rect ? 4 : 2, top);
+      const top = 0.85, depthSlab = 0.035, under = top - depthSlab;
+      cabinet(under - 0.17, Math.max(2, count * 2));
+      // the upper part is open behind the drawer rail, to make room for the bowls
+      for (const x of [-hw, hw - 0.02]) box(x, -fr, 0.02, h - 0.02, under - 0.17, under, C.wood);
+      box(-hw, -fr, w, 0.02, under - 0.17, under, C.wood);
+      box(-hw, fr - 0.04, w, 0.02, under - 0.17, under, C.wood);
+      for (let i = 0; i < Math.max(2, count * 2); i++) {
+        const dw = w / Math.max(2, count * 2);
+        shaker(-hw + i * dw + 0.004, fr, dw - 0.008, under - 0.165, under - 0.008, 'drawer');
+      }
+      const e = rect ? 6 : 2;
+      for (let i = 0; i < count; i++) { // the stone top, a little proud, cut out for each bowl
+        const cx = -hw + (w * (i + 0.5)) / count, x0 = i ? -hw + (w * i) / count : -hw - 0.012, x1 = i < count - 1 ? -hw + (w * (i + 1)) / count : hw + 0.012;
+        const rx = Math.min(w / count * 0.36, 0.26), ry = Math.min(h * 0.32, 0.2);
+        holed(x0, -fr - 0.012, x1, fr, cx, 0.02, rx, ry, e, under, top, C.white);
+        bowl(cx, 0.02, rx, ry, e, top);
         tap(cx, -fr + 0.08, top, 0.1, 0.13);
       }
     };
@@ -165,46 +192,54 @@
       const rectangular = style === 'square' || style === 'trough' || /square|rectangular/.test(item);
       const e = rectangular ? 5 : 2;
       if (style === 'trough') {
-        box(-hw, -fr, w, h, top - 0.14, top, C.white);
-        for (let i = 0; i < 2; i++) bowl(-hw + (w * (i + 0.5)) / 2, 0.02, w * 0.18, h * 0.3, 4, top);
-        box(-hw + 0.04, -fr + 0.04, 0.03, 0.03, 0, top - 0.14, C.metal);
-        for (let i = 0; i < 2; i++) tap(-hw + (w * (i + 0.5)) / 2, -fr + 0.07, top, 0.1, 0.12);
+        for (let i = 0; i < 2; i++) {
+          const cx = -hw + (w * (i + 0.5)) / 2;
+          holed(i ? 0 : -hw, -fr, i ? hw : 0, fr, cx, 0.02, w * 0.2, h * 0.32, 6, top - 0.14, top, C.white);
+          bowl(cx, 0.02, w * 0.2, h * 0.32, 6, top, 0.12);
+          tap(cx, -fr + 0.07, top, 0.1, 0.12);
+        }
+        box(-hw, -fr, w, h, top - 0.16, top - 0.14, C.white);
+        box(-hw + 0.04, -fr + 0.04, 0.03, 0.03, 0, top - 0.16, C.metal);
         return true;
       }
       if (style === 'wallhung') {
-        box(-hw, -fr, w, h, top - 0.16, top, C.white);
+        holed(-hw, -fr, hw, fr, 0, 0.03, rx * 0.8, ry * 0.72, 3, top - 0.14, top, C.white);
+        bowl(0, 0.03, rx * 0.8, ry * 0.72, 3, top, 0.12);
+        box(-hw, -fr, w, h, top - 0.16, top - 0.14, C.white);
         box(-hw * 0.6, -fr, w * 0.6, 0.04, top - 0.3, top - 0.16, C.white); // the trap cover
-        bowl(0, 0.03, rx * 0.8, ry * 0.75, 2, top);
         tap(0, -fr + 0.06, top, 0.1, 0.12);
         return true;
       }
       if (style === 'vessel' || style === 'ovalvessel') {
-        box(-hw, -fr, w, h, 0, 0.1, C.wood);
-        round(0, 0, w * 0.09, w * 0.09, 0.1, 0.82, C.metal);
-        wall(0, 0.02, rx, ry, 2, 0.025, 0.82, 0.96, C.white);
-        solid(0, 0.02, rx - 0.02, ry - 0.02, 2, 0.82, 0.9, C.white);
-        tap(0, -fr + 0.03, 0.96, 0.1, 0.18);
+        box(-hw, -fr, w, h, 0.78, 0.82, C.wood);
+        for (const x of [-hw + 0.02, hw - 0.05]) box(x, -fr + 0.02, 0.03, 0.03, 0, 0.78, C.metal);
+        wall(0, 0.02, rx, ry, 2, 0.02, 0.83, 0.96, C.white);
+        solid(0, 0.02, rx * 0.72, ry * 0.72, 2, 0.82, 0.835, C.white);
+        wall(0, 0.02, rx * 0.9, ry * 0.9, 2, rx * 0.2, 0.82, 0.86, C.white);
+        solid(0, 0.02, 0.024, 0.024, 2, 0.835, 0.838, C.metal);
+        tap(0, -fr + 0.03, 0.82, 0.1, 0.24);
         return true;
       }
       // a basin on a pedestal
       round(0, -h * 0.12, Math.max(0.05, w * 0.12), Math.max(0.05, h * 0.12), 0, top - 0.14, C.white);
       round(0, -h * 0.1, w * 0.2, h * 0.2, top - 0.18, top - 0.1, C.white);
-      solid(0, 0, rx, ry, e, top - 0.14, top - 0.02, C.white);
-      b3.shell(pts(outline(0, 0, rx, ry, e)), pts(outline(0, 0, rx - 0.035, ry - 0.035, e)), base + top - 0.02, base + top, C.white);
-      solid(0, 0, rx - 0.035, ry - 0.035, e, top - 0.03, top - 0.025, C.grey);
+      solid(0, 0, rx, ry, e, top - 0.15, top - 0.132, C.white);
+      wall(0, 0, rx, ry, e, 0.035, top - 0.132, top, C.white);
+      bowl(0, 0, rx - 0.035, ry - 0.035, e, top, 0.12);
       tap(0, -fr + 0.05, top - 0.01, 0.1, 0.12);
       return true;
     };
-    const kitchenSink = () => {
+    const kitchenSink = () => { // a steel sink set in a counter; on its own it brings a strip of counter with it
       const top = high(0.9), count = /double/.test(style) || /double/.test(item) ? 2 : 1;
-      box(-hw, -fr, w, h, top - 0.05, top, C.metal, { top: C.metal });
+      const set = el.join && el.join.set, drainer = style === 'drainsink', e = /square|rect/.test(style + item) ? 9 : 5;
       for (let i = 0; i < count; i++) {
-        const cx = -hw + (w * (i + 0.5)) / count;
-        const d = style === 'drainsink' ? 0.5 : 0.8;
-        solid(cx, 0.01, (w / count) * 0.36 * (style === 'drainsink' ? 0.85 : 1), h * 0.32, /square|rect/.test(style + item) ? 8 : 4, top, top + 0.004, C.black);
-        solid(cx, 0.01, (w / count) * 0.3, h * 0.26, /square|rect/.test(style + item) ? 8 : 4, top + 0.004, top + 0.006, C.grey);
+        const x0 = -hw + (w * i) / count, x1 = x0 + w / count, cx = (x0 + x1) / 2;
+        const rx = (w / count) / 2 - 0.035, ry = h / 2 - 0.075;
+        if (set) wall(cx, 0.035, rx + 0.012, ry + 0.012, e, 0.012, top - 0.004, top + 0.004, C.metal);
+        else holed(x0, -fr, x1, fr, cx, 0.035, rx, ry, e, top - 0.035, top, C.metal);
+        bowl(cx, 0.035, rx, ry, e, top, drainer ? 0.17 : 0.21, C.metal);
       }
-      tap(0, -fr + 0.05, top, 0.14, 0.22);
+      tap(0, -fr + 0.045, top, 0.14, 0.24);
       return true;
     };
 

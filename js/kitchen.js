@@ -1,0 +1,836 @@
+/* The kitchen: base and corner cabinets, sinks with real bowls, ranges, cooktops, wall ovens and hoods, drawn to
+   shop sizes. Same kit and axes as redrawn.js: x across the width, y from the back (-hd) to the front (+hd),
+   heights in metres. A corner cabinet stands with a wall behind it and a wall on its left.
+
+   Also the two things that make a run look fitted: `run` clicks cabinets together as they are moved, and `joins`
+   tells each cabinet which of its sides meets a neighbour, so one countertop carries across without a seam. */
+(function (root) {
+  'use strict';
+
+  const D = () => (typeof module !== 'undefined' && module.exports ? require('./detail3d.js') : root.Detail3D);
+
+  const DEEP = 0.6, TOP = 0.9, SLAB = 0.04, TOE = 0.1, PROUD = 0.025;
+  const STEEL = '#c3c5c3', DARKSTEEL = '#55575a', GLASS = '#17181b', RACK = '#6d6f73', IRON = '#2b2b2c',
+    ENAMEL = '#f0efeb', CAST = '#3a3a3c', CHROME = '#d3d6d8', BLACKPAINT = '#232325', RED = '#a02c28', INSIDE = '#d9d2c4';
+
+  /* ---------- which pieces belong to a run ---------- */
+  const PLAIN_BASE = ['basecab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'dishwasher', 'cornercab', 'kbase', 'ksink', 'kcorner'];
+  const unitOf = (el) => el.unit || {};
+  const isCorner = (el) => el.style === 'cornercab' || (el.style === 'kcorner' && !['blind', 'lemans'].includes(unitOf(el).type));
+  /* A piece that carries the countertop on. */
+  const topped = (el) => el.type === 'furniture' && !(el.lift > 0) && (
+    (el.style === 'kunit' && (unitOf(el).kind || 'base') === 'base')
+    || (PLAIN_BASE.includes(el.style) && !(el.style === 'kcorner' && unitOf(el).wall)));
+  /* Anything that stands in a line of cabinets and should click against its neighbours. */
+  const inRun = (el) => el.type === 'stove' || (el.type === 'furniture' && (topped(el)
+    || ['kunit', 'wallcab', 'glasscab', 'reededcab', 'kcorner', 'krange', 'range', 'ktower', 'walloven', 'oventower', 'pantry', 'larder4',
+      'openlarder', 'larderwall', 'pantrywall', 'ovenwall', 'fridgesurround', 'steelfridge', 'frenchfridge', 'winecooler', 'trashpull'].includes(el.style)))
+    || el.type === 'fridge';
+  /* Things up on the wall only line up with other things up on the wall. */
+  const high = (el) => (el.lift > 0 && el.lift >= 1) || ['wallcab', 'glasscab', 'reededcab'].includes(el.style) || !!unitOf(el).wall || unitOf(el).kind === 'wall';
+
+  const turned = (v, a) => ({ x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) });
+  const local = (of, p) => turned({ x: p.x - of.c.x, y: p.y - of.c.y }, -(of.angle || 0));
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+  /* Move a cabinet the last little way so that it sits flush against a neighbour: side by side with the backs in
+     line, or round a corner with its side against the other's front. */
+  function run(el, elements, reach = 0.15) {
+    if (!inRun(el)) return el;
+    let best = null;
+    for (const o of elements) {
+      if (o.id === el.id || !o.c || !inRun(o) || high(o) !== high(el)) continue;
+      const rel = wrap((el.angle || 0) - (o.angle || 0)), quarter = Math.round(rel / (Math.PI / 2));
+      if (Math.abs(rel - quarter * (Math.PI / 2)) > 0.21) continue;
+      const p = local(o, el.c), spots = [];
+      if (quarter === 0) {
+        for (const s of [-1, 1]) spots.push({ x: s * (o.w + el.w) / 2, y: (el.h - o.h) / 2 });
+      } else if (Math.abs(quarter) === 1) {
+        // the two backs run along the two walls of the corner; this one's end butts the other's face
+        spots.push({ x: quarter * (o.w / 2 - el.h / 2), y: (o.h + el.w) / 2 }); // turned left, it runs on past the left end
+      }
+      for (const spot of spots) {
+        const miss = Math.hypot(p.x - spot.x, p.y - spot.y);
+        if (miss <= reach && (!best || miss < best.miss)) {
+          const back = turned(spot, o.angle || 0);
+          best = { miss, c: { x: o.c.x + back.x, y: o.c.y + back.y }, angle: wrap((o.angle || 0) + quarter * (Math.PI / 2)) };
+        }
+      }
+    }
+    return best ? { ...el, c: best.c, angle: best.angle } : el;
+  }
+
+  /* A corner cabinet brought into the corner of a room turns itself so that both walls are behind it. */
+  function nook(el, elements, segments, thickness = 0.15, reach = 0.35) {
+    if (!(el.type === 'furniture' && isCorner(el))) return el;
+    const walls = segments(elements);
+    let best = null;
+    for (let turn = 0; turn < 4; turn++) {
+      const angle = wrap((el.angle || 0) + turn * (Math.PI / 2));
+      let c = el.c, miss = 0, found = 0;
+      for (const side of [{ n: { x: 0, y: -1 }, half: el.h / 2 }, { n: { x: -1, y: 0 }, half: el.w / 2 }]) {
+        const out = turned(side.n, angle);
+        let near = null;
+        for (const wall of walls) {
+          const dx = wall.b.x - wall.a.x, dy = wall.b.y - wall.a.y, l = Math.hypot(dx, dy);
+          if (l < 0.2 || Math.abs((dx * out.x + dy * out.y) / l) > 0.1) continue;
+          const t = ((c.x - wall.a.x) * dx + (c.y - wall.a.y) * dy) / (l * l);
+          if (t < -0.05 || t > 1.05) continue;
+          const away = (wall.a.x + dx * t - c.x) * out.x + (wall.a.y + dy * t - c.y) * out.y;
+          if (away < 0) continue;
+          const gap = away - (wall.t || thickness) / 2 - side.half;
+          if (Math.abs(gap) <= reach && (!near || Math.abs(gap) < Math.abs(near.gap))) near = { gap, out };
+        }
+        if (near) { found++; miss += Math.abs(near.gap); c = { x: c.x + near.out.x * near.gap, y: c.y + near.out.y * near.gap }; }
+      }
+      if (found === 2 && (!best || miss < best.miss)) best = { miss, c, angle };
+    }
+    return best ? { ...el, c: best.c, angle: best.angle } : el;
+  }
+
+  /* For each cabinet, the sides that meet a neighbour ({ l, r, f }) and the hole a sink set over it needs. */
+  function joins(elements) {
+    const out = new Map();
+    const of = (el) => { if (!out.has(el.id)) out.set(el.id, {}); return out.get(el.id); };
+    const bases = elements.filter((e) => e.c && topped(e));
+    for (const a of bases) {
+      for (const b of bases) {
+        if (a === b) continue;
+        const rel = wrap((b.angle || 0) - (a.angle || 0)), p = local(a, b.c);
+        if (Math.abs(rel) < 0.04) {
+          if (Math.abs((p.y - b.h / 2) + a.h / 2) > 0.06) continue;
+          if (Math.abs(p.x - (a.w + b.w) / 2) < 0.03) { of(a).r = true; of(b).l = true; }
+        } else if (isCorner(a) && Math.abs(rel + Math.PI / 2) < 0.04) { // the run going off along the corner's left wall
+          if (Math.abs(p.x - b.h / 2 + a.w / 2) < 0.06 && Math.abs(p.y - (a.h + b.w) / 2) < 0.03) { of(a).f = true; of(b).r = true; }
+        }
+      }
+    }
+    for (const s of elements) {
+      if (s.type !== 'sink' || !s.c) continue;
+      for (const a of bases) {
+        const p = local(a, s.c), rel = Math.abs(wrap((s.angle || 0) - (a.angle || 0)));
+        const w = Math.min(s.w - 0.04, a.w - 0.08), d = Math.min(s.h - 0.04, a.h - 0.08);
+        if (rel > 0.04 || w < 0.2 || d < 0.2 || Math.abs(p.x) + w / 2 > a.w / 2 || Math.abs(p.y) + d / 2 > a.h / 2 + 0.03) continue;
+        of(a).hole = { x: p.x - w / 2, y: p.y - d / 2, w, d };
+        of(s).set = true;
+        break;
+      }
+    }
+    return out;
+  }
+
+  /* ---------- the drawing kit ---------- */
+  function tools(kit) {
+    const { k, el, w, h, hw, hd, b3, C, rod, world, normal } = kit;
+    const s = unitOf(el), join = el.join || {};
+    const at = (x, y) => k.at(x, y);
+    const prism = (pts, z0, z1, c, o) => b3.prism(pts.map(([x, y]) => at(x, y)), k.base + z0, k.base + z1, c, o);
+    const box = (x0, y0, x1, y1, z0, z1, c, o) => {
+      if (x1 - x0 > 0.001 && y1 - y0 > 0.001 && z1 - z0 > 0.001) prism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1, c, o);
+    };
+    const line = (a, b) => b3.stroke(world(...a), world(...b));
+    const round = (cx, cy, rx, ry, z0, z1, c, o) => prism(Array.from({ length: 20 }, (_, i) => [cx + Math.cos((i / 20) * Math.PI * 2) * rx, cy + Math.sin((i / 20) * Math.PI * 2) * ry]), z0, z1, c, o);
+    const knobColour = el.pulls === 'black' ? C.black : C.brass;
+    /* A shaker front (or whatever fronts were chosen) facing +y, on a face at `yf`. */
+    const front = (u, wide, z0, z1, pull, yf = hd - PROUD) => D().shaker(
+      (a, aw, out, thick, lo, hi, c) => box(a, yf + out, a + aw, yf + out + thick, lo, hi, c),
+      u, wide, z0, z1, C.wood, knobColour, pull);
+    /* A front on a face running from (x0, y0) to (x1, y1), looking out of the cabinet: for angled doors. */
+    const facing = (x0, y0, x1, y1) => {
+      const len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len, nx = uy, ny = -ux;
+      const p = (a, o) => [x0 + ux * a + nx * o, y0 + uy * a + ny * o];
+      return { len, place: (a, aw, out, thick, lo, hi, c) => prism([p(a, out), p(a + aw, out), p(a + aw, out + thick), p(a, out + thick)], lo, hi, c) };
+    };
+    const faceOn = (x0, y0, x1, y1, z0, z1, pull) => {
+      const f = facing(x0, y0, x1, y1);
+      D().shaker(f.place, 0.004, f.len - 0.008, z0, z1, C.wood, knobColour, pull);
+    };
+
+    /* A countertop over `pts`, ruled only where it really ends: an edge named in `open` carries on into a
+       neighbour and gets no line, so the run reads as one slab. */
+    const counter = (pts, open = [], z1 = TOP) => {
+      const z0 = z1 - SLAB;
+      prism(pts, z0, z1, C.marble, { bare: true, flat: true });
+      pts.forEach((p, i) => {
+        if (open.includes(i)) return;
+        const q = pts[(i + 1) % pts.length];
+        line([p[0], p[1], z1], [q[0], q[1], z1]);
+        line([p[0], p[1], z0], [q[0], q[1], z0]);
+        if (!open.includes((i + pts.length - 1) % pts.length)) line([p[0], p[1], z0], [p[0], p[1], z1]);
+        if (!open.includes((i + 1) % pts.length)) line([q[0], q[1], z0], [q[0], q[1], z1]);
+      });
+    };
+    /* A straight top with room left for each hole. */
+    const top = (hole, z1 = TOP, y1 = hd + PROUD) => {
+      const z0 = z1 - SLAB, y0 = -hd;
+      const strips = hole ? [[-hw, y0, hole.x, y1], [hole.x + hole.w, y0, hw, y1], [hole.x, y0, hole.x + hole.w, hole.y], [hole.x, hole.y + hole.d, hole.x + hole.w, y1]] : [[-hw, y0, hw, y1]];
+      for (const [a, b, c, d] of strips) box(a, b, c, d, z0, z1, C.marble, { bare: true, flat: true });
+      const edge = (a, b) => { for (const z of [z0, z1]) line([a[0], a[1], z], [b[0], b[1], z]); };
+      edge([-hw, y1], [hw, y1]);
+      edge([-hw, y0], [hw, y0]);
+      for (const [x, shut] of [[-hw, !join.l], [hw, !join.r]]) if (shut) {
+        edge([x, y0], [x, y1]);
+        for (const y of [y0, y1]) line([x, y, z0], [x, y, z1]);
+      }
+      if (hole) for (const [a, b] of [[[hole.x, hole.y], [hole.x + hole.w, hole.y]], [[hole.x + hole.w, hole.y], [hole.x + hole.w, hole.y + hole.d]],
+        [[hole.x + hole.w, hole.y + hole.d], [hole.x, hole.y + hole.d]], [[hole.x, hole.y + hole.d], [hole.x, hole.y]]]) edge(a, b);
+    };
+    /* The recessed base, run through to a neighbour so there is no notch between them. */
+    const toe = (x0 = -hw + (join.l ? 0 : 0.02), x1 = hw - (join.r ? 0 : 0.02), y1 = hd - 0.08) => box(x0, -hd + 0.02, x1, y1, 0, TOE, C.black, { quiet: true });
+
+    /* An open-topped cabinet: two sides, back and floor, so what is inside can be seen. */
+    const shell = (z0 = TOE, z1 = TOP - SLAB) => {
+      box(-hw, -hd, -hw + 0.018, hd - PROUD, z0, z1, C.wood);
+      box(hw - 0.018, -hd, hw, hd - PROUD, z0, z1, C.wood);
+      box(-hw + 0.018, -hd, hw - 0.018, -hd + 0.015, z0, z1, C.wood);
+      box(-hw + 0.018, -hd + 0.015, hw - 0.018, hd - PROUD, z0, z0 + 0.018, INSIDE);
+    };
+    /* A wire basket or drawer pulled forward by `out`, with its things in it. */
+    const basket = (x0, x1, z, out, goods = true) => {
+      const y0 = -hd + 0.06 + out, y1 = hd - 0.06 + out;
+      box(x0, y0, x1, y1, z, z + 0.012, INSIDE);
+      for (const rise of [0.06, 0.1]) {
+        for (const x of [x0, x1 - 0.008]) box(x, y0, x + 0.008, y1, z + rise, z + rise + 0.008, CHROME);
+        for (const y of [y0, y1 - 0.008]) box(x0, y, x1, y + 0.008, z + rise, z + rise + 0.008, CHROME);
+      }
+      for (const x of [x0, x1 - 0.008]) for (const y of [y0, (y0 + y1) / 2, y1 - 0.008]) box(x, y, x + 0.008, y + 0.008, z, z + 0.1, CHROME);
+      if (!goods) return;
+      const n = Math.max(1, Math.floor((x1 - x0) / 0.17));
+      for (let i = 0; i < n; i++) {
+        const cx = x0 + ((x1 - x0) / n) * (i + 0.5), cy = (y0 + y1) / 2 + (i % 2 ? 0.07 : -0.05);
+        if (i % 2) round(cx, cy, 0.045, 0.045, z + 0.012, z + 0.19, C.pillow);
+        else { round(cx, cy, 0.07, 0.07, z + 0.012, z + 0.11, STEEL); round(cx, cy, 0.074, 0.074, z + 0.11, z + 0.122, DARKSTEEL); }
+      }
+    };
+
+    /* A real bowl: a floor well below the rim, walls all round, a drain. */
+    const bowl = (x, y, bw, bd, rim, deep, colour, { radius = 0.05, wall = 0.012 } = {}) => {
+      const ring = (inset) => {
+        const r = Math.max(0.006, Math.min(radius - inset * 0.5, (bw - 2 * inset) / 2, (bd - 2 * inset) / 2)), pts = [];
+        const cx = x + bw / 2, cy = y + bd / 2, ax = bw / 2 - inset - r, ay = bd / 2 - inset - r;
+        [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], n) => {
+          for (let i = 0; i <= 6; i++) {
+            const a = (n + i / 6) * (Math.PI / 2);
+            pts.push([cx + sx * ax + Math.cos(a) * r, cy + sy * ay + Math.sin(a) * r]);
+          }
+        });
+        return pts;
+      };
+      const foot = rim - deep;
+      b3.shell(ring(0).map((p) => at(...p)), ring(wall).map((p) => at(...p)), k.base + foot, k.base + rim, colour);
+      prism(ring(wall * 0.5), foot - 0.012, foot, colour);
+      round(x + bw / 2, y + bd * 0.42, 0.045, 0.045, foot, foot + 0.003, DARKSTEEL);
+      round(x + bw / 2, y + bd * 0.42, 0.022, 0.022, foot + 0.003, foot + 0.005, C.black);
+    };
+
+    /* A tap standing at (x, y), reaching toward +y. */
+    const tap = (x, y, z, kind = 'goose', metal = C.brass) => {
+      const bend = (from, to, r = 0.012) => rod(from, to, r, r, metal);
+      const arc = (reach, rise) => {
+        let last = [x, y, z + rise];
+        for (let i = 1; i <= 8; i++) {
+          const a = (i / 8) * Math.PI, next = [x, y + (reach / 2) * (1 - Math.cos(a)), z + rise + (reach / 2) * Math.sin(a)];
+          bend(last, next);
+          last = next;
+        }
+        return last;
+      };
+      round(x, y, 0.028, 0.028, z, z + 0.018, metal);
+      if (kind === 'bridge') {
+        for (const dx of [-0.1, 0.1]) {
+          bend([x + dx, y, z], [x + dx, y, z + 0.1], 0.015);
+          bend([x + dx - 0.035, y, z + 0.11], [x + dx + 0.035, y, z + 0.11], 0.007);
+        }
+        bend([x - 0.1, y, z + 0.08], [x + 0.1, y, z + 0.08], 0.01);
+        bend([x, y, z + 0.08], [x, y, z + 0.24]);
+        const end = arc(0.18, 0.24);
+        bend(end, [end[0], end[1], end[2] - 0.05]);
+        return;
+      }
+      bend([x, y, z], [x, y, z + 0.28], 0.016);
+      const end = arc(0.19, 0.28);
+      bend(end, [end[0], end[1], end[2] - (kind === 'spring' ? 0.14 : 0.06)]);
+      if (kind === 'spring') for (let i = 0; i < 7; i++) round(x, y, 0.021, 0.021, z + 0.1 + i * 0.026, z + 0.112 + i * 0.026, CHROME);
+      bend([x + 0.016, y, z + 0.07], [x + 0.08, y, z + 0.1], 0.008);
+    };
+
+    return { k, el, s, w, h, hw, hd, b3, C, rod, world, normal, at, prism, box, line, front, faceOn, counter, top, toe, shell, basket, bowl, tap, join, knobColour, round };
+  }
+
+  /* ---------- base cabinets ---------- */
+  function base(t) {
+    const { s, w, hw, hd, box, front, top, toe, shell, basket, join, C, rod, round, line } = t;
+    const type = s.type || 'doors', yf = hd - PROUD, z0 = TOE + 0.012, z1 = TOP - SLAB - 0.008;
+    const cols = Math.max(1, Math.round(w / (type === 'drawers' ? 0.9 : 0.5))), each = (w - 0.008) / cols;
+    const hinge = (i) => (i % 2 ? 'left' : 'right');
+    toe();
+    const carcass = () => box(-hw, -hd, hw, yf, TOE, TOP - SLAB, C.wood);
+    if (type === 'dishwasher') {
+      const finish = s.finish || 'steel';
+      carcass();
+      if (finish === 'panel') front(-hw + 0.004, w - 0.008, z0, z1, 'drawer');
+      else {
+        const face = finish === 'black' ? DARKSTEEL : STEEL;
+        box(-hw + 0.006, yf, hw - 0.006, yf + 0.022, TOE + 0.012, TOP - SLAB - 0.11, face);
+        box(-hw + 0.006, yf, hw - 0.006, yf + 0.022, TOP - SLAB - 0.1, TOP - SLAB - 0.008, finish === 'black' ? BLACKPAINT : face);
+        rod([-hw + 0.06, yf + 0.06, TOP - SLAB - 0.14], [hw - 0.06, yf + 0.06, TOP - SLAB - 0.14], 0.011, 0.011, CHROME);
+        for (const x of [-hw + 0.07, hw - 0.07]) rod([x, yf + 0.02, TOP - SLAB - 0.14], [x, yf + 0.06, TOP - SLAB - 0.14], 0.008, 0.008, CHROME);
+        for (let i = 0; i < 5; i++) round(-0.08 + i * 0.04, yf + 0.022, 0.006, 0.003, TOP - SLAB - 0.06, TOP - SLAB - 0.048, C.black);
+      }
+    } else if (type === 'open') {
+      shell();
+      for (const z of [0.36, 0.62]) box(-hw + 0.018, -hd + 0.015, hw - 0.018, yf, z, z + 0.022, C.wood);
+      for (let i = 0; i < 3; i++) round(-hw + w * (0.25 + i * 0.25), 0, Math.min(0.08, w / 8), 0.08, 0.382, 0.47 + (i % 2) * 0.05, i % 2 ? C.pillow : C.darkwood);
+      box(-hw + 0.06, -0.14, hw - 0.06, 0.14, TOE + 0.012, 0.28, C.darkwood);
+    } else if (type === 'wine') {
+      shell();
+      const n = Math.max(2, Math.round((w - 0.04) / 0.11)), wide = (w - 0.036) / n;
+      for (let row = 0; row <= 6; row++) box(-hw + 0.018, -hd + 0.05, hw - 0.018, yf, TOE + 0.012 + row * 0.12, TOE + 0.026 + row * 0.12, C.wood);
+      for (let i = 1; i < n; i++) box(-hw + 0.018 + i * wide - 0.007, -hd + 0.05, -hw + 0.018 + i * wide + 0.007, yf, TOE, TOP - SLAB, C.wood);
+      for (let row = 0; row < 6; row++) for (let i = 0; i < n; i++) if ((row + i * 2) % 3) {
+        const x = -hw + 0.018 + wide * (i + 0.5), z = TOE + 0.026 + row * 0.12 + 0.04;
+        rod([x, -hd + 0.08, z], [x, hd - 0.14, z], 0.037, 0.037, '#33402f');
+        rod([x, hd - 0.14, z], [x, hd - 0.05, z], 0.015, 0.014, '#7a2e30');
+      }
+    } else if (type === 'pullout') { // doors swung wide, two baskets drawn forward
+      shell();
+      for (const [x, dir] of [[-hw, -1], [hw, 1]]) box(dir < 0 ? x : x - 0.022, yf, dir < 0 ? x + 0.022 : x, yf + Math.min(w / 2, 0.45), z0, z1, C.wood);
+      basket(-hw + 0.045, hw - 0.045, TOE + 0.05, 0.3);
+      basket(-hw + 0.045, hw - 0.045, 0.45, 0.2);
+    } else if (type === 'spice') { // a narrow larder drawn right out
+      shell();
+      const out = 0.4;
+      box(-hw + 0.004, yf + out, hw - 0.004, yf + out + 0.012, z0, z1, C.wood);
+      front(-hw + 0.004, w - 0.008, z0, z1, 'drawer', yf + out);
+      for (const z of [TOE + 0.04, 0.4, 0.66]) {
+        box(-hw + 0.025, yf - 0.12, hw - 0.025, yf + out, z, z + 0.012, INSIDE);
+        for (const x of [-hw + 0.025, hw - 0.033]) box(x, yf - 0.12, x + 0.008, yf + out, z + 0.07, z + 0.078, CHROME);
+        for (let y = yf - 0.07; y < yf + out - 0.03; y += 0.085) round(0, y, Math.min(0.035, w / 2 - 0.035), 0.035, z + 0.012, z + 0.14, ['#a8572f', '#c8a24a', '#6d7a52', '#e6dfd0'][Math.round((y + 1) * 37 + z * 11) % 4]);
+      }
+    } else if (type === 'bins') { // the front drawn out with two bins behind it
+      shell();
+      const out = 0.36;
+      front(-hw + 0.004, w - 0.008, z0, z1, 'drawer', yf + out);
+      box(-hw + 0.03, -hd + 0.2, hw - 0.03, yf + out, TOE + 0.03, TOE + 0.042, INSIDE);
+      const n = w > 0.42 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const x0 = -hw + 0.04 + (i * (w - 0.08)) / n, x1 = x0 + (w - 0.08) / n - 0.012;
+        box(x0, -hd + 0.24, x1, yf + out - 0.04, TOE + 0.042, 0.62, i ? '#4d5a4a' : '#6e7276');
+        box(x0 - 0.004, -hd + 0.236, x1 + 0.004, yf + out - 0.036, 0.62, 0.635, BLACKPAINT);
+      }
+    } else {
+      carcass();
+      if (type === 'drawers') {
+        const rows = s.drawers || 3;
+        // the top drawer of a bank is the shallow one
+        const heights = rows === 3 ? [0.4, 0.38, 0.22] : rows === 2 ? [0.55, 0.45] : Array(rows).fill(1 / rows);
+        for (let i = 0; i < cols; i++) {
+          let z = z0;
+          for (const part of heights) { const tall = (z1 - z0) * part; front(-hw + 0.004 + i * each + 0.003, each - 0.006, z + 0.003, z + tall - 0.003, 'drawer'); z += tall; }
+        }
+      } else if (type === 'combo') {
+        for (let i = 0; i < cols; i++) {
+          front(-hw + 0.004 + i * each + 0.003, each - 0.006, z1 - 0.17, z1, 'drawer');
+          front(-hw + 0.004 + i * each + 0.003, each - 0.006, z0, z1 - 0.176, cols === 1 ? 'right' : hinge(i));
+        }
+      } else for (let i = 0; i < cols; i++) front(-hw + 0.004 + i * each + 0.003, each - 0.006, z0, z1, cols === 1 ? 'right' : hinge(i));
+    }
+    top(join.hole);
+    if (!join.r) line([hw, hd - PROUD, TOE], [hw, hd - PROUD, TOP - SLAB]);
+  }
+
+  /* ---------- sinks in their cabinets ---------- */
+  function sink(t) {
+    const { s, w, h, hw, hd, box, front, top, toe, shell, bowl, tap, join, C } = t;
+    const type = s.type || 'under', yf = hd - PROUD, metal = s.tap === 'black' ? BLACKPAINT : s.tap === 'chrome' ? CHROME : C.brass;
+    const apron = type === 'farm' || type === 'farmdouble', white = s.bowl === 'white' || apron;
+    const material = s.bowl === 'black' ? CAST : s.bowl === 'copper' ? '#b2704a' : white ? ENAMEL : STEEL;
+    toe();
+    shell(TOE, apron ? TOP - 0.3 : TOP - SLAB);
+    const doorTop = apron ? TOP - 0.31 : TOP - SLAB - 0.008;
+    const n = w > 0.55 ? 2 : 1;
+    for (let i = 0; i < n; i++) front(-hw + 0.007 + (i * (w - 0.008)) / n, (w - 0.008) / n - 0.006, TOE + 0.012, doorTop, i ? 'left' : 'right');
+    const deck = 0.11, lip = 0.06;
+    let hole;
+    if (type === 'bar') hole = { x: -Math.min(0.2, hw - 0.05), y: -hd + 0.15, w: Math.min(0.4, w - 0.1), d: Math.min(0.38, h - 0.2) };
+    else if (type === 'drainer') hole = { x: -hw + 0.06, y: -hd + deck, w: Math.min(0.5, w * 0.52), d: h - deck - lip };
+    else { const bw = Math.min(w - 0.09, type === 'double' || type === 'farmdouble' ? 0.84 : 0.76); hole = { x: -bw / 2, y: -hd + deck, w: bw, d: apron ? h - deck + PROUD : h - deck - lip }; }
+    top(hole);
+    const split = type === 'double' || type === 'farmdouble' || type === 'work';
+    const parts = split ? (type === 'work' ? [0.68, 0.32] : [0.5, 0.5]) : [1];
+    if (apron) {
+      // the fireclay sink: its front stands proud of the doors and is the front of the bowl
+      box(hole.x - 0.012, yf, hole.x + hole.w + 0.012, hd + 0.045, TOP - 0.3, TOP - 0.02, material);
+      if (s.fluted) for (let x = hole.x + 0.02; x < hole.x + hole.w - 0.02; x += 0.045) box(x, hd + 0.045, x + 0.022, hd + 0.056, TOP - 0.29, TOP - 0.035, material);
+    }
+    let x = hole.x;
+    for (const part of parts) {
+      const wide = hole.w * part;
+      bowl(x + (split ? 0.006 : 0), hole.y, wide - (split ? 0.012 : 0), apron ? hole.d - 0.02 : hole.d, apron ? TOP - 0.02 : TOP - 0.006,
+        type === 'bar' ? 0.16 : apron ? 0.24 : 0.22, material, { radius: type === 'bar' ? 0.19 : apron ? 0.03 : 0.06, wall: apron ? 0.026 : 0.012 });
+      x += wide;
+    }
+    if (type === 'bar') { // the counter is brought in round the round bowl
+      const r = Math.min(0.19, hole.w / 2, hole.d / 2), cx = hole.x + hole.w / 2, cy = hole.y + hole.d / 2;
+      for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+        const arc = Array.from({ length: 7 }, (_, i) => [cx + sx * (hole.w / 2 - r + Math.sin((i / 6) * (Math.PI / 2)) * r), cy + sy * (hole.d / 2 - r + Math.cos((i / 6) * (Math.PI / 2)) * r)]);
+        t.prism([[cx + sx * hole.w / 2, cy + sy * hole.d / 2], ...arc], TOP - SLAB, TOP, C.marble, { bare: true, flat: true });
+      }
+    }
+    if (type === 'drainer') {
+      const x0 = hole.x + hole.w + 0.04, x1 = hw - 0.05;
+      box(x0, hole.y, x1, hole.y + hole.d, TOP, TOP + 0.004, STEEL);
+      for (let gx = x0 + 0.03; gx < x1 - 0.02; gx += 0.05) box(gx, hole.y + 0.03, gx + 0.012, hole.y + hole.d - 0.03, TOP + 0.004, TOP + 0.01, CHROME);
+    }
+    if (type === 'work') { // a board and a drying rack riding on a ledge in the bowl
+      box(hole.x + hole.w * 0.72, hole.y + 0.01, hole.x + hole.w - 0.03, hole.y + hole.d - 0.01, TOP - 0.03, TOP - 0.008, C.wood);
+      for (let gy = hole.y + 0.04; gy < hole.y + hole.d - 0.03; gy += 0.045) box(hole.x + 0.02, gy, hole.x + 0.22, gy + 0.008, TOP - 0.02, TOP - 0.012, CHROME);
+    }
+    tap(type === 'double' || type === 'farmdouble' ? 0 : hole.x + hole.w / 2, -hd + (type === 'bar' ? 0.08 : 0.055), TOP, s.faucet || 'goose', metal);
+    if (!join.r) t.line([hw, yf, TOE], [hw, yf, TOP - SLAB]);
+  }
+
+  /* ---------- corner cabinets ---------- */
+  function corner(t) {
+    const { el, s, w, h, hw, hd, box, prism, faceOn, counter, front, toe, shell, basket, join, C, rod, line, top, round } = t;
+    const type = el.style === 'cornercab' ? 'susan' : s.type || 'susan', open = !!s.open, wall = !!s.wall;
+    const z0 = wall ? 0 : TOE, z1 = wall ? (el.tall > 0 ? el.tall : 0.75) : TOP - SLAB;
+
+    if (type === 'blind' || type === 'lemans') { // a long cabinet, half of it hidden behind the other run
+      toe();
+      const side = Math.min(w * 0.45, 0.5), yf = hd - PROUD;
+      shell(TOE, TOP - SLAB);
+      box(-hw, yf, -hw + side - 0.0, yf + 0.008, TOE, TOP - SLAB, C.wood); // the blind panel, covered by the other run
+      const x0 = -hw + side, dw = hw - x0;
+      if (!open) front(x0 + 0.004, dw - 0.008, TOE + 0.012, TOP - SLAB - 0.008, 'left');
+      else {
+        box(hw - 0.022, yf, hw, yf + Math.min(dw, 0.45), TOE + 0.012, TOP - SLAB - 0.008, C.wood);
+        if (type === 'lemans') for (const [z, out] of [[TOE + 0.1, 0.34], [0.52, 0.22]]) { // two bean-shaped trays swung out on their post
+          const cx = x0 + 0.02, cy = -0.02 + out;
+          const tray = Array.from({ length: 25 }, (_, i) => {
+            const a = (i / 24) * Math.PI * 2, dent = 1 - 0.28 * Math.max(0, Math.sin(a - 2.2)) ** 4;
+            return [cx + 0.1 + Math.cos(a) * 0.29 * dent, cy + Math.sin(a) * 0.2 * dent];
+          }).slice(0, 24);
+          prism(tray, z, z + 0.022, INSIDE);
+          tray.forEach((p, i) => { const q = tray[(i + 1) % tray.length]; rod([p[0], p[1], z + 0.06], [q[0], q[1], z + 0.06], 0.006, 0.006, CHROME, { ink: false }); });
+          round(cx + 0.14, cy, 0.07, 0.07, z + 0.022, z + 0.12, STEEL);
+          rod([x0 + 0.03, 0, TOE], [x0 + 0.03, 0, TOP - SLAB], 0.016, 0.016, CHROME);
+        } else { // magic corner: the front shelves come out, the hidden ones slide across behind them
+          for (const z of [TOE + 0.08, 0.48]) {
+            basket(x0 + 0.03, hw - 0.04, z, 0.34);
+            basket(-hw + side - 0.2, -hw + side + 0.2, z, 0.0);
+          }
+          box(x0 + 0.02, hd - 0.1, x0 + 0.03, hd + 0.3, TOE + 0.02, 0.62, CHROME);
+        }
+      }
+      top(join.hole);
+      return;
+    }
+
+    const arm = wall ? Math.min(0.34, w - 0.1) : Math.min(DEEP, w - 0.15), deep = wall ? Math.min(0.34, h - 0.1) : Math.min(DEEP, h - 0.15);
+    const L = -hw, B = -hd, iy = B + deep - PROUD, ix = L + arm - PROUD; // the two faces
+    const diagonal = type === 'diagonal' || type === 'diagdrawers';
+    const body = diagonal
+      ? [[L, B], [hw, B], [hw, iy], [ix, hd], [L, hd]]
+      : [[L, B], [hw, B], [hw, iy], [ix, iy], [ix, hd], [L, hd]];
+    if (!wall) prism([[L + 0.02, B + 0.02], [hw - 0.02, B + 0.02], [hw - 0.02, iy - 0.06], [ix - 0.06, hd - 0.02], [L + 0.02, hd - 0.02]].map((p) => p), 0, TOE, C.black, { quiet: true });
+
+    if (!open) {
+      prism(body, z0, z1, C.wood);
+      if (type === 'diagonal') faceOn(hw, iy, ix, hd, z0 + 0.012, z1 - 0.008, 'right');
+      else if (type === 'diagdrawers') {
+        const tall = (z1 - z0 - 0.02) / 3;
+        for (let i = 0; i < 3; i++) faceOn(hw, iy, ix, hd, z0 + 0.012 + i * tall + 0.003, z0 + 0.012 + (i + 1) * tall - 0.003, 'drawer');
+      } else { // two doors hinged together, folding into the inside corner
+        faceOn(hw, iy, ix + PROUD, iy, z0 + 0.012, z1 - 0.008, 'none');
+        faceOn(ix, iy + PROUD, ix, hd, z0 + 0.012, z1 - 0.008, 'right');
+      }
+    } else {
+      // cut open: the two sides on the walls, the two ends, the floor, and what turns inside
+      box(L, B, hw, B + 0.015, z0, z1, C.wood);
+      box(L, B + 0.015, L + 0.015, hd, z0, z1, C.wood);
+      box(hw - 0.018, B + 0.015, hw, iy, z0, z1, C.wood);
+      box(L + 0.015, hd - 0.018, ix, hd, z0, z1, C.wood);
+      prism(body, z0, z0 + 0.018, INSIDE);
+      if (type === 'diagdrawers') {
+        const tall = (z1 - z0) / 3;
+        for (let i = 0; i < 3; i++) {
+          const out = 0.08 + (2 - i) * 0.1, z = z0 + i * tall + 0.02, nx = 0.707 * out;
+          const tray = [[L + 0.1, B + 0.1], [hw - 0.12 + nx * 0.3, B + 0.1], [hw - 0.06 + nx, iy - 0.04 + nx], [ix - 0.04 + nx, hd - 0.06 + nx], [L + 0.1, hd - 0.12 + nx * 0.3]];
+          prism(tray, z, z + 0.014, INSIDE);
+          faceOn(hw + nx, iy + nx, ix + nx, hd + nx, z, z + tall - 0.03, 'drawer');
+        }
+      } else {
+        const post = diagonal ? [L + w * 0.44, B + h * 0.44] : [ix - 0.03, iy - 0.03], r = Math.min(diagonal ? 0.36 : 0.4, w * 0.42, h * 0.42, hw - post[0] - 0.035, hd - post[1] - 0.035); // the trays stay inside the two end panels
+        const levels = wall ? [0.02, z1 * 0.36, z1 * 0.68] : [TOE + 0.06, 0.48];
+        rod([post[0], post[1], z0], [post[0], post[1], z1], 0.017, 0.017, CHROME);
+        for (const z of levels) {
+          // a full round, or with a quarter cut away where the L turns in
+          const pie = diagonal
+            ? Array.from({ length: 32 }, (_, i) => { const a = (i / 32) * Math.PI * 2; return [post[0] + Math.cos(a) * r, post[1] + Math.sin(a) * r]; })
+            : [[post[0], post[1]], ...Array.from({ length: 25 }, (_, i) => { const a = Math.PI / 2 + (i / 24) * Math.PI * 1.5; return [post[0] + Math.cos(a) * r, post[1] + Math.sin(a) * r]; })];
+          prism(pie, z, z + 0.02, INSIDE);
+          const rim = diagonal ? pie : pie.slice(1);
+          for (let i = 0; i + 1 < rim.length + (diagonal ? 1 : 0); i++) {
+            const p = rim[i], q = rim[(i + 1) % rim.length];
+            rod([p[0], p[1], z + 0.055], [q[0], q[1], z + 0.055], 0.006, 0.006, CHROME, { ink: false });
+          }
+          for (const [a, kind] of [[3.4, 0], [4.3, 1], [5.2, 2], [6.0, 0]]) {
+            const cx = post[0] + Math.cos(a) * r * 0.66, cy = post[1] + Math.sin(a) * r * 0.66;
+            if (kind === 1) round(cx, cy, 0.04, 0.04, z + 0.02, z + 0.19, C.pillow);
+            else { round(cx, cy, 0.075, 0.075, z + 0.02, z + 0.1 + kind * 0.02, kind ? C.darkwood : STEEL); }
+          }
+        }
+      }
+    }
+    if (wall) {
+      // moulding along the faces only
+      const lip = diagonal ? [[L, B], [hw, B], [hw, iy + 0.03], [ix + 0.03, hd], [L, hd]] : [[L, B], [hw, B], [hw, iy + 0.03], [ix + 0.03, iy + 0.03], [ix + 0.03, hd], [L, hd]];
+      if (el.cab !== 'none') prism(lip, z1, z1 + 0.035, C.wood);
+      return;
+    }
+    const over = PROUD * 2;
+    const slab = diagonal
+      ? [[L, B], [hw, B], [hw, iy + over], [ix + over, hd], [L, hd]]
+      : [[L, B], [hw, B], [hw, iy + over], [ix + over, iy + over], [ix + over, hd], [L, hd]];
+    // edges that carry on into a neighbour: the end of the back arm and the end of the left arm
+    counter(slab, [join.r ? 1 : -1, join.f ? slab.length - 2 : -1]);
+  }
+
+  /* ---------- ranges ---------- */
+  const finishOf = (el, s) => {
+    const chosen = /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : '';
+    const body = chosen || { black: BLACKPAINT, blacksteel: DARKSTEEL, white: ENAMEL }[s.finish] || STEEL;
+    const dark = [1, 3, 5].reduce((n, i) => n + parseInt(body.slice(i, i + 2), 16), 0) < 380;
+    return { body, dark, bar: s.bar === 'brass' ? '#b28a4a' : dark ? STEEL : CHROME, knob: s.knobs === 'red' ? RED : s.knobs === 'brass' ? '#b28a4a' : dark ? STEEL : DARKSTEEL };
+  };
+  /* A disc standing out of a front face, such as a knob. */
+  const dial = (t, x, y, z, r, c, depth = 0.028) => {
+    t.rod([x, y, z], [x, y + 0.006, z], r * 1.2, r * 1.2, CHROME, { sides: 12 });
+    t.rod([x, y + 0.006, z], [x, y + depth, z], r, r * 0.86, c, { sides: 12 });
+  };
+  /* A bar handle on two posts. */
+  const barHandle = (t, x0, x1, y, z, c, r = 0.012) => {
+    t.rod([x0, y + 0.045, z], [x1, y + 0.045, z], r, r, c, { sides: 10 });
+    for (const x of [x0 + 0.03, x1 - 0.03]) t.rod([x, y, z], [x, y + 0.045, z], r * 0.8, r * 0.8, c, { sides: 8 });
+  };
+  /* An oven door: its frame, the dark window with the racks behind, and a bar. */
+  const ovenDoor = (t, x0, x1, z0, z1, f, { win = 0.62, y = t.hd - 0.03, french = 0 } = {}) => {
+    const leaf = (a, b, hand) => {
+      t.box(a, y, b, y + 0.028, z0, z1, f.body);
+      const tall = z1 - z0, wide = b - a, m = Math.min(0.06, wide * 0.1), top = z0 + tall * (0.12 + win), foot = z0 + tall * 0.12;
+      t.box(a + m, y + 0.028, b - m, y + 0.032, foot, top, GLASS, { mat: 'gloss' });
+      for (const q of [0.38, 0.66]) {
+        t.box(a + m + 0.02, y + 0.032, b - m - 0.02, y + 0.033, foot + (top - foot) * q, foot + (top - foot) * q + 0.005, RACK, { quiet: true });
+        t.box(a + m + 0.02, y + 0.032, b - m - 0.02, y + 0.033, foot + (top - foot) * q - 0.022, foot + (top - foot) * q - 0.019, RACK, { bare: true });
+      }
+      if (hand) { const hx = hand > 0 ? b - 0.045 : a + 0.045; t.rod([hx, y + 0.075, z0 + tall * 0.18], [hx, y + 0.075, z1 - tall * 0.12], 0.012, 0.012, f.bar); for (const z of [z0 + tall * 0.24, z1 - tall * 0.18]) t.rod([hx, y + 0.028, z], [hx, y + 0.075, z], 0.009, 0.009, f.bar); }
+    };
+    if (french) { const mid = (x0 + x1) / 2; leaf(x0, mid - 0.003, 1); leaf(mid + 0.003, x1, -1); }
+    else { leaf(x0, x1, 0); barHandle(t, x0 + 0.035, x1 - 0.035, y + 0.028, z1 - (z1 - z0) * 0.11, f.bar); }
+  };
+
+  /* The cooking surface at height `z`, over the rectangle given. */
+  const hobTop = (t, kind, x0, y0, x1, y1, z, f) => {
+    const w = x1 - x0, d = y1 - y0;
+    if (kind === 'gas') {
+      t.box(x0, y0, x1, y1, z, z + 0.008, f.dark ? f.body : STEEL);
+      const cols = w > 1 ? 4 : w > 0.82 ? 3 : 2, cw = w / cols;
+      for (let i = 0; i < cols; i++) {
+        const a = x0 + i * cw + 0.012, b = x0 + (i + 1) * cw - 0.012, c = y0 + 0.035, e = y1 - 0.02, mx = (a + b) / 2;
+        for (const cy of [c + (e - c) * 0.27, c + (e - c) * 0.76]) { // burner: a steel bowl, the head and its cap
+          t.round(mx, cy, 0.072, 0.072, z + 0.008, z + 0.012, DARKSTEEL);
+          t.round(mx, cy, 0.048, 0.048, z + 0.012, z + 0.022, STEEL);
+          t.round(mx, cy, 0.036, 0.036, z + 0.022, z + 0.03, IRON);
+          for (let n = 0; n < 4; n++) { const q = Math.PI / 4 + (n * Math.PI) / 2; t.rod([mx + Math.cos(q) * 0.045, cy + Math.sin(q) * 0.045, z + 0.046], [mx + Math.cos(q) * 0.13, cy + Math.sin(q) * 0.12, z + 0.046], 0.007, 0.007, IRON, { ink: false, sides: 4 }); }
+        }
+        // the cast-iron grate over the pair
+        for (const x of [a, b - 0.016]) t.box(x, c, x + 0.016, e, z + 0.036, z + 0.054, IRON);
+        for (const y of [c, (c + e) / 2 - 0.008, e - 0.016]) t.box(a, y, b, y + 0.016, z + 0.036, z + 0.054, IRON);
+        t.box(mx - 0.006, c, mx + 0.006, c + (e - c) * 0.14, z + 0.04, z + 0.054, IRON);
+        t.box(mx - 0.006, e - (e - c) * 0.1, mx + 0.006, e, z + 0.04, z + 0.054, IRON);
+        for (const x of [a, b - 0.016]) for (const y of [c, e - 0.016]) t.box(x, y, x + 0.016, y + 0.016, z + 0.008, z + 0.036, IRON);
+      }
+      return;
+    }
+    if (kind === 'coil') {
+      t.box(x0, y0, x1, y1, z, z + 0.012, f.body);
+      for (const [px, py, r] of [[0.27, 0.3, 0.085], [0.73, 0.3, 0.105], [0.27, 0.74, 0.105], [0.73, 0.74, 0.085]]) {
+        const cx = x0 + w * px, cy = y0 + d * py;
+        t.round(cx, cy, r + 0.022, r + 0.022, z + 0.012, z + 0.016, CHROME);
+        t.round(cx, cy, r + 0.004, r + 0.004, z + 0.016, z + 0.018, DARKSTEEL);
+        for (let q = r; q > 0.02; q -= 0.024) for (let n = 0; n < 16; n++) {
+          const a = (n / 16) * Math.PI * 2, b = ((n + 1) / 16) * Math.PI * 2;
+          t.rod([cx + Math.cos(a) * q, cy + Math.sin(a) * q, z + 0.026], [cx + Math.cos(b) * q, cy + Math.sin(b) * q, z + 0.026], 0.0075, 0.0075, IRON, { ink: false, sides: 5 });
+        }
+      }
+      return;
+    }
+    // glass: induction or radiant, with its zones printed on
+    t.box(x0, y0, x1, y1, z, z + 0.012, GLASS, { mat: 'gloss' });
+    const zones = w > 0.82 ? [[0.17, 0.3, 0.09], [0.17, 0.72, 0.075], [0.5, 0.5, 0.135], [0.83, 0.3, 0.075], [0.83, 0.72, 0.09]] : [[0.27, 0.3, 0.085], [0.73, 0.3, 0.105], [0.27, 0.72, 0.105], [0.73, 0.72, 0.075]];
+    for (const [px, py, r] of zones) {
+      const cx = x0 + w * px, cy = y0 + d * py, q = Math.min(r, d * 0.22, w * 0.2);
+      for (const rr of [q, q * 0.55]) for (let n = 0; n < 24; n++) {
+        const a = (n / 24) * Math.PI * 2, b = ((n + 0.82) / 24) * Math.PI * 2;
+        t.rod([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, z + 0.0125], [cx + Math.cos(b) * rr, cy + Math.sin(b) * rr, z + 0.0125], 0.0022, 0.0022, '#9a9da2', { ink: false, sides: 4 });
+      }
+    }
+    for (let i = -3; i <= 3; i++) t.round((x0 + x1) / 2 + i * 0.038, y1 - 0.04, 0.008, 0.008, z + 0.012, z + 0.013, '#c9ccd0');
+  };
+
+  function range(t) {
+    const { el, w, hw, hd, box, rod, b3, line } = t;
+    const s = el.style === 'range' ? { hob: 'gas', look: 'pro', knobs: 'red' } : el.type === 'stove' ? {} : t.s;
+    const hob = s.hob || 'induction', look = s.look || 'slidein', f = finishOf(el, s);
+    const H = 0.915, yb = -hd, yf = hd - 0.03;
+    if (look === 'retro') {
+      // on short legs, a rounded painted body, chrome rail and a back shelf
+      for (const x of [-hw + 0.05, hw - 0.05]) for (const y of [yb + 0.05, yf - 0.06]) rod([x, y, 0], [x, y, 0.1], 0.018, 0.028, CHROME);
+      box(-hw, yb, hw, yf, 0.1, H, f.body);
+      ovenDoor(t, -hw + 0.03, w > 0.85 ? hw * 0.36 : hw - 0.03, 0.26, 0.72, f, { win: 0.42 });
+      if (w > 0.85) { box(hw * 0.4, yf, hw - 0.03, yf + 0.028, 0.26, 0.72, f.body); barHandle(t, hw * 0.44, hw - 0.07, yf + 0.028, 0.66, f.bar); }
+      box(-hw + 0.03, yf, hw - 0.03, yf + 0.02, 0.13, 0.23, f.body);
+      box(-hw, yf, hw, yf + 0.035, 0.75, 0.86, f.body);
+      const n = w > 0.85 ? 7 : 5;
+      for (let i = 0; i < n; i++) dial(t, -hw + (w / n) * (i + 0.5), yf + 0.035, 0.8, 0.032, BLACKPAINT, 0.05);
+      barHandle(t, -hw + 0.01, hw - 0.01, yf + 0.03, 0.885, CHROME, 0.011);
+      hobTop(t, hob, -hw + 0.01, yb + 0.05, hw - 0.01, yf - 0.01, H, f);
+      box(-hw, yb, hw, yb + 0.05, H, H + 0.14, f.body);
+      box(-hw + 0.01, yb, hw - 0.01, yb + 0.1, H + 0.14, H + 0.16, f.body);
+      return;
+    }
+    if (look === 'pro') {
+      // thick legs or a plinth, one or two big ovens, a sloped knob rail and a low steel backguard
+      for (const x of [-hw + 0.05, hw - 0.05]) for (const y of [yb + 0.06, yf - 0.07]) rod([x, y, 0], [x, y, 0.11], 0.022, 0.028, f.bar);
+      box(-hw + 0.02, yb + 0.02, hw - 0.02, yf - 0.09, 0.02, 0.11, BLACKPAINT, { quiet: true });
+      box(-hw, yb, hw, yf, 0.11, H - 0.012, f.body);
+      const two = w > 1.05, cut = two ? -hw + w * 0.62 : hw;
+      ovenDoor(t, -hw + 0.02, cut - 0.02, 0.16, 0.72, f, { win: 0.55, french: s.french ? 1 : 0 });
+      if (two) ovenDoor(t, cut, hw - 0.02, 0.16, 0.72, f, { win: 0.55 });
+      box(-hw, yf, hw, yf + 0.045, 0.755, H - 0.012, f.body);
+      rod([-hw, yf + 0.052, H - 0.018], [hw, yf + 0.052, H - 0.018], 0.018, 0.018, f.bar);
+      const n = Math.max(5, Math.round(w / 0.13));
+      for (let i = 0; i < n; i++) dial(t, -hw + 0.05 + ((w - 0.1) / (n - 1)) * i, yf + 0.045, 0.822, 0.027, f.knob, 0.042);
+      hobTop(t, hob, -hw + 0.008, yb + 0.05, hw - 0.008, yf + 0.02, H - 0.012, f);
+      box(-hw, yb, hw, yb + 0.05, H - 0.012, H + 0.1, f.body);
+      for (let x = -hw + 0.06; x < hw - 0.06; x += 0.045) box(x, yb + 0.012, x + 0.024, yb + 0.04, H + 0.1, H + 0.103, BLACKPAINT, { quiet: true });
+      return;
+    }
+    // the everyday 30 inch range: storage drawer, oven door, and controls in front (slide-in) or at the back
+    const freestanding = look === 'back';
+    box(-hw + 0.02, yb + 0.02, hw - 0.02, yf - 0.08, 0, 0.06, BLACKPAINT, { quiet: true });
+    box(-hw, yb, hw, yf, 0.06, H - 0.012, f.body);
+    box(-hw + 0.004, yf, hw - 0.004, yf + 0.022, 0.065, 0.215, f.body);
+    line([-hw + 0.1, yf + 0.023, 0.2], [hw - 0.1, yf + 0.023, 0.2]);
+    const faceTop = freestanding ? H - 0.05 : H - 0.125;
+    if (look === 'double') {
+      ovenDoor(t, -hw + 0.004, hw - 0.004, 0.225, 0.56, f, { win: 0.5 });
+      ovenDoor(t, -hw + 0.004, hw - 0.004, 0.57, faceTop, f, { win: 0.45 });
+    } else ovenDoor(t, -hw + 0.004, hw - 0.004, 0.225, faceTop, f, { win: 0.62, french: s.french ? 1 : 0 });
+    if (freestanding) {
+      box(-hw, yf, hw, yf + 0.026, H - 0.045, H - 0.012, f.body);
+      hobTop(t, hob, -hw, yb + 0.07, hw, yf + 0.02, H - 0.012, f);
+      box(-hw, yb, hw, yb + 0.07, H - 0.012, H + 0.25, f.body);
+      box(-hw + 0.02, yb + 0.07, hw - 0.02, yb + 0.076, H + 0.09, H + 0.22, GLASS, { mat: 'gloss' });
+      box(-0.07, yb + 0.076, 0.07, yb + 0.078, H + 0.14, H + 0.18, '#9fd4e6', { quiet: true });
+      for (const x of [-hw + 0.07, -hw + 0.16, hw - 0.16, hw - 0.07]) dial(t, x, yb + 0.076, H + 0.155, 0.023, f.knob);
+    } else {
+      // the angled control panel over the door
+      const lo = H - 0.115;
+      for (let i = 0; i < 3; i++) box(-hw, yf - 0.01, hw, yf + 0.052 - i * 0.012, lo + (i * 0.103) / 3, lo + ((i + 1) * 0.103) / 3, f.body, { bare: i > 0 });
+      box(-0.13, yf + 0.03, 0.13, yf + 0.042, lo + 0.03, lo + 0.085, GLASS, { mat: 'gloss' });
+      for (const x of [-hw + 0.065, -hw + 0.14, -hw + 0.215, hw - 0.14, hw - 0.065]) dial(t, x, yf + 0.04, lo + 0.052, 0.024, f.knob);
+      hobTop(t, hob, -hw, yb, hw, yf + 0.04, H - 0.012, f);
+      if (hob !== 'gas') for (let x = -hw + 0.12; x < hw - 0.12; x += 0.03) box(x, yb + 0.012, x + 0.018, yb + 0.03, H, H + 0.001, BLACKPAINT, { bare: true });
+    }
+  }
+
+  /* ---------- cooktops, set into a counter ---------- */
+  function cooktop(t) {
+    const { el, s, hw, hd, box, rod, round } = t;
+    const hob = s.hob || 'induction', f = finishOf(el, s), z = el.lift > 0 ? 0 : TOP;
+    if (hob === 'gas') {
+      box(-hw, -hd, hw, hd, z, z + 0.012, f.dark ? f.body : STEEL);
+      hobTop(t, 'gas', -hw + 0.01, -hd, hw - 0.01, hd - 0.085, z + 0.004, f);
+      const n = t.w > 0.82 ? 6 : 4;
+      for (let i = 0; i < n; i++) { const x = -0.16 + (0.32 / (n - 1)) * i; round(x, hd - 0.045, 0.02, 0.02, z + 0.012, z + 0.04, f.knob); }
+      return;
+    }
+    hobTop(t, hob === 'coil' ? 'coil' : 'glass', -hw, -hd, hw, hd, z, f);
+    if (hob === 'coil') for (let i = 0; i < 4; i++) round(hw - 0.05, -hd + 0.06 + i * 0.075, 0.018, 0.018, z + 0.012, z + 0.035, BLACKPAINT);
+  }
+  /* A cooktop with its own cabinet under it. */
+  function hobbase(t) {
+    const { hw, hd } = t;
+    base({ ...t, s: { type: 'drawers' } });
+    const bw = Math.min(t.w - 0.08, 0.76), d = t.h - 0.1;
+    cooktop({ ...t, w: bw, h: d, hw: bw / 2, hd: d / 2, s: { hob: 'gas' }, el: { ...t.el, lift: 0 } });
+  }
+
+  /* ---------- wall ovens in tall cabinets ---------- */
+  function tower(t) {
+    const { el, w, hw, hd, box, front, C, k } = t;
+    const s = el.style === 'walloven' ? { type: 'single' } : t.s, type = s.type || 'single', f = finishOf(el, s);
+    const tall = el.tall > 0 ? el.tall : 2.3, yf = hd - PROUD;
+    box(-hw + 0.02, -hd + 0.02, hw - 0.02, yf - 0.06, 0, TOE, BLACKPAINT, { quiet: true });
+    box(-hw, -hd, hw, yf, TOE, tall, C.wood);
+    const fitted = Math.min(w - 0.04, 0.72), a = -fitted / 2, b = fitted / 2;
+    const appliance = (z0, z1, kind) => {
+      box(a, yf, b, yf + 0.02, z0, z1, f.body);
+      const panel = kind === 'micro' ? 0 : 0.09;
+      if (panel) {
+        box(a + 0.015, yf + 0.02, b - 0.015, yf + 0.024, z1 - panel, z1 - 0.015, GLASS, { mat: 'gloss' });
+        box(-0.05, yf + 0.024, 0.05, yf + 0.025, z1 - 0.065, z1 - 0.04, '#9fd4e6', { quiet: true });
+        for (const x of [a + 0.09, b - 0.09]) dial(t, x, yf + 0.024, z1 - 0.052, 0.022, f.knob);
+      }
+      if (kind === 'micro') {
+        box(a + 0.04, yf + 0.02, b - 0.17, yf + 0.028, z0 + 0.05, z1 - 0.05, GLASS, { mat: 'gloss' });
+        box(b - 0.14, yf + 0.02, b - 0.03, yf + 0.026, z0 + 0.04, z1 - 0.04, GLASS, { mat: 'gloss' });
+        for (let r = 0; r < 4; r++) for (let i = 0; i < 3; i++) box(b - 0.128 + i * 0.033, yf + 0.026, b - 0.108 + i * 0.033, yf + 0.028, z0 + 0.07 + r * 0.04, z0 + 0.09 + r * 0.04, '#b9bcc0', { quiet: true });
+        t.rod([b - 0.16, yf + 0.05, z0 + 0.06], [b - 0.16, yf + 0.05, z1 - 0.06], 0.01, 0.01, f.bar);
+      } else ovenDoor(t, a + 0.006, b - 0.006, z0 + 0.012, z1 - panel - 0.012, f, { win: 0.6, y: yf + 0.012, french: s.french ? 1 : 0 });
+    };
+    let lo, hi;
+    if (type === 'double') { appliance(0.52, 1.18, 'oven'); appliance(1.2, 1.86, 'oven'); lo = 0.52; hi = 1.86; }
+    else if (type === 'combo') { appliance(0.62, 1.34, 'oven'); appliance(1.36, 1.8, 'micro'); lo = 0.62; hi = 1.8; }
+    else if (type === 'microdrawer') { appliance(0.62, 1.34, 'oven'); appliance(0.2, 0.58, 'micro'); lo = 0.2; hi = 1.34; }
+    else { appliance(0.82, 1.54, 'oven'); lo = 0.82; hi = 1.54; }
+    // drawers under and doors over, with whatever filler is left
+    if (lo - TOE > 0.12) {
+      const n = lo - TOE > 0.55 ? 2 : 1, each = (lo - TOE - 0.02) / n;
+      for (let i = 0; i < n; i++) front(-hw + 0.004, w - 0.008, TOE + 0.012 + i * each, TOE + 0.008 + (i + 1) * each, 'drawer');
+    }
+    if (tall - hi > 0.2) {
+      const n = w > 0.55 ? 2 : 1;
+      for (let i = 0; i < n; i++) front(-hw + 0.007 + (i * (w - 0.008)) / n, (w - 0.008) / n - 0.006, hi + 0.012, tall - 0.012, i ? 'left' : 'right');
+    }
+    if (el.cab !== 'none') {
+      let up = tall;
+      if (el.cab === 'ceiling') { const reach = (k.tall || 2.4) - 0.1; if (reach > up) { box(-hw, -hd, hw, yf, up, reach, C.wood); up = reach; } }
+      for (const [out, rise] of [[0.008, 0.018], [0.02, 0.022], [0.034, 0.022]]) { box(-hw - out, -hd, hw + out, hd + out - PROUD, up, up + rise, C.wood); up += rise; }
+    }
+  }
+
+  /* ---------- range hoods ---------- */
+  function hood(t) {
+    const { el, s, w, h, hw, hd, box, rod, b3, C, k, world, normal } = t;
+    const type = el.style === 'hood' ? 'chimney' : s.type || 'chimney', f = finishOf(el, s);
+    const z = el.lift > 0 ? 0 : 1.6, ceiling = (k.tall || 2.4) - k.base, up = el.tall > 0 ? z + el.tall : Math.max(z + 0.5, ceiling);
+    /* A solid that draws in as it rises: rectangles [x0, y0, x1, y1] at the foot and the head. */
+    const taper = (lo, z0, hi, z1, c, steps = 1, curve = 1) => {
+      const ring = (q, at, lift) => [[q[0], q[1], 0, -1], [q[2], q[1], 0, -1], [q[2], q[1], 1, 0], [q[2], q[3], 1, 0], [q[2], q[3], 0, 1], [q[0], q[3], 0, 1], [q[0], q[3], -1, 0], [q[0], q[1], -1, 0]]
+        .map(([x, y, ox, oy]) => ({ p: world(x, y, at), n: normal(ox, oy, lift) }));
+      const rings = [];
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps, inset = 1 - Math.pow(1 - u, curve);
+        rings.push(ring(lo.map((v, n) => v + (hi[n] - v) * inset), z0 + (z1 - z0) * u, 0.45));
+      }
+      b3.loft(rings, c, { inked: [0, steps], ribs: [0, 3, 4, 7] });
+    };
+    const lights = (zz) => { for (const x of [-w * 0.3, w * 0.3]) t.round(x, hd * 0.3, 0.035, 0.035, zz - 0.004, zz, '#fff1c4'); };
+    const filters = () => { for (const x of [-hw + 0.05, 0.005]) box(x, -hd + 0.06, x + hw - 0.055, hd - 0.06, z - 0.006, z, DARKSTEEL, { quiet: true }); };
+    if (type === 'under') { // the slim hood under a cupboard
+      box(-hw, -hd, hw, hd, z, z + 0.14, f.body);
+      box(-hw, hd - 0.008, hw, hd + 0.004, z + 0.02, z + 0.06, BLACKPAINT);
+      filters(); lights(z);
+      return;
+    }
+    if (type === 'box') { // a flat black canopy with a brass trim
+      box(-hw, -hd, hw, hd, z, z + 0.32, f.body);
+      box(-hw - 0.004, -hd, hw + 0.004, hd + 0.006, z, z + 0.035, s.bar === 'brass' ? '#b28a4a' : f.bar);
+      box(-hw * 0.5, -hd, hw * 0.5, -hd + h * 0.55, z + 0.32, up, f.body);
+      filters(); lights(z);
+      return;
+    }
+    if (type === 'glass') {
+      box(-hw, -hd, hw, hd * 0.3, z, z + 0.06, STEEL);
+      box(-hw, hd * 0.3, hw, hd, z + 0.035, z + 0.045, C.glass, { alpha: 0.35 });
+      box(-w * 0.14, -hd, w * 0.14, -hd + h * 0.5, z + 0.06, up, STEEL);
+      lights(z);
+      return;
+    }
+    if (type === 'plaster' || type === 'curved') { // a built plaster hood over an oak or plaster band
+      const band = s.band === 'oak' ? C.wood : s.band === 'brass' ? '#b28a4a' : '#ece6da';
+      const skin = /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : '#ece6da';
+      box(-hw, -hd, hw, hd, z, z + 0.14, band);
+      if (s.band === 'brass') for (let x = -hw + 0.08; x < hw; x += 0.16) t.round(x, hd + 0.001, 0.008, 0.004, z + 0.06, z + 0.076, '#8f6d36');
+      const neck = [-w * 0.28, -hd, w * 0.28, -hd + h * 0.55], mouth = [-hw + 0.02, -hd, hw - 0.02, hd - 0.02];
+      const shoulder = Math.min(up - 0.1, z + 0.62);
+      taper(mouth, z + 0.14, neck, shoulder, skin, 8, type === 'curved' ? 2.4 : 1);
+      box(neck[0], neck[1], neck[2], neck[3], shoulder, up, skin);
+      lights(z);
+      return;
+    }
+    // the stainless chimney hood
+    box(-hw, -hd, hw, hd, z, z + 0.055, f.body);
+    for (let i = -2; i <= 2; i++) t.round(i * 0.045, hd + 0.002, 0.009, 0.004, z + 0.018, z + 0.036, BLACKPAINT);
+    taper([-hw, -hd, hw, hd], z + 0.055, [-w * 0.16, -hd, w * 0.16, -hd + h * 0.52], Math.min(z + 0.3, up - 0.1), f.body);
+    box(-w * 0.16, -hd, w * 0.16, -hd + h * 0.52, Math.min(z + 0.3, up - 0.1), up, f.body);
+    filters(); lights(z);
+  }
+
+  const draws = { kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
+    dishwasher: (t) => base({ ...t, s: { type: 'dishwasher' } }), ksink: sink, sinkbase: (t) => sink({ ...t, s: { type: 'farm' } }),
+    doublesink: (t) => sink({ ...t, s: { type: 'double', faucet: 'spring', tap: 'black' } }), drainsink: (t) => sink({ ...t, s: { type: 'drainer', tap: 'chrome' } }),
+    kcorner: corner, cornercab: corner, krange: range, range, stove: range, kcooktop: cooktop, cooktop, hobbase,
+    ktower: tower, walloven: tower, khood: hood, hood };
+  const DRAW = {};
+  for (const [style, draw] of Object.entries(draws)) DRAW[style] = (kit) => draw(tools(kit));
+
+  /* ---------- on the plan ---------- */
+  /* Plan drawings for the new pieces. `k` is the pen from fittings.js: the box is (k.x, k.y, k.w, k.h). */
+  function plan(k, style, el, pen) {
+    const s = unitOf(el), { x, y, w, h } = k, { line, dot } = pen;
+    if (style === 'kbase') {
+      k.rect(x, y, w, h);
+      line(k, x, y + h - 0.04, x + w, y + h - 0.04);
+      if (s.type === 'dishwasher') k.mark('DW', k.s * 0.3);
+      if (s.type === 'wine') for (let i = 1; i < 4; i++) dot(k, x + (w * i) / 4, 0, 0.04);
+      if (s.type === 'pullout') k.rect(x + 0.05, y + h - 0.04, w - 0.1, 0.28);
+      if (s.type === 'spice' || s.type === 'bins') { k.rect(x + 0.03, y + h - 0.04, w - 0.06, 0.36); if (s.type === 'bins') { dot(k, 0, y + h + 0.06, Math.min(0.09, w / 4)); dot(k, 0, y + h + 0.22, Math.min(0.07, w / 5)); } }
+    } else if (style === 'ksink') {
+      k.rect(x, y, w, h);
+      const apron = s.type === 'farm' || s.type === 'farmdouble';
+      const bw = s.type === 'bar' ? Math.min(0.4, w - 0.1) : s.type === 'drainer' ? w * 0.5 : Math.min(w - 0.09, 0.8);
+      const x0 = s.type === 'drainer' ? x + 0.06 : -bw / 2, d = apron ? h - 0.1 : h - 0.17;
+      if (s.type === 'double' || s.type === 'farmdouble') { k.rect(x0, y + 0.11, bw / 2 - 0.01, d, 0.05); k.rect(0.01, y + 0.11, bw / 2 - 0.01, d, 0.05); }
+      else k.rect(x0, y + 0.11, bw, s.type === 'bar' ? Math.min(0.38, d) : d, s.type === 'bar' ? 0.18 : 0.05);
+      if (s.type === 'drainer') for (let gx = x0 + bw + 0.07; gx < x + w - 0.06; gx += 0.07) line(k, gx, y + 0.14, gx, y + h - 0.09);
+      dot(k, x0 + bw / 2, y + 0.06, 0.022); line(k, x0 + bw / 2, y + 0.06, x0 + bw / 2, y + 0.2);
+    } else if (style === 'kcorner') {
+      const type = s.type || 'susan';
+      if (type === 'blind' || type === 'lemans') {
+        k.rect(x, y, w, h); line(k, x + w * 0.45, y, x + w * 0.45, y + h);
+        if (type === 'lemans') k.oval(x + w * 0.62, y + h * 0.5, w * 0.14, h * 0.3); else { k.rect(x + w * 0.5, y + h * 0.2, w * 0.2, h * 0.6); k.rect(x + w * 0.74, y + h * 0.2, w * 0.2, h * 0.6); }
+        return;
+      }
+      const arm = Math.min(s.wall ? 0.34 : 0.6, w - 0.1), deep = Math.min(s.wall ? 0.34 : 0.6, h - 0.1);
+      if (type === 'diagonal' || type === 'diagdrawers') k.shape([x, y], [x + w, y], [x + w, y + deep], [x + arm, y + h], [x, y + h]);
+      else k.shape([x, y], [x + w, y], [x + w, y + deep], [x + arm, y + deep], [x + arm, y + h], [x, y + h]);
+      if (type === 'diagdrawers') line(k, x + w - 0.07, y + deep - 0.07, x + arm - 0.07, y + h - 0.07);
+      else dot(k, x + w * 0.42, y + h * 0.42, Math.min(w, h) * 0.3);
+      dot(k, x + w * 0.42, y + h * 0.42, 0.03);
+    } else if (style === 'krange' || style === 'kcooktop') {
+      k.rect(x, y, w, h, 0.02);
+      const hob = s.hob || 'induction', n = w > 1.05 ? 4 : w > 0.82 ? 3 : 2;
+      for (let i = 0; i < n; i++) for (const q of [0.28, 0.66]) {
+        const cx = x + (w * (i + 0.5)) / n, cy = y + h * q, r = Math.min((w / n) * 0.36, h * 0.15);
+        dot(k, cx, cy, r);
+        if (hob === 'gas') { line(k, cx - r * 1.3, cy, cx + r * 1.3, cy); line(k, cx, cy - r * 1.3, cx, cy + r * 1.3); } else dot(k, cx, cy, r * 0.55);
+      }
+      if (style === 'krange') { line(k, x, y + h * 0.87, x + w, y + h * 0.87); for (let i = 0; i < 4; i++) dot(k, x + (w * (i + 1)) / 5, y + h * 0.935, 0.018); }
+    } else if (style === 'ktower') {
+      k.rect(x, y, w, h); k.rect(x + 0.06, y + h * 0.18, w - 0.12, h * 0.68); line(k, x + 0.12, y + h - 0.05, x + w - 0.12, y + h - 0.05);
+      k.mark(s.type === 'double' ? '2 OV' : s.type === 'combo' ? 'OV+MW' : 'OV', k.s * 0.22);
+    } else if (style === 'khood') {
+      k.ctx.setLineDash([k.line * 5, k.line * 4]);
+      k.rect(x, y, w, h); line(k, x, y, -w * 0.16, y + h * 0.5); line(k, x + w, y, w * 0.16, y + h * 0.5); line(k, -w * 0.16, y + h * 0.5, w * 0.16, y + h * 0.5);
+      k.ctx.setLineDash([]);
+    }
+  }
+
+  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood'], run, nook, joins, topped, inRun, isCorner };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Kitchen;
+  else root.Kitchen = Kitchen;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -6,7 +6,7 @@
   const COLOURS = [['', 'Oak'], ['#f1eee7', 'White'], ['#cbc3b4', 'Greige'], ['#9aa58c', 'Sage green'], ['#56634f', 'Deep green'],
     ['#46464a', 'Charcoal'], ['#3d4a5e', 'Navy'], ['#7a5a43', 'Walnut']];
   // styles that are joinery a cabinet maker would build
-  const BUILT = ['kunit', 'kisland', 'basecab', 'cornercab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'wallcab', 'glasscab', 'pantry', 'larder4',
+  const BUILT = ['kbase', 'ksink', 'kcorner', 'krange', 'ktower', 'khood', 'kcooktop', 'kunit', 'kisland', 'basecab', 'cornercab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'wallcab', 'glasscab', 'pantry', 'larder4',
     'openlarder', 'larderwall', 'pantrywall', 'ovenwall', 'builtinshelves', 'bookshelf', 'fridgesurround', 'sideboard', 'cabinet', 'dresser', 'vanity',
     'drawervanity', 'nightstand', 'shakerisland', 'waterfall', 'oventower', 'reededcab'];
   const FRONT = { drawers: 'drawers', doors: 'doors', wide: 'wide doors', combo: 'drawer over doors', glass: 'glass doors', open: 'open shelves',

@@ -11,6 +11,7 @@
   const F = node ? require('./fixtures3d.js') : root.Fixtures3D;
   const P = node ? require('./parts.js') : root.Parts;
   const St = node ? require('./stairs.js') : root.Stairs;
+  const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Fl = node ? require('./floors.js') : root.Floors;
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
@@ -1142,7 +1143,14 @@
           } else D.shaker(face, from + 0.003, size - 0.006, 0.11, drawerTop, C.wood, C.brass, i % 2 ? 'left' : 'right');
         });
       }
-      return group('top', () => whole(top - 0.04, top, C.marble)); // the worktop
+      const cut = el.join && el.join.hole;
+      return group('top', () => { // the worktop, with room left for a sink set into it
+        if (!cut) return whole(top - 0.04, top, C.marble);
+        box(-w / 2, -h / 2, cut.x + w / 2, h, top - 0.04, top, C.marble);
+        box(cut.x + cut.w, -h / 2, w / 2 - cut.x - cut.w, h, top - 0.04, top, C.marble);
+        box(cut.x, -h / 2, cut.w, cut.y + h / 2, top - 0.04, top, C.marble);
+        box(cut.x, cut.y + cut.d, cut.w, h / 2 - cut.y - cut.d, top - 0.04, top, C.marble);
+      });
     }
     if (el.type === 'stove') {
       const top = high(0.9);
@@ -1548,6 +1556,7 @@
   /* `elements` are those to show, `usual` the project's wall thickness. */
   function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0 } = {}) {
     const b3 = builder(), up = builder();
+    const met = Kitchen.joins(elements); // which cabinets share a countertop, and where a sink is set in one
     const fills = flatExtensions(elements, holes);
     holes = closeUp(holes, fills);
     rims = closeUp(rims, fills);
@@ -1594,7 +1603,7 @@
         floorExtension(b3, el, elements.filter((e) => e.type === 'room'), slab);
       } else if (M.BOXED.includes(el.type)) {
         if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
-        sized(b3, el, height);
+        sized(b3, met.has(el.id) ? { ...el, join: met.get(el.id) } : el, height);
         b3.worktop = null;
       }
     }

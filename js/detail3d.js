@@ -302,11 +302,23 @@
     };
     /* A marble top, with a hole left for a sink when `bowl` gives its place {x, y, w, d}. */
     const slab = (y, deep, z0, z1, bowl) => {
-      if (!bowl) return box(-hw, y, w, deep, z0, z1, C.marble);
-      box(-hw, y, bowl.x + hw, deep, z0, z1, C.marble);
-      box(bowl.x + bowl.w, y, hw - bowl.x - bowl.w, deep, z0, z1, C.marble);
-      box(bowl.x, y, bowl.w, bowl.y - y, z0, z1, C.marble);
-      box(bowl.x, bowl.y + bowl.d, bowl.w, y + deep - bowl.y - bowl.d, z0, z1, C.marble);
+      // beside another cabinet the top carries straight across: no line or rounded edge where the two meet
+      const join = el.join || {}, plain = join.l || join.r ? { bare: true, flat: true } : undefined;
+      const piece = (x, py, pw, pd) => box(x, py, pw, pd, z0, z1, C.marble, plain);
+      if (!bowl) piece(-hw, y, w, deep);
+      else {
+        piece(-hw, y, bowl.x + hw, deep);
+        piece(bowl.x + bowl.w, y, hw - bowl.x - bowl.w, deep);
+        piece(bowl.x, y, bowl.w, bowl.y - y);
+        piece(bowl.x, bowl.y + bowl.d, bowl.w, y + deep - bowl.y - bowl.d);
+      }
+      if (!plain) return;
+      const stroke = (x0, y0, a, x1, y1, b2) => { const p = at(x0, y0), q = at(x1, y1); b3.stroke([p.x, base + a, p.y], [q.x, base + b2, q.y]); };
+      for (const z of [z0, z1]) { stroke(-hw, y, z, hw, y, z); stroke(-hw, y + deep, z, hw, y + deep, z); }
+      for (const [x, met] of [[-hw, join.l], [hw, join.r]]) if (!met) {
+        for (const z of [z0, z1]) stroke(x, y, z, x, y + deep, z);
+        for (const py of [y, y + deep]) stroke(x, py, z0, x, py, z1);
+      }
     };
     /* The bowl itself and a gooseneck tap behind it (`toward` 1 when the spout reaches towards +y). */
     const basin = (bowl, top, farm, toward) => {

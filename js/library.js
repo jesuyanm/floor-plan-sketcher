@@ -1102,6 +1102,107 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Fire extinguisher', 'extinguisher', 0.25, 0.25, 'fire extinguisher');
   f('First aid kit', 'firstaid', 0.3, 0.2, 'first aid', up(1.2));
 
+  /* The kitchen pieces drawn by kitchen.js: each entry is one way of fitting it out. */
+  const fit = (name, style, w, d, words, unit, more = {}) => f(name, style, w, d, words, { unit, ...more });
+  group = 'Base cabinets';
+  fit('Three-drawer base, 90 cm', 'kbase', 0.9, 0.6, 'deep drawers|pot drawers', { type: 'drawers' });
+  fit('Drawer over door base, 45 cm', 'kbase', 0.45, 0.6, 'drawer and door', { type: 'combo' });
+  fit('Base cabinet, pull-out baskets', 'kbase', 0.6, 0.6, 'pull out|pull-outs|pull out shelves', { type: 'pullout' });
+  fit('Pull-out spice larder, 23 cm', 'kbase', 0.23, 0.6, 'spice pull out|spice rack', { type: 'spice' });
+  fit('Pull-out bin cabinet', 'kbase', 0.45, 0.6, 'bin pull out|garbage|recycling', { type: 'bins' });
+  fit('Open shelf base cabinet', 'kbase', 0.6, 0.6, 'open base', { type: 'open' });
+  fit('Wine rack base cabinet', 'kbase', 0.45, 0.6, 'wine base', { type: 'wine' });
+  group = 'Corner cabinets';
+  const nooks = [['Corner cabinet, lazy Susan', 'susan', 'lazy susan|corner carousel', 0.9, 0.9], ['Corner cabinet, diagonal front', 'diagonal', 'angled corner|diagonal corner', 0.9, 0.9],
+    ['Corner drawers', 'diagdrawers', 'corner drawers', 0.9, 0.9], ['Blind corner, pull-out baskets', 'blind', 'magic corner|blind corner', 1.1, 0.6],
+    ['Blind corner, swing-out trays', 'lemans', 'le mans|blind corner|swing out', 1.1, 0.6]];
+  for (const [name, type, words, w, d] of nooks) {
+    fit(name, 'kcorner', w, d, words, { type });
+    fit(`${name}, open`, 'kcorner', w, d, words, { type, open: true });
+  }
+  for (const [name, type] of [['Corner wall cabinet, L-shaped', 'susan'], ['Corner wall cabinet, diagonal', 'diagonal']]) {
+    fit(name, 'kcorner', 0.65, 0.65, 'upper corner|corner wall cabinet', { type, wall: true }, { lift: 1.45, tall: 0.75 });
+    fit(`${name}, open`, 'kcorner', 0.65, 0.65, 'upper corner|corner wall cabinet', { type, wall: true, open: true }, { lift: 1.45, tall: 0.75 });
+  }
+  group = 'Sinks and taps';
+  fit('Sink cabinet, single bowl', 'ksink', 0.9, 0.6, 'undermount sink|kitchen sink', { type: 'under', tap: 'chrome' });
+  fit('Sink cabinet, double bowl', 'ksink', 0.9, 0.6, 'double sink|kitchen sink', { type: 'double', tap: 'chrome', faucet: 'spring' });
+  fit('Sink cabinet, white farmhouse', 'ksink', 0.9, 0.6, 'farmhouse sink|apron sink', { type: 'farm' });
+  fit('Sink cabinet, fluted farmhouse, bridge tap', 'ksink', 0.9, 0.6, 'fluted sink|bridge tap', { type: 'farm', fluted: true, faucet: 'bridge' });
+  fit('Sink cabinet, double farmhouse', 'ksink', 0.95, 0.6, 'double farmhouse', { type: 'farmdouble', faucet: 'bridge' });
+  fit('Sink cabinet, copper farmhouse', 'ksink', 0.9, 0.6, 'copper sink', { type: 'farm', bowl: 'copper' });
+  fit('Sink cabinet, black bowl and tap', 'ksink', 0.9, 0.6, 'black sink', { type: 'under', bowl: 'black', tap: 'black', faucet: 'spring' });
+  fit('Sink cabinet with drainboard', 'ksink', 1.2, 0.6, 'drainboard|drainer', { type: 'drainer', tap: 'chrome' });
+  fit('Workstation sink cabinet', 'ksink', 0.95, 0.6, 'workstation sink|ledge sink', { type: 'work', tap: 'black' });
+  fit('Bar sink cabinet, round bowl', 'ksink', 0.5, 0.6, 'bar sink|prep sink', { type: 'bar' });
+  group = 'Ranges and cooktops';
+  const stove = (name, w, words, unit, more) => fit(name, 'krange', w, 0.66, `range|stove|oven|${words}`, unit, more);
+  stove('Induction range, slide-in', 0.76, 'induction', {});
+  stove('Induction range, black stainless', 0.76, 'induction|black stove', { finish: 'blacksteel' });
+  stove('Induction range, double oven', 0.76, 'double oven', { look: 'double' });
+  stove('Electric range, glass top with back panel', 0.76, 'electric', { hob: 'glass', look: 'back' });
+  stove('Electric range, coil, white', 0.76, 'electric|coil', { hob: 'coil', look: 'back', finish: 'white' });
+  stove('Gas range, slide-in', 0.76, 'gas', { hob: 'gas' });
+  stove('Gas range with back panel', 0.76, 'gas', { hob: 'gas', look: 'back' });
+  stove('Pro range, 36 in, red knobs', 0.91, 'professional|gas', { hob: 'gas', look: 'pro', knobs: 'red' });
+  stove('Pro range, 48 in, two ovens', 1.22, 'professional|gas', { hob: 'gas', look: 'pro' });
+  stove('Pro range, 48 in, black and brass', 1.22, 'professional|gas|black stove', { hob: 'gas', look: 'pro', knobs: 'brass', bar: 'brass', finish: 'black' });
+  stove('French-door range, 36 in, white', 0.91, 'french door|induction', { look: 'pro', french: true, finish: 'white' });
+  for (const [colour, fill] of [['mint', '#a9cdb9'], ['cream', '#e8dfc8'], ['black', '#232325']]) stove(`Retro range, ${colour}`, 0.76, 'retro|vintage', { hob: colour === 'cream' ? 'gas' : 'induction', look: 'retro' }, { fill });
+  for (const [name, w, hob] of [['Induction cooktop, 30 in', 0.76, 'induction'], ['Induction cooktop, 36 in', 0.91, 'induction'], ['Gas cooktop, 30 in', 0.76, 'gas'], ['Gas cooktop, 36 in', 0.91, 'gas'], ['Coil cooktop, 30 in', 0.76, 'coil']]) {
+    fit(name, 'kcooktop', w, 0.52, 'cooktop|hob', { hob }, { lift: 0.9 });
+  }
+  group = 'Ovens and microwaves';
+  const oven = (name, words, unit) => fit(name, 'ktower', 0.75, 0.65, `wall oven|oven|${words}`, unit, { tall: 2.3 });
+  oven('Wall oven cabinet, single', 'single oven', { type: 'single' });
+  oven('Wall oven cabinet, double', 'double oven', { type: 'double' });
+  oven('Wall oven and microwave cabinet', 'microwave', { type: 'combo' });
+  oven('Wall oven with microwave drawer', 'microwave drawer', { type: 'microdrawer' });
+  oven('French-door wall oven cabinet', 'french door', { type: 'single', french: true });
+  group = 'Range hoods';
+  const vent = (name, w, words, unit, lift = 1.6, more = {}) => fit(name, 'khood', w, 0.5, `hood|range hood|${words}`, unit, { lift, ...more });
+  vent('Range hood, stainless chimney', 0.9, 'chimney', { type: 'chimney' });
+  vent('Range hood, under cabinet', 0.76, 'slim', { type: 'under' }, 1.45, { tall: 0.14 });
+  vent('Range hood, black box with brass band', 0.9, 'black hood', { type: 'box', finish: 'black', bar: 'brass' });
+  vent('Range hood, glass canopy', 0.9, 'glass', { type: 'glass' });
+  vent('Plaster hood, tapered, oak band', 1.2, 'plaster', { type: 'plaster', band: 'oak' });
+  vent('Plaster hood, curved', 1.2, 'plaster|arched', { type: 'curved', band: 'plaster' });
+  vent('Plaster hood, brass band', 1.2, 'plaster|brass', { type: 'plaster', band: 'brass' });
+  group = 'Fridges and dishwashers';
+  for (const [name, finish] of [['Dishwasher, stainless, under counter', 'steel'], ['Dishwasher, cabinet front', 'panel'], ['Dishwasher, black, under counter', 'black']]) fit(name, 'kbase', 0.6, 0.6, 'dishwasher', { type: 'dishwasher', finish });
+
+  /* Everything in its own part of the library. Items filed under the kitchen or dining are sorted by what they are. */
+  const BY_STYLE = {
+    'Base cabinets': 'basecab drawerbase trashpull', 'Corner cabinets': 'cornercab', 'Wall cabinets': 'wallcab glasscab reededcab underlight',
+    'Pantry and tall': 'pantry larder4 openlarder larderwall pantrywall ovenwall', 'Islands and counters': 'ucounter shakerisland waterfall kisland worktopslab',
+    'Sinks and taps': 'sinkbase doublesink drainsink kitchentap blacktap', 'Ranges and cooktops': 'range cooktop hobbase stove', 'Ovens and microwaves': 'walloven oventower microwave',
+    'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
+    'Backsplashes and shelves': 'splashtile splashslab splashzellige oakshelves', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
+    Decor: 'charcoalrug waverug', Lighting: 'brasspendant branchlight domependant linearpendant jointlamp', Electrical: 'outlet',
+    'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk', Bathroom: 'drawervanity showerdoor',
+    Bedroom: 'wardrobe', 'Dividers and partitions': 'slatwall',
+  };
+  const BY_NAME = [[/stool|chair/i, 'Dining'], [/sink|\btap\b|pot filler/i, 'Sinks and taps'], [/hob\b|cooktop/i, 'Ranges and cooktops'], [/hood/i, 'Range hoods'],
+    [/oven|microwave|built-in appliance/i, 'Ovens and microwaves'], [/fridge|refrigerator|freezer|dishwasher/i, 'Fridges and dishwashers'],
+    [/island/i, 'Islands and counters'], [/wall cabinet/i, 'Wall cabinets'], [/tall .*cabinet/i, 'Pantry and tall']];
+  const styled = new Map(Object.entries(BY_STYLE).flatMap(([name, styles]) => styles.split(' ').map((s) => [s, name])));
+  const homeOf = (i) => {
+    const s = i.style || '';
+    if (i.group !== 'Kitchen' && i.group !== 'Dining') return i.group;
+    if (s === 'kunit') return { wall: 'Wall cabinets', tall: 'Pantry and tall' }[(i.unit || {}).kind] || 'Base cabinets';
+    if (/^Kitchen island/.test(i.name)) return 'Islands and counters'; // an island with a hob is still an island
+    if (styled.has(s)) return styled.get(s);
+    if (styled.has(i.type)) return styled.get(i.type);
+    if (i.group === 'Dining') return 'Dining';
+    if (i.type === 'sink') return 'Sinks and taps';
+    if (i.type === 'counter' || s === 'bar') return 'Islands and counters';
+    const named = BY_NAME.find(([pattern]) => pattern.test(i.name));
+    return named ? named[1] : 'On the counter';
+  };
+  for (const i of ITEMS) i.group = homeOf(i);
+  const KITCHEN_GROUPS = ['Base cabinets', 'Corner cabinets', 'Wall cabinets', 'Pantry and tall', 'Islands and counters', 'Sinks and taps', 'Ranges and cooktops',
+    'Ovens and microwaves', 'Range hoods', 'Fridges and dishwashers', 'Backsplashes and shelves', 'On the counter'];
+
   const LINES = ['wall', 'door', 'sliding', 'opening', 'window'];
 
   /* No longer offered: models that came through badly, or are so detailed they slow the 3D view.
@@ -1113,8 +1214,15 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Vanity, black, four drawers, brass handles', 'Floor lamp, jointed arm, black and brass',
     // these arrived as empty frames or a stool with no seat; the any-width cabinets and other stools do the job
     'Low stool, wooden legs', 'Open base cabinet, 80 cm', 'Open base cabinet, 60 cm', 'Open base cabinet, 40 cm', 'Open base cabinet, 20 cm',
-    'Base cabinet, 80 cm, with drawer opening', 'Base cabinet, 100 cm, with two drawers', 'Base cabinet, 45 cm, with shelves'];
+    'Base cabinet, 80 cm, with drawer opening', 'Base cabinet, 100 cm, with two drawers', 'Base cabinet, 45 cm, with shelves',
+    // rough downloaded sinks, hobs and ovens; the drawn ones are to size and have real depth
+    'Cooktop, 77 cm', 'Gas hob, 86 cm', 'Gas hob, four burners, 76 cm', 'Gas hob, four burners, 51 cm', 'Gas hob, five burners, 72 cm', 'Corner sink, stainless, double bowl',
+    'Sink unit, single bowl, with spring tap', 'Built-in oven in a cabinet, 60 cm', 'Built-in appliance, 57 cm, stainless', 'Tall cabinet with built-in appliance, 60 cm'];
   const retired = (entry) => RETIRED.includes(entry.name) || /^(Seated person|Person) \d+$/.test(entry.name);
+
+  // still found by writing their name, but left off the shelves beside the fuller versions
+  const SUPERSEDED = ['Cooker', 'Corner cabinet'];
+  const listed = (entry) => !retired(entry) && !SUPERSEDED.includes(entry.name);
 
   /* The item a typed word asks for: "door", "a king bed", "add a window". */
   function find(text) {
@@ -1468,7 +1576,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const DRAWN = ['Washing machine'];
   if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && !DRAWN.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
 
-  const Library = { ITEMS, SETS, retired, find, make, build, variants, match, restyle };
+  const Library = { ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Library;
   else root.Library = Library;

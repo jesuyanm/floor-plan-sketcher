@@ -2515,10 +2515,10 @@
 
   /* ---------- mouldings, cabinet fittings and door styles ---------- */
   const TRIM_FIELDS = [['sel-base', 'baseboard'], ['sel-crown', 'crown'], ['sel-wall-trim', 'wallTrim'], ['sel-trim-colour', 'trimColour']];
-  const CABINETS = ['basecab', 'cornercab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'wallcab', 'glasscab', 'pantry', 'larder4', 'openlarder', 'larderwall',
+  const CABINETS = ['kbase', 'ksink', 'kcorner', 'ktower', 'basecab', 'cornercab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'wallcab', 'glasscab', 'pantry', 'larder4', 'openlarder', 'larderwall',
     'pantrywall', 'ovenwall', 'builtinshelves', 'bookshelf', 'fridgesurround', 'sideboard', 'cabinet', 'dresser', 'vanity', 'drawervanity', 'nightstand', 'shakerisland', 'kunit', 'kisland'];
   // everything whose doors and drawers are drawn as fronts, so the style of them can be chosen
-  const FRONTED = ['wardrobe', 'sliding', 'dresser', 'windowseatstore', 'sideboard', 'cabinet', 'sinkbase', 'hobbase', 'drawerbase', 'oventower',
+  const FRONTED = ['kbase', 'ksink', 'kcorner', 'ktower', 'wardrobe', 'sliding', 'dresser', 'windowseatstore', 'sideboard', 'cabinet', 'sinkbase', 'hobbase', 'drawerbase', 'oventower',
     'fridgesurround', 'builtinshelves', 'pantrywall', 'ovenwall', 'doublesink', 'drawervanity', 'stairbunk', 'waterfall', 'larder4', 'openlarder',
     'larderwall', 'shakerisland', 'kunit', 'kisland', 'bar', 'filing', 'counter', 'l', 'island', 'basecab', 'wallcab', 'pantry', 'cornercab', 'basin',
     'basins', 'basinrect', 'basinsrect', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity', 'vanitytower'];
@@ -3350,8 +3350,12 @@
   // screen distance, held to a real-world range so that zooming out does not lengthen the pull
   const within = (pixels) => Math.min(snapFeel().most, Math.max(snapFeel().least, pixels / view.scale));
   const catchReach = () => within(snapFeel().wall);
-  const settle = (el, walls, extra = 0, back = false) => (snapFeel().wall && M.BOXED.includes(el.type)
-    ? E.snapToWall(el, walls, catchReach() + extra, state.wallThickness, back) : el);
+  // against the walls first, then into a corner if it is a corner piece, then flush with the cabinets beside it
+  const settle = (el, walls, extra = 0, back = false) => {
+    if (!(snapFeel().wall && M.BOXED.includes(el.type))) return el;
+    const K = window.Kitchen, placed = E.snapToWall(el, walls, catchReach() + extra, state.wallThickness, back);
+    return K.run(K.nook(placed, walls, M.wallSegments, state.wallThickness, catchReach() + 0.2), walls, Math.min(0.2, catchReach() + 0.08) + extra);
+  };
 
   /* ---------- one thing on top of another ---------- */
 
@@ -3375,7 +3379,7 @@
   const hasTop = (el) => measureOnce('top', el, () => window.Mesh3D.hasTop(el));
   /* Things that tuck under a table or counter rather than stand on it. */
   const SEATS = /chair|stool|seat|bench|ottoman|pouf|sofa|couch|person|people|man |woman|child|dog|cat|horse|bin\b|trolley|cart/i;
-  const NEVER_ON_TOP = ['chair', 'sofa', 'bed', 'table', 'column', 'stairs', 'lift', 'toilet', 'bath', 'shower', 'wardrobe', 'counter', 'stove', 'fridge'];
+  const NEVER_ON_TOP = ['sink', 'chair', 'sofa', 'bed', 'table', 'column', 'stairs', 'lift', 'toilet', 'bath', 'shower', 'wardrobe', 'counter', 'stove', 'fridge'];
   /* An item that, put down over another, goes on top of it: small, not a seat, and not hung or lifted by hand. */
   // a height typed by hand, or one that puts it on a wall, is kept; the library's usual height for a lamp or vase is not
   const stackable = (el) => M.BOXED.includes(el.type) && !NEVER_ON_TOP.includes(el.type) && !M.isGround(el) && !el.hung && !el.liftSet
@@ -4064,7 +4068,7 @@
   }
 
   function buildLibrary() {
-    const everything = [...L.SETS, ...L.ITEMS.filter((i) => !L.retired(i))];
+    const everything = [...L.SETS, ...L.ITEMS.filter((i) => L.listed(i))];
     const recent = recentNames().map((n) => everything.find((i) => i.name === n)).filter(Boolean);
     const old = $('library-list').querySelector('[data-group="Used lately"]');
     if (old) old.remove();
@@ -4075,6 +4079,13 @@
         if (!groups.has(entry.group)) groups.set(entry.group, []);
         groups.get(entry.group).push(entry);
       }
+      // the parts of the kitchen are kept side by side, in the order you would fit one out
+      const names = [...groups.keys()], first = names.findIndex((n) => L.KITCHEN_GROUPS.includes(n));
+      const others = names.filter((n) => !L.KITCHEN_GROUPS.includes(n));
+      others.splice(Math.max(0, names.slice(0, first).filter((n) => !L.KITCHEN_GROUPS.includes(n)).length), 0, ...L.KITCHEN_GROUPS.filter((n) => groups.has(n)));
+      const sorted = new Map(others.map((n) => [n, groups.get(n)]));
+      groups.clear();
+      for (const [n, entries] of sorted) groups.set(n, entries);
       $('library-list').replaceChildren(...[...groups].map(([name, entries]) => section(name, entries)));
       $('library-group').replaceChildren(new Option(`All ${everything.length} items`, 'All'), ...[...groups.keys()].map((n) => new Option(n, n)));
       $('library-cats').replaceChildren(...['All', ...groups.keys()].map(categoryButton));
@@ -4089,7 +4100,9 @@
     'Laundry and utility': 'laundry', 'Heating and cooling': 'heat', Lighting: 'light', Electrical: 'power', 'Stairs and structure': 'stairs',
     Outdoor: 'tree', Pools: 'pool', 'Decks and ground': 'deck', Garden: 'plant', 'Gym and leisure': 'gym', 'Garage and vehicles': 'car',
     'Shop and restaurant': 'shop', Mirrors: 'mirror', 'Makeup and dressing': 'brush', 'Niche and special': 'niche', 'People and pets': 'people',
-    'Plan symbols': 'symbol', 'My models': 'cube' };
+    'Plan symbols': 'symbol', 'My models': 'cube', 'Base cabinets': 'cabinet', 'Corner cabinets': 'corner', 'Wall cabinets': 'wallcab', 'Pantry and tall': 'larder',
+    'Islands and counters': 'island', 'Sinks and taps': 'tap', 'Ranges and cooktops': 'range', 'Ovens and microwaves': 'oven', 'Range hoods': 'hoodic',
+    'Fridges and dishwashers': 'fridgeic', 'Backsplashes and shelves': 'wall', 'On the counter': 'kitchen' };
   function categoryButton(name) {
     const button = control('button', { type: 'button' });
     const picture = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
@@ -4121,7 +4134,7 @@
       let any = false;
       for (const button of part.querySelectorAll('button')) {
         const entry = button.entry;
-        const text = `${entry.name} ${entry.group} ${(entry.words || []).join(' ')}`.toLowerCase();
+        const text = `${entry.name} ${entry.group} ${L.KITCHEN_GROUPS.includes(entry.group) ? 'kitchen' : ''} ${(entry.words || []).join(' ')}`.toLowerCase();
         button.hidden = !wanted || !text.includes(words);
         any = any || !button.hidden;
         if (!button.hidden) found++;
