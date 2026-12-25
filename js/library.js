@@ -52,6 +52,7 @@
   item('Open doorway', 'opening', 0.9, 0, typed('opening|doorway'));
   item('Wide opening', 'opening', 1.8, 0);
   item('Arched opening', 'opening', 1.2, 0, { style: 'arched', ...typed('arch|archway|arched doorway') });
+  item('Arched opening, plain plaster', 'opening', 1.2, 0, { style: 'arched', frame: 'plaster', ...typed('plaster arch|trimless arch') });
 
   group = 'Windows';
   item('Window', 'window', 1.2, 0, typed('window'));

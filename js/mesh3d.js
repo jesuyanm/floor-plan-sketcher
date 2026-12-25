@@ -310,12 +310,12 @@
     const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
     const api = { prism, shell, mesh, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
-    api.quad = (pts, colour, alpha = 1, up = false) => {
+    api.quad = (pts, colour, alpha = 1, up = false, inked = true) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(...n) || 1;
       const nn = n.map((x) => (x / l) * ((up ? n[1] < 0 : n[1] > 0) ? -1 : 1)); // ceilings face down, roofs up
       for (let i = 1; i + 1 < pts.length; i++) tri(alpha < 1 ? clear : solid, pts[0], pts[i], pts[i + 1], nn, rgb(colour), alpha < 1 ? alpha : 1 + matId(colour));
-      pts.forEach((x, i) => edge(alpha < 1 ? clearLines : lines, x, pts[(i + 1) % pts.length]));
+      if (inked) pts.forEach((x, i) => edge(alpha < 1 ? clearLines : lines, x, pts[(i + 1) % pts.length]));
     };
     api.line3 = (a, b) => edge(lines, a, b);
     const corners = [], walls = [];
@@ -736,14 +736,7 @@
     const frameColour = FRAMES[el.frame] || C.frame, doorColour = el.leafColour || (el.frame === 'wood' || !FRAMES[el.frame] ? C.door : FRAMES[el.frame]);
     const hardware = Doors.HARDWARE[el.hardware] || C.metal;
     if (el.style === 'arched' && width > 0.2) {
-      // the lining follows the curve: straight jambs up to where it springs, then round
-      const curve = arch(width, high), depth = 0.19, bend = 0.06;
-      slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, curve.spring, frameColour);
-      slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, depth, low, curve.spring, frameColour);
-      for (let i = 0; i < ARCH; i++) {
-        const end = (t) => ({ ...at(t), lo: curve.at(t) - bend, hi: curve.at(t) + 0.005 });
-        b3.beam(end(i / ARCH), end((i + 1) / ARCH), depth, frameColour);
-      }
+      archway(b3, el, at, n, width, arch(width, high), el.frame === 'plaster' ? null : frameColour);
     } else if (el.style !== 'garage' && width > 0.2 && !Windows.shaped(el)) {
       const depth = 0.17; // the casing stands a little proud of the wall on both sides
       slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, high + 0.02, frameColour);
@@ -851,16 +844,34 @@
       for (let i = 0; i < 8; i++) slab(b3, at((i / 8) * long, i % 2 ? fold : 0), at(((i + 1) / 8) * long, i % 2 ? 0 : fold), 0.025, 0.01, high, C.door);
       return;
     }
-    if (el.style === 'revolving') { // a glass drum: two curved sides, four wings on a centre post, a round canopy
+    if (el.style === 'revolving') { // a drum of framed glass, four framed wings on a post, a canopy over it
       const mid = at(0.5), R = width / 2, spot = (turn, r) => G.add(mid, G.mul(G.rotate(u, turn), r));
-      for (const side of [0, Math.PI]) for (let i = 0; i < 6; i++) {
-        const a = side - 0.85 + (i * 1.7) / 6, c = side - 0.85 + ((i + 1) * 1.7) / 6;
-        slab(b3, spot(a, R), spot(c, R), 0.03, 0.05, high, C.glass, { alpha: 0.3 });
-        slab(b3, spot(a, R), spot(c, R), 0.05, 0, 0.05, C.frame);
+      const metal = '#6f6252', glazed = (a, b, y0, y1) => slab(b3, a, b, 0.012, y0, y1, C.glass, { alpha: 0.28 });
+      const post = (p, r, y0, y1, colour = metal) => b3.prism(Array.from({ length: 10 }, (_, i) => G.add(p, { x: Math.cos((i / 10) * Math.PI * 2) * r, y: Math.sin((i / 10) * Math.PI * 2) * r })), y0, y1, colour);
+      for (const side of [0, Math.PI]) {
+        for (let i = 0; i < 10; i++) { // the curved side walls
+          const a = side - 0.82 + (i * 1.64) / 10, c = side - 0.82 + ((i + 1) * 1.64) / 10;
+          glazed(spot(a, R), spot(c, R), 0.14, high - 0.07);
+          for (const [y0, y1] of [[0, 0.14], [high - 0.07, high]]) slab(b3, spot(a, R), spot(c, R), 0.045, y0, y1, metal);
+        }
+        for (const t of [-0.82, 0, 0.82]) post(spot(side + t, R), 0.028, 0, high);
       }
-      for (let i = 0; i < 4; i++) slab(b3, spot(Math.PI / 4 + (i * Math.PI) / 2, 0.04), spot(Math.PI / 4 + (i * Math.PI) / 2, R - 0.05), 0.025, 0.08, high - 0.04, C.glass, { alpha: 0.4 });
-      b3.prism(Array.from({ length: 8 }, (_, i) => spot((i / 8) * Math.PI * 2, 0.045)), 0, high, C.frame);
-      b3.prism(Array.from({ length: 24 }, (_, i) => spot((i / 24) * Math.PI * 2, R + 0.04)), high, high + 0.14, C.frame);
+      for (let i = 0; i < 4; i++) { // each wing: stiles, deep bottom rail, top rail, glass and a push bar
+        const turn = Math.PI / 4 + (i * Math.PI) / 2, from = spot(turn, 0.05), to = spot(turn, R - 0.06);
+        glazed(from, to, 0.2, high - 0.13);
+        slab(b3, from, to, 0.04, 0.035, 0.2, metal);
+        slab(b3, from, to, 0.04, high - 0.13, high - 0.04, metal);
+        for (const r of [0.07, R - 0.075]) post(spot(turn, r), 0.022, 0.035, high - 0.04);
+        const face = G.mul(G.rotate(u, turn + Math.PI / 2), 0.05), h0 = G.add(spot(turn, R * 0.28), face), h1 = G.add(spot(turn, R * 0.82), face);
+        slab(b3, h0, h1, 0.028, 1.0, 1.035, C.metal);
+        for (const h of [h0, h1]) slab(b3, h, G.sub(h, face), 0.022, 1.005, 1.03, C.metal);
+      }
+      post(mid, 0.055, 0, high);
+      const disc = (r, y0, y1, colour) => b3.prism(Array.from({ length: 36 }, (_, i) => spot((i / 36) * Math.PI * 2, r)), y0, y1, colour);
+      disc(R + 0.06, high, high + 0.04, metal);
+      disc(R + 0.03, high + 0.04, high + 0.2, '#efebe2');
+      disc(R + 0.075, high + 0.2, high + 0.245, metal);
+      disc(R * 0.96, 0, 0.012, '#5c564e'); // the mat it turns over
       return;
     }
     if (el.style === 'pivot') {
@@ -1606,6 +1617,37 @@
       }
     }));
     return out;
+  }
+  /* The lining of an arched opening: one moulded casing up a jamb, round the curve and down the other on each
+     face, the reveal between them, and a block at each foot. Without a frame colour it is plain plaster. */
+  function archway(b3, el, at, n, width, curve, frame) {
+    const rise = curve.at(0.5) - curve.spring, half = width / 2, deep = 0.085;
+    // the path: points on the inner edge, each with the direction that leads out over the wall
+    const path = [{ s: 0, y: 0, out: [-1, 0] }, { s: 0, y: curve.spring, out: [-1, 0] }];
+    for (let i = 1; i < ARCH; i++) {
+      const t = Math.PI - (i / ARCH) * Math.PI, ox = Math.cos(t) / half, oy = Math.sin(t) / Math.max(rise, 0.01), l = Math.hypot(ox, oy) || 1;
+      path.push({ s: half + half * Math.cos(t), y: curve.spring + rise * Math.sin(t), out: [ox / l, oy / l] });
+    }
+    path.push({ s: width, y: curve.spring, out: [1, 0] }, { s: width, y: 0, out: [1, 0] });
+    const pt = (q, off, z) => { const p = at((q.s + q.out[0] * off) / width); return [p.x + n.x * z, q.y + q.out[1] * off, p.y + n.y * z]; };
+    const strip = (o0, z0, o1, z1, colour) => { for (let i = 0; i + 1 < path.length; i++) b3.quad([pt(path[i], o0, z0), pt(path[i + 1], o0, z0), pt(path[i + 1], o1, z1), pt(path[i], o1, z1)], colour, 1, false, false); };
+    const ink = (off, z) => { for (let i = 0; i + 1 < path.length; i++) b3.line3(pt(path[i], off, z), pt(path[i + 1], off, z)); };
+    const reveal = frame || C.wall;
+    strip(0, -deep, 0, deep, reveal);
+    for (const face of [-1, 1]) {
+      if (!frame) { ink(0, face * deep); continue; }
+      const z = (proud) => face * (deep + proud);
+      strip(0, z(0.012), 0.058, z(0.012), frame);
+      strip(0.058, z(0.012), 0.062, z(0.024), frame);
+      strip(0.062, z(0.024), 0.082, z(0.024), frame);
+      strip(0.082, z(0.024), 0.082, face * 0.05, frame);
+      strip(0, face * deep, 0, z(0.012), frame);
+      for (const [off, proud] of [[0, 0.012], [0.022, 0.012], [0.062, 0.024], [0.082, 0.024]]) ink(off, z(proud));
+      for (const [s0, s1] of [[-0.092, 0.006], [width - 0.006, width + 0.092]]) { // plinth blocks
+        const a = at(s0 / width), b = at(s1 / width), lift = G.mul(n, face * (deep + 0.014));
+        slab(b3, G.add(a, lift), G.add(b, lift), 0.028, 0, 0.17, frame);
+      }
+    }
   }
   /* A guard rail from a to b, standing on the floor at `y`. */
   function railing(b3, a, b, y) {
