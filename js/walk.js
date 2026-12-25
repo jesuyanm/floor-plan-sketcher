@@ -34,6 +34,37 @@
       const p = { x, y };
       return walls.some((w) => along(p, w.a, w.b).d < w.half + body && !inDoor(p, w.half + body + 0.1, body));
     };
+    /* How far off the nearest wall face, doorways apart. */
+    const gap = (x, y, body) => {
+      const p = { x, y };
+      return walls.reduce((least, w) => {
+        const d = along(p, w.a, w.b).d - w.half;
+        return d < least && !(d < body && inDoor(p, w.half + body + 0.1, body)) ? d : least;
+      }, Infinity);
+    };
+    /* Closer than `body` only if that is no closer than you already are, so nobody gets stuck in a wall. */
+    const may = (x, y, nx, ny, body) => !wall(nx, ny, body) || gap(nx, ny, body) >= gap(x, y, body) - 1e-9;
+    /* Where a step ends up: taken a little at a time so a long one cannot jump a wall, sliding along what it meets. */
+    const move = (x, y, tx, ty, body = BODY) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(tx - x, ty - y) / 0.04)), dx = (tx - x) / n, dy = (ty - y) / n;
+      for (let i = 0; i < n; i++) {
+        if (may(x, y, x + dx, y + dy, body)) { x += dx; y += dy; } else if (dx && may(x, y, x + dx, y, body)) x += dx;
+        else if (dy && may(x, y, x, y + dy, body)) y += dy;
+        else break;
+      }
+      return [x, y];
+    };
+    /* How far you get along a straight line before a wall. */
+    const reach = (x, y, tx, ty, body = BODY) => {
+      const long = Math.hypot(tx - x, ty - y), n = Math.ceil(long / 0.05);
+      let px = x, py = y;
+      for (let i = 1; i <= n; i++) {
+        const nx = x + ((tx - x) * i) / n, ny = y + ((ty - y) * i) / n;
+        if (!may(px, py, nx, ny, body)) return (long * (i - 1)) / n;
+        px = nx; py = ny;
+      }
+      return long;
+    };
     const thing = (x, y, body = BODY * 0.8) => things.some((e) => {
       const dx = x - e.c.x, dy = y - e.c.y, cos = Math.cos(e.angle || 0), sin = Math.sin(e.angle || 0);
       return Math.abs(dx * cos + dy * sin) < e.w / 2 + body && Math.abs(dy * cos - dx * sin) < e.h / 2 + body;
@@ -155,7 +186,7 @@
       return route;
     }
 
-    return { wall, thing, path, stops };
+    return { wall, thing, path, stops, move, reach };
   }
 
   const Walk = { make };

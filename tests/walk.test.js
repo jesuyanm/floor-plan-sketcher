@@ -32,3 +32,17 @@ test('furniture is walked round, and a sealed room has no way in', () => {
   }));
   assert.strictEqual(Walk.make(house.filter((e) => e.id !== 'd')).path([1.5, 1], [4.5, 1]), null);
 });
+
+test('a big step cannot jump a wall, and it goes through the doorway', () => {
+  const walk = Walk.make(house);
+  const [x] = walk.move(1.5, 1, 4.5, 1, 0.12);
+  assert.ok(x < 2.85 && x > 2.7, 'stops at the wall');
+  assert.ok(walk.move(1.5, 3.05, 4.5, 3.05, 0.12)[0] > 4.4, 'through the door');
+  assert.ok(Math.abs(walk.reach(1.5, 1, 4.5, 1, 0.18) - 1.27) < 0.06);
+});
+
+test('someone too close to a wall can walk away from it but not through it', () => {
+  const walk = Walk.make(house);
+  assert.ok(walk.move(2.9, 1, 4.5, 1, 0.12)[0] < 2.91);
+  assert.ok(walk.move(2.9, 1, 2, 1, 0.12)[0] < 2.01);
+});

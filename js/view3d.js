@@ -446,24 +446,70 @@ void main() {
        the camera only drifts after them once they near the edge of the picture, and never passes through a wall. */
     let heading = 0, who = 'woman';
     const focus = { x: 0, z: 0 };
+    /* The camera walks behind at about eye level. A wall or anything tall behind them brings it in close rather than
+       over the top, and with no room at all you see through their eyes. */
+    const AWAY = 2.2;
+    let shown = Infinity, shownAt = 0, close = false, tall = null;
+    /* The triangles standing about head height, which are all the camera can run into. */
+    function tallOnes() {
+      if (tall && tall.of === mesh) return tall;
+      const v = mesh.solid, list = [];
+      for (let i = 0; i + 29 < v.length; i += 30) {
+        const a = v[i + 1], b = v[i + 11], c = v[i + 21];
+        if (Math.max(a, b, c) > 1.35 && Math.min(a, b, c) < 2.1) list.push(i);
+      }
+      return (tall = { of: mesh, list });
+    }
+    /* How much of the way from one point to another is open, 0 to 1. */
+    function openWay(from, to) {
+      const v = mesh.solid, [ox, oy, oz] = from, d = sub(to, from);
+      const x0 = Math.min(ox, to[0]), x1 = Math.max(ox, to[0]), z0 = Math.min(oz, to[2]), z1 = Math.max(oz, to[2]);
+      let best = 1;
+      for (const i of tallOnes().list) {
+        const ax = v[i], az = v[i + 2], bx = v[i + 10], bz = v[i + 12], cx = v[i + 20], cz = v[i + 22];
+        if ((ax < x0 && bx < x0 && cx < x0) || (ax > x1 && bx > x1 && cx > x1) || (az < z0 && bz < z0 && cz < z0) || (az > z1 && bz > z1 && cz > z1)) continue;
+        const a = [ax, v[i + 1], az], e = sub([bx, v[i + 11], bz], a), f = sub([cx, v[i + 21], cz], a);
+        const p = cross(d, f), det = dot(e, p);
+        if (Math.abs(det) < 1e-9) continue;
+        const s = sub(from, a), u = dot(s, p) / det;
+        if (u < 0 || u > 1) continue;
+        const q = cross(s, e), w = dot(d, q) / det;
+        if (w < 0 || u + w > 1) continue;
+        const t = dot(f, q) / det;
+        if (t > 0.05 && t < best) best = t;
+      }
+      return best;
+    }
     function behind() {
-      const dx = eye.x - focus.x, dz = eye.z - focus.z, off = Math.hypot(dx, dz), slack = 0.7;
+      const dx = eye.x - focus.x, dz = eye.z - focus.z, off = Math.hypot(dx, dz), slack = 0.45;
       if (off > 4) Object.assign(focus, { x: eye.x, z: eye.z }); // moved somewhere else altogether
       else if (off > slack) { focus.x += (dx / off) * (off - slack); focus.z += (dz / off) * (off - slack); }
-      const tilt = Math.max(0.15, Math.min(1.2, 0.55 - eye.pitch * 0.6)), want = 3.2, up = Math.sin(tilt) * want, level = Math.cos(tilt) * want;
-      let room = level;
       const walls = mesh && mesh.walk;
-      if (walls) {
-        for (let d = 0.2; d <= level + 0.2; d += 0.1) {
-          if (walls.wall(focus.x + Math.sin(eye.yaw) * d, focus.z + Math.cos(eye.yaw) * d, 0.08)) { room = Math.max(0.35, d - 0.2); break; }
-        }
+      // never circle a spot on the other side of a wall from them
+      if (walls && walls.reach(eye.x, eye.z, focus.x, focus.z, 0.1) < Math.hypot(eye.x - focus.x, eye.z - focus.z) - 0.01) Object.assign(focus, { x: eye.x, z: eye.z });
+      const bx = Math.sin(eye.yaw), bz = Math.cos(eye.yaw);
+      let room = walls ? walls.reach(focus.x, focus.z, focus.x + bx * AWAY, focus.z + bz * AWAY, 0.18) : AWAY;
+      if (mesh && mesh.solid) { // two looks a little apart, so a lamp cord or a chair leg does not count
+        const look = (side) => openWay([focus.x + bz * side, eye.height, focus.z - bx * side], [focus.x + bz * side + bx * AWAY, eye.height + 0.15, focus.z - bx * side + bz * AWAY]);
+        const open = Math.max(look(-0.14), look(0.14));
+        if (open < 1) room = Math.min(room, Math.max(0, open * AWAY - 0.15));
       }
-      return { target: [focus.x, eye.height * 0.66, focus.z], turn: eye.yaw, tilt: Math.atan2(up, room), far: Math.hypot(up, room), near: 0.1, end: 400, fov: 0.62 };
+      // in at once, back out gently
+      const now = performance.now(), gap = Math.min(0.1, (now - shownAt) / 1000);
+      shown = room < shown ? room : Math.min(room, shown + gap * 2.5);
+      shownAt = now;
+      if (shown < room - 0.01) redraw();
+      close = shown < 0.4;
+      if (close) return firstPerson();
+      const high = Math.max(0.6, Math.min(2.15, eye.height + 0.15 + 0.3 * (1 - shown / AWAY) - eye.pitch * shown * 0.55));
+      const aim = eye.height * 0.8 + eye.pitch, level = shown + 1;
+      return { target: [focus.x - bx, aim, focus.z - bz], turn: eye.yaw, tilt: Math.atan2(high - aim, level), far: Math.hypot(high - aim, level), near: 0.1, end: 400, fov: 0.6 };
     }
+    const firstPerson = () => ({ target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.52 });
     const camera = () => (mode === 'eye' && follow
       ? behind()
       : mode === 'eye'
-      ? { target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.52 }
+      ? firstPerson()
       : orbit);
 
     const SUN = unit([0.7, 0.8, 0.45]);
@@ -964,13 +1010,13 @@ void main() {
         if (under) draw('ceilingLines', gl.LINES);
         gl.uniform1f(plain, 0);
       }
-      if (follow) drawFigure('walker');
+      if (follow && !close) drawFigure('walker');
       // glass, water and leaves are drawn after, and do not hide each other
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
       draw('clear');
-      if (follow) drawFigure('walkerClear');
+      if (follow && !close) drawFigure('walkerClear');
       if (finishing) finishPicture(width, height, cam);
       if (options.onPaint) options.onPaint();
     }
@@ -1128,11 +1174,9 @@ void main() {
       if (follow && (ahead || aside)) heading = eye.yaw + Math.atan2(-aside, ahead); // they face the way they go
       const x = eye.x + -Math.sin(eye.yaw) * ahead + Math.cos(eye.yaw) * aside;
       const z = eye.z + -Math.cos(eye.yaw) * ahead - Math.sin(eye.yaw) * aside;
-      // a wall stops you, and you slide along it; someone already standing in one can walk out
-      const walls = mesh.walk, stops = (px, pz) => walls && walls.wall(px, pz, 0.12) && !walls.wall(eye.x, eye.z, 0.12);
-      if (!stops(x, z)) Object.assign(eye, { x, z });
-      else if (!stops(x, eye.z)) eye.x = x;
-      else if (!stops(eye.x, z)) eye.z = z;
+      // a wall stops you, and you slide along it, however big the step
+      const [to, on] = mesh.walk ? mesh.walk.move(eye.x, eye.z, x, z, 0.12) : [x, z];
+      Object.assign(eye, { x: to, z: on });
       redraw();
     }
     const SPEED = 1.4; // a walking pace, metres a second
@@ -1195,6 +1239,7 @@ void main() {
         mode = 'eye';
       }
       heading = eye.yaw;
+      shown = Infinity;
       Object.assign(focus, { x: eye.x, z: eye.z });
       redraw();
     }
@@ -1245,7 +1290,7 @@ void main() {
 
     return { ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
       if (on && !follow) { heading = eye.yaw; Object.assign(focus, { x: eye.x, z: eye.z }); } else if (!on && follow) eye.yaw = heading; // look the way they were facing
-      follow = !!on; walk.lx = null; redraw();
+      follow = !!on; walk.lx = null; shown = Infinity; close = false; redraw();
     } };
   }
 
