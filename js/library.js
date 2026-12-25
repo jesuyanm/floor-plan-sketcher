@@ -997,6 +997,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Return grille', 'returnvent', 0.6, 0.35, 'return vent');
   f('Exhaust fan', 'exhaust', 0.3, 0.3, 'exhaust fan', { lift: 2.4 });
   f('Ceiling fan', 'ceilingfan', 1.3, 1.3, 'ceiling fan|fan', { lift: 2.3 });
+  for (const [name, fan, size, words] of [['Ceiling fan, black with light', 'black', 1.3, 'black fan'], ['Ceiling fan, three oak blades', 'modern', 1.4, 'modern fan'], ['Ceiling fan, three white blades', 'white', 1.3, 'white fan'],
+    ['Ceiling fan, low-profile', 'hugger', 1.1, 'flush fan|hugger fan'], ['Ceiling fan, woven palm blades', 'palm', 1.35, 'palm fan|tropical fan'], ['Ceiling fan, six oak paddles', 'paddle', 1.5, 'large fan']]) f(name, 'ceilingfan', size, size, words, { lift: 2.3, unit: { fan } });
   f('Thermostat', 'thermostat', 0.22, 0.22, 'thermostat', { lift: 1.5 });
   f("Ceiling fan, four grey blades", 'appliance', 1.35, 1.35, "grey ceiling fan|four blade fan", { lift: 2.04, keepReal: true });
 
@@ -1995,7 +1997,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const SHAKER = ['Serving cart', 'Tall bookcase', 'Person sitting', 'Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
   // the laundry machines are drawn here, so no model stands in for them
   // (the beds, sofas and plain tables too: their models drew ragged, and the drawn ones are to size and can be changed)
-  const DRAWN = ['Washing machine',
+  const DRAWN = ['Washing machine', 'Floor lamp',
     'Bunk bed', 'Day bed', 'Four-poster bed', 'Tall chest',
     'Vanity dresser', 'Coffee table', 'Round coffee table', 'Side table', 'Square table', 'Bare round table', 'Two-seat sofa', 'Three-seat sofa', 'Four-seat sofa',
     'L-shaped sofa', 'Dishwasher', 'Rocking chair', 'Picnic table', 'Fire pit',];
