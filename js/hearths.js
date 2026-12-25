@@ -682,74 +682,152 @@
     },
 
     /* ---------- entry and room dividers ---------- */
-    /* An entry bench built into a slat screen: drawers or shoe cubbies on a recessed plinth, a cushion the whole
-       length of the seat, a timber back and slats from there to the ceiling. `unit.kind` picks the make:
-       curved (a rounded end), tower (a drawer column and an end cheek), painted (slats at one end), cubbies. */
+    /* An entry bench built into a slat screen: inset drawers or shoe cubbies on a recessed plinth, a piped cushion,
+       a timber back with a ledge, and deep fins from there to a head, all inside an oak surround. `unit.kind` picks
+       the make: curved (a fluted rounded end), tower (a drawer column and an end cheek), painted, cubbies. */
     slatbench: (kit) => {
-      const t = tools(kit), { box, rod, hw, hd, top, el } = t;
-      const kind = (el.unit && el.unit.kind) || 'curved', painted = kind === 'painted', tower = kind === 'tower';
+      const t = tools(kit), { box, rod, hw, hd, top, el, b3, world, normal } = t;
+      const Crafted = typeof module !== 'undefined' && module.exports ? require('./crafted.js') : root.Crafted;
+      const soft = Crafted.tools({ b3, world, normal });
+      const kind = (el.unit && el.unit.kind) || 'curved', painted = kind === 'painted', tower = kind === 'tower', curved = kind === 'curved';
       const oak = chosen(el, OAK), body = painted ? '#e4dccb' : oak, grain = { mat: 'grain' }, finish = painted ? {} : grain;
-      const front = hd - 0.012, seat = 0.45, side = tower ? 0.05 : 0, col = tower ? Math.min(0.4, t.w * 0.26) : 0;
-      const x0 = -hw + side, x1 = hw - col, r = kind === 'curved' ? Math.min(0.24, hd * 1.2, t.w * 0.18) : 0;
-      // the outline of the seat, its left end swept round when curved
-      const outline = (inset) => {
-        const pts = [[x0, -hd], [x1, -hd], [x1, front - inset]];
-        if (!r) return [...pts, [x0 + inset, front - inset], [x0 + inset, -hd]];
-        for (let i = 0; i <= 10; i++) { const q = (i / 10) * (Math.PI / 2); pts.push([x0 + r - Math.sin(q) * (r - inset), front - r + Math.cos(q) * (r - inset)]); }
-        return [...pts, [x0 + inset, -hd]];
+      const tone = (c, k) => `#${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')}`;
+      const BRASS = '#b3945c', REVEAL = tone(body, 0.55), PLINTH = '#4a4038';
+      const front = hd - 0.02, seat = 0.45, post = 0.045;
+      const col = tower ? Math.min(0.42, t.w * 0.26) : 0;
+      const x0 = -hw + (tower ? 0.06 : 0), x1 = hw - (tower ? col : post);
+      const R = curved ? Math.min(0.26, (front + hd) * 0.6, t.w * 0.18) : 0;
+      const arc = (inset, n = 20) => Array.from({ length: n + 1 }, (_, i) => { const q = (i / n) * (Math.PI / 2); return [x0 + R - Math.sin(q) * (R - inset), front - R + Math.cos(q) * (R - inset)]; });
+      const outline = (inset) => (R ? [[x0, -hd], [x1, -hd], [x1, front - inset], ...arc(inset), [x0 + inset, -hd]]
+        : [[x0, -hd], [x1, -hd], [x1, front - inset], [x0, front - inset]]);
+      // an inset front: a dark reveal behind it, the panel, and its brass pull
+      const drawer = (a, b, z0, z1, { knob = false } = {}) => {
+        box(a, front - 0.004, b, front, z0, z1, REVEAL, { bare: true });
+        box(a + 0.005, front, b - 0.005, front + 0.016, z0 + 0.005, z1 - 0.005, body, finish);
+        const mid = (a + b) / 2, y = front + 0.016, z = z1 - Math.min(0.07, (z1 - z0) * 0.4);
+        if (knob) { rod([mid, y, z], [mid, y + 0.014, z], 0.006, 0.006, BRASS, { sides: 10 }); rod([mid, y + 0.014, z], [mid, y + 0.028, z], 0.016, 0.012, BRASS, { sides: 14 }); return; }
+        const long = Math.min(0.15, (b - a) * 0.34);
+        rod([mid - long / 2, y + 0.024, z], [mid + long / 2, y + 0.024, z], 0.007, 0.007, BRASS, { sides: 10 });
+        for (const e of [-1, 1]) rod([mid + e * long * 0.36, y, z], [mid + e * long * 0.36, y + 0.024, z], 0.005, 0.005, BRASS, { sides: 8 });
       };
-      t.prism(outline(0.06), 0, 0.08, '#4a4038');
-      const slot = (a, z, wide) => box(a - wide / 2, front - 0.002, a + wide / 2, front + 0.002, z, z + 0.014, IRON, { bare: true });
-      if (kind === 'cubbies') { // open bays for shoes, a pair in each
-        t.prism(outline(0), 0.08, 0.11, body, finish);
-        t.prism(outline(0), seat - 0.05, seat, body, finish);
+      t.prism(outline(0.07), 0, 0.085, PLINTH);
+      if (kind === 'cubbies') { // open bays, a pair of shoes in each
+        t.prism(outline(0), 0.085, 0.115, body, finish);
+        t.prism(outline(0), seat - 0.055, seat, body, finish);
+        box(x0, -hd, x1, -hd + 0.02, 0.115, seat - 0.055, tone(body, 0.72), finish);
         const n = Math.max(2, Math.round((x1 - x0) / 0.42)), each = (x1 - x0) / n;
-        for (let i = 0; i <= n; i++) { const x = Math.min(x1 - 0.022, x0 + i * each); box(x, -hd, x + 0.022, front, 0.11, seat - 0.05, body, finish); }
-        for (let i = 0; i < n; i++) for (const q of [-0.075, 0.075]) {
-          const cx = x0 + each * (i + 0.5) + q, shade = ['#7a5238', '#e8e4dc', '#3a3a3d', '#9a7b5e'][i % 4];
-          t.pad(cx, hd - 0.17, 0.095, 0.26, 0.11, 0.17, shade, { r: 0.04, roll: 0.025 });
-          t.pad(cx, hd - 0.23, 0.085, 0.13, 0.17, 0.205, shade, { r: 0.035, roll: 0.02 });
+        for (let i = 0; i <= n; i++) { const x = Math.min(x1 - 0.022, x0 + i * each); box(x, -hd + 0.02, x + 0.022, front, 0.115, seat - 0.055, body, finish); }
+        for (let i = 0; i < n; i++) for (const q of [-0.072, 0.072]) {
+          const cx = x0 + each * (i + 0.5) + q, shade = ['#8a5a3b', '#e8e4dc', '#3a3a3d', '#a98a68'][i % 4], y = front - 0.17;
+          soft.tube([[cx, y - 0.1, 0.165], [cx, y - 0.02, 0.16], [cx, y + 0.1, 0.14]], (u) => 0.048 - 0.01 * u, shade, { squash: 0.95, sides: 14 });
+          soft.tube([[cx, y - 0.13, 0.128], [cx, y + 0.13, 0.128]], () => 0.012, tone(shade, 0.6), { squash: 3.6, sides: 10 }); // the sole
+          soft.tube([[cx, y - 0.1, 0.18], [cx, y - 0.085, 0.215]], () => 0.034, tone(shade, 0.85), { sides: 12 }); // the ankle
         }
       } else {
-        t.prism(outline(0), 0.08, seat, body, finish);
-        const from = x0 + r, n = Math.max(1, Math.round((x1 - from) / 0.6)), each = (x1 - from) / n;
-        for (let i = 0; i < n; i++) {
-          box(from + i * each + 0.004, front, from + (i + 1) * each - 0.004, hd, 0.11, seat - 0.035, body, finish);
-          slot(from + each * (i + 0.5), seat - 0.085, Math.min(0.14, each * 0.3));
+        t.prism(outline(0), 0.085, seat, body, finish);
+        const from = x0 + R, n = Math.max(1, Math.round((x1 - from) / 0.6)), each = (x1 - from) / n;
+        for (let i = 0; i < n; i++) drawer(from + i * each + 0.004, from + (i + 1) * each - 0.004, 0.11, seat - 0.035);
+        if (R) arc(-0.004, 13).forEach(([x, y], i) => { if (i && i < 13) rod([x, y, 0.11], [x, y, seat - 0.035], 0.012, 0.012, tone(body, i % 2 ? 1.04 : 0.96), { sides: 10 }); }); // reeds round the end
+        if (R) { // a brass band under the seat, following the curve
+          const run = [...arc(-0.012, 12).reverse()];
+          for (let i = 0; i + 1 < run.length; i++) rod([...run[i], seat - 0.02], [...run[i + 1], seat - 0.02], 0.006, 0.006, BRASS, { sides: 8, ink: false });
         }
       }
-      // the cushion, the whole length of the seat
-      const soft = painted ? '#3d3a37' : '#d8cebd';
-      if (r) t.prism(outline(0.015), seat, seat + 0.07, soft, { mat: 'weave' });
-      else t.pad((x0 + x1) / 2, 0, x1 - x0 - 0.02, hd * 2 - 0.03, seat, seat + 0.07, soft, { r: 0.035, roll: 0.018 });
-      if (painted) for (let i = 0, x = x0 + 0.03; x < x1 - 0.08; x += 0.07, i++) for (let j = 0, y = -hd + 0.05; y < front - 0.09; y += 0.07, j++) {
-        if ((i + j) % 2) box(x, y, x + 0.06, y + 0.06, seat + 0.07, seat + 0.072, '#e9e2d2', { bare: true });
+      // the seat cushion: puffed, piped, and swept round with a curved end
+      const fabric = painted ? '#4a4641' : '#ddd3c0';
+      const a = (x1 - x0 - 0.016) / 2, d = (front + hd - 0.012) / 2, mid = (x0 + x1) / 2, cy = -hd + d;
+      soft.cushion([mid, cy, seat + 0.042], [a, d, 0.046], fabric, {
+        boxy: 0.09, edge: 0.5, mat: 'weave', crease: 0.03, around: 64, rings: 14,
+        shape: (x, y, z) => {
+          if (!R || x > -a + R || y < d - R) return [x, y, z];
+          const u = Math.min(R, -a + R - x), reach = Math.sqrt(Math.max(0, R * R - u * u));
+          return [x, d - R + (y - (d - R)) * (reach / R), z];
+        },
+      });
+      for (let x = x0 + R + 0.5; x < x1 - 0.3; x += 0.62) soft.path([[x, cy - d + 0.04, seat + 0.089], [x, cy + d - 0.05, seat + 0.089], [x, cy + d, seat + 0.05]]); // stitched divisions
+      if (painted) for (let i = 0, x = x0 + 0.05; x < x1 - 0.09; x += 0.062, i++) for (let j = 0, y = -hd + 0.05; y < front - 0.09; y += 0.062, j++) {
+        if ((i + j) % 2) box(x, y, x + 0.054, y + 0.054, seat + 0.0865, seat + 0.0885, '#e6dfcf', { bare: true });
       }
-      if (tower) for (const i of [0, 1]) rod([x0 + 0.14 + i * 0.29, -hd + 0.2, seat + 0.15], [x0 + 0.4 + i * 0.29, -hd + 0.2, seat + 0.15], 0.078, 0.078, i ? '#cfc3ae' : '#b9a88c', { sides: 16 }); // two bolsters
-      // the screen: a timber back, then slats up to a head
-      const sx0 = painted ? x1 - (x1 - x0) * 0.3 : x0, back = -hd + 0.06, rest = painted ? seat : 1.0;
-      if (!painted) box(x0, -hd, x1, back, seat, rest, oak, grain);
-      else box(x0, -hd, x1, -hd + 0.015, seat, 1.0, body);
-      const low = painted ? 1.0 : rest, n = Math.max(3, Math.round((x1 - sx0) / 0.085)), each = (x1 - sx0) / n;
-      if (painted) box(sx0, -hd, x1, back, seat, low, oak, grain);
-      for (let i = 0; i < n; i++) { const x = sx0 + i * each + (each - 0.035) / 2; box(x, -hd + 0.005, x + 0.035, -hd + 0.095, low, top - 0.05, oak, grain); }
-      box(painted ? sx0 : x0, -hd, x1, -hd + 0.11, top - 0.05, top, oak, grain);
-      if (painted) { // a mirror on the wall above, and a rail of hooks
-        const mx = (x0 + sx0) / 2, mw = Math.min(0.6, sx0 - x0 - 0.16);
+      // the screen: a timber back with a ledge, deep fins, and the oak surround
+      const sx0 = painted ? x1 - (x1 - x0) * 0.34 : x0, rest = painted ? seat : 0.98, deep = 0.11;
+      if (!painted) {
+        const n = Math.max(2, Math.round((x1 - x0) / 0.55)), each = (x1 - x0) / n;
+        box(x0, -hd, x1, -hd + 0.045, seat, rest, tone(oak, 0.9), grain);
+        for (let i = 0; i < n; i++) box(x0 + i * each + 0.006, -hd + 0.045, x0 + (i + 1) * each - 0.006, -hd + 0.06, seat + 0.012, rest - 0.012, oak, grain);
+        box(x0, -hd, x1, -hd + deep + 0.09, rest, rest + 0.028, tone(oak, 1.04), grain); // the ledge
+      } else {
+        box(x0, -hd, sx0, -hd + 0.015, seat, 1.02, body);
+        for (let x = x0 + 0.09; x < sx0 - 0.02; x += 0.09) t.line([x, -hd + 0.015, seat], [x, -hd + 0.015, 1.02]); // boards
+        box(x0, -hd, sx0, -hd + 0.07, 1.02, 1.045, body);
+        box(sx0, -hd, x1, -hd + 0.06, seat, 1.0, oak, grain);
+        box(sx0, -hd, x1, -hd + deep + 0.02, 1.0, 1.028, tone(oak, 1.04), grain);
+      }
+      const low = painted ? 1.028 : rest + 0.028, head = top - 0.07, n = Math.max(3, Math.round((x1 - sx0) / 0.068)), each = (x1 - sx0) / n;
+      for (let i = 0; i < n; i++) {
+        const x = sx0 + i * each + (each - 0.022) / 2;
+        box(x, -hd + 0.01, x + 0.022, -hd + 0.01 + deep, low, head, tone(oak, [1, 0.93, 1.05, 0.97][i % 4]), grain);
+      }
+      box(painted ? sx0 : x0, -hd, x1, -hd + deep + 0.04, head, top, oak, grain);
+      if (!tower) box(x1, -hd, x1 + post, -hd + deep + 0.04, 0, top, oak, grain);
+      if (!tower) box(x1, -hd + deep + 0.04, x1 + post, front + 0.016, 0, seat + 0.1, oak, grain); // an end panel by the seat
+      if (tower) {
+        box(-hw, -hd, x0, front + 0.016, 0, 0.98, oak, grain); // the end cheek, capped
+        box(-hw - 0.004, -hd, x0 + 0.004, front + 0.022, 0.98, 1.008, tone(oak, 1.05), grain);
+      }
+      // things on and around it
+      const twigs = (x, y, z, tall) => {
+        soft.lathe([[0.025, 0], [0.058, 0.03], [0.062, 0.09], [0.035, 0.15], [0.022, 0.185], [0.028, 0.2]].map(([r, q]) => [r, z + q]), '#c9bba3', { cx: x, cy: y });
+        for (const [dx, dy, h] of [[-0.11, 0.01, 0.85], [0.03, -0.01, 1], [0.13, 0.015, 0.7]]) {
+          const stem = [[x, y, z + 0.18], [x + dx * 0.35, y + dy, z + 0.18 + tall * h * 0.55], [x + dx, y + dy * 2, z + 0.18 + tall * h]];
+          soft.tube(stem, () => 0.0035, '#6b5846', { sides: 6, dome: false });
+          for (let i = 3; i <= 9; i++) {
+            const u = i / 10, px = x + dx * u ** 1.4, pz = z + 0.18 + tall * h * u, side = i % 2 ? 1 : -1;
+            soft.leaf([[0, 0], [0.25, 0.4], [0.6, 0.42], [1, 0], [0.6, -0.42], [0.25, -0.4]], i % 3 ? '#8a9470' : '#78845f', (l, v) => [px + side * l * 0.055, y + dy * 2 * u + v * 0.02, pz + l * 0.03 + v * 0.028], { rib: false });
+          }
+        }
+      };
+      if (curved) {
+        soft.pillow(x1 - 0.27, -hd + 0.15, seat + 0.085, 0.42, 0.36, 0.13, '#b9805c', { mat: 'weave', lean: 0.3 });
+        soft.pillow(x1 - 0.62, -hd + 0.14, seat + 0.085, 0.36, 0.3, 0.12, '#e9e3d6', { mat: 'weave', lean: 0.28, seed: 9 });
+        twigs(x0 + 0.2, -hd + 0.165, rest + 0.028, 0.5);
+      }
+      if (tower) for (const i of [0, 1]) { // two striped bolsters
+        const xa = x0 + 0.08 + i * 0.34, y = -hd + 0.17 + i * 0.02, z = seat + 0.165;
+        soft.tube([[xa, y, z], [xa + 0.3, y, z]], () => 0.078, i ? '#d8cdb8' : '#c4b096', { sides: 20 });
+        for (const q of [0.04, 0.062, 0.238, 0.26]) soft.path(Array.from({ length: 21 }, (_, j) => { const w = (j / 20) * Math.PI * 2; return [xa + q, y + Math.cos(w) * 0.079, z + Math.sin(w) * 0.079]; }));
+      }
+      if (painted) { // a framed mirror, a rail of brass hooks, a tote and a scarf
+        const mx = (x0 + sx0) / 2, mw = Math.min(0.56, sx0 - x0 - 0.2);
         if (mw > 0.2) {
-          box(mx - mw / 2, -hd, mx + mw / 2, -hd + 0.03, 1.15, 2.0, oak, grain);
-          box(mx - mw / 2 + 0.05, -hd + 0.03, mx + mw / 2 - 0.05, -hd + 0.034, 1.2, 1.95, '#b7c8d0', { mat: 'gloss' });
+          box(mx - mw / 2, -hd, mx + mw / 2, -hd + 0.035, 1.38, 2.12, oak, grain);
+          box(mx - mw / 2 + 0.045, -hd + 0.035, mx + mw / 2 - 0.045, -hd + 0.038, 1.425, 2.075, '#b7c8d0', { mat: 'gloss' });
+          for (const [off, wide] of [[0.1, 0.035], [0.17, 0.015]]) t.face([[mx - mw / 2 + off, -hd + 0.0385, 1.7], [mx - mw / 2 + off + wide, -hd + 0.0385, 1.7], [mx - mw / 2 + off + wide + 0.14, -hd + 0.0385, 2.04], [mx - mw / 2 + off + 0.14, -hd + 0.0385, 2.04]], [0, 1, 0], '#dce7ec', 'gloss');
         }
+        box(x0 + 0.04, -hd + 0.015, sx0 - 0.04, -hd + 0.035, 1.2, 1.27, oak, grain);
+        const hooks = Math.max(2, Math.round((sx0 - x0 - 0.16) / 0.2));
+        for (let i = 0; i < hooks; i++) {
+          const x = x0 + 0.1 + (i * (sx0 - x0 - 0.2)) / Math.max(1, hooks - 1);
+          soft.tube([[x, -hd + 0.035, 1.235], [x, -hd + 0.08, 1.23], [x, -hd + 0.09, 1.265]], () => 0.007, BRASS, { sides: 8 });
+        }
+        const bx = x0 + 0.1;
+        for (const e of [-1, 1]) soft.tube([[bx, -hd + 0.075, 1.23], [bx + e * 0.05, -hd + 0.085, 1.12], [bx + e * 0.075, -hd + 0.085, 0.98]], () => 0.008, '#8a6a45', { sides: 8 });
+        soft.cushion([bx, -hd + 0.095, 0.84], [0.13, 0.055, 0.155], '#c9b28c', { boxy: 0.25, edge: 0.4, mat: 'weave', crease: 0.08 });
+        soft.pillow(sx0 + 0.02, -hd + 0.14, seat + 0.085, 0.38, 0.32, 0.12, '#e9e3d6', { mat: 'weave', lean: 0.3 });
       }
-      if (side) box(-hw, -hd, x0, hd, 0, 1.0, oak, grain); // the end cheek
-      if (tower) { // a column of drawers with an open niche, to the head
-        box(x1, -hd, hw, front, 0.08, top, oak, grain);
-        box(x1 + 0.02, -hd + 0.02, hw - 0.02, hd - 0.06, 0, 0.08, '#4a4038');
-        for (let i = 0; i < 4; i++) {
-          box(x1 + 0.02, front, hw - 0.02, hd, 0.11 + i * 0.22, 0.31 + i * 0.22, oak, grain);
-          slot((x1 + hw) / 2, 0.24 + i * 0.22, col * 0.35);
-        }
-        box(x1 + 0.02, front, hw - 0.02, hd, 1.02, top - 0.03, oak, grain);
+      if (kind === 'cubbies') {
+        soft.pillow(x0 + 0.27, -hd + 0.14, seat + 0.085, 0.4, 0.34, 0.12, '#8e9a84', { mat: 'weave', lean: 0.3 });
+        twigs(x1 - 0.18, -hd + 0.165, rest + 0.028, 0.45);
+      }
+      if (tower) { // a column of inset drawers with an open niche, a cupboard above
+        box(x1, -hd, hw, front, 0.085, 1.0, oak, grain);
+        box(x1 + 0.03, -hd + 0.03, hw - 0.03, front - 0.05, 0, 0.085, PLINTH);
+        for (let i = 0; i < 4; i++) drawer(x1 + 0.02, hw - 0.02, 0.1 + i * 0.22, 0.32 + i * 0.22, { knob: true });
+        for (const x of [x1, hw - 0.025]) box(x, -hd, x + 0.025, front + 0.016, 1.0, 1.42, oak, grain); // the niche
+        box(x1, -hd, hw, -hd + 0.02, 1.0, 1.42, tone(oak, 0.82), grain);
+        box(x1, -hd, hw, front + 0.016, 0.98, 1.008, tone(oak, 1.05), grain);
+        for (let i = 0; i < 3; i++) box(x1 + 0.07 + i * 0.008, -hd + 0.1, hw - 0.09 - i * 0.012, front - 0.09, 1.008 + i * 0.032, 1.038 + i * 0.032, ['#e8e2d4', '#b9a88c', '#f1ede4'][i]); // folded linen
+        box(x1, -hd, hw, front, 1.42, top, oak, grain);
+        drawer(x1 + 0.02, hw - 0.02, 1.44, top - 0.02);
       }
     },
     /* A hall stand that divides the room: slats with coat hooks over a bench, a column of open shelves. */
