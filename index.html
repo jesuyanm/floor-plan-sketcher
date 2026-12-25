@@ -551,6 +551,7 @@
         <button type="button" data-look="real" aria-pressed="false">Realistic</button>
         <button type="button" data-look="lines" aria-pressed="false">Lines</button>
       </div>
+      <button type="button" id="three-edit" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg> Edit</button>
       <button type="button" id="three-settings" aria-expanded="false" aria-controls="three-settings-row">Settings</button>
       <button type="button" id="three-close" class="primary">Back to plan</button>
       <div id="three-settings-row" class="three-row" hidden>
@@ -580,6 +581,26 @@
       <button type="button" data-walk="turnLeft" aria-label="Turn left">◀</button>
       <button type="button" data-walk="down" aria-label="Walk back">▼</button>
       <button type="button" data-walk="turnRight" aria-label="Turn right">▶</button>
+    </div>
+    <div class="three-edit-bar" id="three-edit-bar" hidden>
+      <p id="three-edit-name" role="status"></p>
+      <div class="three-edit-tools idle" id="three-edit-piece">
+        <button type="button" data-edit="turn"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg><span>Turn</span></button>
+        <button type="button" data-edit="tilt"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg><span>Turn 15°</span></button>
+        <div class="three-step" role="group" aria-label="Width"><button type="button" data-edit="narrower" aria-label="Narrower">&minus;</button><span>Width</span><button type="button" data-edit="wider" aria-label="Wider">+</button></div>
+        <div class="three-step" role="group" aria-label="Depth"><button type="button" data-edit="shallower" aria-label="Shallower">&minus;</button><span>Depth</span><button type="button" data-edit="deeper" aria-label="Deeper">+</button></div>
+        <div class="three-step" role="group" aria-label="Height"><button type="button" data-edit="shorter" aria-label="Shorter">&minus;</button><span>Height</span><button type="button" data-edit="taller" aria-label="Taller">+</button></div>
+        <div class="three-step" role="group" aria-label="Off floor"><button type="button" data-edit="lower" aria-label="Lower">&minus;</button><span>Off floor</span><button type="button" data-edit="raise" aria-label="Raise">+</button></div>
+        <button type="button" data-edit="ceiling" id="three-edit-ceiling" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-ceiling"/></svg><span>To ceiling</span></button>
+        <button type="button" data-edit="fill"><svg class="ic" aria-hidden="true"><use href="#i-arrange"/></svg><span>Fill sideways</span></button>
+        <button type="button" data-edit="copy"><svg class="ic" aria-hidden="true"><use href="#i-duplicate"/></svg><span>Copy</span></button>
+        <button type="button" data-edit="delete"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete</span></button>
+      </div>
+      <div class="three-edit-tools">
+        <button type="button" data-edit="add" id="three-edit-add" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-cabinet"/></svg><span>Add</span></button>
+        <button type="button" data-edit="undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg><span>Undo</span></button>
+        <button type="button" id="three-edit-done" class="primary">Done editing</button>
+      </div>
     </div>
     <p class="three-hint">Drag to turn. Mouse wheel or pinch to zoom. Right-drag or Shift-drag to slide. A touchpad slide turns it.</p>
   </dialog>
@@ -1180,6 +1201,7 @@
   <script src="js/ai.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/checks.js"></script>
+  <script src="js/edit3d.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

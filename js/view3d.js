@@ -935,6 +935,7 @@ void main() {
       draw('clear');
       if (follow) drawFigure('walkerClear');
       if (finishing) finishPicture(width, height, cam);
+      if (options.onPaint) options.onPaint();
     }
 
     const redraw = () => {
@@ -1001,11 +1002,26 @@ void main() {
       redraw();
     };
 
+    /* While editing, a finger that lands on the chosen piece takes hold of it, and a tap chooses one. */
+    let grabbed = null, tapped = null;
     canvas.addEventListener('pointerdown', (e) => {
       canvas.setPointerCapture(e.pointerId);
+      if (!fingers.size && !grabbed && e.button !== 2 && options.onGrab) {
+        const hold = options.onGrab(e.clientX, e.clientY);
+        if (hold) { grabbed = { id: e.pointerId, hold }; tapped = null; return; }
+      }
+      if (grabbed) { grabbed.hold.cancel(); grabbed = null; } // a second finger means moving the view
+      tapped = fingers.size ? null : { id: e.pointerId, x: e.clientX, y: e.clientY };
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
     });
+    canvas.addEventListener('pointerup', (e) => {
+      if (grabbed && grabbed.id === e.pointerId) { const { hold } = grabbed; grabbed = null; hold.end(); return; }
+      if (tapped && tapped.id === e.pointerId && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 8 && options.onTap) options.onTap(e.clientX, e.clientY);
+      tapped = null;
+    });
+    canvas.addEventListener('pointercancel', (e) => { if (grabbed && grabbed.id === e.pointerId) { grabbed.hold.cancel(); grabbed = null; } tapped = null; });
     canvas.addEventListener('pointermove', (e) => {
+      if (grabbed && grabbed.id === e.pointerId) { grabbed.hold.move(e.clientX, e.clientY); return; }
       const finger = fingers.get(e.pointerId);
       if (!finger) return;
       const before = middle();
@@ -1147,7 +1163,21 @@ void main() {
 
     const ceilings = (next) => { if (next) { ceilingMode = next; redraw(); } return ceilingMode; };
 
-    return { ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, following: () => follow, follow: (on) => { follow = !!on; walk.lx = null; redraw(); } };
+    /* The line of sight through a point on the screen, and where a point in the house appears on the canvas. */
+    const ray = (clientX, clientY) => {
+      const cam = camera(), { eye: from, right, up, back } = frame(cam), box = canvas.getBoundingClientRect();
+      const f = 1 / Math.tan(cam.fov || 0.35), nx = ((clientX - box.left) / box.width) * 2 - 1, ny = 1 - ((clientY - box.top) / box.height) * 2;
+      const dir = [0, 1, 2].map((i) => -back[i] + right[i] * ((nx * box.width) / box.height / f) + up[i] * (ny / f));
+      return { origin: from, dir: unit(dir) };
+    };
+    const project = ([x, y, z]) => {
+      const w = canvas.clientWidth, h = canvas.clientHeight, m = matrix(camera(), w / h);
+      const depth = m[3] * x + m[7] * y + m[11] * z + m[15];
+      if (depth < 0.05) return null;
+      return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / depth + 1) * (w / 2), (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / depth) * (h / 2)];
+    };
+
+    return { ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, following: () => follow, follow: (on) => { follow = !!on; walk.lx = null; redraw(); } };
   }
 
   root.View3D = { create, matrix };

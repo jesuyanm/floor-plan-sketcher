@@ -225,6 +225,7 @@
     }
   }
 
+  let edit3d = null; // changing things from the 3D view; made with the rest of the 3D code below
   function changed() {
     followStairs();
     if (!state.layers.some((l) => l.id === state.active)) state.active = state.layers[state.layers.length - 1].id;
@@ -236,6 +237,7 @@
     save();
     refreshInspector();
     draw();
+    if (edit3d) edit3d.sync();
   }
 
   const replaceElement = (id, next) => commit(state.elements.map((e) => (e.id === id ? next : e)));
@@ -433,6 +435,7 @@
 
   let sayTimer;
   function say(message) {
+    if (edit3d) edit3d.say(message); // the 3D view covers the usual notice
     const el = $('toast');
     el.textContent = message;
     el.classList.add('show');
@@ -3856,6 +3859,7 @@
   /* The middle of the part of the plan that can be seen: not under the library or the item's own panel. Each
      further item added there steps aside a little so they do not pile up. */
   function centreOfView() {
+    if (edit3d && edit3d.on) return middleInThree();
     const box = canvas.getBoundingClientRect();
     let left = box.left, right = box.right;
     const lib = $('library');
@@ -3874,6 +3878,7 @@
       const layer = activeLayer();
       if (!layer.visible || layer.locked) { say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`); return; }
       placeItem(entry, centreOfView());
+      if (edit3d && edit3d.on) showLibraryInThree(false); // the view behind it is what you want to see
     });
     if (entry.model && !entry.picture) {
       const x = control('b', { className: 'model-x', textContent: '×', title: 'Remove this model' });
@@ -6553,7 +6558,7 @@
     if (!$('three').open) return;
     try {
       if ($('three-canvas').dataset.lost) renewCanvas();
-      if (!three) three = window.View3D.create($('three-canvas'), { plain: plain3d });
+      if (!three) three = window.View3D.create($('three-canvas'), { plain: plain3d, ...editHooks });
       // in colour, at eye level where the person stands on the plan, each time it opens
       let saved = 'drawn';
       try { saved = localStorage.getItem('floorplan.style3d.v1') === 'real' ? 'real' : 'drawn'; } catch { /* default */ }
@@ -6711,6 +6716,108 @@
     });
   }
   watchCanvas($('three-canvas'));
+
+  /* ---------- changing things in the 3D view ---------- */
+
+  const editHooks = {
+    onTap: (x, y) => edit3d && edit3d.tap(x, y),
+    onGrab: (x, y) => edit3d && edit3d.grab(x, y),
+    onPaint: () => edit3d && edit3d.painted(),
+  };
+  const spans = new WeakMap(); // the lowest and highest point of each piece, for choosing it by touch
+  function boxOf(el) {
+    let span = spans.get(el);
+    if (!span || span.ceiling !== wallHeight()) {
+      const mesh = window.Mesh3D.build([el], { height: wallHeight(), usual: state.wallThickness });
+      let lo = Infinity, hi = -Infinity;
+      for (const data of [mesh.solid, mesh.clear]) for (let i = 1; i < data.length; i += 10) { lo = Math.min(lo, data[i]); hi = Math.max(hi, data[i]); }
+      span = Number.isFinite(lo) ? { lo, hi, ceiling: wallHeight() } : { lo: 0, hi: 0.02, ceiling: wallHeight() };
+      spans.set(el, span);
+    }
+    return { el, c: el.c, w: el.w, h: el.h, angle: el.angle || 0, lo: span.lo, hi: span.hi };
+  }
+  const STEP = () => (state.units === 'ft' ? 0.0508 : 0.05); // 2 inches, or 5 cm
+  /* One button of the bar under the 3D view, done with the same code the plan uses. */
+  function actInThree(name, el) {
+    if (name === 'add') { showLibraryInThree($('library').hidden); return; }
+    if (name === 'undo') { undo(); return; }
+    if (!el) return;
+    select([el]);
+    const press = (id) => $(id).click();
+    const size = (change) => { updateSelected(change); reseat(selected); };
+    const step = STEP(), tall = () => (el.tall > 0 ? el.tall : boxOf(el).hi - boxOf(el).lo);
+    const sizedTo = (value) => size((e) => { const { reach, ...rest } = e; return { ...rest, tall: +Math.max(0.05, value).toFixed(4), sized: true }; });
+    const raisedTo = (value) => size((e) => {
+      const { sits, hung, liftSet, lift, ...rest } = e;
+      const next = value > 0.001 ? { ...rest, lift: +value.toFixed(4), liftSet: true } : rest;
+      return next.reach ? reaching(next) : next;
+    });
+    if (name === 'turn') turnSelected(90);
+    else if (name === 'tilt') turnSelected(15);
+    else if (name === 'wider' || name === 'narrower') size((e) => ({ ...e, ...(e.model && !(e.tall > 0) ? { tall: +tall().toFixed(4) } : {}), w: Math.max(0.05, +(e.w + (name === 'wider' ? step : -step)).toFixed(4)) }));
+    else if (name === 'deeper' || name === 'shallower') size((e) => ({ ...e, ...(e.model && !(e.tall > 0) ? { tall: +tall().toFixed(4) } : {}), h: Math.max(0.05, +(e.h + (name === 'deeper' ? step : -step)).toFixed(4)) }));
+    else if (name === 'taller') sizedTo(tall() + step);
+    else if (name === 'shorter') sizedTo(tall() - step);
+    else if (name === 'raise') raisedTo((el.lift > 0 ? el.lift : 0) + step);
+    else if (name === 'lower') raisedTo((el.lift > 0 ? el.lift : 0) - step);
+    else if (name === 'ceiling') press('sel-to-ceiling');
+    else if (name === 'fill') press('sel-fill-width');
+    else if (name === 'copy') duplicateSelected();
+    else if (name === 'delete') deleteSelected();
+  }
+  function moveInThree(el, c) {
+    const riders = state.elements.filter((e) => e.sits === el.id), gone = new Set([el.id, ...riders.map((r) => r.id)]);
+    const others = visible().filter((o) => !gone.has(o.id));
+    let next = { ...el, c };
+    if (next.sits) { const { sits, lift, ...rest } = next; next = rest; }
+    next = restOn(keepStair(settle(next, others)), others);
+    const by = G.sub(next.c, el.c), carriedAlong = new Map(riders.map((r) => [r.id, M.translate(r, by)]));
+    commit(state.elements.map((e) => (e.id === el.id ? next : carriedAlong.get(e.id) || e)));
+    reseat(new Set([el.id]));
+  }
+  /* The library panel is borrowed by the 3D window while it is open there. */
+  let libraryHome = null;
+  function showLibraryInThree(open) {
+    const lib = $('library');
+    if (open && !libraryHome) { libraryHome = { parent: lib.parentNode, next: lib.nextSibling }; $('three').append(lib); }
+    if (open) showLibrary(true);
+    else if (libraryHome) {
+      showLibrary(false);
+      libraryHome.parent.insertBefore(lib, libraryHome.next);
+      libraryHome = null;
+    }
+    $('three-edit-add').setAttribute('aria-pressed', String(open));
+  }
+  /* Where a piece added from the 3D view lands: the floor in the middle of the picture. */
+  function middleInThree() {
+    const box = $('three-canvas').getBoundingClientRect();
+    const at = window.Edit3D.onLevel(three.ray(box.left + box.width / 2, box.top + box.height * 0.55), 0);
+    if (at && (!three.inside() || Math.hypot(at.x - three.eye.x, at.y - three.eye.z) < 5)) return at;
+    return { x: three.eye.x - Math.sin(three.eye.yaw) * 2, y: three.eye.z - Math.cos(three.eye.yaw) * 2 };
+  }
+  let floorsShown = null;
+  edit3d = window.Edit3D.create({
+    view: () => three,
+    pieces: () => visible().filter((el) => M.BOXED.includes(el.type) && el.w > 0 && el.h > 0 && el.style !== 'floorfill'),
+    boxOf,
+    isSelected: (id) => selected.has(id),
+    select: (el) => { if (el) select([el]); else { selected.clear(); refreshInspector(); draw(); } },
+    describe: (el) => `${nameOf(el)}: ${lengthText(el.w)} wide, ${lengthText(el.h)} deep, ${lengthText(boxOf(el).hi - boxOf(el).lo)} high${el.lift > 0 ? `, ${lengthText(el.lift)} off the floor` : ''}`,
+    act: actInThree,
+    moveTo: moveInThree,
+    rebuild: () => { if (three && $('three').open) three.show(model3d(), true); },
+    mode: (on) => {
+      if (on) { // only this floor can be changed, so it is the only one shown
+        floorsShown = $('three-show').value;
+        $('three-show').value = 'this';
+        three.walkthrough(false);
+      } else {
+        showLibraryInThree(false);
+        if (floorsShown) $('three-show').value = floorsShown;
+      }
+      three.show(model3d(), true);
+    },
+  });
 
   const firstVisit = !localStorage.getItem(STORE);
   const opened = localStorage.getItem(STORE) || '';
