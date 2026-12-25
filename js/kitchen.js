@@ -237,7 +237,28 @@
         }
         return last;
       };
+      if (kind === 'wall') { // out of the backsplash, a handle each side
+        for (const dx of [-0.11, 0.11]) { bend([x + dx, -hd + 0.005, z + 0.2], [x + dx, -hd + 0.05, z + 0.2], 0.022); bend([x + dx - 0.035, -hd + 0.06, z + 0.2], [x + dx + 0.035, -hd + 0.06, z + 0.2], 0.007); }
+        bend([x - 0.11, -hd + 0.03, z + 0.2], [x + 0.11, -hd + 0.03, z + 0.2], 0.009);
+        bend([x, -hd + 0.03, z + 0.2], [x, y + 0.17, z + 0.22]);
+        bend([x, y + 0.17, z + 0.22], [x, y + 0.17, z + 0.17]);
+        return;
+      }
+      if (kind === 'pillar') { // a separate hot and cold
+        for (const dx of [-0.09, 0.09]) { round(x + dx, y, 0.022, 0.022, z, z + 0.02, metal); bend([x + dx, y, z], [x + dx, y, z + 0.11], 0.016); bend([x + dx, y, z + 0.1], [x + dx * 0.6, y + 0.11, z + 0.1], 0.01); bend([x + dx - 0.03, y, z + 0.13], [x + dx + 0.03, y, z + 0.13], 0.006); bend([x + dx, y - 0.03, z + 0.13], [x + dx, y + 0.03, z + 0.13], 0.006); }
+        return;
+      }
       round(x, y, 0.028, 0.028, z, z + 0.018, metal);
+      if (kind === 'square') {
+        bend([x, y, z], [x, y, z + 0.33], 0.016); bend([x, y, z + 0.33], [x, y + 0.19, z + 0.33], 0.014); bend([x, y + 0.19, z + 0.33], [x, y + 0.19, z + 0.26], 0.014);
+        bend([x + 0.016, y, z + 0.09], [x + 0.085, y, z + 0.09], 0.008);
+        return;
+      }
+      if (kind === 'lever') { // a short spout with its lever on top
+        bend([x, y, z], [x, y, z + 0.14], 0.022); bend([x, y, z + 0.11], [x, y + 0.19, z + 0.16], 0.014); bend([x, y + 0.19, z + 0.16], [x, y + 0.19, z + 0.13], 0.014);
+        bend([x, y, z + 0.155], [x, y - 0.01, z + 0.175], 0.02); bend([x, y - 0.01, z + 0.175], [x + 0.09, y, z + 0.2], 0.009);
+        return;
+      }
       if (kind === 'bridge') {
         for (const dx of [-0.1, 0.1]) {
           bend([x + dx, y, z], [x + dx, y, z + 0.1], 0.015);
@@ -252,11 +273,80 @@
       bend([x, y, z], [x, y, z + 0.28], 0.016);
       const end = arc(0.19, 0.28);
       bend(end, [end[0], end[1], end[2] - (kind === 'spring' ? 0.14 : 0.06)]);
+      if (kind === 'pulldown') rod([end[0], end[1], end[2] - 0.03], [end[0], end[1], end[2] - 0.15], 0.019, 0.022, metal);
       if (kind === 'spring') for (let i = 0; i < 7; i++) round(x, y, 0.021, 0.021, z + 0.1 + i * 0.026, z + 0.112 + i * 0.026, CHROME);
       bend([x + 0.016, y, z + 0.07], [x + 0.08, y, z + 0.1], 0.008);
     };
 
     return { k, el, s, w, h, hw, hd, b3, C, rod, world, normal, at, prism, box, line, front, faceOn, counter, top, toe, shell, basket, bowl, tap, join, knobColour, round };
+  }
+
+  /* ---------- dishwashers: the door you see, and what is behind it ---------- */
+  const DISH = { steel: STEEL, black: DARKSTEEL, blacksteel: '#45474a', white: ENAMEL, cream: '#e9dfc4', mint: '#a9cbb8', red: RED, blue: '#8aa7c2' };
+  function dishwasher(t, z0, z1) {
+    const { s, w, hw, hd, box, front, shell, rod, round, C } = t;
+    const yf = hd - PROUD, finish = s.finish || 'steel', look = s.look || 'front', panel = finish === 'panel';
+    const face = panel ? C.wood : DISH[finish] || STEEL, metal = panel ? C.brass : finish === 'white' || finish === 'cream' ? DARKSTEEL : CHROME;
+    const slab = (lo, hi, y = yf) => (panel ? front(-hw + 0.004, w - 0.008, lo, hi, 'drawer', y) : box(-hw + 0.006, y, hw - 0.006, y + 0.022, lo, hi, face));
+    const pull = (z, y = yf + 0.022) => {
+      rod([-hw + 0.06, y + 0.038, z], [hw - 0.06, y + 0.038, z], 0.011, 0.011, metal);
+      for (const x of [-hw + 0.07, hw - 0.07]) rod([x, y, z], [x, y + 0.038, z], 0.008, 0.008, metal);
+    };
+    const racks = (levels, out) => {
+      for (const z of levels) {
+        const y0 = -hd + 0.08 + out, y1 = hd - 0.1 + out;
+        for (const x of [-hw + 0.04, hw - 0.048]) for (const rise of [0, 0.09]) box(x, y0, x + 0.008, y1, z + rise, z + rise + 0.008, CHROME);
+        for (const y of [y0, y1 - 0.008]) for (const rise of [0, 0.09]) box(-hw + 0.04, y, hw - 0.04, y + 0.008, z + rise, z + rise + 0.008, CHROME);
+        for (let x = -hw + 0.08; x < hw - 0.07; x += 0.05) box(x, y0, x + 0.006, y1, z, z + 0.006, CHROME);
+        for (let i = 0, x = -hw + 0.09; x < 0.02; x += 0.05, i++) round(x, (y0 + y1) / 2, 0.006, 0.1, z + 0.01, z + 0.15 + (i % 2) * 0.02, '#f4f2ec'); // plates on edge
+        for (let i = 0; i < 4; i++) round(0.08 + (i % 2) * 0.1, y0 + 0.12 + Math.floor(i / 2) * 0.13, 0.038, 0.038, z + 0.008, z + 0.09, i % 2 ? '#f4f2ec' : C.glass);
+      }
+    };
+    if (look === 'drawers' || look === 'onedrawer') {
+      // drawers on runners; with one, a shallow cupboard drawer sits under it
+      const split = look === 'drawers' ? (z0 + z1) / 2 : z1 - 0.36, out = s.open ? 0.4 : 0;
+      shell();
+      if (out) { box(-hw + 0.04, -hd + 0.06 + out, hw - 0.04, yf + out, split + 0.03, split + 0.042, INSIDE); racks([split + 0.05], out); }
+      slab(split + 0.004, z1, yf + out);
+      pull(z1 - 0.06, yf + out + 0.022);
+      if (look === 'drawers') { slab(z0, split - 0.004); pull(split - 0.064); }
+      else front(-hw + 0.004, w - 0.008, z0, split - 0.008, 'drawer');
+      return;
+    }
+    if (s.open) { // the door let down flat, the two racks showing
+      shell();
+      box(-hw + 0.02, -hd + 0.015, hw - 0.02, -hd + 0.03, TOE, TOP - SLAB, STEEL);
+      box(-hw + 0.006, yf, hw - 0.006, yf + 0.66, TOE - 0.02, TOE + 0.035, face);
+      box(-hw + 0.03, yf + 0.02, hw - 0.03, yf + 0.62, TOE + 0.035, TOE + 0.042, STEEL);
+      racks([TOE + 0.09], 0.34);
+      racks([0.52], 0.12);
+      return;
+    }
+    box(-hw, -hd, hw, yf, TOE, TOP - SLAB, C.wood);
+    if (look === 'hidden' || panel) { // a plain door, its buttons hidden along the top edge
+      slab(z0, z1);
+      pull(z1 - 0.07);
+    } else {
+      slab(z0, z1 - 0.11);
+      const strip = finish === 'black' ? BLACKPAINT : face;
+      box(-hw + 0.006, yf, hw - 0.006, yf + 0.022, z1 - 0.1, z1, strip);
+      if (look === 'pocket') { box(-hw + 0.09, yf + 0.022, hw - 0.09, yf + 0.024, z1 - 0.165, z1 - 0.12, BLACKPAINT); box(-hw + 0.09, yf + 0.022, hw - 0.09, yf + 0.034, z1 - 0.122, z1 - 0.11, metal); }
+      else pull(z1 - 0.14);
+      for (let i = 0; i < 5; i++) round(-0.08 + i * 0.04, yf + 0.022, 0.006, 0.003, z1 - 0.064, z1 - 0.05, BLACKPAINT);
+      box(hw - 0.14, yf + 0.022, hw - 0.06, yf + 0.024, z1 - 0.072, z1 - 0.038, '#8fe0c4', { quiet: true });
+    }
+  }
+  /* A small dishwasher that stands on the counter. */
+  function dishtop(t) {
+    const { el, s, w, hw, hd, box, rod, round, C } = t;
+    const tall = el.tall > 0 ? el.tall : 0.46, face = DISH[s.finish] || ENAMEL, yf = hd - 0.02;
+    for (const x of [-hw + 0.03, hw - 0.06]) for (const y of [-hd + 0.03, yf - 0.07]) box(x, y, x + 0.03, y + 0.03, 0, 0.015, BLACKPAINT);
+    box(-hw, -hd, hw, yf, 0.015, tall, face);
+    box(-hw + 0.04, yf, hw - 0.04, yf + 0.008, 0.05, tall - 0.14, GLASS, { mat: 'gloss' });
+    for (let i = 0; i < Math.floor((w - 0.14) / 0.045); i++) round(-hw + 0.09 + i * 0.045, yf + 0.009, 0.004, 0.002, 0.08, 0.19, '#d9dcde');
+    rod([-hw + 0.06, yf + 0.035, tall - 0.11], [hw - 0.06, yf + 0.035, tall - 0.11], 0.009, 0.009, CHROME);
+    box(-hw + 0.02, yf, hw - 0.02, yf + 0.006, tall - 0.075, tall - 0.015, C.glass, { alpha: 0.5 });
+    for (let i = 0; i < 4; i++) round(-0.06 + i * 0.04, yf + 0.007, 0.007, 0.003, tall - 0.052, tall - 0.038, BLACKPAINT);
   }
 
   /* ---------- base cabinets ---------- */
@@ -268,17 +358,7 @@
     toe();
     const carcass = () => box(-hw, -hd, hw, yf, TOE, TOP - SLAB, C.wood);
     if (type === 'dishwasher') {
-      const finish = s.finish || 'steel';
-      carcass();
-      if (finish === 'panel') front(-hw + 0.004, w - 0.008, z0, z1, 'drawer');
-      else {
-        const face = finish === 'black' ? DARKSTEEL : STEEL;
-        box(-hw + 0.006, yf, hw - 0.006, yf + 0.022, TOE + 0.012, TOP - SLAB - 0.11, face);
-        box(-hw + 0.006, yf, hw - 0.006, yf + 0.022, TOP - SLAB - 0.1, TOP - SLAB - 0.008, finish === 'black' ? BLACKPAINT : face);
-        rod([-hw + 0.06, yf + 0.06, TOP - SLAB - 0.14], [hw - 0.06, yf + 0.06, TOP - SLAB - 0.14], 0.011, 0.011, CHROME);
-        for (const x of [-hw + 0.07, hw - 0.07]) rod([x, yf + 0.02, TOP - SLAB - 0.14], [x, yf + 0.06, TOP - SLAB - 0.14], 0.008, 0.008, CHROME);
-        for (let i = 0; i < 5; i++) round(-0.08 + i * 0.04, yf + 0.022, 0.006, 0.003, TOP - SLAB - 0.06, TOP - SLAB - 0.048, C.black);
-      }
+      dishwasher(t, z0, z1);
     } else if (Appliances.BAYS[type] !== undefined) { // an appliance at the top, a drawer under it
       const finish = s.finish || (type === 'micro' || type === 'microshelf' ? 'steel' : type === 'winecooler' ? 'black' : 'steel');
       const tall = Appliances.BAYS[type] ? Math.min(Appliances.BAYS[type], z1 - z0) : z1 - z0, low = z1 - tall;
@@ -370,53 +450,65 @@
   }
 
   /* ---------- sinks in their cabinets ---------- */
+  const BOWLS = { steel: STEEL, white: ENAMEL, black: CAST, copper: '#b2704a', brass: '#b89455', grey: '#77797c', biscuit: '#e4d9c3', sage: '#97a28c', navy: '#3c4a60' };
+  const METALS = { black: BLACKPAINT, chrome: CHROME, nickel: '#aeb0ab', copper: '#b2704a', white: ENAMEL };
   function sink(t) {
     const { s, w, h, hw, hd, box, front, top, toe, shell, bowl, tap, join, C } = t;
-    const type = s.type || 'under', yf = hd - PROUD, metal = s.tap === 'black' ? BLACKPAINT : s.tap === 'chrome' ? CHROME : C.brass;
-    const apron = type === 'farm' || type === 'farmdouble', white = s.bowl === 'white' || apron;
-    const material = s.bowl === 'black' ? CAST : s.bowl === 'copper' ? '#b2704a' : white ? ENAMEL : STEEL;
+    const type = s.type || 'under', yf = hd - PROUD, metal = METALS[s.tap] || C.brass;
+    const apron = ['farm', 'farmdouble', 'farmlow', 'farmdrainer'].includes(type), round_ = type === 'bar' || type === 'round';
+    const material = type === 'integrated' ? C.marble : BOWLS[s.bowl] || (apron ? ENAMEL : STEEL);
     toe();
     shell(TOE, apron ? TOP - 0.3 : TOP - SLAB);
     const doorTop = apron ? TOP - 0.31 : TOP - SLAB - 0.008;
     const n = w > 0.55 ? 2 : 1;
     for (let i = 0; i < n; i++) front(-hw + 0.007 + (i * (w - 0.008)) / n, (w - 0.008) / n - 0.006, TOE + 0.012, doorTop, i ? 'left' : 'right');
-    const deck = 0.11, lip = 0.06;
+    const deck = 0.11, lip = 0.06, board = type === 'drainer' || type === 'doubledrainer' || type === 'farmdrainer';
     let hole;
-    if (type === 'bar') hole = { x: -Math.min(0.2, hw - 0.05), y: -hd + 0.15, w: Math.min(0.4, w - 0.1), d: Math.min(0.38, h - 0.2) };
-    else if (type === 'drainer') hole = { x: -hw + 0.06, y: -hd + deck, w: Math.min(0.5, w * 0.52), d: h - deck - lip };
-    else { const bw = Math.min(w - 0.09, type === 'double' || type === 'farmdouble' ? 0.84 : 0.76); hole = { x: -bw / 2, y: -hd + deck, w: bw, d: apron ? h - deck + PROUD : h - deck - lip }; }
+    if (round_) { const r = type === 'bar' ? Math.min(0.19, hw - 0.05, (h - 0.2) / 2) : Math.min(0.24, hw - 0.06, (h - 0.15) / 2); hole = { x: -r, y: -hd + (type === 'bar' ? 0.15 : 0.12), w: 2 * r, d: 2 * r }; }
+    else if (board) { const bw = type === 'drainer' ? Math.min(0.5, w * 0.52) : Math.min(type === 'doubledrainer' ? 0.82 : 0.6, w * 0.62); hole = { x: -hw + 0.06, y: -hd + deck, w: bw, d: apron ? h - deck + PROUD : h - deck - lip }; }
+    else { const widest = type === 'trough' ? w - 0.1 : type === 'triple' ? 1.05 : ['double', 'farmdouble', 'lowdivide', 'farmlow', 'offset'].includes(type) ? 0.84 : 0.76, bw = Math.min(w - 0.09, widest); hole = { x: -bw / 2, y: -hd + deck, w: bw, d: apron ? h - deck + PROUD : type === 'trough' ? h - deck - 0.1 : h - deck - lip }; }
     top(hole);
-    const split = type === 'double' || type === 'farmdouble' || type === 'work';
-    const parts = split ? (type === 'work' ? [0.68, 0.32] : [0.5, 0.5]) : [1];
+    const parts = { double: [0.5, 0.5], farmdouble: [0.5, 0.5], doubledrainer: [0.5, 0.5], work: [0.68, 0.32], offset: [0.63, 0.37], triple: [0.4, 0.2, 0.4] }[type] || [1];
+    const split = parts.length > 1;
     if (apron) {
       // the fireclay sink: its front stands proud of the doors and is the front of the bowl
       box(hole.x - 0.012, yf, hole.x + hole.w + 0.012, hd + 0.045, TOP - 0.3, TOP - 0.02, material);
       if (s.fluted) for (let x = hole.x + 0.02; x < hole.x + hole.w - 0.02; x += 0.045) box(x, hd + 0.045, x + 0.022, hd + 0.056, TOP - 0.29, TOP - 0.035, material);
+      if (s.hammered) for (let x = hole.x + 0.04, row = 0; x < hole.x + hole.w - 0.03; x += 0.05, row++) for (let z = TOP - 0.27 + (row % 2) * 0.025; z < TOP - 0.06; z += 0.05) t.round(x, hd + 0.046, 0.016, 0.003, z, z + 0.022, s.bowl === 'copper' ? '#c4845c' : '#c7a569', { bare: true });
     }
+    const rim = apron ? TOP - 0.02 : type === 'topmount' ? TOP + 0.012 : TOP - 0.006;
     let x = hole.x;
-    for (const part of parts) {
-      const wide = hole.w * part;
-      bowl(x + (split ? 0.006 : 0), hole.y, wide - (split ? 0.012 : 0), apron ? hole.d - 0.02 : hole.d, apron ? TOP - 0.02 : TOP - 0.006,
-        type === 'bar' ? 0.16 : apron ? 0.24 : 0.22, material, { radius: type === 'bar' ? 0.19 : apron ? 0.03 : 0.06, wall: apron ? 0.026 : 0.012 });
+    parts.forEach((part, i) => {
+      const wide = hole.w * part, deep = type === 'bar' ? 0.16 : type === 'trough' ? 0.18 : type === 'triple' && i === 1 ? 0.11 : type === 'offset' && i === 1 ? 0.15 : apron ? 0.24 : 0.22;
+      bowl(x + (split ? 0.006 : 0), hole.y, wide - (split ? 0.012 : 0), apron ? hole.d - 0.02 : hole.d, rim, deep, material,
+        { radius: round_ ? hole.w / 2 : apron || type === 'integrated' || type === 'trough' ? 0.025 : 0.06, wall: apron ? 0.026 : 0.012 });
       x += wide;
+    });
+    // one wide opening with a low wall between the two halves
+    if (type === 'lowdivide' || type === 'farmlow') box(-0.012, hole.y + 0.015, 0.012, hole.y + hole.d - 0.03, rim - (apron ? 0.24 : 0.22), rim - 0.1, material);
+    if (type === 'topmount') { // the lip that rests on the counter, with a ledge behind for the tap
+      const [a, b, c, d] = [hole.x - 0.03, hole.y - 0.085, hole.x + hole.w + 0.03, hole.y + hole.d + 0.025];
+      for (const [p, q, r, u] of [[a, b, c, hole.y], [a, hole.y + hole.d, c, d], [a, hole.y, hole.x, hole.y + hole.d], [hole.x + hole.w, hole.y, c, hole.y + hole.d]]) box(p, q, r, u, TOP, TOP + 0.012, material);
     }
-    if (type === 'bar') { // the counter is brought in round the round bowl
-      const r = Math.min(0.19, hole.w / 2, hole.d / 2), cx = hole.x + hole.w / 2, cy = hole.y + hole.d / 2;
+    if (round_) { // the counter is brought in round the round bowl
+      const r = hole.w / 2, cx = hole.x + r, cy = hole.y + r;
       for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
-        const arc = Array.from({ length: 7 }, (_, i) => [cx + sx * (hole.w / 2 - r + Math.sin((i / 6) * (Math.PI / 2)) * r), cy + sy * (hole.d / 2 - r + Math.cos((i / 6) * (Math.PI / 2)) * r)]);
-        t.prism([[cx + sx * hole.w / 2, cy + sy * hole.d / 2], ...arc], TOP - SLAB, TOP, C.marble, { bare: true, flat: true });
+        const arc = Array.from({ length: 7 }, (_, i) => [cx + sx * Math.sin((i / 6) * (Math.PI / 2)) * r, cy + sy * Math.cos((i / 6) * (Math.PI / 2)) * r]);
+        t.prism([[cx + sx * r, cy + sy * r], ...arc], TOP - SLAB, TOP, C.marble, { bare: true, flat: true });
       }
     }
-    if (type === 'drainer') {
-      const x0 = hole.x + hole.w + 0.04, x1 = hw - 0.05;
-      box(x0, hole.y, x1, hole.y + hole.d, TOP, TOP + 0.004, STEEL);
-      for (let gx = x0 + 0.03; gx < x1 - 0.02; gx += 0.05) box(gx, hole.y + 0.03, gx + 0.012, hole.y + hole.d - 0.03, TOP + 0.004, TOP + 0.01, CHROME);
+    if (board) {
+      const x0 = hole.x + hole.w + 0.04, x1 = hw - 0.05, y1 = -hd + h - lip;
+      box(x0, hole.y, x1, y1, TOP, TOP + 0.004, type === 'farmdrainer' ? material : STEEL);
+      for (let gx = x0 + 0.03; gx < x1 - 0.02; gx += 0.05) box(gx, hole.y + 0.03, gx + 0.012, y1 - 0.03, TOP + 0.004, TOP + 0.01, type === 'farmdrainer' ? material : CHROME);
     }
     if (type === 'work') { // a board and a drying rack riding on a ledge in the bowl
       box(hole.x + hole.w * 0.72, hole.y + 0.01, hole.x + hole.w - 0.03, hole.y + hole.d - 0.01, TOP - 0.03, TOP - 0.008, C.wood);
       for (let gy = hole.y + 0.04; gy < hole.y + hole.d - 0.03; gy += 0.045) box(hole.x + 0.02, gy, hole.x + 0.22, gy + 0.008, TOP - 0.02, TOP - 0.012, CHROME);
     }
-    tap(type === 'double' || type === 'farmdouble' ? 0 : hole.x + hole.w / 2, -hd + (type === 'bar' ? 0.08 : 0.055), TOP, s.faucet || 'goose', metal);
+    const middle = ['double', 'farmdouble', 'doubledrainer'].includes(type) ? hole.x + hole.w / 2 : hole.x + hole.w * (split ? parts[0] / 2 : 0.5);
+    const taps = type === 'trough' ? [-hole.w * 0.27, hole.w * 0.27] : [middle];
+    for (const at of taps) tap(at, -hd + (type === 'bar' || type === 'round' ? 0.07 : 0.055), type === 'topmount' ? TOP + 0.012 : TOP, s.faucet || 'goose', metal);
     if (!join.r) t.line([hw, yf, TOE], [hw, yf, TOP - SLAB]);
   }
 
@@ -725,6 +817,10 @@
     if (type === 'double') { appliance(0.52, 1.18, 'oven'); appliance(1.2, 1.86, 'oven'); lo = 0.52; hi = 1.86; }
     else if (type === 'combo') { appliance(0.62, 1.34, 'oven'); appliance(1.36, 1.8, 'micro'); lo = 0.62; hi = 1.8; }
     else if (type === 'microdrawer') { appliance(0.62, 1.34, 'oven'); appliance(0.2, 0.58, 'micro'); lo = 0.2; hi = 1.34; }
+    else if (type === 'dish') { // a dishwasher lifted to where nobody has to bend
+      lo = 0.45; hi = 1.21;
+      dishwasher({ ...t, s: { finish: s.finish || 'steel', look: s.look || 'front' }, w: fitted, hw: fitted / 2, shell: () => {}, box: (x0, y0, x1, y1, z0, z1, c, o) => { if (z1 - z0 < 0.7 || y1 > yf + 0.01) box(x0, y0, x1, y1, z0, z1, c, o); } }, lo + 0.012, hi - 0.012);
+    }
     else { appliance(0.82, 1.54, 'oven'); lo = 0.82; hi = 1.54; }
     // drawers under and doors over, with whatever filler is left
     if (lo - TOE > 0.12) {
@@ -1242,7 +1338,7 @@
     crown();
   }
 
-  const draws = { kfridge: fridge, kpantry: pantry, kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
+  const draws = { kdishtop: dishtop, kfridge: fridge, kpantry: pantry, kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
     dishwasher: (t) => base({ ...t, s: { type: 'dishwasher' } }), ksink: sink, sinkbase: (t) => sink({ ...t, s: { type: 'farm' } }),
     doublesink: (t) => sink({ ...t, s: { type: 'double', faucet: 'spring', tap: 'black' } }), drainsink: (t) => sink({ ...t, s: { type: 'drainer', tap: 'chrome' } }),
     kcorner: corner, cornercab: corner, krange: range, range, stove: range, kcooktop: cooktop, cooktop, hobbase,
@@ -1295,6 +1391,8 @@
     } else if (style === 'ktower') {
       k.rect(x, y, w, h); k.rect(x + 0.06, y + h * 0.18, w - 0.12, h * 0.68); line(k, x + 0.12, y + h - 0.05, x + w - 0.12, y + h - 0.05);
       k.mark(s.type === 'double' ? '2 OV' : s.type === 'combo' ? 'OV+MW' : 'OV', k.s * 0.22);
+    } else if (style === 'kdishtop') {
+      k.rect(x, y, w, h, 0.03); line(k, x, y + h - 0.05, x + w, y + h - 0.05); k.mark('DW', k.s * 0.3);
     } else if (style === 'kfridge') {
       k.rect(x, y, w, h, 0.02);
       line(k, x, y + h - 0.07, x + w, y + h - 0.07);
@@ -1315,7 +1413,7 @@
     }
   }
 
-  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry'], run, nook, joins, topped, inRun, isCorner };
+  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop'], run, nook, joins, topped, inRun, isCorner };
   if (typeof module !== 'undefined' && module.exports) module.exports = Kitchen;
   else root.Kitchen = Kitchen;
 })(typeof window !== 'undefined' ? window : globalThis);

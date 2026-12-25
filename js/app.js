@@ -2623,6 +2623,14 @@
       for (const key of ['surround', 'water', 'open']) $(`fridge-${key}`).checked = !!s[key];
     }
     if (all('kpantry')) $('pantry-open').checked = !!s.open;
+    $('sel-sink-row').hidden = !all('ksink');
+    if (all('ksink')) {
+      $('sink-type').value = s.type || 'under';
+      for (const key of ['bowl', 'faucet', 'tap']) $(`sink-${key}`).value = s[key] || '';
+    }
+    const dish = chosen.length > 0 && chosen.every((el) => el.style === 'kbase' && (el.unit || {}).type === 'dishwasher');
+    $('sel-dish-row').hidden = !dish;
+    if (dish) { $('dish-look').value = s.look || ''; $('dish-finish').value = s.finish || 'steel'; $('dish-open').checked = !!s.open; }
   }
   // one choice on every picked piece; an empty one is stored as nothing at all
   const setPiece = (field, key, value) => commit(state.elements.map((el) => {
@@ -2631,11 +2639,11 @@
     if (value === undefined || value === '' || value === false) delete set[key]; else set[key] = value;
     return { ...el, [field]: set };
   }));
-  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish']]) {
+  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['sink-type', 'unit', 'type'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
   for (const [id, field] of [['unit-drawers', 'unit'], ['isle-drawers', 'isle']]) $(id).addEventListener('change', (e) => setPiece(field, 'drawers', Number(e.target.value)));
-  for (const [id, field, key] of [['unit-ovens', 'unit', 'ovens'], ['unit-open', 'unit', 'open'], ['isle-sink', 'isle', 'sink'], ['isle-hob', 'isle', 'hob'], ['isle-open', 'isle', 'open'], ['fridge-surround', 'unit', 'surround'], ['fridge-water', 'unit', 'water'], ['fridge-open', 'unit', 'open'], ['pantry-open', 'unit', 'open']]) {
+  for (const [id, field, key] of [['unit-ovens', 'unit', 'ovens'], ['unit-open', 'unit', 'open'], ['isle-sink', 'isle', 'sink'], ['isle-hob', 'isle', 'hob'], ['isle-open', 'isle', 'open'], ['fridge-surround', 'unit', 'surround'], ['fridge-water', 'unit', 'water'], ['fridge-open', 'unit', 'open'], ['pantry-open', 'unit', 'open'], ['dish-open', 'unit', 'open']]) {
     $(id).addEventListener('change', (e) => setPiece(field, key, e.target.checked));
   }
   $('unit-split').addEventListener('change', (e) => {

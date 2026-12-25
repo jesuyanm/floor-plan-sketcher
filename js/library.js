@@ -1402,6 +1402,52 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   larder('Pantry with a sliding barn door', 0.9, 0.42, 'barn door pantry', { type: 'barn' });
   larder('Walk-in pantry shelving, U-shaped', 1.8, 1.5, 'walk in pantry', { type: 'walkin' });
   larder('Walk-in pantry shelving, L-shaped', 1.5, 1.5, 'walk in pantry', { type: 'walkinl' });
+  group = 'Sinks and taps';
+  const basin = (name, w, words, unit) => fit(name, 'ksink', w, 0.6, `kitchen sink|${words}`, unit);
+  for (const [name, w, words, unit] of [
+    ['single bowl, stainless', 0.8, 'single sink', { type: 'under', tap: 'chrome', faucet: 'pulldown' }],
+    ['single bowl, granite grey', 0.8, 'composite sink|granite sink', { type: 'under', bowl: 'grey', tap: 'black', faucet: 'square' }],
+    ['single bowl, biscuit', 0.8, 'composite sink', { type: 'under', bowl: 'biscuit', faucet: 'pulldown' }],
+    ['drop-in, stainless', 0.8, 'drop in sink|top mount sink', { type: 'topmount', tap: 'chrome', faucet: 'lever' }],
+    ['drop-in, white', 0.8, 'drop in sink|top mount sink', { type: 'topmount', bowl: 'white', tap: 'chrome' }],
+    ['integrated stone', 0.9, 'marble sink|integrated sink|seamless sink', { type: 'integrated', faucet: 'square' }],
+    ['low divide', 0.95, 'low divide sink|double sink', { type: 'lowdivide', tap: 'chrome', faucet: 'pulldown' }],
+    ['offset double bowl', 0.95, 'offset sink|60 40 sink|double sink', { type: 'offset', tap: 'nickel' }],
+    ['triple bowl', 1.2, 'triple sink|three bowl', { type: 'triple', tap: 'chrome', faucet: 'spring' }],
+    ['double bowl with drainboard', 1.5, 'drainboard|double sink', { type: 'doubledrainer', tap: 'chrome', faucet: 'pulldown' }],
+    ['round bowl', 0.6, 'round sink', { type: 'round', faucet: 'goose' }],
+    ['round copper bowl', 0.6, 'copper sink|round sink', { type: 'round', bowl: 'copper', tap: 'copper' }],
+    ['long trough, two taps', 1.5, 'trough sink|galley sink', { type: 'trough', tap: 'black', faucet: 'square' }],
+    ['under-mount, black with gold tap', 0.8, 'black sink|gold tap', { type: 'under', bowl: 'black', faucet: 'square' }],
+    ['under-mount, wall tap', 0.8, 'wall mounted tap', { type: 'under', faucet: 'wall' }],
+    ['farmhouse, stainless', 0.9, 'stainless apron sink|farmhouse sink', { type: 'farm', bowl: 'steel', tap: 'chrome', faucet: 'pulldown' }],
+    ['farmhouse, black', 0.9, 'black farmhouse sink|apron sink', { type: 'farm', bowl: 'black', faucet: 'bridge' }],
+    ['farmhouse, sage', 0.9, 'green farmhouse sink|apron sink', { type: 'farm', bowl: 'sage', faucet: 'bridge' }],
+    ['farmhouse, navy', 0.9, 'blue farmhouse sink|apron sink', { type: 'farm', bowl: 'navy', faucet: 'bridge' }],
+    ['farmhouse, hammered brass', 0.9, 'brass sink|hammered sink', { type: 'farm', bowl: 'brass', hammered: true, faucet: 'bridge' }],
+    ['farmhouse, hammered copper', 0.9, 'copper farmhouse|hammered sink', { type: 'farm', bowl: 'copper', hammered: true, tap: 'copper', faucet: 'bridge' }],
+    ['farmhouse, low divide', 0.95, 'double farmhouse|apron sink', { type: 'farmlow', faucet: 'bridge' }],
+    ['farmhouse with drainboard', 1.4, 'farmhouse drainboard', { type: 'farmdrainer', faucet: 'pillar' }],
+    ['vintage, two pillar taps', 0.9, 'vintage sink|belfast sink|pillar taps', { type: 'farm', faucet: 'pillar', tap: 'chrome' }],
+  ]) basin(`Sink cabinet, ${name}`, w, words, unit);
+  group = 'Fridges and dishwashers';
+  const wash = (name, w, words, unit) => fit(name, 'kbase', w, 0.6, `dishwasher|${words}`, { type: 'dishwasher', ...unit });
+  for (const [name, w, words, unit] of [
+    ['hidden controls, stainless', 0.6, 'top control', { look: 'hidden' }],
+    ['pocket handle, stainless', 0.6, 'pocket handle', { look: 'pocket' }],
+    ['black stainless', 0.6, 'black stainless', { finish: 'blacksteel' }],
+    ['white', 0.6, 'white dishwasher', { finish: 'white', look: 'pocket' }],
+    ['retro cream', 0.6, 'retro dishwasher', { finish: 'cream' }],
+    ['retro mint', 0.6, 'retro dishwasher', { finish: 'mint' }],
+    ['slim, 45 cm', 0.45, 'slimline|narrow dishwasher|18 inch', { look: 'hidden' }],
+    ['slim, cabinet front, 45 cm', 0.45, 'slimline|18 inch|panel ready', { finish: 'panel' }],
+    ['two drawers', 0.6, 'dishwasher drawers|drawer dishwasher', { look: 'drawers' }],
+    ['two drawers, cabinet front', 0.6, 'dishwasher drawers|panel ready', { look: 'drawers', finish: 'panel' }],
+    ['single drawer over a drawer', 0.6, 'drawer dishwasher', { look: 'onedrawer' }],
+    ['open, racks pulled out', 0.6, 'open dishwasher', { open: true }],
+  ]) wash(`Dishwasher, ${name}`, w, words, unit);
+  fit('Dishwasher, raised in a tall cabinet', 'ktower', 0.65, 0.62, 'dishwasher|raised dishwasher', { type: 'dish' }, { tall: 2.1 });
+  for (const [colour, finish] of [['white', 'white'], ['black', 'black']]) f(`Countertop dishwasher, ${colour}`, 'kdishtop', 0.55, 0.5, 'dishwasher|portable dishwasher|compact dishwasher', { unit: { finish }, lift: 0.9, tall: 0.46 });
   group = 'Fridges and dishwashers';
   const cool = (name, w, d, words, unit, tall) => fit(name, 'kfridge', w, d, `fridge|refrigerator|${words}`, unit, { tall });
   for (const [name, type, w, d, tall] of [['French door fridge', 'french', 0.91, 0.75, 1.78], ['Four-door fridge', 'french4', 0.91, 0.75, 1.78], ['Side-by-side fridge', 'side', 0.91, 0.75, 1.78],
@@ -1429,7 +1475,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Base cabinets': 'basecab drawerbase trashpull', 'Corner cabinets': 'cornercab', 'Wall cabinets': 'wallcab glasscab reededcab underlight',
     'Pantry and tall': 'pantry larder4 openlarder larderwall pantrywall ovenwall kpantry', 'Islands and counters': 'ucounter shakerisland waterfall kisland worktopslab',
     'Sinks and taps': 'sinkbase doublesink drainsink kitchentap blacktap', 'Ranges and cooktops': 'range cooktop hobbase stove', 'Ovens and microwaves': 'walloven oventower microwave',
-    'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge kfridge freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
+    'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge kfridge kdishtop freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
     'Backsplashes and shelves': 'splashtile splashslab splashzellige oakshelves', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
     Decor: 'charcoalrug waverug', Lighting: 'brasspendant branchlight domependant linearpendant jointlamp', Electrical: 'outlet',
     'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk', Bathroom: 'drawervanity showerdoor',
