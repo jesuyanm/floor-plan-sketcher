@@ -8,7 +8,7 @@ const piece = (name) => ({ ...L.make(L.ITEMS.find((i) => i.name === name), { x: 
 const drawn = (el) => { const m = Mesh.build([el], {}); return m.solid.reduce((t, v, i) => t + v * ((i % 97) + 1), m.solid.length); };
 
 test('cabinets, washers, ironing boards and drying racks can be opened and shut', () => {
-  for (const name of ['Shaker base cabinet, 100 cm', 'Washing machine', 'Wall-mounted ironing cabinet', 'Ironing board', 'Drying rack', 'Wardrobe']) {
+  for (const name of ['Shaker base cabinet, 100 cm', 'Washing machine', 'Wall-mounted ironing cabinet', 'Ironing board', 'Drying rack', 'Wardrobe', 'Microwave', 'Range, six burners', 'Cooker', 'Wall oven and microwave cabinet']) {
     const el = piece(name);
     assert.ok(M.doorSwing(el), name);
     assert.notStrictEqual(drawn({ ...el, open: 0 }), drawn({ ...el, open: 100 }), name);
@@ -31,4 +31,12 @@ test('the pulley airer and the ironing cabinet stand at the height set for them'
   // the pulleys stay on the ceiling while the slats move
   assert.ok(top({ ...airer, lift: 2.2 }) < 2.8);
   assert.notStrictEqual(drawn(airer), drawn({ ...airer, lift: 2.2 }));
+});
+
+test('every piece can say where it starts and ends off the floor', () => {
+  const at = (el) => Mesh.offFloor(el, 2.74);
+  const airer = at(piece('Ceiling pulley airer')), cab = at(piece('Wall-mounted ironing cabinet')), base = at(piece('Shaker base cabinet, 100 cm'));
+  assert.ok(airer.low > 1.2 && airer.high > 2.6, 'towels to pulleys');
+  assert.ok(Math.abs(cab.low - 0.71) < 0.03);
+  assert.ok(Math.abs(base.low) < 0.01 && Math.abs(base.high - 0.914) < 0.02);
 });

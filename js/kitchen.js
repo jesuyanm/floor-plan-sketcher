@@ -914,7 +914,7 @@
     for (const x of [x0 + 0.03, x1 - 0.03]) t.rod([x, y, z], [x, y + 0.045, z], r * 0.8, r * 0.8, c, { sides: 8 });
   };
   /* An oven door: its frame, the dark window with the racks behind, and a bar. */
-  const ovenDoor = (t, x0, x1, z0, z1, f, { win = 0.62, y = t.hd - 0.03, french = 0 } = {}) => {
+  const ovenDoor = (t, x0, x1, z0, z1, f, { win = 0.62, y = t.hd - 0.03, french = 0, face = y } = {}) => {
     const leaf = (a, b, hand) => {
       t.box(a, y, b, y + 0.028, z0, z1, f.body);
       const tall = z1 - z0, wide = b - a, m = Math.min(0.06, wide * 0.1), top = z0 + tall * (0.12 + win), foot = z0 + tall * 0.12;
@@ -925,8 +925,18 @@
       }
       if (hand) { const hx = hand > 0 ? b - 0.045 : a + 0.045; t.rod([hx, y + 0.075, z0 + tall * 0.18], [hx, y + 0.075, z1 - tall * 0.12], 0.012, 0.012, f.bar); for (const z of [z0 + tall * 0.24, z1 - tall * 0.18]) t.rod([hx, y + 0.028, z], [hx, y + 0.075, z], 0.009, 0.009, f.bar); }
     };
-    if (french) { const mid = (x0 + x1) / 2; leaf(x0, mid - 0.003, 1); leaf(mid + 0.003, x1, -1); }
-    else { leaf(x0, x1, 0); barHandle(t, x0 + 0.035, x1 - 0.035, y + 0.028, z1 - (z1 - z0) * 0.11, f.bar); }
+    const open = D().opening() > 0, at = (u, uw, out, thick, lo, hi, c, o) => t.box(u, y + out, u + uw, y + out + thick, lo, hi, c, o);
+    if (open) { // the dark oven behind, with its two racks
+      t.box(x0 + 0.025, face + 0.0004, x1 - 0.025, face + 0.0016, z0 + 0.04, z1 - 0.04, '#2b2d30');
+      for (const q of [0.38, 0.66]) for (let i = 0; i < 2; i++) t.box(x0 + 0.04, face + 0.002, x1 - 0.04, face + 0.0032, z0 + (z1 - z0) * q + i * 0.014, z0 + (z1 - z0) * q + i * 0.014 + 0.004, RACK);
+    }
+    if (french) {
+      const mid = (x0 + x1) / 2;
+      D().swung(at, x0, mid - 0.003, 0.028, z0, z1, () => leaf(x0, mid - 0.003, 1));
+      D().swung(at, x1, mid + 0.003, 0.028, z0, z1, () => leaf(mid + 0.003, x1, -1));
+    } else {
+      D().swung(at, x0, x1, 0, z0, z1, () => { leaf(x0, x1, 0); barHandle(t, x0 + 0.035, x1 - 0.035, y + 0.028, z1 - (z1 - z0) * 0.11, f.bar); }, 0, true);
+    }
   };
 
   /* The cooking surface at height `z`, over the rectangle given. */
@@ -1084,11 +1094,16 @@
         for (const x of [a + 0.09, b - 0.09]) dial(t, x, yf + 0.024, z1 - 0.052, 0.022, f.knob);
       }
       if (kind === 'micro') {
-        box(a + 0.04, yf + 0.02, b - 0.17, yf + 0.028, z0 + 0.05, z1 - 0.05, GLASS, { mat: 'gloss' });
+        const door = () => {
+          box(a + 0.04, yf + 0.02, b - 0.17, yf + 0.028, z0 + 0.05, z1 - 0.05, GLASS, { mat: 'gloss' });
+          t.rod([b - 0.16, yf + 0.05, z0 + 0.06], [b - 0.16, yf + 0.05, z1 - 0.06], 0.01, 0.01, f.bar);
+        };
+        if (D().opening() > 0) box(a + 0.05, yf + 0.0204, b - 0.18, yf + 0.0216, z0 + 0.06, z1 - 0.06, '#4a4d50');
+        const drawn = type === 'microdrawer'; // a drawer slides out, a door swings
+        D().swung((u, uw, out, thick, lo, hi, c, o) => box(u, yf + out, u + uw, yf + out + thick, lo, hi, c, o), a + 0.04, b - 0.17, 0.028, z0 + 0.05, z1 - 0.05, door, drawn ? 0.34 : 0);
         box(b - 0.14, yf + 0.02, b - 0.03, yf + 0.026, z0 + 0.04, z1 - 0.04, GLASS, { mat: 'gloss' });
         for (let r = 0; r < 4; r++) for (let i = 0; i < 3; i++) box(b - 0.128 + i * 0.033, yf + 0.026, b - 0.108 + i * 0.033, yf + 0.028, z0 + 0.07 + r * 0.04, z0 + 0.09 + r * 0.04, '#b9bcc0', { quiet: true });
-        t.rod([b - 0.16, yf + 0.05, z0 + 0.06], [b - 0.16, yf + 0.05, z1 - 0.06], 0.01, 0.01, f.bar);
-      } else ovenDoor(t, a + 0.006, b - 0.006, z0 + 0.012, z1 - panel - 0.012, f, { win: 0.6, y: yf + 0.012, french: s.french ? 1 : 0 });
+      } else ovenDoor(t, a + 0.006, b - 0.006, z0 + 0.012, z1 - panel - 0.012, f, { win: 0.6, y: yf + 0.012, face: yf + 0.02, french: s.french ? 1 : 0 });
     };
     let lo, hi;
     if (type === 'double') { appliance(0.52, 1.18, 'oven'); appliance(1.2, 1.86, 'oven'); lo = 0.52; hi = 1.86; }
@@ -1143,7 +1158,7 @@
   const veins = new Map();
   const otr = ({ t, z }) => { // a microwave hung over the range, with the fan under it
     const { el, s, w, hd, box } = t, tall = el.tall > 0 ? el.tall : 0.43, deep = Math.min(t.h, 0.42);
-    Appliances.stand(t.b3, Appliances.make('otr', w, tall, deep - 0.02, s.finish || 'steel'), t.world, 0, -t.hd + deep, 1, z);
+    Appliances.stand(t.b3, Appliances.make('otr', w, tall, deep - 0.02, s.finish || 'steel', { open: D().opening() }), t.world, 0, -t.hd + deep, 1, z);
     for (const x of [-w * 0.42, 0.01]) box(x, -hd + 0.06, x + w * 0.4, -hd + deep - 0.06, z - 0.006, z, '#8a8c8a', { quiet: true });
   };
   const MADE = {

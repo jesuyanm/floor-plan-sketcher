@@ -120,23 +120,25 @@
 
   /* `draw` a front, then swing it on a hinge at `hinge` along the face (its other edge at `free`), or pull it
      straight out by `slide`. `place` is the same as for a shaker front, and `out` is where the hinge pin sits. */
-  function swung(place, hinge, free, out, y0, y1, draw, slide = 0) {
+  function swung(place, hinge, free, out, y0, y1, draw, slide = 0, drop = false) {
     if (!opener) return draw();
     const { b3, share } = opener;
     const spot = (u, o) => {
       b3.probe = [];
       place(u - 0.002, 0.004, o - 0.002, 0.004, y0, y1, '#000000'); // a speck: its middle is the spot
-      const poly = b3.probe[0];
+      const poly = b3.probe[0], up = b3.probeY;
       b3.probe = null;
-      return poly && [poly.reduce((t, p) => t + p.x, 0) / poly.length, poly.reduce((t, p) => t + p.y, 0) / poly.length];
+      return poly && [poly.reduce((t, p) => t + p.x, 0) / poly.length, poly.reduce((t, p) => t + p.y, 0) / poly.length, up];
     };
     const h = spot(hinge, out), f = spot(free, out), front = spot(hinge, out + 1);
     if (!h || !f || !front) return draw();
     const unit = (p) => { const l = Math.hypot(p[0] - h[0], p[1] - h[1]) || 1; return [(p[0] - h[0]) / l, (p[1] - h[1]) / l]; };
     const mark = b3.mark();
     draw();
-    b3.move(mark, { h, a: unit(f), n: unit(front), angle: slide ? 0 : share * ((100 * Math.PI) / 180), slide: slide * share });
+    b3.move(mark, { h, a: unit(f), n: unit(front), angle: slide ? 0 : share * (((drop ? 90 : 100) * Math.PI) / 180), slide: slide * share, drop });
   }
+
+  const opening = () => (opener ? opener.share : 0);
 
   function shaker(place, u, wide, y0, y1, colour, brass, pull, hand) {
     const side = hand || pull, leaf = () => front(place, u, wide, y0, y1, colour, brass, pull);
@@ -1257,7 +1259,7 @@
       microwave: () => { // to the size and finish chosen, with its door, window and keys
         const m = el.unit && el.unit.mw;
         const world = (px, py, z) => { const q = at(px, py); return [q.x, base + z, q.y]; };
-        Appliances.stand(b3, Appliances.make('counter', w, high(0.32), h - 0.03, (m && m.finish) || 'steel', { dial: !!(m && m.dial), bar: !!(m && m.bar) }), world, 0, front - 0.02, 1, 0);
+        Appliances.stand(b3, Appliances.make('counter', w, high(0.32), h - 0.03, (m && m.finish) || 'steel', { dial: !!(m && m.dial), bar: !!(m && m.bar), open: opening() }), world, 0, front - 0.02, 1, 0);
       },
       hood: () => {
         const base = hung(1.5);
@@ -1925,7 +1927,7 @@
     return false;
   }
 
-  const Detail3D = { detail, shaker, swung, setOpening, setFronts, setHardware, hwColour, spread, used };
+  const Detail3D = { detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
   if (typeof module !== 'undefined' && module.exports) module.exports = Detail3D;
   else root.Detail3D = Detail3D;
 })(this);

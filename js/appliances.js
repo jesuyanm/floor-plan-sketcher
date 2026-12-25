@@ -43,12 +43,31 @@
     return { s, flat, disc, window_, handle };
   }
 
+  /* A side-hung door standing open: the lit box behind it, then `draw` swung out on the hinge down its left. */
+  function doorOut(k, x0, y0, x1, y1, f, share, draw) {
+    k.flat(x0 + 0.012, y0 + 0.012, x1 - 0.012, y1 - 0.012, 0.0014, '#4a4d50', true);
+    k.flat(x0 + 0.04, y0 + 0.035, x1 - 0.04, y0 + 0.055, 0.0022, '#cfe0e2', true); // the turntable
+    k.disc(x1 - 0.045, y1 - 0.045, 0.014, 0.0016, 0.004, '#f6e7b0', 10);
+    const pos = k.s.pos.length, edges = k.s.edges.length;
+    k.s.box(x0, y0, 0.002, x1, y1, 0.016, f.body);
+    draw(0.016);
+    const turn = share * ((100 * Math.PI) / 180), c = Math.cos(turn), s = Math.sin(turn);
+    for (const [list, from] of [[k.s.pos, pos], [k.s.edges, edges]]) {
+      for (let i = from; i < list.length; i += 3) {
+        const dx = list[i] - x0, z = list[i + 2] - 0.002;
+        list[i] = x0 + dx * c - z * s; list[i + 2] = 0.002 + dx * s + z * c;
+      }
+    }
+  }
+
   /* The door and control strip of a microwave between (x0, y0) and (x1, y1). */
-  function microFace(k, x0, y0, x1, y1, f, { dial = false, bar = false } = {}) {
+  function microFace(k, x0, y0, x1, y1, f, { dial = false, bar = false, open = 0 } = {}) {
     const w = x1 - x0, h = y1 - y0, split = x1 - Math.min(0.15, w * 0.24);
-    k.flat(x0, y0, x1, y1, 0.001, f.face, true);
+    k.flat(open > 0 ? split : x0, y0, x1, y1, 0.001, f.face, true);
     const lip = Math.max(0.026, h * 0.11);
-    k.window_(x0 + w * 0.035, y0 + lip, split - 0.022, y1 - h * 0.09, 0.004);
+    const pane = (z) => k.window_(x0 + w * 0.035, y0 + lip, split - 0.022, y1 - h * 0.09, z);
+    if (open > 0) doorOut(k, x0, y0, split, y1, f, open, (z) => { pane(z + 0.002); if (bar) withLift(k, 0.01).handle(split - 0.045, y0 + h * 0.12, split - 0.027, y1 - h * 0.12, f.body); });
+    else pane(0.004);
     k.s.line([split, y0, 0.006], [split, y1, 0.006]);
     // the control strip, its display and its keys
     k.flat(split + 0.008, y0 + h * 0.2, x1 - 0.008, y1 - h * 0.06, 0.004, f === FINISH.steel ? '#d8dad7' : f.face, true);
@@ -64,7 +83,7 @@
     }
     k.flat(a, y0 + h * 0.05, b, y0 + h * 0.15, 0.006, f.key, true); // the door button
     k.flat(x0 + w * 0.36, y0 + lip * 0.32, x0 + w * 0.46, y0 + lip * 0.62, 0.003, f.ink); // the maker's name
-    if (bar) k.handle(split - 0.045, y0 + h * 0.12, split - 0.027, y1 - h * 0.12, f.body);
+    if (bar && !(open > 0)) k.handle(split - 0.045, y0 + h * 0.12, split - 0.027, y1 - h * 0.12, f.body);
   }
 
   const KINDS = {
@@ -77,12 +96,18 @@
       for (let i = 0; i < 6; i++) k.s.line([W / 2 + 0.001, H * 0.3 + i * 0.02, -D * 0.75], [W / 2 + 0.001, H * 0.3 + i * 0.02, -D * 0.45]); // air slots
     },
     /* Hung over the range: a wide door with its window and bar, the controls beside it and the fan's louvres under. */
-    otr(k, W, H, D, f) {
+    otr(k, W, H, D, f, o) {
       k.s.box(-W / 2, 0, -D, W / 2, H, -0.004, f.body);
       const foot = Math.min(0.075, H * 0.18), split = W / 2 - Math.min(0.17, W * 0.23);
-      k.flat(-W / 2, foot, W / 2, H, 0.001, f.face, true);
-      k.window_(-W / 2 + 0.03, foot + 0.035, split - 0.07, H - 0.045, 0.004);
-      k.handle(split - 0.05, foot + 0.04, split - 0.028, H - 0.05, f.body);
+      const door = (pen, z) => { pen.window_(-W / 2 + 0.03, foot + 0.035, split - 0.07, H - 0.045, z); };
+      if (o && o.open > 0) {
+        k.flat(split, foot, W / 2, H, 0.001, f.face, true);
+        doorOut(k, -W / 2, foot, split, H, f, o.open, (z) => { door(k, z + 0.002); withLift(k, 0.014).handle(split - 0.05, foot + 0.04, split - 0.028, H - 0.05, f.body); });
+      } else {
+        k.flat(-W / 2, foot, W / 2, H, 0.001, f.face, true);
+        door(k, 0.004);
+        k.handle(split - 0.05, foot + 0.04, split - 0.028, H - 0.05, f.body);
+      }
       k.s.line([split, foot, 0.006], [split, H, 0.006]);
       k.flat(split + 0.012, foot + 0.015, W / 2 - 0.012, H - 0.018, 0.004, GLASS, true);
       const a = split + 0.028, b = W / 2 - 0.028;

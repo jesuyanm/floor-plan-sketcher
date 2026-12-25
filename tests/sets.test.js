@@ -15,14 +15,11 @@ test('every ready-made room and set is made of library items, inside its walls',
   }
 });
 
-test('ready-made rooms can bring their own ceiling', () => {
-  const rooms = L.SETS.filter((s) => s.walls);
-  assert.ok(rooms.some((s) => s.ceiling));
-  for (const set of rooms) {
+test('every ready-made room starts with a flat ceiling; other kinds are chosen', () => {
+  for (const set of L.SETS.filter((s) => s.walls)) {
     const room = L.build(set, { x: 0, y: 0 }, 0.12)[0];
     assert.equal(room.type, 'room');
-    if (set.ceiling) { assert.ok(CEILINGS.includes(set.ceiling), set.name); assert.equal(room.ceiling, set.ceiling); }
-    else assert.equal(room.ceiling, undefined);
+    assert.equal(room.ceiling, undefined, set.name);
   }
 });
 

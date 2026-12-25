@@ -2135,6 +2135,36 @@
 
   const optionalLength = (m) => (m > 0 ? lengthText(m) : '');
 
+  /* Height and height off the floor are read off the piece as drawn: from its lowest point to its highest. */
+  const standing = (el) => (M.BOXED.includes(el.type) && !window.Stairs.is(el) && !M.isGround(el) ? window.Mesh3D.offFloor(el, wallHeight()) : null);
+  const flush = (m) => (Math.abs(m) < 0.004 ? 0 : m);
+  /* The piece with its lowest point `want` off the floor. */
+  function raised(el, want) {
+    let lift = want > 0 ? want : 0.001; // 0 means "wherever it is usually hung", so aim from just above it
+    for (let i = 0; i < 4; i++) {
+      const at = standing({ ...el, lift });
+      if (!at || Math.abs(want - at.low) < 0.002) break;
+      lift = Math.max(0.001, lift + want - at.low);
+    }
+    const next = { ...el, lift: Math.round(lift * 1000) / 1000 };
+    if (next.lift <= 0.002) delete next.lift;
+    return next;
+  }
+  /* The piece `want` tall from bottom to top, standing where it did; null when it only comes in one height. */
+  function stretched(el, want) {
+    const was = standing(el);
+    if (!was) return { ...el, tall: want, sized: true };
+    let next = { ...el, tall: want, sized: true };
+    for (let i = 0; i < 4; i++) {
+      const at = standing(next);
+      if (Math.abs(want - (at.high - at.low)) < 0.003) break;
+      next = { ...next, tall: Math.max(0.02, next.tall + want - (at.high - at.low)) };
+    }
+    const at = standing(next);
+    if (Math.abs(want - (at.high - at.low)) > 0.02) return null;
+    return Math.abs(at.low - was.low) > 0.004 ? raised(next, Math.max(0, was.low)) : next;
+  }
+
   function refreshExtras(el, items) {
     const one = el;
     el = el || (alike() || [])[0];
@@ -2164,8 +2194,9 @@
     }
     $('sel-name-row').hidden = !boxed;
     if (boxed) {
-      $('sel-tall').value = optionalLength(el.tall);
-      $('sel-lift').value = optionalLength(el.lift);
+      const at = standing(el);
+      $('sel-tall').value = optionalLength(at ? at.high - Math.max(0, at.low) : el.tall);
+      $('sel-lift').value = optionalLength(at ? flush(at.low) : el.lift);
       $('sel-show-name').checked = !!el.showName;
     }
     const groups = new Set(items.map((e) => e.group || ''));
@@ -2206,8 +2237,16 @@
         refreshInspector();
         return;
       }
-      setOnSelected(key, value);
-      if (key === 'tall') setOnSelected('sized', value > 0); // typed here, so it is the piece's full height
+      let fixed = false; // a piece that comes in one height only
+      updateSelected((el) => {
+        if (!typed) { const next = { ...el }; delete next[key]; if (key === 'tall') delete next.sized; return next; }
+        if (!standing(el)) { const next = { ...el, [key]: value }; if (!value) delete next[key]; if (key === 'tall') next.sized = value > 0; return next; }
+        if (key === 'lift') return raised(el, value);
+        const next = value > 0 && stretched(el, value);
+        fixed = fixed || !next;
+        return next || el;
+      });
+      if (fixed) say('This piece comes in one height.');
       // a height typed by hand is no longer "up to the ceiling"; a new height off the floor keeps reaching it
       updateSelected((el) => {
         if (!el.reach) return el;
@@ -2218,7 +2257,7 @@
       if (key === 'lift') state.elements = state.elements.map((el) => { // a height typed by hand stays put
         if (!selected.has(el.id)) return el;
         const { sits, hung, liftSet, ...rest } = el;
-        return value > 0 ? { ...rest, liftSet: true } : rest;
+        return rest.lift > 0 ? { ...rest, liftSet: true } : rest;
       });
       reseat(selected);
     });

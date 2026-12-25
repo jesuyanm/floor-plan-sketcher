@@ -95,22 +95,63 @@
     const share = (k.el.open >= 0 ? k.el.open : 100) / 100;
     if (k2 === 'wall') { // a shallow cabinet on the wall with the board let down out of it
       // drawn up from its own bottom, which is the height off the floor set for it (72 cm unless changed)
-      const up0 = k.el.lift > 0 ? -0.72 : 0, back = -hd, z = 0.82 + up0;
-      box(-0.22, back, 0.44, 0.015, 0.72 + up0, 1.62 + up0, OAK);
-      for (const x of [-0.22, 0.2]) box(x, back, 0.02, 0.12, 0.72 + up0, 1.62 + up0, OAK);
-      for (const zz of [0.72, 1.25, 1.6]) box(-0.2, back, 0.4, 0.12, zz + up0, zz + up0 + 0.02, OAK);
-      ironAt(T, 0, back + 0.065, 1.27 + up0, 0.2);
+      const up0 = k.el.lift > 0 ? -0.72 : 0, back = -hd, z = 0.82 + up0, lo = 0.72 + up0, hi = 1.62 + up0;
+      const SHADE = '#a98d66', TRIM = '#b4915f';
+      box(-0.22, back, 0.44, 0.012, lo, hi, SHADE); // the back board
+      for (const x of [-0.235, 0.215]) box(x, back, 0.02, 0.125, lo, hi, OAK);
+      for (const zz of [lo, hi - 0.02]) box(-0.215, back, 0.43, 0.125, zz, zz + 0.02, OAK);
+      box(-0.25, back, 0.5, 0.14, hi, hi + 0.018, TRIM); box(-0.242, back, 0.484, 0.133, hi + 0.018, hi + 0.032, OAK); // the cap moulding
+      box(-0.243, back, 0.486, 0.133, lo - 0.016, lo, TRIM);
+      /* The door, `thick` through: a frame round a raised panel on each face. */
+      const panelled = (x, y, wide, thick, across) => {
+        const at = (u, v, lay, deep, z0, z1, c) => (across ? box(x + v, y + u, deep, lay, z0, z1, c) : box(x + u, y + v, lay, deep, z0, z1, c));
+        at(0, 0, wide, thick, lo, hi, OAK);
+        for (const v of [-0.005, thick]) {
+          for (const u of [0.05, wide - 0.058]) at(u, v, 0.008, 0.005, lo + 0.06, hi - 0.06, TRIM);
+          for (const zz of [lo + 0.06, hi - 0.068]) at(0.058, v, wide - 0.116, 0.005, zz, zz + 0.008, TRIM);
+          at(0.085, v, wide - 0.17, 0.005, lo + 0.095, hi - 0.095, OAK);
+        }
+      };
+      const hinges = (x, y) => { for (const zz of [lo + 0.1, (lo + hi) / 2, hi - 0.14]) T.tube([[x, y, zz], [x, y, zz + 0.055]], 0.008, CHROME, { steps: 2, sides: 10 }); };
       if (share <= 0) { // shut: the board is up inside, behind its door
-        box(-0.22, back + 0.12, 0.44, 0.02, 0.72 + up0, 1.62 + up0, OAK);
-        box(0.13, back + 0.14, 0.018, 0.018, 1.12 + up0, 1.2 + up0, CHROME);
+        panelled(-0.232, back + 0.127, 0.464, 0.022, false);
+        hinges(-0.232, back + 0.152);
+        T.tube([[0.17, back + 0.152, 1.14 + up0], [0.17, back + 0.176, 1.14 + up0]], 0.011, CHROME, { steps: 2, sides: 14 }); // the knob
+        disc(T, 0.17, back + 0.182, 1.128 + up0, 1.152 + up0, 0.008, CHROME, 14);
         return;
       }
+      panelled(-0.258, back + 0.125, 0.464, 0.022, true); // swung right out on the left
+      hinges(-0.236, back + 0.128);
+      // two shelves with rails to keep things on them
+      for (const zz of [1.3 + up0, 1.47 + up0]) {
+        box(-0.215, back + 0.012, 0.43, 0.108, zz, zz + 0.012, OAK);
+        T.tube([[-0.212, back + 0.116, zz + 0.045], [0.212, back + 0.116, zz + 0.045]], 0.004, CHROME, { steps: 2, sides: 8 });
+      }
+      ironAt(T, -0.05, back + 0.066, 1.312 + up0, 0.2);
+      for (const dx of [-0.04, 0, 0.04]) T.tube([[-0.15, back + 0.066 + dx, 1.314 + up0], [0.06, back + 0.066 + dx, 1.314 + up0]], 0.003, CHROME, { steps: 2, sides: 6 }); // the heat rest
+      T.tube([[-0.14, back + 0.07, 1.4 + up0], [-0.18, back + 0.09, 1.36 + up0], [-0.17, back + 0.09, 1.2 + up0], [-0.12, back + 0.05, 1.15 + up0], [-0.17, back + 0.03, 1.24 + up0]], 0.005, BLACK, { steps: 30 }); // the cord
+      // a spray bottle, a tin of starch and a folded cloth on the top shelf
+      disc(T, -0.13, back + 0.065, 1.482 + up0, 1.562 + up0, 0.03, '#cfe0e2', 18); disc(T, -0.13, back + 0.065, 1.562 + up0, 1.58 + up0, 0.012, SHELL, 12);
+      box(-0.145, back + 0.055, 0.045, 0.02, 1.578 + up0, 1.592 + up0, '#4d8fb3');
+      disc(T, -0.04, back + 0.065, 1.482 + up0, 1.57 + up0, 0.027, '#e7b9a4', 18);
+      for (let i = 0; i < 3; i++) box(0.04, back + 0.03, 0.15, 0.075, 1.482 + up0 + i * 0.022, 1.501 + up0 + i * 0.022, i % 2 ? '#8f9b80' : '#e8e1d2');
+      // the power point and its pilot light
+      box(0.09, back + 0.012, 0.085, 0.008, 1.08 + up0, 1.2 + up0, SHELL);
+      for (const zz of [1.11, 1.155]) for (const dx of [0.115, 0.14]) box(dx, back + 0.02, 0.006, 0.002, zz + up0, zz + up0 + 0.016, DARK);
+      box(0.128, back + 0.02, 0.012, 0.004, 1.185 + up0, 1.193 + up0, '#c8553d');
       // the board turns on a pin at its foot, from upright in the cabinet to level
       const tip = share * (Math.PI / 2), up = Math.cos(tip), out = Math.sin(tip), y0 = back + 0.08;
       const long = Math.min(h - 0.08, 0.78 + out * (h - 0.86));
       const on = (x, r, t) => [x, y0 + r * out + t * up, z + r * up - t * out];
-      T.skin([0, 1].map((e) => { const b = 0.17 * (e ? 0.3 : 1), r = e * long; return [on(-b, r, 0), on(b, r, 0), on(b, r, 0.035), on(-b, r, 0.035)]; }), '#d8cfbc', { mat: 'weave', inkRows: [0, 1], inkCols: [0, 1, 2, 3] });
-      T.tube([[0, back + 0.02, 0.74 + up0], on(0, long * 0.55, -0.005)], 0.012, CHROME, { steps: 2 });
+      const half = (t) => 0.165 * (t < 0.5 ? 1 : 1 - 0.8 * ((t - 0.5) / 0.5) ** 1.7) * (t > 0.985 ? 0.55 : 1);
+      const ts = [0, 0.015, 0.1, 0.3, 0.5, 0.62, 0.72, 0.82, 0.9, 0.96, 0.985, 1];
+      T.skin(ts.map((t) => { const e = half(t) * (t === 0 ? 0.9 : 1), r = t * long; return [on(-e, r, 0), on(-e * 1.02, r, -0.014), on(-e * 0.82, r, -0.027), on(e * 0.82, r, -0.027), on(e * 1.02, r, -0.014), on(e, r, 0), on(0, r, 0.004)]; }), '#d8cfbc', { mat: 'weave', inkRows: [0, ts.length - 1], inkCols: [0, 1, 4, 5] });
+      for (let i = 1; i < 12; i++) for (const sx of [-0.4, 0, 0.4]) { const t = i / 12, x = sx * half(t); T.path([on(x, t * long, -0.028), on(x + 0.014, t * long + 0.018, -0.028)]); } // the quilting
+      for (const sx of [-1, 1]) T.tube([0.06, 0.35, 0.6, 0.82].map((t) => on(sx * half(t) * 0.72, t * long, 0.016)), 0.007, CHROME, { steps: 12, sides: 8 }); // the frame under it
+      for (const t of [0.1, 0.45, 0.72]) T.tube([on(-half(t) * 0.72, t * long, 0.016), on(half(t) * 0.72, t * long, 0.016)], 0.006, CHROME, { steps: 2, sides: 8 });
+      T.tube([on(-0.19, 0.012, 0.012), on(0.19, 0.012, 0.012)], 0.009, DARK, { steps: 2, sides: 10 }); // the pin
+      for (const sx of [-0.07, 0.07]) T.tube([[sx, back + 0.02, 0.74 + up0], on(sx, long * 0.52, 0.02)], 0.009, CHROME, { steps: 2 }); // the legs that hold it up
+      T.tube([[-0.07, back + 0.02, 0.74 + up0], [0.07, back + 0.02, 0.74 + up0]], 0.008, DARK, { steps: 2 });
       return;
     }
     if (share < 0.5) { // folded: on the table its legs lie flat, a full one stands up against the wall

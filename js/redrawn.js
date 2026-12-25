@@ -1511,7 +1511,7 @@
   /* Heavy models replaced by our own drawing of the same piece, in 3D only. One whose pieces have been
      recoloured or removed by hand keeps its model, so that work is not lost. */
   const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa', 'furn-rm_toilet_square': 'boxtoilet', 'furn-rm_curtain_sheer': 'curtain',
-    'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed' };
+    'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed', 'real-p_stove': 'stove' }; // our own range, so its oven opens
   const own = (el) => (el && el.style === 'model' && !Object.keys(el.parts || {}).some((k) => /^g\d$/.test(k)) ? OWN[el.model] || null : null);
 
   const Redrawn = { detail, own, made, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };

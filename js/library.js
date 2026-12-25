@@ -2346,7 +2346,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const out = [];
     if (set.walls) {
       const corners = [[0, 0], [set.w, 0], [set.w, set.h], [0, set.h]];
-      out.push({ type: 'room', label: set.label, pts: corners.map(([x, y]) => ({ x: origin.x + x, y: origin.y + y })), ...(set.ceiling ? { ceiling: set.ceiling } : {}) });
+      out.push({ type: 'room', label: set.label, pts: corners.map(([x, y]) => ({ x: origin.x + x, y: origin.y + y })) }); // ceilings start flat; others are chosen
     }
     set.parts.forEach((part, index) => {
       const entry = entryNamed(part.name);

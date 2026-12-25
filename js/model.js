@@ -169,6 +169,7 @@
     'dryer', 'washstack', 'washtower', 'washpair', 'washpedestal', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity',
     'vanitytower', 'kbase', 'kcorner', 'ksink', 'ktower', 'kpantry', 'kfridge', 'legvanity', 'roundvanity', 'slabvanity', 'closetlit',
     'laundrysink', 'lniche', 'lcounter', 'turnisland', 'archpantry', 'dishwasher',
+    'range', 'krange', 'stove', 'microwave',
   ]) OPENS[style] = 0;
   function doorSwing(el) {
     const style = el.style || '';
@@ -176,7 +177,8 @@
     const share = (usual) => ({ unit: '%', usual, max: 100 });
     if (el.type === 'sliding') return share(0);
     if (el.type !== 'door') {
-      let usual = OPENS[style || el.type];
+      if (style === 'model' && el.model === 'real-p_stove') return share(0); // drawn as a range
+      let usual = style === 'khood' && el.unit && el.unit.type === 'otr' ? 0 : OPENS[style || el.type]; // a microwave over the range
       if (usual === undefined || OPENINGS.includes(el.type) || (style === 'l' && el.type !== 'counter')) return null;
       if (style === 'dryrack' && el.unit && el.unit.kind === 'wall') usual = 50; // the pulley airer hangs half way
       return share(el.unit && el.unit.open ? 100 : usual);

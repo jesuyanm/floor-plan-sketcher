@@ -206,7 +206,7 @@
     }
     /* An upright prism over a plan polygon, from height y0 to y1. */
     function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat, bare = false, quiet = false, flat = false, under = false } = {}) {
-      if (api.probe) { api.probe.push(polygon); return; } // only being asked where something would go
+      if (api.probe) { api.probe.push(polygon); api.probeY = y0; return; } // only being asked where something would go
       // a countertop made thicker or thinner: the marble slab and whatever reaches up to it
       const set = api.worktop;
       if (set) {
@@ -387,7 +387,8 @@
        hinge on the floor plan, `a` the way along the closed front and `n` the way out of it. */
     const all = [solid, clear, lines, clearLines, trimLines];
     api.mark = () => all.map((v) => v.length);
-    api.move = (mark, { h, a, n, angle = 0, slide = 0 }) => {
+    /* `drop` lets a door down on a hinge along its foot, at height h[2], as an oven's does. */
+    api.move = (mark, { h, a, n, angle = 0, slide = 0, drop = false }) => {
       const c = Math.cos(angle), s = Math.sin(angle);
       const turned = (x, z) => {
         const u = x * a[0] + z * a[1], v = x * n[0] + z * n[1], u2 = u * c - v * s, v2 = u * s + v * c;
@@ -396,6 +397,14 @@
       all.forEach((store, k) => {
         const d = store.data;
         for (let i = mark[k]; i < store.length; i += 10) {
+          if (drop) {
+            for (const [at, ox, oy, oz] of [[i, h[0], h[2], h[1]], [i + 3, 0, 0, 0]]) {
+              const x = d[at] - ox, up = d[at + 1] - oy, z = d[at + 2] - oz, u = x * a[0] + z * a[1], v = x * n[0] + z * n[1];
+              const v2 = v * c + up * s;
+              d[at] = ox + a[0] * u + n[0] * v2; d[at + 1] = oy + up * c - v * s; d[at + 2] = oz + a[1] * u + n[1] * v2;
+            }
+            continue;
+          }
           const [x, z] = turned(d[i] - h[0], d[i + 2] - h[1]);
           d[i] = h[0] + x + n[0] * slide; d[i + 2] = h[1] + z + n[1] * slide;
           [d[i + 3], d[i + 5]] = turned(d[i + 3], d[i + 5]);
@@ -2067,6 +2076,15 @@
       clearLines: b3.clearLines.packed(), trimLines: b3.trimLines.packed(), ceiling: up.solid.packed(), ceilingLines: up.lines.packed(), ceilingAt: height, min, max };
   }
 
+  /* Where a piece really starts and ends, off the floor, as it is drawn; null when nothing of it stands up. */
+  function offFloor(el, ceiling = 2.4) {
+    const b3 = builder();
+    sized(b3, el, ceiling);
+    let low = Infinity, high = -Infinity;
+    for (const v of [b3.solid, b3.clear]) for (let i = 1; i < v.length; i += 10) { const y = v.data[i]; if (y < low) low = y; if (y > high) high = y; }
+    return high >= low ? { low, high } : null;
+  }
+
   /* Whether an item has a countertop whose thickness can be chosen. */
   function hasTop(el) {
     if (!M.BOXED.includes(el.type) || St.is(el)) return false;
@@ -2134,7 +2152,7 @@
     return { ...mine, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid, clear, lines: join('lines'), clearLines: join('clearLines'), trimLines: join('trimLines'), min, max };
   }
 
-  const Mesh3D = { stack, hasTop, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
+  const Mesh3D = { stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;
