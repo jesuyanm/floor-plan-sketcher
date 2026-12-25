@@ -588,7 +588,7 @@
     else k.rect(x, y, w, h, Math.min(0.03, h / 4));
   }
 
-  const Interiors = { DRAW, plan, PLANS: Object.keys(DRAW) };
+  const Interiors = { DRAW, plan, PLANS: Object.keys(DRAW), bits: { tools, own, shade, seeded, face, turned, ball, oblong, level, lip, bottle, basket, roll } };
   if (node) module.exports = Interiors;
   else root.Interiors = Interiors;
 })(typeof window !== 'undefined' ? window : globalThis);

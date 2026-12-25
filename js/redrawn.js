@@ -24,6 +24,7 @@
   const Rugs = typeof module !== 'undefined' && module.exports ? require('./rugs.js') : root.Rugs;
   const Household = typeof module !== 'undefined' && module.exports ? require('./household.js') : root.Household;
   const Interiors = typeof module !== 'undefined' && module.exports ? require('./interiors.js') : root.Interiors;
+  const Laundry = typeof module !== 'undefined' && module.exports ? require('./laundry.js') : root.Laundry;
   const Garden = typeof module !== 'undefined' && module.exports ? require('./garden.js') : root.Garden;
   const Lamps = typeof module !== 'undefined' && module.exports ? require('./lamps.js') : root.Lamps;
   const Curtains = typeof module !== 'undefined' && module.exports ? require('./curtains.js') : root.Curtains;
@@ -213,56 +214,6 @@
 
     draw({ k, el, w, h, hw, hd, base, tall: k.tall, high: k.high, box, round, C, cloth, matOf, pad, rod, hull, taper, sofa, side, throwCushion, fourLegs, chair, curve, KINDS, world, normal, b3, pillow, plump, T });
     return true;
-  }
-
-  /* ---------- washers and dryers ---------- */
-
-  /* The paint of a machine: white unless the plan gives it a colour, with trim that shows against it. */
-  const enamel = (el) => {
-    const body = /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : '#f2f1ee';
-    const dark = parseInt(body.slice(1, 3), 16) + parseInt(body.slice(3, 5), 16) + parseInt(body.slice(5), 16) < 420;
-    return { body, chrome: dark ? '#a4a8ad' : '#c6c9ca', panel: dark ? '#2b2d31' : '#e3e3e0', black: '#22252a' };
-  };
-  /* A disc on the front of a machine, standing out from y0 to y1. */
-  const disc = ({ rod }, x, z, r, y0, y1, colour) => rod([x, y0, z], [x, y1, z], r, r * 0.97, colour, { sides: 28, mat: 'plain' });
-  /* The strip of controls: soap drawer, dial and lit display. `drawer` is left off a dryer. */
-  function controls(k, p, x0, wide, y, z0, z1, drawer) {
-    const { box } = k, mid = (z0 + z1) / 2;
-    box(x0 + 0.015, y, wide - 0.03, 0.006, z0, z1, p.panel);
-    if (drawer) box(x0 + 0.04, y + 0.006, wide * 0.27, 0.006, z0 + 0.025, z1 - 0.025, p.body);
-    disc(k, x0 + wide * 0.53, mid, 0.038, y + 0.006, y + 0.032, p.chrome);
-    box(x0 + wide * 0.66, y + 0.006, wide * 0.27, 0.004, mid - 0.028, mid + 0.028, p.black);
-  }
-  /* A front-loading washer or dryer from z0 to z1, its round door on the front face. */
-  function frontload(k, p, cx, wide, z0, z1, { dryer = false, panel = true } = {}) {
-    const { box, hd, h, b3, world } = k, front = hd - 0.04, x0 = cx - wide / 2, top = panel ? z1 - 0.165 : z1;
-    box(x0, -hd, wide, h - 0.04, z0, z1, p.body);
-    if (panel) controls(k, p, x0, wide, front, z1 - 0.15, z1 - 0.02, !dryer);
-    const z = z0 + (top - z0) * 0.54, r = Math.min(wide * 0.39, (top - z0) * 0.44);
-    disc(k, cx, z, r, front, front + 0.022, p.chrome);
-    disc(k, cx, z, r * 0.8, front + 0.022, front + 0.031, p.black);
-    disc(k, cx, z, r * 0.62, front + 0.031, front + 0.036, dryer ? '#3d4046' : '#47596a');
-    if (!dryer) disc(k, cx, z, r * 0.15, front + 0.036, front + 0.04, p.chrome);
-    b3.line3(world(x0 + 0.02, front + 0.001, z0 + 0.075), world(x0 + wide - 0.02, front + 0.001, z0 + 0.075));
-  }
-  /* The square hinged door of a top-load style dryer. */
-  function hatch({ box }, p, wide, y, z0, z1) {
-    box(-wide * 0.36, y, wide * 0.72, 0.014, z0, z1, p.body);
-    box(-wide * 0.31, y + 0.014, 0.03, 0.012, (z0 + z1) / 2 - 0.05, (z0 + z1) / 2 + 0.05, p.chrome);
-  }
-  /* The raised console along the back of a top-loading machine. */
-  function console_(k, p, z) {
-    const { box, hw, hd, w } = k, y = -hd + 0.12;
-    box(-hw, -hd, w, 0.12, z, z + 0.17, p.body);
-    box(-hw + 0.03, y, w - 0.06, 0.006, z + 0.03, z + 0.14, p.panel);
-    for (const x of [-w * 0.3, -w * 0.16, w * 0.14]) disc(k, x, z + 0.085, x > 0 ? 0.04 : 0.026, y + 0.006, y + 0.03, p.chrome);
-    box(w * 0.26, y + 0.006, w * 0.16, 0.004, z + 0.06, z + 0.11, p.black);
-  }
-  /* A lid with a dark window, lying on top of a washer. */
-  function lid({ box, hw, hd, w }, p, z) {
-    box(-hw + 0.035, -hd + 0.15, w - 0.07, hd * 2 - 0.19, z, z + 0.022, p.body);
-    box(-hw + 0.11, -hd + 0.23, w - 0.22, hd * 2 - 0.37, z + 0.022, z + 0.027, '#59646d');
-    box(-0.08, hd - 0.085, 0.16, 0.022, z + 0.022, z + 0.03, p.chrome);
   }
 
   /* Soft tools for a piece of bedding whose middle is at (cx, cy), turned a quarter if `turn`. */
@@ -685,64 +636,8 @@
     ...Lamps.DRAW,
     ...Household.DRAW,
     ...Interiors.DRAW,
+    ...Laundry.DRAW,
     ...Garden.DRAW,
-    washer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98); },
-    dryer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98, { dryer: true }); },
-    washertop(k) {
-      const { el, w, h, hw, hd, box } = k, p = enamel(el), top = (el.tall > 0 ? el.tall : 1.1) - 0.17;
-      box(-hw, -hd, w, h - 0.01, 0.03, top, p.body);
-      box(-hw + 0.03, -hd + 0.03, w - 0.06, h - 0.07, 0, 0.03, p.black);
-      console_(k, p, top);
-      lid(k, p, top);
-    },
-    dryertop(k) {
-      const { el, w, h, hw, hd, box } = k, p = enamel(el), top = (el.tall > 0 ? el.tall : 1.1) - 0.17;
-      box(-hw, -hd, w, h - 0.02, 0.02, top, p.body);
-      hatch(k, p, w, hd - 0.02, top * 0.28, top * 0.83);
-      console_(k, p, top);
-    },
-    /* Two front loaders, the dryer on top. */
-    washstack(k) {
-      const p = enamel(k.el), tall = k.el.tall > 0 ? k.el.tall : 1.93, half = tall / 2;
-      frontload(k, p, 0, k.w, 0.015, half - 0.006);
-      frontload(k, p, 0, k.w, half + 0.006, tall, { dryer: true });
-    },
-    /* A one-piece wash tower: both doors, one black set of controls between them. */
-    washtower(k) {
-      const { el, w, hw, hd, box } = k, p = enamel(el), tall = el.tall > 0 ? el.tall : 1.9, mid = tall / 2;
-      frontload(k, p, 0, w, 0.015, mid - 0.085, { panel: false });
-      box(-hw, -hd, w, hd * 2 - 0.04, mid - 0.085, mid + 0.085, p.body);
-      controls(k, { ...p, panel: p.black, black: '#4f6170' }, -hw, w, hd - 0.04, mid - 0.065, mid + 0.065, false);
-      frontload(k, p, 0, w, mid + 0.085, tall, { dryer: true, panel: false });
-    },
-    /* The unitized laundry centre: a top-load washer with a dryer held above it. */
-    washcentre(k) {
-      const { el, w, h, hw, hd, box } = k, p = enamel(el), tall = el.tall > 0 ? el.tall : 1.92, rim = tall * 0.47, up = tall * 0.65;
-      box(-hw, -hd, w, h - 0.01, 0.02, rim, p.body);
-      lid(k, p, rim);
-      box(-hw, -hd, w, 0.12, rim, up - 0.11, p.body);
-      box(-hw, -hd, w, h - 0.09, up - 0.11, up, p.panel);
-      for (const x of [-w * 0.3, -w * 0.14, w * 0.04, w * 0.32]) disc(k, x, up - 0.055, 0.028, hd - 0.09, hd - 0.066, p.chrome);
-      box(-hw, -hd, w, h - 0.09, up, tall, p.body);
-      hatch(k, p, w, hd - 0.09, up + 0.07, tall - 0.08);
-    },
-    /* Washer and dryer side by side. */
-    washpair(k) {
-      const p = enamel(k.el), each = k.w / 2 - 0.008, tall = k.el.tall > 0 ? k.el.tall : 0.98;
-      for (const s of [-1, 1]) frontload(k, p, s * (each / 2 + 0.008), each, 0.015, tall, { dryer: s > 0 });
-    },
-    /* The same pair raised on drawer pedestals. */
-    washpedestal(k) {
-      const { el, hd, h, box } = k, p = enamel(el), each = k.w / 2 - 0.008, tall = el.tall > 0 ? el.tall : 1.34, base = 0.36;
-      for (const s of [-1, 1]) {
-        const cx = s * (each / 2 + 0.008);
-        box(cx - each / 2, -hd, each, h - 0.04, 0.015, base, p.body);
-        box(cx - each / 2 + 0.025, hd - 0.04, each - 0.05, 0.012, 0.055, base - 0.035, p.body);
-        box(cx - each * 0.24, hd - 0.028, each * 0.48, 0.016, base - 0.11, base - 0.08, p.chrome);
-        frontload(k, p, cx, each, base + 0.006, tall, { dryer: s > 0 });
-      }
-    },
-
     /* A plain bed with no model of its own is drawn as the soft bed of its width. */
     bed(k) { (k.w < 1.15 ? Crafted.DRAW.kidbed : k.w < 1.65 ? Crafted.DRAW.ironbed : DRAW.softking)(k); },
 

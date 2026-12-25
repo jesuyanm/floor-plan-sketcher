@@ -47,7 +47,8 @@
     ['Plank door, rustic', 0.9, 'planks', '#a67c50', { hardware: 'black' }], ['Barn door, Z brace, oak', 1.0, 'zbrace', '#b08552', { style: 'barn' }],
     ['Barn door, X brace, white', 1.0, 'xbrace', '#ece9e1', { style: 'barn' }], ['Barn door, X brace, rustic', 1.0, 'xbrace', '#8a6440', { style: 'barn' }],
     ['Grooved door, greige', 0.9, 'grooves', '#c6bfb1', { hardware: 'black' }], ['Brass inlay door, charcoal', 0.9, 'inlay', '#45433f', { hardware: 'brass' }],
-    ['Pocket door, frosted glass', 0.9, 'frosted', '#efede7', { style: 'pocket' }], ['Bifold doors, louvred', 1.2, 'louvre', '#efede7', { style: 'bifold' }],
+    ['Pocket door, frosted glass', 0.9, 'frosted', '#efede7', { style: 'pocket' }], ['Pocket door, walnut with black pull', 0.9, 'shaker1', '#5a3d2b', { style: 'pocket', hardware: 'black' }],
+    ['Sliding door on a track, oak and frosted glass', 0.9, 'frosted', '#c09a6e', { style: 'barn' }], ['Bifold doors, louvred', 1.2, 'louvre', '#efede7', { style: 'bifold' }],
   ]) item(name, 'door', width, 0, { leaf, leafColour: colour, ...(extra || {}), words: [name.toLowerCase()] });
   item('Triple sliding door', 'sliding', 2.7, 0, { style: 'triple' });
   item('Open doorway', 'opening', 0.9, 0, typed('opening|doorway'));
@@ -982,7 +983,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Laundry centre, top load', 'washcentre', 0.69, 0.79, 'laundry centre|laundry center');
   f('Washer and dryer, side by side', 'washpair', 1.4, 0.8, 'washer and dryer|laundry pair');
   f('Washer and dryer on pedestals', 'washpedestal', 1.4, 0.8, 'washer pedestals|pedestal washer and dryer');
-  f('Laundry sink', 'laundrysink', 0.6, 0.55, 'laundry sink');
+  f('Laundry sink', 'laundrysink', 0.635, 0.584, 'laundry sink|utility sink|laundry tub', { tall: 0.875 });
   f('Ironing board', 'ironing', 1.3, 0.35, 'ironing board');
   f('Drying rack', 'dryrack', 1.2, 0.6, 'drying rack');
   f('Drying tower, three tiers', 'dryrack', 0.75, 0.6, 'drying tower|tiered airer', { unit: { kind: 'tower' } });
@@ -1006,7 +1007,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Shop vacuum', 'vacuum', 0.45, 0.45, 'wet dry vacuum|shop vac', { unit: { kind: 'shop' } });
   f('Robot vacuum', 'robovac', 0.35, 0.35, 'robot vacuum|roomba');
   f("Round laundry basket, wooden slats", 'appliance', 0.42, 0.402, "basket|laundry basket");
-  f("Washing machine, front loading, steel", 'appliance', 0.6, 0.63, "front loader|steel washing machine");
+  f("Washing machine, front loading, steel", 'washer', 0.686, 0.813, "front loader|steel washing machine", { fill: '#b4aea5' });
 
   group = 'Heating and cooling';
   f('Radiator', 'radiator', 1.0, 0.12, 'radiator');
@@ -1792,6 +1793,39 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   piece('Mirrored closet doors in oak frames', 'oakmirrors', 60, 3, 'mirror doors|closet doors|full height mirror', { tall: inch(96) });
   piece('Suitcase, rolling', 'suitcase', 16, 10, 'suitcase|luggage|carry on', { tall: inch(26) });
   piece('Handbag', 'handbag', 13, 6, 'handbag|purse|bag', { tall: inch(12) });
+  group = 'Laundry and utility';
+  // front loaders are 27 in wide and 39 high; a stacked pair stands 68 to 76 in
+  for (const [finish, fill, words] of [['platinum', '#b4aea5', 'stainless|silver'], ['black steel', '#3a3b3d', 'black']]) {
+    piece(`Washing machine, ${finish}`, 'washer', 27, 32, `${words} washer`, { fill });
+    piece(`Dryer, ${finish}`, 'dryer', 27, 32, `${words} dryer`, { fill });
+    piece(`Stacked washer and dryer, ${finish}`, 'washstack', 27, 32, `${words} stacked washer`, { fill });
+  }
+  piece('Compact washer and dryer, stacked, 24 in', 'washstack', 24, 24, 'compact washer|apartment washer|24 inch washer', { tall: inch(67) });
+  for (const [name, kind, w, d, words, extra] of [
+    ['Laundry tub, two basins', 'twin', 45, 23, 'double laundry sink|twin tub|double utility sink', {}],
+    ['Laundry tub, stainless steel', 'steel', 25, 23, 'steel utility sink|stainless laundry sink', {}],
+    ['Laundry sink in a cabinet, stainless bowl', 'cabinet', 30, 25, 'sink cabinet|laundry cabinet with sink', { tall: inch(36) }],
+    ['Laundry sink, farmhouse, in a cabinet', 'farmhouse', 33, 25, 'farmhouse laundry sink|apron sink', { tall: inch(36) }],
+    ['Laundry sink, wall-hung china tub', 'wall', 24, 21, 'wall sink|wall hung tub|service sink', { tall: inch(34) }]]) piece(name, 'laundrysink', w, d, `laundry sink|utility sink|${words}`, { tall: inch(34.5), ...extra, unit: { kind } });
+  piece('Laundry closet unit, stacked washer and dryer with baskets above', 'lniche', 30, 32, 'laundry closet|laundry niche|built-in washer dryer', { tall: inch(92) });
+  piece('Laundry shelves, lit oak, baskets and jars, 36 in', 'lshelves', 36, 14, 'laundry shelves|lit shelves', { lift: inch(44), tall: inch(48), unit: { kind: 'lit' } });
+  piece('Laundry shelves, white, towels and jars, 36 in', 'lshelves', 36, 12, 'laundry shelves|white shelves|wall shelves', { lift: inch(45), tall: inch(43), unit: { kind: 'white' } });
+  piece('Linen tower with baskets and hanger rail', 'ltower', 18, 22, 'linen tower|basket tower|laundry cubbies', { tall: inch(92) });
+  piece('Laundry counter, quartz, cupboard one end, 40 in', 'lcounter', 40, 25, 'laundry counter|folding counter|folding station', { tall: inch(36) });
+  piece('Fold-down folding shelf, oak', 'foldshelf', 34, 18, 'folding shelf|fold down shelf|folding table', { lift: inch(35), tall: inch(1.25) });
+  piece('Slatted oak panel', 'slatpanel', 10, 1.5, 'slat wall|slat divider|wood slats', { tall: inch(92) });
+  piece('Hamper, wicker with lid', 'hamper', 19, 15, 'hamper|laundry hamper|wicker basket', { tall: inch(26), unit: { kind: 'wicker' } });
+  piece('Laundry sorter, three bags on wheels', 'hamper', 34, 16, 'laundry sorter|sorting hamper', { tall: inch(33), unit: { kind: 'sorter' } });
+  piece('Rolling cart, slim, between the machines', 'hamper', 8, 24, 'slim cart|laundry cart|rolling cart', { tall: inch(33), unit: { kind: 'cart' } });
+  piece('Basket of folded washing', 'hamper', 24, 16, 'folded laundry|clothes basket|laundry basket', { tall: inch(13), unit: { kind: 'folded' } });
+  piece('Woven basket, square', 'lsupplies', 15, 13, 'woven basket|storage basket|seagrass basket', { tall: inch(10), unit: { kind: 'basket' } });
+  piece('Glass jars with wood lids, set of three', 'lsupplies', 17, 5, 'jars|canisters|detergent jars', { lift: inch(36), tall: inch(8), unit: { kind: 'jars' } });
+  piece('Detergent bottles', 'lsupplies', 17, 5, 'detergent|soap|fabric softener', { lift: inch(36), tall: inch(12), unit: { kind: 'detergent' } });
+  piece('Bowl of clothes pegs', 'lsupplies', 6, 6, 'clothes pegs|clothes pins', { lift: inch(36), tall: inch(5), unit: { kind: 'pegs' } });
+  piece('Folded towels, white', 'lsupplies', 15, 11, 'white towels|folded towels', { lift: inch(36), tall: inch(6), unit: { kind: 'white' } });
+  piece('Folded towels, grey', 'lsupplies', 15, 11, 'grey towels|gray towels', { lift: inch(36), tall: inch(6), unit: { kind: 'grey' } });
+  piece('Shelf over the machines with grey towels', 'lsupplies', 27, 18, 'shelf over washer|laundry shelf', { lift: inch(70), tall: inch(7), unit: { kind: 'over' } });
+  piece('Hanger rail with wooden hangers', 'lsupplies', 24, 16, 'hanger rail|hangers|hanging rod', { lift: inch(62), tall: inch(6), unit: { kind: 'hangers' } });
   group = 'Dining';
   piece('Counter stool, dark wood, spindle back', 'spindlestool', 18, 19, 'spindle stool|wood stool|counter stool', { tall: inch(37) });
   group = 'Kitchen';
@@ -2151,6 +2185,20 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Washing machine', 'top', 0.1), on('Dryer', 'top', 0.75), on('Laundry sink', 'top', end(0.1)),
     on('Shaker wall cabinet, 70 cm', 'top', 0.1, 1.52), on('Shaker wall cabinet, 70 cm', 'top', 0.75, 1.52),
     on('Round laundry basket, wooden slats', 'left', end(0.1)), put('Ceiling light', 1.2, 0.9),
+  ]);
+  room('Laundry closet, stacked pair, lit shelves and pocket doors', 1.82, 0.9, 'Laundry', [
+    on('Laundry closet unit, stacked washer and dryer with baskets above', 'top', 0.02),
+    on('Laundry shelves, lit oak, baskets and jars, 36 in', 'top', end(0.02), 1.12),
+    on('Laundry counter, quartz, cupboard one end, 40 in', 'top', end(0.02)),
+    on('Pocket door, walnut with black pull', 'bottom', 0.04), on('Pocket door, walnut with black pull', 'bottom', end(0.04)),
+    put('Ceiling light', 0.91, 0.55),
+  ]);
+  room('Laundry closet, oak with folding shelf and linen tower', 2.14, 0.9, 'Laundry', [
+    on('Stacked washer and dryer', 'top', 0.04), on('Shelf over the machines with grey towels', 'top', 0.04, 1.78),
+    on('Slatted oak panel', 'top', 0.74), on('Laundry shelves, white, towels and jars, 36 in', 'top', 0.74, 1.14),
+    on('Fold-down folding shelf, oak', 'top', 0.77, 0.89), on('Linen tower with baskets and hanger rail', 'top', end(0.02)),
+    on('Sliding door on a track, oak and frosted glass', 'bottom', end(0.04)),
+    put('Ceiling light', 1.07, 0.55),
   ]);
   room('Walk-in closet', 2.6, 2.2, 'Closet', [
     on('Single door', 'bottom'),

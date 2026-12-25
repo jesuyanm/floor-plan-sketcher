@@ -1339,6 +1339,8 @@
   /* vanities, the bath, closet units and the rest of interiors.js */
   const Interiors = typeof module !== 'undefined' && module.exports ? require('./interiors.js') : root.Interiors;
   for (const style of Interiors.PLANS) add(style, (k) => Interiors.plan(k, style, k.el || {}, { line, dot }));
+  const Laundry = typeof module !== 'undefined' && module.exports ? require('./laundry.js') : root.Laundry;
+  for (const style of Laundry.PLANS) add(style, (k) => Laundry.plan(k, style, k.el || {}, { line, dot }));
   /* the built-out fireplaces and media walls */
   const Hearths = typeof module !== 'undefined' && module.exports ? require('./hearths.js') : root.Hearths;
   for (const style of Hearths.STYLES) add(style, (k) => {

@@ -248,7 +248,9 @@
         const step = [];
         for (let s = 0.12; s <= width - 0.11; s += 0.1) for (let k = 0.15; k <= 0.6; k += 0.09) step.push(at(s, way * k));
         const found = covering(step, things);
-        if (found && found !== blocker) warn(`${found.name} is in front of a doorway. Move it to leave 24 in (60 cm) clear.`, G.centroid(found.shape), found.room);
+        // a reach-in closet is used from its doorway: what is kept in one does not block it
+        const shallow = (r) => r && (() => { const box = boxOf(r.ring); return Math.min(box[2] - box[0], box[3] - box[1]) <= 1.05; })();
+        if (found && found !== blocker && !shallow(found.room)) warn(`${found.name} is in front of a doorway. Move it to leave 24 in (60 cm) clear.`, G.centroid(found.shape), found.room);
       }
     }
 
