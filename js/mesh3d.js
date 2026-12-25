@@ -310,10 +310,10 @@
     const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
     const api = { prism, shell, mesh, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
-    api.quad = (pts, colour, alpha = 1) => {
+    api.quad = (pts, colour, alpha = 1, up = false) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(...n) || 1;
-      const nn = n.map((x) => (x / l) * (n[1] > 0 ? -1 : 1)); // ceilings face down
+      const nn = n.map((x) => (x / l) * ((up ? n[1] < 0 : n[1] > 0) ? -1 : 1)); // ceilings face down, roofs up
       for (let i = 1; i + 1 < pts.length; i++) tri(alpha < 1 ? clear : solid, pts[0], pts[i], pts[i + 1], nn, rgb(colour), alpha < 1 ? alpha : 1 + matId(colour));
       pts.forEach((x, i) => edge(alpha < 1 ? clearLines : lines, x, pts[(i + 1) % pts.length]));
     };

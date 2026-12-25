@@ -31,7 +31,7 @@
     /* ---------- toilets ---------- */
     const toilet = () => {
       const deep = Math.min(h * 0.3, 0.2 + 0.1 * (h / 0.7)), bowlLen = h - deep, cy = -fr + deep + bowlLen / 2;
-      const rx = w * 0.45, ry = bowlLen * 0.5;
+      const rx = Math.min(w * 0.45, 0.21), ry = bowlLen * 0.5; // an accessible toilet is wider for its bars, not its bowl
       const squareFront = style === 'square' || style === 'back';
       const e = squareFront ? 4 : 2;
       if (style === 'squat') {
@@ -49,8 +49,9 @@
         box(-w * 0.3, -fr, w * 0.6, 0.06, 0.8, 1.15, C.white); // the flush plate, in the wall
         box(-0.05, -fr + 0.06, 0.1, 0.01, 1.05, 1.1, C.metal);
       } else {
-        box(-w * 0.45, -fr, w * 0.9, deep, 0.38, 0.78, C.white);
-        box(-w * 0.47, -fr - 0.005, w * 0.94, deep * 1.04, 0.78, 0.81, C.white);
+        const tank = Math.min(w * 0.9, 0.46);
+        box(-tank / 2, -fr, tank, deep, 0.38, 0.78, C.white);
+        box(-tank / 2 - 0.008, -fr - 0.005, tank + 0.016, deep * 1.04, 0.78, 0.81, C.white);
         box(-0.03, -fr + deep * 0.4, 0.06, 0.025, 0.81, 0.83, C.metal);
         if (style === 'back' || style === 'smart') box(-w * 0.45, -fr, w * 0.9, deep * 1.3, 0, 0.38, C.white); // the cistern runs to the floor
       }
@@ -64,9 +65,11 @@
         solid(0, cy, rx * 0.7, ry * 0.72, 2, 0.14, 0.26, C.white);
         solid(0, cy, rx * 0.88, ry * 0.9, 2, 0.26, seat - 0.04, C.white);
       }
+      // the china running back under the cistern, so bowl and tank are one piece
+      if (!['skirted', 'onepiece', 'back', 'smart'].includes(style)) box(-w * 0.17, -fr + (wallHung ? 0 : deep * 0.2), w * 0.34, deep * 0.8 + bowlLen * 0.3, wallHung ? 0.22 : 0, seat - 0.05, C.white);
       // the seat ring and the lid, closed
       b3.shell(pts(outline(0, cy, rx, ry, e)), pts(outline(0, cy, rx * 0.62, ry * 0.62, e)), base + seat - 0.04, base + seat, C.white);
-      solid(0, cy, rx * 0.96, ry * 0.96, e, seat, seat + 0.025, C.pillow);
+      solid(0, cy, rx * 0.96, ry * 0.96, e, seat, seat + 0.025, '#f4f2ec'); // glazed, not a woven cushion
       if (style === 'smart') box(hw - 0.08, -fr + deep, 0.08, 0.18, seat - 0.1, seat + 0.02, C.black);
       if (style === 'adatoilet' || el.item === 'Accessible toilet') {
         for (const x of [-hw - 0.02, hw - 0.01]) box(x, -fr + 0.05, 0.03, h * 0.7, 0.72, 0.75, C.metal);
@@ -212,7 +215,8 @@
       }
       if (style === 'vessel' || style === 'ovalvessel') {
         box(-hw, -fr, w, h, 0.78, 0.82, C.wood);
-        for (const x of [-hw + 0.02, hw - 0.05]) box(x, -fr + 0.02, 0.03, 0.03, 0, 0.78, C.metal);
+        for (const x of [-hw + 0.02, hw - 0.05]) for (const y of [-fr + 0.02, fr - 0.05]) box(x, y, 0.03, 0.03, 0, 0.78, C.metal);
+        box(-hw + 0.02, -fr + 0.02, w - 0.04, h - 0.04, 0.22, 0.25, C.wood);
         wall(0, 0.02, rx, ry, 2, 0.02, 0.83, 0.96, C.white);
         solid(0, 0.02, rx * 0.72, ry * 0.72, 2, 0.82, 0.835, C.white);
         wall(0, 0.02, rx * 0.9, ry * 0.9, 2, rx * 0.2, 0.82, 0.86, C.white);
