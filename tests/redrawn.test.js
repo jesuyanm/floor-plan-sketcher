@@ -13,7 +13,7 @@ test('every redrawn piece builds a solid with inked edges and no broken numbers'
   assert.ok(mine.length > 50);
   for (const entry of mine) {
     const m = build(entry);
-    assert.ok(m.solid.length && m.lines.length, `${entry.name} drew nothing`);
+    assert.ok((m.solid.length && m.lines.length) || (m.clear.length && entry.style === 'curtain'), `${entry.name} drew nothing`); // a sheer is all see-through
     for (const v of [...m.solid, ...m.lines]) assert.ok(Number.isFinite(v), `${entry.name} has a broken number`);
   }
 });

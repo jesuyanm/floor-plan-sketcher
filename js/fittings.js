@@ -146,13 +146,6 @@
   });
   add('divider', (k) => { k.stroke([k.x, -k.y], [k.x + k.w * 0.25, k.y], [0, -k.y], [k.x + k.w * 0.75, k.y], [-k.x, -k.y]); });
   add('coatrack', (k) => { dot(k, 0, 0, k.s * 0.12); spokes(k, 0, 0, k.s * 0.12, k.s * 0.45, 6); for (let i = 0; i < 6; i++) dot(k, Math.cos((i * TAU) / 6) * k.s * 0.45, Math.sin((i * TAU) / 6) * k.s * 0.45, k.s * 0.05); });
-  add('curtain', (k) => {
-    const c = k.ctx, n = Math.max(4, Math.round(k.w / 0.2));
-    c.beginPath(); c.moveTo(k.x, 0);
-    for (let i = 0; i < n; i++) c.quadraticCurveTo(k.x + (k.w * (i + 0.5)) / n, i % 2 ? k.h * 0.6 : -k.h * 0.6, k.x + (k.w * (i + 1)) / n, 0);
-    c.stroke();
-  });
-
   /* ---------- dining ---------- */
   add('roundset', (k) => { const s = k.s * 0.2; chairsAround(k, k.w / 2 - s / 2, k.h / 2 - s / 2, 6, s); k.oval(0, 0, k.w * 0.31, k.h * 0.31); });
   add('dine', (k) => Dining.plan(k));
@@ -1296,6 +1289,9 @@
   /* rugs show the pattern woven into them, the same one the 3D view draws */
   const Rugs = typeof module !== 'undefined' && module.exports ? require('./rugs.js') : root.Rugs;
   for (const style of Rugs.STYLES) add(style, (k) => Rugs.plan(k.ctx, k.el || { style }, k.w, k.h, k.colour !== false));
+  /* curtains and blinds, seen from above */
+  const Curtains = typeof module !== 'undefined' && module.exports ? require('./curtains.js') : root.Curtains;
+  add('curtain', (k) => Curtains.plan(k.ctx, k.el || { style: 'curtain' }, k.w, k.h));
   /* cabinets, sinks, ranges, ovens and hoods fitted out by kitchen.js */
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   for (const style of Kitchen.PLANS) add(style, (k) => Kitchen.plan(k, style, k.el || {}, { line, dot }));

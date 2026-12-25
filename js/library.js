@@ -294,6 +294,52 @@
   f('Folding screen', 'divider', 1.5, 0.35, 'room divider');
   f('Coat rack', 'coatrack', 0.55, 0.55, 'coat rack');
   f('Curtain', 'curtain', 1.8, 0.2, 'curtain|curtains');
+  for (const [name, w, d, words, more] of [
+    ["Curtains, pinch pleat, ivory linen", 2.4, 0.2, "curtains pinch pleat ivory linen", {"unit": {"curtain": {"kind": "drapes", "fabric": "#e9e3d5"}}, "tall": 2.4}],
+    ["Curtains, pinch pleat, oatmeal", 2.4, 0.2, "curtains pinch pleat oatmeal", {"unit": {"curtain": {"kind": "drapes", "fabric": "#cfc3ab", "metal": "black"}}, "tall": 2.4}],
+    ["Curtains, velvet, emerald", 2.4, 0.2, "curtains velvet emerald", {"unit": {"curtain": {"kind": "drapes", "fabric": "#2f5a47"}}, "tall": 2.4}],
+    ["Curtains, velvet, navy", 2.4, 0.2, "curtains velvet navy", {"unit": {"curtain": {"kind": "drapes", "fabric": "#2c3a5a"}}, "tall": 2.4}],
+    ["Curtains, velvet, rust", 2.4, 0.2, "curtains velvet rust", {"unit": {"curtain": {"kind": "drapes", "fabric": "#a5533a", "metal": "black"}}, "tall": 2.4}],
+    ["Curtains, velvet, charcoal", 2.4, 0.2, "curtains velvet charcoal", {"unit": {"curtain": {"kind": "drapes", "fabric": "#46464b", "metal": "black"}}, "tall": 2.4}],
+    ["Curtains, velvet, blush", 2.4, 0.2, "curtains velvet blush", {"unit": {"curtain": {"kind": "drapes", "fabric": "#d3a59c"}}, "tall": 2.4}],
+    ["Curtains, puddled velvet, mustard", 2.4, 0.2, "curtains puddled velvet mustard", {"unit": {"curtain": {"kind": "drapes", "fabric": "#c2953a", "hem": "puddle"}}, "tall": 2.4}],
+    ["Curtains, ripple fold, white", 2.4, 0.2, "curtains ripple fold white", {"unit": {"curtain": {"kind": "drapes", "fabric": "#f0ede6", "head": "ripple", "open": "pairclosed", "metal": "none"}}, "tall": 2.4}],
+    ["Curtains, ripple fold, greige", 2.4, 0.2, "curtains ripple fold greige", {"unit": {"curtain": {"kind": "drapes", "fabric": "#bfb5a4", "head": "ripple", "open": "closed", "metal": "none"}}, "tall": 2.4}],
+    ["Curtains, grommet, grey", 2.4, 0.2, "curtains grommet grey", {"unit": {"curtain": {"kind": "drapes", "fabric": "#9a9a98", "head": "grommet", "metal": "chrome"}}, "tall": 2.4}],
+    ["Curtains, grommet, navy", 2.4, 0.2, "curtains grommet navy", {"unit": {"curtain": {"kind": "drapes", "fabric": "#34456a", "head": "grommet", "metal": "black"}}, "tall": 2.4}],
+    ["Curtains, rod pocket, white cotton", 2.4, 0.2, "curtains rod pocket white cotton", {"unit": {"curtain": {"kind": "drapes", "fabric": "#f3f0e8", "head": "gathered", "metal": "wood"}}, "tall": 2.4}],
+    ["Curtains, tab top, natural", 2.4, 0.2, "curtains tab top natural", {"unit": {"curtain": {"kind": "drapes", "fabric": "#d9cbaa", "head": "tab", "metal": "black"}}, "tall": 2.4}],
+    ["Curtains, tied back, cream", 2.4, 0.2, "curtains tied back cream", {"unit": {"curtain": {"kind": "drapes", "fabric": "#ece2cb", "tied": true}}, "tall": 2.4}],
+    ["Curtains, tied back, sage", 2.4, 0.2, "curtains tied back sage", {"unit": {"curtain": {"kind": "drapes", "fabric": "#8f9d7e", "tied": true}}, "tall": 2.4}],
+    ["Curtains, tied back, burgundy", 2.4, 0.2, "curtains tied back burgundy", {"unit": {"curtain": {"kind": "drapes", "fabric": "#7a3440", "tied": true, "trim": "#c2a059"}}, "tall": 2.4}],
+    ["Curtains, striped ticking", 2.4, 0.2, "curtains striped ticking", {"unit": {"curtain": {"kind": "drapes", "fabric": "#eee8da", "style": "stripe", "trim": "#5b6b85", "head": "gathered", "metal": "black"}}, "tall": 2.4}],
+    ["Curtains, leading edge trim, ivory and black", 2.4, 0.2, "curtains leading edge trim ivory and black", {"unit": {"curtain": {"kind": "drapes", "fabric": "#ece6d8", "style": "edge", "trim": "#2f2d2b", "metal": "black"}}, "tall": 2.4}],
+    ["Curtains, border band, white and navy", 2.4, 0.2, "curtains border band white and navy", {"unit": {"curtain": {"kind": "drapes", "fabric": "#f1ede4", "style": "band", "trim": "#2e3f5c"}}, "tall": 2.4}],
+    ["Curtains, two tone, linen and terracotta", 2.4, 0.2, "curtains two tone linen and terracotta", {"unit": {"curtain": {"kind": "drapes", "fabric": "#ddd2bd", "style": "twotone", "trim": "#b4694c"}}, "tall": 2.4}],
+    ["Curtain, single panel, linen", 2.4, 0.2, "curtain single panel linen", {"unit": {"curtain": {"kind": "drapes", "fabric": "#d8cfbc", "open": "left"}}, "tall": 2.4}],
+    ["Curtains, layered sheer and linen", 2.4, 0.2, "curtains layered sheer and linen", {"unit": {"curtain": {"kind": "drapes", "fabric": "#c9bda4", "layered": "#f6f3ec"}}, "tall": 2.4}],
+    ["Curtains, layered sheer and velvet", 2.4, 0.2, "curtains layered sheer and velvet", {"unit": {"curtain": {"kind": "drapes", "fabric": "#3f5248", "layered": "#f6f3ec", "metal": "black"}}, "tall": 2.4}],
+    ["Sheer curtains, open", 2.4, 0.2, "sheer curtains open", {"unit": {"curtain": {"kind": "drapes", "fabric": "#f6f3ec", "head": "ripple", "sheer": true}}, "tall": 2.4}],
+    ["Sheer curtain, closed", 2.4, 0.2, "sheer curtain closed", {"unit": {"curtain": {"kind": "drapes", "fabric": "#f6f3ec", "head": "ripple", "open": "closed", "sheer": true}}, "tall": 2.4}],
+    ["Curtains, floor to ceiling, ripple, oyster", 3.6, 0.2, "curtains floor to ceiling ripple oyster", {"unit": {"curtain": {"kind": "drapes", "fabric": "#ddd8cc", "head": "ripple", "open": "split", "metal": "none"}}, "tall": 2.7}],
+    ["Curtains, sill length, gingham blue", 1.4, 0.2, "curtains sill length gingham blue", {"unit": {"curtain": {"kind": "drapes", "fabric": "#e8eaec", "hem": "sill", "style": "stripe", "trim": "#7f96b5", "head": "gathered"}}, "tall": 2.4}],
+    ["Curtain panel, sheer", 0.66, 0.12, "curtain panel sheer", {"unit": {"curtain": {"kind": "drapes", "head": "ripple", "open": "closed", "fabric": "#f4f0e6", "sheer": true}}, "tall": 2.4}],
+    ["Cafe curtain, white", 1.2, 0.1, "cafe curtain white", {"unit": {"curtain": {"kind": "cafe", "fabric": "#f3f0e8"}}, "tall": 0.55, "lift": 1.0}],
+    ["Cafe curtain, striped sage", 1.2, 0.1, "cafe curtain striped sage", {"unit": {"curtain": {"kind": "cafe", "fabric": "#f1ede2", "style": "stripe", "trim": "#7d8c69", "metal": "black"}}, "tall": 0.55, "lift": 1.0}],
+    ["Valance, gathered", 1.8, 0.15, "valance gathered", {"unit": {"curtain": {"kind": "valance", "fabric": "#e5dcc8", "trim": "#a5533a"}}, "tall": 0.4, "lift": 1.95}],
+    ["Pelmet box, upholstered", 1.8, 0.18, "pelmet box upholstered", {"unit": {"curtain": {"kind": "valance", "shape": "box", "fabric": "#cbbfa8", "trim": "#8a6a48"}}, "tall": 0.32, "lift": 2.1}],
+    ["Roman blind, linen", 1.2, 0.1, "roman blind linen", {"unit": {"curtain": {"kind": "roman", "fabric": "#ded5c1"}}, "tall": 1.3, "lift": 0.9}],
+    ["Roman blind, striped", 1.2, 0.1, "roman blind striped", {"unit": {"curtain": {"kind": "roman", "fabric": "#ece7da", "trim": "#5f7390", "style": "stripe"}}, "tall": 1.3, "lift": 0.9}],
+    ["Roman blind, trimmed white", 1.2, 0.1, "roman blind trimmed white", {"unit": {"curtain": {"kind": "roman", "fabric": "#f0ede4", "trim": "#2f2d2b", "style": "edge"}}, "tall": 1.3, "lift": 0.9}],
+    ["Roller blind, white", 1.2, 0.1, "roller blind white", {"unit": {"curtain": {"kind": "roller", "fabric": "#efece4"}}, "tall": 1.3, "lift": 0.9}],
+    ["Roller blind, charcoal", 1.2, 0.1, "roller blind charcoal", {"unit": {"curtain": {"kind": "roller", "fabric": "#4a4a4e"}}, "tall": 1.3, "lift": 0.9}],
+    ["Woven bamboo blind", 1.2, 0.1, "woven bamboo blind", {"unit": {"curtain": {"kind": "roller", "fabric": "#c09a63", "weave": true}}, "tall": 1.3, "lift": 0.9}],
+    ["Venetian blind, wood", 1.2, 0.1, "venetian blind wood", {"unit": {"curtain": {"kind": "venetian", "fabric": "#b08557"}}, "tall": 1.3, "lift": 0.9}],
+    ["Venetian blind, white", 1.2, 0.1, "venetian blind white", {"unit": {"curtain": {"kind": "venetian", "fabric": "#eeece5"}}, "tall": 1.3, "lift": 0.9}],
+    ["Vertical blind, ivory", 1.8, 0.1, "vertical blind ivory", {"unit": {"curtain": {"kind": "vertical", "fabric": "#e9e3d3"}}, "tall": 1.3, "lift": 0.9}],
+    ["Plantation shutters, white", 1.2, 0.1, "plantation shutters white", {"unit": {"curtain": {"kind": "shutters", "fabric": "#f3f1ea"}}, "tall": 1.3, "lift": 0.9}],
+    ["Plantation shutters, oak", 1.2, 0.1, "plantation shutters oak", {"unit": {"curtain": {"kind": "shutters", "fabric": "#b8915f"}}, "tall": 1.3, "lift": 0.9}],
+  ]) f(name, 'curtain', w, d, words, more);
   f("Side table with plant and books", 'appliance', 0.615, 0.558, "side table|table|plant");
   f("Side table, marble column, black top", 'appliance', 0.45, 0.52, "side table|table|end table");
   f("Coffee table, marble top, black frame", 'appliance', 0.6, 0.6, "coffee table|side table|marble table");
@@ -1264,7 +1310,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const named = BY_NAME.find(([pattern]) => pattern.test(i.name));
     return named ? named[1] : 'On the counter';
   };
-  for (const i of ITEMS) i.group = /rug$/.test(i.style || '') || /^(Rug,|Runner rug|Cowhide rug)/.test(i.name) ? 'Rugs' : homeOf(i);
+  for (const i of ITEMS) i.group = i.style === 'curtain' ? 'Curtains and blinds' : /rug$/.test(i.style || '') || /^(Rug,|Runner rug|Cowhide rug)/.test(i.name) ? 'Rugs' : homeOf(i);
   const KITCHEN_GROUPS = ['Base cabinets', 'Corner cabinets', 'Wall cabinets', 'Pantry and tall', 'Islands and counters', 'Sinks and taps', 'Ranges and cooktops',
     'Ovens and microwaves', 'Range hoods', 'Fridges and dishwashers', 'Backsplashes and shelves', 'On the counter'];
 
@@ -1283,6 +1329,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     // rough downloaded sinks, hobs and ovens; the drawn ones are to size and have real depth
     'Cooktop, 77 cm', 'Gas hob, 86 cm', 'Gas hob, four burners, 76 cm', 'Gas hob, four burners, 51 cm', 'Gas hob, five burners, 72 cm', 'Corner sink, stainless, double bowl',
     'Sink unit, single bowl, with spring tap', 'Built-in oven in a cabinet, 60 cm', 'Built-in appliance, 57 cm, stainless', 'Tall cabinet with built-in appliance, 60 cm',
+    'Curtain panel, sheer linen',
     // its downloaded pattern is a blur of squares; the drawn rugs replace it
     'Rug, brown and cream, 1.1 × 2.4 m'];
   const retired = (entry) => RETIRED.includes(entry.name) || /^(Seated person|Person) \d+$/.test(entry.name);
@@ -1415,7 +1462,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   room('Bedroom', 3.6, 3.4, 'Bedroom', [
     on('Single door', 'bottom', end(0.15)), on('Window', 'left'),
-    on('Curtain panel, sheer linen', 'left', 0.5), on('Curtain panel, sheer linen', 'left', end(0.5)),
+    on('Curtain panel, sheer', 'left', 0.5), on('Curtain panel, sheer', 'left', end(0.5)),
     put('Rug', 1.8, 1.75), on('Queen bed', 'top'),
     on('Nightstand', 'top', 0.45), on('Nightstand', 'top', end(0.45)),
     on('Table lamp', 'top', 0.53), on('Table lamp', 'top', end(0.53)),
@@ -1425,8 +1472,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   ]);
   room('Main bedroom', 4.8, 4.2, 'Bedroom', [
     on('Single door', 'bottom', end(0.2)), on('Window', 'left'), on('Window', 'right'),
-    on('Curtain panel, sheer linen', 'left', 0.9), on('Curtain panel, sheer linen', 'left', end(0.9)),
-    on('Curtain panel, sheer linen', 'right', 0.9), on('Curtain panel, sheer linen', 'right', end(0.9)),
+    on('Curtain panel, sheer', 'left', 0.9), on('Curtain panel, sheer', 'left', end(0.9)),
+    on('Curtain panel, sheer', 'right', 0.9), on('Curtain panel, sheer', 'right', end(0.9)),
     put('Rug', 2.4, 2.2), on('Bed, king, beige upholstered, tall headboard', 'top'),
     on('Nightstand', 'top', 0.65), on('Nightstand', 'top', end(0.65)),
     on('Table lamp', 'top', 0.73), on('Table lamp', 'top', end(0.73)),
@@ -1496,7 +1543,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   room('Living room', 5.0, 4.0, 'Living room', [
     on('Single door', 'right', end(0.2)), on('Wide window', 'left'),
-    on('Curtain panel, sheer linen', 'left', 0.45), on('Curtain panel, sheer linen', 'left', end(0.45)),
+    on('Curtain panel, sheer', 'left', 0.45), on('Curtain panel, sheer', 'left', end(0.45)),
     put('Rug', 2.5, 2.0), put('Coffee table, round, gold frame', 2.5, 2.0),
     put('Stack of magazines and books', 2.3, 2.0), put('Vase with a pink blossom branch', 2.8, 1.9),
     on('Media cabinet', 'top'), on('Wall-mounted TV', 'top'),

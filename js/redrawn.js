@@ -22,6 +22,7 @@
   const Crafted = typeof module !== 'undefined' && module.exports ? require('./crafted.js') : root.Crafted;
   const Hearths = typeof module !== 'undefined' && module.exports ? require('./hearths.js') : root.Hearths;
   const Rugs = typeof module !== 'undefined' && module.exports ? require('./rugs.js') : root.Rugs;
+  const Curtains = typeof module !== 'undefined' && module.exports ? require('./curtains.js') : root.Curtains;
   const Plants = typeof module !== 'undefined' && module.exports ? require('./plants.js') : root.Plants;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Outdoors = typeof module !== 'undefined' && module.exports ? require('./outdoors.js') : root.Outdoors;
@@ -255,6 +256,7 @@
       b3.mesh(Plants.make(`style-${style}`, { w, h: tall, d: h }), (x, y, z) => { const p = at(x, z); return [p.x, base + y, p.y]; });
     }])),
     ...Rugs.DRAW,
+    ...Curtains.DRAW,
     ...Outdoors.DRAW,
     washer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98); },
     dryer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98, { dryer: true }); },
@@ -850,7 +852,7 @@
 
   /* Heavy models replaced by our own drawing of the same piece, in 3D only. One whose pieces have been
      recoloured or removed by hand keeps its model, so that work is not lost. */
-  const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa', 'furn-rm_toilet_square': 'boxtoilet',
+  const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa', 'furn-rm_toilet_square': 'boxtoilet', 'furn-rm_curtain_sheer': 'curtain',
     'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed' };
   const own = (el) => (el && el.style === 'model' && !Object.keys(el.parts || {}).some((k) => /^g\d$/.test(k)) ? OWN[el.model] || null : null);
 
