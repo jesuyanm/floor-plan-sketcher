@@ -46,3 +46,18 @@ test('someone too close to a wall can walk away from it but not through it', () 
   assert.ok(walk.move(2.9, 1, 4.5, 1, 0.12)[0] < 2.91);
   assert.ok(walk.move(2.9, 1, 2, 1, 0.12)[0] < 2.01);
 });
+
+test('furniture stops you, a rug does not, and someone inside a piece can get out', () => {
+  const piece = (style, x, y, w, h, more) => ({ id: style, type: 'furniture', style, c: { x, y }, w, h, angle: 0, ...more });
+  const walk = Walk.make([...house, piece('island', 1.5, 2, 1, 0.8), piece('rug', 4.5, 1, 1, 1)]);
+  const [x] = walk.move(0.3, 2, 2.7, 2, 0.14);
+  assert.ok(x < 0.9 && x > 0.75, 'stops at the island');
+  assert.ok(walk.move(3.6, 1, 5.4, 1, 0.14)[0] > 5.3, 'over the rug');
+  assert.ok(walk.move(1.5, 2, 1.5, 3.2, 0.14)[1] > 3.1, 'out of it');
+});
+
+test('you can walk into the crook of an L or U shaped piece, mirrored or not', () => {
+  const bend = (flip) => Walk.make([...house, { id: 'k', type: 'counter', style: 'l', c: { x: 1.5, y: 2 }, w: 2, h: 2, angle: 0, flip }]);
+  assert.ok(!bend().thing(1.0, 2.5, 0) && bend().thing(2.2, 2.5, 0));
+  assert.ok(!bend(true).thing(2.2, 2.5, 0) && bend(true).thing(0.8, 2.5, 0));
+});

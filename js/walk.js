@@ -7,11 +7,30 @@
 
   const CELL = 0.1, BODY = 0.2;
   const THROUGH = ['door', 'sliding', 'opening'];
-  // things with no bulk, or over your head, that you walk across or under
-  const UNDERFOOT = /rug|runner|mat$|hatch|skylight|ceiling|pendant|chandelier|fan|detector|sprinkler|vent|beam|splash|curtain|blind/i;
+  // things with no bulk, or over your head, that you walk across or under (and marks on the plan)
+  const UNDERFOOT = /rug|runner|mat$|hatch|skylight|ceiling|pendant|chandelier|fan|detector|sprinkler|vent|beam|splash|curtain|blind|floorfill|\bdeck\b|paving|pavers|gravel|lawn|driveway|parking|drain$|\bramp\b|north|arrow|turning|section$|elevmark|outlet|gfci|switch|dimmer|jack$/i;
 
   const bulky = (e) => e.c && e.w > 0 && e.h > 0 && !(e.lift > 0.2)
     && !['room', 'image', 'label', 'text'].includes(e.type) && !UNDERFOOT.test(`${e.type} ${e.style || ''}`);
+
+  /* The rectangles a piece stands on. L and U shapes are only their arms, so you can walk into the crook. */
+  function parts(e) {
+    const hw = e.w / 2, hd = e.h / 2, w = e.w, h = e.h, style = e.style || '';
+    let rects = [[-hw, -hd, hw, hd]];
+    const back = (d) => [-hw, -hd, hw, -hd + d], left = (d) => [-hw, -hd, -hw + d, hd], right = (d) => [hw - d, -hd, hw, hd];
+    if (e.type === 'counter' && style === 'l') { const d = Math.min(0.6, w * 0.5, h * 0.5); rects = [back(d), right(d)]; }
+    else if (style === 'ldesk') { const d = Math.min(0.65, w * 0.45, h * 0.45); rects = [back(d), right(d)]; }
+    else if (style === 'ucounter') { const d = Math.min(0.6, w * 0.3, h * 0.45); rects = [back(d), left(d), right(d)]; }
+    else if (style === 'usofa') { const d = Math.min(0.85, w * 0.28, h * 0.5); rects = [back(d), left(d), right(d)]; }
+    else if ((e.type === 'sofa' && style === 'l') || style === 'lowsectional' || style === 'leathersectional') {
+      rects = [back(Math.min(0.95, h * 0.6, w * 0.45)), right(Math.min(1, w * 0.36))];
+    } else if (style === 'lbanquette') { const d = Math.min(0.6, Math.min(w, h) * 0.4); rects = [back(d), left(d)]; }
+    const cos = Math.cos(e.angle || 0), sin = Math.sin(e.angle || 0), flip = e.flip ? -1 : 1;
+    return rects.map(([x0, y0, x1, y1]) => {
+      const u = ((x0 + x1) / 2) * flip, v = (y0 + y1) / 2;
+      return { x: e.c.x + u * cos - v * sin, y: e.c.y + u * sin + v * cos, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2, cos, sin };
+    });
+  }
 
   function make(elements, usual = 0.15) {
     const walls = M.wallSegments(elements).map((s) => ({ a: s.a, b: s.b, half: (s.t || usual) / 2 }));
@@ -47,9 +66,10 @@
     /* Where a step ends up: taken a little at a time so a long one cannot jump a wall, sliding along what it meets. */
     const move = (x, y, tx, ty, body = BODY) => {
       const n = Math.max(1, Math.ceil(Math.hypot(tx - x, ty - y) / 0.04)), dx = (tx - x) / n, dy = (ty - y) / n;
+      const can = (nx, ny) => may(x, y, nx, ny, body) && !bumps(x, y, nx, ny, body);
       for (let i = 0; i < n; i++) {
-        if (may(x, y, x + dx, y + dy, body)) { x += dx; y += dy; } else if (dx && may(x, y, x + dx, y, body)) x += dx;
-        else if (dy && may(x, y, x, y + dy, body)) y += dy;
+        if (can(x + dx, y + dy)) { x += dx; y += dy; } else if (dx && can(x + dx, y)) x += dx;
+        else if (dy && can(x, y + dy)) y += dy;
         else break;
       }
       return [x, y];
@@ -65,10 +85,15 @@
       }
       return long;
     };
-    const thing = (x, y, body = BODY * 0.8) => things.some((e) => {
-      const dx = x - e.c.x, dy = y - e.c.y, cos = Math.cos(e.angle || 0), sin = Math.sin(e.angle || 0);
-      return Math.abs(dx * cos + dy * sin) < e.w / 2 + body && Math.abs(dy * cos - dx * sin) < e.h / 2 + body;
-    });
+    const solid = things.flatMap(parts);
+    /* How far inside a piece a spot is, counting your own width; 0 or less is clear of it. */
+    const depth = (r, x, y, body) => {
+      const dx = x - r.x, dy = y - r.y;
+      return Math.min(r.hw + body - Math.abs(dx * r.cos + dy * r.sin), r.hh + body - Math.abs(dy * r.cos - dx * r.sin));
+    };
+    const thing = (x, y, body = BODY * 0.8) => solid.some((r) => depth(r, x, y, body) > 0);
+    /* A step may not take you into a piece of furniture; someone already inside one can walk out. */
+    const bumps = (x, y, nx, ny, body) => solid.some((r) => depth(r, nx, ny, body) > 0 && !(depth(r, x, y, body) > 0));
 
     const points = [...walls.flatMap((w) => [w.a, w.b]), ...things.map((e) => e.c)];
     if (!points.length) points.push({ x: -3, y: -3 }, { x: 3, y: 3 });
