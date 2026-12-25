@@ -365,7 +365,7 @@
     },
   };
 
-  const Crafted = { DRAW };
+  const Crafted = { DRAW, tools };
   if (typeof module !== 'undefined' && module.exports) module.exports = Crafted;
   else root.Crafted = Crafted;
 })(this);

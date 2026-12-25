@@ -167,10 +167,10 @@
 
   group = 'Living';
   item('Armchair', 'sofa', 0.9, 0.85, typed('armchair'));
-  item('Two-seat sofa', 'sofa', 1.6, 0.9, typed('loveseat|love seat'));
-  item('Three-seat sofa', 'sofa', 2.2, 0.9, typed('sofa|couch'));
-  item('Four-seat sofa', 'sofa', 2.8, 0.95);
-  item('L-shaped sofa', 'sofa', 2.6, 1.7, { style: 'l', ...typed('l sofa|corner sofa') });
+  item('Two-seat sofa', 'sofa', 1.6, 0.85, typed('loveseat|love seat'));
+  item('Three-seat sofa', 'sofa', 2.2, 0.85, typed('sofa|couch'));
+  item('Four-seat sofa', 'sofa', 2.8, 0.88);
+  item('L-shaped sofa', 'sofa', 2.6, 1.6, { style: 'l', ...typed('l sofa|corner sofa') });
   f('U-shaped sofa', 'usofa', 3.2, 2.0, 'u sofa|sectional');
   f('Curved sofa', 'curvedsofa', 2.6, 1.2, 'curved sofa');
   f('Sofa bed', 'sofabed', 2.0, 1.0, 'sofa bed');
@@ -1951,7 +1951,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   // the laundry machines are drawn here, so no model stands in for them
   // (the beds, sofas and plain tables too: their models drew ragged, and the drawn ones are to size and can be changed)
   const DRAWN = ['Washing machine',
-    'Single bed', 'Twin XL bed', 'Double bed', 'Queen bed', 'King bed', 'California king bed', 'Bunk bed', 'Day bed', 'Four-poster bed', 'Tall chest',
+    'Bunk bed', 'Day bed', 'Four-poster bed', 'Tall chest',
     'Vanity dresser', 'Coffee table', 'Round coffee table', 'Side table', 'Square table', 'Bare round table', 'Two-seat sofa', 'Three-seat sofa', 'Four-seat sofa',
     'L-shaped sofa', 'Dishwasher', 'Rocking chair', 'Picnic table', 'Fire pit',];
   if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && !DRAWN.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];

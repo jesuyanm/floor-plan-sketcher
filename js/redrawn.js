@@ -102,17 +102,17 @@
     const taper = (x, y, tall, c = C.darkwood, splay = 0.025) =>
       rod([x + Math.sign(x) * splay, y + Math.sign(y) * splay, 0], [x, y, tall], 0.014, 0.027, c);
 
-    /* A stuffed cushion standing on its edge: plump in the middle, meeting in a seam all round, the corners a
-       little drawn out. cx, cy is its middle, z0 its foot; `lean` carries the top along y. */
-    const pillow = (cx, cy, z0, wide, tall, thick, colour, { lean = 0, turn = 0 } = {}) => {
-      const cos = Math.cos(turn), sin = Math.sin(turn), N = 28;
-      const rings = [[-1, 0.62], [-0.72, 0.87], [0, 1], [0.72, 0.87], [1, 0.62]].map(([t, k]) => Array.from({ length: N }, (_, i) => {
-        const a = (i / N) * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), draw = 0.88 + 0.12 * Math.abs(Math.sin(2 * a)) ** 3; // corners drawn out, sides drawn in
-        const x = Math.sign(c) * Math.abs(c) ** 0.4 * (wide / 2) * k * draw, up = Math.sign(d) * Math.abs(d) ** 0.4 * (tall / 2) * k * draw;
-        const y = (t * thick) / 2 + lean * ((up + tall / 2) / tall), out = 1 - Math.abs(t) * 0.75;
-        return { p: world(cx + x * cos - y * sin, cy + x * sin + y * cos, z0 + tall / 2 + up), n: normal(c * out * cos - t * sin, c * out * sin + t * cos, d * out) };
-      }));
-      b3.loft(rings, colour, { mat: 'plain', inked: [2] });
+    /* Stuffed shapes: a pillow stands on its edge with pinched corners; `lean` is how far its top sits back along y. */
+    const T = Crafted.tools({ b3, world, normal });
+    const pillow = (cx, cy, z0, wide, tall, thick, colour, { lean = 0, turn = 0, seed = 3 } = {}) => T.pillow(cx, cy, z0, wide, tall, thick, colour,
+      { lean: Math.asin(Math.max(-0.95, Math.min(0.95, -lean / tall))), turn, seed, around: 24, rings: 10 });
+    /* A plump cushion filling the box pw x pd x (z0..z1): domed faces, soft edges and a sewn seam round its middle. */
+    const plump = (cx, cy, pw, pd, z0, z1, colour, { tilt = 0, turn = 0, seed = 1, puff = 0.12 } = {}) => {
+      const a = pw / 2, b = pd / 2, c = (z1 - z0) / 2;
+      T.cushion([cx, cy, z0 + c], [a, b, c], colour, {
+        boxy: 0.2, edge: 0.5, tilt, turn, seed, crease: 0.035, around: 32, rings: 10, mat: matOf(colour),
+        shape: (x, y, z) => { const u = Math.min(1, Math.abs(x / a)), v = Math.min(1, Math.abs(y / b)); return [x, y, z * (1 - puff + puff * 1.6 * (1 - u ** 4) * (1 - v ** 4))]; },
+      });
     };
 
     /* ---------- sofas ---------- */
@@ -120,29 +120,42 @@
       //      arm width, arm top, frame underside, frame top, seat top, back top, back lean, corner, legs
       low: { arm: 0.23, armTop: 0.6, under: 0.05, frame: 0.23, seat: 0.42, back: 0.72, lean: -0.03, r: 0.075, roll: 0.06, leg: 'block', colour: '#e4ddce' },
       high: { arm: 0.15, armTop: 0.64, under: 0.17, frame: 0.3, seat: 0.46, back: 1.08, lean: -0.09, r: 0.07, roll: 0.05, leg: 'taper', colour: '#8f9b80' },
-      usual: { arm: 0.17, armTop: 0.63, under: 0.13, frame: 0.27, seat: 0.45, back: 0.86, lean: -0.06, r: 0.055, roll: 0.045, leg: 'taper', colour: C.fabric },
+      usual: { arm: 0.2, armTop: 0.62, under: 0.1, frame: 0.27, seat: 0.45, back: 0.82, lean: -0.07, r: 0.055, roll: 0.045, leg: 'taper', colour: C.fabric },
     };
 
     /* A sofa in the box x0..x1, y0..y1 with its back at y0. `ends` says which arms it has, `long` pulls the
-       last seat out as a chaise to y = long. */
-    const sofa = (p, x0, y0, x1, y1, { seats, left = true, right = true, long = 0, backed = true } = {}) => {
+       last seat out as a chaise to y = long. A low platform, wide padded arms, crowned seat cushions, plump
+       back cushions standing above the frame, and a throw pillow in each corner. */
+    const sofa = (p, x0, y0, x1, y1, { seats, left = true, right = true, long = 0, backed = true, pillows = true } = {}) => {
       const c = cloth(p.colour), deep = y1 - y0, width = x1 - x0;
-      const arm = Math.min(p.arm, width * 0.17), back = Math.min(0.2, deep * 0.24);
+      const arm = Math.min(p.arm, width * 0.17), back = Math.min(0.17, deep * 0.2);
       const a = x0 + (left ? arm : 0), b = x1 - (right ? arm : 0);
       const n = seats || Math.max(1, Math.round((b - a) / (p === KINDS.low ? 0.95 : 0.7))), each = (b - a) / n;
-      const legs = (lx, ly) => (p.leg === 'taper' ? taper(lx, ly, p.under) : box(lx - 0.03, ly - 0.03, 0.06, 0.06, 0, p.under, C.black));
+      const legs = (lx, ly) => (p.leg === 'taper' ? taper(lx, ly, p.under, C.wood) : box(lx - 0.03, ly - 0.03, 0.06, 0.06, 0, p.under, C.black));
       for (const lx of [x0 + 0.08, x1 - 0.08]) legs(lx, y0 + 0.08);
       for (const lx of [x0 + 0.08, ...(long ? [] : [x1 - 0.08])]) legs(lx, y1 - 0.08);
       if (long) for (const lx of [b - each + 0.08, x1 - 0.08]) legs(lx, long - 0.08);
-      pad((x0 + x1) / 2, (y0 + y1) / 2, width, deep, p.under, p.frame, c, { r: p.r, roll: 0.02 });
-      if (long) pad((b - each + x1) / 2, (y1 + long) / 2 - 0.01, x1 - b + each, long - y1 + 0.02, p.under, p.frame, c, { r: p.r, roll: 0.02 });
-      if (backed) pad((x0 + x1) / 2, y0 + 0.07, width, 0.14, p.frame - 0.01, p.back - 0.2, c, { r: p.r * 0.7, roll: 0.035 });
-      for (const [on, ax] of [[left, x0 + arm / 2], [right, x1 - arm / 2]]) if (on) pad(ax, (y0 + y1) / 2, arm, deep, p.frame - 0.01, p.armTop, c, { r: p.r, roll: p.roll });
+      pad((x0 + x1) / 2, (y0 + y1) / 2, width, deep, p.under, p.frame, c, { r: 0.035, roll: 0.018, mat: 'plain' });
+      if (long) pad((b - each + x1) / 2, (y1 + long) / 2 - 0.01, x1 - b + each, long - y1 + 0.02, p.under, p.frame, c, { r: 0.035, roll: 0.018, mat: 'plain' });
+      if (backed) pad((x0 + x1) / 2, y0 + 0.055, width, 0.11, p.frame - 0.01, p.armTop + 0.03, c, { r: 0.045, roll: 0.035, mat: 'plain' });
+      for (const [on, ax, s] of [[left, x0 + arm / 2, -1], [right, x1 - arm / 2, 1]]) {
+        if (!on) continue;
+        pad(ax, (y0 + y1) / 2, arm, deep, p.frame - 0.01, p.armTop, c, { r: 0.07, roll: 0.075, mat: 'plain' });
+      }
       for (let i = 0; i < n; i++) {
         const cx = a + each * (i + 0.5), reach = long && i === n - 1 ? long : y1;
-        pad(cx, (y0 + back + reach) / 2, each - 0.012, reach - y0 - back, p.frame, p.seat, lighten(c, 1.02), { r: p.r, roll: p.roll, mat: matOf(c) });
+        const over = reach > y1 && right ? arm : 0; // the chaise cushion runs right across to the end
+        plump(cx + over / 2, (y0 + back + reach) / 2 + 0.005, each + over - 0.006, reach - y0 - back, p.frame - 0.008, p.seat + 0.012, lighten(c, 1.02), { seed: i + 1 });
         if (!backed) continue;
-        pad(cx, y0 + 0.09 + back * 0.55, each - 0.02, back, p.seat - 0.02, p.back, c, { r: p.r, roll: p.roll * 1.6, lean: p.lean });
+        // the back cushion: taller than the frame, leaning back into it
+        const tall = p.back - p.seat + 0.05;
+        T.pillow(cx, y0 + 0.12 + back * 0.5, p.seat - 0.035, each + 0.012, tall + 0.03, back * 1.3, c,
+          { lean: -p.lean * 2.2, seed: i + 7, around: 28, rings: 10, mat: matOf(c) });
+      }
+      if (backed && pillows && n > 1) for (const [on, s, edge] of [[left, 1, a], [right, -1, b]]) {
+        if (!on) continue;
+        const tone2 = s > 0 ? '#8f9b80' : '#cdbda0';
+        pillow(edge + s * 0.22, y0 + back + 0.17, p.seat - 0.005, 0.42, 0.38, 0.13, tone2, { lean: -0.12, turn: s * 0.22, seed: s + 5 });
       }
     };
 
@@ -162,7 +175,7 @@
       }
     };
 
-    const throwCushion = (x, y, c, turn = 0) => pad(x, y, 0.4, 0.13, 0.44, 0.76, c, { r: 0.06, roll: 0.09, lean: -0.05, turn });
+    const throwCushion = (x, y, c, turn = 0) => pillow(x, y, 0.44, 0.4, 0.34, 0.13, c, { lean: -0.08, turn });
 
     /* ---------- chairs ---------- */
     const fourLegs = (dx, dy, tall, c, splay) => { for (const sx of [-1, 1]) for (const sy of [-1, 1]) taper(sx * dx, sy * dy, tall, c, splay); };
@@ -193,7 +206,7 @@
       b3.loft(rings, c, { mat: matOf(c), inked: [0, n], ribs: [1, 3, 6] });
     };
 
-    draw({ k, el, w, h, hw, hd, box, round, C, cloth, matOf, pad, rod, hull, taper, sofa, side, throwCushion, fourLegs, chair, curve, KINDS, world, normal, b3, pillow });
+    draw({ k, el, w, h, hw, hd, box, round, C, cloth, matOf, pad, rod, hull, taper, sofa, side, throwCushion, fourLegs, chair, curve, KINDS, world, normal, b3, pillow, plump, T });
     return true;
   }
 
@@ -315,30 +328,8 @@
       }
     },
 
-    /* The everyday bed, single to California king: a fluted upholstered headboard, a slim frame on oak legs,
-       a duvet turned back, a throw over the foot, and pillows. */
-    bed({ el, w, h, box, pad, pillow, taper, cloth, C }) {
-      const hw = w / 2, hd = h / 2, frame = '#b9ab95', linen = '#efece5', sheet = '#f7f5f0', throwC = '#8f9b80', duvet = cloth(linen);
-      const top = el.tall > 0 ? el.tall : 1.12, head = -hd + 0.1;
-      for (const x of [-hw + 0.08, hw - 0.08]) for (const y of [-hd + 0.08, hd - 0.08]) taper(x, y, 0.13, C.wood);
-      // the headboard: upright padded channels
-      pad(0, -hd + 0.035, w, 0.07, 0.13, top - 0.02, frame, { r: 0.02, roll: 0.02, mat: 'plain' });
-      const n = Math.max(5, Math.round(w / 0.18)), each = (w - 0.02) / n;
-      for (let i = 0; i < n; i++) pad(-hw + 0.01 + (i + 0.5) * each, -hd + 0.09, each - 0.006, 0.06, 0.3, top, frame, { r: 0.028, roll: 0.035, mat: 'plain' });
-      // frame and mattress
-      pad(0, (head + hd) / 2, w, hd - head, 0.13, 0.3, frame, { r: 0.035, roll: 0.025, mat: 'plain' });
-      pad(0, (head + hd) / 2 - 0.005, w - 0.06, hd - head - 0.05, 0.29, 0.48, sheet, { r: 0.07, roll: 0.045, mat: 'plain' });
-      // duvet over the sides and foot, its top turned back
-      const from = -hd + h * 0.34;
-      pad(0, (from + hd) / 2, w + 0.02, hd - from, 0.32, 0.555, duvet, { r: 0.1, roll: 0.075, mat: 'plain' });
-      pad(0, from + 0.09, w + 0.035, 0.24, 0.45, 0.59, sheet, { r: 0.07, roll: 0.055, mat: 'plain' });
-      // a folded throw across the foot
-      pad(0, hd - h * 0.17, w + 0.04, h * 0.17, 0.4, 0.578, throwC, { r: 0.07, roll: 0.035, mat: 'plain' });
-      // pillows leaning on the headboard, and on a wide bed a long cushion in front of them
-      const two = w > 1.15, pw = two ? (w - 0.14) / 2 : w - 0.18;
-      for (const x of two ? [-pw / 2 - 0.012, pw / 2 + 0.012] : [0]) pillow(x, -hd + 0.27, 0.46, pw, 0.4, 0.17, sheet, { lean: -0.12 });
-      pillow(0, -hd + 0.45, 0.47, two ? w * 0.46 : w * 0.55, 0.26, 0.13, throwC, { lean: -0.12 });
-    },
+    /* A plain bed with no model of its own is drawn as the soft bed of its width. */
+    bed(k) { (k.w < 1.15 ? Crafted.DRAW.kidbed : k.w < 1.65 ? Crafted.DRAW.ironbed : DRAW.softking)(k); },
 
     /* An upholstered bed with a tall panelled headboard, made up with a duvet, a folded-back top and pillows. */
     softking({ el, w, h, pad, pillow, taper, cloth }) {
@@ -391,13 +382,18 @@
     dine: (k) => Dining.draw3d(k),
 
     /* ---------- soft seating ---------- */
+    leathersofa: ({ sofa, KINDS, C, hw, hd }) => sofa({ ...KINDS.usual, colour: C.leather }, -hw, -hd, hw, hd),
+    leathersectional: ({ sofa, KINDS, C, hw, hd, w, h }) => {
+      const d = Math.min(0.9, h * 0.6, w * 0.45);
+      sofa({ ...KINDS.usual, colour: C.leather }, -hw, -hd, hw, -hd + d, { long: hd, seats: Math.max(2, Math.round((w - 0.2) / 0.8)) });
+    },
     sofa: ({ sofa, KINDS, hw, hd, w }) => sofa(KINDS.usual, -hw, -hd, hw, hd, w < 1.2 ? { seats: 1 } : {}),
     l: ({ sofa, KINDS, hw, hd, w, h }) => {
-      const d = Math.min(0.92, h * 0.6, w * 0.45), run = w - KINDS.usual.arm;
+      const d = Math.min(0.86, h * 0.6, w * 0.45), run = w - KINDS.usual.arm;
       sofa(KINDS.usual, -hw, -hd, hw, -hd + d, { long: hd, seats: Math.max(2, Math.round(run / Math.max(0.7, d - 0.1))) });
     },
     usofa: ({ sofa, side, pad, cloth, KINDS, hw, hd, w, h }) => {
-      const d = Math.min(0.9, w * 0.28, h * 0.5), p = KINDS.usual;
+      const d = Math.min(0.85, w * 0.28, h * 0.5), p = KINDS.usual;
       sofa(p, -hw + d, -hd, hw - d, -hd + d, { left: false, right: false }); // the back run, between the two sides
       side(p, -hw, 1, -hd, hd, d);
       side(p, hw, -1, -hd, hd, d);
@@ -511,18 +507,20 @@
       for (const x of [-r * 0.78, r * 0.78]) pad(x, -r * 0.08, 0.035, 0.035, 0.46, 0.66, C.black, { r: 0.015, ink: false, mat: 'plain' });
       curve(r * 0.83, r * 0.83, 0, 0.62, 0.82, 0.07, c, { from: Math.PI * 0.98, to: Math.PI * 2.02, roll: 0.035 });
     },
-    chaise: ({ pad, taper, cloth, C, hw, hd, w, h }) => {
+    chaise: ({ pad, plump, pillow, taper, cloth, C, hw, hd, w, h }) => {
       const c = cloth('#e4ddce');
       for (const x of [-hw + 0.09, hw - 0.09]) for (const y of [-hd + 0.1, hd - 0.1]) taper(x, y, 0.19);
       pad(0, 0, w, h, 0.18, 0.31, c, { r: 0.13, roll: 0.025 });
-      pad(0, 0.04, w - 0.04, h - 0.12, 0.31, 0.43, c, { r: 0.12, roll: 0.05 });
-      pad(0, -hd + 0.2, w - 0.06, 0.24, 0.4, 0.86, c, { r: 0.1, roll: 0.1, lean: -0.14 }); // the raised back
+      plump(0, 0.04, w - 0.03, h - 0.1, 0.3, 0.45, c, { seed: 3 });
+      pillow(0, -hd + 0.22, 0.4, w - 0.06, 0.5, 0.24, c, { lean: -0.17 }); // the raised back
+      pillow(0.02, -hd + 0.42, 0.43, w * 0.55, 0.32, 0.13, '#8f9b80', { lean: -0.14, seed: 8 });
       pad(-hw + 0.06, -hd + h * 0.26, 0.12, h * 0.42, 0.34, 0.6, c, { r: 0.055, roll: 0.05 }); // one low side
     },
-    ottoman: ({ pad, taper, cloth, hw, hd, w, h }) => {
+    ottoman: ({ pad, plump, taper, cloth, hw, hd, w, h }) => {
       const c = cloth('#d8cebd');
       for (const x of [-hw + 0.09, hw - 0.09]) for (const y of [-hd + 0.09, hd - 0.09]) taper(x, y, 0.15);
-      pad(0, 0, w, h, 0.14, 0.42, c, { r: 0.1, roll: 0.07 });
+      pad(0, 0, w, h, 0.14, 0.32, c, { r: 0.07, roll: 0.025 });
+      plump(0, 0, w + 0.008, h + 0.008, 0.3, 0.44, c, { seed: 2, puff: 0.18 });
     },
     beanbag: ({ pad, cloth, hw, hd, w, h }) => {
       const c = cloth('#8f9b80'), r = Math.min(hw, hd);
