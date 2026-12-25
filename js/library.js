@@ -1022,6 +1022,33 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   group = 'Lighting';
   const up = (lift) => ({ lift });
+  // more lighting, from the plain fittings a builder puts in to pieces that are art in themselves
+  for (const [name, style, size, words, tall] of [
+    ['Flush mount, frosted dome, builder basic', 'fmbuilder', 0.33, 'builder light|flush mount|basic light', 0.13],
+    ['Flush mount, brass drum', 'fmdrum', 0.36, 'drum light|flush mount|brass flush', 0.13],
+    ['Flush mount, black cage', 'fmcage', 0.34, 'cage light|flush mount', 0.22],
+    ['Flush mount, alabaster disc', 'fmalabaster', 0.42, 'alabaster|stone light|flush mount', 0.11],
+    ['Flush mount, crystal drops', 'fmcrystal', 0.42, 'crystal light|flush mount', 0.25],
+    ['Semi-flush, schoolhouse glass', 'fmschool', 0.3, 'schoolhouse|semi flush', 0.28],
+    ['Semi-flush, linen drum', 'fmlinen', 0.45, 'drum shade|semi flush', 0.27],
+    ['Semi-flush, brass sputnik', 'fmsputnik', 0.62, 'sputnik|semi flush|starburst', 0.36],
+  ]) f(name, style, size, size, words, { lift: +(2.44 - tall).toFixed(2), tall });
+  for (const [name, style, w, h, words, lift, tall] of [
+    ['Pendant, wide ribbed milk glass dome', 'pdribdome', 0.45, 0.45, 'ribbed pendant|milk glass|island light', 1.7, 0.75],
+    ['Pendant, paper lantern', 'pdpaper', 0.55, 0.55, 'paper lantern|japandi', 1.55, 0.75],
+    ['Pendant, layered white petals', 'pdpetal', 0.55, 0.55, 'petal pendant|art light|sculptural', 1.5, 0.75],
+    ['Chandelier, two lit halo rings', 'chhalo', 0.85, 0.85, 'halo|ring chandelier|modern chandelier', 1.6, 0.9],
+    ['Chandelier, balanced mobile with opal globes', 'chmobile', 1.3, 0.8, 'mobile chandelier|art light|sculptural', 1.5, 1.0],
+    ['Chandelier, cloud of glass bubbles', 'chbubbles', 0.8, 0.8, 'bubble chandelier|art light|cluster', 1.45, 1.0],
+    ['Chandelier, looping ribbon of light', 'chribbon', 1.1, 0.6, 'ribbon light|art light|sculptural', 1.6, 0.9],
+  ]) f(name, style, w, h, words, { lift, tall });
+  for (const [name, style, w, h, words, lift] of [
+    ['Sconce, fluted glass bell on a brass arm', 'scbell', 0.18, 0.22, 'sconce|bathroom light|wall light', 1.6],
+    ['Sconce, opal globe', 'scglobe', 0.2, 0.22, 'globe sconce|wall light', 1.65],
+    ['Sconce, black up and down cylinder', 'scupdown', 0.1, 0.13, 'up down light|wall light|exterior light', 1.55],
+    ['Sconce, plaster half bowl', 'scplaster', 0.32, 0.13, 'plaster sconce|wall light', 1.7],
+    ['Vanity light bar, three glass shades', 'vanitybar', 0.6, 0.18, 'vanity light|bathroom light|builder', 1.9],
+  ]) f(name, style, w, h, words, { lift });
   f('Ceiling light', 'ceilinglight', 0.35, 0.35, 'light|ceiling light', up(2.4));
   f('Recessed light', 'recessed', 0.2, 0.2, 'recessed light|can light', up(2.4));
   f('Pendant light', 'pendant', 0.35, 0.35, 'pendant', up(1.9));
@@ -1773,7 +1800,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     [/ceiling fan/i, 'ceiling fan'], [/radiator|baseboard heater/i, 'heater'], [/supply vent|return grille|exhaust fan/i, 'vent'],
     [/outlet/i, 'outlet'], [/switch$/i, 'switch'], [/data jack|tv jack/i, 'jack'], [/detector/i, 'detector'],
     [/pendant|chandelier|island light/i, 'hanging light'], [/floor lamp|arc floor/i, 'floor lamp'], [/table lamp/i, 'table lamp'],
-    [/^(ceiling light|recessed light|track light|fluorescent light|light panel)/i, 'ceiling light'], [/wall light|flood light/i, 'wall light'],
+    [/^(ceiling light|recessed light|track light|fluorescent light|light panel|flush mount|semi-flush)/i, 'ceiling light'], [/wall light|flood light|^sconce|vanity light|wall lamp/i, 'wall light'],
     [/floor opening/i, 'floor opening'], [/^(square|round|steel) column/i, 'column'],
     [/lounger|deck chair/i, 'lounger'], [/porch swing|hammock/i, 'swing seat'], [/^(cantilever )?parasol/i, 'parasol'],
     [/grill|pizza oven|outdoor kitchen/i, 'outdoor cooking'], [/fire pit|fire bowl/i, 'fire pit'], [/^(shed|pergola|gazebo|greenhouse)$/i, 'garden building'],

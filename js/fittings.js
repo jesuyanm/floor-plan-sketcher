@@ -731,6 +731,19 @@
   add('pendant', (k) => { dot(k, 0, 0, k.s * 0.38); spokes(k, 0, 0, k.s * 0.38, k.s / 2, 8); solid(k, () => dot(k, 0, 0, k.s * 0.09)); });
   add('chandelier', (k) => { spokes(k, 0, 0, 0, k.s * 0.38, 6); for (let i = 0; i < 6; i++) dot(k, Math.cos((i * TAU) / 6) * k.s * 0.4, Math.sin((i * TAU) / 6) * k.s * 0.4, k.s * 0.09); dot(k, 0, 0, k.s * 0.12); });
   add('sconce', (k) => { const c = k.ctx; c.beginPath(); c.ellipse(0, k.y, k.w / 2, k.h, 0, 0, Math.PI); c.closePath(); c.fill(); c.stroke(); line(k, 0, k.y, 0, -k.y); });
+  // flush and semi-flush fittings: the plate, what hangs under it, and what tells each apart
+  add('fmbuilder fmdrum fmschool fmlinen', (k) => { dot(k, 0, 0, k.s * 0.48); dot(k, 0, 0, k.s * 0.36); solid(k, () => dot(k, 0, 0, k.s * 0.05)); });
+  add('fmcage', (k) => { dot(k, 0, 0, k.s * 0.46); spokes(k, 0, 0, k.s * 0.1, k.s * 0.46, 8); dot(k, 0, 0, k.s * 0.1); });
+  add('fmalabaster', (k) => { dot(k, 0, 0, k.s * 0.48); line(k, -k.s * 0.32, -k.s * 0.1, k.s * 0.3, k.s * 0.18); });
+  add('fmcrystal chbubbles', (k) => { dot(k, 0, 0, k.s * 0.48); for (let i = 0; i < 6; i++) dot(k, Math.cos((i * TAU) / 6) * k.s * 0.28, Math.sin((i * TAU) / 6) * k.s * 0.28, k.s * 0.1); });
+  add('fmsputnik', (k) => { spokes(k, 0, 0, 0, k.s * 0.42, 10); for (let i = 0; i < 10; i++) dot(k, Math.cos((i * TAU) / 10) * k.s * 0.44, Math.sin((i * TAU) / 10) * k.s * 0.44, k.s * 0.045); });
+  add('pdribdome pdpaper', (k) => { dot(k, 0, 0, k.s * 0.48); spokes(k, 0, 0, k.s * 0.14, k.s * 0.48, 12); dot(k, 0, 0, k.s * 0.14); });
+  add('pdpetal', (k) => { for (let i = 0; i < 7; i++) dot(k, Math.cos((i * TAU) / 7) * k.s * 0.3, Math.sin((i * TAU) / 7) * k.s * 0.3, k.s * 0.18); dot(k, 0, 0, k.s * 0.14); });
+  add('chhalo', (k) => { dot(k, 0, 0, k.s * 0.48); dot(k, k.s * 0.04, 0, k.s * 0.32); solid(k, () => dot(k, 0, 0, k.s * 0.06)); });
+  add('chmobile', (k) => { line(k, k.x * 0.7, -k.y * 0.2, -k.x * 0.6, k.y * 0.2); for (const [x, y] of [[0.75, -0.7], [0.75, 0.7], [-0.7, -0.6], [-0.7, 0.65]]) dot(k, k.x * x, k.y * y, k.s * 0.09); dot(k, 0, 0, k.s * 0.07); });
+  add('chribbon', (k) => { const c = k.ctx; c.beginPath(); for (let i = 0; i <= 64; i++) { const a = (i / 64) * TAU, x = Math.cos(a) * k.x * 0.95, y = Math.sin(2 * a) * k.y * 0.8; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); });
+  add('scbell scglobe scupdown scplaster', (k) => { const c = k.ctx; c.beginPath(); c.ellipse(0, k.y, k.w / 2, k.h, 0, 0, Math.PI); c.closePath(); c.fill(); c.stroke(); });
+  add('vanitybar', (k) => { line(k, k.x, k.y * 0.7, -k.x, k.y * 0.7); for (let i = 0; i < 3; i++) dot(k, k.x + (k.w * (i + 0.5)) / 3, 0, Math.min(k.w / 8, k.h * 0.4)); });
   add('track', (k) => { line(k, k.x, 0, -k.x, 0); for (let i = 0; i < 4; i++) dot(k, k.x + (k.w * (i + 0.5)) / 4, 0, k.h / 2); });
   add('tube', (k) => { k.rect(k.x, k.y, k.w, k.h, k.h / 2); line(k, k.x + k.h / 2, 0, -k.x - k.h / 2, 0); });
   add('panellight', (k) => { k.rect(k.x, k.y, k.w, k.h); cross(k, k.x, k.y, k.w, k.h); k.rect(k.x + k.w * 0.25, k.y + k.h * 0.25, k.w * 0.5, k.h * 0.5); });

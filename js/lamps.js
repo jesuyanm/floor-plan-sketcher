@@ -29,7 +29,13 @@
   /* How high the ceiling is over the foot of a fitting, and where a flush one starts. */
   const reach = (k, usual) => (k.base > 0 ? Math.max(0.3, k.tall - k.base) : k.high(usual));
   const flush = (k, deep) => (k.base > 0 ? 0 : k.tall - deep);
-  const canopy = (T, x, y, top, c) => turn(T, x, y, [[0.012, top - 0.045], [0.04, top - 0.035], [0.062, top - 0.014], [0.062, top]], c);
+  /* The plate that fixes a fitting to the ceiling: a stepped disc with a collar and two screws, big enough to see. */
+  const canopy = (T, x, y, top, c, r = 0.075) => {
+    turn(T, x, y, [[0.011, top - 0.05], [0.02, top - 0.046], [0.022, top - 0.03], [r * 0.9, top - 0.027], [r, top - 0.02], [r, top - 0.004], [r + 0.008, top - 0.003], [r + 0.008, top]], c, { inkRows: [3, 4, 5, 7], sides: 36 });
+    for (const s of [-1, 1]) ball(T, x + s * r * 0.55, y, top - 0.029, 0.007, CHROME);
+  };
+  /* The long plate under which a bar of lights hangs from two or more stems. */
+  const plate = (T, half, deep, top, c) => T.stack([[top - 0.03, half - 0.012, -deep + 0.008, deep - 0.008, 0.02], [top - 0.022, half, -deep, deep, 0.025], [top, half, -deep, deep, 0.025]], c, { inkRows: [0, 1, 2] });
   const stem = (T, x, y, from, c, top) => {
     T.tube([[x, y, from], [x, y, top - 0.03]], 0.005, c, { steps: 2, sides: 8 });
     ball(T, x, y, from + 0.012, 0.011, c);
@@ -109,6 +115,290 @@
       turn(T, x, y, [[0.022, H], [0.022, H + 0.03], [0.012, H + 0.045]], BRASS);
       stem(T, x, y, H + 0.04, BLACK, reach(k, 0.75));
     });
+  };
+
+  /* ---------- more hanging lights ---------- */
+  const rod = (T, a, b, c, r = 0.006) => T.tube([a, b], r, c, { steps: 2, sides: 8, dome: false });
+  const bulbAt = (T, x, y, z, r) => ball(T, x, y, z, r, GLOW);
+  /* Arms from a middle out to candle bulbs. */
+  const chandelier = (k) => {
+    const T = tools(k), r = Math.min(k.w, k.h) / 2 * 0.9, top = reach(k, 0.9);
+    turn(T, 0, 0, [[0.012, 0.04], [0.05, 0.08], [0.028, 0.14], [0.018, 0.34], [0.04, 0.38], [0.012, 0.42]], BRASS);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU, x = Math.cos(a) * r, y = Math.sin(a) * r;
+      T.tube([[x * 0.06, y * 0.06, 0.13], [x * 0.55, y * 0.55, 0.05], [x * 0.88, y * 0.88, 0.07], [x, y, 0.15]], 0.008, BRASS, { steps: 16 });
+      turn(T, x, y, [[0.012, 0.14], [0.034, 0.165], [0.03, 0.17]], BRASS);
+      rod(T, [x, y, 0.165], [x, y, 0.27], WHITE, 0.011);
+      bulbAt(T, x, y, 0.29, 0.02);
+    }
+    stem(T, 0, 0, 0.42, BRASS, top);
+  };
+  /* A black cage with a row of bulbs, on two stems under one long plate. */
+  const cage = (k) => {
+    const T = tools(k), { hw, w, box } = k, top = reach(k, 0.9), d = 0.075, e = 0.014, H = 0.22;
+    for (const z of [0, H]) { for (const y of [-d, d - e]) box(-hw, y, w, e, z, z + e, BLACK); for (const x of [-hw, hw - e]) box(x, -d, e, 2 * d, z, z + e, BLACK); }
+    for (const x of [-hw, hw - e]) for (const y of [-d, d - e]) box(x, y, e, e, 0, H, BLACK);
+    box(-hw, -0.012, w, 0.024, H, H + e, BLACK);
+    const n = Math.max(3, Math.round(w / 0.2));
+    for (let i = 0; i < n; i++) { const x = -hw + (w / n) * (i + 0.5); rod(T, [x, 0, 0.17], [x, 0, H], BRASS, 0.012); turn(T, x, 0, [[0.008, 0.06], [0.03, 0.085], [0.028, 0.12], [0.012, 0.17]], GLOW, { inkRows: [] }); }
+    for (let i = 1; i < n; i++) { const x = -hw + (w / n) * i; for (const y of [-d + e / 2, d - e / 2]) T.path([[x - w / n / 2, y, e], [x + w / n / 2, y, H]]); }
+    for (const x of [-w * 0.28, w * 0.28]) rod(T, [x, 0, H], [x, 0, top - 0.03], BLACK);
+    plate(T, w * 0.34, 0.055, top, BLACK);
+  };
+  const lantern = (k) => {
+    const T = tools(k);
+    row(k, (x, y, r) => {
+      const q = r * 0.82, t = q * 2.5, e = 0.012, { box } = k;
+      for (const z of [0, t - e]) for (const s of [-q, q - e]) { box(x - q, y + s, 2 * q, e, z, z + e, BLACK); box(x + s, y - q, e, 2 * q, z, z + e, BLACK); }
+      for (const sx of [-q, q - e]) for (const sy of [-q, q - e]) box(x + sx, y + sy, e, e, 0, t, BLACK);
+      for (const s of [-q + e / 2, q - e / 2 - 0.002]) { box(x - q + e, y + s, 2 * (q - e), 0.002, e, t - e, '#cfe2e4', { alpha: 0.2 }); box(x + s, y - q + e, 0.002, 2 * (q - e), e, t - e, '#cfe2e4', { alpha: 0.2 }); }
+      rod(T, [x, y, e], [x, y, t * 0.4], BRASS, 0.008);
+      for (const s of [-0.035, 0.035]) { rod(T, [x, y, t * 0.39], [x + s, y, t * 0.39], BRASS, 0.005); rod(T, [x + s, y, t * 0.39], [x + s, y, t * 0.52], WHITE, 0.008); bulbAt(T, x + s, y, t * 0.57, 0.017); }
+      for (const [sx, sy] of [[-q, -q], [q, -q], [q, q], [-q, q]]) rod(T, [x + sx * 0.96, y + sy * 0.96, t - e], [x, y, t + q * 0.7], BLACK, 0.006);
+      stem(T, x, y, t + q * 0.68, BLACK, reach(k, 0.75));
+    });
+  };
+  const slimBar = (k) => {
+    const T = tools(k), { hw, w, box } = k, top = reach(k, 0.75);
+    box(-hw, -0.03, w, 0.06, 0.012, 0.055, BLACK);
+    box(-hw + 0.012, -0.022, w - 0.024, 0.044, 0, 0.012, GLOW);
+    for (const x of [-w * 0.3, w * 0.3]) rod(T, [x, 0, 0.055], [x, 0, top - 0.03], BLACK, 0.004);
+    plate(T, w * 0.36, 0.045, top, BLACK);
+  };
+  const globeBar = (k) => {
+    const T = tools(k), { hw, w, box } = k, top = reach(k, 0.75), n = Math.max(3, Math.round(w / 0.3)), r = Math.min(0.08, w / n / 2.4);
+    box(-hw, -0.012, w, 0.024, r * 2 + 0.07, r * 2 + 0.094, BRASS);
+    for (let i = 0; i < n; i++) {
+      const x = -hw + (w / n) * (i + 0.5);
+      ball(T, x, 0, r, r, '#f8f4ea', { inkRows: [6] });
+      turn(T, x, 0, [[r * 0.36, r * 1.9], [r * 0.3, r * 2.14], [0.012, r * 2.2]], BRASS);
+      rod(T, [x, 0, r * 2.1], [x, 0, r * 2 + 0.07], BRASS);
+    }
+    for (const x of [-w * 0.28, w * 0.28]) rod(T, [x, 0, r * 2 + 0.09], [x, 0, top - 0.03], BRASS);
+    plate(T, w * 0.34, 0.05, top, BRASS);
+  };
+  const longShade = (k) => {
+    const T = tools(k), { hw, hd, w, h, box } = k, top = reach(k, 0.75), t = 0.24;
+    box(-hw, -hd, w, h, 0.008, t, '#e9e0cd');
+    for (const z of [0, t]) box(-hw - 0.004, -hd - 0.004, w + 0.008, h + 0.008, z, z + 0.012, BRASS);
+    box(-hw + 0.02, -hd + 0.02, w - 0.04, h - 0.04, 0.002, 0.008, GLOW);
+    for (const x of [-w * 0.3, w * 0.3]) rod(T, [x, 0, t + 0.012], [x, 0, top - 0.03], BRASS);
+    plate(T, w * 0.36, 0.055, top, BRASS);
+  };
+  /* A wide shallow ribbed dome in milk glass, on a brass rod. */
+  const ribDome = (k) => {
+    const T = tools(k);
+    row(k, (x, y, r) => {
+      shade(T, x, y, [[r * 0.82, 0], [r, r * 0.16], [r * 0.98, r * 0.36], [r * 0.6, r * 0.52], [r * 0.56, r * 0.66], [r * 0.3, r * 0.74]], '#f6f2e8', { flute: 0.022, ribs: 30 });
+      ball(T, x, y, r * 0.1, r * 0.24, GLOW);
+      turn(T, x, y, [[r * 0.32, r * 0.72], [r * 0.24, r * 0.8], [0.016, r * 0.84], [0.016, r * 0.96]], BRASS, { inkRows: [0, 1, 2] });
+      stem(T, x, y, r * 0.94, BRASS, reach(k, 0.75));
+    });
+  };
+  /* A paper lantern: a soft round shade on fine wire hoops. */
+  const paper = (k) => {
+    const T = tools(k), r = Math.min(k.w, k.h) / 2;
+    const prof = Array.from({ length: 17 }, (_, i) => { const a = -1.35 + (i / 16) * 2.7; return [r * Math.cos(a), r * 0.82 + r * 0.82 * Math.sin(a)]; });
+    T.lathe(prof, '#f7f1e2', { sides: 40, mat: 'plain', caps: false });
+    for (let i = 0; i < prof.length; i += 1) circle(T, 0, 0, prof[i][0] + 0.002, prof[i][1]);
+    const top = prof[16][1];
+    turn(T, 0, 0, [[prof[16][0], top], [prof[16][0] * 0.7, top + 0.012], [0.01, top + 0.02]], BLACK);
+    stem(T, 0, 0, top + 0.015, BLACK, reach(k, 0.75));
+  };
+  /* Curved white leaves in three rings round the bulb. */
+  const petals = (k) => {
+    const T = tools(k), r = Math.min(k.w, k.h) / 2;
+    for (const [ring3, n, out, z, tall] of [[0, 7, 1, 0, 0.5], [1, 6, 0.82, 0.34, 0.5], [2, 5, 0.56, 0.66, 0.46]]) {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU + ring3 * 0.45, rows = [];
+        for (let j = 0; j <= 8; j++) {
+          const t = j / 8, rr = r * out * (1.02 - 0.62 * t * t), half = 0.5 * Math.sin(Math.PI * Math.min(0.97, 0.08 + t * 0.84)) * (TAU / n), zz = r * (z + tall * t);
+          rows.push([-1, 0, 1].map((e) => [Math.cos(a + e * half) * rr * (e ? 0.96 : 1.04), Math.sin(a + e * half) * rr * (e ? 0.96 : 1.04), zz]));
+        }
+        T.skin(rows, '#f6f3ea', { mat: 'gloss', inkCols: [0, 2], inkRows: [0, 8] });
+      }
+    }
+    ball(T, 0, 0, r * 0.5, r * 0.26, GLOW);
+    turn(T, 0, 0, [[r * 0.2, r * 1.1], [r * 0.14, r * 1.2], [0.012, r * 1.26]], BRASS);
+    stem(T, 0, 0, r * 1.24, BRASS, reach(k, 0.75));
+  };
+  /* Two lit rings at a tilt to each other, hung on fine wires. */
+  const halo = (k) => {
+    const T = tools(k), R = Math.min(k.w, k.h) / 2, top = reach(k, 0.9);
+    for (const [r, z, tx, ty] of [[R, 0.12, 0.12, 0.04], [R * 0.66, 0.3, -0.16, -0.06]]) {
+      const at = (i, dr, dz) => { const a = (i / 48) * TAU, x = Math.cos(a) * (r + dr), y = Math.sin(a) * (r + dr); return [x, y, z + dz + x * tx + y * ty]; };
+      T.tube(Array.from({ length: 49 }, (_, i) => at(i, 0, 0)), 0.016, BRASS, { steps: 96, sides: 8, dome: false });
+      T.tube(Array.from({ length: 49 }, (_, i) => at(i, -0.004, -0.014)), 0.007, GLOW, { steps: 96, sides: 6, dome: false });
+      for (let j = 0; j < 3; j++) rod(T, at(j * 16, 0, 0.012), [0, 0, top - 0.03], CHROME, 0.0018);
+    }
+    canopy(T, 0, 0, top, BRASS, 0.11);
+  };
+  /* A balanced mobile: thin black arms at different heights, each ending in an opal globe or a brass disc. */
+  const mobile = (k) => {
+    const T = tools(k), { hw, hd } = k, top = reach(k, 1.0);
+    const arm = (z, ax, ay, bx, by) => {
+      const a = [ax * hw, ay * hd, z], b = [bx * hw, by * hd, z], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z];
+      T.tube([a, [m[0], m[1], z + 0.05], b], 0.006, BLACK, { steps: 24, sides: 8 });
+      return [a, [m[0], m[1], z + 0.035], b];
+    };
+    const [a, m, b] = arm(0.52, -0.72, -0.2, 0.62, 0.16);
+    stem(T, m[0], m[1], m[2], BLACK, top);
+    const [c, n, d] = arm(0.34, a[0] / hw - 0.2, a[1] / hd - 0.55, a[0] / hw + 0.2, a[1] / hd + 0.55);
+    rod(T, a, n, BLACK, 0.003);
+    for (const [p, r] of [[c, 0.075], [d, 0.055]]) { rod(T, p, [p[0], p[1], p[2] - 0.1], BLACK, 0.003); ball(T, p[0], p[1], p[2] - 0.1 - r, r, '#f8f4ea', { inkRows: [6] }); }
+    const [e, o, f] = arm(0.2, b[0] / hw - 0.3, b[1] / hd - 0.5, b[0] / hw + 0.3, b[1] / hd + 0.5);
+    rod(T, b, o, BLACK, 0.003);
+    rod(T, e, [e[0], e[1], 0.12], BLACK, 0.003); ball(T, e[0], e[1], 0.07, 0.062, '#f8f4ea', { inkRows: [6] });
+    turn(T, f[0], f[1], [[0.004, 0.06], [0.1, 0.066], [0.1, 0.078], [0.004, 0.082]], BRASS);
+    rod(T, f, [f[0], f[1], 0.08], BLACK, 0.003);
+  };
+  /* A cloud of clear glass globes at different drops from one round plate. */
+  const bubbles = (k) => {
+    const T = tools(k), R = Math.min(k.w, k.h) / 2, top = reach(k, 1.0);
+    canopy(T, 0, 0, top, BRASS, R * 0.55);
+    for (const [u, v, z, s] of [[0, 0, 0.04, 0.3], [-0.62, 0.15, 0.3, 0.24], [0.55, -0.35, 0.22, 0.27], [0.3, 0.6, 0.42, 0.22], [-0.25, -0.62, 0.48, 0.2], [0.66, 0.3, 0.6, 0.17], [-0.55, -0.2, 0.68, 0.16]]) {
+      const x = u * R, y = v * R, r = s * R;
+      glass(T, x, y, Array.from({ length: 13 }, (_, i) => { const a = -Math.PI / 2 + (i / 12) * (Math.PI - 0.3); return [Math.max(0.008, r * Math.cos(a)), z + r + r * Math.sin(a)]; }), '#cfe2e4', 0.24, { sides: 32 });
+      circle(T, x, y, r, z + r);
+      bulbAt(T, x, y, z + r, r * 0.22);
+      turn(T, x, y, [[r * 0.3, z + r * 1.95], [r * 0.24, z + r * 2.2], [0.008, z + r * 2.3]], BRASS);
+      rod(T, [x, y, z + r * 2.25], [x * 0.5, y * 0.5, top - 0.03], BLACK, 0.0025);
+    }
+  };
+  /* One lit band looping through the air. */
+  const ribbon = (k) => {
+    const T = tools(k), { hw, hd } = k, top = reach(k, 0.9);
+    const at = (t, dz) => { const a = t * TAU; return [Math.cos(a) * hw * 0.95, Math.sin(2 * a) * hd * 0.8, 0.16 + Math.sin(3 * a) * 0.11 + dz]; };
+    const pts = (dz) => Array.from({ length: 65 }, (_, i) => at(i / 64, dz));
+    T.tube(pts(0), 0.018, BRASS, { steps: 128, sides: 8, dome: false, squash: 1.8 });
+    T.tube(pts(-0.02), 0.008, GLOW, { steps: 128, sides: 6, dome: false });
+    for (const t of [0.08, 0.42, 0.75]) rod(T, at(t, 0.02), [0, 0, top - 0.03], CHROME, 0.0018);
+    canopy(T, 0, 0, top, BRASS, 0.11);
+  };
+
+  /* ---------- close to the ceiling ---------- */
+  /* Where the plate goes: up against the ceiling whatever height the fitting was given. */
+  const under = (k, deep) => (k.base > 0 ? k.tall - k.base : k.high(deep));
+  const dish = (T, top, r, c) => turn(T, 0, 0, [[r * 0.55, top - 0.026], [r * 0.95, top - 0.022], [r, top - 0.014], [r, top]], c, { sides: 40, inkRows: [1, 2, 3] });
+  const builder = (k) => { // the plain frosted bowl every new house comes with
+    const T = tools(k), r = Math.min(k.w, k.h) / 2, top = under(k, 0.12);
+    dish(T, top, r, CHROME);
+    T.lathe([[0.012, top - 0.11], [r * 0.45, top - 0.098], [r * 0.78, top - 0.068], [r * 0.9, top - 0.026]], '#f9f7f0', { sides: 40, mat: 'gloss', caps: false, inkRows: [3] });
+    turn(T, 0, 0, [[0.004, top - 0.128], [0.014, top - 0.12], [0.01, top - 0.108]], CHROME);
+  };
+  const drum = (k) => { // a brass drum with a lit diffuser
+    const T = tools(k), r = Math.min(k.w, k.h) / 2, top = under(k, 0.13);
+    dish(T, top, r * 0.7, BRASS);
+    turn(T, 0, 0, [[r * 0.95, top - 0.07], [r, top - 0.064], [r, top - 0.022], [r * 0.95, top - 0.018]], BRASS, { sides: 44, inkRows: [0, 1, 2, 3], caps: false });
+    T.lathe([[0.012, top - 0.132], [r * 0.6, top - 0.128], [r * 0.9, top - 0.11], [r * 0.93, top - 0.068]], '#fbf4e2', { sides: 44, mat: 'gloss', caps: false, inkRows: [3] });
+  };
+  const schoolhouse = (k) => { // an opal schoolhouse glass on a brass fitter
+    const T = tools(k), r = Math.min(k.w, k.h) / 2, top = under(k, 0.28);
+    dish(T, top, r * 0.62, BRASS);
+    turn(T, 0, 0, [[r * 0.45, top - 0.075], [r * 0.5, top - 0.065], [r * 0.34, top - 0.026]], BRASS, { inkRows: [0, 1] });
+    T.lathe([[0.012, top - 0.27], [r * 0.45, top - 0.26], [r * 0.78, top - 0.232], [r * 0.99, top - 0.185], [r, top - 0.15], [r * 0.82, top - 0.11], [r * 0.48, top - 0.092], [r * 0.45, top - 0.074]], '#f9f5ea', { sides: 44, mat: 'gloss', caps: false, inkRows: [4] });
+  };
+  const linenDrum = (k) => { // a linen drum held just under the ceiling
+    const T = tools(k), r = Math.min(k.w, k.h) / 2, top = under(k, 0.26);
+    canopy(T, 0, 0, top, BRASS, 0.08);
+    rod(T, [0, 0, top - 0.1], [0, 0, top - 0.03], BRASS, 0.012);
+    T.lathe([[r, top - 0.25], [r, top - 0.09]], LINEN, { sides: 48, mat: 'plain', caps: false, inkRows: [0, 1] });
+    T.lathe([[0.01, top - 0.248], [r * 0.99, top - 0.246]], GLOW, { sides: 48, mat: 'plain', caps: false });
+    for (const z of [top - 0.25, top - 0.09]) circle(T, 0, 0, r * 1.005, z);
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; rod(T, [0, 0, top - 0.095], [Math.cos(a) * r, Math.sin(a) * r, top - 0.095], BRASS, 0.004); }
+    turn(T, 0, 0, [[0.004, top - 0.272], [0.016, top - 0.262], [0.008, top - 0.248]], BRASS);
+  };
+  const sputnik = (k) => { // a brass hub with bulbs on spokes in every direction
+    const T = tools(k), R = Math.min(k.w, k.h) / 2, top = under(k, 0.36), z = top - 0.2;
+    canopy(T, 0, 0, top, BRASS, 0.08);
+    rod(T, [0, 0, z], [0, 0, top - 0.03], BRASS, 0.011);
+    ball(T, 0, 0, z, 0.05, BRASS);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU, dz = [0.1, -0.13, 0.02, -0.06, 0.13][i % 5], s = i % 2 ? 1 : 0.74, p = [Math.cos(a) * R * s, Math.sin(a) * R * s, z + dz];
+      rod(T, [0, 0, z], p, BRASS, 0.0055);
+      turn(T, p[0], p[1], [[0.006, p[2] - 0.016], [0.017, p[2] - 0.008], [0.017, p[2] + 0.008], [0.006, p[2] + 0.016]], BRASS);
+      bulbAt(T, p[0] + Math.cos(a) * 0.028, p[1] + Math.sin(a) * 0.028, p[2], 0.024);
+    }
+  };
+  const alabaster = (k) => { // a thick veined stone disc, lit from within
+    const T = tools(k), r = Math.min(k.w, k.h) / 2, top = under(k, 0.1);
+    dish(T, top, r * 0.5, BRASS);
+    turn(T, 0, 0, [[r * 0.9, top - 0.09], [r, top - 0.08], [r, top - 0.036], [r * 0.94, top - 0.026]], '#efe6d4', { sides: 48, inkRows: [0, 3] });
+    T.lathe([[0.012, top - 0.093], [r * 0.9, top - 0.09]], '#f4ead6', { sides: 48, mat: 'gloss', caps: false });
+    for (const [a0, a1] of [[0.3, 1.9], [2.6, 3.8], [4.5, 5.9]]) T.path(Array.from({ length: 9 }, (_, i) => { const t = i / 8, a = a0 + (a1 - a0) * t, rr = r * (0.3 + 0.55 * t + 0.08 * Math.sin(t * 9)); return [Math.cos(a) * rr, Math.sin(a) * rr, top - 0.0945]; }));
+    turn(T, 0, 0, [[0.004, top - 0.112], [0.018, top - 0.102], [0.008, top - 0.092]], BRASS);
+  };
+  const crystal = (k) => { // two tiers of faceted drops
+    const T = tools(k), R = Math.min(k.w, k.h) / 2, top = under(k, 0.24);
+    dish(T, top, R, CHROME);
+    for (const [r, drop, n] of [[R * 0.92, 0.12, 22], [R * 0.56, 0.18, 14], [R * 0.22, 0.23, 7]]) {
+      circle(T, 0, 0, r, top - 0.032);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU, x = Math.cos(a) * r, y = Math.sin(a) * r;
+        rod(T, [x, y, top - 0.026], [x, y, top - drop + 0.03], CHROME, 0.0016);
+        T.lathe([[0.002, top - drop - 0.012], [0.013, top - drop + 0.012], [0.002, top - drop + 0.036]], '#e4f0f4', { cx: x, cy: y, sides: 6, mat: 'gloss', alpha: 0.6, caps: false, inkRows: [1] });
+      }
+    }
+    bulbAt(T, 0, 0, top - 0.08, 0.04);
+  };
+  const cageFlush = (k) => {
+    const T = tools(k), r = Math.min(k.w, k.h) / 2, top = under(k, 0.22);
+    dish(T, top, r * 0.8, BLACK);
+    bulbAt(T, 0, 0, top - 0.11, 0.045);
+    for (const [s, z] of [[1, 0.03], [0.94, 0.1], [0.62, 0.18]]) T.tube(Array.from({ length: 33 }, (_, i) => [Math.cos((i / 32) * TAU) * r * s * 0.8, Math.sin((i / 32) * TAU) * r * s * 0.8, top - z]), 0.006, BLACK, { steps: 64, sides: 6, dome: false });
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, at = (s, z) => [Math.cos(a) * r * s * 0.8, Math.sin(a) * r * s * 0.8, top - z]; T.tube([at(1, 0.026), at(0.98, 0.1), at(0.62, 0.18), [0, 0, top - 0.2]], 0.005, BLACK, { steps: 18, sides: 6 }); }
+  };
+
+  /* ---------- on the wall ---------- */
+  /* A wall fitting hangs from the back of its box, at its own height off the floor. */
+  const onWall = (k, usual) => (k.el.lift > 0 ? 0 : usual);
+  const back = (T, k, z, c, r = 0.055) => T.tube([[0, -k.hd, z], [0, -k.hd + 0.022, z]], r, c, { steps: 2, sides: 24, dome: false });
+  const bellSconce = (k) => { // a fluted glass bell on a curved brass arm
+    const T = tools(k), z = onWall(k, 1.7), out = -k.hd + 0.13;
+    back(T, k, z + 0.14, BRASS);
+    T.tube([[0, -k.hd + 0.02, z + 0.14], [0, -k.hd + 0.07, z + 0.24], [0, out, z + 0.25], [0, out, z + 0.2]], 0.01, BRASS, { steps: 18 });
+    turn(T, 0, out, [[0.03, z + 0.17], [0.034, z + 0.19], [0.016, z + 0.205]], BRASS);
+    bulbAt(T, 0, out, z + 0.1, 0.028);
+    shade(T, 0, out, [[0.085, z + 0.02], [0.072, z + 0.07], [0.05, z + 0.135], [0.03, z + 0.17]], '#f6f1e4', { flute: 0.03, ribs: 16 });
+  };
+  const globeSconce = (k) => {
+    const T = tools(k), z = onWall(k, 1.7), r = Math.min(0.09, k.w * 0.4), out = -k.hd + r + 0.03;
+    back(T, k, z + r, BRASS, 0.062);
+    rod(T, [0, -k.hd + 0.02, z + r], [0, out - r * 0.9, z + r], BRASS, 0.014);
+    ball(T, 0, out, z + r, r, '#f8f4ea', { inkRows: [6] });
+    T.tube([[0, out - r * 0.94, z + r], [0, out - r * 0.72, z + r]], r * 0.45, BRASS, { steps: 2, sides: 20, dome: false });
+  };
+  const updown = (k) => { // a cylinder that washes light up and down the wall
+    const T = tools(k), z = onWall(k, 1.6), out = -k.hd + 0.075;
+    back(T, k, z + 0.14, BLACK, 0.045);
+    rod(T, [0, -k.hd + 0.02, z + 0.14], [0, out, z + 0.14], BLACK, 0.012);
+    turn(T, 0, out, [[0.04, z], [0.044, z + 0.008], [0.044, z + 0.272], [0.04, z + 0.28]], BLACK, { inkRows: [0, 1, 2, 3] });
+    for (const zz of [z - 0.001, z + 0.281]) turn(T, 0, out, [[0.004, zz], [0.032, zz]], GLOW, { caps: false });
+  };
+  const plasterSconce = (k) => { // a plaster half bowl that throws light up the wall
+    const T = tools(k), z = onWall(k, 1.7), r = Math.min(k.hw, 0.16), deep = Math.min(k.h, 0.12);
+    const rows = Array.from({ length: 9 }, (_, j) => { const t = j / 8, s = Math.sin((t * Math.PI) / 2); return Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * Math.PI; return [Math.cos(a) * r * Math.max(0.06, s), -k.hd + Math.sin(a) * deep * Math.max(0.06, s), z + t * 0.14]; }); });
+    T.skin(rows, '#efeae0', { mat: 'plain', inkRows: [8], inkCols: [0, 16] });
+    T.path(rows[8]);
+    bulbAt(T, 0, -k.hd + deep * 0.4, z + 0.11, 0.025);
+  };
+  const vanityBar = (k) => { // the bar of glass shades over a bathroom mirror
+    const T = tools(k), { hw, w } = k, z = onWall(k, 2.0), n = Math.max(2, Math.min(5, Math.round(w / 0.2))), out = -k.hd + 0.1;
+    k.box(-hw * 0.9, -k.hd, w * 0.9, 0.022, z + 0.16, z + 0.22, CHROME);
+    for (let i = 0; i < n; i++) {
+      const x = -hw + (w / n) * (i + 0.5);
+      T.tube([[x, -k.hd + 0.02, z + 0.19], [x, out - 0.02, z + 0.21], [x, out, z + 0.165]], 0.009, CHROME, { steps: 12 });
+      turn(T, x, out, [[0.028, z + 0.13], [0.03, z + 0.15], [0.012, z + 0.17]], CHROME);
+      bulbAt(T, x, out, z + 0.08, 0.026);
+      shade(T, x, out, [[0.062, z + 0.02], [0.055, z + 0.07], [0.032, z + 0.13]], '#f7f4ea');
+    }
+  };
+  /* A plate and stem for a hung light that comes as a model of its own, so it is fixed to something. */
+  const fixing = (b3kit, x, y, from, top, c, along) => {
+    const T = tools(b3kit);
+    if (along) { plate(T, along, 0.045, top, c); return; }
+    if (top - from > 0.06) rod(T, [x, y, from - 0.02], [x, y, top - 0.03], BLACK, 0.004);
+    canopy(T, x, y, top, c);
   };
 
   /* ---------- lamps that stand ---------- */
@@ -361,12 +651,16 @@
     domependant: dome(BLACK, BRASS), brasspendant: dome(BRASS, BRASS), pendant: dome('#e9e6df', BRASS),
     pdblack: dome(BLACK, BRASS), pdbrass: dome(BRASS, BRASS), pdsage: dome('#7f8d74', BRASS),
     pdopal: globe('opal'), pdglobe: globe('clear'), pdflute: globe('flute'), pdrattan: rattan, pdpleat: pleated, pdcyl: cylinder,
+    chandelier, linearpendant: cage, pdlantern: lantern, pdbar: slimBar, pdglobebar: globeBar, pdshade: longShade,
+    pdribdome: ribDome, pdpaper: paper, pdpetal: petals, chhalo: halo, chmobile: mobile, chbubbles: bubbles, chribbon: ribbon,
+    fmbuilder: builder, fmdrum: drum, fmschool: schoolhouse, fmlinen: linenDrum, fmsputnik: sputnik, fmalabaster: alabaster, fmcrystal: crystal, fmcage: cageFlush,
+    scbell: bellSconce, scglobe: globeSconce, scupdown: updown, scplaster: plasterSconce, vanitybar: vanityBar,
     lamp: floorLamp, tablelamp: tableLamp, sconce, jointlamp: jointLamp, streetlamp: lampPost, branchlight: branches,
     ceilinglight: flushLight, recessed: downlight, tube: tubeLight, panellight: panelLight, track: trackLight, underlight: underStrip,
     ceilingfan: fan, smoke, codetector: carbon, doorbell, camera, skylight, hatch: floorHatch, lift,
   };
 
-  const Lamps = { DRAW, FANS };
+  const Lamps = { DRAW, FANS, fixing };
   if (typeof module !== 'undefined' && module.exports) module.exports = Lamps;
   else root.Lamps = Lamps;
 })(this);

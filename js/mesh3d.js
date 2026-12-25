@@ -229,6 +229,7 @@
     /* An imported model: its triangles, placed by `place` (model x, y, z to world), in its own colours. Its normals,
        finishes and edges are worked out once for each model (see shapeOf), so placing it again is only arithmetic.
        `place` must be a scale, turn, mirror and shift. */
+    const verts = (model) => shapeOf(model).verts;
     function mesh(model, place) {
       const shape = shapeOf(model), { verts, normals, paint } = shape;
       const o = place(0, 0, 0), axis = [place(1, 0, 0), place(0, 1, 0), place(0, 0, 1)].map((p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]]);
@@ -309,7 +310,7 @@
       });
     }
     const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
-    const api = { prism, shell, mesh, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
+    const api = { prism, shell, mesh, verts, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
     api.quad = (pts, colour, alpha = 1, up = false, inked = true) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -1064,6 +1065,24 @@
       const raw = root.Models && root.Models.get(el.model), model = raw && root.Models.dressed ? root.Models.dressed(raw, el.parts) : raw;
       if (!model) return box(-w / 2, -h / 2, w, h, 0, high(0.5), C.grey);
       const sx = w / model.dims.w, sz = h / model.dims.d, sy = el.tall > 0 ? el.tall / model.dims.h : Math.sqrt(sx * sz);
+      if (base > 0 && /pendant|chandelier/i.test(el.item || '')) { // fixed to the ceiling by a plate at each cord, not hanging from nothing
+        const Lamps = typeof module !== 'undefined' && module.exports ? require('./lamps.js') : root.Lamps;
+        const top = model.dims.h * sy, ends = [], slack = /set of/i.test(el.item) ? 0.3 : 0.02; // cords of a set need not be one length
+        const verts = b3.verts(model); // looked at only, to find where its cords end
+        for (let i = 0; i < verts.length; i += 3) {
+          const x = verts[i], y = verts[i + 1], z = verts[i + 2];
+          if (y * sy > top - slack) {
+            const q = at(x * sx, z * sz), near = ends.find((e) => Math.hypot(e.x - q.x, e.y - q.y) < 0.14);
+            if (!near) ends.push({ x: q.x, y: q.y, wide: 0, hi: y * sy });
+            else { near.wide = Math.max(near.wide, Math.hypot(near.x - q.x, near.y - q.y)); near.hi = Math.max(near.hi, y * sy); }
+          }
+        }
+        for (const e of ends.slice(0, 6)) {
+          if (e.wide > 0.035 && tall - base - top < 0.05) continue; // it has a plate of its own, already up there
+          const world = (x, y, z) => [e.x + x, base + z, e.y + y];
+          Lamps.fixing({ b3, world, normal: (x, y, z) => [x, z, y] }, 0, 0, e.hi, Math.max(tall - base, top), '#c2a46a');
+        }
+      }
       return b3.mesh(model, (x, y, z) => { const q = at(x * sx, z * sz); return [q.x, base + y * sy, q.y]; });
     }
 
