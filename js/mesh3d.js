@@ -1242,7 +1242,7 @@
         box(-w / 2, -h / 2, w, deep, top - 0.02, top, C.wood); box(-w / 2, -h / 2, w, 0.02, 0.06, top, C.wood); // the top and back
         box(-w / 2, -h / 2, w, deep, 0.06, 0.08, C.wood);
       });
-      group('plinth', () => box(-w / 2 + 0.02, -h / 2, w - 0.04, h, 0, 0.06, C.darkwood));
+      group('plinth', () => box(-w / 2 + 0.02, -h / 2, w - 0.04, h, 0, 0.06, C.wood));
       group('shelf', () => box(-w / 2 + 0.02, -h / 2 + 0.02, w - 0.04, deep - 0.04, top - 0.38, top - 0.36, C.wood));
       group('rail', () => box(-w / 2 + 0.03, -h / 2 + deep / 2 - 0.012, w - 0.06, 0.024, top - 0.5, top - 0.476, C.metal));
       for (let i = 0; i < doors; i++) group(`d${i + 1}`, () => D.shaker((u, uw, out, thick, y0, y1, c, o) => box(u, h / 2 - 0.022 + out, uw, thick, y0, y1, c, o),
@@ -1276,7 +1276,7 @@
         return;
       }
       const units = P.runUnits(el), alongX = w >= h, len = alongX ? w : h, gap = 0.003;
-      group('toe', () => box(-w / 2 + 0.02, -h / 2, w - 0.04, h - 0.05, 0, 0.1, C.darkwood));
+      group('toe', () => box(-w / 2 + 0.02, -h / 2, w - 0.04, h - 0.05, 0, 0.1, C.wood));
       for (let i = 0; i < units; i++) {
         const from = -len / 2 + (i * len) / units + gap, size = len / units - 2 * gap;
         group(`u${i + 1}`, () => {

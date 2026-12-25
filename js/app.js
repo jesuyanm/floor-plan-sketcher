@@ -7000,6 +7000,16 @@
   };
   const spans = new WeakMap(); // the lowest and highest point of each piece, for choosing it by touch
   function boxOf(el) {
+    if (el.a && el.b) { // a wall, door or window: a box along its line
+      const long = G.dist(el.a, el.b), turn = Math.atan2(el.b.y - el.a.y, el.b.x - el.a.x), c = G.mid(el.a, el.b);
+      let lo = 0, hi = wallHeight();
+      if (el.type !== 'wall') {
+        lo = el.type === 'window' ? (el.lift !== undefined ? el.lift : 0.9) : 0;
+        hi = Math.min(wallHeight(), lo + (el.tall > 0 ? el.tall : el.type === 'window' ? 1.2 : 2.1));
+      }
+      const thick = el.type === 'wall' ? el.thick || state.wallThickness || 0.11 : window.Walls.thicknessAt(state.elements, c, state.wallThickness) + 0.06;
+      return { el, c, w: long, h: thick, angle: turn, lo, hi };
+    }
     let span = spans.get(el);
     if (!span || span.ceiling !== wallHeight()) {
       const mesh = window.Mesh3D.build([el], { height: wallHeight(), usual: state.wallThickness });
@@ -7062,6 +7072,17 @@
     }
     $('three-edit-add').setAttribute('aria-pressed', String(open));
   }
+  /* So is the panel for the chosen thing: editing in 3D has everything editing on the plan has. */
+  let inspectorHome = null;
+  function borrowInspector(open) {
+    const panel = $('inspector');
+    if (open && !inspectorHome) { inspectorHome = { parent: panel.parentNode, next: panel.nextSibling }; $('three').append(panel); }
+    else if (!open && inspectorHome) {
+      inspectorHome.parent.insertBefore(panel, inspectorHome.next);
+      inspectorHome = null;
+    }
+  }
+  $('sel-close').addEventListener('click', () => { if (edit3d) edit3d.refresh(); });
   /* Where a piece added from the 3D view lands: the floor in the middle of the picture. */
   function middleInThree() {
     const box = $('three-canvas').getBoundingClientRect();
@@ -7069,14 +7090,43 @@
     if (at && (!three.inside() || Math.hypot(at.x - three.eye.x, at.y - three.eye.z) < 5)) return at;
     return { x: three.eye.x - Math.sin(three.eye.yaw) * 2, y: three.eye.z - Math.cos(three.eye.yaw) * 2 };
   }
+  /* The 3D view as a picture, to keep or send: shared where the device can (iPad), downloaded otherwise. */
+  async function photoOfThree() {
+    if (!three) return;
+    three.paintNow(); // the drawing is only there to be read straight after it is made
+    const from = $('three-canvas'), sheet = document.createElement('canvas');
+    sheet.width = from.width;
+    sheet.height = from.height;
+    const pen = sheet.getContext('2d');
+    pen.fillStyle = getComputedStyle(from).backgroundColor.replace('rgba(0, 0, 0, 0)', '#d9d5cf');
+    pen.fillRect(0, 0, sheet.width, sheet.height);
+    pen.drawImage(from, 0, 0);
+    const url = sheet.toDataURL('image/png'); // not toBlob: iPad only shares while the tap still counts
+    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+    const name = `${(projects.current().name || 'floor plan').replace(/[\\/:*?"<>|]+/g, ' ').trim()} 3D.png`;
+    const file = new File([bytes], name, { type: 'image/png' });
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (error) { if (error.name === 'AbortError') return; }
+    }
+    download(name, URL.createObjectURL(file));
+    say('Picture saved.');
+  }
+  $('three-photo').addEventListener('click', photoOfThree);
   let floorsShown = null;
   edit3d = window.Edit3D.create({
     view: () => three,
-    pieces: () => visible().filter((el) => M.BOXED.includes(el.type) && el.w > 0 && el.h > 0 && el.style !== 'floorfill'),
+    pieces: () => visible().filter((el) => (M.BOXED.includes(el.type) && el.w > 0 && el.h > 0 && el.style !== 'floorfill') || (el.a && ['wall', 'door', 'sliding', 'opening', 'window'].includes(el.type))),
+    length: (m) => lengthText(m),
+    marks: () => window.Render.marks(window.Export.recorder(10, 10, measureWords), state, visible()),
     boxOf,
     isSelected: (id) => selected.has(id),
-    select: (el) => { if (el) select([el]); else { selected.clear(); refreshInspector(); draw(); } },
-    describe: (el) => `${nameOf(el)}: ${lengthText(el.w)} wide, ${lengthText(el.h)} deep, ${lengthText(boxOf(el).hi - boxOf(el).lo)} high${el.lift > 0 ? `, ${lengthText(el.lift)} off the floor` : ''}`,
+    select: (el) => { if (el) select([el]); else selected.clear(); refreshInspector(); draw(); },
+    describe: (el) => {
+      const box = boxOf(el), high = lengthText(box.hi - box.lo);
+      return el.c ? `${nameOf(el)}: ${lengthText(el.w)} wide, ${lengthText(el.h)} deep, ${high} high${el.lift > 0 ? `, ${lengthText(el.lift)} off the floor` : ''}`
+        : `${nameOf(el)}: ${lengthText(box.w)} long, ${high} high`;
+    },
     act: actInThree,
     moveTo: moveInThree,
     rebuild: () => { if (three && $('three').open) three.show(model3d(), true); },
@@ -7085,8 +7135,10 @@
         floorsShown = $('three-show').value;
         $('three-show').value = 'this';
         three.walkthrough(false);
+        borrowInspector(true);
       } else {
         showLibraryInThree(false);
+        borrowInspector(false);
         if (floorsShown) $('three-show').value = floorsShown;
       }
       three.show(model3d(), true);

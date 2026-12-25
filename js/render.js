@@ -787,6 +787,7 @@
 
   /* Text is drawn in screen pixels so it stays readable at any zoom. */
   function text(ctx, view, p, value, { size = 13, color = INK, weight = 400, angle = 0, halo = true } = {}) {
+    if (view.collect) { view.collect(p, value); return; }
     ctx.save();
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.translate(p.x * view.scale + view.x, p.y * view.scale + view.y);
@@ -1215,6 +1216,14 @@
     annotate(ctx, state, view, elements);
   }
 
+  /* Every figure and name the plan shows, as places on it: the 3D view hangs the same ones in the room.
+     `ctx` is anything that can be drawn on; nothing drawn there is kept. */
+  function marks(ctx, state, elements, scale = 90) {
+    const out = [];
+    annotate(ctx, state, { x: 0, y: 0, scale, dpr: 1, collect: (p, label) => out.push({ p, label: String(label) }) }, elements);
+    return out;
+  }
+
   /* Sizes, measurements and names. */
   function annotate(ctx, state, view, elements) {
     const usual = state.wallThickness || WALL;
@@ -1292,7 +1301,7 @@
   }
 
   root.Render = {
-    drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, setOverhead, setDrawing, floorKind, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
+    marks, drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, setOverhead, setDrawing, floorKind, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);

@@ -321,9 +321,7 @@
     };
     /* The recessed base, run through to a neighbour so there is no notch between them. */
     const toe = (x0 = -hw + (join.l ? 0 : 0.02), x1 = hw - (join.r ? 0 : 0.02), y1 = hd - 0.08) => {
-      box(x0, -hd + 0.02, x1, y1, 0, TOE, C.black, { quiet: true });
-      // the shade under the overhang: from standing height you see the floor there, not the recess itself
-      box(x0, y1, x1, hd - 0.012, 0, 0.004, C.black, { quiet: true, alpha: 0.6 });
+      box(x0, -hd + 0.02, x1, y1, 0, TOE, C.wood, { quiet: true }); // the same wood or paint as the cabinet
     };
 
     /* An open-topped cabinet: two sides, back and floor, so what is inside can be seen. */
@@ -807,7 +805,7 @@
     const body = diagonal
       ? [[L, B], [hw, B], [hw, iy], [ix, hd], [L, hd]]
       : [[L, B], [hw, B], [hw, iy], [ix, iy], [ix, hd], [L, hd]];
-    if (!wall) prism([[L + 0.02, B + 0.02], [hw - 0.02, B + 0.02], [hw - 0.02, iy - 0.06], [ix - 0.06, hd - 0.02], [L + 0.02, hd - 0.02]].map((p) => p), 0, TOE, C.black, { quiet: true });
+    if (!wall) prism([[L + 0.02, B + 0.02], [hw - 0.02, B + 0.02], [hw - 0.02, iy - 0.06], [ix - 0.06, hd - 0.02], [L + 0.02, hd - 0.02]].map((p) => p), 0, TOE, C.wood, { quiet: true });
 
     if (!open) {
       prism(body, z0, z1, C.wood);
@@ -1047,7 +1045,7 @@
     const { el, w, hw, hd, box, front, C, k } = t;
     const s = el.style === 'walloven' ? { type: 'single' } : t.s, type = s.type || 'single', f = finishOf(el, s);
     const tall = el.tall > 0 ? el.tall : 2.3, yf = hd - PROUD;
-    box(-hw + 0.02, -hd + 0.02, hw - 0.02, yf - 0.06, 0, TOE, BLACKPAINT, { quiet: true });
+    box(-hw + 0.02, -hd + 0.02, hw - 0.02, yf - 0.06, 0, TOE, C.wood, { quiet: true });
     box(-hw, -hd, hw, yf, TOE, tall, C.wood);
     const fitted = Math.min(w - 0.04, 0.72), a = -fitted / 2, b = fitted / 2;
     const appliance = (z0, z1, kind) => {
@@ -1565,7 +1563,7 @@
       return;
     }
 
-    box(-hw + 0.02, -hd + 0.02, hw - 0.02, yf - 0.06, 0, TOE, BLACKPAINT, { quiet: true });
+    box(-hw + 0.02, -hd + 0.02, hw - 0.02, yf - 0.06, 0, TOE, C.wood, { quiet: true });
     if (type === 'open') {
       sides(TOE, H); box(-hw + 0.022, -hd, hw - 0.022, yf, H - 0.025, H, C.wood);
       shelves(TOE, H - 0.025, 1);

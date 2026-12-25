@@ -164,7 +164,7 @@
       .shaker((u, uw, out, thick, y0, y1, col, o) => box(u, y - 0.025 + out, uw, thick, y0, y1, col, o), x, bw, z0, z1, c, C.brass, pull);
     const cabinet = (top, doors, c = C.wood) => {
       box(-hw, -fr, w, h - 0.02, 0.1, top, c);
-      box(-hw + 0.03, -fr + 0.03, w - 0.06, h - 0.08, 0, 0.1, C.black); // the toe kick
+      box(-hw + 0.03, -fr + 0.03, w - 0.06, h - 0.08, 0, 0.1, c); // the toe kick, in the cabinet's own colour
       const dw = w / doors;
       for (let i = 0; i < doors; i++) {
         shaker(-hw + i * dw + 0.004, fr, dw - 0.008, 0.11, top - 0.008, i % 2 ? 'left' : 'right', c);
@@ -344,7 +344,7 @@
     const GOLD = C.brass, PANE = '#cfd6da', CAB = C.wood;
     const cabinetBank = (x, bw, rowsN, topY, toe = 0.08, face = 'front') => {
       box(x, -fr, bw, h, toe, topY, CAB);
-      if (toe) box(x + 0.02, -fr + 0.02, bw - 0.04, h - 0.04, 0, toe, C.black);
+      if (toe) box(x + 0.02, -fr + 0.02, bw - 0.04, h - 0.04, 0, toe, CAB);
       const dh = (topY - toe - 0.04) / rowsN;
       for (let r = 0; r < rowsN; r++) {
         const z0 = toe + 0.02 + r * dh;

@@ -768,6 +768,11 @@ h1 #home-button { display: block; }
 /* the walking arrows and zoom buttons move up clear of the bar */
 .three.editing .three-pad, .three.editing .three-zoom { bottom: calc(160px + env(safe-area-inset-bottom)); }
 .three .library { top: 64px; }
+.three-outline text { font: 600 11px/1 system-ui, sans-serif; fill: #3d3a35; stroke: #fff; stroke-width: 3.5; paint-order: stroke; text-anchor: middle; dominant-baseline: middle; }
+.three-outline text.own { fill: #0f4fae; font-size: 12px; }
+/* the panel for the chosen thing, standing clear of the bar underneath */
+.three .inspector { top: 64px; bottom: calc(150px + env(safe-area-inset-bottom)); max-height: none; z-index: 5; }
+@media (max-width: 720px) { .three .inspector { top: auto; max-height: 40%; } }
 
 /* a door or window measured on its wall */
 #sel-elev { display: block; width: 100%; height: auto; margin-bottom: 8px; background: #fff; border: 1px solid #ddd8cf; border-radius: 8px; }
