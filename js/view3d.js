@@ -961,7 +961,7 @@ void main() {
       orbit.far = tight ? Math.max(reach * 1.1 + high * 1.1, high * 1.8, Math.hypot(size[0], size[2]) * 1.3) : reach * (top ? 1.55 : 1.7) + mesh.max[1];
       // and a small one, a microwave on its own, must still fit inside the picture
       const across = Math.hypot(size[0], high, size[2]);
-      if (tight && across < 3) orbit.far = Math.max(orbit.far, across * 1.65);
+      if (tight && across < 3.6) orbit.far = Math.max(orbit.far, across * 1.65);
       orbit.turn = top ? 0 : 0.55;
       orbit.tilt = top ? 1.569 : 0.98;
       redraw();

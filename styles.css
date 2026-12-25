@@ -768,3 +768,14 @@ h1 #home-button { display: block; }
 /* the walking arrows and zoom buttons move up clear of the bar */
 .three.editing .three-pad, .three.editing .three-zoom { bottom: calc(160px + env(safe-area-inset-bottom)); }
 .three .library { top: 64px; }
+
+/* a door or window measured on its wall */
+#sel-elev { display: block; width: 100%; height: auto; margin-bottom: 8px; background: #fff; border: 1px solid #ddd8cf; border-radius: 8px; }
+#sel-elev[hidden] { display: none; }
+#sel-elev .elev-wall { fill: #f1ede4; stroke: #2b2b2a; stroke-width: 1; }
+#sel-elev .elev-hole { fill: #dbe7ea; stroke: #2b2b2a; stroke-width: 1.2; }
+#sel-elev .elev-dim { stroke: #7a756c; stroke-width: 0.8; }
+#sel-elev text { font-size: 10px; fill: #2b2b2a; stroke: none; }
+.elev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; }
+.elev-grid > label { min-width: 0; }
+.elev-grid input { width: 100%; }

@@ -26,7 +26,7 @@
   /* Anything that stands in a line of cabinets and should click against its neighbours. */
   const inRun = (el) => el.type === 'stove' || (el.type === 'furniture' && (topped(el)
     || ['kunit', 'wallcab', 'glasscab', 'reededcab', 'kcorner', 'krange', 'range', 'ktower', 'walloven', 'oventower', 'pantry', 'larder4',
-      'openlarder', 'larderwall', 'pantrywall', 'ovenwall', 'fridgesurround', 'steelfridge', 'frenchfridge', 'winecooler', 'trashpull'].includes(el.style)))
+      'openlarder', 'larderwall', 'pantrywall', 'ovenwall', 'fridgesurround', 'steelfridge', 'frenchfridge', 'winecooler', 'trashpull', 'kfridge', 'kpantry'].includes(el.style)))
     || el.type === 'fridge';
   /* Things up on the wall only line up with other things up on the wall. */
   const high = (el) => (el.lift > 0 && el.lift >= 1) || ['wallcab', 'glasscab', 'reededcab'].includes(el.style) || !!unitOf(el).wall || unitOf(el).kind === 'wall';
@@ -962,7 +962,287 @@
     filters(); lights(z);
   }
 
-  const draws = { kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
+  /* ---------- fridges, every usual arrangement of doors ---------- */
+  const FRIDGE = { steel: STEEL, black: BLACKPAINT, blacksteel: DARKSTEEL, white: ENAMEL, cream: '#e9dfc4', mint: '#a9cbb8', red: RED, blue: '#8aa7c2' };
+  const FRIDGE_TALL = { mini: 0.85, drawers: 0.86, column: 2.13, twin: 2.13, retro: 1.55, glass: 1.95, top: 1.7 };
+  const CRATE = '#b08a5a';
+  /* Jars, baskets and boxes standing along one shelf, a different run of them for each `seed`. */
+  const stock = (t, x0, x1, y0, y1, z, room, seed) => {
+    const { box, round, C } = t, deep = Math.min(0.2, y1 - y0), cy = y1 - deep / 2 - 0.03;
+    for (let x = x0 + 0.012, i = seed; ; i++) {
+      const kind = ((i * 7) % 5 + 5) % 5, wide = [0.09, 0.2, 0.12, 0.08, 0.11][kind], tall = Math.min(room, [0.17, 0.15, 0.24, 0.12, 0.21][kind]);
+      if (x + wide > x1 - 0.008) return;
+      const mid = x + wide / 2;
+      if (kind === 1) { box(x, cy - deep / 2, x + wide, cy + deep / 2, z, z + tall, CRATE); box(mid - 0.035, cy + deep / 2, mid + 0.035, cy + deep / 2 + 0.003, z + tall * 0.62, z + tall * 0.78, C.darkwood); }
+      else if (kind === 2) box(x, cy - deep / 3, x + wide, cy + deep / 3, z, z + tall, ['#a8572f', '#5d7a8c', '#d9b25c', '#7b8a62'][((i % 4) + 4) % 4]);
+      else {
+        round(mid, cy, wide / 2, wide / 2, z, z + tall * 0.82, ['#d9c49a', '#f2eee4', '#c98a4b', '#8a9a6a', '#b5654a'][((i % 5) + 5) % 5]);
+        round(mid, cy, wide / 2.3, wide / 2.3, z + tall * 0.82, z + tall, kind ? C.darkwood : STEEL);
+      }
+      x += wide + 0.022;
+    }
+  };
+
+  /* What a fridge holds: bottles, cartons, fruit and lidded tubs. */
+  const chilled = (t, x0, x1, y0, y1, z, room, seed) => {
+    const { box, round } = t, cy = y1 - 0.1;
+    for (let x = x0 + 0.012, i = seed; ; i++) {
+      const kind = ((i % 4) + 4) % 4, wide = [0.075, 0.09, 0.17, 0.16][kind];
+      if (x + wide > x1 - 0.008) return;
+      const mid = x + wide / 2;
+      if (kind === 0) { // a bottle
+        const tall = Math.min(room, 0.26), c = ['#4f7a4a', '#c46a2e', '#8fb6cc', '#a33a34'][((Math.round(i / 4) % 4) + 4) % 4];
+        round(mid, cy, 0.036, 0.036, z, z + tall * 0.7, c); round(mid, cy, 0.015, 0.015, z + tall * 0.7, z + tall * 0.94, c); round(mid, cy, 0.018, 0.018, z + tall * 0.94, z + tall, '#e8e6e0');
+      } else if (kind === 1) { // a carton
+        const tall = Math.min(room, 0.2);
+        box(mid - 0.04, cy - 0.04, mid + 0.04, cy + 0.04, z, z + tall * 0.86, '#f4f3ee'); box(mid - 0.04, cy - 0.008, mid + 0.04, cy + 0.008, z + tall * 0.86, z + tall, '#f4f3ee'); box(mid - 0.03, cy + 0.04, mid + 0.03, cy + 0.043, z + tall * 0.25, z + tall * 0.55, '#5d86b8');
+      } else if (kind === 2) { // fruit
+        for (const [dx, dy, up] of [[-0.045, 0, 0], [0.045, 0.01, 0], [0, -0.05, 0], [0, 0, 0.055]]) round(mid + dx, cy + dy, 0.035, 0.035, z + up, z + up + Math.min(0.065, room), ['#d9762b', '#b8362f', '#8fae45'][((seed + Math.round(i / 4)) % 3 + 3) % 3]);
+      } else { // a tub with its lid
+        const tall = Math.min(room, 0.09);
+        box(x, cy - 0.07, x + wide, cy + 0.07, z, z + tall, '#dfe8e6'); box(x - 0.004, cy - 0.074, x + wide + 0.004, cy + 0.074, z + tall, z + tall + 0.015, '#7f9d8a');
+      }
+      x += wide + 0.022;
+    }
+  };
+
+  function fridge(t) {
+    const { el, s, w, h, hw, hd, box, rod, round, line, C } = t;
+    const type = s.type || 'french', finish = s.finish || (type === 'retro' ? 'cream' : type === 'panel' ? 'panel' : 'steel');
+    const colour = finish === 'panel' ? C.wood : FRIDGE[finish] || STEEL, metal = finish === 'panel' ? C.brass : finish === 'steel' || finish === 'white' ? DARKSTEEL : CHROME;
+    const usual = FRIDGE_TALL[type] || 1.78, H = s.surround ? Math.min(usual, el.tall > 0 ? el.tall - 0.35 : usual) : el.tall > 0 ? el.tall : usual;
+    const side = s.surround ? 0.04 : 0, x0 = -hw + side + (side ? 0.006 : 0), x1 = -x0, mid = (x0 + x1) / 2;
+    const face = hd - 0.012, yf = face - 0.055; // doors stand in front of the cabinet box
+    const open = !!s.open;
+
+    /* A handle: a bar down one edge of a door, or across the top of a drawer. */
+    const pull = (x, z0, z1, y = face) => { rod([x, y + 0.04, z0], [x, y + 0.04, z1], 0.012, 0.012, metal, { sides: 8 }); for (const z of [z0 + 0.04, z1 - 0.04]) rod([x, y, z], [x, y + 0.04, z], 0.008, 0.008, metal, { sides: 6 }); };
+    const across = (a, b, z, y = face) => { rod([a, y + 0.04, z], [b, y + 0.04, z], 0.012, 0.012, metal, { sides: 8 }); for (const x of [a + 0.04, b - 0.04]) rod([x, y, z], [x, y + 0.04, z], 0.008, 0.008, metal, { sides: 6 }); };
+    /* The lit inside behind a door that is open: white liner, glass shelves and what is on them. */
+    const insides = (a, b, z0, z1, cold) => {
+      box(a, -hd + 0.03, b, -hd + 0.045, z0, z1, '#f3f5f4');
+      for (const x of [a, b - 0.015]) box(x, -hd + 0.045, x + 0.015, yf, z0, z1, '#eef0ef');
+      box(a, -hd + 0.045, b, yf, z0, z0 + 0.015, '#eef0ef'); box(a, -hd + 0.045, b, yf, z1 - 0.015, z1, '#eef0ef');
+      const n = Math.max(1, Math.round((z1 - z0) / 0.34)), each = (z1 - z0) / n;
+      for (let i = 0; i < n; i++) {
+        const z = z0 + i * each;
+        if (i) box(a + 0.015, -hd + 0.05, b - 0.015, yf - 0.02, z, z + 0.008, C.glass, { alpha: 0.45 });
+        chilled(t, a + 0.02, b - 0.02, -hd + 0.06, yf - 0.03, z + (i ? 0.008 : 0.015), each - 0.06, i * 3 + (cold ? 2 : 0));
+      }
+    };
+    /* A door from a to b, hinged on its left or right; swung out square when it is open. */
+    const door = (a, b, z0, z1, hinge, grip = true) => {
+      if (open) {
+        const x = hinge === 'left' ? a : b - 0.05, reach = Math.min(b - a, 0.55);
+        box(x, face, x + 0.05, face + reach, z0, z1, colour);
+        const inner = hinge === 'left' ? x + 0.05 : x - 0.1;
+        for (let z = z0 + 0.12; z < z1 - 0.25; z += 0.32) { box(inner, face + 0.05, inner + 0.1, face + reach - 0.04, z, z + 0.012, ENAMEL); box(hinge === 'left' ? inner + 0.094 : inner, face + 0.05, hinge === 'left' ? inner + 0.1 : inner + 0.006, face + reach - 0.04, z + 0.012, z + 0.08, C.glass, { alpha: 0.4 }); }
+        return;
+      }
+      box(a + 0.003, yf, b - 0.003, face, z0 + 0.003, z1 - 0.003, colour);
+      if (grip) { const x = hinge === 'left' ? b - 0.035 : a + 0.035, tall = Math.min(0.75, (z1 - z0) * 0.62), from = z1 - z0 > 1.3 ? 0.75 : (z0 + z1 - tall) / 2; pull(x, Math.max(z0 + 0.05, from), Math.max(z0 + 0.05, from) + tall); }
+    };
+    const drawer = (a, b, z0, z1) => {
+      const out = open ? 0.3 : 0;
+      if (open) { box(a + 0.03, yf, b - 0.03, face + out, z0 + 0.03, z0 + 0.04, ENAMEL); for (const x of [a + 0.03, b - 0.042]) box(x, yf, x + 0.012, face + out, z0 + 0.04, z1 - 0.06, ENAMEL); chilled(t, a + 0.06, b - 0.06, yf, face + out, z0 + 0.04, z1 - z0 - 0.1, 2); }
+      box(a + 0.003, yf + out, b - 0.003, face + out, z0 + 0.003, z1 - 0.003, colour);
+      across(a + (b - a) * 0.12, b - (b - a) * 0.12, z1 - 0.07, face + out);
+    };
+    /* The box itself: hollow where a door is open over it. */
+    const cabinet = (z0, z1) => {
+      if (!open) { box(x0, -hd + 0.02, x1, yf - 0.004, z0, z1, colour); return; }
+      box(x0, -hd + 0.02, x1, -hd + 0.03, z0, z1, colour);
+      for (const x of [x0, x1 - 0.012]) box(x, -hd + 0.03, x + 0.012, yf, z0, z1, colour);
+      box(x0, -hd + 0.03, x1, yf, z1 - 0.012, z1, colour); box(x0, -hd + 0.03, x1, yf, z0, z0 + 0.012, colour);
+    };
+    const inner = (a, b, z0, z1, cold) => { if (open) insides(a + 0.012, b - 0.012, z0, z1 - 0.012, cold); };
+
+    if (type === 'retro') {
+      // a rounded enamelled body on short feet, one chrome latch for each door
+      const r = 0.11, ring = [];
+      for (const [cx, cy, from] of [[x1 - r, face - r, 0], [x0 + r, face - r, 1]]) for (let i = 0; i <= 6; i++) { const a = from * (Math.PI / 2) + (i / 6) * (Math.PI / 2); ring.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+      ring.push([x0, -hd + 0.02], [x1, -hd + 0.02]);
+      for (const x of [x0 + 0.07, x1 - 0.07]) for (const y of [-hd + 0.08, face - 0.09]) rod([x, y, 0], [x, y, 0.09], 0.016, 0.026, CHROME);
+      t.prism(ring, 0.08, H - 0.07, colour);
+      for (const [inset, a, b] of [[0.012, H - 0.07, H - 0.035], [0.035, H - 0.035, H - 0.012], [0.07, H - 0.012, H]]) t.prism(ring.map(([x, y]) => [x * (1 - inset / hw), y * (1 - inset / hd)]), a, b, colour);
+      const split = H * 0.68;
+      line([x0 + r, face + 0.001, split], [x1 - r, face + 0.001, split]);
+      for (const z of [split + 0.07, split - 0.22]) { box(x1 - r - 0.1, face, x1 - r - 0.02, face + 0.016, z, z + 0.035, CHROME); box(x1 - r - 0.052, face + 0.016, x1 - r - 0.022, face + 0.04, z - 0.09, z + 0.025, CHROME); }
+      box(-0.09, face, 0.09, face + 0.006, H - 0.19, H - 0.165, CHROME);
+    } else if (type === 'glass') {
+      box(x0, -hd + 0.02, x1, yf, 0, 0.14, colour);
+      for (let i = 0; i < 4; i++) box(x0 + 0.08, yf, x1 - 0.08, yf + 0.004, 0.035 + i * 0.022, 0.044 + i * 0.022, BLACKPAINT);
+      insides(x0 + 0.03, x1 - 0.03, 0.14, H - 0.08, true);
+      for (const x of [x0, x1 - 0.03]) box(x, -hd + 0.02, x + 0.03, yf, 0.14, H, colour);
+      box(x0 + 0.03, -hd + 0.02, x1 - 0.03, yf, H - 0.08, H, colour);
+      const n = w > 0.95 ? 2 : 1, each = (x1 - x0) / n;
+      for (let i = 0; i < n; i++) {
+        const a = x0 + i * each, b = a + each, out = open ? face + 0.02 : yf;
+        if (!open) {
+          for (const [p, q, lo, hi] of [[a, a + 0.05, 0.14, H], [b - 0.05, b, 0.14, H], [a + 0.05, b - 0.05, 0.14, 0.19], [a + 0.05, b - 0.05, H - 0.05, H]]) box(p, yf, q, face, lo, hi, colour);
+          box(a + 0.05, yf + 0.02, b - 0.05, yf + 0.025, 0.19, H - 0.05, C.glass, { alpha: 0.2 });
+          pull(n > 1 && i === 0 ? b - 0.03 : a + 0.03, H * 0.35, H * 0.7);
+        } else box(i ? b - 0.05 : a, out, i ? b : a + 0.05, out + Math.min(each, 0.55), 0.14, H, colour);
+      }
+    } else if (type === 'drawers') {
+      box(x0, -hd + 0.02, x1, yf - 0.004, 0.02, H, colour);
+      for (let i = 0; i < 2; i++) drawer(x0, x1, 0.08 + i * ((H - 0.08) / 2), 0.08 + (i + 1) * ((H - 0.08) / 2));
+      box(x0 + 0.02, -hd + 0.04, x1 - 0.02, yf - 0.03, 0, 0.02, BLACKPAINT, { quiet: true });
+    } else {
+      box(x0 + 0.02, -hd + 0.04, x1 - 0.02, yf - 0.03, 0, 0.05, BLACKPAINT, { quiet: true });
+      cabinet(0.05, H);
+      const two = (cut, z0, z1) => { door(x0, cut, z0, z1, 'left'); door(cut, x1, z0, z1, 'right'); inner(x0, cut, z0, z1, true); inner(cut, x1, z0, z1, false); if (open) box(cut - 0.006, -hd + 0.04, cut + 0.006, yf, z0, z1, ENAMEL); };
+      if (type === 'top') { const cut = H * 0.7; door(x0, x1, 0.05, cut, 'left'); door(x0, x1, cut, H, 'left'); inner(x0, x1, 0.05, cut, false); inner(x0, x1, cut, H, true); }
+      else if (type === 'bottom') { const cut = H * 0.34; drawer(x0, x1, 0.05, cut); door(x0, x1, cut, H, 'left'); inner(x0, x1, cut, H, false); }
+      else if (type === 'french') { const cut = H * 0.36; drawer(x0, x1, 0.05, cut); two(mid, cut, H); }
+      else if (type === 'french4') { const low = H * 0.24, cut = H * 0.44; drawer(x0, x1, 0.05, low); drawer(x0, x1, low, cut); two(mid, cut, H); }
+      else if (type === 'side') two(x0 + (x1 - x0) * 0.42, 0.05, H);
+      else if (type === 'twin') { two(mid, 0.05, H - 0.1); for (let i = 0; i < 9; i++) box(x0 + 0.03, yf, x1 - 0.03, yf + 0.012 + (i % 2) * 0.006, H - 0.09 + i * 0.009, H - 0.085 + i * 0.009, metal); }
+      else { door(x0, x1, 0.05, H, 'left'); inner(x0, x1, 0.05, H, false); } // a single door: a column, or a small one
+      if (s.water && !open) { // the dispenser set into the left hand door
+        const cx = type === 'side' ? x0 + (x1 - x0) * 0.21 : type === 'french' || type === 'french4' || type === 'twin' ? x0 + (mid - x0) * 0.52 : mid;
+        const z = Math.min(H - 0.55, 0.98);
+        box(cx - 0.1, face, cx + 0.1, face + 0.004, z, z + 0.36, BLACKPAINT);
+        box(cx - 0.085, face + 0.004, cx + 0.085, face + 0.007, z + 0.27, z + 0.34, GLASS);
+        for (let i = 0; i < 3; i++) box(cx - 0.04 + i * 0.03, face + 0.007, cx - 0.022 + i * 0.03, face + 0.009, z + 0.295, z + 0.315, '#8fe0c4', { quiet: true });
+        for (const x of [cx - 0.035, cx + 0.035]) box(x - 0.012, face + 0.004, x + 0.012, face + 0.03, z + 0.2, z + 0.25, metal);
+        box(cx - 0.075, face, cx + 0.075, face + 0.035, z + 0.015, z + 0.03, metal);
+      }
+    }
+    if (!s.surround) return;
+    // tall panels each side and a deep cupboard across the top
+    const top = Math.max(H + 0.34, el.tall > 0 ? el.tall : 2.3);
+    for (const x of [-hw, hw - 0.038]) box(x, -hd, x + 0.038, hd, 0, top, C.wood);
+    box(-hw + 0.038, -hd, hw - 0.038, hd - PROUD, H + 0.03, top, C.wood);
+    const n = w > 0.75 ? 2 : 1, each = (w - 0.076) / n;
+    for (let i = 0; i < n; i++) t.front(-hw + 0.041 + i * each, each - 0.006, H + 0.045, top - 0.015, i ? 'left' : 'right');
+    if (el.cab !== 'none') for (const [out, z0, z1] of [[0.008, 0, 0.018], [0.02, 0.018, 0.04], [0.034, 0.04, 0.062]]) box(-hw - out, -hd, hw + out, hd + out, top + z0, top + z1, C.wood);
+  }
+
+  /* ---------- pantries ---------- */
+  function pantry(t) {
+    const { el, s, w, h, hw, hd, box, rod, front, basket, C, line, b3, world, k } = t;
+    const type = s.type || 'shaker', H = el.tall > 0 ? el.tall : 2.2, yf = hd - PROUD, open = !!s.open;
+    const n = Math.max(1, Math.round(w / 0.5)), each = (w - 0.008) / n, hinge = (i) => (n === 1 ? 'right' : i % 2 ? 'left' : 'right');
+    const fronts = (z0, z1, kind) => { for (let i = 0; i < n; i++) front(-hw + 0.007 + i * each, each - 0.006, z0, z1, kind || hinge(i)); };
+    /* Doors swung out square to the front. */
+    const swung = (z0, z1) => { const reach = Math.min(each, 0.5); box(-hw, yf, -hw + 0.022, yf + reach, z0, z1, C.wood); if (w > 0.55) box(hw - 0.022, yf, hw, yf + reach, z0, z1, C.wood); };
+    const sides = (z0, z1) => {
+      box(-hw, -hd, -hw + 0.022, yf, z0, z1, C.wood); box(hw - 0.022, -hd, hw, yf, z0, z1, C.wood);
+      box(-hw + 0.022, -hd, hw - 0.022, -hd + 0.015, z0, z1, C.wood);
+    };
+    /* Open shelves from z0 to z1, stocked. */
+    const shelves = (z0, z1, seed, gap = 0.36) => {
+      const rows = Math.max(1, Math.round((z1 - z0) / gap)), rise = (z1 - z0) / rows;
+      for (let i = 0; i <= rows; i++) box(-hw + 0.022, -hd + 0.015, hw - 0.022, yf - 0.01, Math.min(z1 - 0.022, z0 + i * rise), Math.min(z1, z0 + i * rise + 0.022), INSIDE);
+      for (let i = 0; i < rows; i++) stock(t, -hw + 0.03, hw - 0.03, -hd + 0.03, yf - 0.02, z0 + i * rise + 0.022, rise - 0.06, seed + i * 2);
+    };
+    /* A framed glass door, plain or reeded, with what is behind it showing. */
+    const glazed = (z0, z1, reeded) => {
+      for (let i = 0; i < n; i++) {
+        const a = -hw + 0.006 + i * each, b = a + each - 0.008, y = hd - PROUD;
+        for (const [p, q, lo, hi] of [[a, a + 0.055, z0, z1], [b - 0.055, b, z0, z1], [a + 0.055, b - 0.055, z0, z0 + 0.055], [a + 0.055, b - 0.055, z1 - 0.055, z1]]) box(p, y, q, y + 0.022, lo, hi, C.wood);
+        box(a + 0.055, y + 0.006, b - 0.055, y + 0.01, z0 + 0.055, z1 - 0.055, C.glass, { alpha: reeded ? 0.4 : 0.2 });
+        if (reeded) for (let x = a + 0.07; x < b - 0.065; x += 0.028) box(x, y + 0.01, x + 0.008, y + 0.016, z0 + 0.055, z1 - 0.055, C.glass, { alpha: 0.55 });
+        const x = hinge(i) === 'right' ? b - 0.035 : a + 0.02;
+        box(x, y + 0.022, x + 0.014, y + 0.04, z0 + (z1 - z0) * 0.35, z0 + (z1 - z0) * 0.35 + 0.14, C.brass);
+      }
+    };
+    const crown = () => {
+      if (el.cab === 'none') return;
+      let up = H;
+      if (el.cab === 'ceiling') { const reach = (k.tall || 2.4) - k.base - 0.1; if (reach > up) { box(-hw, -hd, hw, yf, up, reach, C.wood); up = reach; } }
+      for (const [out, rise] of [[0.008, 0.018], [0.02, 0.022], [0.034, 0.022]]) { box(-hw - out, -hd, hw + out, hd + out - PROUD, up, up + rise, C.wood); up += rise; }
+    };
+
+    if (type === 'walkin' || type === 'walkinl') {
+      // shelving on two or three sides of a little room, with a counter-height run and baskets on the floor
+      const deep = Math.min(0.38, h * 0.3, w * 0.28), levels = [0.45, 0.85, 1.25, 1.62, 1.98].filter((z) => z < H - 0.15);
+      const runs = [{ x0: -hw, x1: hw, y0: -hd, y1: -hd + deep }, { x0: -hw, x1: -hw + deep, y0: -hd + deep, y1: hd }];
+      if (type === 'walkin') runs.push({ x0: hw - deep, x1: hw, y0: -hd + deep, y1: hd });
+      for (const r of runs) {
+        const acrossX = r.x1 - r.x0 > r.y1 - r.y0;
+        for (const z of levels) {
+          box(r.x0, r.y0, r.x1, r.y1, z, z + 0.028, C.wood);
+          if (acrossX) stock(t, r.x0 + 0.02, r.x1 - 0.02, r.y0, r.y1, z + 0.028, 0.25, Math.round(z * 7));
+          else for (let y = r.y0 + 0.05, i = 0; y + 0.14 < r.y1; y += 0.17, i++) {
+            const cx = (r.x0 + r.x1) / 2, kind = (i + Math.round(z * 5)) % 3;
+            if (kind === 0) box(cx - 0.11, y, cx + 0.11, y + 0.14, z + 0.028, z + 0.19, CRATE);
+            else { t.round(cx, y + 0.07, 0.06, 0.06, z + 0.028, z + 0.2, kind === 1 ? '#f2eee4' : '#d9c49a'); t.round(cx, y + 0.07, 0.05, 0.05, z + 0.2, z + 0.23, C.darkwood); }
+          }
+        }
+        for (const x of acrossX ? [r.x0, r.x1 - 0.025, (r.x0 + r.x1) / 2] : [r.x0 < 0 ? r.x0 : r.x1 - 0.025]) box(x, acrossX ? r.y0 : r.y1 - 0.025, x + 0.025, acrossX ? r.y0 + 0.025 : r.y1, 0, H, C.wood);
+      }
+      for (let x = -hw + 0.04; x + 0.3 < hw - 0.02; x += 0.36) { box(x, -hd + 0.04, x + 0.3, -hd + deep - 0.02, 0.02, 0.28, CRATE); box(x + 0.1, -hd + deep - 0.02, x + 0.2, -hd + deep - 0.016, 0.2, 0.23, C.darkwood); }
+      return;
+    }
+
+    box(-hw + 0.02, -hd + 0.02, hw - 0.02, yf - 0.06, 0, TOE, BLACKPAINT, { quiet: true });
+    if (type === 'open') {
+      sides(TOE, H); box(-hw + 0.022, -hd, hw - 0.022, yf, H - 0.025, H, C.wood);
+      shelves(TOE, H - 0.025, 1);
+    } else if (type === 'shaker') {
+      const cut = Math.min(1.45, H * 0.66);
+      if (open) { sides(TOE, H); box(-hw, -hd, hw, yf, H - 0.025, H, C.wood); shelves(TOE, H - 0.025, 3); swung(TOE, cut); swung(cut + 0.01, H); }
+      else { box(-hw, -hd, hw, yf, TOE, H, C.wood); fronts(TOE + 0.012, cut - 0.004); fronts(cut + 0.004, H - 0.012); }
+    } else if (type === 'glass' || type === 'reeded') {
+      const cut = 0.86;
+      box(-hw, -hd, hw, yf, TOE, cut, C.wood); fronts(TOE + 0.012, cut - 0.008);
+      sides(cut, H); box(-hw + 0.022, -hd, hw - 0.022, yf, H - 0.025, H, C.wood);
+      shelves(cut, H - 0.025, 2);
+      if (open) swung(cut, H); else glazed(cut + 0.004, H - 0.008, type === 'reeded');
+    } else if (type === 'pullout') {
+      sides(TOE, H); box(-hw, -hd, hw, yf, H - 0.025, H, C.wood);
+      if (open) {
+        swung(TOE, H);
+        [0.14, 0.52, 0.9, 1.28].forEach((z, i) => basket(-hw + 0.045, hw - 0.045, z, 0.34 - i * 0.05));
+        shelves(1.62, H - 0.025, 4);
+      } else { shelves(TOE, H - 0.025, 4); fronts(TOE + 0.012, H - 0.012); }
+    } else if (type === 'drawers') {
+      const cut = 1.05;
+      box(-hw, -hd, hw, yf, TOE, cut, C.wood);
+      const rows = [0.3, 0.28, 0.22, 0.2], tall = cut - TOE - 0.02;
+      let z = TOE + 0.012;
+      for (const part of rows) { fronts(z + 0.003, z + tall * part - 0.003, 'drawer'); z += tall * part; }
+      if (open) { sides(cut, H); box(-hw, -hd, hw, yf, H - 0.025, H, C.wood); shelves(cut, H - 0.025, 0); swung(cut, H); }
+      else { box(-hw, -hd, hw, yf, cut, H, C.wood); fronts(cut + 0.008, H - 0.012); }
+    } else if (type === 'coffee' || type === 'appliance') {
+      // drawers below, a worktop in an open niche with the machines on it, and cupboards above
+      const low = 0.9, high = 1.55, wide = w - 0.05;
+      box(-hw, -hd, hw, yf, TOE, low - 0.04, C.wood);
+      fronts(TOE + 0.012, 0.48, 'drawer'); fronts(0.486, low - 0.05, 'drawer');
+      sides(low - 0.04, high);
+      box(-hw, -hd, hw, hd, low - 0.04, low, C.marble);
+      box(-hw + 0.022, -hd + 0.015, hw - 0.022, -hd + 0.02, low, high, C.tile || C.marble);
+      const make = Appliances.make, place = (model, cx) => Appliances.stand(b3, model, world, cx, yf - 0.02, 1, low);
+      if (type === 'coffee') {
+        place(make('coffee', Math.min(0.4, wide * 0.55), 0.42, 0.34, 'steel'), -wide * 0.18);
+        for (let i = 0; i < 4; i++) t.round(wide * 0.16 + (i % 2) * 0.09, -0.02 + (i > 1 ? 0.1 : 0), 0.035, 0.035, low, low + 0.085, '#f4f1ea');
+        box(wide * 0.08, -hd + 0.05, wide * 0.42, -hd + 0.24, low + 0.34, low + 0.362, C.wood);
+        stock(t, wide * 0.09, wide * 0.41, -hd + 0.05, -hd + 0.24, low + 0.362, 0.18, 2);
+      } else {
+        const mw = Math.min(0.5, wide * 0.55);
+        place(make('counter', mw, 0.3, 0.36, 'steel'), -wide / 2 + mw / 2 + 0.02);
+        const x = wide / 2 - 0.12;
+        box(x - 0.09, -0.08, x + 0.09, 0.1, low, low + 0.19, STEEL); box(x - 0.06, -0.05, x + 0.06, 0.07, low + 0.19, low + 0.2, BLACKPAINT); // the toaster
+      }
+      box(-hw, -hd, hw, yf, high, H, C.wood);
+      fronts(high + 0.008, H - 0.012);
+      if (open) swung(low, high); // the niche's own doors, folded back
+    } else if (type === 'barn') {
+      sides(TOE, H); box(-hw + 0.022, -hd, hw - 0.022, yf, H - 0.025, H, C.wood);
+      shelves(TOE, H - 0.025, 5);
+      const cover = open ? [-hw - w * 0.06, -hw + w * 0.46] : [-w * 0.27, w * 0.27]; // slid aside, or across the middle
+      for (let x = cover[0]; x < cover[1] - 0.02; x += 0.09) box(x, hd + 0.004, Math.min(cover[1], x + 0.086), hd + 0.028, 0.03, H - 0.05, C.wood);
+      for (const z of [0.2, H - 0.3]) box(cover[0], hd + 0.028, cover[1], hd + 0.04, z, z + 0.1, C.wood);
+      rod([-hw - 0.05, hd + 0.05, H + 0.02], [hw + 0.05, hd + 0.05, H + 0.02], 0.012, 0.012, BLACKPAINT, { sides: 6 });
+      for (const x of [cover[0] + 0.08, cover[1] - 0.08]) { box(x - 0.012, hd + 0.028, x + 0.012, hd + 0.046, H - 0.12, H + 0.02, BLACKPAINT); rod([x, hd + 0.03, H + 0.045], [x, hd + 0.062, H + 0.045], 0.032, 0.032, BLACKPAINT, { sides: 10 }); }
+      box(cover[1] - 0.05, hd + 0.04, cover[1] - 0.028, hd + 0.062, 0.95, 1.25, BLACKPAINT);
+    }
+    crown();
+  }
+
+  const draws = { kfridge: fridge, kpantry: pantry, kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
     dishwasher: (t) => base({ ...t, s: { type: 'dishwasher' } }), ksink: sink, sinkbase: (t) => sink({ ...t, s: { type: 'farm' } }),
     doublesink: (t) => sink({ ...t, s: { type: 'double', faucet: 'spring', tap: 'black' } }), drainsink: (t) => sink({ ...t, s: { type: 'drainer', tap: 'chrome' } }),
     kcorner: corner, cornercab: corner, krange: range, range, stove: range, kcooktop: cooktop, cooktop, hobbase,
@@ -1015,6 +1295,19 @@
     } else if (style === 'ktower') {
       k.rect(x, y, w, h); k.rect(x + 0.06, y + h * 0.18, w - 0.12, h * 0.68); line(k, x + 0.12, y + h - 0.05, x + w - 0.12, y + h - 0.05);
       k.mark(s.type === 'double' ? '2 OV' : s.type === 'combo' ? 'OV+MW' : 'OV', k.s * 0.22);
+    } else if (style === 'kfridge') {
+      k.rect(x, y, w, h, 0.02);
+      line(k, x, y + h - 0.07, x + w, y + h - 0.07);
+      if (['french', 'french4', 'side', 'twin'].includes(s.type || 'french')) line(k, s.type === 'side' ? x + w * 0.42 : 0, y + h - 0.07, s.type === 'side' ? x + w * 0.42 : 0, y + h);
+      if (s.surround) for (const sx of [x + 0.038, x + w - 0.038]) line(k, sx, y, sx, y + h);
+      k.mark('REF', k.s * 0.22);
+    } else if (style === 'kpantry') {
+      k.rect(x, y, w, h);
+      if (s.type === 'walkin' || s.type === 'walkinl') {
+        const deep = Math.min(0.38, h * 0.3, w * 0.28);
+        line(k, x, y + deep, x + w, y + deep); line(k, x + deep, y + deep, x + deep, y + h);
+        if (s.type === 'walkin') line(k, x + w - deep, y + deep, x + w - deep, y + h);
+      } else { line(k, x, y, x + w, y + h - 0.04); line(k, x + w, y, x, y + h - 0.04); line(k, x, y + h - 0.04, x + w, y + h - 0.04); }
     } else if (style === 'khood') {
       k.ctx.setLineDash([k.line * 5, k.line * 4]);
       k.rect(x, y, w, h); line(k, x, y, -w * 0.16, y + h * 0.5); line(k, x + w, y, w * 0.16, y + h * 0.5); line(k, -w * 0.16, y + h * 0.5, w * 0.16, y + h * 0.5);
@@ -1022,7 +1315,7 @@
     }
   }
 
-  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood'], run, nook, joins, topped, inRun, isCorner };
+  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry'], run, nook, joins, topped, inRun, isCorner };
   if (typeof module !== 'undefined' && module.exports) module.exports = Kitchen;
   else root.Kitchen = Kitchen;
 })(typeof window !== 'undefined' ? window : globalThis);

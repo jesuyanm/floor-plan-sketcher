@@ -1923,6 +1923,7 @@
     refreshThickness();
     refreshExtras(el, items);
     refreshOpening(items);
+    refreshElevation(wall ? [] : items);
     refreshRoomName(wall ? [] : items);
     show('sel-angle-row', linear || boxed || type === 'image');
     const bending = type === 'wall' || type === 'curve' || !!pickedWall();
@@ -2516,11 +2517,11 @@
   /* ---------- mouldings, cabinet fittings and door styles ---------- */
   const TRIM_FIELDS = [['sel-base', 'baseboard'], ['sel-crown', 'crown'], ['sel-wall-trim', 'wallTrim'], ['sel-trim-colour', 'trimColour']];
   const CABINETS = ['kbase', 'ksink', 'kcorner', 'ktower', 'basecab', 'cornercab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'wallcab', 'glasscab', 'pantry', 'larder4', 'openlarder', 'larderwall',
-    'pantrywall', 'ovenwall', 'builtinshelves', 'bookshelf', 'fridgesurround', 'sideboard', 'cabinet', 'dresser', 'vanity', 'drawervanity', 'nightstand', 'shakerisland', 'kunit', 'kisland'];
+    'pantrywall', 'ovenwall', 'builtinshelves', 'bookshelf', 'fridgesurround', 'sideboard', 'cabinet', 'dresser', 'vanity', 'drawervanity', 'nightstand', 'shakerisland', 'kunit', 'kisland', 'kpantry', 'kfridge'];
   // everything whose doors and drawers are drawn as fronts, so the style of them can be chosen
   const FRONTED = ['kbase', 'ksink', 'kcorner', 'ktower', 'wardrobe', 'sliding', 'dresser', 'windowseatstore', 'sideboard', 'cabinet', 'sinkbase', 'hobbase', 'drawerbase', 'oventower',
     'fridgesurround', 'builtinshelves', 'pantrywall', 'ovenwall', 'doublesink', 'drawervanity', 'stairbunk', 'waterfall', 'larder4', 'openlarder',
-    'larderwall', 'shakerisland', 'kunit', 'kisland', 'bar', 'filing', 'counter', 'l', 'island', 'basecab', 'wallcab', 'pantry', 'cornercab', 'basin',
+    'larderwall', 'shakerisland', 'kunit', 'kisland', 'kpantry', 'kfridge', 'bar', 'filing', 'counter', 'l', 'island', 'basecab', 'wallcab', 'pantry', 'cornercab', 'basin',
     'basins', 'basinrect', 'basinsrect', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity', 'vanitytower'];
   const SHELVES = ['bookshelf', 'builtinshelves', 'brassshelves', 'oakshelves', 'niche', 'seatshelves', 'cart'];
   function refreshFinishes(chosen) {
@@ -2544,6 +2545,7 @@
     if (!$('sel-leaf-row').hidden) $('sel-leaf').value = same('leaf');
     refreshUnit(chosen);
     refreshIsle(chosen);
+    refreshCold(chosen);
     refreshDine(chosen);
   }
 
@@ -2610,6 +2612,18 @@
     for (const key of ['appliance', 'applianceAt', 'finish']) $(`isle-${key}`).value = s[key] || '';
     $('isle-at-row').hidden = $('isle-finish-row').hidden = !s.appliance;
   }
+  /* A fridge's and a pantry's own choices. */
+  function refreshCold(chosen) {
+    const all = (style) => chosen.length > 0 && chosen.every((el) => el.style === style);
+    $('sel-fridge-row').hidden = !all('kfridge');
+    $('sel-pantry-row').hidden = !all('kpantry');
+    const s = (chosen[0] && chosen[0].unit) || {};
+    if (all('kfridge')) {
+      $('fridge-finish').value = s.finish || 'steel';
+      for (const key of ['surround', 'water', 'open']) $(`fridge-${key}`).checked = !!s[key];
+    }
+    if (all('kpantry')) $('pantry-open').checked = !!s.open;
+  }
   // one choice on every picked piece; an empty one is stored as nothing at all
   const setPiece = (field, key, value) => commit(state.elements.map((el) => {
     if (!selected.has(el.id)) return el;
@@ -2617,11 +2631,11 @@
     if (value === undefined || value === '' || value === false) delete set[key]; else set[key] = value;
     return { ...el, [field]: set };
   }));
-  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish']]) {
+  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
   for (const [id, field] of [['unit-drawers', 'unit'], ['isle-drawers', 'isle']]) $(id).addEventListener('change', (e) => setPiece(field, 'drawers', Number(e.target.value)));
-  for (const [id, field, key] of [['unit-ovens', 'unit', 'ovens'], ['unit-open', 'unit', 'open'], ['isle-sink', 'isle', 'sink'], ['isle-hob', 'isle', 'hob'], ['isle-open', 'isle', 'open']]) {
+  for (const [id, field, key] of [['unit-ovens', 'unit', 'ovens'], ['unit-open', 'unit', 'open'], ['isle-sink', 'isle', 'sink'], ['isle-hob', 'isle', 'hob'], ['isle-open', 'isle', 'open'], ['fridge-surround', 'unit', 'surround'], ['fridge-water', 'unit', 'water'], ['fridge-open', 'unit', 'open'], ['pantry-open', 'unit', 'open']]) {
     $(id).addEventListener('change', (e) => setPiece(field, key, e.target.checked));
   }
   $('unit-split').addEventListener('change', (e) => {
@@ -3753,6 +3767,92 @@
     copy.getContext('2d').drawImage(source, 0, 0);
     copy.setAttribute('aria-hidden', 'true');
     return copy;
+  }
+
+  /* ---------- a door or window, measured on its wall ---------- */
+
+  const isOpening = (el) => !!el && ['door', 'window', 'sliding'].includes(el.type) && el.style !== 'gablewall';
+  const hostOf = (el) => window.Openings.host(state.elements, el, { thickness: state.wallThickness, height: wallHeight() });
+  const ELEV = ['width', 'tall', 'sill', 'head', 'left', 'right'];
+
+  function refreshElevation(items) {
+    const list = items.length && items.every(isOpening) ? items : [], hosts = list.map(hostOf);
+    const shown = list.length && hosts.every(Boolean);
+    $('sel-elev-row').hidden = !shown;
+    if (!shown) return;
+    const one = list.length === 1, sizes = list.map((el, i) => window.Openings.measure(el, hosts[i]));
+    $('sel-w-row').hidden = true;
+    $('sel-elev').toggleAttribute('hidden', !one);
+    $('elev-left-row').hidden = $('elev-right-row').hidden = !one;
+    $('elev-sill-row').hidden = !list.every((el) => el.type === 'window');
+    for (const key of ELEV) {
+      const same = sizes.every((s) => Math.abs(s[key] - sizes[0][key]) < 0.001);
+      $(`elev-${key}`).value = same ? lengthText(Math.max(0, sizes[0][key])) : '';
+      $(`elev-${key}`).placeholder = same ? '' : 'Mixed';
+    }
+    if (one) drawElevation(list[0], hosts[0], sizes[0]);
+  }
+
+  /* The wall face from inside: the opening in it, and the run of dimensions along the foot and up the side. */
+  function drawElevation(el, h, m) {
+    const wide = h.right - h.left, high = h.height, W = 280, pad = { left: 6, right: 52, top: 8, foot: 26 };
+    const k = Math.min((W - pad.left - pad.right) / wide, 170 / high), H = high * k + pad.top + pad.foot;
+    const x = (v) => pad.left + v * k, y = (v) => pad.top + (high - v) * k;
+    const svg = $('sel-elev');
+    svg.replaceChildren();
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const put = (tag, at, text) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [key, value] of Object.entries(at)) node.setAttribute(key, value);
+      if (text !== undefined) node.textContent = text;
+      svg.append(node);
+      return node;
+    };
+    put('rect', { class: 'elev-wall', x: x(0), y: y(high), width: wide * k, height: high * k });
+    // the opening's own outline, arched or round if that is its shape
+    const reversed = G.dot(G.sub(el.b, el.a), h.u) < 0, shaped = window.Windows.shaped(el);
+    const cuts = shaped ? window.Windows.cuts(el) : [0, 1];
+    const rim = cuts.map((t) => {
+      const [foot, top] = shaped ? window.Windows.edge(el, reversed ? 1 - t : t, m.width, m.sill, m.head) : [m.sill, m.head];
+      return { u: x(m.left + m.width * t), foot: y(foot), top: y(top) };
+    });
+    put('polygon', { class: 'elev-hole', points: [...rim.map((p) => `${p.u},${p.top}`), ...rim.slice().reverse().map((p) => `${p.u},${p.foot}`)].join(' ') });
+    const label = (value) => lengthText(value);
+    const tick = (x1, y1, x2, y2) => put('line', { class: 'elev-dim', x1, y1, x2, y2 });
+    // along the foot: wall, opening, wall
+    const base = y(0) + 9;
+    for (const [from, size] of [[0, m.left], [m.left, m.width], [m.left + m.width, m.right]]) {
+      if (size < 0.01) continue;
+      tick(x(from), base, x(from + size), base);
+      tick(x(from), base - 3, x(from), base + 3);
+      tick(x(from + size), base - 3, x(from + size), base + 3);
+      if (size * k > 22) put('text', { x: x(from + size / 2), y: base + 11, 'text-anchor': 'middle' }, label(size));
+    }
+    // up the side: under the sill, the opening, over its head
+    const side = x(wide) + 8;
+    for (const [from, size] of [[0, m.sill], [m.sill, m.tall], [m.head, high - m.head]]) {
+      if (size < 0.01) continue;
+      tick(side, y(from), side, y(from + size));
+      tick(side - 3, y(from), side + 3, y(from));
+      tick(side - 3, y(from + size), side + 3, y(from + size));
+      if (size * k > 11) put('text', { x: side + 6, y: y(from + size / 2) + 3 }, label(size));
+    }
+  }
+
+  for (const key of ELEV) {
+    $(`elev-${key}`).addEventListener('change', (e) => {
+      const value = e.target.value.trim() === '0' ? 0 : metres(e.target);
+      if (!(value >= 0 && value <= 100)) {
+        say(state.units === 'ft' ? 'Type a size such as 3\' or 34".' : 'Type a size such as 0.9 or 90 cm.');
+        refreshInspector();
+        return;
+      }
+      commit(state.elements.map((el) => {
+        const h = selected.has(el.id) && isOpening(el) && hostOf(el);
+        return h ? window.Openings.set(el, h, key, value) : el;
+      }));
+      refreshInspector();
+    });
   }
 
   /* ---------- door and window editor ---------- */

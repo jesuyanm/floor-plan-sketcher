@@ -860,6 +860,22 @@
       </div>
       <p id="sel-many" hidden>Drag any of them to move all. Click one to pick just that one.</p>
       <button type="button" id="sel-merge" hidden></button>
+      <details class="sec" id="sec-elev" open>
+        <summary><svg class="ic" aria-hidden="true"><use href="#i-size"/></svg><span>Measurements</span></summary>
+        <div class="sec-body">
+      <div id="sel-elev-row" hidden>
+        <svg id="sel-elev" role="img" aria-label="The wall seen from inside, with this door or window measured"></svg>
+        <div class="elev-grid">
+          <label>Width <input type="text" id="elev-width" autocomplete="off" autocorrect="off"></label>
+          <label>Height <input type="text" id="elev-tall" autocomplete="off" autocorrect="off"></label>
+          <label id="elev-sill-row">Sill off the floor <input type="text" id="elev-sill" autocomplete="off" autocorrect="off"></label>
+          <label>Top off the floor <input type="text" id="elev-head" autocomplete="off" autocorrect="off"></label>
+          <label id="elev-left-row">Wall to its left <input type="text" id="elev-left" autocomplete="off" autocorrect="off"></label>
+          <label id="elev-right-row">Wall to its right <input type="text" id="elev-right" autocomplete="off" autocorrect="off"></label>
+        </div>
+      </div>
+        </div>
+      </details>
       <details class="sec" id="sec-name" open>
         <summary><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg><span>Name and type</span></summary>
         <div class="sec-body">
@@ -989,6 +1005,15 @@
         <label class="row"><input type="checkbox" id="isle-sink"> Sink in the top</label>
         <label class="row"><input type="checkbox" id="isle-hob"> Cooktop in the top</label>
         <label class="row"><input type="checkbox" id="isle-open"> Show it open</label>
+      </div>
+      <div id="sel-fridge-row" class="choice" hidden>
+        <label>Fridge finish <select id="fridge-finish"><option value="steel">Stainless</option><option value="black">Black</option><option value="blacksteel">Black stainless</option><option value="white">White</option><option value="panel">Cabinet front</option><option value="cream">Cream</option><option value="mint">Mint</option><option value="red">Red</option><option value="blue">Pale blue</option></select></label>
+        <label class="row"><input type="checkbox" id="fridge-surround"> Cabinet around it</label>
+        <label class="row"><input type="checkbox" id="fridge-water"> Water dispenser</label>
+        <label class="row"><input type="checkbox" id="fridge-open"> Show it open</label>
+      </div>
+      <div id="sel-pantry-row" class="choice" hidden>
+        <label class="row"><input type="checkbox" id="pantry-open"> Show the doors open</label>
       </div>
       <div id="sel-cab-row" class="choice" hidden>
         <label>Cabinet moulding <select id="sel-cab"><option value="">Usual</option><option value="none">No crown</option><option value="full">Crown, light rail and plinth</option><option value="ceiling">Crown up to the ceiling</option></select></label>
@@ -1228,6 +1253,7 @@
   <script src="js/crafted.js"></script>
   <script src="js/redrawn.js"></script>
   <script src="js/mesh3d.js"></script>
+  <script src="js/openings.js"></script>
   <script src="js/walker3d.js"></script>
   <script src="js/view3d.js"></script>
   <script src="js/ai.js"></script>

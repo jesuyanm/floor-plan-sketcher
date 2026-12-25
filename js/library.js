@@ -1390,15 +1390,46 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     ['Island with wine cooler', 2.1, 'wine island', { appliance: 'winecooler', front: 'mix' }],
     ['Island with beverage fridge', 2.1, 'beverage island|drinks island', { appliance: 'beverage', front: 'doors' }],
   ]) f(name, 'kisland', w, 1.1, words, { isle: { seat: 0.3, ends: 'panels', ...isle } });
+  group = 'Pantry and tall';
+  const larder = (name, w, d, words, unit) => fit(name, 'kpantry', w, d, `pantry|larder|${words}`, unit, { tall: 2.2 });
+  for (const [name, type] of [['shaker doors', 'shaker'], ['glass doors over cupboards', 'glass'], ['reeded glass doors', 'reeded'], ['open shelves', 'open'], ['pull-out baskets', 'pullout'], ['drawers under, doors over', 'drawers']]) {
+    for (const w of [0.6, 0.9, 1.2]) larder(`Pantry, ${name}, ${Math.round(w * 100)} cm`, w, 0.6, 'pantry cabinet', { type });
+  }
+  for (const [name, type, w] of [['shaker doors', 'shaker', 0.9], ['glass doors', 'glass', 0.9], ['pull-out baskets', 'pullout', 0.9], ['drawers', 'drawers', 0.9]]) larder(`Pantry, ${name}, standing open`, w, 0.6, 'open pantry', { type, open: true });
+  larder('Narrow pull-out pantry, 45 cm', 0.45, 0.6, 'narrow pantry', { type: 'shaker' });
+  larder('Coffee station pantry', 0.9, 0.6, 'coffee bar|coffee station', { type: 'coffee' });
+  larder('Appliance pantry, microwave and toaster', 0.9, 0.6, 'appliance garage|microwave pantry', { type: 'appliance' });
+  larder('Pantry with a sliding barn door', 0.9, 0.42, 'barn door pantry', { type: 'barn' });
+  larder('Walk-in pantry shelving, U-shaped', 1.8, 1.5, 'walk in pantry', { type: 'walkin' });
+  larder('Walk-in pantry shelving, L-shaped', 1.5, 1.5, 'walk in pantry', { type: 'walkinl' });
   group = 'Fridges and dishwashers';
+  const cool = (name, w, d, words, unit, tall) => fit(name, 'kfridge', w, d, `fridge|refrigerator|${words}`, unit, { tall });
+  for (const [name, type, w, d, tall] of [['French door fridge', 'french', 0.91, 0.75, 1.78], ['Four-door fridge', 'french4', 0.91, 0.75, 1.78], ['Side-by-side fridge', 'side', 0.91, 0.75, 1.78],
+    ['Bottom freezer fridge', 'bottom', 0.76, 0.72, 1.75], ['Top freezer fridge', 'top', 0.71, 0.72, 1.7]]) {
+    for (const [colour, finish] of [['stainless', 'steel'], ['black stainless', 'blacksteel'], ['white', 'white'], ['black', 'black']]) cool(`${name}, ${colour}`, w, d, `${colour} fridge`, { type, finish }, tall);
+  }
+  cool('French door fridge with water dispenser', 0.91, 0.75, 'water dispenser', { type: 'french', water: true }, 1.78);
+  cool('Side-by-side fridge with ice and water', 0.91, 0.75, 'ice maker|water dispenser', { type: 'side', water: true }, 1.78);
+  cool('French door fridge, cabinet front, built in', 0.91, 0.65, 'panel ready|integrated fridge', { type: 'french', finish: 'panel', surround: true }, 2.3);
+  cool('French door fridge in a cabinet surround', 1.0, 0.7, 'fridge surround|built in fridge', { type: 'french', surround: true }, 2.3);
+  cool('Bottom freezer fridge in a cabinet surround', 0.84, 0.7, 'fridge surround|built in fridge', { type: 'bottom', surround: true }, 2.3);
+  cool('French door fridge, standing open', 0.91, 0.75, 'open fridge', { type: 'french', open: true }, 1.78);
+  cool('All-fridge column', 0.61, 0.65, 'column fridge', { type: 'column' }, 2.13);
+  cool('Fridge and freezer columns', 1.22, 0.65, 'twin columns|column fridge', { type: 'twin' }, 2.13);
+  cool('Fridge and freezer columns, cabinet front', 1.22, 0.65, 'panel ready|integrated fridge', { type: 'twin', finish: 'panel' }, 2.13);
+  for (const [colour, finish] of [['cream', 'cream'], ['mint', 'mint'], ['red', 'red'], ['pale blue', 'blue'], ['black', 'black']]) cool(`Retro fridge, ${colour}`, 0.6, 0.65, 'retro fridge|vintage fridge', { type: 'retro', finish }, 1.55);
+  cool('Glass door fridge, one door', 0.61, 0.65, 'glass fridge|display fridge', { type: 'glass', finish: 'black' }, 1.95);
+  cool('Glass door fridge, two doors', 1.2, 0.65, 'glass fridge|display fridge', { type: 'glass' }, 1.95);
+  cool('Compact fridge', 0.5, 0.52, 'mini fridge|bar fridge', { type: 'mini' }, 0.85);
+  cool('Under-counter fridge drawers', 0.6, 0.6, 'fridge drawer', { type: 'drawers' }, 0.86);
   for (const [name, finish] of [['Dishwasher, stainless, under counter', 'steel'], ['Dishwasher, cabinet front', 'panel'], ['Dishwasher, black, under counter', 'black']]) fit(name, 'kbase', 0.6, 0.6, 'dishwasher', { type: 'dishwasher', finish });
 
   /* Everything in its own part of the library. Items filed under the kitchen or dining are sorted by what they are. */
   const BY_STYLE = {
     'Base cabinets': 'basecab drawerbase trashpull', 'Corner cabinets': 'cornercab', 'Wall cabinets': 'wallcab glasscab reededcab underlight',
-    'Pantry and tall': 'pantry larder4 openlarder larderwall pantrywall ovenwall', 'Islands and counters': 'ucounter shakerisland waterfall kisland worktopslab',
+    'Pantry and tall': 'pantry larder4 openlarder larderwall pantrywall ovenwall kpantry', 'Islands and counters': 'ucounter shakerisland waterfall kisland worktopslab',
     'Sinks and taps': 'sinkbase doublesink drainsink kitchentap blacktap', 'Ranges and cooktops': 'range cooktop hobbase stove', 'Ovens and microwaves': 'walloven oventower microwave',
-    'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
+    'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge kfridge freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
     'Backsplashes and shelves': 'splashtile splashslab splashzellige oakshelves', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
     Decor: 'charcoalrug waverug', Lighting: 'brasspendant branchlight domependant linearpendant jointlamp', Electrical: 'outlet',
     'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk', Bathroom: 'drawervanity showerdoor',
