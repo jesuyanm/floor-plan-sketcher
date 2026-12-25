@@ -1322,6 +1322,24 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   vent('Plaster hood, tapered, oak band', 1.2, 'plaster', { type: 'plaster', band: 'oak' });
   vent('Plaster hood, curved', 1.2, 'plaster|arched', { type: 'curved', band: 'plaster' });
   vent('Plaster hood, brass band', 1.2, 'plaster|brass', { type: 'plaster', band: 'brass' });
+  for (const [name, w, words, unit, tall] of [
+    ['Plaster hood, arched opening', 1.3, 'plaster|arch', { type: 'arch' }], ['Plaster hood, arched, oak shelf', 1.3, 'plaster|arch', { type: 'arch', band: 'oak' }],
+    ['Cabinet hood, white shaker', 1.0, 'cabinet hood|shaker hood', { type: 'cabinet', wood: 'white' }], ['Cabinet hood, sage', 1.0, 'cabinet hood', { type: 'cabinet', wood: 'sage' }],
+    ['Cabinet hood, navy', 1.0, 'cabinet hood', { type: 'cabinet', wood: 'navy' }], ['Cabinet hood, oak', 1.0, 'cabinet hood|wood hood', { type: 'cabinet', wood: 'oak' }],
+    ['Mantel hood, dark beam and plaster', 1.3, 'mantel|farmhouse', { type: 'mantel', wood: 'dark' }], ['Mantel hood, oak beam and shiplap', 1.3, 'mantel|shiplap|farmhouse', { type: 'mantel', wood: 'oak', boards: true }],
+    ['Metal hood, black with brass straps', 1.0, 'black hood|brass', { type: 'strapped', metal: 'black', strap: 'brass' }], ['Metal hood, white with brass straps', 1.0, 'white hood', { type: 'strapped', metal: 'white', strap: 'brass' }],
+    ['Metal hood, copper, riveted', 1.0, 'copper hood', { type: 'strapped', metal: 'copper', strap: '#7d4a2e' }], ['Metal hood, zinc with steel straps', 1.0, 'zinc hood', { type: 'strapped', metal: 'zinc', strap: 'steel' }],
+    ['Bell hood, copper', 1.0, 'bell hood|copper', { type: 'bell', metal: 'copper' }], ['Bell hood, brass', 1.0, 'bell hood|brass', { type: 'bell', metal: 'brass' }], ['Bell hood, plaster', 1.1, 'bell hood|plaster', { type: 'bell', metal: 'plaster' }],
+    ['Fluted hood, oak', 0.9, 'fluted|reeded|wood hood', { type: 'reeded', wood: 'oak' }], ['Fluted hood, walnut', 0.9, 'fluted|reeded', { type: 'reeded', wood: 'walnut' }], ['Fluted hood, plaster', 0.9, 'fluted|reeded|plaster', { type: 'reeded', wood: 'plaster' }],
+    ['Stone slab hood, white marble', 1.0, 'marble hood|stone', { type: 'stone' }], ['Stone slab hood, black marble', 1.0, 'marble hood|stone', { type: 'stone', stone: 'black' }],
+    ['Stone slab hood, green marble', 1.0, 'marble hood|stone', { type: 'stone', stone: 'green' }], ['Stone slab hood, travertine', 1.0, 'travertine|stone', { type: 'stone', stone: 'travertine' }],
+    ['Brick hood, red, oak lintel', 1.3, 'brick hood', { type: 'brick' }], ['Brick hood, whitewashed', 1.3, 'brick hood', { type: 'brick', white: true }],
+    ['Drum hood, black', 0.6, 'drum|round hood|island hood', { type: 'drum', metal: 'black', trim: true }], ['Drum hood, plaster', 0.7, 'drum|round hood|island hood', { type: 'drum', metal: 'plaster' }],
+    ['Cylinder hood, steel', 0.45, 'cylinder|round hood|island hood', { type: 'drum', metal: 'steel', tall: true }], ['Cylinder hood, brass', 0.45, 'cylinder|island hood', { type: 'drum', metal: 'brass', tall: true }],
+    ['Island hood, stainless pyramid', 0.9, 'island hood', { type: 'island' }], ['Island hood, black box', 0.9, 'island hood', { type: 'island', shape: 'box', finish: 'black' }],
+    ['Angled glass hood, black', 0.9, 'angled|slanted', { type: 'angled' }], ['Angled glass hood, white', 0.9, 'angled|slanted', { type: 'angled', finish: 'white' }],
+    ['Ceiling hood, flush panel', 1.0, 'ceiling hood|island hood', { type: 'ceiling' }],
+  ]) vent(name, w, words, unit);
   group = 'Fridges and dishwashers';
   for (const [name, finish] of [['Dishwasher, stainless, under counter', 'steel'], ['Dishwasher, cabinet front', 'panel'], ['Dishwasher, black, under counter', 'black']]) fit(name, 'kbase', 0.6, 0.6, 'dishwasher', { type: 'dishwasher', finish });
 

@@ -712,6 +712,153 @@
     }
   }
 
+  /* ---------- hoods built as a feature ---------- */
+  const HOODWOOD = { oak: '#b8915f', walnut: '#6d4c34', dark: '#4a3829', white: '#eeeae0', sage: '#8d9a80', navy: '#33425a', black: '#34322f', cream: '#e9e1cf' };
+  const BRASSBAND = '#b28a4a';
+  const own = (el, usual) => (/^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : usual);
+  /* Small raised rivets along the front, level at `zz`. */
+  const rivets = (t, x0, x1, y, zz, c) => { for (let x = x0; x <= x1 + 1e-6; x += 0.09) t.round(x, y, 0.008, 0.005, zz - 0.008, zz + 0.008, c); };
+
+  const veins = new Map();
+  const MADE = {
+    /* A painted or wooden cabinet round the fan, with a lip, a framed face and a crown. */
+    cabinet({ t, z, up, lights }) {
+      const { el, s, w, h, hw, hd, box } = t, c = own(el, HOODWOOD[s.wood] || HOODWOOD.white), top = Math.max(z + 0.6, up);
+      box(-hw, -hd, hw, hd, z, z + 0.12, c); box(-hw - 0.02, -hd, hw + 0.02, hd + 0.02, z + 0.12, z + 0.16, c);
+      const inset = 0.07, deep = -hd + h * 0.78;
+      box(-hw + 0.04, -hd, hw - 0.04, deep, z + 0.16, top - 0.09, c);
+      for (const [x0, x1, z0, z1] of [[-hw + 0.04 + inset, hw - 0.04 - inset, z + 0.22, z + 0.28], [-hw + 0.04 + inset, hw - 0.04 - inset, top - 0.21, top - 0.15], [-hw + 0.04 + inset, -hw + 0.1 + inset, z + 0.28, top - 0.21], [hw - 0.1 - inset, hw - 0.04 - inset, z + 0.28, top - 0.21]]) box(x0, deep, x1, deep + 0.016, z0, z1, c);
+      for (const [out, a, b] of [[0.0, 0.09, 0.06], [0.02, 0.06, 0.03], [0.045, 0.03, 0]]) box(-hw + 0.04 - out, -hd, hw - 0.04 + out, deep + out, top - a, top - b, c);
+      lights(z);
+    },
+    /* A timber mantel beam with a plaster or shiplap chimney above, on two corbels. */
+    mantel({ t, z, up, lights }) {
+      const { el, s, w, h, hw, hd, box } = t, beam = HOODWOOD[s.wood] || HOODWOOD.dark, skin = own(el, '#ece6da');
+      box(-hw, -hd, hw, hd, z, z + 0.2, beam);
+      for (const x of [-hw + 0.02, hw - 0.09]) { box(x, -hd, x + 0.07, -hd + h * 0.55, z - 0.14, z, beam); box(x, -hd, x + 0.07, -hd + h * 0.3, z - 0.24, z - 0.14, beam); }
+      const front = -hd + h * 0.7;
+      box(-hw + 0.09, -hd, hw - 0.09, front, z + 0.2, up, skin);
+      if (s.boards) for (let x = -hw + 0.21; x < hw - 0.12; x += 0.12) box(x, front, x + 0.006, front + 0.004, z + 0.2, up, '#cfc9bd', { quiet: true });
+      lights(z);
+    },
+    /* Sheet metal, drawn in as it rises, bound with straps and rivets. */
+    strapped({ t, z, up, taper, lights, filters }) {
+      const { el, s, w, h, hw, hd, box } = t, c = own(el, { copper: '#a96a43', zinc: '#8d9092', black: '#35332f', pewter: '#6c6a66', white: '#eceae4' }[s.metal] || '#35332f');
+      const strap = s.strap === 'brass' ? BRASSBAND : s.strap === 'steel' ? '#b9bbb9' : s.strap || '#2f2d2b';
+      const neck = [-w * 0.3, -hd, w * 0.3, -hd + h * 0.56], shoulder = Math.min(up - 0.1, z + 0.6);
+      box(-hw, -hd, hw, hd, z, z + 0.09, strap); rivets(t, -hw + 0.05, hw - 0.05, hd + 0.001, z + 0.045, c);
+      taper([-hw + 0.012, -hd, hw - 0.012, hd - 0.012], z + 0.09, neck, shoulder, c, 1);
+      box(neck[0] - 0.012, neck[1], neck[2] + 0.012, neck[3] + 0.012, shoulder, shoulder + 0.05, strap);
+      box(neck[0], neck[1], neck[2], neck[3], shoulder + 0.05, up, c);
+      if (up - shoulder > 0.4) box(neck[0] - 0.012, neck[1], neck[2] + 0.012, neck[3] + 0.012, up - 0.06, up + 0.004, strap); // just proud of the top, so they don't flicker
+      filters(); lights(z);
+    },
+    /* A bell of beaten metal or plaster, sweeping up in a long curve. */
+    bell({ t, z, up, taper, lights }) {
+      const { el, s, w, h, hw, hd, box } = t, c = own(el, { copper: '#a96a43', brass: '#b9954f', plaster: '#ece6da', zinc: '#8d9092' }[s.metal] || '#a96a43');
+      const neck = [-w * 0.17, -hd, w * 0.17, -hd + h * 0.42], shoulder = Math.min(up - 0.08, z + 0.7);
+      box(-hw, -hd, hw, hd, z, z + 0.07, c);
+      taper([-hw + 0.015, -hd, hw - 0.015, hd - 0.015], z + 0.07, neck, shoulder, c, 10, 3.2);
+      box(neck[0], neck[1], neck[2], neck[3], shoulder, up, c);
+      box(neck[0] - 0.015, neck[1], neck[2] + 0.015, neck[3] + 0.015, shoulder, shoulder + 0.03, c);
+      lights(z);
+    },
+    /* A box fluted all round with half-round reeds. */
+    reeded({ t, z, up, lights }) {
+      const { el, s, w, h, hw, hd, box } = t, c = own(el, HOODWOOD[s.wood] || (s.wood === 'plaster' ? '#ece6da' : HOODWOOD.oak));
+      const front = -hd + h * 0.9, n = Math.round(w / 0.055), each = (w - 0.02) / n;
+      box(-hw, -hd, hw, front + 0.025, z, z + 0.07, c);
+      box(-hw + 0.01, -hd, hw - 0.01, front, z + 0.07, up, c);
+      for (let i = 0; i < n; i++) t.round(-hw + 0.01 + each * (i + 0.5), front, each * 0.42, 0.018, z + 0.07, up - 0.05, c);
+      box(-hw, -hd, hw, front + 0.025, up - 0.05, up, c);
+      lights(z);
+    },
+    /* Stone slabs to the ceiling with a shallow shelf at the foot. */
+    stone({ t, z, up, lights }) {
+      const { el, s, w, h, hw, hd, box, C } = t, c = own(el, { black: '#3d3b39', travertine: '#d8c7a8', green: '#56685a' }[s.stone] || C.marble);
+      const vein = s.stone === 'black' ? '#77736e' : s.stone === 'green' ? '#8c9c8e' : '#b9b1a4', front = -hd + h * 0.72;
+      box(-hw, -hd, hw, hd, z, z + 0.08, c);
+      box(-hw + 0.03, -hd, hw - 0.03, front, z + 0.08, up, c);
+      const rise = up - z - 0.08;
+      // wandering veins with branches: flat bands on the face, thinning to nothing, with no ink round them
+      const pos = [], col = [], paint = [1, 3, 5].map((i) => parseInt(vein.slice(i, i + 2), 16));
+      for (const [line, wide] of [[[[-0.44, 0.12], [-0.33, 0.21], [-0.22, 0.32], [-0.08, 0.39], [0.01, 0.53], [0.17, 0.61], [0.26, 0.77], [0.4, 0.9]], 0.014],
+        [[[-0.08, 0.39], [0.08, 0.43], [0.2, 0.37], [0.44, 0.41]], 0.008], [[[-0.44, 0.66], [-0.33, 0.73], [-0.28, 0.83], [-0.24, 0.95]], 0.007]]) {
+        const at = (i) => [line[i][0] * w, z + 0.08 + rise * line[i][1], wide * (1 - (0.75 * i) / (line.length - 1))];
+        for (let i = 0; i + 1 < line.length; i++) {
+          const [px, py, pw] = at(i), [qx, qy, qw] = at(i + 1), d = front + 0.002;
+          for (const v of [[px, py + pw, d], [px, py - pw, d], [qx, qy - qw, d], [px, py + pw, d], [qx, qy - qw, d], [qx, qy + qw, d]]) { pos.push(...v); col.push(...paint); }
+        }
+      }
+      const id = `vein-${s.stone || 'white'}-${w.toFixed(2)}-${rise.toFixed(2)}-${front.toFixed(3)}`;
+      if (!veins.has(id)) veins.set(id, { id, name: 'vein', dims: { w, h: up, d: h }, pos: Float32Array.from(pos), col: Uint8Array.from(col), edges: new Float32Array(0) });
+      t.b3.mesh(veins.get(id), (x, y, depth) => t.world(x, depth, y));
+      lights(z);
+    },
+    /* A brick chimney breast on an oak lintel. */
+    brick({ t, z, up, lights }) {
+      const { el, s, w, h, hw, hd, box } = t, c = own(el, s.white ? '#e8e3da' : '#a4604a'), mortar = s.white ? '#cbc5ba' : '#d9cfc0', front = -hd + h * 0.72;
+      box(-hw, -hd, hw, hd, z, z + 0.16, HOODWOOD[s.wood] || HOODWOOD.oak);
+      box(-hw + 0.04, -hd, hw - 0.04, front - 0.006, z + 0.16, up, mortar);
+      const bw = 0.215, bh = 0.075, left = -hw + 0.04, right = hw - 0.04;
+      for (let row = 0, y = z + 0.165; y + 0.03 < up; row++, y += bh) {
+        for (let x = left - (row % 2 ? bw / 2 : 0); x < right; x += bw) {
+          const a = Math.max(left, x + 0.005), b = Math.min(right, x + bw - 0.005);
+          if (b - a > 0.02) box(a, front - 0.006, b, front + 0.006, y, Math.min(up, y + bh - 0.01), c);
+        }
+      }
+      lights(z);
+    },
+    /* A plaster breast to the ceiling with an arch cut in its foot. */
+    arch({ t, z, up, lights }) {
+      const { el, s, w, h, hw, hd, box } = t, c = own(el, '#ece6da'), leg = 0.11, inner = hw - leg, spring = z, rise = Math.min(0.28, inner * 0.6);
+      const n = 16;
+      for (let i = 0; i < n; i++) {
+        const x0 = -inner + (2 * inner * i) / n, x1 = -inner + (2 * inner * (i + 1)) / n, at = (x) => spring + rise * Math.sqrt(Math.max(0, 1 - (x / inner) ** 2));
+        box(x0, -hd, x1, hd, at((x0 + x1) / 2), spring + rise + 0.14, c, { quiet: true });
+        t.rod([x0, hd, at(x0)], [x1, hd, at(x1)], 0.004, 0.004, '#8f897d', { sides: 4 });
+      }
+      for (const x of [-hw, inner]) box(x, -hd, x + leg, hd, z - 0.1, spring + rise + 0.14, c);
+      box(-hw - 0.015, -hd, hw + 0.015, hd + 0.015, spring + rise + 0.14, spring + rise + 0.19, s.band === 'oak' ? HOODWOOD.oak : c);
+      box(-hw + 0.06, -hd, hw - 0.06, hd - 0.05, spring + rise + 0.19, up, c);
+      lights(z + rise * 0.6);
+    },
+    /* A round drum, hung from a slim stem over an island or against a wall. */
+    drum({ t, z, up }) {
+      const { el, s, w, h, hw, hd } = t, c = own(el, { black: '#35332f', brass: '#b9954f', plaster: '#ece6da', steel: '#b9bbb9', white: '#eceae4' }[s.metal] || '#35332f');
+      const r = Math.min(hw, hd), rise = s.tall ? 0.62 : 0.32;
+      t.round(0, 0, r, r, z, z + rise, c);
+      t.round(0, 0, r + 0.008, r + 0.008, z, z + 0.03, s.trim ? BRASSBAND : c);
+      t.round(0, 0, r * 0.7, r * 0.7, z - 0.006, z, '#fff1c4');
+      t.round(0, 0, 0.06, 0.06, z + rise, up, c);
+      t.round(0, 0, 0.11, 0.11, up - 0.03, up, c);
+    },
+    /* A canopy seen from all sides, on a square duct, for an island. */
+    island({ t, z, up, taper, lights }) {
+      const { el, s, w, h, hw, hd, box } = t, c = own(el, s.finish === 'black' ? '#35332f' : '#b9bbb9'), side = Math.min(0.16, w * 0.14);
+      box(-hw, -hd, hw, hd, z, z + 0.05, c);
+      if (s.shape === 'box') box(-hw, -hd, hw, hd, z + 0.05, z + 0.3, c);
+      else taper([-hw, -hd, hw, hd], z + 0.05, [-side, -side, side, side], Math.min(z + 0.3, up - 0.1), c);
+      box(-side, -side, side, side, z + (s.shape === 'box' ? 0.3 : Math.min(0.3, up - z - 0.1)), up, c);
+      lights(z);
+    },
+    /* A dark glass face leaning out toward the cook. */
+    angled({ t, z, up, taper }) {
+      const { el, s, w, h, hw, hd, box } = t, c = own(el, s.finish === 'white' ? '#eceae4' : '#26282b');
+      box(-hw, -hd, hw, -hd + h * 0.34, z, z + 0.14, '#b9bbb9');
+      taper([-hw, -hd, hw, hd], z + 0.14, [-hw, -hd, hw, -hd + h * 0.34], Math.min(z + 0.52, up - 0.1), c);
+      box(-w * 0.14, -hd, w * 0.14, -hd + h * 0.3, Math.min(z + 0.52, up - 0.1), up, '#b9bbb9');
+      for (let i = -1; i <= 1; i++) t.round(i * 0.04, hd + 0.001, 0.008, 0.003, z + 0.155, z + 0.17, '#cfe0e4');
+    },
+    /* A flat panel set up in the ceiling. */
+    ceiling({ t, up }) {
+      const { el, w, hw, hd, box } = t, c = own(el, '#eceae4');
+      box(-hw, -hd, hw, hd, up - 0.09, up, c);
+      box(-hw + 0.08, -hd + 0.08, hw - 0.08, hd - 0.08, up - 0.096, up - 0.09, '#b9bbb9');
+      for (const x of [-hw + 0.05, hw - 0.05]) for (const y of [-hd + 0.05, hd - 0.05]) t.round(x, y, 0.028, 0.028, up - 0.096, up - 0.09, '#fff1c4');
+    },
+  };
+
   /* ---------- range hoods ---------- */
   function hood(t) {
     const { el, s, w, h, hw, hd, box, rod, b3, C, k, world, normal } = t;
@@ -762,6 +909,7 @@
       lights(z);
       return;
     }
+    if (MADE[type]) { MADE[type]({ t, z, up, taper, lights, filters, f }); return; }
     // the stainless chimney hood
     box(-hw, -hd, hw, hd, z, z + 0.055, f.body);
     for (let i = -2; i <= 2; i++) t.round(i * 0.045, hd + 0.002, 0.009, 0.004, z + 0.018, z + 0.036, BLACKPAINT);
