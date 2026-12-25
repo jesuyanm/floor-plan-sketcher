@@ -10,7 +10,7 @@
   const RAIL_STYLES = [['spindles', 'Iron bars'], ['wood', 'Wood spindles'], ['glass', 'Glass panels'], ['cable', 'Cables'], ['slats', 'Tall wood slats'],
     ['solid', 'Half wall'], ['handrail', 'Posts, no bars']];
   const WALLS = [['none', 'No walls'], ['left', 'Left side'], ['right', 'Right side'], ['both', 'Both sides']];
-  const UNDER = [['sides', 'Side boards'], ['closed', 'Boxed in to the floor'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
+  const UNDER = [['sides', 'Side boards'], ['closed', 'Walled in underneath'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
   const PIECES = [['treads', 'Treads', '#c6a57c'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
     ['handrail', 'Handrail', '#98775a'], ['balusters', 'Railing infill', '#2e2c2a'], ['posts', 'Newel posts', '#98775a']];
   const RAIL = 0.9, THICK = 0.045, NOSE = 0.025, WALL_THICK = 0.1;
@@ -562,6 +562,11 @@
     const round = (p, r, y0, y1, colour, sides = 6, options) => prism(Array.from({ length: sides }, (_, i) =>
       P(p.x + Math.cos((i / sides) * Math.PI * 2) * r, p.y + Math.sin((i / sides) * Math.PI * 2) * r)), y0, y1, colour, options);
     const floor = (y) => Math.max(0, y);
+    // walls under and beside a stair are the room's own walls: its paint, its baseboard
+    const wall = kit.paint || C.wall;
+    // how far off the floor they must start over a stretch of plan, so a stair going down stays clear
+    const clear = kit.clear || (() => 0);
+    const lift = new Map(steps.map((s) => [s, o.under === 'closed' ? Math.min(clear(s.poly), Math.max(0, s.k * rise - THICK)) : 0]));
 
     for (const s of steps) {
       const z = s.k * rise;
@@ -581,7 +586,7 @@
         prism([add(a, out), add(b, out), add(b, nose), add(a, nose)], floor(z - rise), z + 0.009, o.runner, { mat: 'weave' });
       }
       // drawn without outlines of its own, or each step would rule a line down the wall under the stairs
-      if (o.under === 'closed') prism(s.poly, 0, z - THICK, C.wall, { bare: !!s.left, under: true }); // closed underneath too, over a well
+      if (o.under === 'closed') prism(s.poly, lift.get(s), z - THICK, wall, { bare: !!s.left, under: true, flat: true }); // closed underneath too, over a well
       else if (s.landing && o.under !== 'float') piece('sides', () => prism(s.poly, floor(z - 0.22), z - THICK, C.frame));
 
       if (s.landing) continue;
@@ -605,7 +610,25 @@
       });
     }
 
-    if (o.under === 'closed') boxed(plan, stroke);
+    if (o.under === 'closed') {
+      boxed(plan, stroke, lift);
+      if (kit.skirt) {
+        const outward = (p, q, away) => { const u = unit(sub(q, p)), n = P(-u.y, u.x); return (n.x * away.x + n.y * away.y < 0 ? mul(n, -1) : n); };
+        const run = (path, other, top) => {
+          for (let i = 0; i + 1 < path.length; i++) {
+            if (len(sub(path[i + 1], path[i])) < 1e-3 || top < 0.25) continue;
+            kit.skirt(path[i], path[i + 1], outward(path[i], path[i + 1], sub(mid(path[i], path[i + 1]), mid(other[0], other[other.length - 1]))));
+          }
+        };
+        const sided = steps.filter((s) => s.left);
+        for (const s of sided) if (!lift.get(s)) { run(s.left, s.right, s.k * rise - THICK); run(s.right, s.left, s.k * rise - THICK); }
+        const last = sided[sided.length - 1]; // and across the back, under the top step
+        if (last && !lift.get(last)) {
+          const back = [last.left[last.left.length - 1], last.right[last.right.length - 1]];
+          run(back, [last.left[0], last.right[0]], last.k * rise - THICK);
+        }
+      }
+    }
 
     if (plan.kind === 'spiral') round(P(0, 0), Math.min(el.w, el.h) * 0.07, 0, plan.height + RAIL, C.metal, 14);
 
@@ -615,13 +638,30 @@
       for (let i = 0; i + 1 < pts.length; i++) {
         const u = mul(unit(sub(pts[i + 1], pts[i])), WALL_THICK / 2); // carried on a little, to fill the corners
         const a = i ? sub(pts[i], u) : pts[i], b = i + 2 < pts.length ? add(pts[i + 1], u) : pts[i + 1];
-        beam({ ...a, lo: 0, hi: plan.height }, { ...b, lo: 0, hi: plan.height }, WALL_THICK, C.wall);
+        const off = mul(P(-unit(u).y, unit(u).x), WALL_THICK / 2), over = (p, q) => clear([add(p, off), add(q, off), sub(q, off), sub(p, off)]);
+        if (!over(a, b)) {
+          beam({ ...a, lo: 0, hi: plan.height }, { ...b, lo: 0, hi: plan.height }, WALL_THICK, wall);
+          if (kit.skirt) { // on the face away from the stair
+            let out = unit(off);
+            const nearest = plan.steps.map((s) => mid(s.poly[0], s.poly[Math.floor(s.poly.length / 2)])).sort((p, q) => len(sub(p, mid(a, b))) - len(sub(q, mid(a, b))))[0];
+            if (out.x * (nearest.x - a.x) + out.y * (nearest.y - a.y) > 0) out = mul(out, -1);
+            kit.skirt(add(a, mul(out, WALL_THICK / 2)), add(b, mul(out, WALL_THICK / 2)), out);
+          }
+        } else { // a stair passes underneath: the wall steps up over it
+          const n = Math.max(1, Math.ceil(len(sub(b, a)) / 0.25));
+          for (let k = 0; k < n; k++) {
+            const p = lerp(a, b, k / n), q = lerp(a, b, (k + 1) / n), lo = Math.min(over(p, q), plan.height - 0.01);
+            beam({ ...p, lo, hi: plan.height }, { ...q, lo, hi: plan.height }, WALL_THICK, wall, { bare: true });
+            stroke(p, lo, q, lo);
+            stroke(p, plan.height, q, plan.height);
+          }
+        }
         // near the head of the stairs the wall rises on past the floor above, so the handrail stays against it
         const top = (p) => p.k * rise + RAIL + 0.1, from = top(pts[i]), to = top(pts[i + 1]);
         if (Math.max(from, to) <= plan.height) continue;
         const t = from === to ? 0 : Math.max(0, Math.min(1, (plan.height - from) / (to - from)));
         const start = from < plan.height ? lerp(a, b, t) : a, end = to < plan.height ? lerp(a, b, t) : b;
-        beam({ ...start, lo: plan.height, hi: Math.max(plan.height + 0.001, from) }, { ...end, lo: plan.height, hi: Math.max(plan.height + 0.001, to) }, WALL_THICK, C.wall);
+        beam({ ...start, lo: plan.height, hi: Math.max(plan.height + 0.001, from) }, { ...end, lo: plan.height, hi: Math.max(plan.height + 0.001, to) }, WALL_THICK, wall);
       }
     }
 
@@ -775,23 +815,23 @@
   }
 
   /* The outlines of the boxing under a stair: its stepped top along each side, the floor, and the corners. */
-  function boxed(plan, stroke) {
+  function boxed(plan, stroke, lift = new Map()) {
     for (const name of ['left', 'right']) {
       let end = null, height = 0, way = null;
       const up = (p, from, to) => { if (Math.abs(to - from) > 1e-4) stroke(p, from, p, to); };
       for (const s of plan.steps) {
         if (!s.left) continue;
-        const path = s[name], top = s.k * plan.rise - THICK;
+        const path = s[name], top = s.k * plan.rise - THICK, foot = lift.get(s) || 0;
         const joins = end && len(sub(end, path[0])) < 1e-6;
-        if (!joins) { if (end) up(end, 0, height); up(path[0], 0, top); way = null; } else up(path[0], height, top);
+        if (!joins) { if (end) up(end, 0, height); up(path[0], foot, top); way = null; } else up(path[0], height, top);
         for (let i = 0; i + 1 < path.length; i++) {
           const d = sub(path[i + 1], path[i]);
           if (len(d) < 1e-6) continue;
           const u = unit(d);
-          if (way && u.x * way.x + u.y * way.y < 0.87) up(path[i], 0, top); // the wall turns a corner here
+          if (way && u.x * way.x + u.y * way.y < 0.87) up(path[i], foot, top); // the wall turns a corner here
           way = u;
           stroke(path[i], top, path[i + 1], top);
-          stroke(path[i], 0, path[i + 1], 0);
+          if (top - foot > 1e-3) stroke(path[i], foot, path[i + 1], foot);
         }
         end = path[path.length - 1];
         height = top;

@@ -1348,6 +1348,19 @@
           const a = at(p.x, p.y), b = at(q.x, q.y);
           b3.stroke([a.x, foot + y0, a.y], [b.x, foot + y1, b.y]);
         },
+        // the walls under and beside it are painted and trimmed as the room's own walls are
+        paint: b3.room && /^#[0-9a-f]{6}$/i.test(b3.room.colour) ? b3.room.colour : C.frame,
+        clear: plan.o.down || !b3.below ? undefined : (poly) => b3.below(poly.map((p) => at(p.x, p.y))),
+        skirt: plan.o.down ? undefined : (p, q, out) => {
+          const profile = BASEBOARDS[(b3.room && b3.room.base) || ''] || BASEBOARDS[''];
+          const paint = b3.room && /^#[0-9a-f]{6}$/i.test(b3.room.colour) ? b3.room.colour : C.frame;
+          const a = at(p.x, p.y), b = at(q.x, q.y), away = G.unit(G.sub(at(p.x + out.x, p.y + out.y), a));
+          for (const [lo, hi, proud] of profile) {
+            const A = G.add(a, G.mul(away, proud)), B = G.add(b, G.mul(away, proud));
+            b3.prism([a, b, B, A], foot + lo, foot + hi, paint, { bare: true });
+            b3.line(A, B, foot + hi);
+          }
+        },
       });
     }
     if (el.type === 'plant') {
@@ -1703,13 +1716,23 @@
   /* ---------- the whole plan ---------- */
 
   /* `elements` are those to show, `usual` the project's wall thickness. */
-  function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0 } = {}) {
+  function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0, flights = [] } = {}) {
     const b3 = builder(), up = builder();
     const met = Kitchen.joins(elements, height); // which cabinets share a countertop, and where a sink is set in one
     const fills = flatExtensions(elements, holes);
     holes = closeUp(holes, fills);
     rims = closeUp(rims, fills);
     const openings = elements.filter((e) => OPENINGS.includes(e.type));
+    // stairs going down from this floor, or coming up to it, which nothing built here may close off
+    const St = root.Stairs;
+    const ways = St ? [...flights, ...elements.filter((e) => e.c && St.is(e) && e.stair && e.stair.down).map((el) => ({ el }))]
+      .map(({ el, climb }) => { const plan = St.layout(climb ? { ...el, tall: el.tall > 0 ? el.tall : climb } : el); return { el, plan, climb: climb || plan.height }; }) : [];
+    // the height off this floor that must stay open over an outline: 1.95 m above the nosings under it
+    b3.below = ways.length ? (poly) => ways.reduce((most, w) => {
+      const hit = St.under(w.el, w.plan, poly);
+      return hit ? Math.max(most, hit.high - w.climb + 1.95) : most;
+    }, 0) : null;
+    const roomAt = (p) => elements.find((e) => e.type === 'room' && !e.zone && G.pointInPolygon(p, M.ring(e)));
 
     // open-plan areas: their own flooring laid over the room's, their own ceiling cut into it
     const zones = elements.filter((e) => e.type === 'room' && e.zone);
@@ -1754,6 +1777,8 @@
       } else if (M.BOXED.includes(el.type)) {
         if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
         const from = [b3.lines.length, b3.trimLines.length];
+        const room = St && St.is(el) && roomAt(el.c);
+        b3.room = room ? trimOf(room) : null;
         sized(b3, met.has(el.id) ? { ...el, join: met.get(el.id) } : el, height);
         if (touching.has(el.id)) ranges.set(el.id, [b3.lines, b3.trimLines].map((v, i) => Object.assign([from[i], v.length], { lines: v })));
         b3.worktop = null;
@@ -1831,7 +1856,9 @@
         .map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).inner))).filter((r) => r.length > 2) : [];
       const cuts = [...(i > 0 ? stairHoles(seen(floors[i - 1]), false) : []), ...stairHoles(elements, true), ...voidHoles(elements)];
       const next = floors[i + 1], over = next ? seen(next) : [];
-      const built = build(elements, { height: floor.height, usual,
+      const below = i > 0 ? seen(floors[i - 1]).filter((e) => e.c && St.is(e) && !(e.stair && e.stair.down))
+        .map((el) => ({ el, climb: Fl.climbIn(floors, floors[i - 1].id) })) : [];
+      const built = build(elements, { height: floor.height, usual, flights: below,
         holes: [...cuts, ...voids.flatMap((r) => triangulate(r))], rims: [...cuts, ...voids], open: voids,
         above: ((below) => closeUp(below, flatExtensions(over, below)))([...stairHoles(elements, false), ...voidHoles(over), ...stairHoles(over, true)]),
         upper: next ? { slab: Fl.slabOf(next), height: next.height, covered: (room) => {

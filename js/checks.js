@@ -152,6 +152,35 @@
     }
   }
 
+  /* Walls under or beside a stair must not close off a stair going down, or one coming up from below: the 3D view
+     leaves them open there, and the person is told what has to move. */
+  function understairs(elements, below, len, warn, climb) {
+    const St = need('./stairs.js', 'Stairs');
+    const stairs = (list) => list.filter((e) => e.c && St.is(e));
+    const down = (e) => !!(e.stair && e.stair.down);
+    const ways = [...stairs(elements).filter(down).map((el) => ({ el, climb: 0 })), ...(below ? stairs(below.elements).filter((e) => !down(e)).map((el) => ({ el, climb: below.climb })) : [])]
+      .map((w) => { const plan = St.layout(w.climb && !(w.el.tall > 0) ? { ...w.el, tall: w.climb } : w.el); return { ...w, plan, climb: w.climb || plan.height }; });
+    if (!ways.length) return;
+    for (const el of stairs(elements).filter((e) => !down(e))) {
+      const o = St.options(el);
+      const plan = St.layout({ ...el, tall: el.tall > 0 ? el.tall : climb });
+      let walled = null, blocked = null;
+      for (const s of plan.steps) {
+        const poly = s.poly.map((p) => St.place(el, p));
+        for (const w of ways) {
+          const hit = St.under(w.el, w.plan, poly);
+          const clear = hit ? hit.high - w.climb + HEADROOM : 0;
+          if (clear <= 0.02) continue;
+          const room = s.k * plan.rise - (hit.high - w.climb);
+          if (clear > s.k * plan.rise - 0.045 && (!blocked || room < blocked.room)) blocked = { room, at: hit.at };
+          else if (!walled) walled = { at: hit.at };
+        }
+      }
+      if (blocked) warn(`These stairs are in the way of the stairs under them: only ${len(Math.max(0, blocked.room))} of headroom. Move one of the two.`, blocked.at);
+      else if (walled && (o.under === 'closed' || o.walls !== 'none')) warn('The wall here would block the stairs going down, so it is left open above them. Move these stairs if you want it closed to the floor.', walled.at);
+    }
+  }
+
   /* Whether two convex shapes share any ground: no side of either separates them. */
   function overlaps(a, b) {
     return [a, b].every((poly) => poly.every((p, i) => {
@@ -215,6 +244,7 @@
 
     headroom(elements, below, len, (text, at) => warn(text, at, roomOf(at, rooms)), climb);
     stairwell(elements, below, things, (text, at) => warn(text, at, roomOf(at, rooms)));
+    understairs(elements, below, len, (text, at) => warn(text, at, roomOf(at, rooms)), climb);
 
     // a staircase that breaks code is marked on the plan, not only in its own panel
     const St = need('./stairs.js', 'Stairs');
