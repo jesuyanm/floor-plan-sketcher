@@ -300,7 +300,210 @@
   /* The plain fridges and freezer are the same machines as the fitted ones, standing on their own. */
   const standing = (unit) => (k) => Kitchen.DRAW.kfridge({ ...k, el: { ...k.el, unit } });
 
+  /* ---------- partition screens ---------- */
+  const TIMBER = { oak: '#c09a6e', walnut: '#75533a', black: '#2f2c2a', teak: '#a0673f', pale: '#d8bd93' };
+  /* A flat face of a screen from `a` to `b` on the plan: draws in its own (u along, v up) metres. */
+  function face({ b3, world, rod }, a, b, colour) {
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / long, uy = (b[1] - a[1]) / long;
+    const at = (u, v, out = 0) => [a[0] + ux * u - uy * out, a[1] + uy * u + ux * out, v];
+    const solid = (u0, v0, u1, v1, thick = 0.035, c = colour, more) => {
+      const pts = [at(u0, 0, -thick / 2), at(u1, 0, -thick / 2), at(u1, 0, thick / 2), at(u0, 0, thick / 2)].map(([x, y]) => world(x, y, 0));
+      const z = world(0, 0, v0)[1], top = world(0, 0, v1)[1];
+      b3.prism(pts.map((p) => ({ x: p[0], y: p[2] })), z, top, c, { flat: true, ...more });
+    };
+    const bar = (u0, v0, u1, v1, r = 0.009, c = colour) => rod(at(u0, v0), at(u1, v1), r, r, c, { sides: 4, ink: false });
+    const stroke = (u0, v0, u1, v1, out = 0.02) => { for (const o of [out, -out]) b3.stroke(world(...at(u0, v0, o)), world(...at(u1, v1, o))); };
+    const frame = (u0, v0, u1, v1, w = 0.045, thick = 0.035) => {
+      solid(u0, v0, u0 + w, v1, thick); solid(u1 - w, v0, u1, v1, thick);
+      solid(u0 + w, v0, u1 - w, v0 + w, thick); solid(u0 + w, v1 - w, u1 - w, v1, thick);
+    };
+    return { long, at, solid, bar, stroke, frame };
+  }
+  /* The part of a segment that lies inside a box, or null: used to crop a pattern to its frame. */
+  function crop(x0, y0, x1, y1, [a, b, c, d]) {
+    let lo = 0, hi = 1;
+    for (const [p, q] of [[x0 - x1, x0 - a], [x1 - x0, c - x0], [y0 - y1, y0 - b], [y1 - y0, d - y0]]) {
+      if (Math.abs(p) < 1e-9) { if (q < 0) return null; continue; }
+      if (p < 0) lo = Math.max(lo, q / p); else hi = Math.min(hi, q / p);
+    }
+    return lo < hi - 0.02 ? [x0 + (x1 - x0) * lo, y0 + (y1 - y0) * lo, x0 + (x1 - x0) * hi, y0 + (y1 - y0) * hi] : null;
+  }
+  /* The cut-out patterns, as segments covering a box. */
+  const FRETS = {
+    squares([a, b, c, d]) {
+      const out = [], s = 0.17;
+      for (let x = a - s / 2; x < c; x += s) for (let y = b - s / 2; y < d; y += s) {
+        const i = s * 0.24, j = s * 0.76;
+        out.push([x + i, y + i, x + j, y + i], [x + j, y + i, x + j, y + j], [x + j, y + j, x + i, y + j], [x + i, y + j, x + i, y + i],
+          [x + s / 2, y, x + s / 2, y + i], [x + s / 2, y + j, x + s / 2, y + s], [x, y + s / 2, x + i, y + s / 2], [x + j, y + s / 2, x + s, y + s / 2]);
+      }
+      return out;
+    },
+    hexagon([a, b, c, d]) {
+      const out = [], r = 0.09, w = r * Math.sqrt(3);
+      for (let row = 0, y = b; y < d + r; y += r * 1.5, row++) for (let x = a + (row % 2) * (w / 2); x < c + w; x += w) {
+        const p = Array.from({ length: 6 }, (_, i) => [x + Math.cos((i * Math.PI) / 3 + Math.PI / 6) * r, y + Math.sin((i * Math.PI) / 3 + Math.PI / 6) * r]);
+        for (const i of [0, 1, 2]) out.push([...p[i], ...p[i + 1]]);
+      }
+      return out;
+    },
+    quatrefoil([a, b, c, d]) {
+      const out = [], s = 0.16;
+      for (let x = a; x < c + s; x += s) for (let y = b; y < d + s; y += s) {
+        for (let k = 0; k < 4; k++) {
+          const t = (k * Math.PI) / 2, cx = x + Math.cos(t) * s * 0.27, cy = y + Math.sin(t) * s * 0.27;
+          for (let i = 0; i < 4; i++) {
+            const u = t - Math.PI / 2 + (i * Math.PI) / 4, v = u + Math.PI / 4, r = s * 0.23;
+            out.push([cx + Math.cos(u) * r, cy + Math.sin(u) * r, cx + Math.cos(v) * r, cy + Math.sin(v) * r]);
+          }
+        }
+      }
+      return out;
+    },
+    leaves([a, b, c, d]) {
+      const out = [], s = 0.19;
+      for (let col = 0, x = a + s / 3; x < c; x += s * 0.75, col++) {
+        out.push([x, b, x, d]);
+        for (let y = b + (col % 2) * (s / 2); y < d; y += s * 0.8) for (const way of [-1, 1]) {
+          const tip = [x + way * s * 0.34, y + s * 0.55];
+          out.push([x, y, x + way * s * 0.3, y + s * 0.2], [x + way * s * 0.3, y + s * 0.2, ...tip], [x, y, x + way * s * 0.06, y + s * 0.4], [x + way * s * 0.06, y + s * 0.4, ...tip]);
+        }
+      }
+      return out;
+    },
+    crisscross([a, b, c, d]) {
+      const out = [], w = c - a, h = d - b;
+      for (let i = 0; i < 16; i++) {
+        const p = ((i * 0.618) % 1), q = ((i * 0.381 + 0.17) % 1);
+        out.push(i % 2 ? [a, b + h * p, c, b + h * q] : [a + w * p, b, a + w * q, d]);
+      }
+      return out;
+    },
+  };
+
+  /* What fills one leaf of a folding screen. */
+  const LEAVES = {
+    cane(p, w, H, c) {
+      p.frame(0, 0.06, w, H);
+      p.solid(0.045, 0.105, w - 0.045, H - 0.045, 0.008, '#d8bc8c', { bare: true });
+      for (let u = 0.075; u < w - 0.05; u += 0.03) p.stroke(u, 0.11, u, H - 0.05, 0.005);
+      for (let v = 0.135; v < H - 0.05; v += 0.03) p.stroke(0.05, v, w - 0.05, v, 0.005);
+      p.solid(0.045, H * 0.34, w - 0.045, H * 0.34 + 0.045);
+    },
+    barnx(p, w, H, c) {
+      p.frame(0, 0.06, w, H, 0.055);
+      p.solid(0.055, 0.115, w - 0.055, H - 0.055, 0.012);
+      for (let u = 0.055 + (w - 0.11) / 4; u < w - 0.08; u += (w - 0.11) / 4) p.stroke(u, 0.115, u, H - 0.055, 0.007);
+      const mid = H * 0.5;
+      p.solid(0.055, mid - 0.03, w - 0.055, mid + 0.03, 0.035);
+      for (const [a, b] of [[0.115, mid - 0.03], [mid + 0.03, H - 0.055]]) {
+        p.bar(0.06, a + 0.01, w - 0.06, b - 0.01, 0.022); p.bar(0.06, b - 0.01, w - 0.06, a + 0.01, 0.022);
+        p.stroke(0.06, a + 0.03, w - 0.075, b - 0.01, 0.018); p.stroke(0.075, b - 0.01, w - 0.06, a + 0.03, 0.018);
+      }
+    },
+    louvred(p, w, H, c) {
+      p.frame(0, 0.06, w, H);
+      p.solid(0.045, H * 0.5, w - 0.045, H * 0.5 + 0.05);
+      for (let v = 0.12; v < H - 0.085; v += 0.052) if (Math.abs(v - H * 0.5) > 0.05) { p.solid(0.045, v, w - 0.045, v + 0.03, 0.018); }
+    },
+    shoji(p, w, H, c) {
+      p.frame(0, 0.06, w, H, 0.035, 0.028);
+      p.solid(0.035, 0.095, w - 0.035, H - 0.035, 0.006, '#f1ead9', { bare: true });
+      for (const v of [0.32, H * 0.45, H * 0.72]) p.solid(0.035, v, w - 0.035, v + 0.018, 0.022);
+      p.solid(w / 2 - 0.008, 0.32, w / 2 + 0.008, H - 0.035, 0.018);
+      p.solid(0.035, 0.095, w - 0.035, 0.32, 0.014);
+    },
+    carved(p, w, H, c) {
+      p.frame(0, 0.06, w, H, 0.05);
+      for (const [lo, hi] of [[0.11, H * 0.36], [H * 0.36 + 0.05, H - 0.05]]) {
+        for (const s of FRETS.quatrefoil([0.05, lo, w - 0.05, hi])) { const k = crop(...s, [0.05, lo, w - 0.05, hi]); if (k) p.bar(...k, 0.007); }
+      }
+      p.solid(0.05, H * 0.36, w - 0.05, H * 0.36 + 0.05);
+    },
+    arched(p, w, H, c) {
+      const r = w / 2 - 0.022, top = H - w / 2;
+      p.solid(0, 0.06, 0.045, top); p.solid(w - 0.045, 0.06, w, top); p.solid(0.045, 0.06, w - 0.045, 0.11); p.solid(0.045, H * 0.3, w - 0.045, H * 0.3 + 0.04);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI, b = ((i + 1) / 12) * Math.PI;
+        p.bar(w / 2 + Math.cos(a) * r, top + Math.sin(a) * r, w / 2 + Math.cos(b) * r, top + Math.sin(b) * r, 0.026);
+      }
+      p.solid(0.045, 0.11, w - 0.045, top, 0.008, '#d8bc8c', { bare: true });
+      for (let u = 0.075; u < w - 0.05; u += 0.032) p.stroke(u, 0.11, u, top + Math.sqrt(Math.max(0, r * r - (u - w / 2) ** 2)) - 0.02, 0.005);
+      for (let v = 0.14; v < H - 0.06; v += 0.032) { const half = v <= top ? r - 0.02 : Math.sqrt(Math.max(0, r * r - (v - top) ** 2)) - 0.02; if (half > 0.02) p.stroke(w / 2 - half, v, w / 2 + half, v, 0.005); }
+    },
+  };
+
+  function partition(k) {
+    const { el, hw, hd, w, b3, world, C, rod, box } = k, u = el.unit || {}, kind = u.kind || 'slats';
+    const c = /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : TIMBER[u.wood] || TIMBER.oak;
+    const H = el.tall > 0 ? el.tall : LEAVES[kind] ? 1.75 : FRETS[kind] ? 2.1 : k.tall || 2.4;
+    const stroke = (a, b) => b3.stroke(world(...a), world(...b));
+
+    if (LEAVES[kind]) { // leaves hinged together, standing in a zigzag
+      const n = Math.max(3, Math.round(w / 0.45)), step = w / n, deep = Math.min(hd - 0.02, step * 0.36);
+      for (let i = 0; i < n; i++) {
+        const a = [-hw + i * step, i % 2 ? deep : -deep], b = [-hw + (i + 1) * step, i % 2 ? -deep : deep];
+        const p = face(k, a, b, c);
+        LEAVES[kind](p, p.long - 0.012, H, c);
+        for (const x of [0.02, p.long - 0.032]) rod(p.at(x, 0), p.at(x, 0.065), 0.014, 0.012, c, { sides: 8 }); // little feet
+      }
+      return;
+    }
+    if (FRETS[kind]) { // cut-out panels standing in a frame, side by side
+      const n = Math.max(1, Math.round(w / 0.9)), each = w / n;
+      for (let i = 0; i < n; i++) {
+        const p = face(k, [-hw + i * each, 0], [-hw + (i + 1) * each, 0], c), inside = [0.05, 0.11, each - 0.05, H - 0.05];
+        p.frame(0, 0.02, each, H, 0.055, 0.04);
+        p.solid(0.055, 0.075, each - 0.055, 0.11, 0.04);
+        for (const s of FRETS[kind](inside)) { const cut = crop(...s, inside); if (cut) p.bar(...cut, 0.0095); }
+      }
+      return;
+    }
+    if (kind === 'branches') { // trunks standing in a timber foot, forking as they rise
+      box(-hw, -hd, w, 2 * hd, 0, 0.09, c); box(-hw, -0.04, w, 0.08, H - 0.07, H, c);
+      const T = softAt(k), n = Math.max(3, Math.round(w / 0.17));
+      for (let i = 0; i < n; i++) {
+        const x = -hw + (w / n) * (i + 0.5), sway = (z) => x + Math.sin(z * 2.3 + i * 1.7) * 0.05;
+        T.tube([0.08, 0.6, 1.15, 1.7, H - 0.04].map((z) => [sway(Math.min(z, H - 0.04)), Math.sin(i * 2.1 + z * 1.4) * 0.025, Math.min(z, H - 0.04)]), (t) => 0.027 - t * 0.009, c, { sides: 8, steps: 18, dome: false });
+        const from = 0.7 + (i % 3) * 0.3, way = i % 2 ? 1 : -1;
+        T.tube([[sway(from), 0, from], [sway(from) + way * 0.09, 0, from + 0.32], [sway(from) + way * 0.12, 0, from + 0.62]], 0.012, c, { sides: 7, steps: 10 });
+      }
+      return;
+    }
+    // the slat screens: slats from a foot (or a low cabinet) to a head rail
+    const low = kind === 'console' ? 0.6 : 0.03;
+    if (kind === 'console') {
+      box(-hw, -hd, w, 2 * hd, 0.08, low, c);
+      for (const x of [-hw + 0.04, hw - 0.09]) box(x, -hd + 0.04, 0.05, 2 * hd - 0.08, 0, 0.08, '#2f2c2a');
+      const n = Math.max(2, Math.round(w / 0.5));
+      for (let i = 0; i < n; i++) {
+        const x = -hw + (w / n) * i;
+        for (const [a, b] of [[[x + 0.015, hd + 0.001, 0.11], [x + w / n - 0.015, hd + 0.001, 0.11]], [[x + 0.015, hd + 0.001, low - 0.03], [x + w / n - 0.015, hd + 0.001, low - 0.03]], [[x + 0.015, hd + 0.001, 0.11], [x + 0.015, hd + 0.001, low - 0.03]], [[x + w / n - 0.015, hd + 0.001, 0.11], [x + w / n - 0.015, hd + 0.001, low - 0.03]]]) stroke(a, b);
+        box(x + w / n / 2 - 0.05, hd, 0.1, 0.012, low - 0.1, low - 0.085, '#2f2c2a');
+      }
+    } else box(-hw, -0.04, w, 0.08, 0, low, c);
+    box(-hw, -0.04, w, 0.08, H - 0.04, H, c);
+    const pitch = kind === 'louvre' ? 0.17 : kind === 'wavy' ? 0.12 : 0.105, n = Math.max(3, Math.floor(w / pitch));
+    for (let i = 0; i < n; i++) {
+      const x = -hw + (w / n) * (i + 0.5);
+      if (kind === 'louvre') { // wide blades all turned the same way, as on pivots
+        const p = face(k, [x - 0.055, -0.065], [x + 0.055, 0.065], c);
+        p.solid(0, low + 0.015, p.long, H - 0.055, 0.028);
+      } else if (kind === 'wavy') {
+        const rows = Array.from({ length: 33 }, (_, r) => {
+          const z = low + ((H - 0.04 - low) * r) / 32, swell = 0.045 + Math.sin(z * 5.2 + i * 0.75) * 0.032;
+          return [[x - 0.022, -swell], [x + 0.022, -swell], [x + 0.022, swell], [x - 0.022, swell]].map(([px, py]) => [px, py, z]);
+        });
+        softAt(k).skin(rows, c, { mat: 'grain' });
+        for (const [dx, side] of [[-0.022, 1], [0.022, 1], [-0.022, -1], [0.022, -1]]) for (let r = 0; r < 32; r++) stroke([x + dx, side * Math.abs(rows[r][2][1]), rows[r][0][2]], [x + dx, side * Math.abs(rows[r + 1][2][1]), rows[r + 1][0][2]]);
+      } else box(x - 0.019, -0.025, 0.038, 0.05, low, H - 0.04, c);
+    }
+    if (kind === 'slatrail') for (const z of [H * 0.34, H * 0.66]) box(-hw, -0.034, w, 0.068, z, z + 0.035, c);
+  }
+
   const DRAW = {
+    partition,
+    divider: (k) => partition({ ...k, el: { ...k.el, unit: { kind: 'barnx', wood: 'walnut' } } }),
     fridge: standing({ type: 'top', finish: 'steel' }),
     frenchfridge: standing({ type: 'french', finish: 'steel' }),
     freezer: standing({ type: 'column', finish: 'steel' }),

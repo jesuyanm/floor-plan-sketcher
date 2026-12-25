@@ -253,6 +253,16 @@
   f('Curved plaster shelves, set of three', 'plastershelves', 1.1, 0.24, 'plaster shelves|floating shelves', { lift: 0.9 });
   f('Arched plaster niche with shelves', 'archniche', 1.0, 0.32, 'arched niche|arch niche|wall niche');
   group = 'Dividers and partitions';
+  for (const [name, kind, wood, w, d, tall] of [
+    ['Slat room divider, oak, to the ceiling', 'slats', 'oak', 1.2, 0.1, 2.4], ['Slat room divider, walnut, to the ceiling', 'slats', 'walnut', 1.2, 0.1, 2.4],
+    ['Slat room divider with cross rails', 'slatrail', 'pale', 1.2, 0.1, 2.4], ['Turned louvre divider, walnut', 'louvre', 'walnut', 1.2, 0.18, 2.4],
+    ['Wavy slat divider, oak', 'wavy', 'teak', 1.2, 0.18, 2.4], ['Slat divider on a low cabinet', 'console', 'oak', 1.4, 0.36, 2.4], ['Branch screen, teak', 'branches', 'pale', 1.2, 0.24, 2.2],
+    ['Folding screen, rattan cane', 'cane', 'teak', 1.8, 0.35, 1.75], ['Folding screen, barn X panels', 'barnx', 'walnut', 1.8, 0.35, 1.75], ['Folding screen, louvred wood', 'louvred', 'pale', 1.8, 0.35, 1.75],
+    ['Folding screen, shoji paper', 'shoji', 'black', 1.8, 0.35, 1.75], ['Folding screen, carved wood', 'carved', 'walnut', 1.8, 0.35, 1.8], ['Folding screen, arched cane', 'arched', 'teak', 1.5, 0.35, 1.9],
+    ['Cut-out panel screen, squares', 'squares', 'teak', 0.9, 0.08, 2.1], ['Cut-out panel screen, hexagons', 'hexagon', 'oak', 0.9, 0.08, 2.1], ['Cut-out panel screen, quatrefoil', 'quatrefoil', 'walnut', 0.9, 0.08, 2.1],
+    ['Cut-out panel screen, leaves, black', 'leaves', 'black', 0.9, 0.08, 2.1], ['Cut-out panel screen, criss-cross, black', 'crisscross', 'black', 0.9, 0.08, 2.1]]) {
+    f(name, 'partition', w, d, `partition|room divider|screen|${name.toLowerCase().replace(/,/g, '')}`, { unit: { kind, wood }, tall });
+  }
   f('Entry divider, oak slats over a bench', 'slatbench', 1.4, 0.42, 'slat divider|entry partition|slat wall divider');
   f('Entry divider, hall tree with shelves', 'halltree', 1.5, 0.42, 'hall tree|coat partition|entryway divider');
   f('Ribbed glass screen on a console', 'reededscreen', 1.1, 0.34, 'reeded glass divider|fluted glass partition|glass screen');
@@ -1548,7 +1558,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Backsplashes and shelves': 'splashtile splashslab splashzellige splashvert potfiller oakshelves kshelf', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
     Decor: 'charcoalrug waverug', Lighting: 'brasspendant branchlight domependant linearpendant jointlamp pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern pdbar pdglobebar pdshade', Electrical: 'outlet',
     'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk', Bathroom: 'drawervanity showerdoor',
-    Bedroom: 'wardrobe', 'Dividers and partitions': 'slatwall',
+    Bedroom: 'wardrobe', 'Dividers and partitions': 'slatwall partition divider',
   };
   const BY_NAME = [[/stool|chair/i, 'Dining'], [/sink|\btap\b|pot filler/i, 'Sinks and taps'], [/hob\b|cooktop/i, 'Ranges and cooktops'], [/hood/i, 'Range hoods'],
     [/oven|microwave|built-in appliance/i, 'Ovens and microwaves'], [/fridge|refrigerator|freezer|dishwasher/i, 'Fridges and dishwashers'],

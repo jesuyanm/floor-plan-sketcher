@@ -144,6 +144,20 @@
     k.rect(k.x, k.y, k.w, k.h); k.rect(k.x + 0.04, k.y + 0.04, k.w - 0.08, k.h - 0.08);
     for (const px of [-k.w * 0.22, k.w * 0.18]) { k.oval(px, 0, k.w * 0.07, k.h * 0.12); k.stroke([px - k.w * 0.07, 0], [px - k.w * 0.12, -k.h * 0.1], [px - k.w * 0.12, k.h * 0.1], [px - k.w * 0.07, 0]); }
   });
+  add('partition', (k) => {
+    const kind = ((k.el && k.el.unit) || {}).kind || 'slats';
+    if (['cane', 'barnx', 'louvred', 'shoji', 'carved', 'arched'].includes(kind)) {
+      const n = Math.max(3, Math.round(k.w / 0.45)), step = k.w / n, deep = Math.min(-k.y - 0.02, step * 0.36);
+      k.stroke(...Array.from({ length: n + 1 }, (_, i) => [k.x + i * step, i % 2 ? deep : -deep]));
+    } else if (['slats', 'slatrail', 'louvre', 'wavy', 'console'].includes(kind)) {
+      if (kind === 'console') k.rect(k.x, k.y, k.w, k.h);
+      const n = Math.max(3, Math.floor(k.w / (kind === 'louvre' ? 0.17 : 0.105)));
+      for (let i = 0; i < n; i++) {
+        const x = k.x + (k.w / n) * (i + 0.5);
+        if (kind === 'louvre') line(k, x - 0.055, -0.065, x + 0.055, 0.065); else k.rect(x - 0.019, -0.025, 0.038, 0.05);
+      }
+    } else { k.rect(k.x, -0.03, k.w, 0.06); line(k, k.x + 0.04, 0, -k.x - 0.04, 0); }
+  });
   add('divider', (k) => { k.stroke([k.x, -k.y], [k.x + k.w * 0.25, k.y], [0, -k.y], [k.x + k.w * 0.75, k.y], [-k.x, -k.y]); });
   add('coatrack', (k) => { dot(k, 0, 0, k.s * 0.12); spokes(k, 0, 0, k.s * 0.12, k.s * 0.45, 6); for (let i = 0; i < 6; i++) dot(k, Math.cos((i * TAU) / 6) * k.s * 0.45, Math.sin((i * TAU) / 6) * k.s * 0.45, k.s * 0.05); });
   /* ---------- dining ---------- */
