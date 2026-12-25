@@ -682,15 +682,75 @@
     },
 
     /* ---------- entry and room dividers ---------- */
-    /* Upright oak slats from a low bench to the ceiling. */
+    /* An entry bench built into a slat screen: drawers or shoe cubbies on a recessed plinth, a cushion the whole
+       length of the seat, a timber back and slats from there to the ceiling. `unit.kind` picks the make:
+       curved (a rounded end), tower (a drawer column and an end cheek), painted (slats at one end), cubbies. */
     slatbench: (kit) => {
-      const t = tools(kit), { box, hw, hd, top, el } = t, oak = chosen(el, OAK);
-      box(-hw, -hd, hw, hd, 0.08, 0.46, oak, { mat: 'grain' });
-      box(-hw + 0.05, -hd + 0.05, hw - 0.05, hd - 0.05, 0, 0.08, IRON);
-      t.pad(-hw * 0.4, 0, t.w * 0.5, t.h - 0.04, 0.46, 0.52, '#d8cebd', { r: 0.04, roll: 0.02 });
-      const n = Math.max(4, Math.floor((t.w - 0.05) / 0.11));
-      for (let i = 0; i < n; i++) { const x = -hw + 0.025 + (i * (t.w - 0.09)) / (n - 1); box(x, -hd + 0.02, x + 0.04, -hd + 0.11, 0.46, top - 0.06, oak, { mat: 'grain' }); }
-      box(-hw, -hd, hw, -hd + 0.13, top - 0.06, top, oak, { mat: 'grain' });
+      const t = tools(kit), { box, rod, hw, hd, top, el } = t;
+      const kind = (el.unit && el.unit.kind) || 'curved', painted = kind === 'painted', tower = kind === 'tower';
+      const oak = chosen(el, OAK), body = painted ? '#e4dccb' : oak, grain = { mat: 'grain' }, finish = painted ? {} : grain;
+      const front = hd - 0.012, seat = 0.45, side = tower ? 0.05 : 0, col = tower ? Math.min(0.4, t.w * 0.26) : 0;
+      const x0 = -hw + side, x1 = hw - col, r = kind === 'curved' ? Math.min(0.24, hd * 1.2, t.w * 0.18) : 0;
+      // the outline of the seat, its left end swept round when curved
+      const outline = (inset) => {
+        const pts = [[x0, -hd], [x1, -hd], [x1, front - inset]];
+        if (!r) return [...pts, [x0 + inset, front - inset], [x0 + inset, -hd]];
+        for (let i = 0; i <= 10; i++) { const q = (i / 10) * (Math.PI / 2); pts.push([x0 + r - Math.sin(q) * (r - inset), front - r + Math.cos(q) * (r - inset)]); }
+        return [...pts, [x0 + inset, -hd]];
+      };
+      t.prism(outline(0.06), 0, 0.08, '#4a4038');
+      const slot = (a, z, wide) => box(a - wide / 2, front - 0.002, a + wide / 2, front + 0.002, z, z + 0.014, IRON, { bare: true });
+      if (kind === 'cubbies') { // open bays for shoes, a pair in each
+        t.prism(outline(0), 0.08, 0.11, body, finish);
+        t.prism(outline(0), seat - 0.05, seat, body, finish);
+        const n = Math.max(2, Math.round((x1 - x0) / 0.42)), each = (x1 - x0) / n;
+        for (let i = 0; i <= n; i++) { const x = Math.min(x1 - 0.022, x0 + i * each); box(x, -hd, x + 0.022, front, 0.11, seat - 0.05, body, finish); }
+        for (let i = 0; i < n; i++) for (const q of [-0.075, 0.075]) {
+          const cx = x0 + each * (i + 0.5) + q, shade = ['#7a5238', '#e8e4dc', '#3a3a3d', '#9a7b5e'][i % 4];
+          t.pad(cx, hd - 0.17, 0.095, 0.26, 0.11, 0.17, shade, { r: 0.04, roll: 0.025 });
+          t.pad(cx, hd - 0.23, 0.085, 0.13, 0.17, 0.205, shade, { r: 0.035, roll: 0.02 });
+        }
+      } else {
+        t.prism(outline(0), 0.08, seat, body, finish);
+        const from = x0 + r, n = Math.max(1, Math.round((x1 - from) / 0.6)), each = (x1 - from) / n;
+        for (let i = 0; i < n; i++) {
+          box(from + i * each + 0.004, front, from + (i + 1) * each - 0.004, hd, 0.11, seat - 0.035, body, finish);
+          slot(from + each * (i + 0.5), seat - 0.085, Math.min(0.14, each * 0.3));
+        }
+      }
+      // the cushion, the whole length of the seat
+      const soft = painted ? '#3d3a37' : '#d8cebd';
+      if (r) t.prism(outline(0.015), seat, seat + 0.07, soft, { mat: 'weave' });
+      else t.pad((x0 + x1) / 2, 0, x1 - x0 - 0.02, hd * 2 - 0.03, seat, seat + 0.07, soft, { r: 0.035, roll: 0.018 });
+      if (painted) for (let i = 0, x = x0 + 0.03; x < x1 - 0.08; x += 0.07, i++) for (let j = 0, y = -hd + 0.05; y < front - 0.09; y += 0.07, j++) {
+        if ((i + j) % 2) box(x, y, x + 0.06, y + 0.06, seat + 0.07, seat + 0.072, '#e9e2d2', { bare: true });
+      }
+      if (tower) for (const i of [0, 1]) rod([x0 + 0.14 + i * 0.29, -hd + 0.2, seat + 0.15], [x0 + 0.4 + i * 0.29, -hd + 0.2, seat + 0.15], 0.078, 0.078, i ? '#cfc3ae' : '#b9a88c', { sides: 16 }); // two bolsters
+      // the screen: a timber back, then slats up to a head
+      const sx0 = painted ? x1 - (x1 - x0) * 0.3 : x0, back = -hd + 0.06, rest = painted ? seat : 1.0;
+      if (!painted) box(x0, -hd, x1, back, seat, rest, oak, grain);
+      else box(x0, -hd, x1, -hd + 0.015, seat, 1.0, body);
+      const low = painted ? 1.0 : rest, n = Math.max(3, Math.round((x1 - sx0) / 0.085)), each = (x1 - sx0) / n;
+      if (painted) box(sx0, -hd, x1, back, seat, low, oak, grain);
+      for (let i = 0; i < n; i++) { const x = sx0 + i * each + (each - 0.035) / 2; box(x, -hd + 0.005, x + 0.035, -hd + 0.095, low, top - 0.05, oak, grain); }
+      box(painted ? sx0 : x0, -hd, x1, -hd + 0.11, top - 0.05, top, oak, grain);
+      if (painted) { // a mirror on the wall above, and a rail of hooks
+        const mx = (x0 + sx0) / 2, mw = Math.min(0.6, sx0 - x0 - 0.16);
+        if (mw > 0.2) {
+          box(mx - mw / 2, -hd, mx + mw / 2, -hd + 0.03, 1.15, 2.0, oak, grain);
+          box(mx - mw / 2 + 0.05, -hd + 0.03, mx + mw / 2 - 0.05, -hd + 0.034, 1.2, 1.95, '#b7c8d0', { mat: 'gloss' });
+        }
+      }
+      if (side) box(-hw, -hd, x0, hd, 0, 1.0, oak, grain); // the end cheek
+      if (tower) { // a column of drawers with an open niche, to the head
+        box(x1, -hd, hw, front, 0.08, top, oak, grain);
+        box(x1 + 0.02, -hd + 0.02, hw - 0.02, hd - 0.06, 0, 0.08, '#4a4038');
+        for (let i = 0; i < 4; i++) {
+          box(x1 + 0.02, front, hw - 0.02, hd, 0.11 + i * 0.22, 0.31 + i * 0.22, oak, grain);
+          slot((x1 + hw) / 2, 0.24 + i * 0.22, col * 0.35);
+        }
+        box(x1 + 0.02, front, hw - 0.02, hd, 1.02, top - 0.03, oak, grain);
+      }
     },
     /* A hall stand that divides the room: slats with coat hooks over a bench, a column of open shelves. */
     halltree: (kit) => {

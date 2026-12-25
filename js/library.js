@@ -264,7 +264,10 @@
     ['Cut-out panel screen, leaves, black', 'leaves', 'black', 0.9, 0.08, 2.1], ['Cut-out panel screen, criss-cross, black', 'crisscross', 'black', 0.9, 0.08, 2.1]]) {
     f(name, 'partition', w, d, `partition|room divider|screen|${name.toLowerCase().replace(/,/g, '')}`, { unit: { kind, wood }, tall });
   }
-  f('Entry divider, oak slats over a bench', 'slatbench', 1.4, 0.42, 'slat divider|entry partition|slat wall divider');
+  f('Entry divider, oak slats over a bench', 'slatbench', 1.6, 0.48, 'slat divider|entry partition|slat wall divider|entry bench|mudroom', { unit: { kind: 'curved' } });
+  f('Entry bench, slats and drawer tower', 'slatbench', 1.9, 0.48, 'slat divider|entry partition|slat wall divider|entry bench|mudroom', { unit: { kind: 'tower' } });
+  f('Entry bench, painted with mirror and end slats', 'slatbench', 1.7, 0.5, 'slat divider|entry partition|slat wall divider|entry bench|mudroom', { unit: { kind: 'painted' } });
+  f('Entry bench, shoe cubbies under oak slats', 'slatbench', 1.5, 0.45, 'slat divider|entry partition|slat wall divider|entry bench|mudroom', { unit: { kind: 'cubbies' } });
   f('Entry divider, hall tree with shelves', 'halltree', 1.5, 0.42, 'hall tree|coat partition|entryway divider');
   f('Ribbed glass screen on a console', 'reededscreen', 1.1, 0.34, 'reeded glass divider|fluted glass partition|glass screen');
   f('Black steel and glass screen', 'steelscreen', 1.6, 0.08, 'glass partition|steel partition|crittall');
