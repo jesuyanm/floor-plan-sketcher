@@ -1188,11 +1188,24 @@
       },
       mirror: () => { box(-hw, -front, w, h, 0, 0.04, C.darkwood); box(-0.02, -0.02, 0.04, 0.04, 0, 0.2, C.darkwood); box(-hw, -0.02, w, 0.04, 0.1, top, C.darkwood); box(-hw + 0.04, 0.02, w - 0.08, 0.005, 0.14, top - 0.04, PANE, { alpha: 0.95 }); },
       valet: () => { box(-hw, -front, w, h, 0, 0.03, C.darkwood); pole(0, 0, 0.012, 0.03, 1.0, C.darkwood); box(-hw * 0.7, -0.01, w * 0.7, 0.02, 1.0, 1.02, C.darkwood); box(-hw * 0.4, -0.01, w * 0.4, 0.02, 0.6, 0.62, C.darkwood); },
-      loft: () => {
-        for (const x of [-hw, hw - 0.05]) for (const y of [-front, front - 0.05]) box(x, y, 0.05, 0.05, 0, 1.6, C.darkwood);
-        box(-hw, -front, w, h * 0.55, 1.3, 1.4, C.white); box(-hw + 0.03, -front + 0.03, w - 0.06, h * 0.5, 1.4, 1.5, C.fabric); box(-hw, -front, w, 0.04, 1.4, 1.6, C.darkwood);
-        box(-hw + 0.1, front - 0.5, w - 0.3, 0.5, 0.7, 0.74, C.wood);
-        for (const x of [-hw + 0.12, hw - 0.28]) box(x, front - 0.1, 0.04, 0.04, 0, 0.7, C.darkwood);
+      loft: () => { // a high bed on four posts with a guard rail and ladder, a desk and shelf underneath
+        for (const x of [-hw, hw - 0.07]) for (const y of [-front, front - 0.07]) box(x, y, 0.07, 0.07, 0, 1.78, C.wood);
+        box(-hw + 0.01, -front + 0.01, w - 0.02, h - 0.02, 1.3, 1.42, C.wood);
+        box(-hw + 0.04, -front + 0.05, w - 0.08, h - 0.1, 1.42, 1.56, C.white);
+        box(-hw + 0.035, -front + h * 0.36, w - 0.07, h * 0.6, 1.56, 1.59, C.fabric);
+        box(-hw + 0.14, -front + 0.1, w - 0.28, 0.32, 1.56, 1.66, C.pillow);
+        for (const y of [-front + 0.015, front - 0.045]) box(-hw + 0.07, y, w - 0.14, 0.03, 1.42, 1.74, C.wood);
+        box(-hw + 0.02, -front + 0.07, 0.03, h - 0.14, 1.68, 1.76, C.wood);
+        box(hw - 0.05, -front + 0.07, 0.03, h * 0.58, 1.68, 1.76, C.wood);
+        for (const y of [front - 0.62, front - 0.28]) box(hw - 0.035, y, 0.035, 0.035, 0, 1.72, C.darkwood);
+        for (let z = 0.28; z < 1.6; z += 0.27) box(hw - 0.035, front - 0.6, 0.035, 0.34, z, z + 0.035, C.darkwood);
+        box(-hw + 0.07, front - 0.62, w - 0.2, 0.55, 0.72, 0.76, C.wood);
+        for (const x of [-hw + 0.08, hw - 0.17]) box(x, front - 0.6, 0.03, 0.5, 0, 0.72, C.wood);
+        box(-hw + 0.3, front - 0.55, 0.3, 0.04, 0.8, 1.04, C.black);
+        pole(-hw + 0.45, front - 0.53, 0.012, 0.76, 0.8, C.black);
+        box(-0.2, front - 0.22, 0.36, 0.34, 0.42, 0.47, C.fabric);
+        box(-0.2, front + 0.08, 0.36, 0.04, 0.47, 0.82, C.fabric);
+        pole(-0.02, front - 0.05, 0.025, 0, 0.42, C.metal);
       },
       playpen: () => {
         for (const [x, y, bw, bh] of [[-hw, -front, w, 0.02], [-hw, front - 0.02, w, 0.02], [-hw, -front, 0.02, h], [hw - 0.02, -front, 0.02, h]]) box(x, y, bw, bh, 0, 0.7, C.wood);
