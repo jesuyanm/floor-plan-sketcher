@@ -755,6 +755,15 @@
       }
       return;
     }
+    if (el.sidelights > 0 && width > 1.1) { // fixed glass either side of the leaf, as in 3D
+      const each = Math.min(0.36, (width - 0.8) / el.sidelights), left = el.sidelights > 1 ? each : 0, inner = width - left - each;
+      for (const [x0, x1] of [...(left ? [[0, left]] : []), [width - each, width]]) for (const k of [-WALL / 4, 0, WALL / 4]) trace([at(x0 / width, k), at(x1 / width, k)], 1);
+      const hinge = at(left / width);
+      door(hinge, leaf(hinge, inner, 1));
+      swing(hinge, inner, heading, side, turned);
+      threshold();
+      return;
+    }
     door(el.a, leaf(el.a, width, 1));
     swing(el.a, width, heading, side, turned);
     threshold();

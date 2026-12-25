@@ -294,7 +294,7 @@
   }
 
   const DRAW = { curtain: ({ k }) => draw3d(k) };
-  const Curtains = { DRAW, plan, make, parts, optionsOf };
+  const Curtains = { DRAW, plan, make, parts, optionsOf, sheet };
   if (typeof module !== 'undefined' && module.exports) module.exports = Curtains;
   else root.Curtains = Curtains;
 })(this);

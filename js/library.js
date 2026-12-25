@@ -26,6 +26,28 @@
   item('Garage door', 'door', 2.7, 0, { style: 'garage', ...typed('garage door') });
   item('Double garage door', 'door', 4.9, 0, { style: 'garage' });
   item('Sliding door', 'sliding', 1.8, 0, typed('sliding door'));
+  /* Doors in other styles: [name, width, leaf, colour, extra] */
+  for (const [name, width, leaf, colour, extra] of [
+    ['Six panel door, white', 0.9, 'sixpanel', '#efede7'], ['Six panel door, black', 0.9, 'sixpanel', '#2f2e2d', { hardware: 'brass' }],
+    ['Arched panel door, cream', 0.9, 'archpanel', '#e9e2d0', { hardware: 'brass' }], ['Arched panel door, sage', 0.9, 'archpanel', '#93a086', { hardware: 'brass' }],
+    ['Craftsman door, oak', 0.9, 'craftsman', '#b08552', { hardware: 'black' }], ['Craftsman front door, navy', 0.95, 'craftsman', '#2f4059', { hardware: 'brass', pull: 'bar' }],
+    ['French door, single, white', 0.9, 'french10', '#efede7'], ['French doors, 15 panes, black', 1.6, 'french15', '#2f2e2d', { style: 'french', hardware: 'brass' }],
+    ['Frosted glass door, white', 0.9, 'frosted', '#efede7'], ['Frosted glass door, walnut', 0.9, 'frosted', '#70503a', { hardware: 'black' }],
+    ['Reeded glass door, oak', 0.9, 'reededglass', '#c19a66', { hardware: 'brass' }], ['Reeded glass pantry door, sage', 0.75, 'reededglass', '#8f9d85', { hardware: 'brass' }],
+    ['Black steel glass door', 0.9, 'steelgrid', '#2f2e2c', { hardware: 'black' }], ['Black steel glass doors, pair', 1.6, 'steelgrid', '#2f2e2c', { style: 'double', hardware: 'black' }],
+    ['Black steel arched doors', 1.5, 'steelarch', '#2f2e2c', { style: 'double', hardware: 'black' }], ['Black steel sliding barn door', 1.1, 'steelgrid', '#2f2e2c', { style: 'barn' }],
+    ['Modern door, three windows, black', 1.0, 'lites3', '#33322f', { hardware: 'chrome', pull: 'bar' }], ['Modern door, slim window, walnut', 1.0, 'slimlite', '#6e4d36', { hardware: 'black', pull: 'bar' }],
+    ['Front door, oval window, burgundy', 0.95, 'oval', '#6e2f35', { hardware: 'brass' }], ['Front door, fan window, red', 0.95, 'fanlite', '#8d3428', { hardware: 'brass' }],
+    ['Front door with sidelight, black', 1.4, 'lites3', '#2f2e2d', { sidelights: 1, hardware: 'brass', pull: 'bar' }],
+    ['Front door with two sidelights, navy', 1.7, 'craftsman', '#2f4059', { sidelights: 2, hardware: 'brass', pull: 'bar' }],
+    ['Front door with two sidelights, oak', 1.7, 'slimlite', '#a97c4c', { sidelights: 2, hardware: 'black', pull: 'bar' }],
+    ['Louvred door, white', 0.8, 'louvre', '#efede7'], ['Louvred closet doors, pair', 1.2, 'louvre', '#efede7', { style: 'double' }],
+    ['Slatted door, oak', 0.9, 'slats', '#bf9664', { hardware: 'black', pull: 'bar' }], ['Slatted pivot door, walnut', 1.2, 'slats', '#6e4d36', { style: 'pivot', hardware: 'brass', pull: 'bar' }],
+    ['Plank door, rustic', 0.9, 'planks', '#a67c50', { hardware: 'black' }], ['Barn door, Z brace, oak', 1.0, 'zbrace', '#b08552', { style: 'barn' }],
+    ['Barn door, X brace, white', 1.0, 'xbrace', '#ece9e1', { style: 'barn' }], ['Barn door, X brace, rustic', 1.0, 'xbrace', '#8a6440', { style: 'barn' }],
+    ['Grooved door, greige', 0.9, 'grooves', '#c6bfb1', { hardware: 'black' }], ['Brass inlay door, charcoal', 0.9, 'inlay', '#45433f', { hardware: 'brass' }],
+    ['Pocket door, frosted glass', 0.9, 'frosted', '#efede7', { style: 'pocket' }], ['Bifold doors, louvred', 1.2, 'louvre', '#efede7', { style: 'bifold' }],
+  ]) item(name, 'door', width, 0, { leaf, leafColour: colour, ...(extra || {}), words: [name.toLowerCase()] });
   item('Triple sliding door', 'sliding', 2.7, 0, { style: 'triple' });
   item('Open doorway', 'opening', 0.9, 0, typed('opening|doorway'));
   item('Wide opening', 'opening', 1.8, 0);
@@ -1351,6 +1373,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
     if (entry.fill) base.fill = entry.fill;
+    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame']) if (entry[key]) base[key] = entry[key];
     if (entry.stair) base.stair = { ...entry.stair };
     if (entry.cab) base.cab = entry.cab;
     if (entry.front) base.front = entry.front;

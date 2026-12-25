@@ -12,6 +12,7 @@
   const P = node ? require('./parts.js') : root.Parts;
   const St = node ? require('./stairs.js') : root.Stairs;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
+  const Doors = node ? require('./doors.js') : root.Doors;
   const Fl = node ? require('./floors.js') : root.Floors;
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
@@ -618,6 +619,7 @@
   /* A door leaf: solid, with raised panels, half glazed or all glass. */
   function leaf(b3, a, b, thickness, y0, y1, el, colour) {
     const kind = el.leaf || 'shaker', span = G.dist(a, b);
+    if (Doors.has(kind)) { Doors.place(b3, a, b, thickness, y0, y1, kind, colour); return; }
     const framed = kind === 'shaker' || kind === 'shaker1' || kind === 'shaker5' || kind === 'half';
     if (framed && span > 0.25 && y1 - y0 > 0.8) {
       // stiles and rails standing proud of sunk panels, with a slim bead round each panel
@@ -675,7 +677,8 @@
     }
     // the lining around the opening: a jamb each side and a head, with a sill under a window
     const jamb = Math.min(0.07, width / 6);
-    const frameColour = FRAMES[el.frame] || C.frame, doorColour = el.frame === 'wood' || !FRAMES[el.frame] ? C.door : FRAMES[el.frame];
+    const frameColour = FRAMES[el.frame] || C.frame, doorColour = el.leafColour || (el.frame === 'wood' || !FRAMES[el.frame] ? C.door : FRAMES[el.frame]);
+    const hardware = Doors.HARDWARE[el.hardware] || C.metal;
     if (el.style === 'arched' && width > 0.2) {
       // the lining follows the curve: straight jambs up to where it springs, then round
       const curve = arch(width, high), depth = 0.19, bend = 0.06;
@@ -731,16 +734,32 @@
     const swung = (hinge, radius, along) => {
       const tip = G.add(hinge, G.add(G.mul(u, along * radius * Math.cos(turned)), G.mul(n, side * radius * Math.sin(turned))));
       leaf(b3, hinge, tip, 0.045, 0.01, high, el, doorColour);
-      if (radius > 0.4) { // a lever handle near the free edge, and two hinges
+      if (el.pull === 'bar' && radius > 0.4) { // the long pull of a front door
+        const run = G.unit(G.sub(tip, hinge)), grip = G.sub(tip, G.mul(run, 0.11)), nx = { x: -run.y, y: run.x };
+        for (const k of [-0.065, 0.065]) {
+          const c = G.add(grip, G.mul(nx, k));
+          slab(b3, G.sub(c, G.mul(run, 0.012)), G.add(c, G.mul(run, 0.012)), 0.024, 0.65, 1.55, hardware);
+          for (const hy of [0.72, 1.46]) slab(b3, G.sub(c, G.mul(run, 0.008)), G.add(c, G.mul(run, 0.008)), Math.abs(k), hy, hy + 0.02, hardware);
+        }
+      } else if (radius > 0.4) { // a lever handle near the free edge, and two hinges
         const run = G.unit(G.sub(tip, hinge)), grip = G.sub(tip, G.mul(run, 0.07)), nx = { x: -run.y, y: run.x };
-        slab(b3, G.sub(grip, G.mul(run, 0.07)), G.add(grip, G.mul(run, 0.07)), 0.085, 1.0, 1.03, C.metal);
-        slab(b3, G.sub(grip, G.mul(nx, 0.01)), G.add(grip, G.mul(nx, 0.01)), 0.075, 0.99, 1.04, C.metal);
-        for (const hy of [0.25, high - 0.25]) slab(b3, hinge, G.add(hinge, G.mul(run, 0.03)), 0.055, hy, hy + 0.1, C.metal);
+        slab(b3, G.sub(grip, G.mul(run, 0.07)), G.add(grip, G.mul(run, 0.07)), 0.085, 1.0, 1.03, hardware);
+        slab(b3, G.sub(grip, G.mul(nx, 0.01)), G.add(grip, G.mul(nx, 0.01)), 0.075, 0.99, 1.04, hardware);
+        for (const hy of [0.25, high - 0.25]) slab(b3, hinge, G.add(hinge, G.mul(run, 0.03)), 0.055, hy, hy + 0.1, hardware);
       }
     };
     if (el.style === 'double' || el.style === 'french') { swung(el.a, width / 2, 1); swung(el.b, width / 2, -1); return; }
     if (el.style === 'pocket') { leaf(b3, at(Math.min(share, 0.95)), at(1), 0.045, 0.01, high, el, doorColour); return; }
-    if (el.style === 'barn') { leaf(b3, at(share, 0.16), at(1 + share, 0.16), 0.045, 0.01, high + 0.05, el, doorColour); return; }
+    if (el.style === 'barn') { // hung by two wheels from a rail along the wall
+      leaf(b3, at(share, 0.16), at(1 + share, 0.16), 0.045, 0.01, high + 0.05, el, doorColour);
+      const rail = Doors.HARDWARE[el.hardware] || C.black;
+      slab(b3, at(-0.05, 0.19), at(2.02, 0.19), 0.012, high + 0.13, high + 0.17, rail);
+      for (const t of [share + 0.16, share + 0.84]) {
+        slab(b3, at(t - 0.018 / width, 0.19), at(t + 0.018 / width, 0.19), 0.02, high - 0.08, high + 0.15, rail);
+        slab(b3, at(t - 0.05 / width, 0.19), at(t + 0.05 / width, 0.19), 0.03, high + 0.14, high + 0.23, rail);
+      }
+      return;
+    }
     if (el.style === 'garage') { // four hinged sections of raised panels, windows along the top one
       const colour = FRAMES[el.frame] || C.frame, rows = 4, each = high / rows, count = Math.max(2, Math.round(width / 0.62));
       for (let r = 0; r < rows; r++) {
@@ -782,6 +801,18 @@
       swung(hinge, width * 0.75, 1);
       leaf(b3, hinge, G.add(hinge, G.mul({ x: u.x * Math.cos(turned) + n.x * side * Math.sin(turned),
         y: u.y * Math.cos(turned) + n.y * side * Math.sin(turned) }, -width * 0.25)), 0.045, 0.01, high, el, doorColour);
+      return;
+    }
+    if (el.sidelights > 0 && width > 1.1) { // glass beside the leaf, in the same frame
+      const each = Math.min(0.36, (width - 0.8) / el.sidelights), left = el.sidelights > 1 ? each : 0;
+      const spans = [...(left ? [[0, left]] : []), [width - each, width]];
+      for (const [x0, x1] of spans) {
+        const a = at(x0 / width), b = at(x1 / width), post = 0.04 / width;
+        for (const t of [x0 / width, x1 / width - post]) slab(b3, at(t), at(t + post), 0.09, 0, high, frameColour);
+        slab(b3, a, b, 0.09, 0, 0.28, frameColour); slab(b3, a, b, 0.09, high - 0.05, high, frameColour);
+        slab(b3, a, b, 0.012, 0.28, high - 0.05, C.glass, { alpha: 0.4 });
+      }
+      swung(at(left / width), width - left - each, 1);
       return;
     }
     swung(el.a, width, 1);
