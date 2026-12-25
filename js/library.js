@@ -1068,6 +1068,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   item('Spiral stairs', 'stairs', 1.8, 1.8, { style: 'spiral', round: true, ...typed('spiral stairs') });
   flight('Floating stairs, glass rail', 3.6, SW, { stair: { under: 'float', style: 'glass' }, ...typed('floating stairs') });
   flight('Open stairs, centre beam and cables', 3.6, SW, { stair: { under: 'spine', style: 'cable' } });
+  flight('L-shaped stairs, black flat rails', 2.8, 2.8, { style: 'l', stair: { style: 'bars', under: 'closed' }, ...typed('black rail stairs|horizontal rail') });
+  flight('Floating stairs, black flat rails', 3.6, SW, { stair: { under: 'spine', style: 'bars' }, ...typed('black horizontal rail stairs') });
   flight('Boxed-in stairs, half walls', 3.6, SW, { stair: { under: 'closed', style: 'solid' } });
   flight('Enclosed stairs, walls both sides', 2.8, SW, { stair: { walls: 'both', under: 'closed' }, ...typed('enclosed stairs|closed stairs|stairs between walls') });
   flight('Stairs with one wall and a railing', 2.8, SW, { stair: { walls: 'left', rail: 'both', style: 'wood' }, ...typed('stairs with a wall') });

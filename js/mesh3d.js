@@ -1615,9 +1615,13 @@
 
     const post = (p, half, top, colour) => b3.prism([{ x: p.x - half, y: p.y - half }, { x: p.x + half, y: p.y - half }, { x: p.x + half, y: p.y + half }, { x: p.x - half, y: p.y + half }], y, y + top, colour);
     for (let i = 1; i < n; i++) post(G.add(a, G.mul(u, (l * i) / n)), 0.008, 0.95, C.black);
-    post(a, 0.035, 1.02, C.wood);
-    post(b, 0.035, 1.02, C.wood);
-    b3.beam({ ...a, lo: y + 0.95, hi: y + 1 }, { ...b, lo: y + 0.95, hi: y + 1 }, 0.06, C.wood);
+    for (const p of [a, b]) { // boxed newels with a flat stepped cap, as on the stairs
+      post(p, 0.058, 0.2, C.wood);
+      post(p, 0.048, 1.08, C.wood);
+      b3.prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + i * 0.065, y: p.y + j * 0.065 })), y + 1.08, y + 1.105, C.wood);
+      b3.prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + i * 0.048, y: p.y + j * 0.048 })), y + 1.105, y + 1.122, C.wood);
+    }
+    b3.beam({ ...a, lo: y + 0.945, hi: y + 1.005 }, { ...b, lo: y + 0.945, hi: y + 1.005 }, 0.065, C.wood);
   }
   /* Floor openings drawn as items, as rectangles in plan coordinates. */
   const VOIDS = ['floorvoid', 'floorhole'];

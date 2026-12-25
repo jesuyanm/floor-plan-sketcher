@@ -891,7 +891,7 @@
   const SIDE_ICONS = { rail: 'M4 8h28M7 8v16M15 8v16M23 8v16M30 8v16M3 24h30', wallrail: 'M24 3h8v22h-8zM6 18l14-9M9 16v3M18 10v3', wall: 'M22 3h9v22h-9zM4 25h18', open: 'M4 25h8v-6h8v-6h8V7h4' };
   const RAIL_ICONS = { spindles: 'M4 6h28M7 6v18M13 6v18M18 6v18M23 6v18M29 6v18M3 24h30', wood: 'M4 6h28M7 6h3v18H7zM16 6h3v18h-3zM26 6h3v18h-3zM3 24h30',
     glass: 'M4 6h28M7 10h10v12H7zM20 10h10v12H20zM3 24h30', cable: 'M5 5v20M31 5v20M5 7h26M5 12h26M5 16h26M5 20h26', slats: 'M7 2v24M13 2v24M19 2v24M25 2v24M31 2v24',
-    solid: 'M4 8h28v17H4zM4 6h28', handrail: 'M4 8h28M6 4v21M30 4v21M3 25h30' };
+    bars: 'M5 4v22M31 4v22M3 7h30M5 12h26M5 17h26M5 22h26', solid: 'M4 8h28v17H4zM4 6h28', handrail: 'M4 8h28M6 4v21M30 4v21M3 25h30' };
   const UNDER_ICONS = { sides: 'M4 25v-4h8v-6h8V9h8V4h6M4 25l30-21', closed: 'M4 25h28V4h-6v7h-7v6h-8v4H4z', spine: 'M4 20h8v-6h8V8h10M8 25L28 11', float: 'M4 23h9M13 17h9M22 11h9' };
   function picks(id, list, current, choose, icons, swatches) {
     $(id).replaceChildren(...list.map(([value, name]) => {

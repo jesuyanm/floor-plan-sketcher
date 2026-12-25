@@ -7,12 +7,12 @@
   const KINDS = { '': 'straight', landing: 'landing', l: 'l', lstairs: 'l', winder: 'winder', u: 'u', uwinder: 'uwinder',
     three: 'three', t: 't', curved: 'curved', spiral: 'spiral' };
   const RAILS = [['both', 'Both sides'], ['left', 'Left side'], ['right', 'Right side'], ['none', 'No railings']];
-  const RAIL_STYLES = [['spindles', 'Iron bars'], ['wood', 'Wood spindles'], ['glass', 'Glass panels'], ['cable', 'Cables'], ['slats', 'Tall wood slats'],
+  const RAIL_STYLES = [['spindles', 'Black square spindles'], ['wood', 'Wood spindles'], ['glass', 'Glass panels'], ['cable', 'Cables'], ['bars', 'Black flat rails'], ['slats', 'Tall wood slats'],
     ['solid', 'Half wall'], ['handrail', 'Posts, no bars']];
   const WALLS = [['none', 'No walls'], ['left', 'Left side'], ['right', 'Right side'], ['both', 'Both sides']];
   const UNDER = [['sides', 'Side boards'], ['closed', 'Walled in underneath'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
   const PIECES = [['treads', 'Treads', '#c6a57c'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
-    ['handrail', 'Handrail', '#98775a'], ['balusters', 'Railing infill', '#2e2c2a'], ['posts', 'Newel posts', '#98775a']];
+    ['handrail', 'Handrail', '#c6a57c'], ['balusters', 'Railing infill', '#2e2c2a'], ['posts', 'Newel posts', '#c6a57c']];
   const RAIL = 0.9, THICK = 0.045, NOSE = 0.025, WALL_THICK = 0.1;
   /* The usual house stair: a 7" riser and an 11" tread. CODE is what the National Building Code, Alberta Edition
      (Part 9, stairs inside a home, as applied in Edmonton) allows: risers 125 to 200 mm, treads 255 to 355 mm, at
@@ -389,9 +389,23 @@
     };
     steps.forEach((s, i) => {
       const path = s[side];
-      for (let j = 0; j < path.length - 1; j++) push(path[j], s.k, !!s.landing);
+      for (let j = 0; j < path.length - 1; j++) {
+        push(path[j], s.k, !!s.landing);
+        if (j && !s.landing) out[out.length - 1].inner = true;
+      }
       if (s.landing || i === steps.length - 1) push(path[path.length - 1], s.k, !!s.landing);
     });
+    // points within a curved tread climb evenly from its front to the next, so the handrail does not step
+    for (let i = 1; i < out.length - 1; i++) {
+      if (!out[i].inner) continue;
+      let j = i;
+      while (out[j].inner && j < out.length - 1) j++;
+      const a = out[i - 1], run = out.slice(i - 1, j + 1), lengths = run.slice(1).map((p, n) => len(sub(p, run[n])));
+      const total = lengths.reduce((t, l) => t + l, 0) || 1;
+      let gone = 0;
+      for (let n = i; n < j; n++) { gone += lengths[n - i]; out[n].k = a.k + (out[j].k - a.k) * (gone / total); }
+      i = j;
+    }
     return out;
   }
 
@@ -688,12 +702,11 @@
         continue;
       }
       for (let i = 0; i + 1 < pts.length; i++) {
-        piece('handrail', () => span(i, RAIL - 0.025, RAIL + 0.03, 0.055, C.darkwood, { mat: 'grain' }));
-        // a narrow iron rail below the handrail ties the bars together
-        if (o.style === 'spindles') piece('balusters', () => span(i, RAIL - 0.16, RAIL - 0.148, 0.012, C.black));
+        piece('handrail', () => span(i, RAIL - 0.025, RAIL + 0.035, 0.062, C.wood, { mat: 'grain' }));
         piece('balusters', () => {
           if (o.style === 'glass') span(i, 0.07, RAIL - 0.09, 0.012, C.glass, { alpha: 0.35 });
           if (o.style === 'cable') for (const y of [0.09, 0.195, 0.3, 0.405, 0.51, 0.615, 0.72, 0.8]) span(i, y, y + 0.009, 0.009, C.metal);
+          if (o.style === 'bars') for (const y of [0.12, 0.27, 0.42, 0.57, 0.72]) span(i, y, y + 0.035, 0.012, C.black);
           if (o.style === 'solid') span(i, -0.29, RAIL - 0.025, 0.09, C.wall);
         });
       }
@@ -704,7 +717,11 @@
           const a = pts[i], b = pts[i + 1], d = len(sub(b, a));
           for (; d > 1e-6 && next < gone + d; next += 0.115) {
             const t = (next - gone) / d, p = lerp(a, b, t), top = a.z + (b.z - a.z) * t + RAIL - 0.02;
-            round(p, 0.009, a.z, top, C.black, 6, { bare: true }); // thin iron bars
+            const u = mul(unit(sub(b, a)), 0.0085), n = P(-u.y, u.x); // square iron spindles in a small shoe
+            const foot = floor(a.z + Math.floor((b.z - a.z) * t / rise + 1e-6) * rise);
+            const bar = (s, y0, y1) => prism([add(sub(p, mul(u, s)), mul(n, s)), add(add(p, mul(u, s)), mul(n, s)), sub(add(p, mul(u, s)), mul(n, s)), sub(sub(p, mul(u, s)), mul(n, s))], y0, y1, C.black, { bare: true });
+            bar(1, foot, top);
+            bar(1.9, foot, foot + 0.022);
           }
           gone += d;
         }
@@ -719,18 +736,23 @@
             const t = (next - gone) / d, p = lerp(a, b, t), tread = a.z + (b.z - a.z) * t;
             const u = mul(unit(sub(b, a)), slat ? 0.018 : 0.016), n = slat ? P(-u.y * 2.5, u.x * 2.5) : P(-u.y, u.x);
             prism([add(sub(p, u), n), add(add(p, u), n), sub(add(p, u), n), sub(sub(p, u), n)], floor(tread - (slat ? rise : 0)),
-              slat ? Math.max(plan.height, tread + RAIL) : tread + RAIL - 0.02, C.darkwood, { mat: 'grain' });
+              slat ? Math.max(plan.height, tread + RAIL) : tread + RAIL - 0.02, C.wood, { mat: 'grain' });
           }
           gone += d;
         }
       });
       if (o.style !== 'slats') piece('posts', () => {
         for (const p of posts(pts)) {
-          const foot = floor(p.z - rise), top = p.z + RAIL + 0.07;
+          // a boxed newel: a wider base block, the shaft, a collar and a flat stepped cap
+          const foot = floor(p.z - rise), top = p.z + RAIL + 0.13, black = o.style === 'bars' || o.style === 'cable';
           const square = (r) => [P(p.x - r, p.y - r), P(p.x + r, p.y - r), P(p.x + r, p.y + r), P(p.x - r, p.y + r)];
-          prism(square(0.045), foot, top, C.darkwood, { mat: 'grain' });
-          prism(square(0.058), top, top + 0.025, C.darkwood, { mat: 'grain' });
-          round(p, 0.032, top + 0.025, top + 0.065, C.darkwood, 10);
+          const wood = (r, y0, y1) => prism(square(r), y0, y1, black ? C.black : C.wood, black ? {} : { mat: 'grain' });
+          if (black) { wood(0.03, foot, top - 0.06); wood(0.037, top - 0.06, top - 0.045); continue; }
+          wood(0.062, foot, foot + rise + 0.2);
+          wood(0.05, foot + rise + 0.2, top);
+          wood(0.06, top - 0.09, top - 0.07);
+          wood(0.068, top, top + 0.022);
+          wood(0.052, top + 0.022, top + 0.04);
         }
       });
     }
