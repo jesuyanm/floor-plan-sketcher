@@ -635,6 +635,13 @@
       pending.set(id, packList(pack).then(async (all) => {
         const entry = all.find((e) => e.id === key);
         if (!entry) return null;
+        // the plants are drawn by plants.js, to the size the downloaded one had
+        if (root.Plants && root.Plants.has(id)) {
+          const drawn = root.Plants.make(id, { w: entry.w, h: entry.h, d: entry.d }, entry.name);
+          packed.set(id, drawn);
+          arrivals.forEach((fn) => fn(drawn));
+          return drawn;
+        }
         const reply = await fetch(`${pack.base}${key}.bin`);
         if (!reply.ok) return null;
         const model = unpack(await reply.arrayBuffer(), entry, pack.prefix);

@@ -457,7 +457,7 @@
       return;
     }
     if (el.type === 'furniture') {
-      root.Fittings.draw(el.style, { ctx, line, x, y, w, h, s: Math.min(w, h), rect, oval, stroke, shape, chair, mark, el, on: (id) => !(el.parts && el.parts[id] && el.parts[id].off) });
+      root.Fittings.draw(el.style, { ctx, line, x, y, w, h, s: Math.min(w, h), rect, oval, stroke, shape, chair, mark, el, colour: COLOUR, on: (id) => !(el.parts && el.parts[id] && el.parts[id].off) });
       done(); ctx.restore();
       return;
     }

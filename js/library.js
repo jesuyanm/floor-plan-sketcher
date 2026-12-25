@@ -209,6 +209,23 @@
   f('Rug', 'rug', 2.4, 1.7, 'rug|carpet');
   f('Round rug', 'roundrug', 2.0, 2.0, 'round rug');
   f('Runner rug', 'rug', 0.75, 2.4, 'runner');
+  for (const [name, style, w, h, words, rug] of [
+    ['Rug, vintage faded', 'rug', 2.4, 1.7, 'vintage rug', 'vintage'],
+    ['Rug, Moroccan Beni Ourain', 'rug', 2.4, 1.7, 'beni ourain|shag rug', 'beni'],
+    ['Rug, Moroccan trellis, navy', 'rug', 2.4, 1.7, 'trellis rug|navy rug', 'trellis'],
+    ['Rug, kilim', 'rug', 2.4, 1.7, 'kilim', 'kilim'],
+    ['Rug, woven jute', 'rug', 2.4, 1.7, 'jute rug|sisal', 'jute'],
+    ['Rug, striped flatweave', 'rug', 2.4, 1.7, 'striped rug', 'stripe'],
+    ['Rug, checkerboard', 'rug', 2.4, 1.7, 'checkered rug|checkerboard', 'check'],
+    ['Rug, wool with border', 'rug', 2.4, 1.7, 'wool rug|bordered rug', 'border'],
+    ['Rug, modern shapes', 'rug', 2.4, 1.7, 'modern rug|abstract rug', 'shapes'],
+    ['Cowhide rug', 'rug', 2.1, 1.8, 'cowhide|hide rug', 'cowhide'],
+    ['Runner rug, kilim', 'rug', 0.75, 2.4, 'kilim runner', 'kilim'],
+    ['Runner rug, striped', 'rug', 0.75, 2.4, 'striped runner', 'stripe'],
+    ['Runner rug, jute', 'rug', 0.75, 2.4, 'jute runner', 'jute'],
+    ['Round rug, Persian medallion', 'roundrug', 2.0, 2.0, 'round persian rug', 'persian'],
+    ['Round rug, wool with border', 'roundrug', 2.0, 2.0, 'round wool rug', 'border'],
+  ]) f(name, style, w, h, words, { unit: { rug } });
   f('Floor lamp', 'lamp', 0.4, 0.4, 'lamp|floor lamp');
   item('Plant', 'plant', 0.5, 0.5, { round: true, ...typed('plant') });
   item('Large plant', 'plant', 0.9, 0.9, { round: true });
@@ -1199,7 +1216,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const named = BY_NAME.find(([pattern]) => pattern.test(i.name));
     return named ? named[1] : 'On the counter';
   };
-  for (const i of ITEMS) i.group = homeOf(i);
+  for (const i of ITEMS) i.group = /rug$/.test(i.style || '') || /^(Rug,|Runner rug|Cowhide rug)/.test(i.name) ? 'Rugs' : homeOf(i);
   const KITCHEN_GROUPS = ['Base cabinets', 'Corner cabinets', 'Wall cabinets', 'Pantry and tall', 'Islands and counters', 'Sinks and taps', 'Ranges and cooktops',
     'Ovens and microwaves', 'Range hoods', 'Fridges and dishwashers', 'Backsplashes and shelves', 'On the counter'];
 
@@ -1217,7 +1234,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Base cabinet, 80 cm, with drawer opening', 'Base cabinet, 100 cm, with two drawers', 'Base cabinet, 45 cm, with shelves',
     // rough downloaded sinks, hobs and ovens; the drawn ones are to size and have real depth
     'Cooktop, 77 cm', 'Gas hob, 86 cm', 'Gas hob, four burners, 76 cm', 'Gas hob, four burners, 51 cm', 'Gas hob, five burners, 72 cm', 'Corner sink, stainless, double bowl',
-    'Sink unit, single bowl, with spring tap', 'Built-in oven in a cabinet, 60 cm', 'Built-in appliance, 57 cm, stainless', 'Tall cabinet with built-in appliance, 60 cm'];
+    'Sink unit, single bowl, with spring tap', 'Built-in oven in a cabinet, 60 cm', 'Built-in appliance, 57 cm, stainless', 'Tall cabinet with built-in appliance, 60 cm',
+    // its downloaded pattern is a blur of squares; the drawn rugs replace it
+    'Rug, brown and cream, 1.1 × 2.4 m'];
   const retired = (entry) => RETIRED.includes(entry.name) || /^(Seated person|Person) \d+$/.test(entry.name);
 
   // still found by writing their name, but left off the shelves beside the fuller versions

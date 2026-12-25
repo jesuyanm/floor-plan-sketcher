@@ -21,6 +21,8 @@
   const Dining = typeof module !== 'undefined' && module.exports ? require('./dining.js') : root.Dining;
   const Crafted = typeof module !== 'undefined' && module.exports ? require('./crafted.js') : root.Crafted;
   const Hearths = typeof module !== 'undefined' && module.exports ? require('./hearths.js') : root.Hearths;
+  const Rugs = typeof module !== 'undefined' && module.exports ? require('./rugs.js') : root.Rugs;
+  const Plants = typeof module !== 'undefined' && module.exports ? require('./plants.js') : root.Plants;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Outdoors = typeof module !== 'undefined' && module.exports ? require('./outdoors.js') : root.Outdoors;
 
@@ -248,6 +250,11 @@
     ...Crafted.DRAW,
     ...Hearths.DRAW,
     ...Kitchen.DRAW,
+    ...Object.fromEntries(['monstera', 'fern', 'flowering', 'fig'].map((style) => [style, ({ k }) => {
+      const { el, w, h, at, base, b3 } = k, tall = el.tall > 0 ? el.tall : { monstera: 0.9, fern: 0.6, flowering: 0.5, fig: 1.5 }[style];
+      b3.mesh(Plants.make(`style-${style}`, { w, h: tall, d: h }), (x, y, z) => { const p = at(x, z); return [p.x, base + y, p.y]; });
+    }])),
+    ...Rugs.DRAW,
     ...Outdoors.DRAW,
     washer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98); },
     dryer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98, { dryer: true }); },
@@ -776,46 +783,7 @@
     car: (k) => auto(k, false),
     pickup: (k) => auto(k, true),
 
-    /* ---------- house plants ---------- */
-    monstera: (k) => {
-      const { hw, hd, C } = k, r = Math.min(hw, hd);
-      pot(k, r * 0.46, 0.34, C.pot);
-      for (let i = 0; i < 11; i++) {
-        const a = i * 2.4, far = r * (0.34 + ((i * 7) % 5) * 0.11), z = 0.55 + ((i * 3) % 7) * 0.09;
-        leaf(k, a, far, z, r * 0.62, r * 0.5, i % 3 ? '#4f7a4a' : '#628c55', true);
-      }
-    },
-    fig: (k) => {
-      const { hw, hd, rod, C } = k, r = Math.min(hw, hd);
-      pot(k, r * 0.45, 0.36, C.white);
-      rod([0, 0, 0.3], [0.02, 0.01, 1.25], 0.028, 0.018, C.darkwood);
-      for (const [a, z] of [[0.8, 0.95], [3.4, 1.1]]) rod([0.01, 0, z], [Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, z + 0.32], 0.014, 0.008, C.darkwood);
-      for (let i = 0; i < 30; i++) {
-        const a = i * 2.4, z = 0.95 + (i / 30) * 0.95, far = r * (0.55 - Math.abs(i / 30 - 0.4) * 0.42);
-        leaf(k, a, far, z, r * 0.42, r * 0.32, i % 3 ? '#557a48' : '#6b8f56');
-      }
-    },
-    flowering: (k) => {
-      const { hw, hd, rod, round, C } = k, r = Math.min(hw, hd);
-      pot(k, r * 0.55, 0.24, C.pot);
-      for (let i = 0; i < 12; i++) { const a = i * 2.4; leaf(k, a, r * (0.35 + (i % 3) * 0.14), 0.3 + (i % 4) * 0.035, r * 0.55, r * 0.3, '#5f8a57'); }
-      const blooms = ['#d96a86', '#e8899f', '#f3efe8'];
-      for (let i = 0; i < 9; i++) {
-        const a = i * 2.4 + 0.7, far = r * 0.62 * Math.sqrt((i + 0.4) / 9), z = 0.45 + ((i * 5) % 7) * 0.022, x = Math.cos(a) * far, y = Math.sin(a) * far;
-        rod([x * 0.4, y * 0.4, 0.24], [x, y, z], 0.005, 0.004, '#5f8a57', { ink: false });
-        round(x, y, r * 0.13, r * 0.13, z, z + 0.025, blooms[i % 3]);
-        round(x, y, r * 0.045, r * 0.045, z + 0.025, z + 0.035, '#c9a227');
-      }
-    },
-    fern: (k) => {
-      const { hw, hd, C } = k, r = Math.min(hw, hd);
-      pot(k, r * 0.42, 0.28, C.white);
-      for (let i = 0; i < 22; i++) {
-        const a = i * 2.4, reach = r * (0.65 + (i % 3) * 0.17), rise = 0.56 - (i % 4) * 0.075;
-        frond(k, a, reach, rise, i % 3 ? '#5f8a57' : '#76a066');
-      }
-    },
-  };
+      };
 
   const pt = (world, x, y) => { const p = world(x, y, 0); return { x: p[0], y: p[2] }; };
 
@@ -878,34 +846,11 @@
     for (const s of [-1, 1]) pad(s * (hw + 0.07), front + 0.12, 0.16, 0.09, belt + 0.02, belt + 0.14, paint, { r: 0.04, roll: 0.03, mat: 'gloss' }); // mirrors
   }
 
-  function pot({ rod, round }, r, tall, colour) {
-    rod([0, 0, 0], [0, 0, tall], r * 0.72, r, colour, { sides: 18 });
-    round(0, 0, r * 0.9, r * 0.9, tall, tall + 0.008, '#5b4a3a');
-  }
-  /* A broad leaf on its stalk, `far` out from the middle at angle a. */
-  function leaf({ rod, world, b3 }, a, far, z, long, wide, colour, split) {
-    const cos = Math.cos(a), sin = Math.sin(a), x = cos * far, y = sin * far;
-    rod([0, 0, Math.max(0.25, z - 0.3)], [x, y, z], 0.006, 0.004, '#5f7a4c', { ink: false, sides: 6 });
-    const shape = split
-      ? [[-0.1, 0], [0.05, 0.42], [0.3, 0.5], [0.34, 0.18], [0.44, 0.48], [0.62, 0.4], [0.62, 0.14], [0.76, 0.34], [1, 0], [0.76, -0.34], [0.62, -0.14], [0.62, -0.4], [0.44, -0.48], [0.34, -0.18], [0.3, -0.5], [0.05, -0.42]]
-      : [[0, 0], [0.2, 0.36], [0.55, 0.5], [0.85, 0.3], [1, 0], [0.85, -0.3], [0.55, -0.5], [0.2, -0.36]];
-    const n = [0, 1, 0];
-    const points = shape.map(([u, v]) => ({ p: world(x + cos * u * long * 0.8 - sin * v * wide, y + sin * u * long * 0.8 + cos * v * wide, z - u * u * long * 0.3 + Math.abs(v) * wide * 0.18), n }));
-    b3.leaf(points, colour);
-  }
-  function frond({ world, b3 }, a, reach, rise, colour) {
-    const cos = Math.cos(a), sin = Math.sin(a), n = [0, 1, 0];
-    const spine = (t) => [t * reach, 0.28 + Math.sin(t * 2.2) * rise * 0.75];
-    const side = (t, s) => { const [d, z] = spine(t), half = Math.sin(t * Math.PI) * reach * 0.13 * (Math.round(t * 16) % 2 ? 1 : 0.55); return { p: world(cos * d - sin * s * half, sin * d + cos * s * half, z), n }; };
-    const ts = Array.from({ length: 17 }, (_, i) => i / 16);
-    b3.leaf([...ts.map((t) => side(t, 1)), ...ts.slice(1, -1).reverse().map((t) => side(t, -1))], colour);
-  }
   function pebble(round, x, y, r, z, c) { round(x, y, r, r * 0.7, z, z + r * 0.5, c); round(x, y, r * 0.6, r * 0.42, z + r * 0.5, z + r * 0.75, c); }
 
   /* Heavy models replaced by our own drawing of the same piece, in 3D only. One whose pieces have been
      recoloured or removed by hand keeps its model, so that work is not lost. */
   const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa', 'furn-rm_toilet_square': 'boxtoilet',
-    'furn-rm_fiddle_leaf_fig_tree': 'figtree', 'furn-rm_monstera_black_pot': 'bigmonstera', 'furn-rm_snake_plant_pot': 'blades',
     'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed' };
   const own = (el) => (el && el.style === 'model' && !Object.keys(el.parts || {}).some((k) => /^g\d$/.test(k)) ? OWN[el.model] || null : null);
 

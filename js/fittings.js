@@ -1293,6 +1293,9 @@
     for (const px of [-0.12, 0, 0.12]) fine(k, () => rounded(k, px * w - w * 0.04, y + h * 0.4, w * 0.08, h * 0.2, w * 0.03)); // logs
     k.rect(x - 0.001, y + h * 0.72, w, h * 0.28, 0.01); // hearth
   });
+  /* rugs show the pattern woven into them, the same one the 3D view draws */
+  const Rugs = typeof module !== 'undefined' && module.exports ? require('./rugs.js') : root.Rugs;
+  for (const style of Rugs.STYLES) add(style, (k) => Rugs.plan(k.ctx, k.el || { style }, k.w, k.h, k.colour !== false));
   /* cabinets, sinks, ranges, ovens and hoods fitted out by kitchen.js */
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   for (const style of Kitchen.PLANS) add(style, (k) => Kitchen.plan(k, style, k.el || {}, { line, dot }));

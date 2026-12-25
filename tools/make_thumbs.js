@@ -3,6 +3,7 @@
 
      node tools/make_thumbs.js            make any that are missing
      node tools/make_thumbs.js --all      remake every one
+     node tools/make_thumbs.js --only=x   remake those whose model id matches x
 
    Needs Playwright and Chromium. PLAYWRIGHT and CHROME may name where they are. */
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -37,9 +38,11 @@ const HOOK = 'window.__make = { three: thumbnail3d, top: overheadPicture, shown:
   if (clash.length) console.log('same picture name:', clash.join(' '));
   fs.mkdirSync(out, { recursive: true });
   const all = process.argv.includes('--all');
+  const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7); // remake those whose model matches
   let made = 0;
   for (let i = 0; i < names.length; i++) {
-    const wanted = ['3d', 'top'].filter((view) => all || !fs.existsSync(path.join(out, `${names[i]}-${view}.webp`)));
+    const redo = all || (only && await page.evaluate(([index, pattern]) => new RegExp(pattern, 'i').test(window.__list[index].model || window.__list[index].real.model), [i, only]));
+    const wanted = ['3d', 'top'].filter((view) => redo || !fs.existsSync(path.join(out, `${names[i]}-${view}.webp`)));
     if (!wanted.length) continue;
     const pictures = await page.evaluate(async ([index, views]) => {
       const entry = window.__list[index], element = { id: 't', layer: 't', ...window.Library.make(entry, { x: 0, y: 0 }), lift: 0 };
