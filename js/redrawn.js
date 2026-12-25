@@ -23,6 +23,7 @@
   const Hearths = typeof module !== 'undefined' && module.exports ? require('./hearths.js') : root.Hearths;
   const Rugs = typeof module !== 'undefined' && module.exports ? require('./rugs.js') : root.Rugs;
   const Household = typeof module !== 'undefined' && module.exports ? require('./household.js') : root.Household;
+  const Interiors = typeof module !== 'undefined' && module.exports ? require('./interiors.js') : root.Interiors;
   const Garden = typeof module !== 'undefined' && module.exports ? require('./garden.js') : root.Garden;
   const Lamps = typeof module !== 'undefined' && module.exports ? require('./lamps.js') : root.Lamps;
   const Curtains = typeof module !== 'undefined' && module.exports ? require('./curtains.js') : root.Curtains;
@@ -683,6 +684,7 @@
     ...Outdoors.DRAW,
     ...Lamps.DRAW,
     ...Household.DRAW,
+    ...Interiors.DRAW,
     ...Garden.DRAW,
     washer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98); },
     dryer(k) { frontload(k, enamel(k.el), 0, k.w, 0.015, k.el.tall > 0 ? k.el.tall : 0.98, { dryer: true }); },

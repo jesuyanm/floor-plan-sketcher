@@ -666,6 +666,8 @@
     ['Pendant, woven rattan bell', 'pdrattan', 0.5, 'rattan pendant|woven light|boho', 1.6],
     ['Pendant, pleated linen shade', 'pdpleat', 0.45, 'pleated pendant|linen light', 1.7],
     ['Pendant, black glass lantern', 'pdlantern', 0.32, 'lantern|entry light', 1.6],
+    ['Pendant, white dome lined in brass, on a chain', 'pdbrassdome', 0.46, 'white pendant|chain pendant|dome', 1.75],
+    ['Pendant, opal schoolhouse on a brass rod', 'pdschool', 0.32, 'schoolhouse|milk glass|opal pendant', 1.75],
   ]) f(name, style, w, w, pendantWords(words), { lift, tall: 0.75 });
   f('Built-in bookcase wall, books and art', 'builtinshelves', 2.4, 0.4, 'built in bookcase|bookcase wall|library wall');
   f('Bookcase, brass frame, books and art', 'brassshelves', 1.6, 0.42, 'brass bookcase|etagere');
@@ -1615,7 +1617,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Sinks and taps': 'sinkbase doublesink drainsink kitchentap blacktap tapset', 'Ranges and cooktops': 'range cooktop hobbase stove', 'Ovens and microwaves': 'walloven oventower microwave',
     'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge kfridge kdishtop freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
     'Backsplashes and shelves': 'splashtile splashslab splashzellige splashvert potfiller oakshelves kshelf', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
-    Decor: 'charcoalrug waverug', Lighting: 'brasspendant branchlight domependant linearpendant jointlamp pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern pdbar pdglobebar pdshade', Electrical: 'outlet',
+    Decor: 'charcoalrug waverug', Lighting: 'pdbrassdome pdschool brasspendant branchlight domependant linearpendant jointlamp pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern pdbar pdglobebar pdshade', Electrical: 'outlet',
     'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk', Bathroom: 'drawervanity showerdoor',
     Bedroom: 'wardrobe', 'Dividers and partitions': 'slatwall partition divider',
   };
@@ -1701,7 +1703,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const BASE = ['basecab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'kbase', 'ksink', 'trashpull'];
   const UPPER = ['wallcab', 'glasscab', 'reededcab'];
   const TALL = ['pantry', 'kpantry', 'ktower', 'walloven', 'larder4', 'openlarder', 'larderwall', 'pantrywall', 'ovenwall'];
-  const VANITY = ['drawervanity', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'vanitytower', 'basin', 'basins', 'basinrect', 'basinsrect'];
+  const VANITY = ['legvanity', 'roundvanity', 'slabvanity', 'drawervanity', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'vanitytower', 'basin', 'basins', 'basinrect', 'basinsrect'];
   const APPLIANCE = ['krange', 'range', 'kcooktop', 'cooktop', 'kfridge', 'khood', 'hood', 'dishwasher', 'kisland', 'shakerisland', 'kshelf'];
   /* The standard width, depth and height (null where a piece has none) for something of this style. */
   function standardSize(style, unit, w, d, tall) {
@@ -1755,6 +1757,46 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
         : at > 1.33 && at < 1.46 && (UPPER.includes(entry.style) || entry.style === 'kshelf' || (entry.unit || {}).kind === 'wall' || (entry.unit || {}).wall) ? 54 * IN : whole(at);
     }
   }
+  /* ---------- finished bathrooms, dressing rooms and kitchens (interiors.js) ---------- */
+  const inch = (v) => Math.round(v * 254) / 10000;
+  const piece = (name, style, w, d, words, extra = {}) => f(name, style, inch(w), inch(d), words, extra);
+  group = 'Bathroom';
+  piece('Vanity, oak on slim legs, square basin and wall tap, 48 in', 'legvanity', 48, 21, 'oak vanity|vanity on legs|vessel basin vanity|bathroom vanity', { tall: inch(36) });
+  piece('Vanity, floating walnut, round basin and wall tap, 36 in', 'roundvanity', 36, 21, 'walnut vanity|floating vanity|round basin|vessel basin', { lift: inch(12), tall: inch(26) });
+  piece('Vanity, floating oak, two drawers, moulded basin, 36 in', 'slabvanity', 36, 21, 'oak vanity|floating vanity|integrated basin', { lift: inch(12), tall: inch(24) });
+  piece('Bathtub, deep soaking, alcove, 60 × 32 in', 'alcovetub', 60, 32, 'alcove tub|soaking tub|deep tub|bathtub', { tall: inch(22) });
+  piece('Bathtub, soaking, tiled front, 60 × 32 in', 'alcovetub', 60, 32, 'alcove tub|tiled tub|tiled apron|bathtub', { tall: inch(22), unit: { apron: 'tiled', tap: 'none' } });
+  piece('Glass bath screen, brass', 'bathscreen', 32, 2, 'shower screen|tub screen|bath screen|glass panel', { lift: inch(22), tall: inch(56) });
+  piece('Rain shower head on a wall arm', 'rainarm', 10, 18, 'rain head|rain shower|shower head', { lift: inch(80), tall: inch(6) });
+  piece('Shower column, rain head and hand shower', 'showercolumn', 10, 20, 'shower column|shower set|rain shower', { lift: inch(34), tall: inch(52) });
+  piece('Hand shower on a slide rail', 'showerslide', 8, 8, 'hand shower|shower rail|slide bar', { lift: inch(36), tall: inch(26) });
+  for (const [name, tile, words] of [
+    ['Tiled wall, large beige marble, to the ceiling', 'beige', 'marble tile|beige tile|large tile'], ['Tiled wall, vertical ribbed, to the ceiling', 'reed', 'ribbed tile|kit kat tile|reeded tile|finger tile'],
+    ['Tiled wall, fine fluted, to the ceiling', 'flute', 'fluted tile|fluted wall'], ['Tiled wall, small white squares, to the ceiling', 'square', 'square tile|white tile']]) piece(name, 'splashwall', 60, 0.5, `tile wall|wall tile|shower wall|${words}`, { tall: inch(96), unit: { tile } });
+  piece('Wall niche, long, with bottles', 'tileniche', 36, 3.5, 'niche|shower niche|shampoo niche', { lift: inch(42), tall: inch(14) });
+  piece('Floating shelf with bottles and towel', 'bottleshelf', 30, 7, 'bath shelf|bathroom shelf|floating shelf', { lift: inch(50), tall: inch(9) });
+  piece('Hand towel on a brass hook', 'hooktowel', 13, 3, 'towel|towel hook|hanging towel', { lift: inch(30), tall: inch(26) });
+  piece('Rolled towels, stack of three', 'towelstack', 14, 10, 'towels|rolled towels', { tall: inch(9) });
+  group = 'Bedroom';
+  for (const [name, kind, d, words] of [
+    ['Closet unit, lit, open shelves, 36 in', 'shelves', 16, 'closet shelves|shoe shelves|open shelving'], ['Closet unit, lit, long hanging, 36 in', 'hang', 24, 'closet rod|hanging rod|wardrobe|clothes'],
+    ['Closet unit, lit, double hanging, 36 in', 'double', 24, 'closet rod|double hang|clothes'], ['Closet unit, lit, drawers and shelves, 36 in', 'drawers', 20, 'closet drawers|closet organizer'],
+    ['Closet unit, lit, shoe wall, 36 in', 'shoes', 14, 'shoe wall|shoe shelves|shoes']]) piece(name, 'closetlit', 36, d, `closet|walk-in closet|dressing room|${words}`, { tall: inch(96), unit: { kind }, front: 'flat' });
+  piece('Mirrored closet doors in oak frames', 'oakmirrors', 60, 3, 'mirror doors|closet doors|full height mirror', { tall: inch(96) });
+  piece('Suitcase, rolling', 'suitcase', 16, 10, 'suitcase|luggage|carry on', { tall: inch(26) });
+  piece('Handbag', 'handbag', 13, 6, 'handbag|purse|bag', { tall: inch(12) });
+  group = 'Dining';
+  piece('Counter stool, dark wood, spindle back', 'spindlestool', 18, 19, 'spindle stool|wood stool|counter stool', { tall: inch(37) });
+  group = 'Kitchen';
+  piece('Kitchen island, walnut, turned legs and marble top, 84 in', 'turnisland', 84, 40, 'walnut island|turned leg island|furniture island|work table', { tall: inch(36) });
+  piece('Floating oak shelves with lights, three', 'litshelves', 36, 11, 'lit shelves|oak shelves|floating shelves|pantry shelves', { lift: inch(40), tall: inch(34), unit: { count: 3 } });
+  piece('Arched pantry niche, oak casing, tile and lit shelves, 48 in', 'archpantry', 48, 24, 'butlers pantry|pantry nook|coffee bar|arched niche', { tall: inch(96) });
+  group = 'Mirrors';
+  piece('Arched mirror, frameless', 'archmirrorbare', 28, 1.5, 'frameless mirror|arched mirror|arch mirror', { lift: inch(42), tall: inch(44) });
+  group = 'Decor';
+  piece('Bowl of oranges', 'fruitbowl', 14, 14, 'fruit bowl|oranges|fruit', { lift: inch(36), tall: inch(7) });
+  piece('Brass jug with leafy branches', 'branchjug', 16, 16, 'jug|branches|greenery|vase', { lift: inch(36), tall: inch(26) });
+  piece('Ceramic vase with dried flowers', 'dryvase', 10, 10, 'vase|dried flowers|pampas', { lift: inch(34), tall: inch(20) });
   ITEMS.forEach(standardise);
 
   const listed = (entry) => !retired(entry) && !SUPERSEDED.includes(entry.name);
@@ -1818,20 +1860,20 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   /* What an item is, finely enough that only real alternatives are offered for it: a sink cabinet other sink
      cabinets and not taps, a dishwasher other dishwashers, a bed other beds. */
   const MAKEUP = ['vanity', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity', 'vanitytower', 'hollywoodvanity'];
-  const MIRRORS = ['mirror', 'wallmirror', 'roundmirror', 'ovalmirror', 'archmirror', 'sunburst', 'medcab', 'ledmirror', 'hollywoodmirror', 'chevalmirror', 'leanermirror', 'mirrorrobe', 'tablemirror'];
+  const MIRRORS = ['mirror', 'wallmirror', 'roundmirror', 'ovalmirror', 'archmirror', 'sunburst', 'medcab', 'ledmirror', 'hollywoodmirror', 'chevalmirror', 'leanermirror', 'mirrorrobe', 'tablemirror', 'archmirrorbare'];
   // by style first, where a style settles it
   const BY_KIND = {
     'sink cabinet': 'ksink sinkbase doublesink drainsink', 'kitchen tap': 'tapset kitchentap blacktap potfiller',
     'corner cabinet': 'kcorner cornercab', 'wall cabinet': 'wallcab glasscab reededcab liftcab', 'base cabinet': 'basecab drawerbase trashpull hobbase',
-    'tall cabinet': 'pantry kpantry larder4 openlarder larderwall pantrywall ovenwall', 'island': 'kisland shakerisland waterfall ucounter',
-    'range hood': 'hood khood oakhood chimneyhood flathood', 'backsplash': 'splashtile splashslab splashzellige splashvert', 'kitchen shelf': 'kshelf oakshelves',
+    'tall cabinet': 'pantry kpantry larder4 openlarder larderwall pantrywall ovenwall', 'island': 'kisland shakerisland waterfall ucounter turnisland',
+    'range hood': 'hood khood oakhood chimneyhood flathood', 'backsplash': 'splashtile splashslab splashzellige splashvert', 'tiled wall': 'splashwall', 'vanity cabinet': 'legvanity roundvanity slabvanity', 'closet unit': 'closetlit', 'kitchen shelf': 'kshelf oakshelves',
     'range': 'range krange stove', 'cooktop': 'cooktop kcooktop', 'wall oven': 'walloven ktower oventower', 'countertop dishwasher': 'kdishtop',
     'bed': 'daybed fourposter roundbed murphy bedslat bedpanel bedstore bedmetal bedchannel bedlow',
     'kids bed': 'crib toddler loft trundle stairbunk towerbunk', 'window seat': 'windowseat windowseatstore bayseat seatshelves banquette lbanquette nook',
     'sofa': 'usofa curvedsofa sofabed lowsofa2 lowsofa3 lowsectional highsofa highsofa2 leathersofa leathersectional',
     'armchair': 'recliner chaise swivel lowchair tallchair wingchair channelchair barrelchair woodlounge rocker beanbag',
     'ottoman': 'ottoman tuftround tuftvelvet storeotto knitpouf lowottoman mushroomstool', 'bench': 'bench tuftbench mudbench',
-    'bar stool': 'stool creamstool saddlestool', 'dining chair': 'wishchair diningtall diningcurve', 'dining set': 'roundset ovaltable',
+    'bar stool': 'stool creamstool saddlestool spindlestool', 'dining chair': 'wishchair diningtall diningcurve', 'dining set': 'roundset ovaltable',
     'side table': 'side nesting', 'console table': 'console', 'coffee table': 'pedtable', 'tv': 'walltv', 'media unit': 'sideboard floatmedia',
     'fireplace': 'fireplace cornerfire woodstove linearwall marblewall ledgestone cabinfire archfire curvedfire flutedfire parisfire caststone hangfire throughfire benchstove mediawall slatmedia builtinmedia flutedwall hoodfire nichefire beamfire reedniche cottagefire',
     'bookcase': 'bookshelf builtinshelves brassshelves closetshelf plastershelves', 'display cabinet': 'cabinet', 'chest of drawers': 'dresser chest',
@@ -1967,8 +2009,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
      measured from the top left. */
   const SETS = [];
   const end = (d) => ({ end: d });
-  const on = (name, wall, place = null, lift = 0) => ({ name, wall, place, lift });
-  const put = (name, x, y, turn = 0, lift = 0) => ({ name, x, y, turn, lift });
+  const on = (name, wall, place = null, lift = 0, more = null) => ({ name, wall, place, lift, more });
+  const put = (name, x, y, turn = 0, lift = 0, more = null) => ({ name, x, y, turn, lift, more });
   const kitchenSet = (name, w, h, parts) => SETS.push({ group: 'Kitchen sets', name, type: 'set', w, h, walls: false, grouped: true, parts });
   // the sink under a window: full-height marble, and open shelves to each side of where the window goes
   kitchenSet('Sink wall with open shelves each side', 2.7, 0.62, [
@@ -2146,6 +2188,94 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     put('Trampoline', 2.1, 4.1), put('Playhouse', 6.2, 4.3),
   ]);
 
+  /* ---------- the rooms from the reference pictures ---------- */
+  const BEIGE = 'Tiled wall, large beige marble, to the ceiling', RIBBED = 'Tiled wall, vertical ribbed, to the ceiling', FINE = 'Tiled wall, fine fluted, to the ceiling';
+  const SCONCE = 'Sconce, fluted glass bell on a brass arm', DRUM = 'Flush mount, brass drum', CREAM = '#ece4d2';
+  const wide = (w, more = {}) => ({ w: Math.round(w * 39.3701) * 0.0254, ...more });
+  room('Bathroom, soaking tub, ribbed tile and oak vanity', 1.644, 3.32, 'Bathroom', [
+    on('Narrow door', 'bottom', end(0.06)), on('Small window', 'right', 1.2),
+    on('Venetian blind, white', 'right', 1.2, 1.02, { w: 0.6096, tall: 1.2 }),
+    on(BEIGE, 'top', 0), on(BEIGE, 'left', 0, 0, wide(0.81)), on(BEIGE, 'right', 0, 0, wide(0.81)),
+    on('Bathtub, deep soaking, alcove, 60 × 32 in', 'top', 0), on('Wall niche, long, with bottles', 'top', null),
+    on('Rain shower head on a wall arm', 'left', 0.28),
+    on(RIBBED, 'left', 0.83, 0, wide(1.45)),
+    on('Vanity, oak on slim legs, square basin and wall tap, 48 in', 'left', 0.95),
+    on('Arched mirror, frameless', 'left', 1.21, 1.08), on(SCONCE, 'left', 0.97, 1.55), on(SCONCE, 'left', 1.97, 1.55),
+    on('Ceramic vase with dried flowers', 'left', 0.99, 0.91),
+    on('Toilet, close-coupled, round seat', 'left', 2.45), on('Hand towel on a brass hook', 'right', 0.9),
+    put(DRUM, 0.82, 1.6),
+  ]);
+  room('Bathroom, floating walnut vanity and glass screen', 1.644, 3.2, 'Bathroom', [
+    on('Narrow door', 'bottom', end(0.06)),
+    on(BEIGE, 'top', 0), on(BEIGE, 'left', 0, 0, wide(0.81)), on(BEIGE, 'right', 0, 0, wide(0.81)),
+    on('Bathtub, deep soaking, alcove, 60 × 32 in', 'top', 0, 0, { unit: { tap: 'none' } }),
+    put('Glass bath screen, brass', 0.47, 0.84), on('Hand shower on a slide rail', 'left', 0.3),
+    on('Vanity, floating walnut, round basin and wall tap, 36 in', 'left', 1.2),
+    on('Backlit LED mirror', 'left', 1.3, 1.12, { w: 0.7112, tall: 0.8 }),
+    on('Floating shelf with bottles and towel', 'right', 0.95), on('Toilet, close-coupled, round seat', 'left', 2.38),
+    on('Rolled towels, stack of three', 'right', 1.3, 0.02), on('Olive tree in a pot', 'right', 1.75, 0, { w: 0.45, h: 0.45 }),
+    put(DRUM, 0.82, 1.6),
+  ]);
+  room('Bathroom, floating oak vanity, fluted tile and tiled tub', 1.644, 3.15, 'Bathroom', [
+    on('Narrow door', 'bottom', end(0.06)),
+    on(FINE, 'top', 0), on(FINE, 'left', 0, 0, wide(2.0)), on(BEIGE, 'right', 0, 0, wide(0.81)),
+    on('Bathtub, soaking, tiled front, 60 × 32 in', 'top', 0), on('Wall niche, long, with bottles', 'top', null),
+    on('Shower column, rain head and hand shower', 'left', 0.3), put('Glass bath screen, brass', 0.47, 0.84),
+    on('Vanity, floating oak, two drawers, moulded basin, 36 in', 'left', 1.2),
+    on('Backlit LED mirror', 'left', 1.2, 1.12, { tall: 0.75 }),
+    on('Hand towel on a brass hook', 'right', 0.95), on('Toilet, close-coupled, round seat', 'left', 2.38),
+    put(DRUM, 0.82, 1.6),
+  ]);
+  const SHELVES = 'Closet unit, lit, open shelves, 36 in', LONG = 'Closet unit, lit, long hanging, 36 in', DOUBLE = 'Closet unit, lit, double hanging, 36 in';
+  const DRAWERS = 'Closet unit, lit, drawers and shelves, 36 in', SHOEWALL = 'Closet unit, lit, shoe wall, 36 in';
+  room('Walk-in closet, lit shelving and mirrored doors', 2.56, 3.05, 'Closet', [
+    on('Single door', 'bottom'),
+    on('Mirrored closet doors in oak frames', 'top', null, 0, { w: 1.2192 }),
+    on(SHELVES, 'left', 0.02), on(LONG, 'left', 0.94), on(DRAWERS, 'left', 1.86),
+    on(DOUBLE, 'right', 0.02), on(SHELVES, 'right', 0.94), on(SHOEWALL, 'right', 1.86),
+    put('Runner rug, jute', 1.28, 1.55, 0, 0, { w: 0.75, h: 2.2 }),
+    put('Stool, black, round seat', 1.05, 0.75), put('Stool, black, round seat', 1.5, 0.95),
+    put('Suitcase, rolling', 1.6, 0.35), put(DRUM, 1.28, 1.5),
+  ]);
+  room('Walk-in closet, hanging, drawers and pouf', 2.56, 2.5, 'Closet', [
+    on('Single door', 'bottom'),
+    on(DRAWERS, 'top', 0.01), on(SHELVES, 'top', 0.93),
+    on(SHOEWALL, 'left', end(0)), on(DOUBLE, 'right', end(0)), on(LONG, 'left', 0.62),
+    put('Knitted pouf', 1.3, 1.3), put('Handbag', 1.55, 1.75), put(DRUM, 1.28, 1.25),
+  ]);
+  room('Kitchen, arched oak and cream', 6.0, 4.6, 'Kitchen', [
+    on('Arched opening', 'left', 2.4, 0, { frame: 'wood' }), on('Wide opening', 'bottom'),
+    on('Arched pantry niche, oak casing, tile and lit shelves, 48 in', 'top', 0.03),
+    on('Shaker drawer base, 60 cm', 'top', 1.3, 0, { cabColour: CREAM }), on('Range, six burners', 'top', 1.92),
+    on('Shaker base cabinet, 60 cm', 'top', 2.84, 0, { cabColour: CREAM }), on('Shaker base cabinet, 45 cm', 'top', 3.452, 0, { w: 0.4318, cabColour: CREAM }), on('Shaker sink cabinet with farmhouse sink', 'top', 3.884, 0, { cabColour: CREAM }),
+    on('Fridge in an oak surround', 'top', end(0)),
+    on('Full-height backsplash, marble slab, 2.7 m', 'top', 1.3, 0, { w: 3.5052 }),
+    on('Fluted hood, oak', 'top', 1.92, 1.68),
+    on('Shaker wall cabinet, 70 cm', 'top', 1.3, 1.37, { w: 0.6096, cabColour: CREAM, cab: 'ceiling' }),
+    on('Floating oak shelves with lights, three', 'top', 2.86, 1.45, { w: 0.6096, fill: '#f4f2ec', unit: { count: 2 }, tall: 0.45 }),
+    on('Shaker wall cabinet, 70 cm', 'top', 3.5, 1.37, { w: 0.8382, cabColour: CREAM, cab: 'ceiling' }),
+    put('Fluted island, waterfall edges', 3.0, 2.55, 0, 0, { isle: { seat: 0.3, ends: 'panels' }, cabColour: '#cfab7d' }),
+    put('Counter stool, cream and brass', 2.1, 3.3), put('Counter stool, cream and brass', 2.7, 3.3), put('Counter stool, cream and brass', 3.3, 3.3), put('Counter stool, cream and brass', 3.9, 3.3),
+    put('Pendant, white dome lined in brass, on a chain', 2.4, 2.55), put('Pendant, white dome lined in brass, on a chain', 3.6, 2.55),
+    put('Brass jug with leafy branches', 2.2, 2.45, 0, 0.914), put('Turned candlesticks, set of three', 3.75, 2.5, 0, 0.914),
+  ]);
+  room('Kitchen, cream cabinet wall and walnut island', 5.4, 4.4, 'Kitchen', [
+    on('Wide opening', 'bottom'), on('Window', 'left', 1.6),
+    on('Tall pantry cabinet, four doors', 'top', 0, 0, { cabColour: CREAM, cab: 'ceiling', pullStyle: 'latch' }),
+    on('Tall pantry cabinet, four doors', 'top', 0.915, 0, { cabColour: CREAM, cab: 'ceiling', pullStyle: 'latch' }),
+    on('Shaker drawer base, 60 cm', 'top', 1.83, 0, { w: 0.9144, cabColour: CREAM, pullStyle: 'cup' }),
+    on('Shaker base cabinet, 80 cm', 'top', 2.745, 0, { w: 0.9144, cabColour: CREAM, pullStyle: 'knob' }),
+    on('Shaker glass wall cabinet', 'top', 1.83, 1.37, { cabColour: CREAM, cab: 'ceiling', pullStyle: 'knob' }),
+    on('Shaker glass wall cabinet', 'top', 2.745, 1.37, { cabColour: CREAM, cab: 'ceiling', pullStyle: 'knob' }),
+    on('Full-height backsplash, marble slab, 1.8 m', 'top', 1.83),
+    on('Fridge in an oak surround', 'top', 3.66, 0, { cabColour: CREAM }),
+    on('Pantry cabinet', 'top', end(0), 0, { w: 0.5334, cabColour: CREAM, cab: 'ceiling', pullStyle: 'latch' }),
+    put('Kitchen island, walnut, turned legs and marble top, 84 in', 2.7, 2.35, 180),
+    put('Counter stool, dark wood, spindle back', 2.05, 3.05, 180), put('Counter stool, dark wood, spindle back', 2.7, 3.05, 180), put('Counter stool, dark wood, spindle back', 3.35, 3.05, 180),
+    put('Pendant, opal schoolhouse on a brass rod', 2.05, 2.35), put('Pendant, opal schoolhouse on a brass rod', 2.7, 2.35), put('Pendant, opal schoolhouse on a brass rod', 3.35, 2.35),
+    put('Bowl of oranges', 2.45, 2.35, 0, 0.914), put('Brass jug with leafy branches', 3.35, 2.3, 0, 0.914),
+  ]);
+
   const AWAY = { top: 0, right: 90, bottom: 180, left: -90 };
 
   /* The elements of a ready-made set, centred on c, without ids. */
@@ -2167,9 +2297,10 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
       const entry = entryNamed(part.name);
       const line = LINES.includes(entry.type);
       // a real model stands in at its own size
-      const w = entry.real ? entry.real.w : entry.w, h = entry.real ? entry.real.d : entry.h;
+      const more = part.more || {};
+      const w = more.w || (entry.real ? entry.real.w : entry.w), h = more.h || (entry.real ? entry.real.d : entry.h);
       if (!part.wall) {
-        const element = make(entry, { x: origin.x + part.x, y: origin.y + part.y });
+        const element = { ...make(entry, { x: origin.x + part.x, y: origin.y + part.y }), ...more };
         const surface = !set.walls && !set.grouped && index === 0 ? { w: set.w, h: set.h } : {};
         out.push({ ...element, angle: (part.turn * Math.PI) / 180, ...(part.lift ? { lift: part.lift, liftSet: true } : {}), ...surface });
         return;
@@ -2188,7 +2319,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
         x: origin.x + (across ? along : part.wall === 'left' ? inward : set.w - inward),
         y: origin.y + (across ? (part.wall === 'top' ? inward : set.h - inward) : along),
       };
-      const element = make(entry, centre);
+      const element = { ...make(entry, centre), ...(line ? { ...more, w: undefined } : more) };
+      if (line) delete element.w;
       if (!line) {
         out.push({ ...element, angle: (AWAY[part.wall] * Math.PI) / 180, ...(part.lift ? { lift: part.lift, liftSet: true } : {}) });
         return;

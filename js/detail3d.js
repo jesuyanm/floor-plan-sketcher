@@ -45,6 +45,19 @@
     const c = hwColour(brass), k = SIZES[chosen.pullSize] || 1, bare = { bare: true };
     const hungDoor = floor + y0 > 1.15, tallDoor = !drawer && floor + y0 < 0.7 && floor + y1 > 1.3;
     const inset = Math.max(0.02, rail / 2);
+    if (style === 'latch') { // a long rod the height of the door, held in keepers, with a knob to turn it
+      const cx = drawer ? u + wide / 2 : pull === 'left' ? u + inset + 0.002 : u + wide - inset - 0.002, tall = !drawer && y1 - y0 > 0.6;
+      const at = tall ? Math.max(y0 + 0.1, Math.min(y1 - 0.1, 1.02 - floor)) : (y0 + y1) / 2;
+      if (tall) {
+        place(cx - 0.004, 0.008, 0.032, 0.01, y0 + 0.05, y1 - 0.05, c);
+        for (const z of [y0 + 0.05, y0 + (y1 - y0) * 0.25, y0 + (y1 - y0) * 0.75, y1 - 0.075]) place(cx - 0.012, 0.024, 0.024, 0.022, z, z + 0.025, c);
+        place(cx - 0.015, 0.03, 0.024, 0.012, at - 0.07, at + 0.07, c);
+      } else place(cx - 0.025, 0.05, 0.024, 0.012, at - 0.012, at + 0.012, c);
+      place(cx - 0.006, 0.012, 0.036, 0.024, at - 0.006, at + 0.006, c);
+      place(cx - 0.018, 0.036, 0.058, 0.018, at - 0.012, at + 0.012, c);
+      place(cx - 0.012, 0.024, 0.058, 0.018, at - 0.018, at + 0.018, c, bare);
+      return;
+    }
     if (style === 'edge') { // a slim lip to hook the fingers under, along the edge it opens by
       if (drawer) { const long = Math.min(wide - 0.02, wide * 0.55 * Math.min(k, 1.8)); place(u + (wide - long) / 2, long, 0.0245, 0.022, y1 - 0.014, y1 - 0.001, c); return; }
       const long = Math.min(y1 - y0 - 0.04, 0.3 * k), x = pull === 'left' ? u + 0.001 : u + wide - 0.014;

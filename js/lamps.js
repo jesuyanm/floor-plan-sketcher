@@ -61,6 +61,31 @@
       stem(T, x, y, neck + 0.085, trim === BRASS ? BRASS : c, reach(k, 0.75));
     });
   };
+  /* A white enamel dome, brass inside, hung on a chain. */
+  const chaindome = (k) => {
+    const T = tools(k);
+    row(k, (x, y, r) => {
+      const z = 0.05, neck = z + r * 0.8, top = reach(k, 0.75);
+      shade(T, x, y, [[r, z], [r * 0.99, z + r * 0.12], [r * 0.93, z + r * 0.36], [r * 0.76, z + r * 0.58], [r * 0.5, z + r * 0.73], [r * 0.24, z + r * 0.8], [0.035, z + r * 0.82]], WHITE, { lining: '#e2bd74', trim: BRASS, wall: 0.008 });
+      turn(T, x, y, [[0.042, neck], [0.038, neck + 0.02], [0.018, neck + 0.028], [0.018, neck + 0.055], [0.006, neck + 0.064]], BRASS);
+      ball(T, x, y, z + r * 0.22, r * 0.2, GLOW);
+      for (let a = neck + 0.06, i = 0; a < top - 0.05; a += 0.03, i++) // the chain, link through link
+        T.tube(Array.from({ length: 11 }, (_, j) => { const q = (j / 10) * TAU, s = Math.sin(q) * 0.009, c = Math.cos(q) * 0.02; return i % 2 ? [x + s, y, a + 0.014 + c] : [x, y + s, a + 0.014 + c]; }), 0.0028, BRASS, { steps: 12, sides: 6, dome: false });
+      canopy(T, x, y, top, BRASS);
+    });
+  };
+  /* Opal glass in the schoolhouse shape: full at the shoulder, drawn in below, held by a brass fitter on a rod. */
+  const opalschool = (k) => {
+    const T = tools(k);
+    row(k, (x, y, r) => {
+      const z = 0.05, high = r * 1.55;
+      turn(T, x, y, [[0.004, z], [r * 0.4, z + high * 0.03], [r * 0.62, z + high * 0.14], [r * 0.72, z + high * 0.3], [r * 0.96, z + high * 0.45], [r, z + high * 0.58], [r * 0.9, z + high * 0.73], [r * 0.62, z + high * 0.84], [r * 0.5, z + high * 0.9], [r * 0.5, z + high]], '#f6f1e4', { inkRows: [5, 9], sides: 40 });
+      const neck = z + high;
+      turn(T, x, y, [[r * 0.54, neck - 0.008], [r * 0.56, neck + 0.022], [r * 0.3, neck + 0.04], [0.02, neck + 0.05], [0.014, neck + 0.085], [0.024, neck + 0.09], [0.024, neck + 0.104], [0.006, neck + 0.11]], BRASS, { inkRows: [0, 1, 6] });
+      for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 1.6; ball(T, x + Math.cos(a) * r * 0.56, y + Math.sin(a) * r * 0.56, neck + 0.008, 0.007, BRASS); }
+      stem(T, x, y, neck + 0.1, BRASS, reach(k, 0.75));
+    });
+  };
   const globe = (kind) => (k) => {
     const T = tools(k);
     row(k, (x, y, r) => {
@@ -649,7 +674,7 @@
 
   const DRAW = {
     domependant: dome(BLACK, BRASS), brasspendant: dome(BRASS, BRASS), pendant: dome('#e9e6df', BRASS),
-    pdblack: dome(BLACK, BRASS), pdbrass: dome(BRASS, BRASS), pdsage: dome('#7f8d74', BRASS),
+    pdblack: dome(BLACK, BRASS), pdbrass: dome(BRASS, BRASS), pdsage: dome('#7f8d74', BRASS), pdbrassdome: chaindome, pdschool: opalschool,
     pdopal: globe('opal'), pdglobe: globe('clear'), pdflute: globe('flute'), pdrattan: rattan, pdpleat: pleated, pdcyl: cylinder,
     chandelier, linearpendant: cage, pdlantern: lantern, pdbar: slimBar, pdglobebar: globeBar, pdshade: longShade,
     pdribdome: ribDome, pdpaper: paper, pdpetal: petals, chhalo: halo, chmobile: mobile, chbubbles: bubbles, chribbon: ribbon,

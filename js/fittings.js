@@ -832,7 +832,7 @@
   add('domependant', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.08); });
   add('linearpendant', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); const n = Math.max(3, Math.round(k.w / 0.2)); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, 0, 0.035); });
   // hanging lights: a ring for each shade, more of them as the fitting is stretched along an island
-  add('pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern', (k) => {
+  add('pdbrassdome pdschool pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern', (k) => {
     const many = k.w > k.h * 2, n = many ? Math.max(2, Math.min(6, Math.round(k.w / 0.5))) : 1, r = Math.min(many ? k.h / 2 : k.s / 2, k.w / (2 * n)) * 0.9;
     for (let i = 0; i < n; i++) { const x = many ? k.x + r + (i * (k.w - 2 * r)) / (n - 1) : 0; dot(k, x, 0, r); dot(k, x, 0, r * 0.18); }
   });
@@ -1336,6 +1336,9 @@
   /* cabinets, sinks, ranges, ovens and hoods fitted out by kitchen.js */
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   for (const style of Kitchen.PLANS) add(style, (k) => Kitchen.plan(k, style, k.el || {}, { line, dot }));
+  /* vanities, the bath, closet units and the rest of interiors.js */
+  const Interiors = typeof module !== 'undefined' && module.exports ? require('./interiors.js') : root.Interiors;
+  for (const style of Interiors.PLANS) add(style, (k) => Interiors.plan(k, style, k.el || {}, { line, dot }));
   /* the built-out fireplaces and media walls */
   const Hearths = typeof module !== 'undefined' && module.exports ? require('./hearths.js') : root.Hearths;
   for (const style of Hearths.STYLES) add(style, (k) => {

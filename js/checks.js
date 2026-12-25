@@ -13,7 +13,7 @@
   /* ---------- what stands on the floor ---------- */
 
   // lies flat, hangs overhead or is fixed to a wall, so nobody walks into it
-  const FLAT = /^(rug|roundrug|charcoalrug|waverug|floorvoid|floorhole|floorfill|gablewall|yogamat|walltv|screen|curtain|skylight|ceilingfan|splashtile|splashslab|splashzellige|splashvert|potfiller|worktopslab|kitchentap|blacktap|underlight|soffit|outlet|grabbar|towelrail|drain|hatch|beam|ramp|railing|chimney|niche|landing)$/;
+  const FLAT = /^(rug|roundrug|charcoalrug|waverug|floorvoid|floorhole|floorfill|gablewall|yogamat|walltv|screen|curtain|skylight|ceilingfan|splashtile|splashslab|splashzellige|splashvert|splashwall|potfiller|bathscreen|rainarm|showerslide|showercolumn|tileniche|bottleshelf|hooktowel|fruitbowl|branchjug|dryvase|handbag|oakmirrors|worktopslab|kitchentap|blacktap|underlight|soffit|outlet|grabbar|towelrail|drain|hatch|beam|ramp|railing|chimney|niche|landing)$/;
   const OFF_FLOOR = ['Lighting', 'Electrical', 'Plan symbols', 'Decks and ground', 'Pools', 'Mirrors', 'People and pets'];
   const NAMED_FLAT = /\b(rug|mat|runner|painting|artwork|wall art|mirror|pendant|chandelier|ceiling light|shelf, wall)\b/i;
 
@@ -272,6 +272,10 @@
         if (!island && !(isBig(a) && isBig(b))) continue;
         const gap = gapBetween(a.shape, b.shape);
         if (gap === null) continue;
+        // with something else standing in that space, nobody walks there: a cabinet between two others, a stool at an island
+        const from = G.centroid(a.shape), way = G.unit(G.sub(G.centroid(b.shape), from)), reach = Math.max(...a.shape.map((p) => G.dot(G.sub(p, from), way)));
+        const middle = { x: from.x + way.x * (reach + gap / 2), y: from.y + way.y * (reach + gap / 2) };
+        if (!island && gap > 0.15 && covering([middle], things.filter((t) => t !== a && t !== b))) continue;
         if (island && gap > 0.15 && gap < 1.06) warn(`${len(gap)} between ${a.name} and ${b.name}. A kitchen aisle wants 42 in (107 cm).`, between(a.shape, b.shape), a.room);
         else if (!island && gap > 0.15 && gap < 0.6) warn(`only ${len(gap)} to walk between ${a.name} and ${b.name}.`, between(a.shape, b.shape), a.room);
       }
