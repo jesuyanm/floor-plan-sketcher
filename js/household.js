@@ -1,0 +1,320 @@
+/* The things that get used round the house: printers, ironing, drying, shoes and vacuums, each with the parts
+   that make it that thing and not a box of its size. */
+(function (root) {
+  'use strict';
+  const node = typeof module !== 'undefined' && module.exports;
+  const crafted = () => (node ? require('./crafted.js') : root.Crafted); // loaded after this file in the page
+
+  const TAU = Math.PI * 2;
+  const SHELL = '#eceae4', DARK = '#3a3a39', GREY = '#9aa0a4', CHROME = '#b4babf', PAPER = '#fbfaf6', OAK = '#c3a276', BLACK = '#2b2a29', SCREEN = '#4f6a80';
+
+  const tools = (k) => crafted().tools({ b3: k.b3, world: k.world, normal: k.normal });
+  const kind = (k, usual) => (k.el.unit || {}).kind || usual;
+  /* A moulded case: rounded in plan, its top and foot eased over. */
+  const moulded = (T, cx, y0, y1, hx, z0, z1, c, r = 0.03, e = Math.min(0.012, (z1 - z0) / 3)) => {
+    const rows = [[z0, hx - e, y0 + e, y1 - e], [z0 + e, hx, y0, y1], [z1 - e, hx, y0, y1], [z1, hx - e, y0 + e, y1 - e]];
+    T.skin(rows.map(([z, x, a, b]) => {
+      const q = Math.max(0.002, Math.min(r, x - 0.002, (b - a) / 2 - 0.002)), out = [];
+      [[1, b, 0], [-1, b, 1], [-1, a, 2], [1, a, 3]].forEach(([s, y, n]) => { for (let i = 0; i < 5; i++) { const t = (n + i / 4) * (Math.PI / 2); out.push([cx + s * (x - q) + Math.cos(t) * q, (n < 2 ? y - q : y + q) + Math.sin(t) * q, z]); } });
+      return out;
+    }), c, { mat: 'gloss', inkRows: [1, 2] });
+  };
+  const disc = (T, x, y, z0, z1, r, c, sides = 24) => T.lathe([[r, z0], [r, z1]], c, { cx: x, cy: y, sides, mat: 'gloss', inkRows: [0, 1] });
+  const wheel = (T, x, y, z, r, wide, c = BLACK) => { T.tube([[x - wide / 2, y, z], [x + wide / 2, y, z]], r, c, { steps: 2, sides: 20, dome: false }); T.tube([[x - wide / 2 - 0.004, y, z], [x + wide / 2 + 0.004, y, z]], r * 0.45, CHROME, { steps: 2, sides: 14, dome: false }); };
+
+  /* ---------- office ---------- */
+  function printer(k) {
+    const { hw, hd, w, h, box } = k, T = tools(k), laser = kind(k, 'inkjet') === 'laser', top = laser ? 0.24 : 0.15;
+    const back = -hd + h * 0.12, front = hd - h * 0.2;
+    moulded(T, 0, back, front, hw, 0, top, SHELL, 0.045);
+    box(-hw * 0.68, front - 0.002, w * 0.68, 0.004, 0.02, 0.07, DARK); // the paper slot
+    moulded(T, 0, front - 0.02, hd, hw * 0.62, 0.028, 0.037, '#d9d7d0', 0.02);
+    box(-hw * 0.52, front - 0.03, w * 0.52, h * 0.19, 0.037, 0.041, PAPER); // a printed sheet coming out
+    for (let i = 0; i < 4; i++) T.path([[-hw * 0.4, front + 0.01 + i * 0.022, 0.042], [hw * (0.4 - (i % 2) * 0.2), front + 0.01 + i * 0.022, 0.042]]);
+    if (laser) { // the output well in its top
+      moulded(T, 0, back + 0.02, front - h * 0.16, hw * 0.78, top, top + 0.012, '#d9d7d0', 0.03);
+      box(-hw * 0.6, back + 0.05, w * 0.6, (front - back) * 0.5, top + 0.012, top + 0.02, PAPER);
+      box(-hw * 0.66, back + 0.03, w * 0.66, 0.02, top + 0.012, top + 0.035, DARK);
+    } else { // the scanner lid and the feeder standing up behind
+      moulded(T, 0, back + 0.005, front - 0.075, hw * 0.98, top + 0.004, top + 0.05, '#d4d2cb', 0.04);
+      T.path([[-hw * 0.3, front - 0.076, top + 0.028], [hw * 0.3, front - 0.076, top + 0.028]]);
+      T.skin([0, 1].map((t) => [[-hw * 0.6, back + 0.01 - t * 0.07, top + 0.05 + t * 0.17], [hw * 0.6, back + 0.01 - t * 0.07, top + 0.05 + t * 0.17], [hw * 0.6, back - 0.004 - t * 0.07, top + 0.05 + t * 0.17], [-hw * 0.6, back - 0.004 - t * 0.07, top + 0.05 + t * 0.17]]), '#c9c7c0', { inkRows: [0, 1], inkCols: [0, 1, 2, 3] });
+      box(-hw * 0.5, back - 0.04, w * 0.5, 0.008, top + 0.08, top + 0.25, PAPER);
+    }
+    const y = laser ? front - h * 0.12 : front - 0.06, z = top + (laser ? 0.002 : 0.004);
+    box(hw * 0.2, y, hw * 0.68, 0.05, z, z + 0.012, DARK); // the control panel
+    box(hw * 0.26, y + 0.008, hw * 0.3, 0.034, z + 0.012, z + 0.013, SCREEN);
+    for (const u of [0.66, 0.76]) disc(T, hw * u, y + 0.025, z + 0.012, z + 0.017, 0.008, GREY, 12);
+    disc(T, -hw * 0.75, front - 0.035, top, top + 0.006, 0.01, '#5c9a6a', 12);
+  }
+  function copier(k) {
+    const { hw, hd, w, h, box } = k, T = tools(k);
+    const x1 = hw - w * 0.16; // the finisher tray takes the right-hand end
+    for (const x of [-hw + 0.07, x1 - 0.07]) for (const y of [-hd + 0.08, hd - 0.1]) { disc(T, x, y, 0.06, 0.075, 0.022, GREY, 14); wheel(T, x, y, 0.035, 0.035, 0.028); }
+    const cx = (-hw + x1) / 2, half = (x1 + hw) / 2, f = hd - 0.04;
+    moulded(T, cx, -hd, f, half, 0.075, 0.6, SHELL, 0.025);
+    for (const [z0, z1] of [[0.11, 0.25], [0.26, 0.4], [0.41, 0.55]]) { // paper drawers, each with a recessed grip and size label
+      box(-hw + 0.02, f, 2 * half - 0.04, 0.012, z0, z1, '#e2e0d9');
+      box(cx - 0.09, f + 0.012, 0.18, 0.006, z1 - 0.045, z1 - 0.02, DARK);
+      box(x1 - 0.14, f + 0.012, 0.07, 0.004, z0 + 0.03, z0 + 0.075, PAPER);
+    }
+    moulded(T, cx, -hd, -hd + h * 0.34, half, 0.6, 0.86, SHELL, 0.025); // the back of the output bay
+    moulded(T, -hw + 0.09, -hd + h * 0.3, f, 0.09, 0.6, 0.86, SHELL, 0.025);
+    box(-hw + 0.19, -hd + h * 0.34, 2 * half - 0.21, h * 0.5, 0.6, 0.62, '#d9d7d0');
+    box(-hw + 0.24, -hd + h * 0.38, half * 1.1, h * 0.42, 0.62, 0.635, PAPER);
+    moulded(T, cx, -hd, f, half, 0.86, 1.0, SHELL, 0.03); // the scanner
+    moulded(T, cx - 0.01, -hd + 0.01, f - 0.1, half * 0.92, 1.004, 1.05, '#d4d2cb', 0.04);
+    moulded(T, cx - 0.05, -hd + 0.03, -hd + h * 0.6, half * 0.66, 1.05, 1.11, SHELL, 0.03); // the document feeder
+    T.skin([[-hd + h * 0.6, 1.075], [-hd + h * 0.78, 1.055]].map(([y, z]) => [[cx - half * 0.5, y, z], [cx + half * 0.4, y, z], [cx + half * 0.4, y, z - 0.008], [cx - half * 0.5, y, z - 0.008]]), '#c9c7c0', { inkRows: [0, 1], inkCols: [0, 1] });
+    T.skin([[f - 0.02, 0.9, 0.91], [f + 0.035, 0.99, 1.0]].map(([y, a, b]) => [[cx + 0.02, y, a], [x1 - 0.04, y, a], [x1 - 0.04, y - 0.03, b], [cx + 0.02, y - 0.03, b]]), DARK, { inkRows: [0, 1], inkCols: [0, 1, 2, 3] }); // the tilted touch panel
+    T.path([[cx + 0.05, f + 0.02, 0.935], [x1 - 0.11, f + 0.02, 0.935], [x1 - 0.11, f, 0.975], [cx + 0.05, f, 0.975], [cx + 0.05, f + 0.02, 0.935]]);
+    for (const z of [0.66, 0.78]) { box(x1, -hd + 0.08, w * 0.15, h - 0.22, z, z + 0.014, '#d9d7d0'); box(x1 + 0.02, -hd + 0.12, w * 0.11, h - 0.3, z + 0.014, z + 0.02, PAPER); }
+  }
+
+  /* ---------- ironing ---------- */
+  /* An iron: a pointed polished soleplate, the body riding on it and a handle arched over the top. */
+  function ironAt(T, x, y, z, len = 0.26, c = '#4d8fb3') {
+    const half = (t) => Math.max(0.004, 0.062 * Math.sin(Math.min(1, t * 0.62 + 0.38) * Math.PI) ** 0.6 * (t < 0.04 ? 0.8 : 1)) * (t > 0.97 ? 0.3 : 1);
+    const loop = (t, hi, lo, in_) => { const u = x - len / 2 + len * t, b = half(t) * in_; return [[u, y - b, z + lo], [u, y - b * 0.95, z + hi * 0.7], [u, y - b * 0.55, z + hi], [u, y + b * 0.55, z + hi], [u, y + b * 0.95, z + hi * 0.7], [u, y + b, z + lo], [u, y, z + lo - 0.001]]; };
+    const ts = [0, 0.04, 0.15, 0.32, 0.5, 0.68, 0.82, 0.92, 0.97, 1];
+    T.skin(ts.map((t) => loop(t, 0.014, 0, 1.04)), CHROME, { mat: 'gloss', inkRows: [0, ts.length - 1], inkCols: [0, 5] });
+    T.skin(ts.map((t) => loop(t, 0.015 + 0.055 * (t < 0.75 ? 1 : Math.max(0, (1 - t) * 4)), 0.015, 0.94)), c, { mat: 'gloss', inkRows: [0] });
+    T.tube([[x - len * 0.42, y, z + 0.06], [x - len * 0.4, y, z + 0.14], [x - len * 0.1, y, z + 0.158], [x + len * 0.18, y, z + 0.145], [x + len * 0.3, y, z + 0.065]], 0.017, DARK, { steps: 24, sides: 12, squash: 1.2 });
+    disc(T, x + len * 0.02, y, z + 0.068, z + 0.082, 0.026, SHELL, 18); // the heat dial
+    disc(T, x + len * 0.26, y, z + 0.07, z + 0.086, 0.012, SHELL, 12);
+    T.tube([[x - len * 0.44, y, z + 0.11], [x - len * 0.68, y + 0.04, z + 0.14], [x - len * 0.8, y + 0.11, z + 0.02], [x - len * 0.55, y + 0.16, z + 0.008]], 0.006, BLACK, { steps: 26 });
+  }
+  /* The padded top: square at the heel, drawn in to a round nose. */
+  function boardTop(T, hw, hd, z, c) {
+    const half = (t) => hd * (t < 0.55 ? 1 : 1 - 0.78 * ((t - 0.55) / 0.45) ** 1.6) * (t > 0.985 ? 0.6 : 1);
+    const at = (t) => -hw + 2 * hw * t, ts = [0, 0.015, 0.1, 0.3, 0.5, 0.62, 0.72, 0.82, 0.9, 0.96, 0.985, 1];
+    T.skin(ts.map((t) => { const b = half(t) * (t === 0 ? 0.9 : 1), x = at(t); return [[x, -b, z], [x, -b * 1.01, z + 0.016], [x, -b * 0.8, z + 0.03], [x, b * 0.8, z + 0.03], [x, b * 1.01, z + 0.016], [x, b, z], [x, 0, z - 0.004]]; }), c, { mat: 'weave', inkRows: [0, ts.length - 1], inkCols: [0, 1, 4, 5] });
+  }
+  function ironing(k) {
+    const { hw, hd, w, h, box } = k, T = tools(k), k2 = kind(k, 'board');
+    if (k2 === 'wall') { // a shallow cabinet on the wall with the board let down out of it
+      const back = -hd, z = 0.82;
+      box(-0.22, back, 0.44, 0.015, 0.72, 1.62, OAK);
+      for (const x of [-0.22, 0.2]) box(x, back, 0.02, 0.12, 0.72, 1.62, OAK);
+      for (const zz of [0.72, 1.25, 1.6]) box(-0.2, back, 0.4, 0.12, zz, zz + 0.02, OAK);
+      ironAt(T, 0, back + 0.065, 1.27, 0.2);
+      T.skin([0, 1].map((t) => { const y = back + 0.08 + t * (h - 0.08), b = 0.17 * (t ? 0.3 : 1); return [[-b, y, z], [b, y, z], [b, y, z + 0.035], [-b, y, z + 0.035]]; }), '#d8cfbc', { mat: 'weave', inkRows: [0, 1], inkCols: [0, 1, 2, 3] });
+      T.tube([[0, back + 0.02, 0.74], [0, back + h * 0.55, z - 0.005]], 0.012, CHROME, { steps: 2 });
+      return;
+    }
+    const z = k2 === 'table' ? 0.14 : 0.88;
+    boardTop(T, k2 === 'table' ? hw : hw - 0.02, hd, z, k2 === 'iron' ? '#b9c6cc' : '#d8cfbc');
+    for (let i = 1; i < 9; i++) for (const s of [-0.45, 0.45]) { const x = -hw + (i * w) / 11; T.path([[x, s * hd, z + 0.031], [x + 0.02, s * hd + 0.02, z + 0.031]]); } // stitching on the cover
+    box(-hw * 0.65, -hd * 0.45, w * 0.55, h * 0.45, z - 0.012, z - 0.004, GREY);
+    if (k2 === 'table') {
+      for (const x of [-hw * 0.65, hw * 0.3]) for (const s of [-1, 1]) T.tube([[x, s * hd * 0.3, z - 0.01], [x + 0.02, s * hd * 0.85, 0.005]], 0.008, CHROME, { steps: 2 });
+    } else {
+      for (const [x0, x1, y] of [[-hw * 0.62, hw * 0.3, hd * 0.55], [hw * 0.18, -hw * 0.55, hd * 0.38]]) {
+        for (const s of [-1, 1]) T.tube([[x0, s * y, 0.03], [x1, s * y * 0.7, z - 0.02]], 0.012, CHROME, { steps: 2 });
+        T.tube([[x0, -y * 1.2, 0.022], [x0, y * 1.2, 0.022]], 0.014, CHROME, { steps: 2 });
+        for (const s of [-1, 1]) T.tube([[x0, s * y * 1.2, 0.02], [x0, s * y * 1.32, 0.02]], 0.02, DARK, { steps: 2 });
+      }
+      T.tube([[-hw * 0.14, -hd * 0.5, z * 0.52], [-hw * 0.14, hd * 0.5, z * 0.52]], 0.01, DARK, { steps: 2 });
+    }
+    // the wire rest at the heel
+    for (const s of [-1, 1]) T.tube([[-hw + 0.02, s * hd * 0.7, z], [-hw - 0.12, s * hd * 0.7, z + 0.004]], 0.006, CHROME, { steps: 2 });
+    for (const u of [-0.04, -0.08, -0.12]) T.tube([[-hw + u, -hd * 0.7, z + 0.006], [-hw + u, hd * 0.7, z + 0.006]], 0.005, CHROME, { steps: 2 });
+    if (k2 === 'iron') ironAt(T, -hw * 0.4, 0, z + 0.031);
+  }
+  function iron(k) {
+    const T = tools(k);
+    moulded(T, 0, -0.085, 0.085, 0.145, 0, 0.022, '#d5d2ca', 0.05);
+    ironAt(T, 0, 0, 0.024, 0.25);
+  }
+
+  /* ---------- drying ---------- */
+  function cloth(T, x0, x1, y, z, drop, c) { // a towel folded over a rail
+    const n = 9;
+    for (const s of [-1, 1]) T.skin([0, 0.06, 0.35, 0.7, 1].map((t) => Array.from({ length: n * 2 }, (_, i) => {
+      const j = i < n ? i : 2 * n - 1 - i, u = x0 + ((x1 - x0) * j) / (n - 1), fold = Math.sin(j * 2.1) * 0.007 * t;
+      return [u, y + s * (0.012 + 0.012 * Math.min(1, t * 6)) + fold + (i < n ? 0.003 : -0.003), z + 0.012 - drop * (s > 0 ? 1 : 0.8) * t];
+    })), c, { mat: 'weave', inkRows: [4], inkCols: [0, n - 1] });
+  }
+  function dryrack(k) {
+    const { hw, hd, w, h } = k, T = tools(k), k2 = kind(k, 'wings');
+    const bar = (a, b, r = 0.008, c = SHELL) => T.tube([a, b], r, c, { steps: 2, sides: 10 });
+    if (k2 === 'tower') {
+      const H = 1.45;
+      for (const x of [-hw + 0.02, hw - 0.02]) { for (const s of [-1, 1]) { bar([x, s * (hd - 0.03), 0.05], [x, s * (hd - 0.03), H], 0.013, CHROME); wheel(T, x, s * (hd - 0.03), 0.028, 0.026, 0.02); } bar([x, -hd + 0.03, H], [x, hd - 0.03, H], 0.011, CHROME); }
+      for (const z of [0.42, 0.9, 1.38]) { for (let i = 0; i < 6; i++) { const y = -hd + 0.04 + (i * (h - 0.08)) / 5; bar([-hw + 0.02, y, z], [hw - 0.02, y, z], 0.006); } for (const x of [-hw + 0.02, hw - 0.02]) bar([x, -hd + 0.04, z], [x, hd - 0.04, z], 0.01, CHROME); }
+      cloth(T, -hw * 0.75, -hw * 0.1, hd - 0.04, 1.38, 0.34, '#7f9aa8');
+      cloth(T, hw * 0.05, hw * 0.7, -hd * 0.15, 1.38, 0.3, '#e3d7c3');
+      cloth(T, -hw * 0.4, hw * 0.45, hd - 0.04, 0.9, 0.36, '#f4f1ea');
+      return;
+    }
+    if (k2 === 'wall') { // a pulley airer: slats hung on two iron ends from the ceiling
+      const z = 1.9;
+      for (let i = 0; i < 5; i++) { const y = -hd + 0.05 + (i * (h - 0.1)) / 4, zz = z + (i === 2 ? 0.09 : i % 2 ? 0.045 : 0); T.skin([-hw, hw].map((x) => [[x, y - 0.02, zz], [x, y + 0.02, zz], [x, y + 0.02, zz + 0.016], [x, y - 0.02, zz + 0.016]]), OAK, { mat: 'grain', inkRows: [0, 1], inkCols: [0, 1, 2, 3] }); }
+      for (const x of [-hw + 0.1, hw - 0.1]) {
+        T.tube([[x, -hd + 0.03, z - 0.005], [x, -hd * 0.5, z + 0.05], [x, 0, z + 0.12], [x, hd * 0.5, z + 0.05], [x, hd - 0.03, z - 0.005]], 0.008, BLACK, { steps: 20 });
+        T.path([[x, 0, z + 0.12], [x, 0, z + 0.5]]);
+        wheel(T, x, 0, z + 0.53, 0.03, 0.016, BLACK);
+      }
+      cloth(T, -hw * 0.7, -hw * 0.05, -hd + 0.05, z, 0.45, '#e3d7c3');
+      cloth(T, hw * 0.1, hw * 0.75, hd - 0.05, z, 0.4, '#8f9b80');
+      return;
+    }
+    // the winged airer: a flat deck with a wing raised at each end, on crossed legs
+    const z = 0.86, mid = hw * 0.55;
+    for (let i = 0; i < 7; i++) { const y = -hd + 0.03 + (i * (h - 0.06)) / 6; bar([-mid, y, z], [mid, y, z], 0.005); }
+    for (const s of [-1, 1]) {
+      bar([s * mid, -hd + 0.03, z], [s * mid, hd - 0.03, z], 0.011);
+      bar([s * hw, -hd + 0.03, z + 0.13], [s * hw, hd - 0.03, z + 0.13], 0.011);
+      for (const y of [-hd + 0.03, hd - 0.03]) bar([s * mid, y, z], [s * hw, y, z + 0.13], 0.009);
+      for (let i = 1; i < 6; i++) { const y = -hd + 0.03 + (i * (h - 0.06)) / 6; bar([s * mid, y, z], [s * hw, y, z + 0.13], 0.005); }
+    }
+    for (const s of [-1, 1]) {
+      const y = s * (hd - 0.035);
+      bar([-hw * 0.6, y, 0.015], [mid, y * 0.96, z], 0.012, CHROME);
+      bar([hw * 0.6, y * 0.92, 0.015], [-mid, y * 0.9, z], 0.012, CHROME);
+    }
+    for (const x of [-hw * 0.6, hw * 0.6]) bar([x, -hd + 0.035, 0.014], [x, hd - 0.035, 0.014], 0.012, CHROME);
+    cloth(T, -mid * 0.8, -mid * 0.05, hd - 0.03, z, 0.5, '#7f9aa8');
+    cloth(T, mid * 0.1, mid * 0.85, -hd * 0.3, z, 0.42, '#e3d7c3');
+  }
+
+  /* ---------- shoes ---------- */
+  /* One shoe, toe toward +y: a sole and an upper that rises from the toe to an open ankle. */
+  function shoe(T, x, y, z, style, c) {
+    const len = 0.26, sole = style === 'sneaker' ? PAPER : style === 'boot' ? DARK : '#8a6a4a';
+    const tall = { sneaker: [0.075, 0.095, 0.07, 0.05, 0.032], boot: [0.19, 0.2, 0.095, 0.065, 0.045], loafer: [0.055, 0.06, 0.05, 0.04, 0.025] }[style];
+    const half = [0.032, 0.044, 0.042, 0.049, 0.036], at = [0, 0.18, 0.5, 0.76, 1];
+    const ring = (t, b, lo, hi) => { const yy = y - len / 2 + len * t; return [[x, yy, z + hi], [x + b * 0.75, yy, z + hi * 0.88 + lo * 0.12], [x + b, yy, z + (hi + lo) / 2], [x + b, yy, z + lo], [x, yy, z + lo], [x - b, yy, z + lo], [x - b, yy, z + (hi + lo) / 2], [x - b * 0.75, yy, z + hi * 0.88 + lo * 0.12]]; };
+    const ts = [-0.02, ...at, 1.02];
+    T.skin(ts.map((t, i) => { const j = Math.max(0, Math.min(4, i - 1)), end = i === 0 || i === ts.length - 1 ? 0.6 : 1; return ring(t, half[j] * end * 1.07, 0, 0.022); }), sole, { inkRows: [], inkCols: [2, 6] });
+    T.skin(ts.map((t, i) => { const j = Math.max(0, Math.min(4, i - 1)), end = i === 0 || i === ts.length - 1 ? 0.55 : 1; return ring(Math.max(0.005, Math.min(0.995, t)), half[j] * end, 0.021, 0.021 + (tall[j] - 0.012) * end); }), c, { mat: style === 'sneaker' ? 'weave' : 'leather', inkRows: [] });
+    const open = style === 'boot' ? 0.19 : style === 'loafer' ? 0.05 : 0.082;
+    T.path(Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * TAU; return [x + Math.sin(a) * 0.028, y - len * 0.33 + Math.cos(a) * 0.045, z + open + 0.012]; }));
+    if (style === 'sneaker') for (let i = 0; i < 3; i++) T.path([[x - 0.022, y - len * 0.08 + i * 0.028, z + 0.082 - i * 0.007], [x + 0.022, y - len * 0.06 + i * 0.028, z + 0.082 - i * 0.007]]);
+    else T.path([[x - 0.03, y + len * 0.02, z + tall[2] + 0.008], [x, y + len * 0.05, z + tall[2] + 0.012], [x + 0.03, y + len * 0.02, z + tall[2] + 0.008]]);
+  }
+  const PAIRS = [['sneaker', '#e9e6df'], ['loafer', '#6b4430'], ['boot', '#8a5a3a'], ['sneaker', '#4a5a6a'], ['loafer', '#2b2a29'], ['boot', '#2f2c29'], ['sneaker', '#a5533a']];
+  function pairs(T, x0, x1, y, z, first, boots = true) {
+    const n = Math.max(1, Math.floor((x1 - x0) / 0.25)), each = (x1 - x0) / n;
+    for (let i = 0; i < n; i++) {
+      let [style, c] = PAIRS[(i + first) % PAIRS.length];
+      if (!boots && style === 'boot') style = 'sneaker';
+      for (const dx of [-0.052, 0.052]) shoe(T, x0 + each * (i + 0.5) + dx, y, z, style, c);
+    }
+  }
+  function shoerack(k) {
+    const { hw, hd, w, h, box } = k, T = tools(k), k2 = kind(k, 'wood');
+    if (k2 === 'metal') { // tubes and end frames, three tiers
+      for (const x of [-hw + 0.012, hw - 0.012]) {
+        for (const y of [-hd + 0.03, hd - 0.03]) T.tube([[x, y, 0], [x, y, 0.62]], 0.011, BLACK, { steps: 2 });
+        T.tube([[x, -hd + 0.03, 0.62], [x, hd - 0.03, 0.62]], 0.011, BLACK, { steps: 2 });
+      }
+      for (const [i, z] of [0.05, 0.3, 0.55].entries()) {
+        for (const y of [-hd + 0.04, -h * 0.12, h * 0.12, hd - 0.04]) T.tube([[-hw + 0.012, y, z], [hw - 0.012, y, z]], 0.007, BLACK, { steps: 2 });
+        pairs(T, -hw + 0.03, hw - 0.03, 0, z + 0.008, i * 2, i === 2);
+      }
+      return;
+    }
+    if (k2 === 'cabinet') { // a slim cabinet with two tip-out fronts, one open
+      box(-hw, -hd, w, h - 0.03, 0.08, 0.98, SHELL);
+      box(-hw - 0.012, -hd, w + 0.024, h - 0.005, 0.98, 1.01, OAK);
+      for (const x of [-hw + 0.03, hw - 0.07]) for (const y of [-hd + 0.02, hd - 0.08]) box(x, y, 0.04, 0.04, 0, 0.08, OAK);
+      box(-hw + 0.012, hd - 0.03, w - 0.024, 0.018, 0.55, 0.96, SHELL);
+      T.tube([[-0.09, hd - 0.004, 0.91], [0.09, hd - 0.004, 0.91]], 0.008, '#b89a62', { steps: 2 });
+      T.skin([[hd - 0.03, 0.1], [hd + 0.13, 0.47]].map(([y, z]) => [[-hw + 0.012, y, z], [hw - 0.012, y, z], [hw - 0.012, y - 0.018, z + 0.008], [-hw + 0.012, y - 0.018, z + 0.008]]), SHELL, { inkRows: [0, 1], inkCols: [0, 1, 2, 3] });
+      T.tube([[-0.09, hd + 0.13, 0.44], [0.09, hd + 0.13, 0.44]], 0.008, '#b89a62', { steps: 2 });
+      pairs(T, -hw + 0.04, hw - 0.04, hd - 0.005, 0.22, 1, false);
+      T.lathe([[0.05, 1.01], [0.07, 1.035], [0.062, 1.045]], '#cdbda0', { cx: hw * 0.55, cy: -0.02, sides: 24, mat: 'gloss', inkRows: [2] });
+      return;
+    }
+    const bench = k2 === 'bench';
+    for (const x of [-hw, hw - 0.028]) box(x, -hd, 0.028, h, 0, bench ? 0.44 : 0.56, OAK);
+    for (const [row, z] of (bench ? [0.07, 0.24] : [0.06, 0.29, 0.52]).entries()) {
+      for (let i = 0; i < 4; i++) box(-hw + 0.028, -hd + 0.02 + (i * (h - 0.075)) / 3, w - 0.056, 0.035, z, z + 0.018, OAK);
+      if (bench || row < 2) pairs(T, -hw + 0.04, hw - 0.04, 0, z + 0.018, row * 3, false);
+      else pairs(T, -hw + 0.04, hw - 0.04, 0, z + 0.018, row * 3, true);
+    }
+    if (bench) {
+      box(-hw, -hd, w, h, 0.44, 0.47, OAK);
+      T.cushion([0, 0, 0.505], [hw - 0.02, hd - 0.012, 0.04], '#d8cebd', { boxy: 0.3, edge: 0.5, crease: 0.02, around: 32, rings: 8, mat: 'weave' });
+    }
+  }
+
+  /* ---------- vacuums ---------- */
+  /* The floor head: a low wedge with a clear window over the brush and two rear wheels. */
+  function head(T, y, hx, c) {
+    moulded(T, 0, y - 0.06, y + 0.055, hx, 0.014, 0.055, c, 0.03);
+    moulded(T, 0, y + 0.012, y + 0.048, hx * 0.78, 0.055, 0.066, '#9fc3d4', 0.012);
+    for (const s of [-1, 1]) wheel(T, s * hx * 0.75, y - 0.055, 0.024, 0.022, 0.028);
+    for (let x = -hx * 0.65; x <= hx * 0.66; x += hx * 0.13) T.path([[x, y + 0.02, 0.067], [x + 0.012, y + 0.04, 0.067]]);
+  }
+  function vacuum(k) {
+    const { hw, hd, w, h } = k, T = tools(k), k2 = kind(k, 'upright');
+    if (k2 === 'stick') { // cordless: the motor, cup and battery up by the hand
+      const red = '#a8485c', top = 1.12;
+      head(T, hd - 0.075, Math.min(hw, 0.13), DARK);
+      T.tube([[0, hd - 0.12, 0.06], [0, -0.01, 0.82]], 0.017, red, { steps: 2, sides: 16, dome: false });
+      T.tube([[0, hd - 0.12, 0.055], [0, hd - 0.145, 0.12]], 0.023, GREY, { steps: 2 });
+      T.tube([[0, -0.012, 0.82], [0, -0.04, 0.94]], 0.05, '#cfe2e6', { steps: 3, sides: 24, dome: false });
+      T.tube([[0, -0.015, 0.832], [0, -0.028, 0.885]], 0.03, GREY, { steps: 2, sides: 16 });
+      T.tube([[0, -0.04, 0.94], [0, -0.062, 1.035]], (t) => 0.056 - 0.012 * t, red, { steps: 4, sides: 24 });
+      T.tube([[0, -0.012, 0.815], [0, -0.009, 0.79]], 0.053, GREY, { steps: 2, sides: 24, dome: false });
+      T.tube([[0, -0.07, 1.02], [0, -0.135, 1.075], [0, -0.14, 0.98], [0, -0.09, 0.91]], 0.016, DARK, { steps: 22 });
+      moulded(T, 0, -0.135, -0.075, 0.035, 0.87, 0.925, DARK, 0.015);
+      T.tube([[0, -0.066, 1.04], [0, -0.075, top]], 0.028, GREY, { steps: 2 });
+      return;
+    }
+    if (k2 === 'canister') {
+      const c = '#b0483a';
+      T.skin([[-0.2, 0.07, 0.04], [-0.17, 0.12, 0.085], [-0.06, 0.145, 0.11], [0.06, 0.14, 0.1], [0.15, 0.1, 0.07], [0.19, 0.05, 0.035]].map(([y, rx, rz]) => Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * TAU; return [-hw * 0.3 + Math.sin(a) * rx, y - 0.03, 0.155 + Math.cos(a) * rz * (Math.cos(a) > 0 ? 1 : 0.85)]; })), c, { mat: 'gloss', inkRows: [1, 4] });
+      for (const s of [-1, 1]) wheel(T, -hw * 0.3 + s * 0.14, -0.13, 0.085, 0.085, 0.035);
+      wheel(T, -hw * 0.3, 0.11, 0.032, 0.03, 0.022);
+      T.tube([[-hw * 0.3 - 0.06, -0.09, 0.265], [-hw * 0.3, -0.03, 0.31], [-hw * 0.3 + 0.06, -0.09, 0.265]], 0.012, DARK, { steps: 14 });
+      const hose = [[-hw * 0.3, 0.16, 0.17], [-hw * 0.1, 0.32, 0.12], [hw * 0.35, 0.24, 0.35], [hw * 0.55, -0.02, 0.62], [hw * 0.5, -0.06, 0.86]];
+      T.tube(hose, 0.022, DARK, { steps: 60, sides: 10 });
+      for (let i = 1; i < 40; i += 1) { const t = i / 40, j = Math.min(3, Math.floor(t * 4)), u = t * 4 - j, p = hose[j].map((v, n) => v + (hose[j + 1][n] - v) * u); T.path(Array.from({ length: 9 }, (_, a) => [p[0] + Math.cos((a / 8) * TAU) * 0.024, p[1], p[2] + Math.sin((a / 8) * TAU) * 0.024])); }
+      T.tube([[hw * 0.5, -0.06, 0.86], [hw * 0.55, 0.02, 0.92], [hw * 0.55, 0.06, 0.82], [hw * 0.55, hd - 0.1, 0.06]], 0.016, CHROME, { steps: 30 });
+      T.tube([[hw * 0.5, -0.06, 0.86], [hw * 0.55, 0.02, 0.92], [hw * 0.55, 0.055, 0.84]], 0.02, DARK, { steps: 12 });
+      moulded(T, hw * 0.55, hd - 0.14, hd - 0.06, 0.13, 0.008, 0.05, DARK, 0.02);
+      return;
+    }
+    if (k2 === 'shop') { // a wet and dry drum on casters
+      const r = Math.min(hw, hd) * 0.9;
+      for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.78; wheel(T, Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, 0.032, 0.03, 0.024); }
+      T.lathe([[r * 0.8, 0.06], [r * 0.95, 0.08], [r, 0.12], [r, 0.42], [r * 0.96, 0.45]], '#c9c5bb', { sides: 40, mat: 'gloss', inkRows: [1, 3] });
+      T.lathe([[r * 1.03, 0.45], [r * 1.04, 0.5], [r * 0.8, 0.53], [r * 0.6, 0.56], [r * 0.55, 0.66], [r * 0.3, 0.7]], '#d2a13c', { sides: 40, mat: 'gloss', inkRows: [0, 1, 3, 4] });
+      T.tube([[-r * 0.5, 0, 0.67], [-r * 0.4, 0, 0.77], [r * 0.4, 0, 0.77], [r * 0.5, 0, 0.67]], 0.016, BLACK, { steps: 22 });
+      for (const s of [-1, 1]) moulded(T, s * r * 0.98, -0.03, 0.03, 0.025, 0.4, 0.49, BLACK, 0.01);
+      T.tube([[0, r * 0.95, 0.24], [r * 0.6, r * 1.15, 0.12], [r * 1.05, r * 0.6, 0.35], [r * 0.9, r * 0.1, 0.62]], 0.028, DARK, { steps: 44 });
+      T.tube([[r * 0.9, r * 0.1, 0.62], [r * 0.82, -r * 0.1, 0.74]], 0.032, BLACK, { steps: 2 });
+      return;
+    }
+    // upright: the bag housing and clear cup standing on the floor head, a looped handle above
+    const red = '#4f6d8f';
+    head(T, hd - 0.075, Math.min(hw, 0.16), DARK);
+    for (const s of [-1, 1]) wheel(T, s * Math.min(hw, 0.16) * 0.9, -0.02, 0.075, 0.072, 0.03);
+    T.tube([[0, 0.02, 0.07], [0, -0.01, 0.2]], 0.038, GREY, { steps: 2 });
+    moulded(T, 0, -0.085, 0.005, 0.1, 0.16, 0.74, red, 0.045, 0.03);
+    moulded(T, 0, 0.005, 0.085, 0.07, 0.2, 0.3, GREY, 0.035);
+    T.lathe([[0.072, 0.3], [0.075, 0.56]], '#cfe2e6', { cy: 0.045, sides: 28, mat: 'gloss', inkRows: [0, 1], caps: false });
+    T.lathe([[0.02, 0.31], [0.042, 0.4], [0.035, 0.54]], GREY, { cy: 0.045, sides: 16, mat: 'gloss', inkRows: [1] });
+    T.lathe([[0.078, 0.56], [0.078, 0.6], [0.05, 0.63]], DARK, { cy: 0.045, sides: 28, mat: 'gloss', inkRows: [0, 1] });
+    T.tube([[0, -0.045, 0.74], [0, -0.05, 0.96]], 0.022, CHROME, { steps: 2 });
+    T.tube([[0, -0.05, 0.95], [-0.05, -0.052, 1.0], [-0.052, -0.055, 1.09], [0, -0.056, 1.115], [0.052, -0.055, 1.09], [0.05, -0.052, 1.0], [0, -0.05, 0.95]], 0.016, DARK, { steps: 40 });
+    T.tube([[0.11, -0.05, 0.22], [0.125, -0.07, 0.6], [0.06, -0.08, 0.82], [0.03, -0.07, 0.9]], 0.017, DARK, { steps: 30 }); // the hose clipped down its side
+  }
+  function robovac(k) {
+    const T = tools(k), r = Math.min(k.hw, k.hd) * 0.96;
+    T.lathe([[r * 0.9, 0.012], [r, 0.022], [r, 0.075], [r * 0.95, 0.088], [r * 0.6, 0.09]], '#3f4142', { sides: 48, mat: 'gloss', inkRows: [1, 2, 3] });
+    disc(T, 0, -r * 0.35, 0.09, 0.112, r * 0.2, DARK, 28); // the laser turret
+    disc(T, 0, -r * 0.35, 0.112, 0.116, r * 0.16, CHROME, 28);
+    for (const y of [0.28, 0.5]) disc(T, 0, r * y, 0.09, 0.095, r * 0.09, SHELL, 16);
+    T.path(Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (0.12 + (0.76 * i) / 16); return [Math.cos(a) * r * 1.012, Math.sin(a) * r * 1.012, 0.048]; })); // the bumper
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; T.path([[r * 0.82, r * 0.55, 0.008], [r * 0.82 + Math.cos(a) * 0.05, r * 0.55 + Math.sin(a) * 0.05, 0.004]]); } // the side brush
+  }
+
+  const DRAW = { printer, copier, ironing, iron, dryrack, shoerack, vacuum, robovac };
+  const Household = { DRAW };
+  if (node) module.exports = Household;
+  else root.Household = Household;
+})(this);

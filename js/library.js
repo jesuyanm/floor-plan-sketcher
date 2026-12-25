@@ -742,6 +742,7 @@
   f('Lateral file', 'sideboard', 0.9, 0.5, 'lateral file');
   f('Printer', 'printer', 0.6, 0.55, 'printer');
   f('Copier', 'copier', 1.0, 0.7, 'copier');
+  f('Laser printer', 'printer', 0.45, 0.45, 'laser printer', { unit: { kind: 'laser' } });
   f('Whiteboard', 'whiteboard', 1.8, 0.1, 'whiteboard', { lift: 0.9 });
   f('Server rack', 'server', 0.6, 1.0, 'server|server rack');
   f('Lockers', 'lockers', 1.8, 0.5, 'lockers|locker');
@@ -977,13 +978,26 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Laundry sink', 'laundrysink', 0.6, 0.55, 'laundry sink');
   f('Ironing board', 'ironing', 1.3, 0.35, 'ironing board');
   f('Drying rack', 'dryrack', 1.2, 0.6, 'drying rack');
+  f('Drying tower, three tiers', 'dryrack', 0.75, 0.6, 'drying tower|tiered airer', { unit: { kind: 'tower' } });
+  f('Ceiling pulley airer', 'dryrack', 1.4, 0.55, 'pulley airer|ceiling airer|clothes airer', { unit: { kind: 'wall' } });
+  f('Ironing board with iron', 'ironing', 1.3, 0.35, 'ironing station', { unit: { kind: 'iron' } });
+  f('Tabletop ironing board', 'ironing', 0.75, 0.3, 'small ironing board', { unit: { kind: 'table' } });
+  f('Wall-mounted ironing cabinet', 'ironing', 0.45, 1.05, 'fold down ironing board', { unit: { kind: 'wall' } });
+  f('Steam iron', 'iron', 0.35, 0.2, 'iron|clothes iron', { lift: 0.9 });
   f('Water heater', 'heater', 0.55, 0.55, 'heater|water heater|boiler');
   f('Water softener', 'softener', 0.45, 0.45, 'water softener');
   f('Sump pit', 'sump', 0.5, 0.5, 'sump|sump pump');
-  f('Shoe rack', 'closetshelf', 0.9, 0.35, 'shoe rack|shoes');
+  f('Shoe rack', 'shoerack', 0.9, 0.35, 'shoe rack|shoes');
+  f('Shoe rack, black metal tiers', 'shoerack', 0.8, 0.33, 'metal shoe rack', { unit: { kind: 'metal' } });
+  f('Shoe bench with cushion', 'shoerack', 1.0, 0.36, 'shoe bench|entry bench', { unit: { kind: 'bench' } });
+  f('Shoe cabinet, tip-out fronts', 'shoerack', 0.8, 0.28, 'shoe cabinet', { unit: { kind: 'cabinet' } });
   f('Storage shelving', 'closetshelf', 1.5, 0.5, 'shelving');
   f('Broom cupboard', 'cabinet', 0.6, 0.6, 'broom cupboard');
   f('Vacuum', 'vacuum', 0.35, 0.35, 'vacuum');
+  f('Cordless stick vacuum', 'vacuum', 0.28, 0.34, 'stick vacuum|cordless vacuum', { unit: { kind: 'stick' } });
+  f('Canister vacuum', 'vacuum', 0.6, 0.6, 'canister vacuum', { unit: { kind: 'canister' } });
+  f('Shop vacuum', 'vacuum', 0.45, 0.45, 'wet dry vacuum|shop vac', { unit: { kind: 'shop' } });
+  f('Robot vacuum', 'robovac', 0.35, 0.35, 'robot vacuum|roomba');
   f("Round laundry basket, wooden slats", 'appliance', 0.42, 0.402, "basket|laundry basket");
   f("Washing machine, front loading, steel", 'appliance', 0.6, 0.63, "front loader|steel washing machine");
 

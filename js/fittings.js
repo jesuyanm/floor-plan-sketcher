@@ -696,6 +696,9 @@
     k.rect(-0.012, k.y + k.h * 0.11, 0.024, k.h * 0.26, 0.012);
   });
   add('ironing', (k) => { const { x, y, w, h, ctx } = k; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w * 0.7, y); ctx.quadraticCurveTo(x + w, y, x + w, 0); ctx.quadraticCurveTo(x + w, y + h, x + w * 0.7, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+  add('shoerack', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, 0, k.x + k.w, 0); columns(k, k.x, k.y, k.w, k.h, Math.max(2, Math.round(k.w / 0.28))); });
+  add('iron', (k) => { const { x, y, w, h, ctx } = k; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + w * 0.7, y, x + w, 0); ctx.quadraticCurveTo(x + w * 0.7, y + h, x, y + h); ctx.closePath(); ctx.fill(); ctx.stroke(); line(k, x + w * 0.2, 0, x + w * 0.65, 0); });
+  add('robovac', (k) => { circleSymbol(k); dot(k, 0, -k.s * 0.17, k.s * 0.09); });
   add('dryrack', (k) => { k.rect(k.x, k.y, k.w, k.h); rows(k, k.x, k.y, k.w, k.h, 5); });
   add('heater', (k) => circleSymbol(k, 'WH', 0.3));
   add('softener', (k) => circleSymbol(k, 'WS', 0.3));
