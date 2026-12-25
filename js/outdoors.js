@@ -417,7 +417,7 @@
       const t = tools(kit), z = t.k.base > 0 ? 0 : 1.7;
       t.box(-0.045, 0.045, -t.hd, -t.hd + 0.018, z, z + 0.14, chosen(t.el, '#b3945c'), { mat: 'plain' });
       t.bar([0, -t.hd, z + 0.07], [0, -t.hd + 0.09, z + 0.09], 0.01, '#b3945c');
-      t.prism(oval(0, -t.hd + 0.1, 0.065, 0.065, 16), z + 0.05, z + 0.22, '#f3e9d2', { mat: 'weave' });
+      t.prism(oval(0, -t.hd + 0.1, 0.052, 0.052, 16), z + 0.07, z + 0.18, '#f3e9d2', { mat: 'weave' });
     },
     flood: (kit) => {
       const t = tools(kit), z = t.k.base > 0 ? 0 : 2.5;

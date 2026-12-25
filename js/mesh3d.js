@@ -811,11 +811,16 @@
       for (let i = 0; i < 8; i++) slab(b3, at((i / 8) * long, i % 2 ? fold : 0), at(((i + 1) / 8) * long, i % 2 ? 0 : fold), 0.025, 0.01, high, C.door);
       return;
     }
-    if (el.style === 'revolving') {
-      for (const turn of [Math.PI / 4, -Math.PI / 4]) {
-        const arm = G.mul(G.rotate(u, turn), width / 2);
-        slab(b3, G.sub(at(0.5), arm), G.add(at(0.5), arm), 0.03, 0, high, C.glass, { alpha: 0.45 });
+    if (el.style === 'revolving') { // a glass drum: two curved sides, four wings on a centre post, a round canopy
+      const mid = at(0.5), R = width / 2, spot = (turn, r) => G.add(mid, G.mul(G.rotate(u, turn), r));
+      for (const side of [0, Math.PI]) for (let i = 0; i < 6; i++) {
+        const a = side - 0.85 + (i * 1.7) / 6, c = side - 0.85 + ((i + 1) * 1.7) / 6;
+        slab(b3, spot(a, R), spot(c, R), 0.03, 0.05, high, C.glass, { alpha: 0.3 });
+        slab(b3, spot(a, R), spot(c, R), 0.05, 0, 0.05, C.frame);
       }
+      for (let i = 0; i < 4; i++) slab(b3, spot(Math.PI / 4 + (i * Math.PI) / 2, 0.04), spot(Math.PI / 4 + (i * Math.PI) / 2, R - 0.05), 0.025, 0.08, high - 0.04, C.glass, { alpha: 0.4 });
+      b3.prism(Array.from({ length: 8 }, (_, i) => spot((i / 8) * Math.PI * 2, 0.045)), 0, high, C.frame);
+      b3.prism(Array.from({ length: 24 }, (_, i) => spot((i / 24) * Math.PI * 2, R + 0.04)), high, high + 0.14, C.frame);
       return;
     }
     if (el.style === 'pivot') {
@@ -1026,7 +1031,39 @@
     }
     // a light fitted to the ceiling: a shallow white bowl on a metal plate, seen from below when walking through
     if (style === 'ceilinglight') { round(0, 0, w * 0.4, h * 0.4, 0, 0.06, C.white); round(0, 0, w / 2, h / 2, 0.06, 0.08, C.metal); return; }
-    if (OVERHEAD.includes(style)) return;
+    if (OVERHEAD.includes(style)) { // the things fixed up at the ceiling that nothing above has drawn
+      const up = (deep) => (base > 0 ? 0 : tall - deep), rx = w / 2, ry = h / 2;
+      if (style === 'ceilingfan') {
+        const z = up(0.3);
+        round(0, 0, 0.07, 0.07, z + 0.26, z + 0.3, C.metal); round(0, 0, 0.018, 0.018, z + 0.1, z + 0.26, C.metal);
+        round(0, 0, 0.12, 0.12, z, z + 0.1, C.metal); round(0, 0, 0.08, 0.08, z - 0.04, z, C.white);
+        box(-rx, -0.065, rx - 0.11, 0.13, z + 0.04, z + 0.058, C.darkwood); box(0.11, -0.065, rx - 0.11, 0.13, z + 0.04, z + 0.058, C.darkwood);
+        box(-0.065, -ry, 0.13, ry - 0.11, z + 0.04, z + 0.058, C.darkwood); box(-0.065, 0.11, 0.13, ry - 0.11, z + 0.04, z + 0.058, C.darkwood);
+      } else if (style === 'skylight') {
+        const z = up(0.1);
+        for (const [x, y, bw, bd] of [[-rx, -ry, w, 0.07], [-rx, ry - 0.07, w, 0.07], [-rx, -ry + 0.07, 0.07, h - 0.14], [rx - 0.07, -ry + 0.07, 0.07, h - 0.14]]) box(x, y, bw, bd, z, z + 0.1, C.white);
+        box(-rx + 0.07, -ry + 0.07, w - 0.14, h - 0.14, z + 0.08, z + 0.09, C.glass, { alpha: 0.35 });
+      } else if (style === 'hatch') {
+        const z = up(0.04);
+        box(-rx, -ry, w, h, z + 0.02, z + 0.04, C.white); box(-rx + 0.06, -ry + 0.06, w - 0.12, h - 0.12, z, z + 0.02, C.white);
+        box(-0.03, ry - 0.12, 0.06, 0.03, z - 0.01, z, C.metal);
+      } else if (style === 'beam') box(-rx, -ry, w, h, up(0.24), up(0.24) + 0.24, C.wood);
+      else if (style === 'smoke' || style === 'codetector') {
+        const z = up(0.05), r = Math.min(0.08, rx, ry);
+        round(0, 0, r, r, z + 0.025, z + 0.05, C.white); round(0, 0, r * 0.75, r * 0.75, z, z + 0.025, C.white); round(r * 0.35, 0, 0.008, 0.008, z - 0.004, z, style === 'smoke' ? '#c9473a' : C.leaf);
+      } else if (style === 'recessed') {
+        const z = up(0.02), r = Math.min(0.09, rx, ry);
+        round(0, 0, r, r, z, z + 0.02, C.metal); round(0, 0, r * 0.7, r * 0.7, z - 0.006, z, C.pillow);
+      } else if (style === 'track') {
+        const z = up(0.04), n = Math.max(2, Math.round(w / 0.4));
+        box(-rx, -0.02, w, 0.04, z, z + 0.04, C.black);
+        for (let i = 0; i < n; i++) { const x = -rx + (w * (i + 0.5)) / n; round(x, 0, 0.012, 0.012, z - 0.05, z, C.black); round(x, 0.02, 0.045, 0.045, z - 0.13, z - 0.05, C.black); round(x, 0.02, 0.032, 0.032, z - 0.136, z - 0.13, C.pillow); }
+      } else if (style === 'tube' || style === 'panellight') {
+        const z = up(0.06);
+        box(-rx, -ry, w, h, z + 0.02, z + 0.06, C.white); box(-rx + 0.02, -ry + 0.02, w - 0.04, h - 0.04, z, z + 0.02, C.pillow);
+      }
+      return;
+    }
     if (POOLS.test(style) || style === 'pond') {
       const o = { alpha: 0.75 };
       if (['roundpool', 'ovalpool', 'kidneypool', 'freepool', 'plungepool', 'pond', 'spapool'].includes(style) && el.round !== false) return round(0, 0, w / 2, h / 2, 0, 0.04, C.water, o);
@@ -1127,6 +1164,10 @@
       const post = 0.03;
       for (const x of [-w / 2, w / 2 - post]) for (const y of [-h / 2, h / 2 - post]) box(x, y, post, post, 0.08, top, C.metal);
       box(-w / 2, -h / 2, w, post, top - 0.03, top, C.metal);
+      if (style === 'bench') { // a slatted teak seat across one end
+        for (let i = 0; i < 5; i++) box(w / 2 - 0.42 + i * 0.078, -h / 2 + 0.04, 0.066, h - 0.08, 0.44, 0.475, C.wood);
+        for (const y of [-h / 2 + 0.07, h / 2 - 0.12]) box(w / 2 - 0.4, y, 0.36, 0.05, 0.08, 0.44, C.darkwood);
+      }
       box(-0.03, -h / 2 + 0.03, 0.06, 0.18, 1.95, 1.98, C.metal); // the shower head and its arm
       round(0, -h / 2 + 0.2, 0.08, 0.08, 1.9, 1.95, C.metal);
       return;
@@ -1230,7 +1271,18 @@
       box(w / 2 - 0.07, h / 2 - 0.045, 0.02, 0.015, split + 0.1, split + 0.4, C.black);
       return;
     }
-    if (el.type === 'lift') return whole(0, tall, C.metal, { alpha: 0.35 });
+    if (el.type === 'lift') { // a shaft open at the top, with a car floor, sliding doors and a call button
+      const t = 0.08, door = Math.min(1.1, w - 0.4), up = Math.min(2.15, tall - 0.1);
+      box(-w / 2, -h / 2, w, t, 0, tall, C.wall);
+      for (const x of [-w / 2, w / 2 - t]) box(x, -h / 2 + t, t, h - 2 * t, 0, tall, C.wall);
+      for (const x of [-w / 2, door / 2]) box(x, h / 2 - t, w / 2 - door / 2, t, 0, tall, C.wall);
+      box(-door / 2, h / 2 - t, door, t, up, tall, C.wall);
+      for (const x of [-door / 2, 0.004]) box(x, h / 2 - t / 2, door / 2 - 0.004, 0.025, 0.02, up, C.metal);
+      box(-w / 2 + t, -h / 2 + t, w - 2 * t, h - 2 * t, 0, 0.03, C.darkwood);
+      box(-w / 2 + t, -h / 2 + t, w - 2 * t, 0.04, 0.9, 0.95, C.metal); // the handrail at the back
+      box(door / 2 + 0.06, h / 2, 0.07, 0.015, 1.05, 1.22, C.metal);
+      return;
+    }
     if (el.type === 'tv') {
       box(-w / 2, -h / 2, w, h, 0, 0.5, C.darkwood);
       box(-w * 0.1, -0.05, w * 0.2, 0.1, 0.5, 0.56, C.black); // the foot

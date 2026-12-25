@@ -708,7 +708,16 @@
         for (const [r, lo, hi] of [[0.035, 0.02, 0.05], [0.07, -0.03, 0.02], [0.11, -0.09, -0.03], [0.13, -0.13, -0.09]]) round(0, y, r, r, z + lo, z + hi, C.black);
         round(0, y, 0.06, 0.06, z - 0.15, z - 0.13, C.pillow);
       },
-      closetshelf: () => shelving(top, 0.4),
+      closetshelf: () => {
+        if (!/shoe/i.test(el.item || '')) return shelving(top, 0.4);
+        for (const x of [-hw, hw - 0.025]) box(x, -front, 0.025, h, 0, 0.6, C.wood);
+        const shoes = ['#3b342e', '#8a5a3a', '#e9e5dc', '#4a5a6a', '#a5533a'];
+        for (const [row, z] of [0.08, 0.32, 0.56].entries()) {
+          for (const y of [-front + 0.04, -0.02, front - 0.08]) box(-hw + 0.025, y, w - 0.05, 0.03, z, z + 0.02, C.wood);
+          if (row === 2) continue;
+          for (let x = -hw + 0.08, i = row; x < hw - 0.19; x += 0.24, i++) for (const dx of [0, 0.095]) { box(x + dx, -front + 0.05, 0.075, h * 0.72, z + 0.02, z + 0.055, shoes[i % 5]); box(x + dx, -front + 0.05, 0.075, h * 0.3, z + 0.055, z + 0.11, shoes[i % 5]); }
+        }
+      },
       winerack: () => shelving(top, 0.22),
       lockers: () => {
         const n = Math.max(2, Math.round(w / 0.3)), dw = w / n;
@@ -884,13 +893,13 @@
       },
       potfiller: () => { // a jointed tap on the wall over the range, folded out halfway
         const metal = (el.unit && el.unit.metal) === 'black' ? '#2b2b2c' : '#b28a4a', z = 0.06;
-        round(0, -front + 0.008, 0.035, 0.008, z - 0.035, z + 0.035, metal);
-        box(-0.012, -front, 0.024, 0.06, z - 0.012, z + 0.012, metal);
-        box(-0.012, -front + 0.05, w * 0.42, 0.022, z - 0.011, z + 0.011, metal);
-        round(w * 0.42 - 0.012, -front + 0.061, 0.018, 0.018, z - 0.03, z + 0.05, metal);
-        box(w * 0.42 - 0.012 - w * 0.3, -front + 0.05, w * 0.3, 0.022, z + 0.03, z + 0.05, metal);
-        round(w * 0.12 - 0.012, -front + 0.061, 0.014, 0.014, z - 0.07, z + 0.04, metal);
-        box(0.02, -front + 0.03, 0.012, 0.05, z - 0.006, z + 0.006, metal);
+        round(0, -front + 0.006, 0.026, 0.006, z - 0.026, z + 0.026, metal);
+        box(-0.008, -front, 0.016, 0.05, z - 0.008, z + 0.008, metal);
+        box(-0.008, -front + 0.042, w * 0.42, 0.015, z - 0.007, z + 0.007, metal);
+        round(w * 0.42 - 0.008, -front + 0.05, 0.012, 0.012, z - 0.018, z + 0.042, metal);
+        box(w * 0.42 - 0.008 - w * 0.3, -front + 0.042, w * 0.3, 0.015, z + 0.028, z + 0.042, metal);
+        pole(w * 0.12, -front + 0.05, 0.009, z - 0.05, z + 0.035, metal);
+        box(0.012, -front + 0.026, 0.008, 0.038, z - 0.004, z + 0.004, metal);
       },
       chimneyhood: () => { // a stainless canopy with its duct running up
         const t = high(0.9);
@@ -902,9 +911,9 @@
       },
       kitchentap: () => { // a gooseneck tap with a side lever
         pole(0, -front + 0.05, 0.028, 0, 0.02, C.brass);
-        pole(0, -front + 0.05, 0.016, 0.02, 0.34, C.brass);
-        box(-0.012, -front + 0.05, 0.024, 0.17, 0.32, 0.344, C.brass);
-        pole(0, -front + 0.21, 0.014, 0.26, 0.32, C.brass);
+        pole(0, -front + 0.05, 0.015, 0.02, 0.3, C.brass);
+        for (let i = 0; i < 8; i++) { const p = (j) => { const q = Math.PI * (1 - j / 8); return [-front + 0.135 + Math.cos(q) * 0.085, 0.3 + Math.sin(q) * 0.075]; }; const [y0, z0] = p(i), [y1, z1] = p(i + 1); bar(0, y0, z0, 0, y1, z1, 0.024, 0.024, C.brass); }
+        pole(0, -front + 0.22, 0.015, 0.23, 0.305, C.brass);
         box(0.016, -front + 0.042, 0.06, 0.016, 0.09, 0.106, C.brass);
       },
       worktopslab: () => box(-hw, -front, w, h, 0, high(0.04), C.marble),
@@ -937,7 +946,7 @@
         }
         const doors_ = Math.max(1, Math.round(w / 0.42)), dw = w / doors_;
         for (let i = 0; i <= doors_; i++) box(Math.min(hw - 0.018, -hw + i * dw - 0.009 * (i ? 1 : 0)), front - 0.018, 0.018, 0.018, 0, t, C.black);
-        for (let x = -hw + 0.04; x < hw - 0.03; x += 0.035) box(x, front - 0.008, 0.003, 0.004, 0.022, t - 0.022, C.black); // the reeds
+        for (let x = -hw + 0.03; x < hw - 0.03; x += 0.028) box(x, front - 0.01, 0.012, 0.006, 0.022, t - 0.022, C.glass, { alpha: 0.3 }); // the reeds
       },
       blacktap: () => {
         pole(0, -front + 0.04, 0.016, 0, 0.36, C.black);
@@ -1094,7 +1103,10 @@
       appliance: () => { box(-hw, -front, w, h - 0.03, 0, top, C.metal); box(-hw + 0.004, front - 0.03, w - 0.008, 0.03, 0.02, top - 0.02, C.metal); handle(hw - 0.06, top * 0.6, 0.2, front - 0.045); },
       winecooler: () => { box(-hw, -front, w, h - 0.03, 0, top, C.metal); box(-hw + 0.04, front - 0.03, w - 0.08, 0.03, 0.04, top - 0.04, C.glass, { alpha: 0.4 }); },
       icemaker: () => { box(-hw, -front, w, h, 0, top, C.metal); box(-hw + 0.02, front - 0.02, w - 0.04, 0.02, 0.03, top - 0.03, C.grey); },
-      trashpull: () => { box(-hw, -front, w, h, 0, 0.6, C.wood); box(-hw + 0.01, front - 0.02, w - 0.02, 0.02, 0.04, 0.56, C.wood); handle(0, 0.5, 0.14); },
+      trashpull: () => { // a base cabinet with one tall front and its bar pull, under the counter
+        drawers(0.86, 1);
+        box(-hw, -front, w, h + 0.02, 0.86, 0.9, C.marble);
+      },
       bin: () => { round(0, 0, rad, rad, 0, 0.6, C.grey); round(0, 0, rad + 0.01, rad + 0.01, 0.6, 0.64, C.black); },
       chest: () => {
         box(-hw, -front, w, h, 0, top * 0.8, C.wood);
@@ -1215,6 +1227,20 @@
       tablelamp: () => { round(0, 0, 0.06, 0.06, 0, 0.03, C.black); pole(0, 0, 0.012, 0.03, 0.3, C.black); round(0, 0, rad, rad, 0.3, 0.5, C.pillow); },
       streetlamp: () => { round(0, 0, 0.1, 0.1, 0, 0.1, C.black); pole(0, 0, 0.04, 0.1, 3.2, C.black); box(-0.12, -0.08, 0.24, 0.16, 3.2, 3.35, C.black); },
       sconce: () => box(-hw, -front, w, h, hung(1.7), hung(1.7) + 0.2, C.metal),
+      doorbell: () => { // a slim video doorbell: camera eye above, ringed button below
+        const z = hung(1.2);
+        box(-0.032, -front, 0.064, 0.022, z, z + 0.15, C.black);
+        box(-0.016, -front + 0.022, 0.032, 0.006, z + 0.1, z + 0.132, '#5d6b78');
+        box(-0.019, -front + 0.022, 0.038, 0.004, z + 0.024, z + 0.062, C.metal);
+        box(-0.011, -front + 0.026, 0.022, 0.003, z + 0.032, z + 0.054, C.white);
+      },
+      camera: () => { // a bullet camera on a short bracket, angled out from the wall
+        const z = hung(2.4);
+        box(-0.045, -front, 0.09, 0.02, z, z + 0.1, C.white);
+        box(-0.012, -front + 0.02, 0.024, 0.06, z + 0.038, z + 0.062, C.white);
+        bar(0, -front + 0.07, z + 0.055, 0, -front + 0.21, z + 0.025, 0.075, 0.075, C.white);
+        bar(0, -front + 0.21, z + 0.025, 0, -front + 0.216, z + 0.024, 0.05, 0.05, C.black);
+      },
       flood: () => box(-hw, -front, w, h, hung(2.6), hung(2.6) + 0.18, C.black),
 
       /* ---------- bathroom ---------- */
@@ -1668,7 +1694,12 @@
       xmastree: () => {
         const tt = T(1.9), r = Math.min(hw, front);
         pole(0, 0, 0.05, 0, 0.3, C.darkwood);
-        for (let i = 0; i < 5; i++) round(0, 0, r * (1 - i * 0.2), r * (1 - i * 0.2), 0.2 + i * ((tt - 0.5) / 5), 0.2 + (i + 1) * ((tt - 0.5) / 5), C.leaf);
+        const n = 14, step = (tt - 0.5) / 4;
+        for (let i = 0; i < 4; i++) { // skirts of branches, each narrower than the one below
+          const rr = r * (1 - i * 0.2), z = 0.22 + i * step, tip = i === 3 ? tt - 0.2 : z + step * 1.7;
+          const p = (j) => { const a = ((j + i * 0.5) / n) * Math.PI * 2, out = rr * (j % 2 ? 1 : 0.86); return [Math.cos(a) * out, Math.sin(a) * out, z + (j % 2 ? 0 : 0.05)]; };
+          for (let j = 0; j < n; j++) facet([p(j), p(j + 1), [0, 0, tip]], C.leaf);
+        }
         round(0, 0, 0.04, 0.04, tt - 0.3, tt, GOLD);
         for (let i = 0; i < 8; i++) { const a = i * 2.4, k = 0.25 + (i % 4) * 0.18; round(Math.cos(a) * r * (1 - k) * 0.9, Math.sin(a) * r * (1 - k) * 0.9, 0.035, 0.035, 0.3 + k * (tt - 0.6), 0.37 + k * (tt - 0.6), i % 2 ? C.pot : GOLD); }
       },
@@ -1790,10 +1821,10 @@
 
     /* small things fixed to a wall: a plate at its usual height */
     const PLATES = { outlet: [0.3, 0.12], outlet2: [0.3, 0.12], gfci: [1.1, 0.12], outlet240: [0.3, 0.14], switch: [1.2, 0.12], switch3: [1.2, 0.12], dimmer: [1.2, 0.12],
-      datajack: [0.3, 0.1], tvjack: [1.2, 0.1], thermostat: [1.5, 0.12], doorbell: [1.3, 0.12], camera: [2.4, 0.15], vent: [2.2, 0.2], returnvent: [0.3, 0.3], exhaust: [2.3, 0.25], firstaid: [1.4, 0.3] };
+      datajack: [0.3, 0.1], tvjack: [1.2, 0.1], thermostat: [1.5, 0.12], vent: [2.2, 0.2], returnvent: [0.3, 0.3], exhaust: [2.3, 0.25], firstaid: [1.4, 0.3] };
 
     if (style === 'lift' || style === 'steelcolumn' && !(k.tall > 0)) return false;
-    if (shape[style]) { shape[style](); return true; }
+    if (shape[style] && !(style === 'bench' && el.type === 'shower')) { shape[style](); return true; } // a shower with a bench is a shower
     if (style === 'extinguisher') { pole(0, 0, Math.max(0.05, rad * 0.7), hung(0.8), hung(0.8) + 0.5, C.pot); round(0, 0, 0.03, 0.03, hung(0.8) + 0.5, hung(0.8) + 0.6, C.black); return true; }
     if (PLATES[style]) { wallPlate(PLATES[style][0], PLATES[style][1]); return true; }
     return false;

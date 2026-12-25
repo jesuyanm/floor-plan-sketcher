@@ -4208,7 +4208,7 @@
   const sizes = new Map(); // id -> { w, h, tall } the user chose
   function syncModelEntries() {
     for (let i = L.ITEMS.length - 1; i >= 0; i--) if (L.ITEMS[i].model) L.ITEMS.splice(i, 1);
-    for (const e of shippedEntries) L.ITEMS.push({ ...e, ...(JSON.parse(localStorage.getItem(`floorplan.model.${e.model}`) || 'null') || {}) });
+    for (const e of shippedEntries) if (!L.ITEMS.some((i) => i.name === e.name)) L.ITEMS.push({ ...e, ...(JSON.parse(localStorage.getItem(`floorplan.model.${e.model}`) || 'null') || {}) });
     for (const m of Mo.all()) {
       const s = sizes.get(m.id) || JSON.parse(localStorage.getItem(`floorplan.model.${m.id}`) || 'null') || { w: m.dims.w, h: m.dims.d, tall: m.dims.h };
       L.ITEMS.push(entryOf({ ...m, ...s }));

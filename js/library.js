@@ -1520,7 +1520,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   /* No longer offered: models that came through badly, or are so detailed they slow the 3D view.
      They stay known, so plans that already hold one still open and look as they did. */
-  const RETIRED = ['Kitchen, 4.5 m cabinet run with island, hood and stools', 'Panasonic NR-BW465XSVN fridge freezer',
+  const RETIRED = ['Kitchen, 4.5 m cabinet run with island, hood and stools', 'Panasonic NR-BW465XSVN fridge freezer', 'Tall open cabinet, 50 cm', 'Open wall cabinet, 70 cm',
     'Fridge freezer, stainless steel', 'Range hood, chimney, flat canopy', 'Bookcase, brass frame, styled shelves',
     'Bunk bed, dark wood, wide bottom bunk and stairs', 'Bunk bed set with a tower and slide', 'Shower door, glass, 85 cm',
     'Kitchen sink, double bowl, with spring tap', 'Figure M-03X',
