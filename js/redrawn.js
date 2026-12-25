@@ -26,6 +26,7 @@
   const Interiors = typeof module !== 'undefined' && module.exports ? require('./interiors.js') : root.Interiors;
   const Laundry = typeof module !== 'undefined' && module.exports ? require('./laundry.js') : root.Laundry;
   const Model = () => (typeof module !== 'undefined' && module.exports ? require('./model.js') : root.Model);
+  const Replica = typeof module !== 'undefined' && module.exports ? require('./replica.js') : root.Replica;
   const Kids = typeof module !== 'undefined' && module.exports ? require('./kids.js') : root.Kids;
   const Garden = typeof module !== 'undefined' && module.exports ? require('./garden.js') : root.Garden;
   const Lamps = typeof module !== 'undefined' && module.exports ? require('./lamps.js') : root.Lamps;
@@ -40,7 +41,8 @@
     const { el, w, h, box, round, at, base, b3, C } = k;
     const style = el.type === 'sofa' ? (el.style === 'l' ? 'l' : 'sofa') : el.type === 'toilet' ? 'toilet'
       : el.type === 'sink' && /vessel$/.test(el.style || '') ? 'vesselbasin' : k.style;
-    const draw = DRAW[style];
+    // a dining set drawn after a particular one has its own drawing
+    const draw = style === 'chairs' ? (el.look && Replica.LOOKS[el.look] ? Replica.draw3d : null) : DRAW[style];
     // an L-shaped counter or staircase is not an L-shaped sofa
     if (!draw || ((style === 'l' || style === 'sofa') && el.type !== 'sofa') || (style === 'bed' && w > h)) return false;
     const hw = w / 2, hd = h / 2;

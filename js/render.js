@@ -491,6 +491,10 @@
       } else if (kind === 'counter:island') {
         if (on('top')) { rect(x, y, w, h, 0.05); rect(x + 0.08, y + 0.08, w - 0.16, h - 0.16, 0.03); }
         runCells(w >= h ? w : h, w >= h ? h : w, w < h);
+      } else if (kind === 'table:chairs' && el.look && typeof window !== 'undefined' && window.Replica && window.Replica.LOOKS[el.look]) {
+        const R = window.Replica, look = R.LOOKS[el.look], size = { ...el, w, h }, top = R.topOf(size), k = R.scale(size);
+        for (const p of R.places(size)) chair(p.x, p.y, look.chair[0] * k, p.turn + Math.PI);
+        if (look.round) oval(0, 0, top.w / 2, top.d / 2); else rect(-top.w / 2, -top.d / 2, top.w, top.d, 0.06);
       } else if (kind === 'table:chairs' && el.round) {
         const s = el.chairW > 0 ? el.chairW : Math.min(w, h) * 0.24, reach = Math.min(w, h) / 2 - s / 2;
         const count = el.seating && Number.isInteger(el.seating.n) ? el.seating.n : 4, places = M.roundSeats(el, el.noChairs ? 0 : count);

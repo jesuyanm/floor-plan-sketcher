@@ -744,16 +744,16 @@
   f("Dining chair, round bouclé back, black legs", 'appliance', 0.501, 0.584, "round back chair|boucle chair|shell chair");
   f("Dining chair, walnut frame, cream seat", 'appliance', 0.781, 0.815, "walnut chair|wood dining chair");
   f("Dining chair, dark wood, tall slatted back", 'appliance', 0.55, 0.555, "tall back chair|slatted chair|wood dining chair");
-  item('Dining set, oak table, six grey chairs', 'table', 2.4, 1.75, { style: 'chairs', ...typed("dining set|dining table and chairs|oak dining set") });
+  item('Dining set, oak table, six grey chairs', 'table', 3.241, 2.447, { style: 'chairs', look: 'oak6', ...typed("dining set|dining table and chairs|oak dining set") });
   f("Dining table, oak, carved top, 2 m", 'appliance', 2.01, 1.07, "dining table|oak table|wood table");
   f("Sideboard, dark wood on a brass frame, 2.4 m", 'appliance', 2.4, 0.45, "sideboard|credenza|media console|tv unit");
-  f('Bistro set, round table, two rattan chairs', 'dine', 1.4, 1.4, "bistro set|cafe table|small dining set", { dine: { base: 'column', top: 'marble', chair: 'woven', seats: 2 } });
+  item('Bistro set, round table, two rattan chairs', 'table', 2.381, 0.898, { style: 'chairs', look: 'bistro2', ...typed("bistro set|cafe table|small dining set") });
   f("Dining armchair, walnut, open curved arms", 'appliance', 0.713, 0.77, "carver chair|dining armchair|walnut armchair");
-  item('Dining set, dark wood, six oval-back chairs', 'table', 2.5, 1.75, { style: 'chairs', ...typed("dining set|oval back chairs|traditional dining set") });
-  item('Dining set, dark wood table, white chairs', 'table', 2.5, 1.75, { style: 'chairs', ...typed("dining set|white dining chairs") });
+  item('Dining set, dark wood, six oval-back chairs', 'table', 1.71, 2.666, { style: 'chairs', look: 'oval6', ...typed("dining set|oval back chairs|traditional dining set") });
+  item('Dining set, dark wood table, white chairs', 'table', 1.844, 2.795, { style: 'chairs', look: 'white6', ...typed("dining set|white dining chairs") });
   f("Dining armchair, woven frame, cream seat", 'appliance', 0.579, 0.535, "woven chair|rattan dining chair");
-  item('Dining set, rough wood table, pale chairs', 'table', 2.0, 1.6, { style: 'chairs', ...typed("dining set|farmhouse table|rustic dining") });
-  item('Dining set, grey top, eight white chairs', 'table', 3.0, 1.9, { style: 'chairs', ...typed("dining set|eight seat dining|large dining table") });
+  item('Dining set, rough wood table, pale chairs', 'table', 1.975, 1.525, { style: 'chairs', look: 'slab6', ...typed("dining set|farmhouse table|rustic dining") });
+  item('Dining set, grey top, eight white chairs', 'table', 2.39, 1.7, { style: 'chairs', look: 'glass6', ...typed("dining set|eight seat dining|large dining table") });
 
   group = 'Office';
   item('Desk and chair', 'table', 1.4, 1.2, { style: 'desk', ...typed('desk') });
@@ -1882,7 +1882,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
     if (entry.fill) base.fill = entry.fill;
-    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'noChairs']) if (entry[key]) base[key] = entry[key];
+    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'noChairs', 'look']) if (entry[key]) base[key] = entry[key];
     if (entry.type === 'window') { if (entry.tall) base.tall = entry.tall; if (entry.lift !== undefined) base.lift = entry.lift; }
     if (entry.stair) base.stair = { ...entry.stair };
     if (entry.cab) base.cab = entry.cab;
@@ -2040,9 +2040,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     delete next.open;
     delete next.model;
     // what made it look the way it did goes; what the new one is made of comes with it
-    for (const key of ['unit', 'isle', 'leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'noChairs', 'seating', 'chairW', 'deskD']) delete next[key];
+    for (const key of ['unit', 'isle', 'leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'noChairs', 'seating', 'chairW', 'deskD', 'look']) delete next[key];
     for (const key of ['unit', 'isle']) if (entry[key]) next[key] = { ...entry[key] };
-    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'cab', 'front', 'fill', 'noChairs']) if (entry[key]) next[key] = entry[key];
+    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'cab', 'front', 'fill', 'noChairs', 'look']) if (entry[key]) next[key] = entry[key];
     next.item = entry.name;
     if (entry.real) return { ...next, ...make(entry, el.c), id: el.id, layer: el.layer, label: el.label, angle: el.angle, flip: el.flip };
     if (el.a) {

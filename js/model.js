@@ -184,9 +184,13 @@
     const at = ((s.at || 0) * Math.PI) / 180, full = spread > 6.28;
     return { spread, angles: Array.from({ length: n }, (_, i) => (full ? at + (i * spread) / n : at - spread / 2 + (spread * (i + 0.5)) / n)) };
   }
+  /* The particular set a dining set is drawn after, if it is one. */
+  const replicas = () => (typeof module !== 'undefined' && module.exports ? require('./replica.js') : root.Replica);
+  const lookOf = (el) => (el.style === 'chairs' && el.look ? replicas().LOOKS[el.look] : null);
   /* How wide a table's or desk's chairs are: what was asked for, else what suits its size. */
   function chairSize(el) {
     if (el.chairW > 0) return el.chairW;
+    if (el.look && lookOf(el)) return lookOf(el).chair[0];
     const s = el.style, w = el.w, h = el.h;
     if (s === 'chairs') return Math.min(0.42, Math.min(w, h) * 0.26);
     if (s === 'dine') return 0.52;
@@ -204,6 +208,8 @@
   /* The top by itself, without the chairs: { w, d } for the pieces whose top can be sized on its own. */
   function topSize(el) {
     const s = chairSize(el), dine = el.dine || {};
+    const look = lookOf(el);
+    if (look) { const top = replicas().topOf(el); return look.round ? { w: top.w, d: null } : top; }
     if (el.style === 'chairs') return el.round ? { w: Math.min(el.w, el.h) - 1.8 * s, d: null } : { w: el.w - 1.7 * s, d: el.h - 1.7 * s };
     if (el.style === 'dine' && dine.base !== '') { const reach = dine.seats === 0 ? 0 : 0.6; return { w: el.w - reach, d: el.h - reach }; }
     if (el.style === 'desk' || (el.style === 'kdesk' && (el.unit || {}).kind !== 'corner')) return { w: el.w, d: deskDepth(el) };
@@ -215,7 +221,12 @@
   function sizeSeating(el, { w, d, chair }) {
     const top = topSize(el), s = chair > 0 ? chair : chairSize(el), next = { ...el, chairW: s };
     const W = w > 0 ? w : top && top.w, D = d > 0 ? d : top && top.d;
-    if (el.style === 'chairs' && el.round) next.w = next.h = W + 1.8 * s;
+    const look = lookOf(el);
+    if (look) { // the room round the top is as wide as the chairs need
+      const k = s / look.chair[0];
+      next.w = W + (look.size[0] - look.table[0]) * k;
+      next.h = look.round ? Math.max(W, W + (look.size[1] - look.table[1]) * k) : D + (look.size[1] - look.table[1]) * k;
+    } else if (el.style === 'chairs' && el.round) next.w = next.h = W + 1.8 * s;
     else if (el.style === 'chairs') { next.w = W + 1.7 * s; next.h = D + 1.7 * s; }
     else if (el.style === 'dine' && top) { next.w = el.w + (W - top.w); next.h = el.h + (D - top.d); }
     else if (el.style === 'kidstable') { next.w = W / 0.48; next.h = D / 0.48; }
@@ -230,8 +241,10 @@
     const s = Math.max(0.2, chairSize(el));
     const usual = Math.max(1, Math.floor((el.w - 2 * s) / (s * 1.15)));
     const long = Math.max(1, Math.floor((el.w - 2 * s) / s + 0.25)), short = Math.max(1, Math.floor((el.h - 2 * s) / s + 0.25));
-    const cap = { top: long, bottom: long, left: short, right: short }, count = {};
-    for (const [side, n] of [['top', usual], ['bottom', usual], ['left', 1], ['right', 1]]) {
+    const cap = { top: long, bottom: long, left: short, right: short }, count = {}, look = lookOf(el);
+    const usually = look ? Object.fromEntries(Object.entries(look.sides).map(([side, at]) => [side, at.length])) : { top: usual, bottom: usual, left: 1, right: 1 };
+    if (look) for (const side of Object.keys(cap)) cap[side] = Math.max(usually[side], Math.floor(replicas().topOf(el)[side === 'top' || side === 'bottom' ? 'w' : 'd'] / (s * 0.9)));
+    for (const [side, n] of Object.entries(usually)) {
       const asked = (el.seating || {})[side];
       count[side] = Number.isInteger(asked) && asked >= 0 ? Math.min(asked, cap[side]) : n;
     }
