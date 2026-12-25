@@ -8,7 +8,7 @@
   const toHex = (v) => `#${v.map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')).join('')}`;
   const shade = (c, k) => toHex(hexes(c).map((v) => v * k));
   const dice = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const METAL = { brass: '#b08f4f', black: '#2f2d2b', chrome: '#c4c6c4', wood: '#8a6a48' };
+  const METAL = { brass: '#b08f4f', black: '#2f2d2b', chrome: '#c4c6c4', wood: '#8a6a48', bronze: '#6d553c', nickel: '#a9a69e', white: '#ecebe6' };
 
   function sheet() {
     const pos = [], col = [], edges = [];
@@ -91,17 +91,48 @@
     return at;
   }
 
-  /* The pole across the top, its end caps, brackets and whatever the heading hangs by. */
-  function pole(s, { w, y, deep, metal, head, panels }) {
+  /* The end of a rod at `x`, pointing `side` (-1 or 1). */
+  function finial(s, kind, x, side, up, z, r, C) {
+    const step = (from, to, radius, colour = C) => s.rod([x + side * from, up, z], [x + side * to, up, z], radius, colour, 10);
+    if (kind === 'cap') { step(0, 0.022, r * 1.5); return; }
+    if (kind === 'crystal') { step(0, 0.014, r * 1.4); for (const [a, b, k] of [[0.014, 0.03, 2.4], [0.03, 0.05, 3.1], [0.05, 0.066, 2.2], [0.066, 0.076, 1]]) step(a, b, r * k, '#cfe0e4'); return; }
+    if (kind === 'spear') { step(0, 0.015, r * 1.8); for (let i = 0; i < 6; i++) step(0.015 + i * 0.016, 0.031 + i * 0.016, r * (2.3 - i * 0.38)); return; }
+    if (kind === 'scroll') { // the rod curls down and round on itself
+      let p = [x, up, z];
+      for (let i = 1; i <= 16; i++) {
+        const a = (i / 16) * TAU * 1.25, R = 0.045 * (1 - i / 26);
+        const q = [x + side * Math.sin(a) * R, up - 0.045 + Math.cos(a) * R, z];
+        s.rod(p, q, r * 0.6, C, 6); p = q;
+      }
+      return;
+    }
+    step(0, 0.02, r * 2.2); step(0.02, 0.045, r * 1.5);
+  }
+
+  /* The pole across the top, its ends, brackets and whatever the heading hangs by. */
+  function pole(s, { w, y, deep, metal, head, panels, style = 'ball' }) {
     const C = METAL[metal];
     if (!C) { s.box(-w / 2, y + 0.005, -0.03, w / 2, y + 0.035, 0.03, '#eceae4'); return; } // a ceiling track
-    const z = head === 'grommet' || head === 'gathered' ? 0 : -0.01, r = 0.014, up = y + (head === 'tab' ? 0.055 : head === 'grommet' ? -0.035 : head === 'gathered' ? -0.02 : 0.03);
+    const z = head === 'grommet' || head === 'gathered' ? 0 : -0.01, up = y + (head === 'tab' ? 0.055 : head === 'grommet' ? -0.035 : head === 'gathered' ? -0.02 : 0.03);
+    const r = style === 'pipe' ? 0.019 : style === 'wood' ? 0.024 : 0.014;
     s.rod([-w / 2 - 0.02, up, z], [w / 2 + 0.02, up, z], r, C);
     for (const side of [-1, 1]) {
-      const x = side * (w / 2 + 0.02);
-      s.rod([x, up, z], [x + side * 0.02, up, z], r * 2.2, C, 10);
-      s.rod([x + side * 0.02, up, z], [x + side * 0.045, up, z], r * 1.5, C, 10);
-      s.rod([side * (w / 2 - 0.04), up, z - deep - 0.02], [side * (w / 2 - 0.04), up, z], 0.007, C, 6);
+      const x = side * (w / 2 + 0.02), foot = side * (w / 2 - 0.04), wall = z - deep - 0.02;
+      if (style === 'return') { // the rod turns a corner back into the wall, so no light gets round the end
+        s.rod([x, up, z], [x + side * 0.015, up, z - 0.025], r, C); s.rod([x + side * 0.015, up, z - 0.025], [x + side * 0.015, up, wall], r, C);
+        s.rod([x + side * 0.015, up, wall], [x + side * 0.015, up, wall + 0.008], r * 2.4, C, 10);
+        continue;
+      }
+      if (style === 'pipe') { // plumbing pipe: collars, an elbow and a round flange on the wall
+        s.rod([x - side * 0.01, up, z], [x + side * 0.03, up, z], r * 1.45, C, 10);
+        s.rod([foot, up, wall], [foot, up, z], r, C, 8);
+        s.rod([foot, up, z - 0.035], [foot, up, z + 0.012], r * 1.45, C, 10);
+        s.rod([foot, up, wall], [foot, up, wall + 0.012], r * 2.8, C, 12);
+        continue;
+      }
+      finial(s, style, x, side, up, z, r, C);
+      s.rod([foot, up, wall], [foot, up, z], 0.007, C, 6);
+      s.box(foot - 0.014, up - 0.04, wall - 0.004, foot + 0.014, up + 0.02, wall + 0.006, C); // the bracket's plate
     }
     for (const [x0, x1] of panels) {
       const n = Math.max(3, Math.round((x1 - x0) / 0.16));
@@ -112,6 +143,13 @@
         else if (head !== 'gathered' && head !== 'ripple') s.rod([x - 0.004, up, z], [x + 0.004, up, z], r * 1.7, C, 10);
       }
     }
+  }
+
+  /* A rod on its own, with a few rings, to hang over a window. */
+  function bare(s, o, w, h) {
+    const { metal = 'brass', finial: style = 'ball' } = o, spread = (x0, x1) => [x0, x1];
+    pole(s, { w, y: h - 0.07, deep: 0.05, metal, head: 'pinch', style, panels: [spread(-w / 2, -w / 2 + 0.34), spread(w / 2 - 0.34, w / 2)] });
+    if (o.double) s.rod([-w / 2, h - 0.04, -0.06], [w / 2, h - 0.04, -0.06], 0.009, METAL[metal] || METAL.chrome);
   }
 
   /* ---------- hanging curtains ---------- */
@@ -131,7 +169,8 @@
         s.rod([outer < 0 ? a : b, y, -amp - 0.05], [outer < 0 ? a : b, y, 0], 0.012, METAL[metal] || METAL.chrome, 8);
       }
     }
-    pole(s, { w, y: top, deep: amp, metal, head, panels: spans });
+    pole(s, { w, y: top, deep: amp, metal, head, panels: spans, style: o.finial });
+    if (o.double && METAL[metal]) s.rod([-w / 2, top + 0.03, -amp - 0.008], [w / 2, top + 0.03, -amp - 0.008], 0.009, METAL[metal]); // a second rod for the sheer
   }
 
   function valance(s, o, w, h, deep, random) {
@@ -184,7 +223,7 @@
   }
 
   function roller(s, o, w, h) {
-    const { fabric = '#efece4', weave = false } = o, down = h * 0.28;
+    const { fabric = '#efece4', weave = false } = o, down = h * (o.down ?? 0.28);
     s.quad([-w / 2 + 0.01, h - 0.05, 0.02], [w / 2 - 0.01, h - 0.05, 0.02], [w / 2 - 0.01, down, 0.02], [-w / 2 + 0.01, down, 0.02], fabric);
     if (weave) for (let y = down + 0.025, i = 0; y < h - 0.07; y += 0.028, i++) s.box(-w / 2 + 0.01, y, 0.019, w / 2 - 0.01, y + 0.012, 0.024, shade(fabric, i % 3 ? 0.86 : 0.76), false);
     for (const x of [-w / 2 + 0.01, w / 2 - 0.01]) s.line([x, down, 0.02], [x, h - 0.05, 0.02]);
@@ -195,16 +234,16 @@
   }
 
   function venetian(s, o, w, h) {
-    const { fabric = '#b28a5c' } = o, pitch = 0.05, down = 0.02;
-    const n = Math.min(44, Math.floor((h - 0.1 - down) / pitch));
+    const { fabric = '#b28a5c', pitch = 0.05, tape } = o, down = 0.02, far = pitch * 0.76;
+    const n = Math.min(64, Math.floor((h - 0.1 - down) / pitch));
     for (let i = 0; i < n; i++) {
-      const y = h - 0.085 - i * pitch;
-      s.quad([-w / 2, y + 0.016, -0.004], [w / 2, y + 0.016, -0.004], [w / 2, y - 0.01, 0.038], [-w / 2, y - 0.01, 0.038], i % 2 ? fabric : shade(fabric, 0.95));
-      s.line([-w / 2, y - 0.01, 0.038], [w / 2, y - 0.01, 0.038]);
-      s.line([-w / 2, y + 0.016, -0.004], [-w / 2, y - 0.01, 0.038]); s.line([w / 2, y + 0.016, -0.004], [w / 2, y - 0.01, 0.038]);
+      const y = h - 0.085 - i * pitch, lip = pitch * 0.32;
+      s.quad([-w / 2, y + lip, -0.004], [w / 2, y + lip, -0.004], [w / 2, y - 0.2 * pitch, far], [-w / 2, y - 0.2 * pitch, far], i % 2 ? fabric : shade(fabric, 0.95));
+      s.line([-w / 2, y - 0.2 * pitch, far], [w / 2, y - 0.2 * pitch, far]);
+      s.line([-w / 2, y + lip, -0.004], [-w / 2, y - 0.2 * pitch, far]); s.line([w / 2, y + lip, -0.004], [w / 2, y - 0.2 * pitch, far]);
     }
-    for (const x of [-w * 0.34, w * 0.34]) s.box(x - 0.012, h - 0.085 - n * pitch, 0.039, x + 0.012, h - 0.05, 0.041, shade(fabric, 0.72), false);
-    s.box(-w / 2, h - 0.1 - n * pitch, -0.004, w / 2, h - 0.07 - n * pitch, 0.038, shade(fabric, 0.9));
+    for (const x of [-w * 0.34, w * 0.34]) s.box(x - (tape ? 0.028 : 0.006), h - 0.085 - n * pitch, far + 0.001, x + (tape ? 0.028 : 0.006), h - 0.05, far + 0.003, tape || shade(fabric, 0.72), !!tape);
+    s.box(-w / 2, h - 0.1 - n * pitch, -0.004, w / 2, h - 0.07 - n * pitch, far, shade(fabric, 0.9));
     headrail(s, w, h, shade(fabric, 0.92));
   }
 
@@ -234,7 +273,89 @@
     }
   }
 
-  const KINDS = { drapes, valance, cafe, roman, roller, venetian, vertical, shutters };
+  /* A cloth folded back and forth along a line of [height, depth] points, the full width. */
+  function folded(s, w, points, colour, x0 = -w / 2, x1 = w / 2) {
+    for (let i = 0; i + 1 < points.length; i++) {
+      const [a, za] = points[i], [b, zb] = points[i + 1];
+      s.quad([x0, a, za], [x1, a, za], [x1, b, zb], [x0, b, zb], shade(colour, zb > za ? 1.03 : 0.9));
+      s.line([x0, b, zb], [x1, b, zb]); s.line([x0, a, za], [x0, b, zb]); s.line([x1, a, za], [x1, b, zb]);
+    }
+  }
+
+  /* Honeycomb and pleated blinds: small sharp folds, then a bottom bar. */
+  function pleats(s, o, w, h, pitch, out) {
+    const { fabric = '#e8e3d6' } = o, down = h * (o.down ?? 0.3), n = Math.floor((h - 0.055 - down) / pitch);
+    const points = Array.from({ length: n * 2 + 1 }, (_, i) => [h - 0.055 - (i * pitch) / 2, i % 2 ? 0.02 + out : 0.02]);
+    folded(s, w, points, fabric);
+    const y = points[points.length - 1][0];
+    s.box(-w / 2, y - 0.028, 0.008, w / 2, y, 0.02 + out + 0.006, shade(fabric, 0.85));
+    headrail(s, w, h, shade(fabric, 0.95));
+  }
+  const cellular = (s, o, w, h) => pleats(s, o, w, h, 0.048, 0.03);
+  const pleated = (s, o, w, h) => pleats(s, o, w, h, 0.028, 0.016);
+
+  function zebra(s, o, w, h) { // bands of cloth with clear gauze between them
+    const { fabric = '#ded8cb' } = o, down = h * 0.24, band = 0.085;
+    for (let y = h - 0.075, i = 0; y - band > down; y -= band, i++) {
+      const colour = i % 2 ? '#f4f4f1' : fabric, z = 0.022;
+      if (i % 2) for (const k of [0.25, 0.5, 0.75]) s.box(-w / 2 + 0.01, y - band * k, z - 0.001, w / 2 - 0.01, y - band * k + 0.004, z, colour, false);
+      else { s.quad([-w / 2 + 0.01, y, z], [w / 2 - 0.01, y, z], [w / 2 - 0.01, y - band, z], [-w / 2 + 0.01, y - band, z], colour); s.line([-w / 2 + 0.01, y, z], [w / 2 - 0.01, y, z]); s.line([-w / 2 + 0.01, y - band, z], [w / 2 - 0.01, y - band, z]); }
+    }
+    for (const x of [-w / 2 + 0.01, w / 2 - 0.01]) s.line([x, down, 0.022], [x, h - 0.06, 0.022]);
+    s.box(-w / 2 + 0.01, down - 0.03, 0.01, w / 2 - 0.01, down, 0.034, shade(fabric, 0.82));
+    s.box(-w / 2, h - 0.085, -0.02, w / 2, h, 0.06, '#efeee9');
+  }
+
+  function panels(s, o, w, h) { // wide flat panels sliding past one another on a track
+    const { fabric = '#e6e0d2', trim = '#cfc6b2' } = o, n = Math.max(3, Math.round(w / 0.55)), each = w / n;
+    for (let i = 0; i < n; i++) {
+      const x0 = -w / 2 + each * i - (i ? 0.035 : 0), x1 = -w / 2 + each * (i + 1), z = 0.008 + (i % 2) * 0.026, c = i % 2 ? trim : fabric;
+      s.box(x0, 0.03, z, x1, h - 0.035, z + 0.006, c);
+      s.box(x0, 0.012, z - 0.004, x1, 0.04, z + 0.012, shade(c, 0.7));
+    }
+    s.box(-w / 2, h - 0.035, -0.01, w / 2, h, 0.055, '#dcdad3');
+  }
+
+  /* Cloth drawn up in swags: austrian all the way down, balloon only at the foot. */
+  function swags(s, o, w, h, rows) {
+    const { fabric = '#e9dfc9' } = o, n = Math.max(2, Math.round(w / 0.38)), cols = n * 10, down = h * 0.28, top = h - 0.055;
+    const at = (i, j) => {
+      const u = i / cols, v = j / 24, bulge = Math.abs(Math.sin(u * n * Math.PI));
+      const low = rows > 1 ? 1 : Math.max(0, (v - 0.62) / 0.38);
+      const puff = rows > 1 ? Math.abs(Math.sin(v * rows * Math.PI)) : Math.sin(Math.min(1, low) * Math.PI * 0.85);
+      const y = top + (down - top) * v - (rows > 1 ? bulge * puff * 0.04 + (j === 24 ? bulge * 0.09 : 0) : bulge * low * 0.11);
+      return [-w / 2 + w * u, y, 0.02 + bulge * puff * 0.075];
+    };
+    for (let i = 0; i < cols; i++) for (let j = 0; j < 24; j++) {
+      const a = at(i, j), c = at(i + 1, j + 1);
+      s.quad(a, at(i + 1, j), c, at(i, j + 1), shade(fabric, 0.9 + (a[2] + c[2]) * 0.9));
+    }
+    for (let i = 0; i < cols; i++) { s.line(at(i, 0), at(i + 1, 0)); s.line(at(i, 24), at(i + 1, 24)); }
+    for (let k = 0; k <= n; k++) for (let j = 0; j < 24; j++) s.line(at(k * 10, j), at(k * 10, j + 1));
+    headrail(s, w, h, fabric);
+  }
+  const austrian = (s, o, w, h) => swags(s, o, w, h, 5);
+  const balloon = (s, o, w, h) => swags(s, o, w, h, 1);
+
+  function matchstick(s, o, w, h) { // thin reeds, with a rolled valance of the same
+    const { fabric = '#b9925e' } = o, down = h * 0.3;
+    for (let y = h - 0.07, i = 0; y > down; y -= 0.022, i++) s.box(-w / 2, y - 0.014, 0.018 + (i % 2) * 0.002, w / 2, y, 0.024 + (i % 2) * 0.002, shade(fabric, [1, 0.86, 1.08, 0.78, 0.94][i % 5]), false);
+    for (const x of [-w / 2, -w * 0.28, w * 0.28, w / 2 - 0.008]) s.box(x, down, 0.027, x + 0.008, h - 0.055, 0.029, shade(fabric, 0.6), false);
+    for (const x of [-w / 2, w / 2]) s.line([x, down, 0.022], [x, h - 0.055, 0.022]);
+    s.rod([-w / 2, down, 0.03], [w / 2, down, 0.03], 0.026, shade(fabric, 0.9), 10);
+    s.box(-w / 2 - 0.005, h - 0.2, 0.03, w / 2 + 0.005, h - 0.055, 0.038, shade(fabric, 0.93));
+    headrail(s, w, h, shade(fabric, 0.85));
+  }
+
+  function cassette(s, o, w, h) { // a blackout blind shut in a box, running in side channels
+    const { fabric = '#5d5f63', trim = '#e6e5e0' } = o, down = o.down != null ? h * o.down : 0.05;
+    s.quad([-w / 2 + 0.035, h - 0.1, 0.012], [w / 2 - 0.035, h - 0.1, 0.012], [w / 2 - 0.035, down, 0.012], [-w / 2 + 0.035, down, 0.012], fabric);
+    for (const x of [-w / 2, w / 2 - 0.035]) s.box(x, 0, -0.005, x + 0.035, h - 0.1, 0.035, trim);
+    s.box(-w / 2 + 0.035, down - 0.03, 0.006, w / 2 - 0.035, down, 0.028, shade(fabric, 0.8));
+    s.box(-w / 2, h - 0.11, -0.01, w / 2, h, 0.07, trim);
+  }
+
+  const KINDS = { drapes, valance, cafe, roman, roller, venetian, vertical, shutters, cellular, pleated, zebra, panels, austrian, balloon, matchstick, cassette, rod: bare };
 
   const made = new Map();
   /* The model for a curtain's options at a size. */
@@ -282,7 +403,9 @@
       ctx.stroke();
     };
     const straight = (y) => { ctx.beginPath(); ctx.moveTo(-w / 2, y); ctx.lineTo(w / 2, y); ctx.stroke(); };
-    if (['roman', 'roller', 'venetian', 'shutters'].includes(o.kind)) { straight(-0.02); straight(0.025); return; }
+    if (['roman', 'roller', 'venetian', 'shutters', 'cellular', 'pleated', 'zebra', 'austrian', 'balloon', 'matchstick', 'cassette'].includes(o.kind)) { straight(-0.02); straight(0.025); return; }
+    if (o.kind === 'panels') { const n = Math.max(3, Math.round(w / 0.55)); for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.moveTo(-w / 2 + (w * i) / n - (i ? 0.035 : 0), i % 2 ? 0.02 : -0.02); ctx.lineTo(-w / 2 + (w * (i + 1)) / n, i % 2 ? 0.02 : -0.02); ctx.stroke(); } return; }
+    if (o.kind === 'rod') { straight(0); for (const x of [-w / 2, w / 2]) { ctx.beginPath(); ctx.arc(x, 0, 0.03, 0, TAU); ctx.stroke(); } return; }
     if (o.kind === 'vertical') { for (let x = -w / 2; x < w / 2 - 0.05; x += 0.09) { ctx.beginPath(); ctx.moveTo(x, -0.02); ctx.lineTo(x + 0.075, 0.03); ctx.stroke(); } return; }
     if (o.shape === 'box') { ctx.strokeRect(-w / 2, -h / 2, w, h); return; } // a pelmet is a box, not folds
     if (o.layered) straight(-deep);

@@ -362,6 +362,27 @@
     ["Plantation shutters, white", 1.2, 0.1, "plantation shutters white", {"unit": {"curtain": {"kind": "shutters", "fabric": "#f3f1ea"}}, "tall": 1.3, "lift": 0.9}],
     ["Plantation shutters, oak", 1.2, 0.1, "plantation shutters oak", {"unit": {"curtain": {"kind": "shutters", "fabric": "#b8915f"}}, "tall": 1.3, "lift": 0.9}],
   ]) f(name, 'curtain', w, d, words, more);
+  for (const [name, w, curtain, tall, lift] of [
+    ['Honeycomb blind, white', 1.2, { kind: 'cellular', fabric: '#f1efe8' }, 1.3, 0.9], ['Honeycomb blind, sand', 1.2, { kind: 'cellular', fabric: '#d3c5a8' }, 1.3, 0.9],
+    ['Pleated blind, oyster', 1.2, { kind: 'pleated', fabric: '#ddd7c8' }, 1.3, 0.9], ['Pleated blind, slate', 1.2, { kind: 'pleated', fabric: '#6e7a84' }, 1.3, 0.9],
+    ['Zebra blind, linen', 1.4, { kind: 'zebra', fabric: '#cfc6b3' }, 1.4, 0.85], ['Zebra blind, grey', 1.4, { kind: 'zebra', fabric: '#8b8d8c' }, 1.4, 0.85],
+    ['Panel track blind, linen', 2.4, { kind: 'panels', fabric: '#e6dfcf', trim: '#d2c8b2' }, 2.3, 0], ['Panel track blind, charcoal and grey', 2.4, { kind: 'panels', fabric: '#55565a', trim: '#97989a' }, 2.3, 0],
+    ['Austrian blind, cream', 1.4, { kind: 'austrian', fabric: '#ece3cc' }, 1.4, 0.9], ['Balloon shade, blush', 1.3, { kind: 'balloon', fabric: '#dcb2a8' }, 1.3, 0.95],
+    ['Balloon shade, blue', 1.3, { kind: 'balloon', fabric: '#9db0c2' }, 1.3, 0.95], ['Matchstick blind, natural', 1.3, { kind: 'matchstick', fabric: '#bd9863' }, 1.4, 0.85],
+    ['Matchstick blind, dark', 1.3, { kind: 'matchstick', fabric: '#6f5238' }, 1.4, 0.85], ['Blackout blind, cassette, charcoal', 1.2, { kind: 'cassette', fabric: '#4c4e53' }, 1.3, 0.9],
+    ['Blackout blind, cassette, half open, grey', 1.2, { kind: 'cassette', fabric: '#8f9294', down: 0.5 }, 1.3, 0.9],
+    ['Roller blind, sage', 1.2, { kind: 'roller', fabric: '#9eab8f' }, 1.3, 0.9], ['Roller blind, natural, mostly up', 1.2, { kind: 'roller', fabric: '#d8ccb0', down: 0.7 }, 1.3, 0.9],
+    ['Venetian blind, mini, aluminium', 1.2, { kind: 'venetian', fabric: '#c6c9ca', pitch: 0.028 }, 1.3, 0.9], ['Venetian blind, black', 1.2, { kind: 'venetian', fabric: '#3a3937' }, 1.3, 0.9],
+    ['Venetian blind, white with linen tapes', 1.4, { kind: 'venetian', fabric: '#f1efe8', pitch: 0.062, tape: '#cbbd9f' }, 1.4, 0.85], ['Venetian blind, walnut with black tapes', 1.4, { kind: 'venetian', fabric: '#75533a', pitch: 0.062, tape: '#2f2d2b' }, 1.4, 0.85],
+    ['Curtain rod, brass, ball ends', 2.2, { kind: 'rod', metal: 'brass' }, 0.2, 2.2], ['Curtain rod, black, cap ends', 2.2, { kind: 'rod', metal: 'black', finial: 'cap' }, 0.2, 2.2],
+    ['Curtain rod, nickel, crystal ends', 2.2, { kind: 'rod', metal: 'nickel', finial: 'crystal' }, 0.2, 2.2], ['Curtain rod, bronze, spear ends', 2.2, { kind: 'rod', metal: 'bronze', finial: 'spear' }, 0.2, 2.2],
+    ['Curtain rod, black iron, scroll ends', 2.2, { kind: 'rod', metal: 'black', finial: 'scroll' }, 0.2, 2.2], ['Curtain rod, brass, returns to the wall', 2.2, { kind: 'rod', metal: 'brass', finial: 'return' }, 0.2, 2.2],
+    ['Curtain rod, industrial pipe', 2.2, { kind: 'rod', metal: 'black', finial: 'pipe' }, 0.2, 2.2], ['Curtain rod, wooden pole', 2.2, { kind: 'rod', metal: 'wood', finial: 'wood' }, 0.2, 2.2],
+    ['Curtain rod, double, brass', 2.2, { kind: 'rod', metal: 'brass', double: true }, 0.2, 2.2],
+    ['Curtains, linen, on a return rod', 2.4, { kind: 'drapes', fabric: '#d9cfba', metal: 'brass', finial: 'return' }, 2.4, 0], ['Curtains, velvet, teal, crystal ends', 2.4, { kind: 'drapes', fabric: '#245a63', metal: 'nickel', finial: 'crystal' }, 2.4, 0],
+    ['Curtains, olive, spear ends', 2.4, { kind: 'drapes', fabric: '#767a4c', metal: 'bronze', finial: 'spear' }, 2.4, 0], ['Curtains, ivory, scroll iron rod', 2.4, { kind: 'drapes', fabric: '#eee8da', metal: 'black', finial: 'scroll' }, 2.4, 0],
+    ['Curtains, canvas, industrial pipe rod', 2.4, { kind: 'drapes', head: 'grommet', fabric: '#c9bb9e', metal: 'black', finial: 'pipe' }, 2.4, 0], ['Curtains, white, wooden pole', 2.4, { kind: 'drapes', fabric: '#f2eee5', metal: 'wood', finial: 'wood' }, 2.4, 0],
+  ]) f(name, 'curtain', w, 0.15, name.toLowerCase().replace(/,/g, ''), { unit: { curtain }, tall, ...(lift ? { lift } : {}) });
   f("Side table with plant and books", 'appliance', 0.615, 0.558, "side table|table|plant");
   f("Side table, marble column, black top", 'appliance', 0.45, 0.52, "side table|table|end table");
   f("Coffee table, marble top, black frame", 'appliance', 0.6, 0.6, "coffee table|side table|marble table");

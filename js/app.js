@@ -2533,6 +2533,12 @@
     if (!$('sel-cloth-row').hidden) $('sel-cloth').value = same('upholstery');
     $('sel-styled-row').hidden = !all(SHELVES);
     $('sel-leaf-row').hidden = !(chosen.length && chosen.every((el) => el.type === 'door' && el.style !== 'garage' && el.style !== 'accordion' && el.style !== 'revolving'));
+    const hung = chosen.length > 0 && chosen.every((el) => el.style === 'curtain' && ['drapes', 'rod'].includes((el.unit && el.unit.curtain && el.unit.curtain.kind) || 'drapes'));
+    $('sel-rod-row').hidden = $('sel-rod-colour-row').hidden = !hung;
+    if (hung) {
+      const rod = (el, key, usual) => (el.unit && el.unit.curtain && el.unit.curtain[key]) || usual;
+      for (const [id, key, usual] of [['sel-rod', 'finial', 'ball'], ['sel-rod-colour', 'metal', 'brass']]) $(id).value = chosen.every((el) => rod(el, key, usual) === rod(chosen[0], key, usual)) ? rod(chosen[0], key, usual) : '';
+    }
     if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-pulls').value = same('pulls'); $('sel-cab-colour').value = same('cabColour'); }
     if (!$('sel-styled-row').hidden) $('sel-styled').checked = chosen.every((el) => el.styled !== false);
     if (!$('sel-leaf-row').hidden) $('sel-leaf').value = same('leaf');
@@ -2643,6 +2649,10 @@
   $('sel-cloth').addEventListener('change', (e) => setFinish('upholstery', e.target.value));
   $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));
   for (const [id, key] of [['sel-cab', 'cab'], ['sel-pulls', 'pulls'], ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
+  for (const [id, key] of [['sel-rod', 'finial'], ['sel-rod-colour', 'metal']]) {
+    $(id).addEventListener('change', (e) => commit(state.elements.map((el) => (selected.has(el.id)
+      ? { ...el, unit: { ...el.unit, curtain: { ...((el.unit && el.unit.curtain) || { kind: 'drapes' }), [key]: e.target.value } } } : el))));
+  }
   $('sel-styled').addEventListener('change', (e) => setFinish('styled', e.target.checked ? undefined : false));
   for (const [id, key] of TRIM_FIELDS) {
     $(id).addEventListener('change', (e) => onRooms((el) => {
