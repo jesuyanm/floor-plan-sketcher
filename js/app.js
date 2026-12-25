@@ -3899,15 +3899,23 @@
      made from the same 3D shape as the 3D view. Pictures are kept until the piece changes. */
   let overheadGl = null, overheadCanvas = null;
   const overheadCache = new Map();
-  let overheadSpent = 0;
+  let overheadSpent = 0, overheadBytes = 0, laterTimer;
+  /* Another redraw shortly, leaving time between for the pointer and the buttons to be answered. */
+  const drawLater = () => { if (laterTimer === undefined) laterTimer = setTimeout(() => { laterTimer = undefined; draw(); }, 60); };
   function overheadPicture(el, finest = 180) {
     try {
       if (!window.View3D || !window.Mesh3D || !(el.w > 0.05) || !(el.h > 0.05)) return null;
-      const { c, angle, id, layer, label, flip, ...rest } = el;
-      const key = JSON.stringify(rest);
-      if (overheadCache.has(key)) return overheadCache.get(key);
-      // making one takes a while: after a few in one frame the rest wait for the next, shown as symbols meanwhile
-      if (overheadSpent > 40) { draw(); return null; }
+      // only what changes how it looks: the same chair in two groups, or on two tables, is one picture
+      const { c, angle, id, layer, label, flip, group, sits, hung, liftSet, note, lift, ...rest } = el;
+      const key = JSON.stringify([rest, Math.round((lift || 0) * 10)]);
+      const kept = overheadCache.get(key);
+      if (kept !== undefined) {
+        overheadCache.delete(key); overheadCache.set(key, kept); // the latest used is the last to be dropped
+        return kept;
+      }
+      // making one takes a while, so it never holds up a drag, and only one or two are made in a frame; the rest
+      // are shown as symbols meanwhile
+      if (action || overheadSpent > 12) { drawLater(); return null; }
       const began = performance.now();
       if (!overheadSpent) requestAnimationFrame(() => { overheadSpent = 0; });
       if (!overheadGl) {
@@ -3921,7 +3929,7 @@
       const mesh = window.Mesh3D.build([{ ...el, id: 'o', layer: 'o', c: { x: 0, y: 0 }, angle: 0, flip: false }], { height: 2.4, usual: state.wallThickness || 0.1 });
       let picture = null;
       if (mesh.solid.length || mesh.clear.length) {
-        const per = Math.min(finest, 640 / Math.max(el.w, el.h)), dpr = Math.min(2, window.devicePixelRatio || 1);
+        const per = Math.min(finest, 480 / Math.max(el.w, el.h)), dpr = Math.min(2, window.devicePixelRatio || 1);
         overheadCanvas.style.width = `${(el.w * per) / dpr}px`;
         overheadCanvas.style.height = `${(el.h * per) / dpr}px`;
         overheadGl.show(mesh, true);
@@ -3931,8 +3939,14 @@
         picture.width = overheadCanvas.width; picture.height = overheadCanvas.height;
         picture.getContext('2d').drawImage(overheadCanvas, 0, 0);
       }
-      if (overheadCache.size > 300) overheadCache.clear();
       overheadCache.set(key, picture);
+      // held to about 160 MB, which an iPad can spare; the longest unused go first, never the whole lot at once
+      overheadBytes += picture ? picture.width * picture.height * 4 : 0;
+      for (const [old, gone] of overheadCache) {
+        if (overheadBytes <= 160e6) break;
+        overheadCache.delete(old);
+        overheadBytes -= gone ? gone.width * gone.height * 4 : 0;
+      }
       overheadSpent += Math.max(1, performance.now() - began);
       return picture;
     } catch (error) {
@@ -4652,6 +4666,20 @@
   };
 
   let grabbed = false; // the selection was gathered with a box or the lasso
+  let lastPick = 0;
+
+  /* The item after `current` among those lying one over another at this spot. */
+  function beneath(world, current) {
+    const stack = [];
+    for (let pool = pickable(); ;) {
+      const hit = M.hitTest(pool, world, 10 / view.scale);
+      if (!hit || !M.BOXED.includes(hit.type) || M.isGround(hit)) break;
+      stack.push(hit);
+      pool = pool.filter((e) => e !== hit);
+    }
+    const i = stack.findIndex((e) => e.id === current.id);
+    return stack.length > 1 && i >= 0 ? stack[(i + 1) % stack.length] : null;
+  }
 
   function startSelect(hit, world, adding) {
     corner = null;
@@ -4668,7 +4696,11 @@
     } else {
       const again = selected.has(hit.id);
       if (!again) select(tool === 'lasso' && !hit.note && !hit.group ? [hit] : groupFor(hit));
+      // tapping what is already picked reaches the next thing under the finger; not on the second tap of a double-tap
+      const slow = performance.now() - lastPick > 450;
+      lastPick = performance.now();
       action = {
+        cycle: again && slow && selected.size === 1 && selected.has(hit.id) ? hit : null,
         kind: 'move', from: world, moved: false, narrow: again && selected.size > 1 && !hit.note && !hit.group ? hit : null,
         originals: new Map([...carried()].map((id) => [id, byId(id)])),
       };
@@ -5041,6 +5073,9 @@
     else if (done.kind === 'move' && done.narrow && e.type === 'pointerup') {
       select([done.narrow]);
       refreshInspector();
+    } else if (done.kind === 'move' && done.cycle && e.type === 'pointerup') {
+      const next = beneath(done.from, done.cycle);
+      if (next) { select(groupFor(next)); refreshInspector(); }
     }
     draw();
   }

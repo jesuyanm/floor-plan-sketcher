@@ -219,7 +219,9 @@
       if (el.type === 'room') return 4;
       return 3;
     };
-    const ordered = elements.map((el, i) => ({ el, i })).sort((x, y) => rank(x.el) - rank(y.el) || y.i - x.i);
+    // what hangs or stands higher is drawn on top, so it is touched first: a pendant over an island
+    const up = (el) => (BOXED.includes(el.type) ? el.lift || 0 : 0);
+    const ordered = elements.map((el, i) => ({ el, i })).sort((x, y) => rank(x.el) - rank(y.el) || up(y.el) - up(x.el) || y.i - x.i);
     // a wall made thicker than usual can be touched anywhere across it
     const extra = (t) => Math.max(0, (t || 0) - 0.15) / 2;
     const onRoom = (el) => ring(el).some((a, i, all) =>
@@ -313,10 +315,11 @@
     if (start.imported || ['text', 'measure'].includes(start.type) || OPENINGS.includes(start.type)) return [start];
     const family = (el) => (el.imported ? null : STRUCTURE.includes(el.type) ? 'structure'
       : BOXED.includes(el.type) || el.type === 'sketch' ? 'object' : null);
+    const overhead = (el) => !!el.hung || (el.lift >= 1.2 && !el.sits); // hanging over something is not touching it
     const group = [start];
     for (let i = 0; i < group.length; i++) {
       for (const other of elements) {
-        if (!group.includes(other) && family(other) === family(start) && touching(group[i], other)) group.push(other);
+        if (!group.includes(other) && family(other) === family(start) && overhead(other) === overhead(start) && touching(group[i], other)) group.push(other);
       }
     }
     if (family(start) === 'structure') {

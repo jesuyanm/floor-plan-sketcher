@@ -41,3 +41,11 @@ test('a name stays with its space when the room is moved, and goes when the wall
   const deleted = first.filter((e) => !e.zone);
   assert.strictEqual(S.sync(deleted, 0.15), deleted);
 });
+
+test('a light hung over an island is picked first, and on its own', () => {
+  const island = { id: 'i', type: 'furniture', layer: 't', c: { x: 0, y: 0 }, w: 1.8, h: 0.9, angle: 0 };
+  const pendant = { id: 'p', type: 'furniture', layer: 't', c: { x: 0, y: 0 }, w: 0.4, h: 0.4, angle: 0, lift: 1.7, hung: true };
+  for (const list of [[pendant, island], [island, pendant]]) assert.strictEqual(M.hitTest(list, { x: 0, y: 0 }, 0.05).id, 'p');
+  assert.deepStrictEqual(M.groupOf([pendant, island], pendant).map((e) => e.id), ['p']);
+  assert.deepStrictEqual(M.groupOf([pendant, island], island).map((e) => e.id), ['i']);
+});

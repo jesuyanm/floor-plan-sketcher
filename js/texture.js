@@ -13,8 +13,13 @@
     ['tile', /shower|walkin|walk-in|neo|steam/],
     ['wood', /table|desk|wardrobe|cabinet|cupboard|shelf|shelves|bookcase|bookshelf|dresser|drawer|chest|nightstand|bench|console|sideboard|\btv\b|pantry|closet|piano|conference|workbench|drafting|cart|winerack|wine rack|bar\b|cubicle|dividers?|screen|valet|coatrack|sauna|pergola|deck|swing|picnic|trough/],
   ];
+  const materials = new Map(); // worked out once for each kind of thing: this is asked at every redraw
   const materialOf = (el) => {
     const key = `${el.type} ${el.style || ''} ${el.item || ''}`.toLowerCase();
+    if (!materials.has(key)) materials.set(key, materialFor(el, key));
+    return materials.get(key);
+  };
+  const materialFor = (el, key) => {
     if (el.type === 'table' || /dining|roundset|round set|ovaltable|oval table|conference/.test(key)) return 'wood';
     for (const [kind, pattern] of RULES) if (pattern.test(key)) return kind;
     return null;

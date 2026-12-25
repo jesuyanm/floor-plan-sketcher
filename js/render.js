@@ -143,11 +143,13 @@
     [/sofa|couch|bed|chair|stool|bench|ottoman|cushion|recliner|crib|cot|mattress|seat|bean|playpen|toddler|trundle|banquette|booth|nook|chaise|massage|hospital|hammock|lounge|waiting/, '#eee7da'],
     [/table|desk|wardrobe|cabinet|cupboard|shelf|shelves|bookcase|dresser|drawer|counter|island|sideboard|pantry|vanity|closet|stand|chest|console|workbench|cart|rack|locker|cubicle|reception|checkout|bar|dining|roundset|round set|oval|conference|drafting|valet|coat|divider|sauna|shed|dog ?house/, '#e9d9bd'],
   ];
+  const tints = new Map();
   function tint(el) {
     if (!COLOUR) return '#ffffff';
     const key = `${el.type} ${el.style || ''} ${el.item || ''}`.toLowerCase();
-    for (const [pattern, colour] of TINTS) if (pattern.test(key)) return colour;
-    return '#ffffff';
+    let found = tints.get(key);
+    if (!found) tints.set(key, found = (TINTS.find(([pattern]) => pattern.test(key)) || [0, '#ffffff'])[1]);
+    return found;
   }
 
   /* A floor finish suggested by the room's name. */
@@ -860,7 +862,8 @@
   }
 
   function drawRoomSizes(ctx, view, state, room, rooms, all) {
-    const blockers = all.filter((body) => body.layer === room.layer && state.elements.some((e) => e.id === body.id && e.type === 'wall'));
+    const walls = new Set(state.elements.filter((e) => e.type === 'wall').map((e) => e.id));
+    const blockers = all.filter((body) => body.layer === room.layer && walls.has(body.id));
     const show = state.show || {}, gap = 10 / view.scale;
     const around = M.ring(room);
     const f = Walls.faces(around, state.wallThickness);
