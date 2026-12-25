@@ -225,9 +225,9 @@
         box(x + bw * 0.3, y + bd - 0.03, bw * 0.4, 0.015, z + dh / 2, z + dh / 2 + 0.012, C.metal);
       }
     };
-    const deskChair = (cx, cy, s) => {
+    const deskChair = (cx, cy, s, way = 1) => { // way is the side its back is on
       box(cx - s / 2, cy - s / 2, s, s, 0.42, 0.47, C.black);
-      box(cx - s / 2, cy + s / 2 - 0.05, s, 0.05, 0.47, 0.9, C.black);
+      box(cx - s / 2, way > 0 ? cy + s / 2 - 0.05 : cy - s / 2, s, 0.05, 0.47, 0.9, C.black);
       box(cx - 0.03, cy - 0.03, 0.06, 0.06, 0, 0.42, C.metal);
     };
     const hung = (usual) => (el.lift > 0 ? 0 : usual); // wall things hang at their usual height unless the item says otherwise
@@ -819,43 +819,6 @@
         for (let z = 1.04; z < 1.34; z += 0.03) round(0, -front + 0.07, 0.02, 0.02, z, z + 0.014, C.metal); // the spring
         box(-0.01, -front + 0.07, 0.02, 0.19, 1.37, 1.39, C.black); pole(0, -front + 0.26, 0.016, 1.2, 1.38, C.black);
         box(0.02, -front + 0.062, 0.06, 0.016, 0.96, 0.976, C.black);
-      },
-      stairbunk: () => { // two oak bunks, with a stair of drawers up the side
-        const stair = Math.min(0.62, w * 0.25), bw = w - stair, x0 = -hw;
-        for (const x of [x0, x0 + bw - 0.07]) for (const y of [-front, front - 0.07]) box(x, y, 0.07, 0.07, 0, 1.78, C.wood);
-        for (const z of [0.22, 1.24]) {
-          box(x0, -front, bw, h, z, z + 0.12, C.wood);
-          bedding(x0 + bw / 2, -front + 0.06, front - 0.06, bw - 0.14, z + 0.11, { cover: z > 1 ? '#9fb0b8' : '#a9b39d', drop: 0.08, seed: z > 1 ? 7 : 3 });
-        }
-        for (const y of [-front, front - 0.03]) for (const z of [1.5, 1.66]) box(x0 + 0.07, y, bw - 0.14, 0.03, z, z + 0.07, C.wood); // guard rails
-        for (const z of [1.5, 1.66]) box(x0, -front, 0.03, h, z, z + 0.07, C.wood);
-        const n = 5, step = stair / n;
-        for (let i = 0; i < n; i++) {
-          const x = x0 + bw + i * step, up = (1.3 * (n - i)) / n;
-          box(x, -front, step, h - 0.03, 0, up, C.wood);
-          shaker(face, x + 0.008, step - 0.016, 0.05, up - 0.04, C.wood, C.brass, 'none');
-          box(x + step / 2 - 0.01, front, 0.02, 0.02, up - 0.1, up - 0.08, C.brass);
-        }
-      },
-      towerbunk: () => { // a high bunk beside a play tower, with a ladder and a slide
-        const bw = w * 0.62, deep = Math.min(1.05, h * 0.48), x0 = -hw;
-        for (const x of [x0, x0 + bw - 0.07]) for (const y of [-front, -front + deep - 0.07]) box(x, y, 0.07, 0.07, 0, 1.75, C.wood);
-        for (const z of [0.2, 1.2]) {
-          box(x0, -front, bw, deep, z, z + 0.11, C.wood);
-          bedding(x0 + bw / 2, -front + 0.05, -front + deep - 0.05, bw - 0.14, z + 0.1, { cover: z > 1 ? '#d9c3a5' : '#9fb0b8', drop: 0.08, seed: z > 1 ? 5 : 2 });
-        }
-        for (const y of [-front, -front + deep - 0.03]) for (const z of [1.48, 1.64]) box(x0 + 0.07, y, bw - 0.14, 0.03, z, z + 0.06, C.wood);
-        const tx = x0 + bw, tw = w - bw;
-        for (const x of [tx, hw - 0.07]) for (const y of [-front, -front + deep - 0.07]) box(x, y, 0.07, 0.07, 0, 2.05, C.wood);
-        box(tx, -front, tw, deep, 1.2, 1.31, C.wood);
-        for (const z of [1.5, 1.66]) { box(tx, -front, tw, 0.03, z, z + 0.06, C.wood); box(hw - 0.03, -front, 0.03, deep, z, z + 0.06, C.wood); }
-        for (const [out, lo] of [[0.06, 2.05], [-0.08, 2.14], [-0.24, 2.23]]) box(tx - out, -front - 0.001, tw + 2 * out, deep + out, lo, lo + 0.09, '#a9b39d'); // the roof
-        for (let z = 0.25; z < 1.2; z += 0.24) box(x0 + bw * 0.66, -front + deep, 0.34, 0.05, z, z + 0.04, C.wood); // ladder rungs
-        for (const x of [x0 + bw * 0.66 - 0.04, x0 + bw * 0.66 + 0.34]) box(x, -front + deep, 0.04, 0.06, 0, 1.55, C.wood);
-        const sx = tx + tw / 2 - 0.22, from = -front + deep, run = h - deep;
-        const slope = (x, wide, rise, c) => k.b3.beam({ ...at(x, from), lo: base + 1.22 + rise, hi: base + 1.25 + rise }, { ...at(x, from + run - 0.2), lo: base + 0.12 + rise, hi: base + 0.15 + rise }, wide, c);
-        slope(sx + 0.22, 0.4, 0, '#c6ccb8'); for (const x of [sx + 0.01, sx + 0.43]) slope(x, 0.035, 0.09, C.wood);
-        box(sx + 0.02, from + run - 0.21, 0.4, 0.21, 0.1, 0.15, '#c6ccb8');
       },
       sitter: () => { // someone on a chair's height, facing +y
         const SKIN = '#c99b78', SHIRT = el.fill || '#6d7f8c', PANTS = '#3c434d', HAIR = '#3a2c22';
@@ -1741,14 +1704,19 @@
         g('left', () => deskCabinet(-hw + 0.02, y0 + 0.02, cab - 0.04, dy - 0.04, 0.70, 3));
         g('right', () => deskCabinet(hw - cab + 0.02, y0 + 0.02, cab - 0.04, dy - 0.04, 0.70, 3));
         g('screen', () => { box(-0.2, y0 + dy * 0.35, 0.4, 0.02, 0.74, 0.76, C.black); box(-0.015, y0 + dy * 0.35, 0.03, 0.03, 0.76, 0.86, C.black); box(-0.26, y0 + dy * 0.4, 0.52, 0.03, 0.86, 1.14, C.black); });
-        g('chairs', () => { deskChair(0, front - 0.4, 0.55); deskChair(-w * 0.22, -front + 0.3, 0.5); deskChair(w * 0.22, -front + 0.3, 0.5); });
+        const out = el.open > 0 ? el.open / 100 : 0, mine = y0 + dy - 0.2, theirs = y0 - 0.14;
+        if (!el.noChairs) g('chairs', () => {
+          deskChair(0, mine + (front - 0.3 - mine) * out, 0.55);
+          for (const s of [-1, 1]) deskChair(s * w * 0.14, theirs + (-front + 0.25 - theirs) * out, 0.5, -1);
+        });
       },
       builtindesk: () => {
         const g = k.group, side = Math.min(0.45, w * 0.22), dy = h * 0.6, y0 = -front;
         g('top', () => box(-hw, y0, w, dy, 0.70, 0.74, C.wood || C.darkwood, { mat: 'grain' }));
         g('left', () => deskCabinet(-hw, y0, side, dy, 0.70, 2));
         g('right', () => deskCabinet(hw - side, y0, side, dy, 0.70, 2));
-        g('chair', () => deskChair(0, y0 + h * 0.8, Math.min(0.5, h * 0.4)));
+        const size = Math.min(0.5, h * 0.4), tucked = y0 + dy - size / 2 + 0.07;
+        if (!el.noChairs) g('chair', () => deskChair(0, tucked + (front - size / 2 - tucked) * (el.open > 0 ? el.open / 100 : 0), size));
       },
       wallmirror: () => panel(C.darkwood, rectOutline(T(1.0))),
       roundmirror: () => panel(GOLD, ring(hw, T(0.7) / 2, T(0.7) / 2)),

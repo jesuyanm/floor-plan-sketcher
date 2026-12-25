@@ -479,7 +479,7 @@
 
     // Variants that differ too much from the basic symbol to share it.
     function styledSymbol() {
-      const kind = `${el.type}:${el.style || ''}`;
+      const kind = `${el.type}:${el.style || ''}`, pulled = el.open > 0 ? Math.min(100, el.open) / 100 : 0;
       if (kind === 'counter:l') {
         const d = Math.min(0.6, w * 0.5, h * 0.5);
         const arms = [['run', x, y, w, d], ['return', x + w - d, y + d, d, h - d]];
@@ -493,16 +493,18 @@
         runCells(w >= h ? w : h, w >= h ? h : w, w < h);
       } else if (kind === 'table:chairs' && el.round) {
         const s = Math.min(w, h) * 0.24, reach = Math.min(w, h) / 2 - s / 2;
-        for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; chair(Math.sin(a) * reach, -Math.cos(a) * reach, s, a + Math.PI); }
+        const near = Math.max(w * 0.3 + 0.07 - s / 2, (4 * s) / (Math.PI * 2)), r = near + Math.max(0, reach - near) * pulled;
+        for (let i = 0; i < (el.noChairs ? 0 : 4); i++) { const a = (i * Math.PI) / 2; chair(Math.sin(a) * r, -Math.cos(a) * r, s, a + Math.PI); }
         oval(0, 0, w * 0.3, h * 0.3);
       } else if (kind === 'table:chairs') {
         const s = Math.min(0.45, h * 0.28, w * 0.22);
         const seats = Math.max(1, Math.floor((w - 2 * s) / (s * 1.15)));
-        for (let i = 0; i < seats; i++) {
+        const tuck = Math.max(0, s * 0.85 - 0.07) * (1 - pulled), end = Math.min(tuck, Math.max(0, (w - s * 1.7) / 2 - 0.05));
+        for (let i = 0; i < (el.noChairs ? 0 : seats); i++) {
           const cx = x + s + ((w - 2 * s) / seats) * (i + 0.5);
-          chair(cx, y + s / 2, s, Math.PI); chair(cx, y + h - s / 2, s, 0);
+          chair(cx, y + s / 2 + tuck, s, Math.PI); chair(cx, y + h - s / 2 - tuck, s, 0);
         }
-        chair(x + s / 2, 0, s, Math.PI / 2); chair(x + w - s / 2, 0, s, -Math.PI / 2);
+        if (!el.noChairs) { chair(x + s / 2 + end, 0, s, Math.PI / 2); chair(x + w - s / 2 - end, 0, s, -Math.PI / 2); }
         rect(x + s * 0.85, y + s * 0.85, w - s * 1.7, h - s * 1.7, 0.04);
       } else return false;
       return true;

@@ -25,6 +25,7 @@
   const Household = typeof module !== 'undefined' && module.exports ? require('./household.js') : root.Household;
   const Interiors = typeof module !== 'undefined' && module.exports ? require('./interiors.js') : root.Interiors;
   const Laundry = typeof module !== 'undefined' && module.exports ? require('./laundry.js') : root.Laundry;
+  const Kids = typeof module !== 'undefined' && module.exports ? require('./kids.js') : root.Kids;
   const Garden = typeof module !== 'undefined' && module.exports ? require('./garden.js') : root.Garden;
   const Lamps = typeof module !== 'undefined' && module.exports ? require('./lamps.js') : root.Lamps;
   const Curtains = typeof module !== 'undefined' && module.exports ? require('./curtains.js') : root.Curtains;
@@ -637,6 +638,7 @@
     ...Household.DRAW,
     ...Interiors.DRAW,
     ...Laundry.DRAW,
+    ...Kids.DRAW,
     ...Garden.DRAW,
     /* A plain bed with no model of its own is drawn as the soft bed of its width. */
     bed(k) { (k.w < 1.15 ? Crafted.DRAW.kidbed : k.w < 1.65 ? Crafted.DRAW.ironbed : DRAW.softking)(k); },
@@ -692,18 +694,6 @@
     dine: (k) => Dining.draw3d(k),
 
     /* ---------- beds with frames ---------- */
-    bunk(k) {
-      const { hw, hd, w, h, box, C, rod } = k;
-      for (const x of [-hw + 0.035, hw - 0.035]) for (const y of [-hd + 0.035, hd - 0.035]) { rod([x, y, 0], [x, y, 1.74], 0.038, 0.038, C.wood); rod([x, y, 1.74], [x, y, 1.79], 0.045, 0.02, C.wood); }
-      [0.22, 1.2].forEach((z, i) => {
-        box(-hw + 0.02, -hd + 0.02, w - 0.04, h - 0.04, z, z + 0.09, C.wood);
-        made(k, 0, -hd + 0.06, hd - 0.06, w - 0.12, z + 0.08, { cover: i ? '#9fb0b8' : '#a9b39d', drop: 0.09, seed: 3 + i * 4 });
-        for (const y of [-hd + 0.035, hd - 0.035]) for (const up of [0.3, 0.45]) rod([-hw + 0.05, y, z + up], [hw - 0.05, y, z + up], 0.022, 0.022, C.wood);
-      });
-      for (const [x, y1] of [[-hw + 0.035, hd - 0.05], [hw - 0.035, hd - 0.68]]) for (const z of [1.5, 1.66]) rod([x, -hd + 0.05, z], [x, y1, z], 0.022, 0.022, C.wood);
-      for (const y of [hd - 0.62, hd - 0.28]) rod([hw - 0.01, y, 0], [hw - 0.01, y, 1.66], 0.022, 0.022, C.darkwood);
-      for (let z = 0.3; z < 1.5; z += 0.26) rod([hw - 0.01, hd - 0.62, z], [hw - 0.01, hd - 0.28, z], 0.017, 0.017, C.darkwood);
-    },
     fourposter(k) {
       const { el, hw, hd, w, h, box, C, rod } = k, T = softAt(k);
       for (const x of [-hw + 0.05, hw - 0.05]) for (const y of [-hd + 0.05, hd - 0.05]) {
@@ -776,29 +766,6 @@
       made(k, 0, -hd + 0.09, hd - 0.04, w - 0.3, 0.35, { cover: '#d8cfbe', throwC: '#8f9b80', drop: 0.11 });
       for (const x of [-hw + 0.2, hw - 0.24]) box(x, hd - 0.1, 0.04, 0.05, 0, 0.27, C.metal);
       box(-hw + 0.2, hd - 0.095, w - 0.4, 0.03, 0.04, 0.07, C.metal);
-    },
-    loft(k) {
-      const { hw, hd, w, h, box, C, rod, pad, plump, round } = k;
-      for (const x of [-hw + 0.035, hw - 0.035]) for (const y of [-hd + 0.035, hd - 0.035]) { rod([x, y, 0], [x, y, 1.78], 0.038, 0.038, C.wood); rod([x, y, 1.78], [x, y, 1.82], 0.045, 0.02, C.wood); }
-      box(-hw + 0.02, -hd + 0.02, w - 0.04, h - 0.04, 1.3, 1.4, C.wood);
-      made(k, 0, -hd + 0.06, hd - 0.06, w - 0.12, 1.39, { cover: '#9fb0b8', drop: 0.08 });
-      for (const y of [-hd + 0.035, hd - 0.035]) for (const z of [1.6, 1.74]) rod([-hw + 0.05, y, z], [hw - 0.05, y, z], 0.022, 0.022, C.wood);
-      for (const [x, y1] of [[-hw + 0.035, hd - 0.05], [hw - 0.035, hd - 0.68]]) for (const z of [1.6, 1.74]) rod([x, -hd + 0.05, z], [x, y1, z], 0.022, 0.022, C.wood);
-      for (const y of [hd - 0.62, hd - 0.28]) rod([hw - 0.01, y, 0], [hw - 0.01, y, 1.74], 0.022, 0.022, C.darkwood);
-      for (let z = 0.28; z < 1.55; z += 0.26) rod([hw - 0.01, hd - 0.62, z], [hw - 0.01, hd - 0.28, z], 0.017, 0.017, C.darkwood);
-      // the desk under the foot end, with its screen, keyboard, lamp and chair
-      box(-hw + 0.07, hd - 0.62, w - 0.2, 0.55, 0.72, 0.755, C.wood);
-      for (const x of [-hw + 0.08, hw - 0.17]) box(x, hd - 0.6, 0.03, 0.5, 0, 0.72, C.wood);
-      box(-hw + 0.24, hd - 0.555, 0.42, 0.025, 0.83, 1.09, C.black);
-      box(-hw + 0.43, hd - 0.55, 0.04, 0.015, 0.77, 0.84, C.metal);
-      box(-hw + 0.37, hd - 0.57, 0.16, 0.1, 0.755, 0.766, C.metal);
-      box(-hw + 0.26, hd - 0.36, 0.34, 0.13, 0.755, 0.77, C.white);
-      round(hw - 0.3, hd - 0.48, 0.045, 0.045, 0.755, 0.77, C.black); rod([hw - 0.3, hd - 0.48, 0.77], [hw - 0.34, hd - 0.44, 1.05], 0.008, 0.008, C.black); rod([hw - 0.34, hd - 0.44, 1.05], [hw - 0.42, hd - 0.4, 0.98], 0.035, 0.015, C.black);
-      plump(0, hd - 0.02, 0.4, 0.38, 0.43, 0.5, '#8f9b80', { seed: 4 });
-      pad(0, hd + 0.16, 0.36, 0.05, 0.56, 0.86, '#8f9b80', { r: 0.02, roll: 0.05, mat: 'plain' });
-      for (const x of [-0.15, 0.15]) rod([x, hd + 0.15, 0.45], [x, hd + 0.16, 0.6], 0.012, 0.012, C.metal);
-      rod([0, hd - 0.02, 0.08], [0, hd - 0.02, 0.43], 0.025, 0.025, C.metal);
-      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, x = Math.cos(a) * 0.24, y = hd - 0.02 + Math.sin(a) * 0.24; rod([0, hd - 0.02, 0.09], [x, y, 0.05], 0.018, 0.012, C.metal); round(x, y, 0.028, 0.028, 0, 0.045, C.black); }
     },
     /* A rocking chair: bent runners, turned legs, a shaped seat with a tied cushion, spindle back and curved arms. */
     rocker(k) {
@@ -1172,8 +1139,9 @@
       round(tx, ty, 0.06, 0.06, 0.03, 0.72, C.darkwood);
       round(tx, ty, Math.min(0.3, tw / 3), Math.min(0.3, td / 3), 0, 0.03, C.darkwood);
       pad(tx, ty, tw, td, 0.72, 0.76, C.wood, { r: 0.08, roll: 0.01, mat: 'grain' });
-      for (const t of [0.3, 0.72]) chair(-hw + deep + (w - deep) * t, hd - 0.22, 0.4, Math.PI);
-      chair(hw - 0.22, -hd + deep + (h - deep) * 0.4, 0.4, Math.PI / 2);
+      const out = Kids.pulled(k.el), seats = k.el.noChairs ? [] : [0.3, 0.72];
+      for (const t of seats) chair(-hw + deep + (w - deep) * t, hd - 0.34 + 0.12 * out, 0.4, Math.PI);
+      if (!k.el.noChairs) chair(hw - 0.34 + 0.12 * out, -hd + deep + (h - deep) * 0.4, 0.4, Math.PI / 2);
     },
 
     /* ---------- games ---------- */
@@ -1219,9 +1187,10 @@
         for (const y of [-h * 0.22, h * 0.02, h * 0.26]) { box(x - 0.018, y - 0.025, 0.036, 0.05, 0.76, 0.855, red ? '#a8322d' : '#2f4f8f'); round(x, y, 0.02, 0.02, 0.865, 0.895, red ? '#a8322d' : '#2f4f8f'); }
       }
     },
-    poker: ({ round, chair, hw, hd, w, h, C }) => {
+    poker: ({ k, round, chair, hw, hd, w, h, C }) => {
       const s = Math.min(w, h) * 0.2;
-      for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; chair(Math.cos(a) * (hw - s / 2), Math.sin(a) * (hd - s / 2), s + 0.08, a + Math.PI / 2, C.darkwood); }
+      const near = 0.82 + 0.18 * Kids.pulled(k.el);
+      if (!k.el.noChairs) for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; chair(Math.cos(a) * (hw - s / 2) * near, Math.sin(a) * (hd - s / 2) * near, s + 0.08, a + Math.PI / 2, C.darkwood); }
       round(0, 0, 0.09, 0.09, 0.04, 0.72, C.darkwood);
       round(0, 0, w * 0.16, h * 0.16, 0, 0.04, C.darkwood);
       round(0, 0, w * 0.34, h * 0.34, 0.72, 0.76, C.darkwood);
@@ -1251,13 +1220,14 @@
       table(hw - big * 0.72, hd - big * 0.72, big * 0.72, 0.42, C.marble);
     },
     desk: (k) => {
-      const { box, chair, hw, hd, w, h, C } = k, deep = h * 0.55, top = 0.75, edge = -hd + deep;
+      const { box, chair, hw, hd, w, h, C } = k, deep = h < 0.8 ? h : h * 0.55, top = 0.75, edge = -hd + deep;
       box(-hw, -hd, w, deep, top - 0.035, top, C.wood);
       for (const x of [-hw + 0.02, hw - 0.06]) for (const y of [-hd + 0.02, edge - 0.06]) box(x, y, 0.04, 0.04, 0, top - 0.035, C.black);
       box(hw - 0.46, -hd + 0.03, 0.4, deep - 0.08, top - 0.17, top - 0.035, C.wood); // a drawer under the top
       box(hw - 0.33, edge - 0.052, 0.14, 0.012, top - 0.11, top - 0.095, C.brass);
       computer(k, -w * 0.06, -hd + 0.13, top, Math.min(0.6, w * 0.46), deep);
-      chair(0, -hd + h * 0.79, Math.min(h * 0.42, 0.52), Math.PI, C.darkwood);
+      const size = Math.min(h * 0.42, 0.52), tucked = edge - size / 2 + 0.07;
+      if (h >= 0.8 && !k.el.noChairs) chair(0, tucked + (hd - size / 2 - tucked) * Kids.pulled(k.el), size, Math.PI, C.darkwood);
     },
     ldesk: (k) => {
       const { box, chair, hw, hd, w, h, C } = k, d = Math.min(0.65, w * 0.45, h * 0.45), top = 0.75;
@@ -1267,7 +1237,8 @@
       box(hw - d + 0.02, hd - 0.48, d - 0.04, 0.46, 0.04, top - 0.035, C.wood); // drawers at the end of the return
       for (const z of [0.1, 0.32, 0.54]) box(hw - d, hd - 0.44, 0.022, 0.38, z, z + 0.14, C.wood);
       computer(k, -hw + (w - d) * 0.55, -hd + 0.13, top, Math.min(0.55, (w - d) * 0.5), d);
-      chair(hw - d - 0.3, -hd + d + 0.32, Math.min(0.52, d * 0.8), Math.PI * 0.75, C.darkwood);
+      const near = 0.45 + 0.55 * Kids.pulled(k.el);
+      if (!k.el.noChairs) chair(hw - d - 0.3 * near, -hd + d + 0.32 * near, Math.min(0.52, d * 0.8), Math.PI * 0.75, C.darkwood);
     },
     drafting: ({ box, rod, round, b3, world, hw, hd, w, h, C }) => {
       const near = hd - h * 0.32, far = -hd + 0.04;
@@ -1303,11 +1274,12 @@
       for (const [x, c] of [[-w * 0.28, C.fabric], [0, C.white], [w * 0.26, '#8f9b80']]) pad(x, 0, w * 0.2, h * 0.6, 0.525, 0.66, c, { r: 0.04, roll: 0.035 }); // folded linen
       for (const x of [-w * 0.24, w * 0.22]) box(x - 0.16, -hd + 0.08, 0.32, h - 0.16, 0.185, 0.36, C.pot); // baskets
     },
-    kidstable: ({ box, round, pad, chair, hw, hd, w, h, C, rod }) => {
+    kidstable: ({ k, box, round, pad, chair, hw, hd, w, h, C, rod }) => {
       for (const x of [-w * 0.19, w * 0.19]) for (const y of [-h * 0.19, h * 0.19]) rod([x, y, 0], [x, y, 0.47], 0.02, 0.024, C.wood);
       pad(0, 0, w * 0.48, h * 0.48, 0.47, 0.51, C.wood, { r: 0.08, roll: 0.012, mat: 'grain' });
       const s = Math.min(w, h) * 0.24;
-      for (const [x, y, a, c] of [[0, -hd + s / 2, 0, '#8f9b80'], [hw - s / 2, 0, Math.PI / 2, '#b0694a'], [0, hd - s / 2, Math.PI, '#46566e'], [-hw + s / 2, 0, -Math.PI / 2, '#c9a227']]) {
+      const near = Math.max(s, w * 0.24 + 0.07 - s / 2), r = near + (hw - s / 2 - near) * Kids.pulled(k.el);
+      for (const [x, y, a, c] of k.el.noChairs ? [] : [[0, -r, 0, '#8f9b80'], [r, 0, Math.PI / 2, '#b0694a'], [0, r, Math.PI, '#46566e'], [-r, 0, -Math.PI / 2, '#c9a227']]) {
         const cos = Math.cos(a), sin = Math.sin(a), to = (px, py, z) => [x + px * cos - py * sin, y + px * sin + py * cos, z], q = s / 2 - 0.025;
         for (const px of [-q, q]) { rod(to(px, q, 0), to(px, q, 0.28), 0.014, 0.016, C.wood); rod(to(px, -q, 0), to(px, -q, 0.56), 0.014, 0.016, C.wood); }
         pad(x, y, s, s, 0.27, 0.31, C.wood, { r: 0.05, roll: 0.012, turn: a, mat: 'grain' });
@@ -1511,7 +1483,10 @@
   /* Heavy models replaced by our own drawing of the same piece, in 3D only. One whose pieces have been
      recoloured or removed by hand keeps its model, so that work is not lost. */
   const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa', 'furn-rm_toilet_square': 'boxtoilet', 'furn-rm_curtain_sheer': 'curtain',
-    'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed', 'real-p_stove': 'stove' }; // our own range, so its oven opens
+    'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed', 'real-p_stove': 'stove', // our own range, so its oven opens
+    // the downloaded bunk and loft beds drew ragged
+    'furn-rm_bunk_bed_oak_ladder': 'bunk', 'furn-rm_std_bunk_bed': 'bunk', 'furn-rm_loft_bed_oak_ladder': 'highsleeper',
+    'furn-rm_bunk_bed_dark_wood_stairs': 'widebunk', 'furn-rm_bunk_set_tower_slide': 'towerbunk' };
   const own = (el) => (el && el.style === 'model' && !Object.keys(el.parts || {}).some((k) => /^g\d$/.test(k)) ? OWN[el.model] || null : null);
 
   const Redrawn = { detail, own, made, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };

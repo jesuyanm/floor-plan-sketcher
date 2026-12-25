@@ -41,13 +41,18 @@
     const o = options(el), w = el.w, h = el.h;
     if (!o.base) return { o, rx: 0, ry: 0, places: [{ x: 0, y: 0, turn: 0 }], size: Math.min(w / 0.52, h / 0.55) };
     const reach = o.seats ? 0.3 : 0, rx = Math.max(0.25, w / 2 - reach), ry = Math.max(0.25, h / 2 - reach);
-    const places = Array.from({ length: o.seats }, (_, i) => {
-      const a = (i / o.seats) * TAU;
-      return { x: Math.sin(a) * (rx + 0.05), y: -Math.cos(a) * (ry + 0.05), turn: a };
-    });
     // many chairs round a small table are drawn narrower so they do not run into each other
-    const room = o.seats > 1 ? (Math.PI * (rx + ry + 0.1)) / o.seats : 1;
-    return { o, rx, ry, places, size: Math.max(0.75, Math.min(1, room / 0.54)) };
+    const room = o.seats > 1 ? (Math.PI * (rx + ry + 0.1)) / o.seats : 1, size = Math.max(0.75, Math.min(1, room / 0.54));
+    // pushed in under the top unless they have been pulled out, but never into each other
+    const out = el.open > 0 ? Math.min(100, el.open) / 100 : 0;
+    // armless chairs slide well under; arms stop at the edge of the top
+    const under = ['curved', 'tub', 'cloud', 'bucket', 'woven'].includes(o.chair) ? 0.08 * size : 0.08 - 0.27 * size;
+    const reachOf = (r) => { const near = Math.max(r + under, (o.seats * 0.5 * size) / TAU); return near + Math.max(0, r + 0.2 - near) * out; };
+    const places = Array.from({ length: el.noChairs ? 0 : o.seats }, (_, i) => {
+      const a = (i / o.seats) * TAU;
+      return { x: Math.sin(a) * reachOf(rx), y: -Math.cos(a) * reachOf(ry), turn: a };
+    });
+    return { o, rx, ry, places, size };
   }
 
   /* ---------- the plan ---------- */

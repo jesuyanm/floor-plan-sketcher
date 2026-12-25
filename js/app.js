@@ -2613,7 +2613,18 @@
     return state.elements.map((e) => (ids.has(e.id) ? { ...e, open: Math.min(M.doorSwing(e).max, Math.max(0, value)) } : e));
   }
 
+  /* Desks and tables that can be had with or without their chairs. */
+  const chairable = () => (pickedWall() ? [] : chosen().filter((e) => M.seating(e) && M.chaired({ ...e, noChairs: false })));
+  $('sel-chairs').addEventListener('change', (e) => {
+    const ids = new Set(chairable().map((el) => el.id));
+    commit(state.elements.map((el) => (ids.has(el.id) ? { ...el, noChairs: !e.target.checked } : el)));
+    refreshInspector();
+  });
+
   function refreshOpening(items) {
+    const tables = chairable();
+    $('sel-chairs-row').hidden = !tables.length;
+    $('sel-chairs').checked = tables.some((el) => !el.noChairs);
     const doors = pickedWall() ? [] : openingDoors();
     $('sel-open-row').hidden = !doors.length;
     if (!doors.length) return;
@@ -2624,7 +2635,9 @@
     $('sel-open').max = max;
     $('sel-open').value = value;
     $('sel-open-value').textContent = values.size > 1 ? 'Mixed' : `${value}${unit}`;
-    const steps = unit === '%' ? [['Closed', 0], ['Half', 50], ['Open', 100]]
+    const chairs = doors.every((e) => M.chaired(e));
+    $('sel-open-name').textContent = chairs ? 'Chairs pulled out' : 'How far open';
+    const steps = chairs ? [['Pushed in', 0], ['Half', 50], ['Pulled out', 100]] : unit === '%' ? [['Closed', 0], ['Half', 50], ['Open', 100]]
       : [0, 45, 90, 180].filter((v) => v <= max).map((v) => [v ? `${v}\u00b0` : 'Closed', v]);
     $('sel-open-choices').replaceChildren(...steps.map(([name, v]) => {
       const b = control('button', { type: 'button', textContent: name });

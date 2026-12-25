@@ -163,6 +163,25 @@
   f('Kids table and chairs', 'kidstable', 1.1, 1.1, 'kids table');
   f('Bean bag', 'beanbag', 0.8, 0.8, 'bean bag');
   f('Rocking chair', 'rocker', 0.7, 0.9, 'rocking chair');
+  // study desks: the chair sits tucked in, and How far open pulls it out
+  f('Kids study desk with chair', 'kdesk', 1.0, 0.95, 'kids desk|study desk|childs desk|homework desk');
+  f('Kids desk with shelves and pin board', 'kdesk', 1.1, 0.95, 'desk with hutch|kids desk with shelves', { unit: { kind: 'hutch' } });
+  f('Kids desk with a bookcase', 'kdesk', 1.25, 0.95, 'bookcase desk', { unit: { kind: 'books' } });
+  f('Height-adjustable kids desk, tilting top', 'kdesk', 1.0, 0.95, 'adjustable kids desk|tilt desk|growing desk', { unit: { kind: 'tilt' } });
+  f('Study desk for two children', 'kdesk', 1.8, 0.95, 'desk for two|double desk|twin desk', { unit: { kind: 'two' } });
+  f('Kids corner desk', 'kdesk', 1.35, 1.25, 'kids corner desk', { unit: { kind: 'corner' } });
+  f('Kids study desk, no chair', 'kdesk', 1.0, 0.55, 'desk without chair|kids desk no chair');
+  f('Kids desk with shelves, no chair', 'kdesk', 1.1, 0.55, 'hutch desk no chair', { unit: { kind: 'hutch' } });
+  f('Fold-down wall desk', 'folddesk', 0.8, 0.72, 'fold down desk|wall desk|folding desk', { lift: 0.68 });
+  f('Kids chair', 'kidchair', 0.36, 0.36, 'childs chair|kids chair');
+  f('Study pegboard, hung above a desk', 'kpegboard', 0.8, 0.14, 'pegboard|peg board', { lift: 1.0 });
+  f('Front-facing bookshelf', 'bookdisplay', 0.7, 0.3, 'book display|kids bookshelf|montessori bookshelf');
+  f('Toy storage with pull-out bins', 'toybins', 1.1, 0.4, 'toy storage|toy bins|cube storage');
+  f('Kids wardrobe', 'kidwardrobe', 0.8, 0.5, 'kids wardrobe|childs closet');
+  f('Art easel with paper roll', 'artdesk', 0.6, 0.55, 'easel|art easel|kids easel');
+  f('Play kitchen', 'playkitchen', 0.72, 0.36, 'play kitchen|toy kitchen');
+  f('Rocking horse', 'rockhorse', 0.88, 0.38, 'rocking horse');
+  f('Dollhouse', 'dollhouse', 0.72, 0.32, 'dollhouse|dolls house');
   f("Kids bed, pink floral bedding", 'appliance', 1.131, 2.283, "girls bed|pink bed|kids bed");
   f("Kids bed, white slatted wood, bare mattress", 'appliance', 1.04, 1.983, "white wooden bed|slatted bed");
   f("Kids house bed with a trundle", 'appliance', 1.185, 2.178, "house bed|montessori bed|trundle house bed");
@@ -565,6 +584,9 @@
   item('Long table', 'table', 2.4, 1.0);
   item('Bare round table', 'table', 1.1, 1.1, { round: true });
   item('Dining set for 4', 'table', 1.5, 1.7, { style: 'chairs' });
+  item('Dining table for 4, no chairs', 'table', 1.2, 0.8);
+  item('Dining table for 6, no chairs', 'table', 1.8, 0.95);
+  item('Dining table for 8, no chairs', 'table', 2.4, 1.1);
   item('Dining set for 6', 'table', 2.2, 1.7, { style: 'chairs', ...typed('dining table|dining set') });
   item('Dining set for 8', 'table', 2.9, 1.8, { style: 'chairs' });
   item('Dining set for 12', 'table', 4.0, 1.9, { style: 'chairs' });
@@ -722,19 +744,24 @@
   f("Dining chair, round bouclé back, black legs", 'appliance', 0.501, 0.584, "round back chair|boucle chair|shell chair");
   f("Dining chair, walnut frame, cream seat", 'appliance', 0.781, 0.815, "walnut chair|wood dining chair");
   f("Dining chair, dark wood, tall slatted back", 'appliance', 0.55, 0.555, "tall back chair|slatted chair|wood dining chair");
-  f("Dining set, oak table, six grey chairs", 'appliance', 3.241, 2.447, "dining set|dining table and chairs|oak dining set");
+  item('Dining set, oak table, six grey chairs', 'table', 2.4, 1.75, { style: 'chairs', ...typed("dining set|dining table and chairs|oak dining set") });
   f("Dining table, oak, carved top, 2 m", 'appliance', 2.01, 1.07, "dining table|oak table|wood table");
   f("Sideboard, dark wood on a brass frame, 2.4 m", 'appliance', 2.4, 0.45, "sideboard|credenza|media console|tv unit");
-  f("Bistro set, round table, two rattan chairs", 'appliance', 2.381, 0.898, "bistro set|cafe table|small dining set");
+  f('Bistro set, round table, two rattan chairs', 'dine', 1.4, 1.4, "bistro set|cafe table|small dining set", { dine: { base: 'column', top: 'marble', chair: 'woven', seats: 2 } });
   f("Dining armchair, walnut, open curved arms", 'appliance', 0.713, 0.77, "carver chair|dining armchair|walnut armchair");
-  f("Dining set, dark wood, six oval-back chairs", 'appliance', 1.71, 2.666, "dining set|oval back chairs|traditional dining set");
-  f("Dining set, dark wood table, white chairs", 'appliance', 1.844, 2.795, "dining set|white dining chairs");
+  item('Dining set, dark wood, six oval-back chairs', 'table', 2.5, 1.75, { style: 'chairs', ...typed("dining set|oval back chairs|traditional dining set") });
+  item('Dining set, dark wood table, white chairs', 'table', 2.5, 1.75, { style: 'chairs', ...typed("dining set|white dining chairs") });
   f("Dining armchair, woven frame, cream seat", 'appliance', 0.579, 0.535, "woven chair|rattan dining chair");
-  f("Dining set, rough wood table, pale chairs", 'appliance', 1.975, 1.525, "dining set|farmhouse table|rustic dining");
-  f("Dining set, grey top, eight white chairs", 'appliance', 3.062, 2.173, "dining set|eight seat dining|large dining table");
+  item('Dining set, rough wood table, pale chairs', 'table', 2.0, 1.6, { style: 'chairs', ...typed("dining set|farmhouse table|rustic dining") });
+  item('Dining set, grey top, eight white chairs', 'table', 3.0, 1.9, { style: 'chairs', ...typed("dining set|eight seat dining|large dining table") });
 
   group = 'Office';
   item('Desk and chair', 'table', 1.4, 1.2, { style: 'desk', ...typed('desk') });
+  item('Desk, no chair', 'table', 1.4, 0.7, { style: 'desk' });
+  item('Small desk, no chair', 'table', 1.0, 0.6, { style: 'desk' });
+  f('L-shaped desk, no chair', 'ldesk', 1.8, 1.6, 'l desk without chair', { noChairs: true });
+  f('Executive desk, no chairs', 'execdesk', 2.0, 1.7, 'executive desk without chairs', { noChairs: true });
+  f('Built-in desk, no chair', 'builtindesk', 2.4, 1.2, 'built in desk without chair', { noChairs: true });
   item('Small desk and chair', 'table', 1.0, 1.1, { style: 'desk' });
   f('L-shaped desk', 'ldesk', 1.8, 1.6, 'l desk|corner desk');
   f('Executive desk', 'execdesk', 2.0, 1.7, 'executive desk');
@@ -1620,7 +1647,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge kfridge kdishtop freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
     'Backsplashes and shelves': 'splashtile splashslab splashzellige splashvert potfiller oakshelves kshelf', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
     Decor: 'charcoalrug waverug', Lighting: 'pdbrassdome pdschool brasspendant branchlight domependant linearpendant jointlamp pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern pdbar pdglobebar pdshade', Electrical: 'outlet',
-    'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk', Bathroom: 'drawervanity showerdoor',
+    'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk kdesk folddesk kidchair bookdisplay toybins kidwardrobe artdesk playkitchen rockhorse dollhouse kpegboard', Bathroom: 'drawervanity showerdoor',
     Bedroom: 'wardrobe', 'Dividers and partitions': 'slatwall partition divider',
   };
   const BY_NAME = [[/stool|chair/i, 'Dining'], [/sink|\btap\b|pot filler/i, 'Sinks and taps'], [/hob\b|cooktop/i, 'Ranges and cooktops'], [/hood/i, 'Range hoods'],
@@ -1855,7 +1882,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
     if (entry.fill) base.fill = entry.fill;
-    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour']) if (entry[key]) base[key] = entry[key];
+    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'noChairs']) if (entry[key]) base[key] = entry[key];
     if (entry.type === 'window') { if (entry.tall) base.tall = entry.tall; if (entry.lift !== undefined) base.lift = entry.lift; }
     if (entry.stair) base.stair = { ...entry.stair };
     if (entry.cab) base.cab = entry.cab;
@@ -2013,9 +2040,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     delete next.open;
     delete next.model;
     // what made it look the way it did goes; what the new one is made of comes with it
-    for (const key of ['unit', 'isle', 'leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'winShape', 'winBars', 'winTrim', 'shutterColour']) delete next[key];
+    for (const key of ['unit', 'isle', 'leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'noChairs']) delete next[key];
     for (const key of ['unit', 'isle']) if (entry[key]) next[key] = { ...entry[key] };
-    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'cab', 'front', 'fill']) if (entry[key]) next[key] = entry[key];
+    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'cab', 'front', 'fill', 'noChairs']) if (entry[key]) next[key] = entry[key];
     next.item = entry.name;
     if (entry.real) return { ...next, ...make(entry, el.c), id: el.id, layer: el.layer, label: el.label, angle: el.angle, flip: el.flip };
     if (el.a) {
@@ -2091,6 +2118,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Single bed', 'top', 0), on('Small desk and chair', 'right', 0.9),
     on('Toy box', 'bottom', 0), on('Storage basket, woven wicker', 'bottom', 1.0),
     put('Bean bag', 1.7, 0.55), put('Ceiling light', 1.6, 1.5),
+  ]);
+  room('Kids’ study bedroom with bunk beds', 4.0, 3.4, 'Kids’ room', [
+    on('Single door', 'bottom', end(0.15)), on('Window', 'top', 0.55),
+    on('Bunk bed', 'left', 0), on('Kids desk with shelves and pin board', 'right', 0.1), on('Kids study desk with chair', 'right', 1.45),
+    on('Toy storage with pull-out bins', 'bottom', 0.15), on('Front-facing bookshelf', 'bottom', 1.4),
+    put('Rocking horse', 1.7, 1.7), put('Ceiling light', 2.0, 1.7),
   ]);
   room('Bathroom with tub', 2.4, 2.1, 'Bathroom', [
     on('Narrow door', 'right', end(0.1)), on('Small window', 'left', 0.9),
@@ -2398,7 +2431,10 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const DRAWN = ['Washing machine', 'Floor lamp', 'Bicycle',
     'Bunk bed', 'Day bed', 'Four-poster bed', 'Tall chest',
     'Vanity dresser', 'Coffee table', 'Round coffee table', 'Side table', 'Square table', 'Bare round table', 'Two-seat sofa', 'Three-seat sofa', 'Four-seat sofa',
-    'L-shaped sofa', 'Dishwasher', 'Rocking chair', 'Picnic table', 'Fire pit',];
+    'L-shaped sofa', 'Dishwasher', 'Rocking chair', 'Picnic table', 'Fire pit',
+    // drawn here so their chairs can be pushed in and pulled out
+    'Dining set, oak table, six grey chairs', 'Bistro set, round table, two rattan chairs', 'Dining set, dark wood, six oval-back chairs',
+    'Dining set, dark wood table, white chairs', 'Dining set, rough wood table, pale chairs', 'Dining set, grey top, eight white chairs'];
   if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && !DRAWN.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
 
   // these are drawn standing in pots now, and are named for them

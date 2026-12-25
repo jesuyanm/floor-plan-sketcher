@@ -984,8 +984,9 @@
       <label id="sel-rod-row" hidden>Curtain rod <select id="sel-rod"><option value="ball">Ball ends</option><option value="cap">Cap ends</option><option value="crystal">Crystal ends</option><option value="spear">Spear ends</option><option value="scroll">Scroll ends</option><option value="return">Returns to the wall</option><option value="pipe">Industrial pipe</option><option value="wood">Thick wooden pole</option></select></label>
       <label id="sel-rod-colour-row" hidden>Rod colour <select id="sel-rod-colour"><option value="brass">Brass</option><option value="black">Black</option><option value="nickel">Brushed nickel</option><option value="chrome">Chrome</option><option value="bronze">Bronze</option><option value="wood">Wood</option><option value="white">White</option><option value="none">Ceiling track, no rod</option></select></label>
       <label id="sel-leaf-row" hidden>Door style <select id="sel-leaf"><option value="">Shaker, two panels</option><option value="shaker1">Shaker, one panel</option><option value="shaker5">Shaker, five panels</option><option value="half">Shaker, half glass</option><option value="glass">Full glass</option><option value="flush">Plain flat</option><option value="sixpanel">Six panel</option><option value="archpanel">Arched panels</option><option value="craftsman">Craftsman</option><option value="french10">French, 10 panes</option><option value="french15">French, 15 panes</option><option value="frosted">Frosted glass</option><option value="reededglass">Reeded glass</option><option value="steelgrid">Black steel and glass</option><option value="steelarch">Black steel, arched</option><option value="lites3">Modern, three windows</option><option value="slimlite">Modern, slim window</option><option value="oval">Oval window</option><option value="fanlite">Fan window</option><option value="louvre">Louvred</option><option value="slats">Slatted wood</option><option value="planks">Plank</option><option value="zbrace">Barn, Z brace</option><option value="xbrace">Barn, X brace</option><option value="grooves">Grooved</option><option value="inlay">Brass inlay</option></select></label>
+      <label id="sel-chairs-row" class="row" hidden><input type="checkbox" id="sel-chairs"> With chairs</label>
       <div id="sel-open-row" class="choice">
-        <label>How far open <output id="sel-open-value"></output> <input type="range" id="sel-open" min="0" max="180" step="5"></label>
+        <label><span id="sel-open-name">How far open</span> <output id="sel-open-value"></output> <input type="range" id="sel-open" min="0" max="180" step="5"></label>
         <div id="sel-open-choices"></div>
       </div>
       <button type="button" id="sel-opening">Edit door or window…</button>
@@ -1279,6 +1280,7 @@
   <script src="js/household.js"></script>
   <script src="js/interiors.js"></script>
   <script src="js/laundry.js"></script>
+  <script src="js/kids.js"></script>
   <script src="js/garden.js"></script>
   <script src="js/plants.js"></script>
   <script src="js/doors.js"></script>

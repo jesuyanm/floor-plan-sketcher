@@ -1196,10 +1196,11 @@
   };
   add('table:desk', (k) => {
     const { x, y, w, h } = k, top = h * 0.55;
-    k.rect(x, y, w, top, 0.02);
-    screen(k, 0, y + top * 0.14, Math.min(0.6, w * 0.46));
-    if (top > 0.4) keyboard(k, 0, y + top - 0.18);
-    k.chair(0, y + h * 0.79, Math.min(h * 0.42, 0.55), 0);
+    const bare = h < 0.8, deep = bare ? h : top, size = Math.min(h * 0.42, 0.55), tucked = y + top - size / 2 + 0.07;
+    if (!bare && !k.el.noChairs) k.chair(0, tucked + (y + h - size / 2 - tucked) * Kids.pulled(k.el), size, 0);
+    k.rect(x, y, w, deep, 0.02);
+    screen(k, 0, y + deep * 0.14, Math.min(0.6, w * 0.46));
+    if (deep > 0.4) keyboard(k, 0, y + deep - 0.18);
   });
   add('standdesk', (k) => {
     k.rect(k.x, k.y, k.w, k.h, 0.03);
@@ -1225,14 +1226,19 @@
     k.shape([x, y], [x + w, y], [x + w, y + h], [x + w - d, y + h], [x + w - d, y + d], [x, y + d]);
     screen(k, x + (w - d) * 0.55, y + d * 0.16, Math.min(0.55, (w - d) * 0.5));
     keyboard(k, x + (w - d) * 0.55, y + d - 0.18);
-    k.chair(x + w - d - 0.3, y + d + 0.32, Math.min(0.52, d * 0.8), Math.PI / 4);
+    const near = 0.45 + 0.55 * Kids.pulled(k.el);
+    if (!k.el.noChairs) k.chair(x + w - d - 0.3 * near, y + d + 0.32 * near, Math.min(0.52, d * 0.8), Math.PI / 4);
   });
   add('execdesk', (k) => {
     const { x, y, w, h } = k, s = Math.min(0.55, h * 0.28);
     if (k.on('top')) k.rect(x, y + h * 0.26, w, h * 0.44, 0.04);
     for (const [id, left] of [['left', x], ['right', x + w * 0.76]]) if (k.on(id)) fine(k, () => k.rect(left + 0.04, y + h * 0.29, w * 0.24 - 0.08, h * 0.38, 0.015));
     if (k.on('screen')) { keyboard(k, 0, y + h * 0.55); screen(k, 0, y + h * 0.4, Math.min(0.55, w * 0.3)); }
-    if (k.on('chairs')) { k.chair(0, y + h - s / 2, s, 0); k.chair(-w * 0.22, y + s / 2, s * 0.9, Math.PI); k.chair(w * 0.22, y + s / 2, s * 0.9, Math.PI); }
+    if (k.on('chairs') && !k.el.noChairs) {
+      const out = Kids.pulled(k.el), mine = y + h * 0.7 - 0.2, theirs = y + h * 0.26 - 0.14;
+      k.chair(0, mine + (y + h - s / 2 - mine) * out, s, 0);
+      for (const side of [-1, 1]) k.chair(side * w * 0.14, theirs + (y + s / 2 - theirs) * out, s * 0.9, Math.PI);
+    }
   });
   add('printer', (k) => {
     const { x, y, w, h } = k;
@@ -1340,6 +1346,8 @@
   const Interiors = typeof module !== 'undefined' && module.exports ? require('./interiors.js') : root.Interiors;
   for (const style of Interiors.PLANS) add(style, (k) => Interiors.plan(k, style, k.el || {}, { line, dot }));
   const Laundry = typeof module !== 'undefined' && module.exports ? require('./laundry.js') : root.Laundry;
+  const Kids = typeof module !== 'undefined' && module.exports ? require('./kids.js') : root.Kids;
+  for (const style of Kids.PLANS) add(style, (k) => Kids.plan(k, style, k.el || {}, { line, dot }));
   for (const style of Laundry.PLANS) add(style, (k) => Laundry.plan(k, style, k.el || {}, { line, dot }));
   /* the built-out fireplaces and media walls */
   const Hearths = typeof module !== 'undefined' && module.exports ? require('./hearths.js') : root.Hearths;
@@ -1762,7 +1770,8 @@
     const side = Math.min(0.45, k.w * 0.22);
     if (k.on('top')) k.rect(k.x, k.y, k.w, k.h * 0.6);
     for (const [id, left] of [['left', k.x], ['right', -k.x - side]]) if (k.on(id)) { k.rect(left, k.y, side, k.h * 0.6); line(k, left, k.y + k.h * 0.3, left + side, k.y + k.h * 0.3); }
-    if (k.on('chair')) k.chair(0, k.y + k.h * 0.75, Math.min(0.5, k.h * 0.45), 0);
+    const size = Math.min(0.5, k.h * 0.45), tucked = k.y + k.h * 0.6 - size / 2 + 0.07;
+    if (k.on('chair') && !k.el.noChairs) k.chair(0, tucked + (-k.y - size / 2 - tucked) * Kids.pulled(k.el), size, 0);
   });
 
   /* ---------- pools ---------- */

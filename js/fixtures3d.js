@@ -317,6 +317,7 @@
       sq(-s * 0.46, -s * 0.46, s * 0.46, s * 0.46, 0.42, 0.47, C.fabric);
       sq(-s * 0.44, s * 0.4, s * 0.44, s * 0.48, 0.55, 0.88, C.wood);
     };
+    const out = el.open > 0 ? Math.min(100, el.open) / 100 : 0;
     const tableWithChairs = (seats) => {
       const top = 0.75, s = Math.min(0.42, Math.min(w, h) * 0.26);
       if (el.round || style === 'roundset') {
@@ -325,18 +326,21 @@
         round(0, 0, tr, tr, top - 0.04, top, C.wood);
         round(0, 0, 0.07, 0.07, 0.03, top - 0.04, C.darkwood);
         round(0, 0, Math.min(0.3, tr * 0.5), Math.min(0.3, tr * 0.5), 0, 0.03, C.darkwood);
-        for (let i = 0; i < n; i++) { const a = (i / n) * TAU; seatAt(Math.sin(a) * reach, -Math.cos(a) * reach, s, a + Math.PI); }
+        const near = Math.max(tr + 0.07 - s / 2, (n * s) / TAU), r = near + Math.max(0, reach - near) * out;
+        for (let i = 0; i < (el.noChairs ? 0 : n); i++) { const a = (i / n) * TAU; seatAt(Math.sin(a) * r, -Math.cos(a) * r, s, a + Math.PI); }
         return true;
       }
       const tx = -hw + s * 0.85, ty = -fr + s * 0.85, tw = w - s * 1.7, th = h - s * 1.7;
       box(tx, ty, tw, th, top - 0.04, top, C.wood);
       for (const [x, y] of [[tx + 0.05, ty + 0.05], [tx + tw - 0.09, ty + 0.05], [tx + 0.05, ty + th - 0.09], [tx + tw - 0.09, ty + th - 0.09]]) box(x, y, 0.04, 0.04, 0, top - 0.04, C.darkwood);
-      const n = Math.max(1, Math.floor((w - 2 * s) / (s * 1.15)));
+      if (el.noChairs) return true;
+      const n = Math.max(1, Math.floor((w - 2 * s) / (s * 1.15))), tuck = Math.max(0, s * 0.85 - 0.07) * (1 - out);
+      const end = Math.min(tuck, Math.max(0, tw / 2 - 0.05));
       for (let i = 0; i < n; i++) {
         const cx = -hw + s + ((w - 2 * s) / n) * (i + 0.5);
-        seatAt(cx, -fr + s / 2, s, Math.PI); seatAt(cx, fr - s / 2, s, 0);
+        seatAt(cx, -fr + s / 2 + tuck, s, Math.PI); seatAt(cx, fr - s / 2 - tuck, s, 0);
       }
-      seatAt(-hw + s / 2, 0, s, Math.PI / 2); seatAt(hw - s / 2, 0, s, -Math.PI / 2);
+      seatAt(-hw + s / 2 + end, 0, s, Math.PI / 2); seatAt(hw - s / 2 - end, 0, s, -Math.PI / 2);
       return true;
     };
 
@@ -442,7 +446,8 @@
       const s = Math.min(0.45, h * 0.2), n = Math.max(2, Math.round((w - 0.6) / 0.7));
       box(-hw + 0.3, -fr + s * 0.9, w - 0.6, h - s * 1.8, 0.71, 0.75, C.wood);
       for (const x of [-hw + 0.5, hw - 0.5 - 0.1]) box(x, -fr + s * 1.2, 0.1, h - s * 2.4, 0, 0.71, C.darkwood);
-      for (let i = 0; i < n; i++) { const cx = -hw + 0.3 + ((w - 0.6) / n) * (i + 0.5); seatAt(cx, -fr + s / 2, s, Math.PI); seatAt(cx, fr - s / 2, s, 0); }
+      const tuck = Math.max(0, s * 0.9 - 0.07) * (1 - out);
+      for (let i = 0; i < (el.noChairs ? 0 : n); i++) { const cx = -hw + 0.3 + ((w - 0.6) / n) * (i + 0.5); seatAt(cx, -fr + s / 2 + tuck, s, Math.PI); seatAt(cx, fr - s / 2 - tuck, s, 0); }
       return true;
     }
     if (type === 'toilet' || style === 'adatoilet') return toilet();

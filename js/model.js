@@ -169,14 +169,21 @@
     'dryer', 'washstack', 'washtower', 'washpair', 'washpedestal', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity',
     'vanitytower', 'kbase', 'kcorner', 'ksink', 'ktower', 'kpantry', 'kfridge', 'legvanity', 'roundvanity', 'slabvanity', 'closetlit',
     'laundrysink', 'lniche', 'lcounter', 'turnisland', 'archpantry', 'dishwasher',
-    'range', 'krange', 'stove', 'microwave',
+    'range', 'krange', 'stove', 'microwave', 'bunk', 'stairbunk', 'widebunk', 'toybins', 'kidwardrobe', 'playkitchen',
   ]) OPENS[style] = 0;
+  OPENS.folddesk = 100;
+  /* Tables and desks that come with chairs: for these the same control pulls the chairs out. */
+  const SEATING = ['chairs', 'dine', 'desk', 'ldesk', 'execdesk', 'builtindesk', 'kidstable', 'nook', 'poker', 'conference', 'roundset', 'kdesk', 'loft'];
+  for (const style of SEATING) OPENS[style] = 0;
+  const seating = (el) => SEATING.includes(el.style || '') && !(el.dine && (el.dine.base === '' || el.dine.seats === 0));
+  const chaired = (el) => seating(el) && !el.noChairs && !(['desk', 'kdesk'].includes(el.style) && el.h < 0.8 && (el.unit || {}).kind !== 'corner');
   function doorSwing(el) {
     const style = el.style || '';
     const degrees = (usual, max) => ({ unit: '\u00b0', usual, max });
     const share = (usual) => ({ unit: '%', usual, max: 100 });
     if (el.type === 'sliding') return share(0);
     if (el.type !== 'door') {
+      if (SEATING.includes(style) && !chaired(el)) return null; // no chairs to move
       if (style === 'model' && el.model === 'real-p_stove') return share(0); // drawn as a range
       let usual = style === 'khood' && el.unit && el.unit.type === 'otr' ? 0 : OPENS[style || el.type]; // a microwave over the range
       if (usual === undefined || OPENINGS.includes(el.type) || (style === 'l' && el.type !== 'counter')) return null;
@@ -359,7 +366,7 @@
     groupOf, within, imageAt, newLayer, visibleElements, editableElements,
     uid, TYPE_NAMES, LINEAR, BOXED, KEYWORDS, arcOf, wallLine, ring, outline, center, convert, applyLabel,
     hitTest, translate, wallSegments, distanceToEdges,
-    GROUND, isGround, doorSwing, doorOpen, nameShown, hiddenNotes, JAMB, sizedDoor, doorSize, doorLeaf,
+    GROUND, isGround, seating, chaired, doorSwing, doorOpen, nameShown, hiddenNotes, JAMB, sizedDoor, doorSize, doorLeaf,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Model;
