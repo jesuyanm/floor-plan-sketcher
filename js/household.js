@@ -141,7 +141,7 @@
       box(0.128, back + 0.02, 0.012, 0.004, 1.185 + up0, 1.193 + up0, '#c8553d');
       // the board turns on a pin at its foot, from upright in the cabinet to level
       const tip = share * (Math.PI / 2), up = Math.cos(tip), out = Math.sin(tip), y0 = back + 0.08;
-      const long = Math.min(h - 0.08, 0.78 + out * (h - 0.86));
+      const full = k.el.reach || h, long = Math.min(full - 0.08, 0.78 + out * (full - 0.86));
       const on = (x, r, t) => [x, y0 + r * out + t * up, z + r * up - t * out];
       const half = (t) => 0.165 * (t < 0.5 ? 1 : 1 - 0.8 * ((t - 0.5) / 0.5) ** 1.7) * (t > 0.985 ? 0.55 : 1);
       const ts = [0, 0.015, 0.1, 0.3, 0.5, 0.62, 0.72, 0.82, 0.9, 0.96, 0.985, 1];

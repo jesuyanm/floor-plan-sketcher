@@ -85,7 +85,8 @@
     const elements = (Array.isArray(data.elements) ? data.elements : []).filter(isElement)
       .map((e) => (ids.has(e.layer) ? e : { ...e, layer: layers[0].id }))
       // floors over stairs were once kept as furniture
-      .map((e) => (e.style === 'floorfill' && e.type === 'furniture' ? { ...e, type: 'floorover' } : e));
+      .map((e) => (e.style === 'floorfill' && e.type === 'furniture' ? { ...e, type: 'floorover' } : e))
+      .map(M.folded);
     const active = ids.has(data.active) ? data.active : layers[layers.length - 1].id;
     return { elements, layers, active };
   }
@@ -164,7 +165,7 @@
     history.future.length = 0;
     if (floors) Object.assign(state, floors); // another floor, or other floors, come with it
     // walls drawn inside a room close off spaces that can be named on their own
-    state.elements = window.Spaces.sync(fallen(next), state.wallThickness);
+    state.elements = window.Spaces.sync(fallen(next.map(M.folded)), state.wallThickness);
     state.layers = layers;
     noteChange();
     changed();
@@ -2625,7 +2626,7 @@
 
   function openAs(value) {
     const ids = new Set(openingDoors().map((e) => e.id));
-    return state.elements.map((e) => (ids.has(e.id) ? { ...e, open: Math.min(M.doorSwing(e).max, Math.max(0, value)) } : e));
+    return state.elements.map((e) => (ids.has(e.id) ? M.folded({ ...e, open: Math.min(M.doorSwing(e).max, Math.max(0, value)) }) : e));
   }
 
   /* Desks and tables that can be had with or without their chairs. */
@@ -2731,6 +2732,9 @@
     $('sel-leaf-row').hidden = !(chosen.length && chosen.every((el) => el.type === 'door' && el.style !== 'garage' && el.style !== 'accordion' && el.style !== 'revolving'));
     const hung = chosen.length > 0 && chosen.every((el) => el.style === 'curtain' && ['drapes', 'rod'].includes((el.unit && el.unit.curtain && el.unit.curtain.kind) || 'drapes'));
     $('sel-rod-row').hidden = $('sel-rod-colour-row').hidden = !hung;
+    const blinds = chosen.length > 0 && chosen.every((el) => el.style === 'curtain' && window.Curtains.DEPTH[window.Curtains.optionsOf(el).kind]);
+    $('sel-mount-row').hidden = !blinds;
+    if (blinds) $('sel-mount').value = chosen.every((el) => window.Curtains.optionsOf(el).mount === 'inside') ? 'inside' : '';
     if (hung) {
       const rod = (el, key, usual) => (el.unit && el.unit.curtain && el.unit.curtain[key]) || usual;
       for (const [id, key, usual] of [['sel-rod', 'finial', 'ball'], ['sel-rod-colour', 'metal', 'brass']]) $(id).value = chosen.every((el) => rod(el, key, usual) === rod(chosen[0], key, usual)) ? rod(chosen[0], key, usual) : '';
@@ -2991,6 +2995,25 @@
     $(id).addEventListener('change', (e) => commit(state.elements.map((el) => (selected.has(el.id)
       ? { ...el, unit: { ...el.unit, curtain: { ...((el.unit && el.unit.curtain) || { kind: 'drapes' }), [key]: e.target.value } } } : el))));
   }
+  $('sel-mount').addEventListener('change', (e) => {
+    const inside = e.target.value === 'inside';
+    let why = '';
+    commit(state.elements.map((el) => {
+      if (!selected.has(el.id) || el.style !== 'curtain') return el;
+      const fit = window.Mesh3D.insideMount(el, state.elements, state.wallThickness, climb());
+      if (inside) { why = why || fit.why || ''; return fit.el || el; }
+      const { mount, ...rest } = window.Curtains.optionsOf(el);
+      const next = { ...el, unit: { ...el.unit, curtain: rest } };
+      if (mount !== 'inside' || !fit.window) return next;
+      // back out on the wall face, a little larger than the window all round
+      const host = window.Mesh3D.insideMount(el, state.elements, state.wallThickness, climb()), w = fit.window;
+      const inward = { x: -Math.sin(el.angle || 0), y: Math.cos(el.angle || 0) }, mid = G.mid(w.a, w.b);
+      return { ...next, w: G.dist(w.a, w.b) + 0.1, h: 0.1, c: G.add(mid, G.mul(inward, (state.wallThickness || 0.15) / 2 + 0.07)),
+        lift: Math.max(0, host.el.lift - 0.07), tall: host.el.tall + 0.2 };
+    }));
+    if (why) say(why);
+    refreshInspector();
+  });
   $('sel-styled').addEventListener('change', (e) => setFinish('styled', e.target.checked ? undefined : false));
   for (const [id, key] of TRIM_FIELDS) {
     $(id).addEventListener('change', (e) => onRooms((el) => {
@@ -4240,7 +4263,14 @@
 
   /* ---------- door and window editor ---------- */
 
-  const OE_KEYS = ['frame', 'panes', 'glaze', 'bars', 'leaf', 'winShape', 'winBars', 'winTrim'];
+  const OE_KEYS = ['frame', 'panes', 'glaze', 'bars', 'leaf', 'winShape', 'winBars', 'winTrim', 'casing'];
+  $('oe-casing').replaceChildren(...window.Mesh3D.CASINGS.map(([value, name]) => new Option(name, value)));
+  const trimDoors = (d) => d.style !== 'garage' && d.style !== 'revolving' && d.style !== 'barn';
+  /* How big the whole thing is, trim and all, beside the size that was typed. */
+  function casingWords() {
+    const d = editing.draft, c = window.Mesh3D.casingOf(d), opening = G.dist(d.a, d.b);
+    $('oe-overall').textContent = !trimDoors(d) ? '' : `${M.sizedDoor(d) ? `${lengthText(M.doorSize(d))} door, ` : ''}${lengthText(opening)} opening in the wall, ${lengthText(opening + 2 * c.w)} across the trim.`;
+  }
   let editing = null;
   function ensureThumbGl() {
     if (thumbGl) return;
@@ -4279,6 +4309,10 @@
     $('oe-bars-row').hidden = !window_;
     $('oe-leaf-row').hidden = window_;
     if (d.type === 'sliding' && !d.leaf) $('oe-leaf').value = 'glass'; // the plain one is all glass
+    $('oe-casingW').value = d.casingW > 0 ? lengthText(d.casingW) : '';
+    $('oe-casing-all').checked = false;
+    for (const id of ['oe-casing-row', 'oe-casingW-row', 'oe-casing-all-row']) $(id).hidden = !trimDoors(d);
+    casingWords();
     for (const key of ['winShape', 'winBars', 'winTrim']) $(`oe-${key}-row`).hidden = !window_;
     $('opening-edit').showModal();
     paintOpeningPreview();
@@ -4286,6 +4320,7 @@
   function opening(change) {
     if (!editing) return;
     editing.draft = change(editing.draft);
+    casingWords();
     paintOpeningPreview();
   }
   const sizeField = (id, key) => $(id).addEventListener('input', (e) => {
@@ -4295,6 +4330,7 @@
   });
   sizeField('oe-height', 'tall');
   sizeField('oe-sill', 'lift');
+  sizeField('oe-casingW', 'casingW');
   $('oe-width').addEventListener('input', (e) => {
     const value = U.parseLength(e.target.value.trim(), state.units);
     if (!(value >= 0.2 && value <= 20)) return;
@@ -4312,7 +4348,16 @@
   $('oe-ok').addEventListener('click', () => {
     if (editing) {
       const { id, draft } = editing;
-      replaceElement(id, draft);
+      if ($('oe-casing-all').checked) { // the same trim round every door and window
+        commit(state.elements.map((el) => {
+          if (el.id === id) return draft;
+          if (!['door', 'sliding', 'opening', 'window'].includes(el.type)) return el;
+          const next = { ...el };
+          for (const key of ['casing', 'casingW']) if (draft[key]) next[key] = draft[key]; else delete next[key];
+          return next;
+        }));
+        refreshInspector();
+      } else replaceElement(id, draft);
       say('Updated.');
     }
     editing = null;

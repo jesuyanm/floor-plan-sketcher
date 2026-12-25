@@ -389,7 +389,15 @@
     const tall = el.tall > 0 ? el.tall : USUAL;
     for (const part of parts(o, w, tall, h)) {
       const model = part.model || part, shift = part.z || 0;
-      b3.mesh(model, (x, y, z) => { const p = at(x, z + shift); return [p.x, base + y, p.y]; });
+      // inside a window it is packed into the depth of the ledge, its back to the glass
+      let back = 0, squeeze = 1;
+      if (o.mount === 'inside') {
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 2; i < model.pos.length; i += 3) { lo = Math.min(lo, model.pos[i]); hi = Math.max(hi, model.pos[i]); }
+        squeeze = Math.min(1, h / (hi - lo || 1));
+        back = -h / 2 - lo * squeeze;
+      }
+      b3.mesh(model, (x, y, z) => { const p = at(x, z * squeeze + shift + back); return [p.x, base + y, p.y]; });
     }
   }
 
@@ -416,8 +424,11 @@
     else wave(-w / 2, w / 2, w / 0.17, deep);
   }
 
+  /* How deep a ledge each kind of blind needs to hang inside a window, in metres. Others hang outside. */
+  const DEPTH = { roller: 0.038, venetian: 0.05, shutters: 0.064, cellular: 0.025, pleated: 0.022, roman: 0.04, zebra: 0.05, cassette: 0.06, matchstick: 0.035, austrian: 0.05, balloon: 0.06, cafe: 0.022 };
+
   const DRAW = { curtain: ({ k }) => draw3d(k) };
-  const Curtains = { DRAW, plan, make, parts, optionsOf, sheet };
+  const Curtains = { DRAW, DEPTH, plan, make, parts, optionsOf, sheet };
   if (typeof module !== 'undefined' && module.exports) module.exports = Curtains;
   else root.Curtains = Curtains;
 })(this);

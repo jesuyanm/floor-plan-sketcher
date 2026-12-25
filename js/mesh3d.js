@@ -15,6 +15,7 @@
   const Walk = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.Walk;
   const Doors = node ? require('./doors.js') : root.Doors;
   const Windows = node ? require('./windows.js') : root.Windows;
+  const Curtains = node ? require('./curtains.js') : root.Curtains;
   const Fl = node ? require('./floors.js') : root.Floors;
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
@@ -510,8 +511,9 @@
     if (el.type === 'window') {
       const sill = el.lift >= 0 && el.lift < wall ? el.lift : el.style === 'high' ? wall - 0.7 : el.style === 'picture' ? 0.5 : 0.9;
       // taken to the ceiling: right up to it, casing and all, or stopping under a moulding that finishes it off
-      if (el.winTop === 'full') return [sill, wall - 0.066];
-      if (el.winTop === 'crown') return [sill, wall - 0.2];
+      const casing = casingOf(el);
+      if (el.winTop === 'full') return [sill, wall - casing.w - 0.0025];
+      if (el.winTop === 'crown') return [sill, wall - casing.w - 0.1365];
       return [sill, Math.min(wall, sill + (el.tall > 0 ? el.tall : el.style === 'high' ? 0.5 : el.style === 'picture' ? 1.6 : 1.2))];
     }
     const garage = el.style === 'garage';
@@ -843,8 +845,82 @@
     }
   }
 
+  /* ---------- trim ---------- */
+  const CASINGS = [['', 'Standard, with a small cap'], ['flat', 'Flat modern'], ['craftsman', 'Craftsman, deep header'], ['colonial', 'Colonial, stepped'], ['rosette', 'Corner blocks and plinths'], ['none', 'No trim, drywall edge']];
+  /* The trim round one door or window: its design and how wide it is (2 1/2 in unless chosen). */
+  const casingOf = (el) => ({ style: el.casing || '', w: el.casing === 'none' ? 0 : el.casingW >= 0.02 && el.casingW <= 0.2 ? el.casingW : 0.0635 });
+  /* The casing laid on both faces of the wall round the opening from a to b, outside it, so the opening keeps its
+     width. `head` is the top of the opening, `foot` where the legs start, `t` the wall's thickness. */
+  function trimAround(b3, el, { a, b, u, n, foot, head, t, colour }) {
+    const { style, w: cw } = casingOf(el);
+    if (style === 'none') return;
+    for (const way of [-1, 1]) {
+      // a board on this face, from `from` to `to` metres beyond each end of the opening, standing `proud` of it
+      const board = (p, q, proud, y0, y1) => {
+        const off = G.mul(n, way * (t / 2 + proud / 2));
+        slab(b3, G.add(p, off), G.add(q, off), proud, y0, y1, colour);
+      };
+      const at = (end, out) => (end ? G.add(b, G.mul(u, out)) : G.sub(a, G.mul(u, out)));
+      const leg = (from, to, proud, top) => { for (const end of [0, 1]) board(at(end, end ? from : to), at(end, end ? to : from), proud, foot, top); };
+      const across = (out, proud, y0, y1) => board(at(0, out), at(1, out), proud, y0, y1);
+      if (style === 'colonial') {
+        leg(0, cw * 0.62, 0.012, head + cw * 0.62); leg(cw * 0.62, cw, 0.028, head + cw);
+        across(0, 0.012, head, head + cw * 0.62); across(cw * 0.62, 0.028, head + cw * 0.62, head + cw);
+      } else if (style === 'craftsman') {
+        leg(0, cw, 0.019, head);
+        across(cw + 0.012, 0.03, head, head + 0.02);
+        across(cw, 0.022, head + 0.02, head + 0.02 + cw * 1.5);
+        across(cw + 0.03, 0.045, head + 0.02 + cw * 1.5, head + 0.05 + cw * 1.5);
+      } else if (style === 'rosette') {
+        leg(0, cw, 0.019, head);
+        across(0, 0.019, head, head + cw);
+        for (const end of [0, 1]) {
+          board(at(end, end ? -0.006 : cw + 0.006), at(end, end ? cw + 0.006 : -0.006), 0.03, head - 0.006, head + cw + 0.006);
+          if (foot < 0.01) board(at(end, end ? -0.004 : cw + 0.004), at(end, end ? cw + 0.004 : -0.004), 0.028, 0, 0.16);
+        }
+      } else {
+        const proud = style === 'flat' ? 0.019 : 0.022;
+        leg(0, cw, proud, head + cw);
+        across(0, proud, head, head + cw);
+        if (!style) across(cw + 0.02, proud + 0.014, head + cw, head + cw + 0.02);
+      }
+    }
+  }
+  /* How thick the wall holding an opening is, and which way indoors is (null when both or neither side is a room). */
+  function hostOf(el, elements, usual) {
+    const mid = G.mid(el.a, el.b), u = G.unit(G.sub(el.b, el.a)), n = { x: -u.y, y: u.x };
+    let best = null;
+    for (const wall of M.wallSegments(elements)) {
+      const d = G.projectOnSegment(mid, wall.a, wall.b).distance;
+      if (d < 0.25 && (!best || d < best.d)) best = { d, t: wall.t || usual };
+    }
+    const rooms = elements.filter((e) => e.type === 'room' && !e.zone).map((r) => M.ring(r));
+    const [one, two] = [1, -1].map((k) => rooms.some((r) => G.pointInPolygon(G.add(mid, G.mul(n, k * 0.3)), r)));
+    return { t: best ? best.t : usual, inward: one === two ? null : G.mul(n, one ? 1 : -1), u, mid };
+  }
+  /* A window is set toward the outside of its wall, which leaves the ledge indoors that blinds sit in. */
+  const LINER = 0.019, GLASS = 0.035;
+  const setBack = (t) => Math.max(0, t / 2 - 0.045);
+  /* A blind fitted inside the nearest window: { el } as it then lies, or { why } it cannot. */
+  function insideMount(curtain, elements, usual = W.DEFAULT, tall = 2.4) {
+    const windows = elements.filter((e) => e.type === 'window' && e.style !== 'gablewall' && !Windows.shaped(e));
+    const near = windows.map((w) => ({ w, d: G.dist(curtain.c, G.mid(w.a, w.b)) })).sort((p, q) => p.d - q.d)[0];
+    if (!near || near.d > 0.8) return { why: 'Put the blind on or beside a window first.' };
+    const host = hostOf(near.w, elements, usual), kind = Curtains.optionsOf(curtain).kind || 'drapes';
+    const need = Curtains.DEPTH[kind];
+    const inch = (v) => `${Math.round((v / 0.0254) * 10) / 10} in`;
+    if (!need) return { why: 'Curtains and this kind of blind hang outside the window.' };
+    if (!host.inward) return { why: 'This window is not in the wall of a room, so it has no inside.' };
+    const ledge = host.t / 2 + setBack(host.t) - GLASS;
+    if (ledge < need - 0.001) return { why: `The ledge inside this window is ${inch(ledge)} deep and this blind needs ${inch(need)}. Keep it outside, or make the wall thicker.` };
+    const [low, high] = heights(near.w, tall), wide = G.dist(near.w.a, near.w.b) - 2 * LINER - 0.03;
+    const c = G.add(host.mid, G.mul(host.inward, -setBack(host.t) + GLASS + ledge / 2));
+    return { window: near.w, ledge, el: { ...curtain, c, w: wide, h: ledge, angle: Math.atan2(host.inward.y, host.inward.x) - Math.PI / 2,
+      lift: low + 0.015, tall: high - low - LINER - 0.018, unit: { ...curtain.unit, curtain: { ...Curtains.optionsOf(curtain), mount: 'inside' } } } };
+  }
+
   /* The leaf of a door or the pane of a window, standing in its opening. */
-  function filling(b3, el, tall) {
+  function filling(b3, el, tall, host = { t: W.DEFAULT, inward: null }) {
     let d = G.sub(el.b, el.a), width = G.len(d);
     const u = G.unit(d), n = { x: -u.y, y: u.x };
     const [low, high] = heights(el, tall);
@@ -865,29 +941,36 @@
       archway(b3, el, at, n, width, arch(width, high), el.frame === 'plaster' ? null : frameColour);
     } else if (M.sizedDoor(el) && width > 0.2) {
       // a slim jamb lines the opening, and the casing is laid on the wall face round it, clear of the door
-      const jamb = M.JAMB, depth = 0.17, casing = 0.0635;
-      for (const [a, b] of [[el.a, G.add(el.a, G.mul(u, jamb))], [G.sub(el.b, G.mul(u, jamb)), el.b]]) slab(b3, a, b, 0.13, low, high + 0.0254, frameColour);
-      slab(b3, el.a, el.b, 0.13, high, high + 0.0254, frameColour);
-      slab(b3, G.sub(el.a, G.mul(u, casing)), el.a, depth, low, high + 0.0254, frameColour);
-      slab(b3, el.b, G.add(el.b, G.mul(u, casing)), depth, low, high + 0.0254, frameColour);
-      slab(b3, G.sub(el.a, G.mul(u, casing + 0.02)), G.add(el.b, G.mul(u, casing + 0.02)), depth + 0.02, high + 0.0254, high + 0.0254 + casing, frameColour);
+      const jamb = M.JAMB, deep = host.t + 0.004;
+      for (const [a, b] of [[el.a, G.add(el.a, G.mul(u, jamb))], [G.sub(el.b, G.mul(u, jamb)), el.b]]) slab(b3, a, b, deep, low, high + 0.0254, frameColour);
+      slab(b3, el.a, el.b, deep, high, high + 0.0254, frameColour);
+      trimAround(b3, el, { a: el.a, b: el.b, u, n, foot: low, head: high + 0.0254, t: host.t, colour: frameColour });
     } else if (el.style !== 'garage' && width > 0.2 && !Windows.shaped(el)) {
-      const depth = 0.17; // the casing stands a little proud of the wall on both sides
-      slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, high + 0.02, frameColour);
-      slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, depth, low, high + 0.02, frameColour);
-      // a flat head flush with the jambs and one cap over it: each more strip is two more lines down the casing
-      slab(b3, el.a, el.b, depth, high, high + 0.045, frameColour);
-      slab(b3, G.sub(el.a, G.mul(u, 0.025)), G.add(el.b, G.mul(u, 0.025)), depth + 0.03, high + 0.045, high + 0.065, frameColour);
-      if (el.type === 'window') {
-        slab(b3, G.sub(el.a, G.mul(u, 0.05)), G.add(el.b, G.mul(u, 0.05)), 0.24, low - 0.03, low + 0.02, frameColour); // the sill
+      const deep = host.t + 0.004, window_ = el.type === 'window';
+      // boards lining the opening right through the wall
+      slab(b3, el.a, G.add(el.a, G.mul(u, LINER)), deep, low, high, frameColour);
+      slab(b3, G.sub(el.b, G.mul(u, LINER)), el.b, deep, low, high, frameColour);
+      slab(b3, el.a, el.b, deep, high - LINER, high, frameColour);
+      trimAround(b3, el, { a: el.a, b: el.b, u, n, foot: low, head: high, t: host.t, colour: frameColour });
+      if (window_) { // the stool under it, proud of the casing on both sides
+        const out = casingOf(el).w + 0.015;
+        slab(b3, G.sub(el.a, G.mul(u, out)), G.add(el.b, G.mul(u, out)), host.t + (casingOf(el).w ? 0.08 : 0.012), low - 0.025, low + 0.012, frameColour);
       }
     }
     if (el.type === 'window' && el.winTop === 'crown' && el.style !== 'gablewall') { // a frieze and a stepped cornice up to the ceiling
+      const cw = casingOf(el).w, lift = cw - 0.065, more = host.t - 0.15;
       for (const [from, to, depth, out] of [[0.065, 0.13, 0.18, 0.04], [0.13, 0.155, 0.21, 0.055], [0.155, 0.18, 0.235, 0.07], [0.18, 0.2, 0.26, 0.085]]) {
-        slab(b3, G.sub(el.a, G.mul(u, out)), G.add(el.b, G.mul(u, out)), depth, high + from, Math.min(tall, high + to), frameColour);
+        slab(b3, G.sub(el.a, G.mul(u, out + lift)), G.add(el.b, G.mul(u, out + lift)), depth + Math.max(0, more), high + from + lift, Math.min(tall, high + to + lift), frameColour);
       }
     }
     if (el.type === 'opening') return;
+    if (el.type === 'window') { // the sash and glass stand back toward the outside, inside the lining
+      const back = host.inward ? G.mul(host.inward, -setBack(host.t)) : { x: 0, y: 0 };
+      const inset = Windows.shaped(el) ? { x: 0, y: 0 } : G.mul(u, LINER);
+      el = { ...el, a: G.add(G.add(el.a, back), inset), b: G.sub(G.add(el.b, back), inset) };
+      d = G.sub(el.b, el.a);
+      width = G.len(d);
+    }
     if (Windows.has(el)) { Windows.place(b3, el, el.a, el.b, low, high, FRAMES[el.frame] || C.frame); return; }
     if (el.type === 'window' && shapedWindow(b3, el, { low, high, width, u, n, at })) return;
     if (el.type === 'window') {
@@ -2000,7 +2083,7 @@
     const zones = elements.filter((e) => e.type === 'room' && e.zone);
     const zoneRoofs = zones.filter((z) => z.ceiling).flatMap((z) => triangulate(without(M.ring(z))));
     const seams = Kitchen.seams(elements), touching = new Set(seams.flatMap((s) => [s.a, s.b])), ranges = new Map();
-    for (const el of elements) {
+    for (let el of elements) {
       b3.pane = el.type === 'room' ? '' : el.glass || '';
       const wood = /^#[0-9a-f]{6}$/i.test(el.cabColour) ? el.cabColour : C.wood; // a sunk panel and fluting are shades of it
       b3.face = el.cabMat ? { mat: el.cabMat, colours: new Set([1, 0.94, 0.95].map((q) => (q === 1 ? wood : `#${[1, 3, 5].map((i) => Math.round(parseInt(wood.slice(i, i + 2), 16) * q).toString(16).padStart(2, '0')).join('')}`))) } : null;
@@ -2040,6 +2123,8 @@
       } else if (M.BOXED.includes(el.type) && el.style === 'floorfill') {
         floorExtension(b3, el, elements.filter((e) => e.type === 'room'), slab);
       } else if (M.BOXED.includes(el.type)) {
+        // a blind hung inside a window follows that window wherever it goes
+        if (el.style === 'curtain' && el.unit && el.unit.curtain && el.unit.curtain.mount === 'inside') el = insideMount(el, elements, usual, height).el || el;
         if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
         const from = [b3.lines.length, b3.trimLines.length];
         const room = St && St.is(el) && roomAt(el.c);
@@ -2061,7 +2146,7 @@
     }
     for (const step of wells) b3.prism(step, -shaft - 0.04, -shaft - 0.02, C.ground, { flat: true, bare: true });
     b3.face = null;
-    for (const el of openings) { b3.pane = el.glass || ''; filling(b3, el, height); }
+    for (const el of openings) { b3.pane = el.glass || ''; filling(b3, el, height, hostOf(el, elements, usual)); }
     b3.pane = '';
     for (const zone of zones) area_(b3, up, zone, elements, height, usual, holes, rims, above);
     // the guard round a stair opening, to match the stairs: every side but where you step off, and where a wall is
@@ -2219,7 +2304,7 @@
     return { ...mine, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid, clear, lines: join('lines'), clearLines: join('clearLines'), trimLines: join('trimLines'), min, max };
   }
 
-  const Mesh3D = { stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
+  const Mesh3D = { CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;
