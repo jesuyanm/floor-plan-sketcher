@@ -190,6 +190,16 @@
   f('Front-facing bookshelf', 'bookdisplay', 0.7, 0.3, 'book display|kids bookshelf|montessori bookshelf');
   f('Toy storage with pull-out bins', 'toybins', 1.1, 0.4, 'toy storage|toy bins|cube storage');
   f('Kids wardrobe', 'kidwardrobe', 0.8, 0.5, 'kids wardrobe|childs closet');
+  // the little bedroom drawn after its pictures
+  f('Oak bunk bed with dinosaur bedding', 'dinobunk', 1.05, 2.05, 'dinosaur bunk bed|oak bunk bed|kids bunk');
+  f('Small oak desk with sage chair', 'oakdesk', 0.75, 0.85, 'oak desk|small desk|kids desk');
+  f('Small oak desk with drawer and sage chair', 'oakdesk', 0.75, 0.85, 'desk with drawer|oak desk drawer', { unit: { drawer: true } });
+  f('Small oak desk, square legs, no chair', 'oakdesk', 0.75, 0.45, 'oak desk no chair', { noChairs: true });
+  f('Desk lamp, cream dome', 'domelamp', 0.24, 0.18, 'desk lamp|kids lamp|dome lamp', { lift: 0.75 });
+  f('Oak shelf with pothos and books', 'plantshelf', 0.62, 0.18, 'plant shelf|floating shelf|wall shelf', { lift: 1.35 });
+  f('Cork board with drawings', 'corkboard', 0.62, 0.05, 'pinboard|cork board|bulletin board', { lift: 1.02 });
+  f('White closet, one door open', 'opencloset', 1.3, 0.58, 'open closet|kids closet|louvred wardrobe');
+  f('Woven runner, cream stripes', 'wovenrunner', 0.8, 1.75, 'striped runner|woven rug|runner rug');
   f('Art easel with paper roll', 'artdesk', 0.6, 0.55, 'easel|art easel|kids easel');
   f('Play kitchen', 'playkitchen', 0.72, 0.36, 'play kitchen|toy kitchen');
   f('Rocking horse', 'rockhorse', 0.88, 0.38, 'rocking horse');
@@ -1659,7 +1669,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge kfridge kdishtop freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
     'Backsplashes and shelves': 'splashtile splashslab splashzellige splashvert potfiller oakshelves kshelf', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
     Decor: 'charcoalrug waverug', Lighting: 'pdbrassdome pdschool brasspendant branchlight domependant linearpendant jointlamp pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern pdbar pdglobebar pdshade', Electrical: 'outlet',
-    'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk kdesk folddesk kidchair bookdisplay toybins kidwardrobe artdesk playkitchen rockhorse dollhouse kpegboard', Bathroom: 'drawervanity showerdoor',
+    'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk kdesk folddesk kidchair bookdisplay toybins kidwardrobe dinobunk oakdesk domelamp plantshelf corkboard opencloset wovenrunner artdesk playkitchen rockhorse dollhouse kpegboard', Bathroom: 'drawervanity showerdoor',
     Bedroom: 'wardrobe', 'Dividers and partitions': 'slatwall partition divider',
   };
   const BY_NAME = [[/stool|chair/i, 'Dining'], [/sink|\btap\b|pot filler/i, 'Sinks and taps'], [/hob\b|cooktop/i, 'Ranges and cooktops'], [/hood/i, 'Range hoods'],
@@ -2137,6 +2147,15 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Toy storage with pull-out bins', 'bottom', 0.15), on('Front-facing bookshelf', 'bottom', 1.4),
     put('Rocking horse', 1.7, 1.7), put('Ceiling light', 2.0, 1.7),
   ]);
+  for (const [name, above, height] of [['Small kids’ room, bunk bed and desk, plant shelf', 'Oak shelf with pothos and books', 1.35], ['Small kids’ room, bunk bed and desk, cork board', 'Cork board with drawings', 1.02]]) {
+    room(name, 3.0, 3.15, 'Kids’ room', [
+      on('Narrow door', 'bottom', 0.12), on('Small window', 'top', 1.3),
+      on('Woven runner, cream stripes', 'left', 1.05), put('Oak bunk bed with dinosaur bedding', 2.395, 1.085),
+      on('White closet, one door open', 'left', 0.06), on('Small oak desk with drawer and sage chair', 'right', 2.2),
+      on(above, 'right', 2.26, height), put('Desk lamp, cream dome', 2.76, 2.42, 90, 0.75),
+      put('Ceiling light', 1.4, 1.6),
+    ]);
+  }
   room('Bathroom with tub', 2.4, 2.1, 'Bathroom', [
     on('Narrow door', 'right', end(0.1)), on('Small window', 'left', 0.9),
     on('Bathtub', 'top', 0), on('Vanity unit, wood top, dark front', 'bottom', 0, 0.4),

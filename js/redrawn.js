@@ -27,6 +27,7 @@
   const Laundry = typeof module !== 'undefined' && module.exports ? require('./laundry.js') : root.Laundry;
   const Model = () => (typeof module !== 'undefined' && module.exports ? require('./model.js') : root.Model);
   const Replica = typeof module !== 'undefined' && module.exports ? require('./replica.js') : root.Replica;
+  const Nook = typeof module !== 'undefined' && module.exports ? require('./nook.js') : root.Nook;
   const Kids = typeof module !== 'undefined' && module.exports ? require('./kids.js') : root.Kids;
   const Garden = typeof module !== 'undefined' && module.exports ? require('./garden.js') : root.Garden;
   const Lamps = typeof module !== 'undefined' && module.exports ? require('./lamps.js') : root.Lamps;
@@ -642,6 +643,7 @@
     ...Interiors.DRAW,
     ...Laundry.DRAW,
     ...Kids.DRAW,
+    ...Nook.DRAW,
     ...Garden.DRAW,
     /* A plain bed with no model of its own is drawn as the soft bed of its width. */
     bed(k) { (k.w < 1.15 ? Crafted.DRAW.kidbed : k.w < 1.65 ? Crafted.DRAW.ironbed : DRAW.softking)(k); },

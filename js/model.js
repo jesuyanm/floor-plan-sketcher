@@ -154,7 +154,7 @@
   }
 
   /* Surfaces that other things stand on: drawn underneath, and picked last. */
-  const GROUND = ['rug', 'roundrug', 'yogamat', 'deck', 'paving', 'pavers', 'gravel', 'lawn', 'driveway', 'parking'];
+  const GROUND = ['rug', 'roundrug', 'yogamat', 'wovenrunner', 'deck', 'paving', 'pavers', 'gravel', 'lawn', 'driveway', 'parking'];
   const isGround = (el) => el.type === 'furniture' && GROUND.includes(el.style);
 
   /* How far a door can stand open, or null for one that does not vary. Hinged
@@ -169,14 +169,14 @@
     'dryer', 'washstack', 'washtower', 'washpair', 'washpedestal', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity',
     'vanitytower', 'kbase', 'kcorner', 'ksink', 'ktower', 'kpantry', 'kfridge', 'legvanity', 'roundvanity', 'slabvanity', 'closetlit',
     'laundrysink', 'lniche', 'lcounter', 'turnisland', 'archpantry', 'dishwasher',
-    'range', 'krange', 'stove', 'microwave', 'bunk', 'stairbunk', 'widebunk', 'toybins', 'kidwardrobe', 'playkitchen',
+    'range', 'krange', 'stove', 'microwave', 'bunk', 'stairbunk', 'widebunk', 'toybins', 'kidwardrobe', 'playkitchen', 'opencloset',
   ]) OPENS[style] = 0;
   OPENS.folddesk = 100;
   /* Tables and desks that come with chairs: for these the same control pulls the chairs out. */
-  const SEATING = ['chairs', 'dine', 'desk', 'ldesk', 'execdesk', 'builtindesk', 'kidstable', 'nook', 'poker', 'conference', 'roundset', 'kdesk', 'loft'];
+  const SEATING = ['chairs', 'dine', 'desk', 'ldesk', 'execdesk', 'builtindesk', 'kidstable', 'nook', 'poker', 'conference', 'roundset', 'kdesk', 'loft', 'oakdesk'];
   for (const style of SEATING) OPENS[style] = 0;
   const seating = (el) => SEATING.includes(el.style || '') && !(el.dine && (el.dine.base === '' || el.dine.seats === 0));
-  const chaired = (el) => seating(el) && !el.noChairs && !(['desk', 'kdesk'].includes(el.style) && el.h < 0.8 && (el.unit || {}).kind !== 'corner');
+  const chaired = (el) => seating(el) && !el.noChairs && !(['desk', 'kdesk', 'oakdesk'].includes(el.style) && el.h < 0.8 && (el.unit || {}).kind !== 'corner');
   /* Chairs round a round table: the angle of each (0 is the top of the plan, going clockwise). `el.seating.spread`
      is how much of the table they take up, in degrees, and `el.seating.at` where the middle of them is. */
   function roundSeats(el, n) {
@@ -201,10 +201,11 @@
     if (s === 'execdesk') return 0.55;
     if (s === 'builtindesk') return Math.min(0.5, h * 0.4);
     if (s === 'loft') return Math.min(0.42, w * 0.44);
+    if (s === 'oakdesk') return Math.min(0.44, w * 0.6);
     return null;
   }
   /* How deep the top of a desk is, the rest of its footprint being room for the chair. */
-  const deskDepth = (el) => (el.deskD > 0 ? Math.min(el.deskD, el.h) : el.h < 0.8 ? el.h : el.h * (el.style === 'desk' ? 0.55 : 0.6));
+  const deskDepth = (el) => (el.deskD > 0 ? Math.min(el.deskD, el.h) : el.h < 0.8 ? el.h : el.h * (el.style === 'desk' || el.style === 'oakdesk' ? 0.55 : 0.6));
   /* The top by itself, without the chairs: { w, d } for the pieces whose top can be sized on its own. */
   function topSize(el) {
     const s = chairSize(el), dine = el.dine || {};
@@ -212,7 +213,7 @@
     if (look) { const top = replicas().topOf(el); return look.round ? { w: top.w, d: null } : top; }
     if (el.style === 'chairs') return el.round ? { w: Math.min(el.w, el.h) - 1.8 * s, d: null } : { w: el.w - 1.7 * s, d: el.h - 1.7 * s };
     if (el.style === 'dine' && dine.base !== '') { const reach = dine.seats === 0 ? 0 : 0.6; return { w: el.w - reach, d: el.h - reach }; }
-    if (el.style === 'desk' || (el.style === 'kdesk' && (el.unit || {}).kind !== 'corner')) return { w: el.w, d: deskDepth(el) };
+    if (el.style === 'desk' || el.style === 'oakdesk' || (el.style === 'kdesk' && (el.unit || {}).kind !== 'corner')) return { w: el.w, d: deskDepth(el) };
     if (el.style === 'kidstable') return { w: el.w * 0.48, d: el.h * 0.48 };
     return null;
   }
