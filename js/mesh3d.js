@@ -1803,21 +1803,26 @@
     const floors = elements.filter((e) => e.style === 'floorfill' && e.c && !(e.lift > 0) && M.BOXED.includes(e.type)).map((e) => St.floorShape(e));
     return floors.map((floor) => closeSlots(floor, floors, holes)).flatMap((f) => (f.length > 4 ? triangulate(f) : [f]));
   };
-  /* A floor that stops a few centimetres short of the far side of an opening would leave a slot nobody meant, so
-     that side of it is carried on across. */
-  const SLOT = 0.08;
+  /* A floor that stops short of the far side of an opening would leave a slot nobody meant, to be seen down
+     through, so that side of it is carried on across. Nothing under a foot wide is ever meant to be left open. */
+  const SLOT = 0.32;
   function closeSlots(floor, floors, holes) {
     const out = floor.map((p) => ({ ...p })), turn = area(floor) < 0 ? -1 : 1;
+    const open = (p) => holes.some((h) => within(p, h)) && !floors.some((f) => f !== floor && within(p, f));
     floor.forEach((a, i) => {
       const j = (i + 1) % floor.length, b = floor[j], d = G.sub(b, a), l = G.len(d);
       if (l < 1e-6) return;
-      const n = { x: (d.y / l) * turn * SLOT, y: (-d.x / l) * turn * SLOT };
-      const closed = [0.1, 0.3, 0.5, 0.7, 0.9].filter((t) => {
-        const p = G.add(G.add(a, G.mul(d, t)), n);
-        return !holes.some((h) => within(p, h)) || floors.some((f) => f !== floor && within(p, f));
-      }).length;
-      if (closed < 3) return;
-      for (const k of [i, j]) out[k] = G.add(out[k], n);
+      const n = { x: (d.y / l) * turn, y: (-d.x / l) * turn };
+      // how wide the slot is beyond each of a few places along this side; none where it is open floor or a real well
+      const gaps = [0.1, 0.3, 0.5, 0.7, 0.9].map((t) => {
+        const at = (k) => G.add(G.add(a, G.mul(d, t)), G.mul(n, k));
+        if (!open(at(0.012))) return 0;
+        for (let k = 0.03; k <= SLOT; k += 0.01) if (!open(at(k))) return k;
+        return 0;
+      }).filter((g) => g > 0);
+      if (gaps.length < 3) return;
+      const move = G.mul(n, Math.max(...gaps) + 0.01);
+      for (const k of [i, j]) out[k] = G.add(out[k], move);
     });
     return out;
   }
@@ -1829,9 +1834,16 @@
     const rect = St.floorShape(el);
     // an open-plan area's flooring lies over the room's
     const room = rooms.filter((r) => within(el.c, M.ring(r))).sort((a, b) => !!a.zone - !!b.zone).pop();
-    // level with a room's floor, that floor simply carries on across: nothing separate to draw
-    if (room && !(el.lift > 0)) return;
     const finish = room && floorOf(room).finish;
+    if (room && !(el.lift > 0)) {
+      // level with a room's floor, that floor carries on across. Where the extension reaches past the room there is
+      // no floor to carry on, so the same covering is laid there, a hair lower, and nothing shows between the two
+      const ring = M.ring(room), inside = rect.every((p) => within(G.add(p, G.mul(G.sub(el.c, p), 0.02)), ring));
+      if (inside) return;
+      const mat = finish ? finish[1] : 'boards';
+      b3.prism(rect, -Math.max(0.012, finishOf(room, mat)), -0.0025, finish ? finish[0] : C.floor, { mat, flat: true, bare: true });
+      return;
+    }
     const lift = el.lift > 0 ? el.lift : 0, top = lift || 0.006, under = lift - slab;
     b3.prism(rect, under, top - 0.006, '#f4f2ee', { under: true });
     b3.prism(rect, top - 0.006, top, finish ? finish[0] : C.floor, { mat: finish ? finish[1] : 'boards', flat: true });

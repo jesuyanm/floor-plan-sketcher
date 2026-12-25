@@ -312,8 +312,8 @@
      windows come along with their wall, but picking one picks only that one. */
   function groupOf(elements, start) {
     // lines from an imported drawing are picked one at a time
-    if (start.imported || ['text', 'measure'].includes(start.type) || OPENINGS.includes(start.type)) return [start];
-    const family = (el) => (el.imported ? null : STRUCTURE.includes(el.type) ? 'structure'
+    if (start.imported || ['text', 'measure'].includes(start.type) || OPENINGS.includes(start.type) || start.style === 'floorfill') return [start];
+    const family = (el) => (el.imported || el.style === 'floorfill' ? null : STRUCTURE.includes(el.type) ? 'structure'
       : BOXED.includes(el.type) || el.type === 'sketch' ? 'object' : null);
     const overhead = (el) => !!el.hung || (el.lift >= 1.2 && !el.sits); // hanging over something is not touching it
     const group = [start];

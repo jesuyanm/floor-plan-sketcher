@@ -4696,6 +4696,11 @@
     } else {
       const again = selected.has(hit.id);
       if (!again) select(tool === 'lasso' && !hit.note && !hit.group ? [hit] : groupFor(hit));
+      if (!again && hit.style === 'floorfill') { // floor stays put until it has been clicked; then it can be dragged
+        action = null;
+        refreshInspector();
+        return;
+      }
       // tapping what is already picked reaches the next thing under the finger; not on the second tap of a double-tap
       const slow = performance.now() - lastPick > 450;
       lastPick = performance.now();

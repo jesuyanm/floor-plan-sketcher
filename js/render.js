@@ -1201,8 +1201,9 @@
     ctx.lineJoin = 'miter';
     // lowest first, so what stands on something is drawn over it
     for (const el of of(...M.BOXED).map((e, i) => [e, i]).sort((a, b) => (a[0].lift || 0) - (b[0].lift || 0) || a[1] - b[1]).map((p) => p[0])) if (!M.isGround(el)) {
-      if (el.style === 'floorfill' && !(el.lift > 0)) { // level floor: the room's own shows, with only a faint edge to find it by
-        ctx.save();
+      if (el.style === 'floorfill' && !(el.lift > 0)) { // level floor: the room's own shows, merged with it
+        if (state.elements.some((r) => r.type === 'room' && G.pointInPolygon(el.c, r.pts))) continue;
+        ctx.save(); // outside every room there is nothing to merge with, so it keeps a faint edge to be found by
         ctx.strokeStyle = SURFACE; ctx.lineWidth = line; ctx.setLineDash([line * 3, line * 5]);
         path(ctx, root.Stairs.floorShape(el), true);
         ctx.stroke();

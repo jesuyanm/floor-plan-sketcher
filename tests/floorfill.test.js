@@ -55,6 +55,8 @@ test('a floor that stops just short of the far side of the opening leaves no slo
   const hole = [[{ x: 2, y: 1.5 }, { x: 4, y: 1.5 }, { x: 4, y: 2.5 }, { x: 2, y: 2.5 }]];
   const over = (w) => ({ id: 'f', type: 'furniture', style: 'floorfill', c: { x: 2 + w / 2, y: 2 }, w, h: 1, angle: 0 });
   const whole = Mesh.build([room], {}), short = Mesh.build([room, over(1.95)], { holes: hole }), half = Mesh.build([room, over(1)], { holes: hole });
+  const wider = Mesh.build([room, over(1.72)], { holes: hole }); // 28 cm short: still a slot, not an opening
+  assert.deepStrictEqual([wider.solid.length, wider.lines.length], [whole.solid.length, whole.lines.length]);
   assert.deepStrictEqual([short.solid.length, short.lines.length], [whole.solid.length, whole.lines.length]);
   assert.notStrictEqual(half.solid.length, whole.solid.length, 'a real opening stays open');
 });
