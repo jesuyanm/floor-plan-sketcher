@@ -1104,10 +1104,10 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Wall light, gold, three globes", 'appliance', 0.098, 0.159, "globe wall light|gold wall light|gold sconce", { lift: 1.5, keepReal: true });
   f("Wall lamp, white swing arm", 'appliance', 0.412, 0.376, "swing arm lamp|wall reading lamp|bedside wall lamp", { lift: 1.2, keepReal: true });
   f("Pendant lamp, layered white globe", 'appliance', 0.676, 0.686, "layered pendant|white globe pendant|globe pendant lamp", { lift: 1.4, keepReal: true });
-  f("Chandelier, brass branches, clear globes", 'appliance', 1.303, 1.483, "chandelier|globe chandelier|branch chandelier");
-  f("Pendant lamp, cluster of white drops", 'appliance', 0.282, 0.283, "cluster pendant|drop pendant|pendant lamp");
-  f("Chandelier, looped brass rings", 'appliance', 0.918, 0.791, "ring chandelier|loop pendant|modern chandelier");
-  f("Pendant lamps, row of four black cones", 'appliance', 0.116, 1.216, "pendant row|island pendants|pendant lamps");
+  f("Chandelier, brass branches, clear globes", 'appliance', 1.303, 1.483, "chandelier|globe chandelier|branch chandelier", { lift: 1.2, keepReal: true });
+  f("Pendant lamp, cluster of white drops", 'appliance', 0.282, 0.283, "cluster pendant|drop pendant|pendant lamp", { lift: 1.75, keepReal: true });
+  f("Chandelier, looped brass rings", 'appliance', 0.918, 0.791, "ring chandelier|loop pendant|modern chandelier", { lift: 1.45, keepReal: true });
+  f("Pendant lamps, row of four black cones", 'appliance', 0.116, 1.216, "pendant row|island pendants|pendant lamps", { lift: 1.18, keepReal: true });
   f("Table lamp, orange glass globe", 'appliance', 0.202, 0.202, "table lamp|globe lamp|orange lamp|lamp");
 
   group = 'Electrical';
@@ -2040,7 +2040,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     delete next.open;
     delete next.model;
     // what made it look the way it did goes; what the new one is made of comes with it
-    for (const key of ['unit', 'isle', 'leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'noChairs']) delete next[key];
+    for (const key of ['unit', 'isle', 'leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'noChairs', 'seating', 'chairW', 'deskD']) delete next[key];
     for (const key of ['unit', 'isle']) if (entry[key]) next[key] = { ...entry[key] };
     for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'cab', 'front', 'fill', 'noChairs']) if (entry[key]) next[key] = entry[key];
     next.item = entry.name;

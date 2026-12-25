@@ -685,7 +685,10 @@
     ceilingfan: fan, smoke, codetector: carbon, doorbell, camera, skylight, hatch: floorHatch, lift,
   };
 
-  const Lamps = { DRAW, FANS, fixing };
+  /* Just the cover plate on the ceiling, `r` across its half. */
+  const cover = (b3kit, top, c, r) => canopy(tools(b3kit), 0, 0, top, c, r);
+
+  const Lamps = { DRAW, FANS, fixing, cover };
   if (typeof module !== 'undefined' && module.exports) module.exports = Lamps;
   else root.Lamps = Lamps;
 })(this);

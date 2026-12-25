@@ -2806,7 +2806,61 @@
     $('unit-open-row').hidden = front === 'open';
     $('unit-open').checked = !!s.open;
   }
+  /* Where the chairs go: round tables by how much of the edge they take up, long ones side by side. */
+  const roundTable = (el) => (el.style === 'dine' ? window.Dining.options(el).base && window.Dining.options(el).seats > 0 : el.style === 'chairs' && !!el.round);
+  const longTable = (el) => el.style === 'chairs' && !el.round;
+  const SIDES = ['top', 'bottom', 'left', 'right'];
+  function refreshSeating(chosen) {
+    const round = chosen.length > 0 && chosen.every((el) => roundTable(el) && !el.noChairs);
+    const sides = chosen.length > 0 && chosen.every((el) => longTable(el) && !el.noChairs);
+    $('sel-seat-round').hidden = !round;
+    $('sel-seat-sides').hidden = !sides;
+    if (round) {
+      const s = chosen[0].seating || {};
+      $('seat-n-row').hidden = !chosen.every((el) => el.style === 'chairs');
+      $('seat-n').value = Number.isInteger(s.n) ? s.n : 4;
+      $('seat-spread').value = s.spread || 360;
+      $('seat-at').value = s.at || 0;
+      $('seat-at-value').textContent = `${s.at || 0}\u00b0`;
+    }
+    if (sides) {
+      const { count, cap } = M.tableSeats(chosen[0]);
+      for (const side of SIDES) {
+        $(`seat-${side}`).replaceChildren(...Array.from({ length: cap[side] + 1 }, (_, n) => new Option(n ? String(n) : 'None', String(n))));
+        $(`seat-${side}`).value = String(count[side]);
+      }
+    }
+  }
+  for (const key of ['n', 'spread', 'at', ...SIDES]) {
+    $(`seat-${key}`).addEventListener('change', (e) => {
+      commit(state.elements.map((el) => (selected.has(el.id) ? { ...el, seating: { ...el.seating, [key]: Number(e.target.value) } } : el)));
+      refreshInspector();
+    });
+  }
+  /* A desk or table and its chairs, each sized on its own; the overall size above follows. */
+  const TOP = ['w', 'd', 'chair'];
+  function refreshTop(chosen) {
+    const el = chosen.length === 1 ? chosen[0] : null;
+    const top = el && M.topSize(el), chair = el && M.chaired(el) ? M.chairSize(el) : null;
+    $('sel-top-row').hidden = !top && !chair;
+    if (!top && !chair) return;
+    $('top-w-row').hidden = !top;
+    $('top-d-row').hidden = !top || !top.d;
+    $('top-chair-row').hidden = !chair;
+    if (top) { $('top-w').value = lengthText(top.w); if (top.d) $('top-d').value = lengthText(top.d); }
+    if (chair) $('top-chair').value = lengthText(chair);
+  }
+  for (const key of TOP) {
+    $(`top-${key}`).addEventListener('change', (e) => {
+      const value = U.parseLength(e.target.value.trim(), state.units), [low, high] = key === 'chair' ? [0.2, 0.9] : [0.2, 6];
+      if (!(value >= low && value <= high)) say(`Type a size between ${lengthText(low)} and ${lengthText(high)}.`);
+      else commit(state.elements.map((el) => (selected.has(el.id) ? M.sizeSeating(el, { [key]: value }) : el)));
+      refreshInspector();
+    });
+  }
   function refreshDine(chosen) {
+    refreshSeating(chosen);
+    refreshTop(chosen);
     const all = chosen.length > 0 && chosen.every((el) => el.style === 'dine');
     $('sel-dine-row').hidden = !all;
     if (!all) return;

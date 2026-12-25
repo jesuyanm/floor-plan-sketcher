@@ -319,28 +319,29 @@
     };
     const out = el.open > 0 ? Math.min(100, el.open) / 100 : 0;
     const tableWithChairs = (seats) => {
-      const top = 0.75, s = Math.min(0.42, Math.min(w, h) * 0.26);
+      const Seats = typeof module !== 'undefined' && module.exports ? require('./model.js') : root.Model;
+      const top = 0.75, s = el.chairW > 0 ? el.chairW : Math.min(0.42, Math.min(w, h) * 0.26);
       if (el.round || style === 'roundset') {
         const n = seats || 4, reach = Math.min(w, h) / 2 - s / 2;
         const tr = Math.min(w, h) / 2 - s * 0.9;
         round(0, 0, tr, tr, top - 0.04, top, C.wood);
         round(0, 0, 0.07, 0.07, 0.03, top - 0.04, C.darkwood);
         round(0, 0, Math.min(0.3, tr * 0.5), Math.min(0.3, tr * 0.5), 0, 0.03, C.darkwood);
-        const near = Math.max(tr + 0.07 - s / 2, (n * s) / TAU), r = near + Math.max(0, reach - near) * out;
-        for (let i = 0; i < (el.noChairs ? 0 : n); i++) { const a = (i / n) * TAU; seatAt(Math.sin(a) * r, -Math.cos(a) * r, s, a + Math.PI); }
+        const count = el.seating && Number.isInteger(el.seating.n) ? el.seating.n : n, places = Seats.roundSeats(el, el.noChairs ? 0 : count);
+        const near = Math.max(tr + 0.07 - s / 2, count > 1 ? (count * s) / places.spread : 0), r = near + Math.max(0, reach - near) * out;
+        for (const a of places.angles) seatAt(Math.sin(a) * r, -Math.cos(a) * r, s, a + Math.PI);
         return true;
       }
       const tx = -hw + s * 0.85, ty = -fr + s * 0.85, tw = w - s * 1.7, th = h - s * 1.7;
       box(tx, ty, tw, th, top - 0.04, top, C.wood);
       for (const [x, y] of [[tx + 0.05, ty + 0.05], [tx + tw - 0.09, ty + 0.05], [tx + 0.05, ty + th - 0.09], [tx + tw - 0.09, ty + th - 0.09]]) box(x, y, 0.04, 0.04, 0, top - 0.04, C.darkwood);
       if (el.noChairs) return true;
-      const n = Math.max(1, Math.floor((w - 2 * s) / (s * 1.15))), tuck = Math.max(0, s * 0.85 - 0.07) * (1 - out);
-      const end = Math.min(tuck, Math.max(0, tw / 2 - 0.05));
-      for (let i = 0; i < n; i++) {
-        const cx = -hw + s + ((w - 2 * s) / n) * (i + 0.5);
-        seatAt(cx, -fr + s / 2 + tuck, s, Math.PI); seatAt(cx, fr - s / 2 - tuck, s, 0);
-      }
-      seatAt(-hw + s / 2 + end, 0, s, Math.PI / 2); seatAt(hw - s / 2 - end, 0, s, -Math.PI / 2);
+      const { count } = Seats.tableSeats(el), tuck = Math.max(0, s * 0.85 - 0.07) * (1 - out);
+      const end = Math.min(tuck, Math.max(0, tw / 2 - 0.05)), along = (len, n, i) => -len / 2 + s + ((len - 2 * s) / n) * (i + 0.5);
+      for (let i = 0; i < count.top; i++) seatAt(along(w, count.top, i), -fr + s / 2 + tuck, s, Math.PI);
+      for (let i = 0; i < count.bottom; i++) seatAt(along(w, count.bottom, i), fr - s / 2 - tuck, s, 0);
+      for (let i = 0; i < count.left; i++) seatAt(-hw + s / 2 + end, along(h, count.left, i), s, Math.PI / 2);
+      for (let i = 0; i < count.right; i++) seatAt(hw - s / 2 - end, along(h, count.right, i), s, -Math.PI / 2);
       return true;
     };
 

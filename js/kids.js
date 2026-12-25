@@ -192,7 +192,7 @@
     bar(t, x1 - 0.3, s0 + 0.03, 0.825, x1 - 0.09, s1 - 0.03, 0.96, ROSE, { r: 0.03, mat: 'weave' });
     // the study desk under the foot end, its chair tucked in
     const top = 0.74, d0 = y1 - 0.64, d1 = y1 - 0.09;
-    if (!el.noChairs) chair(t, -0.04, mix(d1 + 0.04, d1 + 0.3, pulled(el)), Math.min(0.42, w * 0.44), 0, SAGE, 0.43, wood);
+    if (!el.noChairs) chair(t, -0.04, mix(d1 + 0.04, d1 + 0.3, pulled(el)), el.chairW > 0 ? el.chairW : Math.min(0.42, w * 0.44), 0, SAGE, 0.43, wood);
     desktop(t, x0 + 0.07, x1 - 0.07, d0, d1, top, wood, { legs: false });
     for (const x of [x0 + 0.075, x1 - 0.105]) bar(t, x, d0 + 0.02, 0, x + 0.03, d1 - 0.02, top - 0.03, wood);
     underdrawer(t, x1 - 0.42, x1 - 0.11, d0, d1, top, wood);
@@ -298,8 +298,8 @@
   const deskDeep = (h) => (h >= 0.8 ? h * 0.6 : h);
   function kdesk(kit) {
     const t = tools(kit), { hw, hd, w, h, el } = kit, kind = unitOf(el).kind || 'drawer', wood = own(el, PALE);
-    const deep = deskDeep(h), y0 = -hd, y1 = -hd + deep, p = pulled(el), seated = h >= 0.8 && !el.noChairs;
-    const size = Math.min(0.42, h * 0.45);
+    const deep = el.deskD > 0 ? Math.min(el.deskD, h) : deskDeep(h), y0 = -hd, y1 = -hd + deep, p = pulled(el), seated = h >= 0.8 && !el.noChairs;
+    const size = el.chairW > 0 ? el.chairW : Math.min(0.42, h * 0.45);
     const at = (cx, edge, colour, turn = 0) => seated && chair(t, cx, mix(edge - size / 2 + 0.09, hd - size / 2, p), size, turn, colour, 0.4, wood);
     if (kind === 'corner') {
       const d = Math.min(0.55, w * 0.44, h * 0.44), top = 0.68;
@@ -561,7 +561,7 @@
       k.rect(x + 0.12, y + h - 0.45, wide - 0.24, 0.32, 0.05);
       for (let i = 0; i < 5; i++) k.rect(x + w - 0.5, y + i * 0.26, 0.5, 0.26);
     } else if (style === 'kdesk') {
-      const deep = deskDeep(h), size = Math.min(0.42, h * 0.45), kind = unitOf(el).kind, p = pulled(el);
+      const deep = el.deskD > 0 ? Math.min(el.deskD, h) : deskDeep(h), size = el.chairW > 0 ? el.chairW : Math.min(0.42, h * 0.45), kind = unitOf(el).kind, p = pulled(el);
       if (kind === 'corner') {
         const d = Math.min(0.55, w * 0.44, h * 0.44), q = 0.45 + 0.55 * p;
         if (!el.noChairs) k.chair(x + w - d - 0.28 * q, y + d + 0.28 * q, size, Math.PI / 4);

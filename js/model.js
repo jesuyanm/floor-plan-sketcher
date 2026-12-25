@@ -177,6 +177,66 @@
   for (const style of SEATING) OPENS[style] = 0;
   const seating = (el) => SEATING.includes(el.style || '') && !(el.dine && (el.dine.base === '' || el.dine.seats === 0));
   const chaired = (el) => seating(el) && !el.noChairs && !(['desk', 'kdesk'].includes(el.style) && el.h < 0.8 && (el.unit || {}).kind !== 'corner');
+  /* Chairs round a round table: the angle of each (0 is the top of the plan, going clockwise). `el.seating.spread`
+     is how much of the table they take up, in degrees, and `el.seating.at` where the middle of them is. */
+  function roundSeats(el, n) {
+    const s = el.seating || {}, spread = ((s.spread > 0 && s.spread < 360 ? s.spread : 360) * Math.PI) / 180;
+    const at = ((s.at || 0) * Math.PI) / 180, full = spread > 6.28;
+    return { spread, angles: Array.from({ length: n }, (_, i) => (full ? at + (i * spread) / n : at - spread / 2 + (spread * (i + 0.5)) / n)) };
+  }
+  /* How wide a table's or desk's chairs are: what was asked for, else what suits its size. */
+  function chairSize(el) {
+    if (el.chairW > 0) return el.chairW;
+    const s = el.style, w = el.w, h = el.h;
+    if (s === 'chairs') return Math.min(0.42, Math.min(w, h) * 0.26);
+    if (s === 'dine') return 0.52;
+    if (s === 'desk') return Math.min(h * 0.42, 0.52);
+    if (s === 'kdesk') return Math.min(0.42, h * 0.45);
+    if (s === 'kidstable') return Math.min(w, h) * 0.24;
+    if (s === 'ldesk') return Math.min(0.52, Math.min(0.65, w * 0.45, h * 0.45) * 0.8);
+    if (s === 'execdesk') return 0.55;
+    if (s === 'builtindesk') return Math.min(0.5, h * 0.4);
+    if (s === 'loft') return Math.min(0.42, w * 0.44);
+    return null;
+  }
+  /* How deep the top of a desk is, the rest of its footprint being room for the chair. */
+  const deskDepth = (el) => (el.deskD > 0 ? Math.min(el.deskD, el.h) : el.h < 0.8 ? el.h : el.h * (el.style === 'desk' ? 0.55 : 0.6));
+  /* The top by itself, without the chairs: { w, d } for the pieces whose top can be sized on its own. */
+  function topSize(el) {
+    const s = chairSize(el), dine = el.dine || {};
+    if (el.style === 'chairs') return el.round ? { w: Math.min(el.w, el.h) - 1.8 * s, d: null } : { w: el.w - 1.7 * s, d: el.h - 1.7 * s };
+    if (el.style === 'dine' && dine.base !== '') { const reach = dine.seats === 0 ? 0 : 0.6; return { w: el.w - reach, d: el.h - reach }; }
+    if (el.style === 'desk' || (el.style === 'kdesk' && (el.unit || {}).kind !== 'corner')) return { w: el.w, d: deskDepth(el) };
+    if (el.style === 'kidstable') return { w: el.w * 0.48, d: el.h * 0.48 };
+    return null;
+  }
+  /* The piece with its top or its chairs made the size asked. The one not asked about stays as it is, and the
+     overall size follows. */
+  function sizeSeating(el, { w, d, chair }) {
+    const top = topSize(el), s = chair > 0 ? chair : chairSize(el), next = { ...el, chairW: s };
+    const W = w > 0 ? w : top && top.w, D = d > 0 ? d : top && top.d;
+    if (el.style === 'chairs' && el.round) next.w = next.h = W + 1.8 * s;
+    else if (el.style === 'chairs') { next.w = W + 1.7 * s; next.h = D + 1.7 * s; }
+    else if (el.style === 'dine' && top) { next.w = el.w + (W - top.w); next.h = el.h + (D - top.d); }
+    else if (el.style === 'kidstable') { next.w = W / 0.48; next.h = D / 0.48; }
+    else if (top) { // a desk: the room behind it is as deep as the chair needs
+      next.w = W;
+      if (el.h >= 0.8) { next.deskD = D; next.h = D + (chair > 0 ? 1.07 * s : el.h - top.d); } else next.h = D;
+    }
+    return next;
+  }
+  /* Chairs round a rectangular table: how many stand on each side, and how many each side has room for. */
+  function tableSeats(el) {
+    const s = Math.max(0.2, chairSize(el));
+    const usual = Math.max(1, Math.floor((el.w - 2 * s) / (s * 1.15)));
+    const long = Math.max(1, Math.floor((el.w - 2 * s) / s + 0.25)), short = Math.max(1, Math.floor((el.h - 2 * s) / s + 0.25));
+    const cap = { top: long, bottom: long, left: short, right: short }, count = {};
+    for (const [side, n] of [['top', usual], ['bottom', usual], ['left', 1], ['right', 1]]) {
+      const asked = (el.seating || {})[side];
+      count[side] = Number.isInteger(asked) && asked >= 0 ? Math.min(asked, cap[side]) : n;
+    }
+    return { count, cap };
+  }
   function doorSwing(el) {
     const style = el.style || '';
     const degrees = (usual, max) => ({ unit: '\u00b0', usual, max });
@@ -366,7 +426,7 @@
     groupOf, within, imageAt, newLayer, visibleElements, editableElements,
     uid, TYPE_NAMES, LINEAR, BOXED, KEYWORDS, arcOf, wallLine, ring, outline, center, convert, applyLabel,
     hitTest, translate, wallSegments, distanceToEdges,
-    GROUND, isGround, seating, chaired, doorSwing, doorOpen, nameShown, hiddenNotes, JAMB, sizedDoor, doorSize, doorLeaf,
+    GROUND, isGround, OPENINGS, seating, chaired, chairSize, deskDepth, topSize, sizeSeating, roundSeats, tableSeats, doorSwing, doorOpen, nameShown, hiddenNotes, JAMB, sizedDoor, doorSize, doorLeaf,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Model;

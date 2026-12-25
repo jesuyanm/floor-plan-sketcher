@@ -492,19 +492,21 @@
         if (on('top')) { rect(x, y, w, h, 0.05); rect(x + 0.08, y + 0.08, w - 0.16, h - 0.16, 0.03); }
         runCells(w >= h ? w : h, w >= h ? h : w, w < h);
       } else if (kind === 'table:chairs' && el.round) {
-        const s = Math.min(w, h) * 0.24, reach = Math.min(w, h) / 2 - s / 2;
-        const near = Math.max(w * 0.3 + 0.07 - s / 2, (4 * s) / (Math.PI * 2)), r = near + Math.max(0, reach - near) * pulled;
-        for (let i = 0; i < (el.noChairs ? 0 : 4); i++) { const a = (i * Math.PI) / 2; chair(Math.sin(a) * r, -Math.cos(a) * r, s, a + Math.PI); }
+        const s = el.chairW > 0 ? el.chairW : Math.min(w, h) * 0.24, reach = Math.min(w, h) / 2 - s / 2;
+        const count = el.seating && Number.isInteger(el.seating.n) ? el.seating.n : 4, places = M.roundSeats(el, el.noChairs ? 0 : count);
+        const near = Math.max(w * 0.3 + 0.07 - s / 2, count > 1 ? (count * s) / places.spread : 0), r = near + Math.max(0, reach - near) * pulled;
+        for (const a of places.angles) chair(Math.sin(a) * r, -Math.cos(a) * r, s, a + Math.PI);
         oval(0, 0, w * 0.3, h * 0.3);
       } else if (kind === 'table:chairs') {
-        const s = Math.min(0.45, h * 0.28, w * 0.22);
-        const seats = Math.max(1, Math.floor((w - 2 * s) / (s * 1.15)));
+        const s = el.chairW > 0 ? el.chairW : Math.min(0.45, h * 0.28, w * 0.22);
+        const { count } = M.tableSeats(el), along = (len, n, i) => -len / 2 + s + ((len - 2 * s) / n) * (i + 0.5);
         const tuck = Math.max(0, s * 0.85 - 0.07) * (1 - pulled), end = Math.min(tuck, Math.max(0, (w - s * 1.7) / 2 - 0.05));
-        for (let i = 0; i < (el.noChairs ? 0 : seats); i++) {
-          const cx = x + s + ((w - 2 * s) / seats) * (i + 0.5);
-          chair(cx, y + s / 2 + tuck, s, Math.PI); chair(cx, y + h - s / 2 - tuck, s, 0);
+        if (!el.noChairs) {
+          for (let i = 0; i < count.top; i++) chair(along(w, count.top, i), y + s / 2 + tuck, s, Math.PI);
+          for (let i = 0; i < count.bottom; i++) chair(along(w, count.bottom, i), y + h - s / 2 - tuck, s, 0);
+          for (let i = 0; i < count.left; i++) chair(x + s / 2 + end, along(h, count.left, i), s, Math.PI / 2);
+          for (let i = 0; i < count.right; i++) chair(x + w - s / 2 - end, along(h, count.right, i), s, -Math.PI / 2);
         }
-        if (!el.noChairs) { chair(x + s / 2 + end, 0, s, Math.PI / 2); chair(x + w - s / 2 - end, 0, s, -Math.PI / 2); }
         rect(x + s * 0.85, y + s * 0.85, w - s * 1.7, h - s * 1.7, 0.04);
       } else return false;
       return true;

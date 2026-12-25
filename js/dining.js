@@ -4,6 +4,7 @@
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2;
+  const M = () => (typeof module !== 'undefined' && module.exports ? require('./model.js') : root.Model);
 
   const BASES = [['fluted', 'Fluted drum'], ['tulip', 'Tulip pedestal'], ['cone', 'Cone'], ['egg', 'Rounded stone'],
     ['column', 'Column on a disc'], ['posts', 'Three round posts'], ['facet', 'Eight-sided'], ['scallop', 'Scalloped foot'],
@@ -15,7 +16,7 @@
   const CHAIRS = [['curved', 'Curved back'], ['tub', 'Tub chair'], ['parsons', 'Tall upholstered'], ['cloud', 'Rounded bouclé'],
     ['cane', 'Oval cane back'], ['wood', 'Wood with rail back'], ['ladder', 'Black ladder back'], ['shell', 'Moulded shell'],
     ['woven', 'Woven rattan'], ['bucket', 'Leather bucket'], ['sled', 'Black leather, metal frame']];
-  const SEATS = [0, 2, 3, 4, 5, 6, 8];
+  const SEATS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
   const PAINT = {
     oak: ['#c6a57c', 'grain'], walnut: ['#85593c', 'grain'], dark: ['#4d3a2e', 'grain'], white: ['#f2efe8', 'gloss'], stone: ['#d9d4c9', 'stone'],
@@ -42,16 +43,14 @@
     if (!o.base) return { o, rx: 0, ry: 0, places: [{ x: 0, y: 0, turn: 0 }], size: Math.min(w / 0.52, h / 0.55) };
     const reach = o.seats ? 0.3 : 0, rx = Math.max(0.25, w / 2 - reach), ry = Math.max(0.25, h / 2 - reach);
     // many chairs round a small table are drawn narrower so they do not run into each other
-    const room = o.seats > 1 ? (Math.PI * (rx + ry + 0.1)) / o.seats : 1, size = Math.max(0.75, Math.min(1, room / 0.54));
+    const seats = M().roundSeats(el, el.noChairs ? 0 : o.seats);
+    const room = o.seats > 1 ? ((seats.spread / 2) * (rx + ry + 0.1)) / o.seats : 1, size = el.chairW > 0 ? el.chairW / 0.52 : Math.max(0.75, Math.min(1, room / 0.54));
     // pushed in under the top unless they have been pulled out, but never into each other
     const out = el.open > 0 ? Math.min(100, el.open) / 100 : 0;
     // armless chairs slide well under; arms stop at the edge of the top
     const under = ['curved', 'tub', 'cloud', 'bucket', 'woven'].includes(o.chair) ? 0.08 * size : 0.08 - 0.27 * size;
-    const reachOf = (r) => { const near = Math.max(r + under, (o.seats * 0.5 * size) / TAU); return near + Math.max(0, r + 0.2 - near) * out; };
-    const places = Array.from({ length: el.noChairs ? 0 : o.seats }, (_, i) => {
-      const a = (i / o.seats) * TAU;
-      return { x: Math.sin(a) * reachOf(rx), y: -Math.cos(a) * reachOf(ry), turn: a };
-    });
+    const reachOf = (r) => { const near = Math.max(r + under, o.seats > 1 ? (o.seats * 0.5 * size) / seats.spread : 0); return near + Math.max(0, r + 0.2 - near) * out; };
+    const places = seats.angles.map((a) => ({ x: Math.sin(a) * reachOf(rx), y: -Math.cos(a) * reachOf(ry), turn: a }));
     return { o, rx, ry, places, size };
   }
 

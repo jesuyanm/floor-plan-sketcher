@@ -291,7 +291,8 @@
        finishes and edges are worked out once for each model (see shapeOf), so placing it again is only arithmetic.
        `place` must be a scale, turn, mirror and shift. */
     const verts = (model) => shapeOf(model).verts;
-    function mesh(model, place) {
+    /* `raise(x, y, z)`, when given, is how much higher to set a point: it may differ from point to point. */
+    function mesh(model, place, raise) {
       const shape = shapeOf(model), { verts, normals, paint } = shape;
       const o = place(0, 0, 0), axis = [place(1, 0, 0), place(0, 1, 0), place(0, 0, 1)].map((p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]]);
       const [a, b, c] = axis;
@@ -318,12 +319,14 @@
         data[n] = o[0] + a[0] * x + b[0] * y + c[0] * z;
         data[n + 1] = o[1] + a[1] * x + b[1] * y + c[1] * z;
         data[n + 2] = o[2] + a[2] * x + b[2] * y + c[2] * z;
+        if (raise) data[n + 1] += raise(data[n], data[n + 1], data[n + 2]);
         data[n + 3] = wx / l; data[n + 4] = wy / l; data[n + 5] = wz / l;
         data[n + 6] = paint[k]; data[n + 7] = paint[k + 1]; data[n + 8] = paint[k + 2]; data[n + 9] = paint[k + 3];
       }
       to.length = n;
       const { edges } = model;
-      if (!model.alpha) for (let i = 0; i + 5 < edges.length; i += 6) edge(lines, place(edges[i], edges[i + 1], edges[i + 2]), place(edges[i + 3], edges[i + 4], edges[i + 5]));
+      const put = (x, y, z) => { const p = place(x, y, z); return raise ? [p[0], p[1] + raise(...p), p[2]] : p; };
+      if (!model.alpha) for (let i = 0; i + 5 < edges.length; i += 6) edge(lines, put(edges[i], edges[i + 1], edges[i + 2]), put(edges[i + 3], edges[i + 4], edges[i + 5]));
     }
     /* A straight member between two points that may be at different heights, `wide` across, with upright ends:
        a handrail, a stair's side board, a sloped glass panel. Each end is { x, y (plan), lo, hi (heights) }. */
@@ -1190,11 +1193,28 @@
             else { near.wide = Math.max(near.wide, Math.hypot(near.x - q.x, near.y - q.y)); near.hi = Math.max(near.hi, y * sy); }
           }
         }
-        for (const e of ends.slice(0, 6)) {
-          if (e.wide > 0.035 && tall - base - top < 0.05) continue; // it has a plate of its own, already up there
+        const ceiling = Math.max(tall - base, top), own = [];
+        for (const e of ends.slice(0, 8)) {
+          if (e.wide > 0.035) { own.push(e); continue; } // it has a plate of its own: that goes up to the ceiling
           const world = (x, y, z) => [e.x + x, base + z, e.y + y];
-          Lamps.fixing({ b3, world, normal: (x, y, z) => [x, z, y] }, 0, 0, e.hi, Math.max(tall - base, top), '#c2a46a');
+          Lamps.fixing({ b3, world, normal: (x, y, z) => [x, z, y] }, 0, 0, e.hi, ceiling, '#c2a46a');
         }
+        // one proper cover plate on the ceiling over each cord, or one wide one over cords that hang close together
+        const groups = [];
+        for (const e of own) {
+          const near = groups.find((g) => g.some((o) => Math.hypot(o.x - e.x, o.y - e.y) < 0.3));
+          if (near) near.push(e); else groups.push([e]);
+        }
+        for (const g of groups) {
+          const cx = g.reduce((t, e) => t + e.x, 0) / g.length, cy = g.reduce((t, e) => t + e.y, 0) / g.length;
+          const world = (x, y, z) => [cx + x, base + z, cy + y];
+          Lamps.cover({ b3, world, normal: (x, y, z) => [x, z, y] }, ceiling, /black/i.test(el.item) ? '#2b2a29' : '#c2a46a', Math.max(0.075, ...g.map((e) => Math.hypot(e.x - cx, e.y - cy) + 0.05)));
+        }
+        // lifting only the top of the cord or rod draws it out to reach, and the fitting stays at the height it was hung
+        return b3.mesh(model, (x, y, z) => { const q = at(x * sx, z * sz); return [q.x, base + y * sy, q.y]; }, (x, up, y) => {
+          const e = own.find((o) => up - base > o.hi - (/cones/i.test(el.item) ? 0.17 : 0.06) && Math.hypot(o.x - x, o.y - y) < 0.16);
+          return e ? ceiling - e.hi : 0;
+        });
       }
       return b3.mesh(model, (x, y, z) => { const q = at(x * sx, z * sz); return [q.x, base + y * sy, q.y]; });
     }

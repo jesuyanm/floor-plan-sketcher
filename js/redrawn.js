@@ -25,6 +25,7 @@
   const Household = typeof module !== 'undefined' && module.exports ? require('./household.js') : root.Household;
   const Interiors = typeof module !== 'undefined' && module.exports ? require('./interiors.js') : root.Interiors;
   const Laundry = typeof module !== 'undefined' && module.exports ? require('./laundry.js') : root.Laundry;
+  const Model = () => (typeof module !== 'undefined' && module.exports ? require('./model.js') : root.Model);
   const Kids = typeof module !== 'undefined' && module.exports ? require('./kids.js') : root.Kids;
   const Garden = typeof module !== 'undefined' && module.exports ? require('./garden.js') : root.Garden;
   const Lamps = typeof module !== 'undefined' && module.exports ? require('./lamps.js') : root.Lamps;
@@ -1220,13 +1221,13 @@
       table(hw - big * 0.72, hd - big * 0.72, big * 0.72, 0.42, C.marble);
     },
     desk: (k) => {
-      const { box, chair, hw, hd, w, h, C } = k, deep = h < 0.8 ? h : h * 0.55, top = 0.75, edge = -hd + deep;
+      const { box, chair, hw, hd, w, h, C } = k, deep = Model().deskDepth(k.el), top = 0.75, edge = -hd + deep;
       box(-hw, -hd, w, deep, top - 0.035, top, C.wood);
       for (const x of [-hw + 0.02, hw - 0.06]) for (const y of [-hd + 0.02, edge - 0.06]) box(x, y, 0.04, 0.04, 0, top - 0.035, C.black);
       box(hw - 0.46, -hd + 0.03, 0.4, deep - 0.08, top - 0.17, top - 0.035, C.wood); // a drawer under the top
       box(hw - 0.33, edge - 0.052, 0.14, 0.012, top - 0.11, top - 0.095, C.brass);
       computer(k, -w * 0.06, -hd + 0.13, top, Math.min(0.6, w * 0.46), deep);
-      const size = Math.min(h * 0.42, 0.52), tucked = edge - size / 2 + 0.07;
+      const size = Model().chairSize(k.el), tucked = edge - size / 2 + 0.07;
       if (h >= 0.8 && !k.el.noChairs) chair(0, tucked + (hd - size / 2 - tucked) * Kids.pulled(k.el), size, Math.PI, C.darkwood);
     },
     ldesk: (k) => {
@@ -1238,7 +1239,7 @@
       for (const z of [0.1, 0.32, 0.54]) box(hw - d, hd - 0.44, 0.022, 0.38, z, z + 0.14, C.wood);
       computer(k, -hw + (w - d) * 0.55, -hd + 0.13, top, Math.min(0.55, (w - d) * 0.5), d);
       const near = 0.45 + 0.55 * Kids.pulled(k.el);
-      if (!k.el.noChairs) chair(hw - d - 0.3 * near, -hd + d + 0.32 * near, Math.min(0.52, d * 0.8), Math.PI * 0.75, C.darkwood);
+      if (!k.el.noChairs) chair(hw - d - 0.3 * near, -hd + d + 0.32 * near, Model().chairSize(k.el), Math.PI * 0.75, C.darkwood);
     },
     drafting: ({ box, rod, round, b3, world, hw, hd, w, h, C }) => {
       const near = hd - h * 0.32, far = -hd + 0.04;
@@ -1277,7 +1278,7 @@
     kidstable: ({ k, box, round, pad, chair, hw, hd, w, h, C, rod }) => {
       for (const x of [-w * 0.19, w * 0.19]) for (const y of [-h * 0.19, h * 0.19]) rod([x, y, 0], [x, y, 0.47], 0.02, 0.024, C.wood);
       pad(0, 0, w * 0.48, h * 0.48, 0.47, 0.51, C.wood, { r: 0.08, roll: 0.012, mat: 'grain' });
-      const s = Math.min(w, h) * 0.24;
+      const s = Model().chairSize(k.el);
       const near = Math.max(s, w * 0.24 + 0.07 - s / 2), r = near + (hw - s / 2 - near) * Kids.pulled(k.el);
       for (const [x, y, a, c] of k.el.noChairs ? [] : [[0, -r, 0, '#8f9b80'], [r, 0, Math.PI / 2, '#b0694a'], [0, r, Math.PI, '#46566e'], [-r, 0, -Math.PI / 2, '#c9a227']]) {
         const cos = Math.cos(a), sin = Math.sin(a), to = (px, py, z) => [x + px * cos - py * sin, y + px * sin + py * cos, z], q = s / 2 - 0.025;

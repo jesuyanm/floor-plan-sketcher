@@ -1067,6 +1067,22 @@
         <label class="dine-table">Number of chairs <select id="dine-seats"></select></label>
         <label>Chair style <select id="dine-chair"></select></label>
       </div>
+      <div id="sel-top-row" class="choice" hidden>
+        <label id="top-w-row">Tabletop width <input type="text" id="top-w" autocomplete="off"></label>
+        <label id="top-d-row">Tabletop depth <input type="text" id="top-d" autocomplete="off"></label>
+        <label id="top-chair-row">Chair width <input type="text" id="top-chair" autocomplete="off"></label>
+      </div>
+      <div id="sel-seat-round" class="choice" hidden>
+        <label id="seat-n-row">Number of chairs <select id="seat-n"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
+        <label>Chairs take up <select id="seat-spread"><option value="360">All the way round</option><option value="270">Three quarters</option><option value="240">Two thirds</option><option value="180">Half</option><option value="120">One third</option><option value="90">One quarter</option></select></label>
+        <label>Move chairs round the table <output id="seat-at-value"></output> <input type="range" id="seat-at" min="0" max="345" step="15"></label>
+      </div>
+      <div id="sel-seat-sides" class="choice" hidden>
+          <label>Chairs on the top side <select id="seat-top"></select></label>
+          <label>Chairs on the bottom side <select id="seat-bottom"></select></label>
+          <label>Chairs on the left end <select id="seat-left"></select></label>
+          <label>Chairs on the right end <select id="seat-right"></select></label>
+      </div>
       <div id="sel-cloth-row" class="choice" hidden>
         <label>Upholstery <select id="sel-cloth"></select></label>
       </div>

@@ -1706,8 +1706,9 @@
         g('screen', () => { box(-0.2, y0 + dy * 0.35, 0.4, 0.02, 0.74, 0.76, C.black); box(-0.015, y0 + dy * 0.35, 0.03, 0.03, 0.76, 0.86, C.black); box(-0.26, y0 + dy * 0.4, 0.52, 0.03, 0.86, 1.14, C.black); });
         const out = el.open > 0 ? el.open / 100 : 0, mine = y0 + dy - 0.2, theirs = y0 - 0.14;
         if (!el.noChairs) g('chairs', () => {
-          deskChair(0, mine + (front - 0.3 - mine) * out, 0.55);
-          for (const s of [-1, 1]) deskChair(s * w * 0.14, theirs + (-front + 0.25 - theirs) * out, 0.5, -1);
+          const size = el.chairW > 0 ? el.chairW : 0.55;
+          deskChair(0, mine + (front - 0.3 - mine) * out, size);
+          for (const s of [-1, 1]) deskChair(s * w * 0.14, theirs + (-front + 0.25 - theirs) * out, size * 0.9, -1);
         });
       },
       builtindesk: () => {
@@ -1715,7 +1716,7 @@
         g('top', () => box(-hw, y0, w, dy, 0.70, 0.74, C.wood || C.darkwood, { mat: 'grain' }));
         g('left', () => deskCabinet(-hw, y0, side, dy, 0.70, 2));
         g('right', () => deskCabinet(hw - side, y0, side, dy, 0.70, 2));
-        const size = Math.min(0.5, h * 0.4), tucked = y0 + dy - size / 2 + 0.07;
+        const size = el.chairW > 0 ? el.chairW : Math.min(0.5, h * 0.4), tucked = y0 + dy - size / 2 + 0.07;
         if (!el.noChairs) g('chair', () => deskChair(0, tucked + (front - size / 2 - tucked) * (el.open > 0 ? el.open / 100 : 0), size));
       },
       wallmirror: () => panel(C.darkwood, rectOutline(T(1.0))),
