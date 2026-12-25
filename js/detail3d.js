@@ -188,6 +188,14 @@
       for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) decor(x + i * each + post, each - 2 * post, y0 + r * gap + 0.022, deep, gap - 0.022, seed + r * n + i);
     };
 
+    /* Soft made-up bedding, `wide` across and centred on cx, from y0 to y1 with its mattress at z. */
+    const bedding = (cx, y0, y1, wide, z, opts) => {
+      const R = typeof module !== 'undefined' && module.exports ? require('./redrawn.js') : root.Redrawn;
+      const world = (x, y, up) => { const p = at(x, y); return [p.x, base + up, p.y]; };
+      const o = at(0, 0), normal = (nx, ny, nz) => { const p = at(nx, ny), x = p.x - o.x, far = p.y - o.y, l = Math.hypot(x, nz, far) || 1; return [x / l, nz / l, far / l]; };
+      R.made({ el, b3, world, normal }, cx, y0, y1, wide, z, opts);
+    };
+
     /* ---------- hanging lights ---------- */
     /* A smooth solid of revolution about an upright axis. `profile` is [radius, height] from the bottom up. */
     const turned = (cx, cy, profile, colour, { sides = 20, ribs = 0, inked, alpha } = {}) => {
@@ -647,9 +655,7 @@
         for (const x of [x0, x0 + bw - 0.07]) for (const y of [-front, front - 0.07]) box(x, y, 0.07, 0.07, 0, 1.78, C.wood);
         for (const z of [0.22, 1.24]) {
           box(x0, -front, bw, h, z, z + 0.12, C.wood);
-          box(x0 + 0.07, -front + 0.04, bw - 0.14, h - 0.08, z + 0.12, z + 0.28, C.white);
-          box(x0 + 0.1, -front + 0.14, 0.34, h - 0.28, z + 0.28, z + 0.38, C.pillow);
-          box(x0 + bw * 0.34, -front + 0.03, bw * 0.63, h - 0.06, z + 0.28, z + 0.31, C.fabric);
+          bedding(x0 + bw / 2, -front + 0.06, front - 0.06, bw - 0.14, z + 0.11, { cover: z > 1 ? '#9fb0b8' : '#a9b39d', drop: 0.08, seed: z > 1 ? 7 : 3 });
         }
         for (const y of [-front, front - 0.03]) for (const z of [1.5, 1.66]) box(x0 + 0.07, y, bw - 0.14, 0.03, z, z + 0.07, C.wood); // guard rails
         for (const z of [1.5, 1.66]) box(x0, -front, 0.03, h, z, z + 0.07, C.wood);
@@ -666,9 +672,7 @@
         for (const x of [x0, x0 + bw - 0.07]) for (const y of [-front, -front + deep - 0.07]) box(x, y, 0.07, 0.07, 0, 1.75, C.wood);
         for (const z of [0.2, 1.2]) {
           box(x0, -front, bw, deep, z, z + 0.11, C.wood);
-          box(x0 + 0.07, -front + 0.04, bw - 0.14, deep - 0.08, z + 0.11, z + 0.27, C.white);
-          box(x0 + 0.1, -front + 0.14, 0.32, deep - 0.28, z + 0.27, z + 0.36, C.pillow);
-          box(x0 + bw * 0.36, -front + 0.03, bw * 0.6, deep - 0.06, z + 0.27, z + 0.3, C.fabric);
+          bedding(x0 + bw / 2, -front + 0.05, -front + deep - 0.05, bw - 0.14, z + 0.1, { cover: z > 1 ? '#d9c3a5' : '#9fb0b8', drop: 0.08, seed: z > 1 ? 5 : 2 });
         }
         for (const y of [-front, -front + deep - 0.03]) for (const z of [1.48, 1.64]) box(x0 + 0.07, y, bw - 0.14, 0.03, z, z + 0.06, C.wood);
         const tx = x0 + bw, tw = w - bw;
@@ -1274,25 +1278,6 @@
       },
       mirror: () => { box(-hw, -front, w, h, 0, 0.04, C.darkwood); box(-0.02, -0.02, 0.04, 0.04, 0, 0.2, C.darkwood); box(-hw, -0.02, w, 0.04, 0.1, top, C.darkwood); box(-hw + 0.04, 0.02, w - 0.08, 0.005, 0.14, top - 0.04, PANE, { alpha: 0.95 }); },
       valet: () => { box(-hw, -front, w, h, 0, 0.03, C.darkwood); pole(0, 0, 0.012, 0.03, 1.0, C.darkwood); box(-hw * 0.7, -0.01, w * 0.7, 0.02, 1.0, 1.02, C.darkwood); box(-hw * 0.4, -0.01, w * 0.4, 0.02, 0.6, 0.62, C.darkwood); },
-      loft: () => { // a high bed on four posts with a guard rail and ladder, a desk and shelf underneath
-        for (const x of [-hw, hw - 0.07]) for (const y of [-front, front - 0.07]) box(x, y, 0.07, 0.07, 0, 1.78, C.wood);
-        box(-hw + 0.01, -front + 0.01, w - 0.02, h - 0.02, 1.3, 1.42, C.wood);
-        box(-hw + 0.04, -front + 0.05, w - 0.08, h - 0.1, 1.42, 1.56, C.white);
-        box(-hw + 0.035, -front + h * 0.36, w - 0.07, h * 0.6, 1.56, 1.59, C.fabric);
-        box(-hw + 0.14, -front + 0.1, w - 0.28, 0.32, 1.56, 1.66, C.pillow);
-        for (const y of [-front + 0.015, front - 0.045]) box(-hw + 0.07, y, w - 0.14, 0.03, 1.42, 1.74, C.wood);
-        box(-hw + 0.02, -front + 0.07, 0.03, h - 0.14, 1.68, 1.76, C.wood);
-        box(hw - 0.05, -front + 0.07, 0.03, h * 0.58, 1.68, 1.76, C.wood);
-        for (const y of [front - 0.62, front - 0.28]) box(hw - 0.035, y, 0.035, 0.035, 0, 1.72, C.darkwood);
-        for (let z = 0.28; z < 1.6; z += 0.27) box(hw - 0.035, front - 0.6, 0.035, 0.34, z, z + 0.035, C.darkwood);
-        box(-hw + 0.07, front - 0.62, w - 0.2, 0.55, 0.72, 0.76, C.wood);
-        for (const x of [-hw + 0.08, hw - 0.17]) box(x, front - 0.6, 0.03, 0.5, 0, 0.72, C.wood);
-        box(-hw + 0.3, front - 0.55, 0.3, 0.04, 0.8, 1.04, C.black);
-        pole(-hw + 0.45, front - 0.53, 0.012, 0.76, 0.8, C.black);
-        box(-0.2, front - 0.22, 0.36, 0.34, 0.42, 0.47, C.fabric);
-        box(-0.2, front + 0.08, 0.36, 0.04, 0.47, 0.82, C.fabric);
-        pole(-0.02, front - 0.05, 0.025, 0, 0.42, C.metal);
-      },
       playpen: () => {
         for (const [x, y, bw, bh] of [[-hw, -front, w, 0.02], [-hw, front - 0.02, w, 0.02], [-hw, -front, 0.02, h], [hw - 0.02, -front, 0.02, h]]) box(x, y, bw, bh, 0, 0.7, C.wood);
         box(-hw, -front, w, h, 0, 0.03, C.fabric);
@@ -1830,81 +1815,6 @@
         round(0, 0, hw * 0.94, front * 0.94, 0.06, 0.9, C.paving);
         round(0, 0, hw * 0.85, front * 0.85, 0.9, 1.02, C.paving); round(0, 0, hw * 0.4, front * 0.4, 1.02, 1.08, C.black);
         box(hw * 0.55, front * 0.5, 0.1, 0.08, 0.3, 0.5, C.black);
-      },
-      /* ---------- beds that are more than a mattress; the head is at the back (-front) ---------- */
-      bunk: () => { // two berths on four posts, a guard rail round the top one and a ladder at the foot
-        for (const x of [-hw, hw - 0.07]) for (const y of [-front, front - 0.07]) box(x, y, 0.07, 0.07, 0, 1.78, C.wood);
-        for (const z of [0.22, 1.22]) {
-          box(-hw + 0.01, -front + 0.01, w - 0.02, h - 0.02, z, z + 0.1, C.wood);
-          box(-hw + 0.04, -front + 0.05, w - 0.08, h - 0.1, z + 0.1, z + 0.26, C.white);
-          box(-hw + 0.035, -front + h * 0.36, w - 0.07, h * 0.6, z + 0.26, z + 0.29, C.fabric);
-          box(-hw + 0.14, -front + 0.1, w - 0.28, 0.32, z + 0.26, z + 0.36, C.pillow);
-          for (const y of [-front + 0.015, front - 0.045]) box(-hw + 0.07, y, w - 0.14, 0.03, z + 0.1, z + 0.42, C.wood);
-        }
-        box(-hw + 0.02, -front + 0.07, 0.03, h - 0.14, 1.6, 1.68, C.wood);
-        box(hw - 0.05, -front + 0.07, 0.03, h * 0.58, 1.6, 1.68, C.wood);
-        for (const y of [front - 0.62, front - 0.28]) box(hw - 0.035, y, 0.035, 0.035, 0, 1.72, C.darkwood);
-        for (let z = 0.28; z < 1.6; z += 0.27) box(hw - 0.035, front - 0.6, 0.035, 0.34, z, z + 0.035, C.darkwood);
-      },
-      fourposter: () => { // tall turned posts at the corners joined by rails, a high headboard and a made bed
-        for (const x of [-hw, hw - 0.09]) for (const y of [-front, front - 0.09]) { box(x, y, 0.09, 0.09, 0, 0.66, C.darkwood); round(x + 0.045, y + 0.045, 0.032, 0.032, 0.66, 2.08, C.darkwood); box(x + 0.012, y + 0.012, 0.066, 0.066, 2.08, 2.15, C.darkwood); round(x + 0.045, y + 0.045, 0.025, 0.025, 2.15, 2.2, C.darkwood); }
-        for (const y of [-front + 0.02, front - 0.06]) box(-hw + 0.08, y, w - 0.16, 0.04, 2.08, 2.14, C.darkwood);
-        for (const x of [-hw + 0.02, hw - 0.06]) box(x, -front + 0.08, 0.04, h - 0.16, 2.08, 2.14, C.darkwood);
-        box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.04, 0.24, 0.42, C.darkwood);
-        box(-hw + 0.06, -front + 0.08, w - 0.12, h - 0.14, 0.42, 0.62, C.white);
-        box(-hw + 0.03, -front + h * 0.38, w - 0.06, h * 0.58, 0.44, 0.66, C.fabric);
-        box(-hw + 0.03, -front + h * 0.38, w - 0.06, 0.14, 0.66, 0.69, C.white);
-        box(-hw + 0.09, -front + 0.02, w - 0.18, 0.06, 0.42, 1.25, C.darkwood);
-        box(-hw + 0.16, -front + 0.08, w - 0.32, 0.015, 0.7, 1.16, C.fabric);
-        const pw = (w - 0.36) / 2;
-        for (const x of [-hw + 0.14, 0.04]) { box(x, -front + 0.12, pw, 0.36, 0.62, 0.74, C.pillow); box(x + 0.05, -front + 0.4, pw - 0.1, 0.18, 0.62, 0.71, C.white); }
-      },
-      daybed: () => { // a long bed against the wall: spindle back and ends, a fitted mattress and bolster cushions
-        for (const x of [-hw, hw - 0.06]) for (const y of [-front, front - 0.06]) box(x, y, 0.06, 0.06, 0, y < 0 ? 0.92 : 0.66, C.wood);
-        box(-hw, -front, w, h, 0.16, 0.3, C.wood);
-        box(-hw + 0.06, -front + 0.06, w - 0.12, h - 0.08, 0.3, 0.48, C.white);
-        box(-hw + 0.06, -front + 0.06, w - 0.12, h - 0.075, 0.48, 0.5, C.fabric);
-        box(-hw + 0.06, -front + 0.005, w - 0.12, 0.045, 0.86, 0.91, C.wood);
-        for (let x = -hw + 0.16; x < hw - 0.1; x += 0.12) box(x, -front + 0.015, 0.025, 0.025, 0.3, 0.86, C.wood);
-        for (const x of [-hw + 0.005, hw - 0.05]) { box(x, -front + 0.06, 0.045, h - 0.12, 0.62, 0.66, C.wood); for (let y = -front + 0.14; y < front - 0.08; y += 0.12) box(x + 0.01, y, 0.025, 0.025, 0.3, 0.62, C.wood); }
-        const cw = (w - 0.2) / 3;
-        for (let i = 0; i < 3; i++) box(-hw + 0.1 + i * cw + 0.015, -front + 0.07, cw - 0.03, 0.16, 0.5, 0.8, i === 1 ? C.pillow : C.fabric);
-        for (const x of [-hw + 0.07, hw - 0.25]) box(x, -front + 0.24, 0.18, h - 0.36, 0.5, 0.64, C.pillow);
-      },
-      trundle: () => { // a single bed with its second mattress drawn out on a low frame beside it
-        const each = (w - 0.06) / 2;
-        const berth = (x, y0, len, legs, z, boards) => {
-          for (const px of [x + 0.01, x + each - 0.06]) for (const py of [y0 + 0.01, y0 + len - 0.06]) box(px, py, 0.05, 0.05, 0, legs, C.wood);
-          box(x, y0, each, len, legs, legs + 0.11, C.wood);
-          box(x + 0.03, y0 + 0.04, each - 0.06, len - 0.08, legs + 0.11, z, C.white);
-          box(x + 0.02, y0 + len * 0.36, each - 0.04, len * 0.61, z, z + 0.03, C.fabric);
-          box(x + 0.12, y0 + 0.08, each - 0.24, 0.3, z, z + 0.1, C.pillow);
-          if (boards) { box(x, y0, each, 0.045, legs, 0.95, C.wood); box(x, y0 + len - 0.045, each, 0.045, legs, 0.7, C.wood); }
-        };
-        berth(-hw, -front, h, 0.3, 0.57, true);
-        berth(hw - each, -front + 0.14, h - 0.2, 0.06, 0.29, false);
-      },
-      murphy: () => { // a wall cabinet with its bed folded down: tall surround, side cupboards' edges and a foot leg
-        box(-hw, -front, w, 0.03, 0, 2.2, C.wood);
-        for (const x of [-hw, hw - 0.1]) { box(x, -front + 0.03, 0.1, 0.35, 0, 2.2, C.wood); box(x + 0.042, -front + 0.38, 0.016, 0.012, 0.95, 1.2, C.brass); }
-        box(-hw + 0.1, -front + 0.03, w - 0.2, 0.35, 1.98, 2.2, C.wood);
-        box(-hw - 0.015, -front, w + 0.03, 0.4, 2.2, 2.25, C.wood);
-        box(-hw + 0.12, -front + 0.03, w - 0.24, 0.02, 0.6, 1.9, C.darkwood);
-        box(-hw + 0.12, -front + 0.06, w - 0.24, h - 0.08, 0.28, 0.38, C.wood);
-        box(-hw + 0.15, -front + 0.09, w - 0.3, h - 0.14, 0.38, 0.55, C.white);
-        box(-hw + 0.13, -front + h * 0.4, w - 0.26, h * 0.57, 0.55, 0.58, C.fabric);
-        for (const x of [-hw + 0.22, 0.04]) box(x, -front + 0.14, hw - 0.26, 0.34, 0.55, 0.67, C.pillow);
-        box(-hw + 0.16, front - 0.08, w - 0.32, 0.04, 0, 0.28, C.metal);
-      },
-      rocker: () => { // a wooden rocking chair: curved runners, a seat pad, open arms and a tall slatted back
-        for (const x of [-hw + 0.025, hw - 0.025]) for (let i = 0; i < 8; i++) { const u = i / 4 - 1, v = (i + 1) / 4 - 1; bar(x, -front + (i * h) / 8, u * u * 0.09 + 0.024, x, -front + ((i + 1) * h) / 8, v * v * 0.09 + 0.024, 0.05, 0.045, C.wood); }
-        for (const x of [-hw + 0.005, hw - 0.045]) { box(x, -front + 0.2, 0.04, 0.04, 0.04, 1.08, C.wood); box(x, front - 0.22, 0.04, 0.04, 0.04, 0.66, C.wood); box(x - 0.008, -front + 0.22, 0.056, h - 0.4, 0.66, 0.695, C.wood); }
-        box(-hw + 0.04, -front + 0.2, w - 0.08, h - 0.38, 0.38, 0.43, C.wood);
-        box(-hw + 0.06, -front + 0.24, w - 0.12, h - 0.46, 0.43, 0.49, C.fabric);
-        box(-hw + 0.04, -front + 0.2, w - 0.08, 0.035, 0.98, 1.08, C.wood);
-        box(-hw + 0.04, -front + 0.2, w - 0.08, 0.03, 0.55, 0.61, C.wood);
-        const slats = 5, gap = (w - 0.1) / slats;
-        for (let i = 0; i < slats; i++) box(-hw + 0.05 + i * gap + gap / 2 - 0.018, -front + 0.205, 0.036, 0.022, 0.61, 0.98, C.wood);
       },
       picnic: () => { // a plank table with a bench fixed along each side
         for (let i = 0; i < 5; i++) box(-hw, -0.37 + i * 0.15, w, 0.138, 0.72, 0.76, C.wood);

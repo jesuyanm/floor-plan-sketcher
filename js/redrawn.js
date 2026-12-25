@@ -260,6 +260,31 @@
     box(-0.08, hd - 0.085, 0.16, 0.022, z + 0.022, z + 0.03, p.chrome);
   }
 
+  /* Soft tools for a piece of bedding whose middle is at (cx, cy), turned a quarter if `turn`. */
+  function softAt(k, cx = 0, cy = 0, turn = false) {
+    const { b3, world, normal } = k;
+    return Crafted.tools({
+      b3,
+      world: turn ? (x, y, z) => world(cx - y, cy + x, z) : (x, y, z) => world(cx + x, cy + y, z),
+      normal: turn ? (x, y, z) => normal(-y, x, z) : normal,
+    });
+  }
+  /* A made-up bed `wide` across, its head at y0: a mattress, a draped duvet turned back, and stuffed pillows. */
+  function made(k, cx, y0, y1, wide, z, { cover = '#e4dccd', throwC, drop = 0.13, seed = 3, turn = false, pillows } = {}) {
+    const len = y1 - y0, T = softAt(k, cx, (y0 + y1) / 2, turn), half = len / 2;
+    const colour = /^#[0-9a-f]{6}$/i.test(k.el.fill || '') ? k.el.fill : cover;
+    T.cushion([0, 0, z + 0.085], [wide / 2, half, 0.085], '#f3f0e9', { boxy: 0.12, edge: 0.32, around: 40, rings: 8 });
+    const from = -half + Math.min(len * 0.32, 0.6);
+    T.drape({ hx: wide / 2 + 0.022, y0: from, y1: half + 0.012, z: z + 0.195, drop, colour, foot: drop * 0.8, wrinkle: 0.013, seed });
+    T.turnback(wide / 2 + 0.012, from - 0.04, z + 0.188, drop * 0.75, '#f8f6f1', { long: 0.2 });
+    if (throwC) T.drape({ hx: wide / 2 + 0.035, y0: half - len * 0.24, y1: half - len * 0.07, z: z + 0.215, drop: drop * 1.1, colour: throwC, wrinkle: 0.012, seed: seed + 5, thick: 0.02, sag: 0.006 });
+    const n = pillows || (wide > 1.15 ? 2 : 1), pw = n === 2 ? wide * 0.43 : Math.min(wide * 0.76, 0.72);
+    for (let i = 0; i < n; i++) {
+      const x = n === 2 ? (i ? 1 : -1) * wide * 0.235 : 0;
+      T.pillow(x, -half + 0.23, z + 0.165, pw, 0.34, 0.15, '#faf8f3', { lean: 1.2, seed: seed + i, around: 24, rings: 10 });
+    }
+  }
+
   const DRAW = {
     ...Crafted.DRAW,
     ...Hearths.DRAW,
@@ -381,6 +406,201 @@
     },
     dine: (k) => Dining.draw3d(k),
 
+    /* ---------- beds with frames ---------- */
+    bunk(k) {
+      const { hw, hd, w, h, box, C, rod } = k;
+      for (const x of [-hw + 0.035, hw - 0.035]) for (const y of [-hd + 0.035, hd - 0.035]) { rod([x, y, 0], [x, y, 1.74], 0.038, 0.038, C.wood); rod([x, y, 1.74], [x, y, 1.79], 0.045, 0.02, C.wood); }
+      [0.22, 1.2].forEach((z, i) => {
+        box(-hw + 0.02, -hd + 0.02, w - 0.04, h - 0.04, z, z + 0.09, C.wood);
+        made(k, 0, -hd + 0.06, hd - 0.06, w - 0.12, z + 0.08, { cover: i ? '#9fb0b8' : '#a9b39d', drop: 0.09, seed: 3 + i * 4 });
+        for (const y of [-hd + 0.035, hd - 0.035]) for (const up of [0.3, 0.45]) rod([-hw + 0.05, y, z + up], [hw - 0.05, y, z + up], 0.022, 0.022, C.wood);
+      });
+      for (const [x, y1] of [[-hw + 0.035, hd - 0.05], [hw - 0.035, hd - 0.68]]) for (const z of [1.5, 1.66]) rod([x, -hd + 0.05, z], [x, y1, z], 0.022, 0.022, C.wood);
+      for (const y of [hd - 0.62, hd - 0.28]) rod([hw - 0.01, y, 0], [hw - 0.01, y, 1.66], 0.022, 0.022, C.darkwood);
+      for (let z = 0.3; z < 1.5; z += 0.26) rod([hw - 0.01, hd - 0.62, z], [hw - 0.01, hd - 0.28, z], 0.017, 0.017, C.darkwood);
+    },
+    fourposter(k) {
+      const { el, hw, hd, w, h, box, C, rod } = k, T = softAt(k);
+      for (const x of [-hw + 0.05, hw - 0.05]) for (const y of [-hd + 0.05, hd - 0.05]) {
+        T.lathe([[0.045, 0], [0.058, 0.05], [0.05, 0.12], [0.05, 0.5], [0.062, 0.56], [0.038, 0.62], [0.052, 0.72], [0.055, 0.9], [0.036, 1.02], [0.046, 1.08], [0.028, 1.16], [0.03, 2.0], [0.046, 2.05], [0.046, 2.12], [0.022, 2.16], [0.036, 2.21], [0.004, 2.25]], C.darkwood, { cx: x, cy: y, sides: 14, mat: 'grain', inkRows: [1, 4, 8, 12] });
+      }
+      for (const y of [-hd + 0.05, hd - 0.05]) rod([-hw + 0.05, y, 2.085], [hw - 0.05, y, 2.085], 0.026, 0.026, C.darkwood);
+      for (const x of [-hw + 0.05, hw - 0.05]) rod([x, -hd + 0.05, 2.085], [x, hd - 0.05, 2.085], 0.026, 0.026, C.darkwood);
+      // a shaped headboard with a buttoned panel, and a low footboard
+      box(-hw + 0.08, -hd + 0.02, w - 0.16, 0.06, 0.3, 1.12, C.darkwood);
+      T.tube([[-hw + 0.09, -hd + 0.05, 1.12], [-hw * 0.5, -hd + 0.05, 1.2], [0, -hd + 0.05, 1.34], [hw * 0.5, -hd + 0.05, 1.2], [hw - 0.09, -hd + 0.05, 1.12]], 0.035, C.darkwood, { sides: 10, steps: 24, mat: 'grain' });
+      T.cushion([0, -hd + 0.1, 0.92], [hw - 0.18, 0.045, 0.26], '#d9cfbd', { boxy: 0.14, edge: 0.4, around: 40, rings: 10 });
+      box(-hw + 0.08, hd - 0.08, w - 0.16, 0.05, 0.2, 0.62, C.darkwood);
+      for (const x of [-hw + 0.02, hw - 0.08]) box(x, -hd + 0.08, 0.06, h - 0.16, 0.24, 0.42, C.darkwood);
+      made(k, 0, -hd + 0.1, hd - 0.1, w - 0.18, 0.4, { cover: '#efe9dc', throwC: '#b9a991', drop: 0.16 });
+      for (const sx of [-1, 1]) { // curtains tied back at the head posts
+        T.tube([[sx * (hw - 0.09), -hd + 0.07, 2.05], [sx * (hw - 0.14), -hd + 0.07, 1.5], [sx * (hw - 0.07), -hd + 0.07, 1.15], [sx * (hw - 0.14), -hd + 0.07, 0.6]], (t) => 0.05 + 0.035 * Math.abs(Math.sin(t * Math.PI * 1.6)), '#e9e3d6', { sides: 12, steps: 24, squash: 0.6 });
+      }
+    },
+    daybed(k) {
+      const { hw, hd, w, h, box, C, rod } = k, T = softAt(k);
+      for (const x of [-hw + 0.035, hw - 0.035]) for (const y of [-hd + 0.035, hd - 0.035]) {
+        const top = y < 0 ? 0.94 : 0.68;
+        T.lathe([[0.022, 0], [0.034, 0.1], [0.03, 0.14], [0.032, top - 0.05], [0.042, top - 0.02], [0.03, top + 0.01], [0.004, top + 0.035]], C.wood, { cx: x, cy: y, sides: 12, mat: 'grain', inkRows: [2, 4] });
+      }
+      box(-hw + 0.02, -hd + 0.02, w - 0.04, h - 0.04, 0.17, 0.3, C.wood);
+      T.tube([[-hw + 0.04, -hd + 0.035, 0.86], [-hw * 0.5, -hd + 0.035, 0.92], [0, -hd + 0.035, 0.95], [hw * 0.5, -hd + 0.035, 0.92], [hw - 0.04, -hd + 0.035, 0.86]], 0.024, C.wood, { sides: 10, steps: 24, mat: 'grain' });
+      for (let x = -hw + 0.14; x < hw - 0.1; x += 0.11) rod([x, -hd + 0.035, 0.3], [x, -hd + 0.035, 0.9], 0.011, 0.011, C.wood);
+      for (const x of [-hw + 0.035, hw - 0.035]) {
+        T.tube([[x, -hd + 0.05, 0.66], [x, 0, 0.63], [x, hd - 0.06, 0.65]], 0.023, C.wood, { sides: 10, steps: 10, mat: 'grain' });
+        for (let y = -hd + 0.14; y < hd - 0.1; y += 0.12) rod([x, y, 0.3], [x, y, 0.63], 0.011, 0.011, C.wood);
+      }
+      T.cushion([0, 0.01, 0.39], [hw - 0.07, hd - 0.06, 0.1], '#ece6da', { boxy: 0.14, edge: 0.36, around: 44, rings: 10 });
+      const each = (w - 0.2) / 3;
+      for (let i = 0; i < 3; i++) T.pillow(-hw + 0.1 + each * (i + 0.5), -hd + 0.19, 0.47, each + 0.02, 0.4, 0.19, i === 1 ? '#cdbda0' : '#ded6c6', { lean: 0.22, seed: i + 2 });
+      for (const sx of [-1, 1]) { // round bolsters with a button on each end
+        const x = sx * (hw - 0.16);
+        T.tube([[x, -hd + 0.16, 0.565], [x, hd - 0.14, 0.565]], 0.085, '#8f9b80', { sides: 16, steps: 6 });
+        T.tube([[x, hd - 0.075, 0.565], [x, hd - 0.062, 0.565]], 0.02, '#6f7a62', { sides: 8, steps: 2 });
+      }
+      T.pillow(hw * 0.38, -hd + 0.34, 0.47, 0.38, 0.34, 0.14, '#b98a63', { lean: 0.35, turn: -0.25, seed: 9 });
+    },
+    trundle(k) {
+      const { hw, hd, w, h, box, C, rod } = k, T = softAt(k), each = (w - 0.06) / 2;
+      const x0 = -hw, cx = x0 + each / 2;
+      for (const x of [x0 + 0.03, x0 + each - 0.03]) for (const y of [-hd + 0.03, hd - 0.03]) rod([x, y, 0], [x, y, y < 0 ? 0.92 : 0.62], 0.032, 0.032, C.wood);
+      box(x0 + 0.01, -hd + 0.02, each - 0.02, h - 0.04, 0.28, 0.39, C.wood);
+      for (const [y, top] of [[-hd + 0.03, 0.82], [hd - 0.03, 0.54]]) {
+        T.tube([[x0 + 0.03, y, top], [cx, y, top + 0.07], [x0 + each - 0.03, y, top]], 0.022, C.wood, { sides: 10, steps: 16, mat: 'grain' });
+        for (let i = 1; i < 7; i++) rod([x0 + (each * i) / 7, y, 0.39], [x0 + (each * i) / 7, y, top + 0.04], 0.012, 0.012, C.wood);
+      }
+      made(k, cx, -hd + 0.06, hd - 0.06, each - 0.08, 0.37, { cover: '#a9b39d', drop: 0.1 });
+      const tx = hw - each / 2;
+      box(hw - each, -hd + 0.14, each, h - 0.2, 0.06, 0.16, C.wood);
+      for (const x of [hw - each + 0.06, hw - 0.06]) for (const y of [-hd + 0.2, hd - 0.12]) rod([x, y, 0], [x, y, 0.06], 0.03, 0.03, C.black);
+      made(k, tx, -hd + 0.17, hd - 0.09, each - 0.07, 0.14, { cover: '#d9c3a5', drop: 0.07, seed: 8 });
+    },
+    murphy(k) {
+      const { hw, hd, w, h, box, C } = k;
+      box(-hw, -hd, w, 0.03, 0, 2.2, C.wood);
+      for (const x of [-hw, hw - 0.1]) {
+        box(x, -hd + 0.03, 0.1, 0.35, 0, 2.2, C.wood);
+        box(x + 0.015, -hd + 0.38, 0.07, 0.008, 0.12, 2.1, C.wood);
+        box(x + 0.042, -hd + 0.388, 0.016, 0.02, 0.95, 1.2, C.brass);
+      }
+      box(-hw + 0.1, -hd + 0.03, w - 0.2, 0.35, 1.98, 2.2, C.wood);
+      box(-hw - 0.015, -hd, w + 0.03, 0.4, 2.2, 2.25, C.wood);
+      box(-hw + 0.12, -hd + 0.03, w - 0.24, 0.02, 0.6, 1.9, C.darkwood);
+      for (let x = -hw + 0.12; x < hw - 0.15; x += (w - 0.24) / 6) box(x + 0.006, -hd + 0.05, (w - 0.24) / 6 - 0.012, 0.012, 0.62, 1.88, C.wood);
+      box(-hw + 0.12, -hd + 0.06, w - 0.24, h - 0.08, 0.26, 0.36, C.wood);
+      made(k, 0, -hd + 0.09, hd - 0.04, w - 0.3, 0.35, { cover: '#d8cfbe', throwC: '#8f9b80', drop: 0.11 });
+      for (const x of [-hw + 0.2, hw - 0.24]) box(x, hd - 0.1, 0.04, 0.05, 0, 0.27, C.metal);
+      box(-hw + 0.2, hd - 0.095, w - 0.4, 0.03, 0.04, 0.07, C.metal);
+    },
+    loft(k) {
+      const { hw, hd, w, h, box, C, rod, pad, plump, round } = k;
+      for (const x of [-hw + 0.035, hw - 0.035]) for (const y of [-hd + 0.035, hd - 0.035]) { rod([x, y, 0], [x, y, 1.78], 0.038, 0.038, C.wood); rod([x, y, 1.78], [x, y, 1.82], 0.045, 0.02, C.wood); }
+      box(-hw + 0.02, -hd + 0.02, w - 0.04, h - 0.04, 1.3, 1.4, C.wood);
+      made(k, 0, -hd + 0.06, hd - 0.06, w - 0.12, 1.39, { cover: '#9fb0b8', drop: 0.08 });
+      for (const y of [-hd + 0.035, hd - 0.035]) for (const z of [1.6, 1.74]) rod([-hw + 0.05, y, z], [hw - 0.05, y, z], 0.022, 0.022, C.wood);
+      for (const [x, y1] of [[-hw + 0.035, hd - 0.05], [hw - 0.035, hd - 0.68]]) for (const z of [1.6, 1.74]) rod([x, -hd + 0.05, z], [x, y1, z], 0.022, 0.022, C.wood);
+      for (const y of [hd - 0.62, hd - 0.28]) rod([hw - 0.01, y, 0], [hw - 0.01, y, 1.74], 0.022, 0.022, C.darkwood);
+      for (let z = 0.28; z < 1.55; z += 0.26) rod([hw - 0.01, hd - 0.62, z], [hw - 0.01, hd - 0.28, z], 0.017, 0.017, C.darkwood);
+      // the desk under the foot end, with its screen, keyboard, lamp and chair
+      box(-hw + 0.07, hd - 0.62, w - 0.2, 0.55, 0.72, 0.755, C.wood);
+      for (const x of [-hw + 0.08, hw - 0.17]) box(x, hd - 0.6, 0.03, 0.5, 0, 0.72, C.wood);
+      box(-hw + 0.24, hd - 0.555, 0.42, 0.025, 0.83, 1.09, C.black);
+      box(-hw + 0.43, hd - 0.55, 0.04, 0.015, 0.77, 0.84, C.metal);
+      box(-hw + 0.37, hd - 0.57, 0.16, 0.1, 0.755, 0.766, C.metal);
+      box(-hw + 0.26, hd - 0.36, 0.34, 0.13, 0.755, 0.77, C.white);
+      round(hw - 0.3, hd - 0.48, 0.045, 0.045, 0.755, 0.77, C.black); rod([hw - 0.3, hd - 0.48, 0.77], [hw - 0.34, hd - 0.44, 1.05], 0.008, 0.008, C.black); rod([hw - 0.34, hd - 0.44, 1.05], [hw - 0.42, hd - 0.4, 0.98], 0.035, 0.015, C.black);
+      plump(0, hd - 0.02, 0.4, 0.38, 0.43, 0.5, '#8f9b80', { seed: 4 });
+      pad(0, hd + 0.16, 0.36, 0.05, 0.56, 0.86, '#8f9b80', { r: 0.02, roll: 0.05, mat: 'plain' });
+      for (const x of [-0.15, 0.15]) rod([x, hd + 0.15, 0.45], [x, hd + 0.16, 0.6], 0.012, 0.012, C.metal);
+      rod([0, hd - 0.02, 0.08], [0, hd - 0.02, 0.43], 0.025, 0.025, C.metal);
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2, x = Math.cos(a) * 0.24, y = hd - 0.02 + Math.sin(a) * 0.24; rod([0, hd - 0.02, 0.09], [x, y, 0.05], 0.018, 0.012, C.metal); round(x, y, 0.028, 0.028, 0, 0.045, C.black); }
+    },
+    /* A rocking chair: bent runners, turned legs, a shaped seat with a tied cushion, spindle back and curved arms. */
+    rocker(k) {
+      const { el, hw, hd, C, rod, plump, pillow } = k, T = softAt(k), wood = C.wood, x = hw - 0.055;
+      const turned = (px, py, z0, z1) => {
+        const d = z1 - z0;
+        T.lathe([[0.016, z0], [0.02, z0 + d * 0.12], [0.03, z0 + d * 0.2], [0.018, z0 + d * 0.27], [0.027, z0 + d * 0.5], [0.019, z0 + d * 0.76], [0.028, z0 + d * 0.84], [0.018, z0 + d * 0.9], [0.022, z1]], wood, { cx: px, cy: py, sides: 10, mat: 'grain', inkRows: [2, 6] });
+      };
+      for (const s of [-1, 1]) {
+        T.tube(Array.from({ length: 9 }, (_, i) => { const u = i / 4 - 1; return [s * x, u * hd, 0.028 + 0.11 * u * u]; }), 0.026, wood, { sides: 10, steps: 28, mat: 'grain', squash: 0.75 });
+        turned(s * x, hd - 0.22, 0.06, 0.42); turned(s * x, -hd + 0.25, 0.06, 0.42);
+        turned(s * x, hd - 0.22, 0.45, 0.66);
+        T.tube([[s * x, -hd + 0.26, 0.42], [s * x, -hd + 0.21, 0.75], [s * x, -hd + 0.11, 1.08]], 0.025, wood, { sides: 10, steps: 14, mat: 'grain' });
+        T.tube([[s * x, -hd + 0.11, 1.08], [s * x, -hd + 0.095, 1.13]], (t) => 0.03 * (1 - t * 0.7), wood, { sides: 10, steps: 3 });
+        T.tube([[s * x, -hd + 0.2, 0.69], [s * (x + 0.012), -0.02, 0.665], [s * (x + 0.008), hd - 0.2, 0.685], [s * (x + 0.002), hd - 0.13, 0.66]], 0.03, wood, { sides: 12, steps: 20, mat: 'grain', squash: 1.5 });
+        for (const y of [-0.08, 0.07]) rod([s * x, y, 0.43], [s * x, y, 0.66], 0.011, 0.011, wood);
+        rod([s * x, -hd + 0.25, 0.2], [s * x, hd - 0.22, 0.2], 0.012, 0.012, wood);
+      }
+      rod([-x, hd - 0.22, 0.24], [x, hd - 0.22, 0.24], 0.014, 0.014, wood);
+      rod([-x, -hd + 0.25, 0.28], [x, -hd + 0.25, 0.28], 0.012, 0.012, wood);
+      T.cushion([0, -0.01, 0.43], [x + 0.025, hd - 0.21, 0.028], wood, { boxy: 0.3, edge: 0.3, mat: 'grain', around: 36, rings: 8 });
+      plump(0, 0, 2 * x - 0.04, 2 * hd - 0.48, 0.45, 0.525, /^#/.test(el.fill || '') ? el.fill : '#cdbda0', { seed: 6, puff: 0.2 });
+      const bent = (y, z, rise) => [[-x, y, z], [-x * 0.5, y - 0.03, z + rise * 0.6], [0, y - 0.04, z + rise], [x * 0.5, y - 0.03, z + rise * 0.6], [x, y, z]];
+      T.tube(bent(-hd + 0.13, 1.02, 0.07), 0.032, wood, { sides: 12, steps: 22, mat: 'grain', squash: 1.8 });
+      T.tube(bent(-hd + 0.225, 0.62, 0.015), 0.018, wood, { sides: 10, steps: 18, mat: 'grain' });
+      for (let i = -2; i <= 2; i++) {
+        const px = i * x * 0.3, b = 1 - (i / 3) ** 2;
+        T.tube([[px, -hd + 0.225 - 0.04 * b, 0.62], [px, -hd + 0.175 - 0.05 * b, 0.82], [px, -hd + 0.13 - 0.04 * b, 1.04]], 0.011, wood, { sides: 8, steps: 10, mat: 'grain' });
+      }
+      pillow(0, -hd + 0.24, 0.51, 2 * x - 0.14, 0.24, 0.09, '#8f9b80', { lean: -0.05, seed: 2 });
+    },
+    /* Wooden tables, with the joinery that makes them read as furniture. */
+    table(k) {
+      const { el, hw, hd, w, h, box, C, rod, round } = k, T = softAt(k), wood = C.wood, dark = C.darkwood;
+      const coffee = /coffee/i.test(el.item || ''), top = el.tall > 0 ? el.tall : coffee ? 0.45 : 0.75;
+      const leg = (x, y, z1) => T.lathe([[0.016, 0], [0.018, 0.015], [0.016, 0.03], [0.022, z1 * 0.45], [0.032, z1 * 0.72], [0.022, z1 * 0.76], [0.031, z1 * 0.8], [0.034, z1]], wood, { cx: x, cy: y, sides: 12, mat: 'grain', inkRows: [2, 5] });
+      if (el.round) {
+        const rx = hw, sy = hd / hw;
+        T.lathe([[rx - 0.035, top - 0.055], [rx - 0.008, top - 0.04], [rx, top - 0.02], [rx - 0.004, top - 0.008], [rx - 0.018, top]], wood, { sy, sides: 48, mat: 'grain', inkRows: [1, 4] });
+        T.lathe([[rx - 0.07, top - 0.07], [rx - 0.07, top - 0.055]], dark, { sy, sides: 48, inkRows: [0] });
+        if (coffee) { // a fluted drum on a plinth
+          T.lathe([[rx * 0.56, 0], [rx * 0.56, 0.035], [rx * 0.52, 0.05]], dark, { sy, sides: 48, inkRows: [0, 1] });
+          T.lathe([[rx * 0.5, 0.05], [rx * 0.5, top - 0.085]], wood, { sy, sides: 144, ribs: 36, flute: 0.045, mat: 'grain', inkRows: [0, 1] });
+          T.lathe([[rx * 0.54, top - 0.085], [rx * 0.54, top - 0.07]], dark, { sy, sides: 48, inkRows: [0, 1] });
+        } else { // a turned pedestal on four curved feet
+          T.lathe([[0.06, 0.12], [0.1, 0.17], [0.065, 0.24], [0.05, 0.3], [0.085, 0.42], [0.075, 0.52], [0.045, top - 0.14], [0.07, top - 0.1], [0.14, top - 0.07]], wood, { sides: 16, mat: 'grain', inkRows: [1, 3, 6] });
+          const reach = Math.min(rx, hd) * 0.78;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            T.tube([[dx * 0.05, dy * 0.05, 0.2], [dx * reach * 0.45, dy * reach * 0.45, 0.16], [dx * reach * 0.82, dy * reach * 0.82, 0.04], [dx * reach, dy * reach, 0.03]], (t) => 0.038 - t * 0.012, wood, { sides: 10, steps: 16, mat: 'grain' });
+          }
+        }
+        return;
+      }
+      // a top of planks with eased edges, an apron with a bead under it, and turned legs
+      const n = Math.max(3, Math.round(h / 0.17)), each = h / n;
+      for (let i = 0; i < n; i++) k.pad(0, -hd + each * (i + 0.5), w, each - 0.002, top - 0.038, top, wood, { r: 0.008, roll: 0.008, mat: 'grain' });
+      const in_ = 0.06, apron = coffee ? 0.085 : 0.09, z = top - 0.038;
+      for (const y of [-hd + in_, hd - in_ - 0.022]) { box(-hw + in_, y, w - 2 * in_, 0.022, z - apron, z, wood); box(-hw + in_, y - 0.002, w - 2 * in_, 0.026, z - apron - 0.008, z - apron, dark); }
+      for (const x of [-hw + in_, hw - in_ - 0.022]) { box(x, -hd + in_, 0.022, h - 2 * in_, z - apron, z, wood); box(x - 0.002, -hd + in_, 0.026, h - 2 * in_, z - apron - 0.008, z - apron, dark); }
+      const lx = hw - in_ - 0.022, ly = hd - in_ - 0.022;
+      for (const x of [-lx, lx]) for (const y of [-ly, ly]) { box(x - 0.033, y - 0.033, 0.066, 0.066, z - apron - 0.02, z, wood); leg(x, y, z - apron - 0.02); }
+      if (coffee) { // a drawer in the apron and a slatted shelf below, with two books and a bowl
+        box(-w * 0.18, hd - in_, w * 0.36, 0.008, z - apron + 0.012, z - 0.012, wood);
+        round(0, hd - in_ + 0.014, 0.014, 0.008, z - apron / 2 - 0.012, z - apron / 2 + 0.012, C.brass);
+        for (let i = 0; i < 5; i++) box(-lx, -ly + 0.015 + i * ((2 * ly - 0.08) / 4), 2 * lx, 0.05, 0.13, 0.15, wood);
+        for (const x of [-lx, lx - 0.02]) box(x, -ly, 0.02, 2 * ly, 0.11, 0.14, wood);
+        box(-lx + 0.1, -0.11, 0.3, 0.22, 0.15, 0.18, '#8f9b80'); box(-lx + 0.12, -0.1, 0.26, 0.2, 0.18, 0.205, '#cdbda0');
+        T.lathe([[0.04, 0.15], [0.09, 0.2], [0.1, 0.23], [0.088, 0.23], [0.07, 0.19]], '#e9e4da', { cx: lx - 0.2, cy: 0, sides: 24, inkRows: [2], caps: true });
+      }
+    },
+    side(k) {
+      const { el, hw, hd, w, h, box, C, rod, round } = k, T = softAt(k), wood = C.wood, dark = C.darkwood;
+      const top = el.tall > 0 ? el.tall : 0.55, in_ = 0.035;
+      k.pad(0, 0, w, h, top - 0.032, top, wood, { r: 0.015, roll: 0.012, mat: 'grain' });
+      box(-hw + in_, -hd + in_, w - 2 * in_, h - 2 * in_, top - 0.17, top - 0.032, wood);
+      box(-hw + 0.075, hd - in_, w - 0.15, 0.008, top - 0.155, top - 0.047, wood); // the drawer front
+      box(-hw + 0.095, hd - in_ + 0.008, w - 0.19, 0.003, top - 0.138, top - 0.064, dark);
+      round(0, hd - in_ + 0.022, 0.016, 0.012, top - 0.116, top - 0.086, C.brass);
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const x = sx * (hw - in_ - 0.015), y = sy * (hd - in_ - 0.015);
+        box(x - 0.022, y - 0.022, 0.044, 0.044, top - 0.19, top - 0.032, wood);
+        rod([x + sx * 0.02, y + sy * 0.02, 0.05], [x, y, top - 0.19], 0.014, 0.023, wood);
+        rod([x + sx * 0.025, y + sy * 0.025, 0], [x + sx * 0.02, y + sy * 0.02, 0.05], 0.012, 0.014, C.brass);
+      }
+      k.pad(0, 0, w - 0.1, h - 0.1, 0.15, 0.172, wood, { r: 0.01, roll: 0.006, mat: 'grain' });
+      box(-0.1, -0.07, 0.2, 0.15, 0.172, 0.2, '#8f9b80'); box(-0.09, -0.065, 0.18, 0.14, 0.2, 0.222, '#cdbda0');
+    },
     /* ---------- soft seating ---------- */
     leathersofa: ({ sofa, KINDS, C, hw, hd }) => sofa({ ...KINDS.usual, colour: C.leather }, -hw, -hd, hw, hd),
     leathersectional: ({ sofa, KINDS, C, hw, hd, w, h }) => {
@@ -879,7 +1099,7 @@
     'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed' };
   const own = (el) => (el && el.style === 'model' && !Object.keys(el.parts || {}).some((k) => /^g\d$/.test(k)) ? OWN[el.model] || null : null);
 
-  const Redrawn = { detail, own, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
+  const Redrawn = { detail, own, made, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
   if (typeof module !== 'undefined' && module.exports) module.exports = Redrawn;
   else root.Redrawn = Redrawn;
 })(this);
