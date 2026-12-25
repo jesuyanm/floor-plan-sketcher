@@ -4561,6 +4561,34 @@
     commit(next);
   }
 
+  /* The arrow keys move what is picked: an inch (1 cm) at a time, or a foot (10 cm) with Shift. A wall picked on
+     its own is pushed by itself, and a door or window slides along its wall. Holding a key is one undo step. */
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  function nudge(key, far, repeat) {
+    const feet = state.units === 'ft', step = far ? (feet ? U.FOOT : 0.1) : feet ? U.INCH : 0.01;
+    let d = { x: ARROWS[key][0] * step, y: ARROWS[key][1] * step };
+    const wall = pickedWall();
+    let next, ids = null;
+    if (wall) next = E.pushEdge(state.elements, { id: wall.el.id, index: wall.index }, d, 1e-4, 1e-4, 0);
+    else {
+      ids = carried();
+      const lone = only();
+      if (lone && lone.space) return; // a walled-off space goes where its walls are
+      if (lone && OPENING_TYPES.includes(lone.type)) {
+        const u = G.unit(G.sub(lone.b, lone.a));
+        d = G.mul(u, G.dot(d, u));
+      }
+      if (G.len(d) < 1e-6) return;
+      next = state.elements.map((e) => (ids.has(e.id) ? M.translate(e, d) : e));
+    }
+    const steps = history.past.length;
+    commit(next);
+    if (repeat && steps) history.past.pop();
+    if (ids) restAll(ids);
+    refreshInspector();
+    draw();
+  }
+
   /* ---------- pointer input ---------- */
 
   const hitAt = (world, interior) => {
@@ -5150,7 +5178,7 @@
 
   const HINTS = {
     draw: 'Draw shapes and I will tidy them up, or print a word such as door.',
-    select: 'Click an object or drag a box. Shift-click adds. Drag dots to reshape or turn.',
+    select: 'Click an object or drag a box. Shift-click adds. Drag dots to reshape or turn. Arrow keys nudge.',
     erase: 'Click or drag across things to remove them. Undo brings them back.',
     label: 'Write a label straight onto the plan. It stays in your handwriting.',
     pan: 'Drag to move around the page.',
@@ -5230,6 +5258,7 @@
     if (shortcut) { showLibrary(false); setTool(shortcut); }
     if (key === 'b') { e.preventDefault(); showLibrary($('library').hidden); if (!$('library').hidden) $('library-search').focus(); }
     if (key === 'delete' || key === 'backspace') deleteSelected();
+    if (ARROWS[e.key] && selected.size && !e.altKey) { e.preventDefault(); nudge(e.key, e.shiftKey, e.repeat); }
   });
   window.addEventListener('keyup', (e) => { if (e.code === 'Space') spaceDown = false; });
   window.addEventListener('blur', () => { spaceDown = false; });
