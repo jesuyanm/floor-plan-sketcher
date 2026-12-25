@@ -3010,7 +3010,7 @@ window.RealMap = {
   "d": 1.525,
   "h": 1.325
  },
- "Dining set, grey top, eight white chairs": {
+ "Dining set, grey top, six white chairs": {
   "model": "furn-rm_dining_set_eight_white",
   "picture": "models/furniture/rm_dining_set_eight_white.png",
   "w": 3.062,

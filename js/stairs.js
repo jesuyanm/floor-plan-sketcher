@@ -13,6 +13,7 @@
   const UNDER = [['sides', 'Stairs showing'], ['drywall', 'Drywalled, flat slope'], ['closed', 'Filled in to the floor'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
   const PIECES = [['treads', 'Treads', '#c6a57c'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
     ['handrail', 'Handrail', '#c6a57c'], ['balusters', 'Railing infill', '#2e2c2a'], ['posts', 'Newel posts', '#c6a57c']];
+  const DOORWAYS = ['opening', 'door'], DOOR_FRAME = 32 * 0.0254, DOOR_HIGH = 2.05; // a 30 in door in its frame
   const RAIL = 0.9, THICK = 0.045, NOSE = 0.025, WALL_THICK = 0.1;
   const SOFFIT = 0.1; // how far a drywalled underside hangs below the inside corners of the steps
   /* The usual house stair: a 7" riser and an 11" tread. CODE is what the National Building Code, Alberta Edition
@@ -42,6 +43,9 @@
       nosing: s.nosing !== false, down: !!s.down, reverse: !!s.reverse, // foot and top swapped over
       // treads below the turn of an L, when chosen; none at all puts the turn right at the foot
       split: Number.isFinite(s.split) && s.split >= 0 ? Math.round(s.split) : null,
+      // a doorway or a door in the wall on a side, and how far along from the foot it starts
+      doorway: { left: DOORWAYS.includes((s.doorway || {}).left) ? s.doorway.left : '', right: DOORWAYS.includes((s.doorway || {}).right) ? s.doorway.right : '' },
+      doorAt: { left: (s.doorAt || {}).left > 0 ? s.doorAt.left : 0, right: (s.doorAt || {}).right > 0 ? s.doorAt.right : 0 },
       runner: /^#[0-9a-f]{6}$/i.test(s.runner) ? s.runner : '',
     };
   }
@@ -489,6 +493,88 @@
     });
   }
 
+  /* The stair with its sides drawn in by `by`: what somebody actually walks up and down. A wall that only shares
+     the railing's strip along an edge is beside the stair, not in its way. */
+  function narrowed(plan, by = 0.13) {
+    const steps = plan.steps.map((s) => {
+      if (s.left) {
+        const left = inset(s.left, 'left', by), right = inset(s.right, 'right', by);
+        return { ...s, left, right, poly: [...left, ...[...right].reverse()] };
+      }
+      const c = mul(s.poly.reduce(add, P(0, 0)), 1 / s.poly.length);
+      return { ...s, poly: s.poly.map((p) => (len(sub(p, c)) > by ? add(p, mul(unit(sub(c, p)), by)) : p)) };
+    });
+    return { ...plan, steps };
+  }
+
+  /* Where the doorway in the wall on one side goes: { a, b, h, kind } along a straight stretch of it, `h` its
+     height; { short: true } when no stretch is tall and long enough; null when none was asked for. */
+  function doorway(plan, name) {
+    const kind = plan.o.doorway[name];
+    if (!kind) return null;
+    const full = plan.walls.find((w) => w.side === name), under = !full && plan.below.includes(name);
+    if (!full && !under) return null;
+    // the wall's line with its height at each point
+    const line = [];
+    const put = (p, top) => { const last = line[line.length - 1]; if (!last || len(sub(last, p)) > 1e-4) line.push({ x: p.x, y: p.y, top }); else last.top = Math.min(last.top, top); };
+    if (full) for (const p of inset(full.pts, full.side, -WALL_THICK / 2)) put(p, plan.height);
+    else {
+      for (const s of plan.steps) {
+        if (!s.left) continue;
+        const path = inset(s[name], name, WALL_THICK / 2);
+        const at = [0];
+        for (let i = 1; i < path.length; i++) at.push(at[i - 1] + len(sub(path[i], path[i - 1])));
+        path.forEach((p, i) => {
+          const t = at[i] / (at[at.length - 1] || 1);
+          put(p, Math.max(0, plan.o.under === 'drywall' ? s.k * plan.rise - SOFFIT - (s.landing ? plan.rise / 2 : plan.rise * (1 - t)) : s.k * plan.rise - THICK));
+        });
+      }
+    }
+    // straight stretches
+    const runs = [];
+    let gone = 0;
+    for (let i = 0; i + 1 < line.length; i++) {
+      const a = line[i], b = line[i + 1], d = len(sub(b, a)), u = unit(sub(b, a)), last = runs[runs.length - 1];
+      if (last && u.x * last.u.x + u.y * last.u.y > 0.999) { last.pts.push(b); last.length += d; }
+      else runs.push({ u, from: gone, length: d, pts: [a, b] });
+      gone += d;
+    }
+    const wide = DOOR_FRAME, fits = runs.filter((r) => r.length >= wide + 0.06);
+    if (!fits.length) return { short: true };
+    const asked = plan.o.doorAt[name];
+    // as asked; else at the tall end of an under-stair wall, or the middle of a full one
+    const run = asked ? fits.find((r) => r.from + r.length > asked + wide / 2) || fits[fits.length - 1]
+      : fits.slice().sort((p, q) => (under ? Math.max(...q.pts.map((x) => x.top)) - Math.max(...p.pts.map((x) => x.top)) : q.length - p.length))[0];
+    const start = Math.max(0.03, Math.min(run.length - wide - 0.03, asked ? asked - run.from : under ? run.length - wide - 0.03 : (run.length - wide) / 2));
+    const a = add(run.pts[0], mul(run.u, start)), b = add(a, mul(run.u, wide));
+    // the lowest the wall gets over the doorway, which for a sloping wall is at its low end
+    let top = Infinity, along = 0;
+    for (let i = 0; i + 1 < run.pts.length; i++) {
+      const p = run.pts[i], q = run.pts[i + 1], d = len(sub(q, p));
+      if (along + d > start + 0.01 && along < start + wide - 0.01) {
+        const k = Math.max(0, Math.min(1, (start - along) / (d || 1)));
+        top = Math.min(top, p.top + (q.top - p.top) * k);
+      }
+      along += d;
+    }
+    const h = Math.min(DOOR_HIGH, top - 0.05);
+    return h >= 1.2 ? { a, b, h, kind } : { short: true };
+  }
+
+  /* A piece of wall from p to q cut where a doorway starts and ends, as [p, q, throughIt]. */
+  function cutForDoor(p, q, door) {
+    if (!door) return [[p, q, false]];
+    const u = unit(sub(door.b, door.a)), wide = len(sub(door.b, door.a));
+    const along = (x) => (x.x - door.a.x) * u.x + (x.y - door.a.y) * u.y, off = (x) => Math.abs((x.x - door.a.x) * -u.y + (x.y - door.a.y) * u.x);
+    const s0 = along(p), s1 = along(q);
+    if (off(p) > 0.09 || off(q) > 0.09 || Math.abs(s1 - s0) < 1e-6) return [[p, q, false]];
+    const ts = [0, ...[0, wide].map((s) => (s - s0) / (s1 - s0)).filter((t) => t > 1e-4 && t < 1 - 1e-4).sort((x, y) => x - y), 1];
+    return ts.slice(1).map((t, i) => {
+      const from = lerp(p, q, ts[i]), to = lerp(p, q, t), m = along(mid(from, to));
+      return [from, to, m > 0 && m < wide];
+    });
+  }
+
   /* A line with the points that lie on a straight run taken out. */
   const bends = (pts) => pts.filter((p, i) => {
     if (i === 0 || i === pts.length - 1) return true;
@@ -536,6 +622,22 @@
       ctx.setLineDash([line * 6, line * 4]);
       for (const s of plan.steps) if (s.left) stroke(...inset(s[name], name, WALL_THICK).map(pair));
       ctx.restore();
+    }
+    for (const name of ['left', 'right']) { // a gap in the wall, with its two jambs
+      const door = doorway(plan, name);
+      if (!door || door.short) continue;
+      ctx.save();
+      ctx.lineWidth = WALL_THICK * 1.15;
+      ctx.lineCap = 'butt';
+      ctx.strokeStyle = '#fff';
+      ctx.beginPath();
+      ctx.moveTo(door.a.x, door.a.y);
+      ctx.lineTo(door.b.x, door.b.y);
+      ctx.stroke();
+      ctx.restore();
+      const u = unit(sub(door.b, door.a)), n = mul(P(-u.y, u.x), WALL_THICK / 2);
+      for (const p of [door.a, door.b]) stroke(pair(add(p, n)), pair(sub(p, n)));
+      if (door.kind === 'door') stroke(pair(door.a), pair(door.b));
     }
     for (const rail of plan.rails) {
       if (on('handrail')) for (const by of [0.025, 0.075]) stroke(...inset(rail.pts, rail.side, by).map(pair));
@@ -661,8 +763,10 @@
     });
 
     // a wall on one side only, from the floor up to the underside of the steps
+    const doors = { left: doorway(plan, 'left'), right: doorway(plan, 'right') };
+    const usable = (name) => (doors[name] && !doors[name].short ? doors[name] : null);
     for (const name of plan.below) {
-      const sided = steps.filter((s) => s.left);
+      const sided = steps.filter((s) => s.left), door = usable(name);
       sided.forEach((s, n) => {
         const path = along(s[name]), inner = along(inset(s[name], name, WALL_THICK));
         const top = (t) => (o.under === 'drywall' ? soffit(s, t) : floor(s.k * rise - THICK));
@@ -671,9 +775,17 @@
           if (len(sub(b.p, a.p)) < 1e-4) continue;
           const foot = Math.min(clear([a.p, b.p, d.p, c.p]), top(a.t), top(b.t));
           if (Math.max(top(a.t), top(b.t)) - foot < 0.02) continue;
-          for (const [p, q] of [[a, b], [c, d]]) quad([up(p.p, foot), up(q.p, foot), up(q.p, top(q.t)), up(p.p, top(p.t))], wall);
+          for (const [from, to, through] of cutForDoor(lerp(a.p, c.p, 0.5), lerp(b.p, d.p, 0.5), door)) {
+            const whole = len(sub(lerp(b.p, d.p, 0.5), lerp(a.p, c.p, 0.5))) || 1;
+            const k = (x) => Math.min(1, len(sub(x, lerp(a.p, c.p, 0.5))) / whole), t0 = k(from), t1 = k(to);
+            const z0 = top(a.t + (b.t - a.t) * t0), z1 = top(a.t + (b.t - a.t) * t1), low = through ? Math.max(foot, door.h) : foot;
+            for (const [p, q] of [[a.p, b.p], [c.p, d.p]]) {
+              const s = lerp(p, q, t0), e = lerp(p, q, t1);
+              if (Math.max(z0, z1) > low + 0.005) quad([up(s, low), up(e, low), up(e, Math.max(low, z1)), up(s, Math.max(low, z0))], wall);
+            }
+          }
           if (o.under !== 'drywall') stroke(a.p, top(a.t), b.p, top(b.t));
-          stroke(a.p, foot, b.p, foot);
+          for (const [from, to, through] of cutForDoor(a.p, b.p, door && { ...door, a: add(door.a, sub(a.p, lerp(a.p, c.p, 0.5))), b: add(door.b, sub(a.p, lerp(a.p, c.p, 0.5))) })) if (!through) stroke(from, foot, to, foot);
           if (n === 0 && i === 0) { quad([up(a.p, foot), up(c.p, foot), up(c.p, top(c.t)), up(a.p, top(a.t))], wall); stroke(a.p, foot, a.p, top(a.t)); }
           if (n === sided.length - 1 && i === path.length - 2) { quad([up(b.p, foot), up(d.p, foot), up(d.p, top(d.t)), up(b.p, top(b.t))], wall); stroke(b.p, foot, b.p, top(b.t)); }
           if (kit.skirt && foot < 0.01 && Math.min(top(a.t), top(b.t)) > 0.2) {
@@ -713,21 +825,29 @@
         const u = mul(unit(sub(pts[i + 1], pts[i])), WALL_THICK / 2); // carried on a little, to fill the corners
         const a = i ? sub(pts[i], u) : pts[i], b = i + 2 < pts.length ? add(pts[i + 1], u) : pts[i + 1];
         const off = mul(P(-unit(u).y, unit(u).x), WALL_THICK / 2), over = (p, q) => clear([add(p, off), add(q, off), sub(q, off), sub(p, off)]);
-        if (!over(a, b)) {
-          beam({ ...a, lo: 0, hi: plan.height }, { ...b, lo: 0, hi: plan.height }, WALL_THICK, wall);
-          if (kit.skirt) { // on the face away from the stair
-            let out = unit(off);
-            const nearest = plan.steps.map((s) => mid(s.poly[0], s.poly[Math.floor(s.poly.length / 2)])).sort((p, q) => len(sub(p, mid(a, b))) - len(sub(q, mid(a, b))))[0];
-            if (out.x * (nearest.x - a.x) + out.y * (nearest.y - a.y) > 0) out = mul(out, -1);
-            kit.skirt(add(a, mul(out, WALL_THICK / 2)), add(b, mul(out, WALL_THICK / 2)), out);
-          }
-        } else { // a stair passes underneath: the wall steps up over it
-          const n = Math.max(1, Math.ceil(len(sub(b, a)) / 0.25));
-          for (let k = 0; k < n; k++) {
-            const p = lerp(a, b, k / n), q = lerp(a, b, (k + 1) / n), lo = Math.min(over(p, q), plan.height - 0.01);
-            beam({ ...p, lo, hi: plan.height }, { ...q, lo, hi: plan.height }, WALL_THICK, wall, { bare: true });
-            stroke(p, lo, q, lo);
-            stroke(p, plan.height, q, plan.height);
+        const door = usable(side.side);
+        for (const [from, to, through] of cutForDoor(a, b, door)) {
+          const sill = through ? door.h : 0;
+          if (!over(from, to)) {
+            beam({ ...from, lo: sill, hi: plan.height }, { ...to, lo: sill, hi: plan.height }, WALL_THICK, wall);
+            if (kit.skirt && !through) { // on the face away from the stair
+              let out = unit(off);
+              const nearest = plan.steps.map((s) => mid(s.poly[0], s.poly[Math.floor(s.poly.length / 2)])).sort((p, q) => len(sub(p, mid(a, b))) - len(sub(q, mid(a, b))))[0];
+              if (out.x * (nearest.x - a.x) + out.y * (nearest.y - a.y) > 0) out = mul(out, -1);
+              kit.skirt(add(from, mul(out, WALL_THICK / 2)), add(to, mul(out, WALL_THICK / 2)), out);
+            }
+          } else { // a stair passes underneath: the wall comes down as far as headroom lets it, following the slope
+            const n = Math.max(1, Math.ceil(len(sub(to, from)) / 0.2)), short = mul(u, 0.4);
+            const low = (x) => over(sub(x, short), add(x, short));
+            for (let k = 0; k < n; k++) {
+              const p = lerp(from, to, k / n), q = lerp(from, to, (k + 1) / n);
+              let lp = low(p), lq = low(q);
+              if (Math.min(lp, lq) < 0.001) lp = lq = over(p, q); // at the edge of the stair below it steps, not slopes
+              lp = Math.max(sill, Math.min(lp, plan.height - 0.01)); lq = Math.max(sill, Math.min(lq, plan.height - 0.01));
+              beam({ ...p, lo: lp, hi: plan.height }, { ...q, lo: lq, hi: plan.height }, WALL_THICK, wall, { bare: true });
+              stroke(p, lp, q, lq);
+              stroke(p, plan.height, q, plan.height);
+            }
           }
         }
         // near the head of the stairs the wall rises on past the floor above, so the handrail stays against it
@@ -737,6 +857,23 @@
         const start = from < plan.height ? lerp(a, b, t) : a, end = to < plan.height ? lerp(a, b, t) : b;
         beam({ ...start, lo: plan.height, hi: Math.max(plan.height + 0.001, from) }, { ...end, lo: plan.height, hi: Math.max(plan.height + 0.001, to) }, WALL_THICK, wall);
       }
+    }
+
+    for (const name of ['left', 'right']) { // the frame round each doorway, and the door hung in it
+      const door = usable(name);
+      if (!door) continue;
+      const u = unit(sub(door.b, door.a)), flat = (p, q, y0, y1, wide, colour) => beam({ ...p, lo: y0, hi: y1 }, { ...q, lo: y0, hi: y1 }, wide, colour);
+      for (const [p, q] of [[door.a, add(door.a, mul(u, 0.025))], [sub(door.b, mul(u, 0.025)), door.b]]) flat(p, q, 0, door.h, WALL_THICK + 0.02, C.frame);
+      flat(door.a, door.b, door.h - 0.025, door.h, WALL_THICK + 0.02, C.frame);
+      for (const way of [-1, 1]) { // inked on both faces, or a white door in a white wall is lost
+        const off = mul(P(-u.y, u.x), way * (WALL_THICK / 2 + 0.012)), from = add(door.a, off), to = add(door.b, off);
+        stroke(from, 0, from, door.h); stroke(to, 0, to, door.h); stroke(from, door.h, to, door.h);
+      }
+      if (door.kind !== 'door') continue;
+      const a = add(door.a, mul(u, 0.028)), b = sub(door.b, mul(u, 0.028));
+      flat(a, b, 0.008, door.h - 0.028, 0.035, C.frame);
+      const knob = sub(b, mul(u, 0.07));
+      flat(sub(knob, mul(u, 0.022)), add(knob, mul(u, 0.022)), 0.92, 0.965, 0.085, C.black);
     }
 
     for (const rail of plan.rails) {
@@ -959,7 +1096,7 @@
     return out;
   }
 
-  const Stairs = { turning, turnAfter, WALLS, handSize, cover, slices, shared, under, place, floorShape, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  const Stairs = { narrowed, doorway, turning, turnAfter, WALLS, handSize, cover, slices, shared, under, place, floorShape, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);

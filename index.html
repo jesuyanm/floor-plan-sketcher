@@ -146,7 +146,8 @@
           <label class="row"><input type="checkbox" data-show="area" checked> Floor area</label>
           <label class="row"><input type="checkbox" data-show="angles" checked> Corner angles</label>
           <label class="row"><input type="checkbox" data-show="person" checked> Person, where the 3D view starts</label>
-          <label class="row"><input type="checkbox" data-show="warnings" checked> Clearance warnings</label>
+          <label class="row"><input type="checkbox" data-show="warnings" checked> Code and clearance warnings</label>
+          <label class="row"><input type="checkbox" data-show="tips" checked> Include comfort tips (blue)</label>
         </fieldset>
           <label class="row"><input type="checkbox" id="opt-colour"> Show the plan in colour</label>
           <label class="row">Walls drawn
@@ -184,7 +185,7 @@
           <h3>Lists to print</h3>
           <div class="tiles">
             <button type="button" id="opt-list"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span>Materials and items</span></button>
-            <button type="button" id="opt-warnings"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg><span>Clearance check</span></button>
+            <button type="button" id="opt-warnings"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg><span>Code and clearance check</span></button>
             <button type="button" id="opt-square"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg><span>Square up walls</span></button>
             <button type="button" id="opt-plancheck"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Floor plan check</span></button>
             <button type="button" id="opt-schedule"><svg class="ic" aria-hidden="true"><use href="#i-cabinet"/></svg><span>Cabinet sizes</span></button>
@@ -657,7 +658,7 @@
   </dialog>
 
   <dialog id="warnings" class="sheet" aria-labelledby="warnings-title">
-    <h2 id="warnings-title">Clearance check</h2>
+    <h2 id="warnings-title">Code and clearance check</h2>
     <div id="warnings-body"></div>
     <div class="actions">
       <button type="button" id="warnings-close" class="quiet">Close</button>
@@ -933,8 +934,8 @@
         <label id="stair-run0-row" class="m"><span id="stair-run0-name"></span><input type="text" id="stair-run0"></label>
         <label id="stair-run1-row" class="m"><span id="stair-run1-name"></span><input type="text" id="stair-run1"></label>
         <p class="m"><span>Space it takes on the floor</span><output id="stair-footprint"></output></p>
-        <div id="stair-left-row"><h4>Left side going up</h4><div id="stair-left" class="picks" role="group" aria-label="Left side"></div><label id="stair-left-below-row" class="row"><input type="checkbox" id="stair-left-below"> Wall under this side, down to the floor</label></div>
-        <div id="stair-right-row"><h4>Right side going up</h4><div id="stair-right" class="picks" role="group" aria-label="Right side"></div><label id="stair-right-below-row" class="row"><input type="checkbox" id="stair-right-below"> Wall under this side, down to the floor</label></div>
+        <div id="stair-left-row"><h4>Left side going up</h4><div id="stair-left" class="picks" role="group" aria-label="Left side"></div><label id="stair-left-below-row" class="row"><input type="checkbox" id="stair-left-below"> Wall under this side, down to the floor</label><div id="stair-left-door-row"><label class="m"><span>Doorway in this wall<small>30" door</small></span><select id="stair-left-door"><option value="">None</option><option value="opening">Open doorway</option><option value="door">Door</option></select></label><label class="m"><span>From the bottom step<small>blank places it</small></span><input type="text" id="stair-left-door-at" placeholder="Auto"></label><p id="stair-left-door-note" role="status"></p></div></div>
+        <div id="stair-right-row"><h4>Right side going up</h4><div id="stair-right" class="picks" role="group" aria-label="Right side"></div><label id="stair-right-below-row" class="row"><input type="checkbox" id="stair-right-below"> Wall under this side, down to the floor</label><div id="stair-right-door-row"><label class="m"><span>Doorway in this wall<small>30" door</small></span><select id="stair-right-door"><option value="">None</option><option value="opening">Open doorway</option><option value="door">Door</option></select></label><label class="m"><span>From the bottom step<small>blank places it</small></span><input type="text" id="stair-right-door-at" placeholder="Auto"></label><p id="stair-right-door-note" role="status"></p></div></div>
         <div id="stair-style-row"><h4>Railing style</h4><div id="stair-style" class="picks" role="group" aria-label="Railing style"></div></div>
         <label class="row"><input type="checkbox" id="stair-guard"> Matching guardrail round the opening upstairs</label>
         <h4>Underneath</h4><div id="stair-under" class="picks" role="group" aria-label="Underneath"></div>

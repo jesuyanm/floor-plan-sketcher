@@ -990,6 +990,21 @@
         setStair('below', e.target.checked ? (theirs ? 'both' : side) : theirs ? other : 'none');
       };
     }
+    for (const mine of ['left', 'right']) { // a doorway, wherever this side has a wall
+      const side = sideOf(mine), walled = has(o.walls, side) || (o.under !== 'closed' && has(o.below, side));
+      $(`stair-${mine}-door-row`).hidden = !walled || form === 'spiral';
+      $(`stair-${mine}-door`).value = o.doorway[side];
+      $(`stair-${mine}-door-at`).value = o.doorAt[side] ? lengthText(o.doorAt[side]) : '';
+      $(`stair-${mine}-door-at`).closest('label').hidden = !o.doorway[side];
+      const door = walled ? St.doorway(plan, side) : null;
+      $(`stair-${mine}-door-note`).textContent = door && door.short ? 'This wall is too short or too low for a doorway.'
+        : door ? `The doorway is ${lengthText(door.h)} high${door.h < 1.98 ? ', as much as the slope allows: a cupboard door' : ''}.` : '';
+      $(`stair-${mine}-door`).onchange = (e) => setStair('doorway', { ...o.doorway, [side]: e.target.value });
+      $(`stair-${mine}-door-at`).onchange = (e) => {
+        const value = e.target.value.trim() ? U.parseLength(e.target.value.trim(), state.units) : 0;
+        setStair('doorAt', { ...o.doorAt, [side]: value > 0 ? value : 0 });
+      };
+    }
     $('stair-guard').checked = o.guard;
     $('stair-guard').onchange = (e) => setStair('guard', e.target.checked || undefined);
     picks('stair-runner', RUNNERS, o.runner, (value) => setStair('runner', value || undefined), null, true);
@@ -4840,7 +4855,7 @@
     const warned = !placing && !pasting && e.button === 0 && !spaceDown
       && (['select', 'lasso', 'pan'].includes(tool) || (penSeen && e.pointerType === 'touch')) && warningAt(p);
     if (warned) {
-      say(warned.text.charAt(0).toUpperCase() + warned.text.slice(1));
+      say(`${warned.level === 'tip' ? 'Tip: ' : warned.level === 'code' ? 'Code: ' : ''}${warned.text.charAt(0).toUpperCase()}${warned.text.slice(1)}`);
       fingerDown = null;
       pointers.delete(e.pointerId);
       return;
@@ -5609,23 +5624,29 @@
     }
     return checked.list;
   }
-  const warningAt = (p) => (state.show.warnings === false ? null : clearances().find((w) => G.dist(p, toScreen(w.at)) < 16));
+  /* How much each warning matters, most first, and the colour and mark that say so. */
+  const LEVELS = { code: ['Breaks building code', '#c0392b', '!'], block: ['Gets in the way', '#e8741c', '!'], tip: ['Comfort tips, not code', '#3b7ab8', 'i'] };
+  const shownWarnings = () => (state.show.tips === false ? clearances().filter((w) => w.level !== 'tip') : clearances());
+  const warningAt = (p) => (state.show.warnings === false ? null : shownWarnings().find((w) => G.dist(p, toScreen(w.at)) < 16));
 
   function drawWarnings(px) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `700 ${13 * px}px system-ui, sans-serif`;
-    for (const { at } of clearances()) {
+    // the gravest are drawn last, so they sit on top
+    const rank = Object.keys(LEVELS);
+    for (const { at, level } of [...shownWarnings()].sort((p, q) => rank.indexOf(q.level) - rank.indexOf(p.level))) {
+      const [, colour, mark] = LEVELS[level];
       ctx.beginPath();
       ctx.arc(at.x, at.y, 9 * px, 0, Math.PI * 2);
-      ctx.fillStyle = '#f2b632';
+      ctx.fillStyle = colour;
       ctx.fill();
       ctx.lineWidth = 1.5 * px;
-      ctx.strokeStyle = '#1c2326';
+      ctx.strokeStyle = '#fff';
       ctx.stroke();
-      ctx.fillStyle = '#1c2326';
-      ctx.fillText('!', at.x, at.y + 0.5 * px);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(mark, at.x, at.y + 0.5 * px);
     }
     ctx.restore();
   }
@@ -5633,8 +5654,17 @@
   function showWarnings() {
     closePopups();
     $('menu').open = false;
-    const list = clearances();
-    $('warnings-body').replaceChildren(list.length ? control('ul', {}) : control('p', { textContent: 'Nothing is too tight on this floor.' }));
+    const list = shownWarnings(), body = $('warnings-body');
+    body.replaceChildren(...(list.length ? [] : [control('p', { textContent: 'Nothing is wrong on this floor.' })]));
+    const lists = {};
+    for (const [level, [title, colour]] of Object.entries(LEVELS)) {
+      const found = list.filter((w) => w.level === level);
+      if (!found.length) continue;
+      const head = control('h3', { textContent: `${title} (${found.length})` });
+      head.style.color = colour;
+      lists[level] = control('ul', {});
+      body.append(head, lists[level]);
+    }
     for (const w of list) {
       const button = control('button', { type: 'button', textContent: w.text.charAt(0).toUpperCase() + w.text.slice(1) });
       button.addEventListener('click', () => { // show the place on the plan
@@ -5645,11 +5675,23 @@
         document.querySelector('[data-show="warnings"]').checked = true;
         draw();
       });
+      button.style.borderLeft = `6px solid ${LEVELS[w.level][1]}`;
       const row = control('li', {});
       row.append(button);
-      $('warnings-body').firstChild.append(row);
+      if (w.fix) {
+        const fix = control('button', { type: 'button', textContent: `Make this door ${w.fix.inches} in wide` });
+        fix.addEventListener('click', () => {
+          const width = w.fix.inches * 0.0254;
+          commit(state.elements.map((el) => (el.id === w.fix.id
+            ? { ...el, b: G.add(el.a, G.mul(G.unit(G.sub(el.b, el.a)), G.dist(el.a, el.b) + width - M.doorSize(el))) } : el)));
+          refreshInspector();
+          showWarnings();
+        });
+        row.append(fix);
+      }
+      lists[w.level].append(row);
     }
-    $('warnings').showModal();
+    if (!$('warnings').open) $('warnings').showModal();
   }
   $('opt-warnings').addEventListener('click', showWarnings);
   $('warnings-close').addEventListener('click', () => $('warnings').close());
@@ -7509,7 +7551,7 @@
   state.snap = state.snap > 0 ? state.snap : 0.1;
   view.scale = homeScale();
   $('opt-auto').checked = state.autocorrect;
-  state.show = { names: true, person: true, warnings: true, ...state.show }; // plans saved before names could be hidden show them
+  state.show = { names: true, person: true, warnings: true, tips: true, ...state.show }; // plans saved before names could be hidden show them
   for (const box of document.querySelectorAll('[data-show]')) box.checked = !!state.show[box.dataset.show];
   $('opt-lock').checked = state.lockWalls;
   $('opt-hold').checked = state.holdOrigin;

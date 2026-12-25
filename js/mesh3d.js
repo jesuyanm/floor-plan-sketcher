@@ -1989,7 +1989,8 @@
     const ways = St ? [...flights, ...elements.filter((e) => e.c && St.is(e) && e.stair && e.stair.down).map((el) => ({ el }))]
       .map(({ el, climb }) => { const plan = St.layout(climb ? { ...el, tall: el.tall > 0 ? el.tall : climb } : el); return { el, plan, climb: climb || plan.height }; }) : [];
     // the height off this floor that must stay open over an outline: 1.95 m above the nosings under it
-    b3.below = ways.length ? (poly) => ways.reduce((most, w) => {
+    const walked = ways.map((w) => ({ ...w, plan: St.narrowed(w.plan) }));
+    b3.below = ways.length ? (poly) => walked.reduce((most, w) => {
       const hit = St.under(w.el, w.plan, poly);
       return hit ? Math.max(most, hit.high - w.climb + 1.95) : most;
     }, 0) : null;
@@ -2090,6 +2091,21 @@
           else if (b && G.dist(a[0], runs[j][0]) < 0.01 && joins([a[1], a[0]], runs[j])) { runs[i] = [a[1], runs[j][1]]; runs.splice(j, 1); again = true; }
         }
       }
+      // a rail that stops just short of a wall leaves a slot to fall through, so it is carried on to the wall
+      const walls = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length], p.t || usual])
+        : e.type === 'wall' ? [[e.a, e.b, e.thick || usual]] : []));
+      const toWall = (from, u) => walls.reduce((best, [a, b, t]) => {
+        const d = G.sub(b, a), across = G.cross(u, d);
+        if (Math.abs(across) < 1e-6) return best;
+        const s = G.cross(G.sub(a, from), d) / across, k = G.cross(G.sub(a, from), u) / across;
+        const gap = s - t / 2 / Math.max(0.3, Math.abs(across) / G.len(d));
+        return k >= -0.02 && k <= 1.02 && gap > -0.02 && gap < best ? gap : best;
+      }, Infinity);
+      const meets = (p, i) => runs.some((r, j) => j !== i && r.some((q) => G.dist(p, q) < 0.02));
+      runs.forEach((run, i) => [0, 1].forEach((end) => {
+        const from = run[end], u = G.unit(G.sub(from, run[1 - end])), gap = toWall(from, u);
+        if (gap > 0.02 && gap <= 0.6 && !meets(from, i)) runs[i][end] = G.add(from, G.mul(u, gap));
+      }));
       for (const [p, q] of runs) railing(b3, p, q, 0, plan.o.style);
     }
     // a rail round a double-height opening, wherever this floor has no wall to stop you
