@@ -337,61 +337,121 @@
       const foot = rim - deep;
       b3.shell(ring(0).map((p) => at(...p)), ring(wall).map((p) => at(...p)), k.base + foot, k.base + rim, colour);
       prism(ring(wall * 0.5), foot - 0.012, foot, colour);
-      round(x + bw / 2, y + bd * 0.42, 0.045, 0.045, foot, foot + 0.003, DARKSTEEL);
-      round(x + bw / 2, y + bd * 0.42, 0.022, 0.022, foot + 0.003, foot + 0.005, C.black);
+      // the strainer: a bright flange, the basket sunk in it with its slots, and the knob in the middle
+      const dx = x + bw / 2, dy = y + bd * 0.42;
+      round(dx, dy, 0.057, 0.057, foot, foot + 0.003, CHROME);
+      round(dx, dy, 0.04, 0.04, foot + 0.003, foot + 0.004, DARKSTEEL);
+      for (let i = 0; i < 6; i++) round(dx + Math.cos((i / 6) * Math.PI * 2) * 0.025, dy + Math.sin((i / 6) * Math.PI * 2) * 0.025, 0.006, 0.006, foot + 0.004, foot + 0.0045, C.black, { bare: true });
+      round(dx, dy, 0.011, 0.011, foot + 0.004, foot + 0.01, CHROME);
     };
 
-    /* A tap standing at (x, y), reaching toward +y. */
+    /* A tap standing at (x, y), reaching toward +y. Its pipes are swept smooth, as a bent tube is. */
     const tap = (x, y, z, kind = 'goose', metal = C.brass) => {
-      const bend = (from, to, r = 0.012) => rod(from, to, r, r, metal);
-      const arc = (reach, rise) => {
-        let last = [x, y, z + rise];
-        for (let i = 1; i <= 8; i++) {
-          const a = (i / 8) * Math.PI, next = [x, y + (reach / 2) * (1 - Math.cos(a)), z + rise + (reach / 2) * Math.sin(a)];
-          bend(last, next);
-          last = next;
-        }
-        return last;
+      const T = (typeof module !== 'undefined' && module.exports ? require('./crafted.js') : root.Crafted).tools({ b3, world, normal });
+      const pipe = (pts, r = 0.012, c = metal, more) => {
+        T.tube(pts, r, c, { sides: 16, steps: Math.max(4, pts.length * 3), ...more });
+        if (r >= 0.009 && !(more && more.dome === false)) for (const side of [-r, r]) for (let i = 0; i + 1 < pts.length; i++) line([pts[i][0] + side, pts[i][1], pts[i][2]], [pts[i + 1][0] + side, pts[i + 1][1], pts[i + 1][2]]);
+      };
+      /* A turned part standing on the counter: [radius, height] pairs. */
+      const turned = (rows, cx = x, cy = y, c = metal) => T.lathe(rows.map(([r, h]) => [r, z + h]), c, { cx, cy, sides: 24, inkRows: [0, rows.length - 1] });
+      const foot = (cx = x, r = 0.028) => turned([[r, 0], [r, 0.008], [r * 0.8, 0.016]], cx);
+      // the high arc from the top of an upright, over and down toward the bowl
+      const arc = (reach, rise, up = 0.04) => [[x, y, z + 0.02], [x, y, z + rise * 0.5], ...Array.from({ length: 13 }, (_, i) => {
+        const a = (i / 12) * Math.PI;
+        return [x, y + (reach / 2) * (1 - Math.cos(a)), z + rise + (up + reach / 2) * Math.sin(a)];
+      })];
+      const lever = (h, side = 1) => { // a single lever on a boss at the side of the body
+        pipe([[x + side * 0.012, y, z + h], [x + side * 0.042, y, z + h]], 0.014);
+        pipe([[x + side * 0.038, y, z + h], [x + side * 0.05, y + 0.012, z + h + 0.035], [x + side * 0.062, y + 0.03, z + h + 0.072]], 0.0062);
       };
       if (kind === 'wall') { // out of the backsplash, a handle each side
-        for (const dx of [-0.11, 0.11]) { bend([x + dx, -hd + 0.005, z + 0.2], [x + dx, -hd + 0.05, z + 0.2], 0.022); bend([x + dx - 0.035, -hd + 0.06, z + 0.2], [x + dx + 0.035, -hd + 0.06, z + 0.2], 0.007); }
-        bend([x - 0.11, -hd + 0.03, z + 0.2], [x + 0.11, -hd + 0.03, z + 0.2], 0.009);
-        bend([x, -hd + 0.03, z + 0.2], [x, y + 0.17, z + 0.22]);
-        bend([x, y + 0.17, z + 0.22], [x, y + 0.17, z + 0.17]);
+        const Y = -hd + 0.006;
+        for (const dx of [-0.11, 0.11]) { pipe([[x + dx, Y, z + 0.2], [x + dx, Y + 0.045, z + 0.2]], 0.022); pipe([[x + dx - 0.035, Y + 0.052, z + 0.2], [x + dx + 0.035, Y + 0.052, z + 0.2]], 0.0065); }
+        pipe([[x, Y, z + 0.2], [x, Y + 0.04, z + 0.2], [x, y + 0.13, z + 0.235], [x, y + 0.175, z + 0.215], [x, y + 0.18, z + 0.165]], 0.013);
         return;
       }
-      if (kind === 'pillar') { // a separate hot and cold
-        for (const dx of [-0.09, 0.09]) { round(x + dx, y, 0.022, 0.022, z, z + 0.02, metal); bend([x + dx, y, z], [x + dx, y, z + 0.11], 0.016); bend([x + dx, y, z + 0.1], [x + dx * 0.6, y + 0.11, z + 0.1], 0.01); bend([x + dx - 0.03, y, z + 0.13], [x + dx + 0.03, y, z + 0.13], 0.006); bend([x + dx, y - 0.03, z + 0.13], [x + dx, y + 0.03, z + 0.13], 0.006); }
-        return;
-      }
-      round(x, y, 0.028, 0.028, z, z + 0.018, metal);
-      if (kind === 'square') {
-        bend([x, y, z], [x, y, z + 0.33], 0.016); bend([x, y, z + 0.33], [x, y + 0.19, z + 0.33], 0.014); bend([x, y + 0.19, z + 0.33], [x, y + 0.19, z + 0.26], 0.014);
-        bend([x + 0.016, y, z + 0.09], [x + 0.085, y, z + 0.09], 0.008);
-        return;
-      }
-      if (kind === 'lever') { // a short spout with its lever on top
-        bend([x, y, z], [x, y, z + 0.14], 0.022); bend([x, y, z + 0.11], [x, y + 0.19, z + 0.16], 0.014); bend([x, y + 0.19, z + 0.16], [x, y + 0.19, z + 0.13], 0.014);
-        bend([x, y, z + 0.155], [x, y - 0.01, z + 0.175], 0.02); bend([x, y - 0.01, z + 0.175], [x + 0.09, y, z + 0.2], 0.009);
-        return;
-      }
-      if (kind === 'bridge') {
-        for (const dx of [-0.1, 0.1]) {
-          bend([x + dx, y, z], [x + dx, y, z + 0.1], 0.015);
-          bend([x + dx - 0.035, y, z + 0.11], [x + dx + 0.035, y, z + 0.11], 0.007);
+      if (kind === 'pillar') { // a separate hot and cold, each with a cross head
+        for (const dx of [-0.09, 0.09]) {
+          turned([[0.024, 0], [0.024, 0.012], [0.014, 0.022], [0.014, 0.1], [0.02, 0.108], [0.02, 0.128], [0.006, 0.142]], x + dx);
+          pipe([[x + dx, y, z + 0.082], [x + dx * 0.8, y + 0.05, z + 0.108], [x + dx * 0.6, y + 0.11, z + 0.092]], 0.0095);
+          pipe([[x + dx - 0.032, y, z + 0.142], [x + dx + 0.032, y, z + 0.142]], 0.0048);
+          pipe([[x + dx, y - 0.032, z + 0.142], [x + dx, y + 0.032, z + 0.142]], 0.0048);
         }
-        bend([x - 0.1, y, z + 0.08], [x + 0.1, y, z + 0.08], 0.01);
-        bend([x, y, z + 0.08], [x, y, z + 0.24]);
-        const end = arc(0.18, 0.24);
-        bend(end, [end[0], end[1], end[2] - 0.05]);
         return;
       }
-      bend([x, y, z], [x, y, z + 0.28], 0.016);
+      if (kind === 'widespread') { // a low spout with a lever each side, set apart, for a basin
+        for (const s of [-1, 1]) {
+          turned([[0.022, 0], [0.022, 0.008], [0.013, 0.018], [0.013, 0.055], [0.017, 0.062]], x + s * 0.1);
+          pipe([[x + s * 0.1, y, z + 0.066], [x + s * 0.155, y + 0.005, z + 0.072]], 0.0058);
+        }
+        foot();
+        pipe([[x, y, z + 0.01], [x, y, z + 0.11], [x, y + 0.035, z + 0.165], [x, y + 0.095, z + 0.15], [x, y + 0.12, z + 0.1]], 0.012);
+        return;
+      }
+      if (kind === 'basin' || kind === 'vessel' || kind === 'waterfall') { // one hole, one lever on top
+        const h = kind === 'vessel' ? 0.26 : 0.11;
+        turned([[0.027, 0], [0.027, 0.01], [0.022, 0.02], [0.022, h], [0.018, h + 0.012]]);
+        if (kind === 'waterfall') { // a flat open lip the water slides off
+          {
+          box(x - 0.028, y, x + 0.028, y + 0.115, z + h - 0.034, z + h - 0.024, metal);
+          for (const side of [-0.028, 0.02]) box(x + side, y + 0.02, x + side + 0.008, y + 0.115, z + h - 0.024, z + h - 0.012, metal);
+        }
+        } else pipe([[x, y + 0.012, z + h - 0.035], [x, y + 0.08, z + h - 0.026], [x, y + 0.115, z + h - 0.05]], 0.011);
+        pipe([[x, y, z + h + 0.008], [x, y - 0.004, z + h + 0.028], [x, y + 0.062, z + h + 0.048]], 0.0068);
+        return;
+      }
+      if (kind === 'square') { // flat-sided: an upright, a level arm and a short drop
+        box(x - 0.028, y - 0.028, x + 0.028, y + 0.028, z, z + 0.008, metal);
+        box(x - 0.017, y - 0.017, x + 0.017, y + 0.017, z + 0.008, z + 0.34, metal);
+        box(x - 0.013, y + 0.017, x + 0.013, y + 0.215, z + 0.312, z + 0.338, metal);
+        box(x - 0.011, y + 0.188, x + 0.011, y + 0.212, z + 0.27, z + 0.312, metal);
+        box(x + 0.017, y - 0.008, x + 0.09, y + 0.008, z + 0.09, z + 0.104, metal);
+        return;
+      }
+      if (kind === 'lever') { // a low swivel spout with its lever on top
+        turned([[0.031, 0], [0.031, 0.01], [0.025, 0.02], [0.024, 0.13], [0.019, 0.155]]);
+        pipe([[x, y + 0.012, z + 0.11], [x, y + 0.09, z + 0.165], [x, y + 0.17, z + 0.172], [x, y + 0.195, z + 0.142]], 0.0125);
+        pipe([[x, y, z + 0.15], [x + 0.03, y - 0.004, z + 0.176], [x + 0.095, y, z + 0.196]], 0.007);
+        return;
+      }
+      if (kind === 'bridge') { // two valves joined by a bar, the spout rising from its middle
+        for (const s of [-1, 1]) {
+          turned([[0.024, 0], [0.024, 0.01], [0.012, 0.022], [0.012, 0.085], [0.019, 0.095], [0.014, 0.115]], x + s * 0.1);
+          pipe([[x + s * 0.1, y, z + 0.12], [x + s * 0.152, y + 0.008, z + 0.13]], 0.0055);
+          turned([[0.009, 0.118], [0.009, 0.132], [0.002, 0.136]], x + s * 0.1, y, '#f2efe6'); // the porcelain button
+        }
+        pipe([[x - 0.1, y, z + 0.078], [x + 0.1, y, z + 0.078]], 0.0085);
+        turned([[0.017, 0.07], [0.017, 0.1], [0.012, 0.11]]);
+        const path = arc(0.19, 0.25); path[0] = [x, y, z + 0.09];
+        pipe(path, 0.011);
+        turned([[0.014, 0.205], [0.014, 0.225]], x, y + 0.19);
+        return;
+      }
+      foot();
+      turned([[0.022, 0.012], [0.02, 0.1], [0.0145, 0.115]]); // the body the lever sits on
+      if (kind === 'spring') { // a hose over a high arc, wound in an open spring, held by a docking arm
+        const path = arc(0.2, 0.36, 0.02);
+        pipe(path, 0.008, '#3a3b3d');
+        for (let i = 2; i < path.length - 1; i++) for (const t of [0, 0.34, 0.67]) {
+          const p = path[i].map((v, k) => v + (path[i + 1][k] - v) * t), q = path[i].map((v, k) => v + (path[i + 1][k] - v) * (t + 0.09));
+          pipe([p, q], 0.016, metal, { dome: false, steps: 2 });
+        }
+        pipe([[x, y, z + 0.1], [x, y, z + 0.34]], 0.011);
+        pipe([[x, y + 0.2, z + 0.36], [x, y + 0.2, z + 0.24]], 0.019);
+        pipe([[x, y + 0.2, z + 0.25], [x, y + 0.2, z + 0.2]], 0.023);
+        pipe([[x, y, z + 0.255], [x, y + 0.2, z + 0.27]], 0.0065);
+        lever(0.075);
+        return;
+      }
       const end = arc(0.19, 0.28);
-      bend(end, [end[0], end[1], end[2] - (kind === 'spring' ? 0.14 : 0.06)]);
-      if (kind === 'pulldown') rod([end[0], end[1], end[2] - 0.03], [end[0], end[1], end[2] - 0.15], 0.019, 0.022, metal);
-      if (kind === 'spring') for (let i = 0; i < 7; i++) round(x, y, 0.021, 0.021, z + 0.1 + i * 0.026, z + 0.112 + i * 0.026, CHROME);
-      bend([x + 0.016, y, z + 0.07], [x + 0.08, y, z + 0.1], 0.008);
+      end.push([x, y + 0.19, z + (kind === 'pulldown' ? 0.245 : 0.215)]);
+      pipe(end, 0.0125);
+      if (kind === 'pulldown') { // the spray head that draws out, a ring where it parts from the spout
+        pipe([[x, y + 0.19, z + 0.25], [x, y + 0.19, z + 0.165]], 0.017);
+        pipe([[x, y + 0.19, z + 0.172], [x, y + 0.19, z + 0.14]], 0.0205);
+        pipe([[x, y + 0.19, z + 0.252], [x, y + 0.19, z + 0.244]], 0.0155, '#55575a', { dome: false, steps: 2 });
+      } else pipe([[x, y + 0.19, z + 0.222], [x, y + 0.19, z + 0.203]], 0.0145);
+      lever(0.07);
     };
 
     return { k, el, s, w, h, hw, hd, b3, C, rod, world, normal, at, prism, box, line, front, faceOn, counter, top, toe, shell, basket, bowl, tap, join, knobColour, round };
@@ -569,7 +629,7 @@
   const BOWLS = { steel: STEEL, white: ENAMEL, black: CAST, copper: '#b2704a', brass: '#b89455', grey: '#77797c', biscuit: '#e4d9c3', sage: '#97a28c', navy: '#3c4a60' };
   const METALS = { black: BLACKPAINT, chrome: CHROME, nickel: '#aeb0ab', copper: '#b2704a', white: ENAMEL };
   function sink(t) {
-    const { s, w, h, hw, hd, box, front, top, toe, shell, bowl, tap, join, C } = t;
+    const { s, w, h, hw, hd, box, front, top, toe, shell, bowl, tap, join, C, rod } = t;
     const type = s.type || 'under', yf = hd - PROUD, metal = METALS[s.tap] || C.brass;
     const apron = ['farm', 'farmdouble', 'farmlow', 'farmdrainer'].includes(type), round_ = type === 'bar' || type === 'round';
     const material = type === 'integrated' ? C.marble : /^#/.test(s.bowl) ? s.bowl : BOWLS[s.bowl] || (apron ? ENAMEL : STEEL);
@@ -580,15 +640,23 @@
     for (let i = 0; i < n; i++) front(-hw + 0.007 + (i * (w - 0.008)) / n, (w - 0.008) / n - 0.006, TOE + 0.012, doorTop, i ? 'left' : 'right');
     const deck = 0.11, lip = 0.06, board = type === 'drainer' || type === 'doubledrainer' || type === 'farmdrainer';
     let hole;
-    if (round_) { const r = type === 'bar' ? Math.min(0.19, hw - 0.05, (h - 0.2) / 2) : Math.min(0.24, hw - 0.06, (h - 0.15) / 2); hole = { x: -r, y: -hd + (type === 'bar' ? 0.15 : 0.12), w: 2 * r, d: 2 * r }; }
+    // a size typed for the bowl wins, as far as the cabinet has room for it
+    const sized = (typed, usual, most) => (typed >= 0.2 ? Math.min(typed, most) : usual);
+    if (type === 'square') { const d = sized(s.sinkW, Math.min(0.46, w - 0.09, h - deck - lip), Math.min(w - 0.07, h - deck - 0.02)); hole = { x: -d / 2, y: -hd + deck, w: d, d }; }
+    else if (round_) { const r = type === 'bar' ? Math.min(0.19, hw - 0.05, (h - 0.2) / 2) : Math.min(0.24, hw - 0.06, (h - 0.15) / 2); hole = { x: -r, y: -hd + (type === 'bar' ? 0.15 : 0.12), w: 2 * r, d: 2 * r }; }
     else if (board) { const bw = type === 'drainer' ? Math.min(0.5, w * 0.52) : Math.min(type === 'doubledrainer' ? 0.82 : 0.6, w * 0.62); hole = { x: -hw + 0.06, y: -hd + deck, w: bw, d: apron ? h - deck + PROUD : h - deck - lip }; }
-    else { const widest = type === 'trough' ? w - 0.1 : type === 'triple' ? 1.05 : ['double', 'farmdouble', 'lowdivide', 'farmlow', 'offset'].includes(type) ? 0.84 : 0.76, bw = Math.min(w - 0.09, widest); hole = { x: -bw / 2, y: -hd + deck, w: bw, d: apron ? h - deck + PROUD : type === 'trough' ? h - deck - 0.1 : h - deck - lip }; }
+    else { const widest = type === 'trough' ? w - 0.1 : type === 'triple' ? 1.05 : ['double', 'farmdouble', 'lowdivide', 'farmlow', 'offset'].includes(type) ? 0.84 : 0.76, bw = sized(s.sinkW, Math.min(w - 0.09, widest), w - 0.07); hole = { x: -bw / 2, y: -hd + deck, w: bw, d: apron ? h - deck + PROUD : sized(s.sinkD, type === 'trough' ? h - deck - 0.1 : h - deck - lip, h - deck - 0.02) }; }
     top(hole);
     const parts = { double: [0.5, 0.5], farmdouble: [0.5, 0.5], doubledrainer: [0.5, 0.5], work: [0.68, 0.32], offset: [0.63, 0.37], triple: [0.4, 0.2, 0.4] }[type] || [1];
     const split = parts.length > 1;
     if (apron) {
       // the fireclay sink: its front stands proud of the doors and is the front of the bowl
-      box(hole.x - 0.012, yf, hole.x + hole.w + 0.012, hd + 0.045, TOP - 0.3, TOP - 0.02, material);
+      for (const [a, b] of [[-hw, hole.x - 0.012], [hole.x + hole.w + 0.012, hw]]) box(a, yf - 0.018, b, yf, TOP - 0.3, TOP - SLAB, C.wood);
+      if (material === STEEL) { // a stainless apron bows gently out toward you
+        const a = hole.x - 0.012, b = hole.x + hole.w + 0.012;
+        const bow = Array.from({ length: 9 }, (_, i) => [b - ((b - a) * i) / 8, hd + 0.035 + Math.sin((i / 8) * Math.PI) * 0.032]);
+        t.prism([[a, yf], [b, yf], ...bow], TOP - 0.3, TOP - 0.02, material, { flat: true });
+      } else box(hole.x - 0.012, yf, hole.x + hole.w + 0.012, hd + 0.045, TOP - 0.3, TOP - 0.02, material);
       if (s.fluted) for (let x = hole.x + 0.02; x < hole.x + hole.w - 0.02; x += 0.045) box(x, hd + 0.045, x + 0.022, hd + 0.056, TOP - 0.29, TOP - 0.035, material);
       if (s.hammered) for (let x = hole.x + 0.04, row = 0; x < hole.x + hole.w - 0.03; x += 0.05, row++) for (let z = TOP - 0.27 + (row % 2) * 0.025; z < TOP - 0.06; z += 0.05) t.round(x, hd + 0.046, 0.016, 0.003, z, z + 0.022, s.bowl === 'copper' ? '#c4845c' : '#c7a569', { bare: true });
     }
@@ -597,9 +665,28 @@
     parts.forEach((part, i) => {
       const wide = hole.w * part, deep = type === 'bar' ? 0.16 : type === 'trough' ? 0.18 : type === 'triple' && i === 1 ? 0.11 : type === 'offset' && i === 1 ? 0.15 : apron ? 0.24 : 0.22;
       bowl(x + (split ? 0.006 : 0), hole.y, wide - (split ? 0.012 : 0), apron ? hole.d - 0.02 : hole.d, rim, deep, material,
-        { radius: round_ ? hole.w / 2 : apron || type === 'integrated' || type === 'trough' ? 0.025 : 0.06, wall: apron ? 0.026 : 0.012 });
+        { radius: round_ ? hole.w / 2 : s.corner === 'sharp' ? 0.004 : s.corner === 'round' ? 0.095 : apron || type === 'integrated' || type === 'trough' ? 0.025 : 0.045, wall: apron ? 0.026 : 0.012 });
       x += wide;
     });
+    // what sits in and round a working sink
+    const floorZ = rim - (apron ? 0.24 : type === 'bar' ? 0.16 : type === 'trough' ? 0.18 : 0.22), metallic = material === STEEL;
+    if (metallic && !round_) { // the creases that lead the water to the drain
+      let gx = hole.x;
+      for (const part of parts) {
+        const a = gx + 0.045, b = gx + hole.w * part - 0.045, dx = (a + b) / 2, dy = hole.y + hole.d * 0.42;
+        for (const [cx, cy] of [[a, hole.y + 0.045], [b, hole.y + 0.045], [b, hole.y + hole.d - 0.07], [a, hole.y + hole.d - 0.07]]) t.line([cx, cy, floorZ + 0.002], [dx + (cx - dx) * 0.28, dy + (cy - dy) * 0.28, floorZ + 0.002]);
+        gx += hole.w * part;
+      }
+    }
+    if ((s.grid !== undefined ? s.grid : (apron && metallic) || type === 'work') && !round_) { // a wire grid lifted off the floor of the bowl
+      let gx = hole.x;
+      for (const part of parts) {
+        const a = gx + 0.05, b = gx + hole.w * part - 0.05, c = hole.y + 0.045, d = hole.y + hole.d - 0.08, z = floorZ + 0.022;
+        for (let y = c; y <= d + 0.001; y += (d - c) / 8) rod([a, y, z], [b, y, z], 0.0028, 0.0028, CHROME, { sides: 5, ink: false });
+        for (const x of [a, (a + b) / 2, b]) rod([x, c, z - 0.004], [x, d, z - 0.004], 0.004, 0.004, CHROME, { sides: 5, ink: false });
+        gx += hole.w * part;
+      }
+    }
     // one wide opening with a low wall between the two halves
     if (type === 'lowdivide' || type === 'farmlow') box(-0.012, hole.y + 0.015, 0.012, hole.y + hole.d - 0.03, rim - (apron ? 0.24 : 0.22), rim - 0.1, material);
     if (type === 'topmount') { // the lip that rests on the counter, with a ledge behind for the tap
@@ -618,15 +705,34 @@
       box(x0, hole.y, x1, y1, TOP, TOP + 0.004, type === 'farmdrainer' ? material : STEEL);
       for (let gx = x0 + 0.03; gx < x1 - 0.02; gx += 0.05) box(gx, hole.y + 0.03, gx + 0.012, y1 - 0.03, TOP + 0.004, TOP + 0.01, type === 'farmdrainer' ? material : CHROME);
     }
-    if (type === 'work') { // a board and a drying rack riding on a ledge in the bowl
+    if (type === 'work' || s.work) { // a board and a drying rack riding on a ledge in the bowl
+      for (const y of [hole.y + 0.014, hole.y + (apron ? hole.d - 0.05 : hole.d - 0.026)]) box(hole.x + 0.012, y, hole.x + hole.w - 0.012, y + 0.012, rim - 0.045, rim - 0.034, material);
       box(hole.x + hole.w * 0.72, hole.y + 0.01, hole.x + hole.w - 0.03, hole.y + hole.d - 0.01, TOP - 0.03, TOP - 0.008, C.wood);
-      for (let gy = hole.y + 0.04; gy < hole.y + hole.d - 0.03; gy += 0.045) box(hole.x + 0.02, gy, hole.x + 0.22, gy + 0.008, TOP - 0.02, TOP - 0.012, CHROME);
+      for (let gy = hole.y + 0.04; gy < hole.y + hole.d - 0.03; gy += 0.034) rod([hole.x + 0.014, gy, TOP - 0.012], [hole.x + 0.23, gy, TOP - 0.012], 0.0065, 0.0065, CHROME, { sides: 8 });
+      for (const x of [hole.x + 0.014, hole.x + 0.224]) box(x, hole.y + 0.028, x + 0.012, hole.y + hole.d - 0.028, TOP - 0.022, TOP - 0.012, BLACKPAINT);
+      // the finger groove and the end grain of the board
+      const bx0 = hole.x + hole.w * 0.72, bx1 = hole.x + hole.w - 0.03;
+      t.line([bx0 + 0.025, hole.y + 0.035, TOP - 0.007], [bx1 - 0.025, hole.y + 0.035, TOP - 0.007]);
+      for (let i = 1; i < 4; i++) t.line([bx0 + ((bx1 - bx0) * i) / 4, hole.y + 0.05, TOP - 0.007], [bx0 + ((bx1 - bx0) * i) / 4, hole.y + hole.d - 0.03, TOP - 0.007]);
     }
     const middle = ['double', 'farmdouble', 'doubledrainer'].includes(type) ? hole.x + hole.w / 2 : hole.x + hole.w * (split ? parts[0] / 2 : 0.5);
     const taps = type === 'trough' ? [-hole.w * 0.27, hole.w * 0.27] : [middle];
     for (const at of taps) tap(at, -hd + (type === 'bar' || type === 'round' ? 0.07 : 0.055), type === 'topmount' ? TOP + 0.012 : TOP, s.faucet || 'goose', metal);
+    // a soap pump beside a working tap
+    if (['pulldown', 'spring', 'square'].includes(s.faucet) && type !== 'trough' && middle + 0.17 < hw - 0.04) {
+      const x = middle + 0.17, y = -hd + 0.055, z = type === 'topmount' ? TOP + 0.012 : TOP;
+      rod([x, y, z], [x, y, z + 0.012], 0.022, 0.022, metal, { sides: 14 });
+      rod([x, y, z + 0.012], [x, y, z + 0.085], 0.009, 0.009, metal, { sides: 10 });
+      rod([x, y, z + 0.082], [x, y + 0.06, z + 0.08], 0.0075, 0.006, metal, { sides: 10 });
+    }
     if (!join.r) t.line([hw, yf, TOE], [hw, yf, TOP - SLAB]);
   }
+
+  /* A tap on its own, to stand on any counter or basin. */
+  const tapset = (finish, faucet) => (t) => {
+    const { s, hd, tap, C } = t, chosen = s.tap || finish;
+    tap(0, -hd + 0.045, 0, s.faucet || faucet, METALS[chosen] || C.brass);
+  };
 
   /* ---------- corner cabinets ---------- */
   function corner(t) {
@@ -1535,7 +1641,7 @@
     }
   }
 
-  const draws = { kshelf: shelves, kdishtop: dishtop, kfridge: fridge, kpantry: pantry, kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
+  const draws = { tapset: tapset('chrome', 'pulldown'), kitchentap: tapset('brass', 'goose'), blacktap: tapset('black', 'goose'), kshelf: shelves, kdishtop: dishtop, kfridge: fridge, kpantry: pantry, kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
     dishwasher: (t) => base({ ...t, s: { type: 'dishwasher' } }), ksink: sink, sinkbase: (t) => sink({ ...t, s: { type: 'farm' } }),
     doublesink: (t) => sink({ ...t, s: { type: 'double', faucet: 'spring', tap: 'black' } }), drainsink: (t) => sink({ ...t, s: { type: 'drainer', tap: 'chrome' } }),
     kcorner: corner, cornercab: corner, krange: range, range, stove: range, kcooktop: cooktop, cooktop, hobbase,

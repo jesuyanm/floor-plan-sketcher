@@ -609,6 +609,13 @@
   f('Slat wall panel, dark green', 'slatwall', 1.8, 0.05, 'green slat wall', { tall: 2.4 });
   f('Reeded glass cabinet, black frame', 'reededcab', 0.9, 0.36, 'glass cabinet|reeded|fluted glass', { lift: 1.4, tall: 0.95 });
   f('Kitchen tap, black gooseneck', 'blacktap', 0.14, 0.26, 'black tap', { lift: 0.9 });
+  for (const [name, faucet, tap] of [['Kitchen tap, pull-down, chrome', 'pulldown', 'chrome'], ['Kitchen tap, pull-down, brushed nickel', 'pulldown', 'nickel'], ['Kitchen tap, pull-down, matte black', 'pulldown', 'black'],
+    ['Kitchen tap, spring spout, stainless', 'spring', 'nickel'], ['Kitchen tap, spring spout, matte black', 'spring', 'black'], ['Kitchen tap, square, chrome', 'square', 'chrome'], ['Kitchen tap, square, matte black', 'square', 'black'],
+    ['Kitchen tap, low single lever, chrome', 'lever', 'chrome'], ['Kitchen tap, bridge, brass', 'bridge', 'brass'], ['Kitchen tap, bridge, brushed nickel', 'bridge', 'nickel'], ['Kitchen tap, two pillar taps, chrome', 'pillar', 'chrome'],
+    ['Basin tap, single hole, chrome', 'basin', 'chrome'], ['Basin tap, single hole, matte black', 'basin', 'black'], ['Basin tap, tall for a vessel basin, brass', 'vessel', 'brass'], ['Basin tap, widespread, brushed nickel', 'widespread', 'nickel'],
+    ['Basin tap, widespread, brass', 'widespread', 'brass'], ['Basin tap, waterfall, chrome', 'waterfall', 'chrome']]) {
+    f(name, 'tapset', 0.14, 0.26, `tap|faucet|${name.toLowerCase().replace(/,/g, '')}`, { unit: { faucet, tap }, lift: 0.9 });
+  }
   f('Dining chair, black, curved back', 'wishchair', 0.52, 0.52, 'black chair|wishbone chair');
   f('Dining chair, tall upholstered back', 'diningtall', 0.5, 0.56, 'high back dining chair|upholstered chair');
   f('Dining chair, low curved back', 'diningcurve', 0.56, 0.54, 'low back dining chair|curved dining chair');
@@ -1455,6 +1462,13 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     ['round copper bowl', 0.6, 'copper sink|round sink', { type: 'round', bowl: 'copper', tap: 'copper' }],
     ['long trough, two taps', 1.5, 'trough sink|galley sink', { type: 'trough', tap: 'black', faucet: 'square' }],
     ['under-mount, black with gold tap', 0.8, 'black sink|gold tap', { type: 'under', bowl: 'black', faucet: 'square' }],
+    ['square undermount, sharp corners', 0.7, 'square sink|zero radius', { type: 'square', corner: 'sharp', tap: 'chrome', faucet: 'square' }],
+    ['square undermount, rounded corners', 0.7, 'square sink', { type: 'square', corner: 'round', tap: 'nickel', faucet: 'pulldown' }],
+    ['rectangle undermount, sharp 90° corners', 0.85, 'zero radius sink|sharp corner sink', { type: 'under', corner: 'sharp', tap: 'black', faucet: 'square' }],
+    ['rectangle undermount, rounded corners', 0.85, 'rounded sink', { type: 'under', corner: 'round', tap: 'chrome', faucet: 'spring' }],
+    ['workstation, sharp corners', 1.0, 'workstation sink|ledge sink', { type: 'work', corner: 'sharp', tap: 'nickel', faucet: 'pulldown' }],
+    ['workstation farmhouse, stainless', 0.95, 'workstation sink|stainless farmhouse', { type: 'farm', bowl: 'steel', work: true, corner: 'sharp', tap: 'chrome', faucet: 'spring' }],
+    ['farmhouse, white ceramic', 0.9, 'ceramic sink|fireclay sink|apron sink', { type: 'farm', bowl: 'white', corner: 'soft', tap: 'brass', faucet: 'bridge' }],
     ['under-mount, wall tap', 0.8, 'wall mounted tap', { type: 'under', faucet: 'wall' }],
     ['farmhouse, stainless', 0.9, 'stainless apron sink|farmhouse sink', { type: 'farm', bowl: 'steel', tap: 'chrome', faucet: 'pulldown' }],
     ['farmhouse, black', 0.9, 'black farmhouse sink|apron sink', { type: 'farm', bowl: 'black', faucet: 'bridge' }],
@@ -1529,7 +1543,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const BY_STYLE = {
     'Base cabinets': 'basecab drawerbase trashpull', 'Corner cabinets': 'cornercab', 'Wall cabinets': 'wallcab glasscab reededcab underlight',
     'Pantry and tall': 'pantry larder4 openlarder larderwall pantrywall ovenwall kpantry', 'Islands and counters': 'ucounter shakerisland waterfall kisland worktopslab',
-    'Sinks and taps': 'sinkbase doublesink drainsink kitchentap blacktap', 'Ranges and cooktops': 'range cooktop hobbase stove', 'Ovens and microwaves': 'walloven oventower microwave',
+    'Sinks and taps': 'sinkbase doublesink drainsink kitchentap blacktap tapset', 'Ranges and cooktops': 'range cooktop hobbase stove', 'Ovens and microwaves': 'walloven oventower microwave',
     'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge kfridge kdishtop freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
     'Backsplashes and shelves': 'splashtile splashslab splashzellige splashvert potfiller oakshelves kshelf', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
     Decor: 'charcoalrug waverug', Lighting: 'brasspendant branchlight domependant linearpendant jointlamp pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern pdbar pdglobebar pdshade', Electrical: 'outlet',

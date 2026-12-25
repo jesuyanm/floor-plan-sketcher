@@ -2710,7 +2710,8 @@
     $('sel-sink-row').hidden = !all('ksink');
     if (all('ksink')) {
       $('sink-type').value = s.type || 'under';
-      for (const key of ['bowl', 'faucet', 'tap']) $(`sink-${key}`).value = s[key] || '';
+      for (const key of ['bowl', 'faucet', 'tap', 'corner']) $(`sink-${key}`).value = s[key] || '';
+      for (const [id, key] of [['sink-width', 'sinkW'], ['sink-depth', 'sinkD']]) $(id).value = s[key] ? lengthText(s[key]) : '';
     }
     const dish = chosen.length > 0 && chosen.every((el) => el.style === 'kbase' && (el.unit || {}).type === 'dishwasher');
     $('sel-dish-row').hidden = !dish;
@@ -2723,13 +2724,21 @@
     if (value === undefined || value === '' || value === false) delete set[key]; else set[key] = value;
     return { ...el, [field]: set };
   }));
-  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['sink-type', 'unit', 'type'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket']]) {
+  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
   $('shelf-count').addEventListener('change', (e) => { setPiece('unit', 'count', Number(e.target.value)); refreshInspector(); });
   for (const [id, field] of [['unit-drawers', 'unit'], ['isle-drawers', 'isle']]) $(id).addEventListener('change', (e) => setPiece(field, 'drawers', Number(e.target.value)));
   for (const [id, field, key] of [['unit-ovens', 'unit', 'ovens'], ['unit-open', 'unit', 'open'], ['isle-sink', 'isle', 'sink'], ['isle-hob', 'isle', 'hob'], ['isle-open', 'isle', 'open'], ['fridge-surround', 'unit', 'surround'], ['fridge-water', 'unit', 'water'], ['fridge-open', 'unit', 'open'], ['pantry-open', 'unit', 'open'], ['dish-open', 'unit', 'open']]) {
     $(id).addEventListener('change', (e) => setPiece(field, key, e.target.checked));
+  }
+  for (const [id, key] of [['sink-width', 'sinkW'], ['sink-depth', 'sinkD']]) {
+    $(id).addEventListener('change', (e) => {
+      const typed = e.target.value.trim(), value = typed ? U.parseLength(typed, state.units) : 0;
+      if (typed && !(value >= 0.2 && value <= 1.6)) { say('Type a sink size such as 30" or 75 cm, or leave it empty to fit the cabinet.'); refreshInspector(); return; }
+      setPiece('unit', key, value);
+      refreshInspector();
+    });
   }
   $('unit-split').addEventListener('change', (e) => {
     const value = U.parseLength(e.target.value.trim(), state.units);

@@ -773,6 +773,7 @@
   add('outlet', (k) => { k.rect(k.x, k.y, k.w, k.h); });
   add('slatwall reededcab', (k) => { k.rect(k.x, k.y, k.w, k.h); });
   add('blacktap', (k) => { k.rect(k.x, k.y, k.w, k.h); });
+  add('tapset', (k) => { dot(k, 0, k.y + 0.045, 0.024); k.rect(-0.012, k.y + 0.05, 0.024, k.h - 0.08, 0.01); });
   add('branchlight', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.1); });
   add('wishchair pedtable', (k) => { k.rect(k.x, k.y, k.w, k.h); });
   add('floorvoid floorhole', (k) => { k.rect(k.x, k.y, k.w, k.h); });
