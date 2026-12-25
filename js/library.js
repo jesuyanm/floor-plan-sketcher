@@ -98,6 +98,13 @@
   item('King bed', 'bed', 1.9, 2.0, typed('king bed'));
   item('California king bed', 'bed', 1.83, 2.13);
   item('Bunk bed', 'bed', 0.9, 2.0, { style: 'bunk', ...typed('bunk bed') });
+  // more frames for the usual mattress sizes
+  for (const [size, w, d] of [['Twin', 0.99, 2.0], ['Double', 1.45, 2.0], ['King', 1.98, 2.1]]) {
+    for (const [look, style] of [['white slatted headboard', 'bedslat'], ['oak panel headboard', 'bedpanel'], ['storage drawers', 'bedstore'],
+      ['black metal frame', 'bedmetal'], ['fluted upholstered headboard', 'bedchannel'], ['low oak platform', 'bedlow']]) {
+      item(`${size} bed, ${look}`, 'bed', w, d, { style, ...typed(`${size.toLowerCase()} bed|${look}`) });
+    }
+  }
   f('Day bed', 'daybed', 2.0, 0.95, 'daybed|day bed');
   f('Four-poster bed', 'fourposter', 1.7, 2.1, 'four poster');
   f('Round bed', 'roundbed', 2.1, 2.1, 'round bed');
@@ -178,6 +185,12 @@
   f('Chaise lounge', 'chaise', 0.75, 1.7, 'chaise|chaise lounge');
   f('Swivel chair', 'swivel', 0.8, 0.8, 'swivel chair');
   f('Ottoman', 'ottoman', 0.7, 0.7, 'ottoman|footstool|pouf');
+  f('Tufted ottoman stool, round', 'tuftround', 0.5, 0.5, 'tufted stool|round ottoman|ottoman stool');
+  f('Tufted ottoman stool, velvet, brass legs', 'tuftvelvet', 0.55, 0.55, 'tufted stool|velvet ottoman|ottoman stool');
+  f('Tufted bench ottoman', 'tuftbench', 1.1, 0.45, 'tufted bench|end of bed bench|ottoman bench');
+  f('Storage ottoman with lid', 'storeotto', 0.8, 0.45, 'storage ottoman|storage stool');
+  f('Knitted pouf', 'knitpouf', 0.55, 0.55, 'knit pouf|floor pouf');
+  f('Saddle counter stool, oak', 'saddlestool', 0.45, 0.32, 'saddle stool|wood counter stool|kitchen stool');
   f('Low modern sofa, two seats', 'lowsofa2', 1.95, 1.02, 'low sofa|modern sofa');
   f('Low modern sofa, three seats', 'lowsofa3', 2.75, 1.02, 'modular sofa|low modern sofa');
   f('Low modern armchair', 'lowchair', 1.2, 1.02, 'low armchair|modern armchair');
@@ -1569,11 +1582,11 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Egg chair and footstool, patterned fabric', 'Pouf, square, teal pattern', 'Tub chair, blue velvet, brass cantilever base', 'Side table, solid wood drum',
     'Coffee table, black marble, brass base, 2.3 m', 'Armchair, grey shell, black legs', 'Antelope head sculpture on a stand', 'Stack of magazines and books',
     'Cushion, orange, soft', 'Books, white spines, in a stack', 'Lilies in a glass vase', 'Eiffel Tower ornament on books', 'Urn, dark carved wood, with lid',
-    'Wall art, abstract, black and gold', 'Wall art, black and wood panels', 'Dining chair, round back, dark green, metal legs',
-    'Tub dining chair, dark green bouclé', 'Dining chair, patterned fabric, walnut shell', 'Dining chair, cream bouclé, dark wood legs',
-    'Dining chair, walnut frame, cream seat', 'Dining chair, dark wood, tall slatted back', 'Dining set, oak table, six grey chairs',
-    'Dining table, oak, carved top, 2 m', 'Bistro set, round table, two rattan chairs', 'Dining armchair, walnut, open curved arms',
-    'Dining set, dark wood, six oval-back chairs', 'Dining set, dark wood table, white chairs', 'Dining armchair, woven frame, cream seat',
+    'Wall art, abstract, black and gold', 'Wall art, black and wood panels', 
+    
+    'Dining set, oak table, six grey chairs',
+    'Dining table, oak, carved top, 2 m', 'Bistro set, round table, two rattan chairs', 
+    'Dining set, dark wood, six oval-back chairs', 'Dining set, dark wood table, white chairs', 
     'Dining set, rough wood table, pale chairs', 'Dining set, grey top, eight white chairs', 'Bar stool, chrome', 'Kitchen tap, pull-down',
     'Kitchen tap, spring spout', 'Pot filler tap, folding arm, wall mounted', 'Microwave oven', 'Refrigerator, grey, top freezer', 'Fridge, white',
     'Fridge, aluminium finish', 'Bosch B36CD50SNS French door fridge', 'Fridge freezer, black and white, with display', 'Fridge freezer, tall, 60 cm',

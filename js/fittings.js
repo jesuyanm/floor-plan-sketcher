@@ -915,6 +915,7 @@
     });
   };
   add('bed:', (k) => bed(k, k.x, k.y, k.w, k.h));
+  add('bed:bedslat bed:bedpanel bed:bedstore bed:bedmetal bed:bedchannel bed:bedlow', (k) => bed(k, k.x, k.y, k.w, k.h));
   add('bed:bunk', (k) => {
     const { x, y, w, h } = k;
     bed(k, x, y, w, h);
@@ -1989,6 +1990,9 @@
     fine(k, () => { const n = Math.max(5, Math.round(w / 0.14)); for (let i = 0; i < n; i++) dot(k, x + (w * (i + 0.5)) / n, y + 0.04, 0.014); });
     fine(k, () => { k.rect(x + w * 0.06, y + h * 0.3, w * 0.2, h * 0.55, 0.02); k.rect(x + w * 0.74, y + h * 0.3, w * 0.2, h * 0.55, 0.02); });
   });
+  add('tuftround tuftvelvet knitpouf', (k) => { const r = Math.min(k.w, k.h) / 2; dot(k, 0, 0, r); fine(k, () => dot(k, 0, 0, r * 0.7)); dot(k, 0, 0, 0.018); });
+  add('tuftbench storeotto', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.08); fine(k, () => k.rect(k.x + 0.05, k.y + 0.05, k.w - 0.1, k.h - 0.1, 0.05)); });
+  add('saddlestool', (k) => k.rect(k.x, k.y, k.w, k.h, 0.1));
   add('vstool', (k) => { dot(k, 0, 0, Math.min(k.w, k.h) * 0.46); fine(k, () => dot(k, 0, 0, Math.min(k.w, k.h) * 0.33)); dot(k, 0, 0, 0.02); });
   add('vchair', (k) => {
     const { x, y, w, h } = k;

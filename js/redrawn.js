@@ -285,6 +285,18 @@
     }
   }
 
+  /* How far a tufted top sinks at (x, y): deep at each button, rising between them. */
+  const dents = (x, y, buttons) => buttons.reduce((k, [bx, by]) => k * (1 - 0.55 * Math.exp(-((x - bx) ** 2 + (y - by) ** 2) / 0.0018)), 1.12);
+  /* A round buttoned ottoman stool on turned legs. */
+  function tufted(k, { c: usual, legs }) {
+    const { hw, taper, cloth } = k, T = softAt(k), c = cloth(usual), r = hw * 0.98;
+    for (const a of [45, 135, 225, 315].map((d) => (d * Math.PI) / 180)) taper(Math.cos(a) * r * 0.66, Math.sin(a) * r * 0.66, 0.2, legs);
+    T.lathe([[r * 0.9, 0.19], [r * 0.98, 0.205], [r * 0.98, 0.32], [r * 0.94, 0.33]], c, { sides: 48, inkRows: [0, 1, 2] });
+    const buttons = [[0, 0], ...Array.from({ length: 6 }, (_, i) => [Math.cos((i * Math.PI) / 3) * r * 0.52, Math.sin((i * Math.PI) / 3) * r * 0.52])];
+    T.cushion([0, 0, 0.36], [r, r, 0.07], c, { boxy: 1, edge: 0.55, around: 56, rings: 16, shape: (x, y, z) => [x, y, z > 0 ? z * dents(x, y, buttons) : z] });
+    for (const [x, y] of buttons) T.lathe([[0.022, 0.392], [0.018, 0.408], [0.002, 0.415]], lighten(usual, 0.72), { cx: x, cy: y, sides: 12, inkRows: [0] });
+  }
+
   const DRAW = {
     ...Crafted.DRAW,
     ...Hearths.DRAW,
@@ -600,6 +612,136 @@
       }
       k.pad(0, 0, w - 0.1, h - 0.1, 0.15, 0.172, wood, { r: 0.01, roll: 0.006, mat: 'grain' });
       box(-0.1, -0.07, 0.2, 0.15, 0.172, 0.2, '#8f9b80'); box(-0.09, -0.065, 0.18, 0.14, 0.2, 0.222, '#cdbda0');
+    },
+    /* ---------- the same mattress on other frames ---------- */
+    bedslat(k) { // white wood: square posts, a capped slatted headboard and a lower footboard
+      const { hw, hd, w, h, box, C, rod } = k, T = softAt(k), white = '#efece4';
+      for (const [y, tall] of [[-hd + 0.04, 1.14], [hd - 0.04, 0.66]]) {
+        for (const x of [-hw + 0.035, hw - 0.035]) { box(x - 0.035, y - 0.035, 0.07, 0.07, 0, tall, white); box(x - 0.042, y - 0.042, 0.084, 0.084, tall, tall + 0.02, white); }
+        box(-hw + 0.07, y - 0.022, w - 0.14, 0.044, tall - 0.09, tall - 0.02, white);
+        box(-hw + 0.07, y - 0.016, w - 0.14, 0.032, 0.3, 0.38, white);
+        const n = Math.max(5, Math.round(w / 0.14)), step = (w - 0.14) / n;
+        for (let i = 0; i < n; i++) box(-hw + 0.07 + step * i + step * 0.22, y - 0.01, step * 0.56, 0.02, 0.38, tall - 0.09, white);
+      }
+      for (const x of [-hw + 0.012, hw - 0.052]) box(x, -hd + 0.07, 0.04, h - 0.14, 0.22, 0.4, white);
+      made(k, 0, -hd + 0.07, hd - 0.07, w - 0.1, 0.33, { cover: '#d9cfbd', throwC: '#8f9b80' });
+    },
+    bedpanel(k) { // a plain oak frame with a tall panel headboard, veneer lines and a shadow gap
+      const { hw, hd, w, h, box, C } = k;
+      box(-hw, -hd, w, 0.06, 0.05, 1.0, C.wood);
+      box(-hw - 0.01, -hd - 0.005, w + 0.02, 0.075, 1.0, 1.025, C.wood);
+      for (const z of [0.55, 0.78]) box(-hw + 0.03, -hd + 0.06, w - 0.06, 0.003, z, z + 0.006, C.darkwood);
+      for (const x of [-hw, hw - 0.045]) box(x, -hd + 0.06, 0.045, h - 0.06, 0.08, 0.4, C.wood);
+      box(-hw, hd - 0.045, w, 0.045, 0.08, 0.4, C.wood);
+      box(-hw + 0.06, -hd + 0.06, w - 0.12, h - 0.12, 0, 0.08, C.black);
+      made(k, 0, -hd + 0.06, hd - 0.06, w - 0.09, 0.32, { cover: '#efe9dc', throwC: '#b98a63' });
+    },
+    bedstore(k) { // drawers along both sides of the base, with a padded headboard
+      const { hw, hd, w, h, box, C, rod, pad } = k;
+      pad(0, -hd + 0.05, w, 0.1, 0.05, 1.05, '#b9b2a6', { r: 0.04, roll: 0.05, mat: 'plain' });
+      box(-hw + 0.02, -hd + 0.1, w - 0.04, h - 0.1, 0.03, 0.34, '#efece4');
+      for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
+        const len = (h - 0.16) / 2, y = -hd + 0.13 + i * len, x = s * (hw - 0.02);
+        box(Math.min(x, x + s * 0.016), y + 0.012, 0.016, len - 0.024, 0.06, 0.3, '#f7f5ee');
+        rod([x + s * 0.03, y + len * 0.36, 0.24], [x + s * 0.03, y + len * 0.64, 0.24], 0.009, 0.009, C.brass);
+        for (const t of [0.38, 0.62]) rod([x + s * 0.012, y + len * t, 0.24], [x + s * 0.03, y + len * t, 0.24], 0.006, 0.006, C.brass);
+      }
+      made(k, 0, -hd + 0.11, hd - 0.03, w - 0.08, 0.33, { cover: '#9fb0b8' });
+    },
+    bedmetal(k) { // a black tube frame with hooped ends, spindles and brass knobs
+      const { el, hw, hd, w, C, rod, round } = k, T = softAt(k), black = '#2d2b29';
+      for (const [y, tall] of [[-hd + 0.04, 1.1], [hd - 0.04, 0.72]]) {
+        const x = hw - 0.035;
+        for (const s of [-x, x]) { rod([s, y, 0], [s, y, tall - 0.1], 0.022, 0.022, black); T.lathe([[0.012, tall - 0.1], [0.03, tall - 0.07], [0.012, tall - 0.04]], C.brass, { cx: s, cy: y, sides: 10 }); }
+        T.tube([[-x, y, tall - 0.14], [-x * 0.9, y, tall - 0.01], [-x * 0.45, y, tall + 0.05], [0, y, tall + 0.07], [x * 0.45, y, tall + 0.05], [x * 0.9, y, tall - 0.01], [x, y, tall - 0.14]], 0.018, black, { sides: 10, steps: 36, dome: false });
+        rod([-x, y, 0.42], [x, y, 0.42], 0.016, 0.016, black);
+        const n = Math.max(5, Math.round(w / 0.14));
+        for (let i = 1; i < n; i++) { const u = -x + (2 * x * i) / n; rod([u, y, 0.42], [u, y, tall - 0.01 + 0.07 * (1 - (u / x) ** 2)], 0.008, 0.008, black); }
+      }
+      for (const s of [-hw + 0.035, hw - 0.035]) rod([s, -hd + 0.04, 0.32], [s, hd - 0.04, 0.32], 0.022, 0.022, black);
+      made(k, 0, -hd + 0.07, hd - 0.07, w - 0.1, 0.33, { cover: '#d9c3a5', throwC: '#8f9b80' });
+    },
+    bedchannel(k) { // an upholstered frame with a fluted headboard, on splayed oak legs
+      const { el, hw, hd, w, h, C, pad, taper, cloth } = k, c = cloth('#b9ab95');
+      for (const x of [-hw + 0.08, hw - 0.08]) for (const y of [-hd + 0.08, hd - 0.08]) taper(x, y, 0.13, C.wood);
+      pad(0, -hd + 0.035, w, 0.07, 0.13, 1.1, c, { r: 0.02, roll: 0.02, mat: 'plain' });
+      const n = Math.max(5, Math.round(w / 0.17)), each = (w - 0.02) / n;
+      for (let i = 0; i < n; i++) pad(-hw + 0.01 + (i + 0.5) * each, -hd + 0.09, each - 0.004, 0.065, 0.3, 1.14, c, { r: 0.03, roll: 0.045, mat: 'plain' });
+      pad(0, 0.04, w, h - 0.08, 0.13, 0.33, c, { r: 0.05, roll: 0.04, mat: 'plain' });
+      made(k, 0, -hd + 0.11, hd - 0.04, w - 0.08, 0.32, { cover: '#efece5', throwC: '#b98a63' });
+    },
+    bedlow(k) { // a low platform that runs past the mattress, with a slatted headboard
+      const { hw, hd, w, h, box, C, rod } = k;
+      box(-hw, -hd, w, h, 0.1, 0.19, C.wood);
+      box(-hw + 0.12, -hd + 0.12, w - 0.24, h - 0.24, 0, 0.1, C.darkwood);
+      for (const x of [-hw + 0.06, hw - 0.1]) box(x, -hd, 0.04, 0.05, 0.19, 0.82, C.wood);
+      for (const z of [0.42, 0.54, 0.66, 0.78]) box(-hw + 0.03, -hd + 0.045, w - 0.06, 0.022, z, z + 0.075, C.wood);
+      made(k, 0, -hd + 0.09, hd - 0.14, w - 0.16, 0.17, { cover: '#e4dccd', throwC: '#8f9b80', drop: 0.09 });
+    },
+    /* ---------- stools and ottomans ---------- */
+    tuftround(k) { tufted(k, { c: '#cdbda0', legs: k.C.wood }); },
+    tuftvelvet(k) { tufted(k, { c: '#3f6355', legs: k.C.brass }); },
+    tuftbench(k) {
+      const { hw, hd, C, pad, taper, cloth } = k, T = softAt(k), c = cloth('#d8cebd');
+      for (const x of [-hw + 0.07, hw - 0.07]) for (const y of [-hd + 0.07, hd - 0.07]) taper(x, y, 0.22, C.wood);
+      pad(0, 0, 2 * hw, 2 * hd, 0.21, 0.34, c, { r: 0.05, roll: 0.02, mat: 'plain' });
+      const cols = Math.max(2, Math.round(hw / 0.14)), buttons = [];
+      for (let i = 1; i <= cols; i++) buttons.push([-hw + (2 * hw * i) / (cols + 1), 0]);
+      T.cushion([0, 0, 0.39], [hw, hd, 0.065], c, { boxy: 0.2, edge: 0.5, around: 56, rings: 14, shape: (x, y, z) => [x, y, z > 0 ? z * dents(x, y, buttons) : z] });
+      for (const [x, y] of buttons) T.lathe([[0.022, 0.418], [0.018, 0.434], [0.002, 0.442]], '#8d7f66', { cx: x, cy: y, sides: 12, inkRows: [0] });
+    },
+    storeotto(k) {
+      const { hw, hd, C, box, pad, plump, taper, cloth, rod } = k, c = cloth('#8f9b80');
+      for (const x of [-hw + 0.07, hw - 0.07]) for (const y of [-hd + 0.07, hd - 0.07]) taper(x, y, 0.1, C.wood);
+      pad(0, 0, 2 * hw, 2 * hd, 0.09, 0.34, c, { r: 0.05, roll: 0.02, mat: 'plain' });
+      plump(0, 0, 2 * hw + 0.015, 2 * hd + 0.015, 0.345, 0.45, c, { seed: 5, puff: 0.12 });
+      rod([-0.06, hd + 0.012, 0.32], [0.06, hd + 0.012, 0.32], 0.011, 0.011, C.darkwood);
+    },
+    knitpouf(k) {
+      const { hw, el } = k, T = softAt(k), c = /^#/.test(el.fill || '') ? el.fill : '#d8cebd', r = hw;
+      const profile = [[r * 0.62, 0], [r * 0.9, 0.035], [r, 0.12], [r * 0.98, 0.24], [r * 0.82, 0.32], [r * 0.45, 0.355], [r * 0.06, 0.34]];
+      T.lathe(profile, c, { sides: 96, ribs: 24, flute: 0.035, inkRows: [1, 5] });
+    },
+    saddlestool(k) {
+      const { hw, hd, C, rod } = k, T = softAt(k), seat = 0.64;
+      T.cushion([0, 0, seat], [hw, hd, 0.03], C.wood, { boxy: 0.45, edge: 0.35, mat: 'grain', around: 40, rings: 8, shape: (x, y, z) => [x, y, z + 0.045 * (x / hw) ** 2] });
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) rod([sx * (hw - 0.015), sy * (hd - 0.012), 0], [sx * (hw - 0.07), sy * (hd - 0.07), seat - 0.01], 0.019, 0.024, C.wood);
+      for (const [z, t] of [[0.17, 0.27], [0.45, 0.7]]) for (const s of [-1, 1]) {
+        const x = hw - 0.015 - 0.055 * t, y = hd - 0.012 - 0.058 * t;
+        if (z < 0.3 || s < 0) rod([-x, s * y, z], [x, s * y, z], 0.012, 0.012, C.wood);
+        if (z > 0.3 || s < 0) rod([s * x, -y, z + 0.06], [s * x, y, z + 0.06], 0.011, 0.011, C.wood);
+      }
+    },
+    /* A counter stool: a round padded seat, a curved padded back and splayed brass legs with a foot ring. */
+    creamstool(k) {
+      const { el, hw, hd, C, rod, cloth } = k, T = softAt(k), c = cloth('#e4ddce'), r = Math.min(hw, hd) * 0.9, seat = 0.66;
+      for (const a of [45, 135, 225, 315].map((d) => (d * Math.PI) / 180)) rod([Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08, 0], [Math.cos(a) * r * 0.66, Math.sin(a) * r * 0.66, seat - 0.03], 0.012, 0.018, C.brass);
+      T.tube(Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * Math.PI * 2; return [Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95, 0.22]; }), 0.01, C.brass, { sides: 8, steps: 48, dome: false });
+      T.lathe([[r * 0.8, seat - 0.045], [r * 0.86, seat - 0.02], [r * 0.82, seat - 0.005]], C.darkwood, { sides: 36, mat: 'grain', inkRows: [1] });
+      T.lathe([[r * 0.86, seat - 0.005], [r, seat + 0.018], [r * 0.98, seat + 0.05], [r * 0.82, seat + 0.072], [r * 0.4, seat + 0.082], [0.004, seat + 0.084]], c, { sides: 36, inkRows: [1] });
+      for (const s of [-1, 1]) rod([s * r * 0.62, -r * 0.6, seat - 0.03], [s * r * 0.66, -r * 0.82, seat + 0.27], 0.01, 0.01, C.brass);
+      const arc = (z) => [-62, -35, -12, 0, 12, 35, 62].map((d) => { const a = ((d - 90) * Math.PI) / 180; return [Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02, z]; });
+      T.wall(arc(0), () => ({ z0: seat + 0.19, z1: seat + 0.34, thick: 0.05 }), c, { steps: 28, soft: 0.6 });
+    },
+    /* A styling chair: a chrome foot and pump, a padded seat and curved back, armrests, headrest and footplate. */
+    salon(k) {
+      const { el, hw, hd, C, rod, plump, pad, pillow, box } = k, T = softAt(k), black = '#2a2927', chrome = '#cfd2d4';
+      const leather = /^#/.test(el.fill || '') ? el.fill : black;
+      T.lathe([[0.27, 0], [0.275, 0.018], [0.24, 0.035], [0.1, 0.06], [0.06, 0.09]], chrome, { sides: 40, inkRows: [1, 3] });
+      T.lathe([[0.048, 0.08], [0.048, 0.24], [0.034, 0.25], [0.034, 0.4], [0.07, 0.42]], chrome, { sides: 20, inkRows: [1, 3] });
+      rod([0.04, 0, 0.14], [0.22, -0.05, 0.11], 0.012, 0.012, chrome); // the pump pedal
+      pad(0, 0.02, 0.5, 0.48, 0.42, 0.47, black, { r: 0.06, roll: 0.02, mat: 'plain' });
+      plump(0, 0.035, 0.46, 0.45, 0.465, 0.57, leather, { seed: 2, puff: 0.16 });
+      pillow(0, -0.235, 0.55, 0.46, 0.46, 0.14, leather, { lean: -0.1 });
+      for (const x of [-0.07, 0.07]) rod([x, -0.3, 0.94], [x, -0.32, 1.08], 0.009, 0.009, chrome);
+      T.tube([[-0.12, -0.32, 1.12], [0.12, -0.32, 1.12]], 0.055, leather, { sides: 18, steps: 6 });
+      for (const s of [-1, 1]) {
+        T.tube([[s * 0.27, -0.2, 0.5], [s * 0.29, -0.19, 0.66], [s * 0.29, 0.02, 0.7], [s * 0.29, 0.2, 0.66], [s * 0.26, 0.2, 0.48]], 0.016, chrome, { sides: 10, steps: 30 });
+        T.tube([[s * 0.29, -0.14, 0.715], [s * 0.29, 0.14, 0.71]], 0.036, leather, { sides: 14, steps: 6, squash: 1.3 });
+      }
+      for (const s of [-0.16, 0.16]) T.tube([[s, 0.22, 0.44], [s, 0.34, 0.3], [s, 0.4, 0.18]], 0.014, chrome, { sides: 8, steps: 14 });
+      box(-0.2, 0.36, 0.4, 0.11, 0.16, 0.18, chrome);
+      for (let i = 0; i < 4; i++) box(-0.18, 0.37 + i * 0.026, 0.36, 0.01, 0.18, 0.186, black);
     },
     /* ---------- soft seating ---------- */
     leathersofa: ({ sofa, KINDS, C, hw, hd }) => sofa({ ...KINDS.usual, colour: C.leather }, -hw, -hd, hw, hd),
