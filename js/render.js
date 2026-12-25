@@ -822,7 +822,7 @@
   function drawBuild(ctx, a, b, build, line) {
     const mix = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k });
     const long = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
-    const fill = { glass: '#d3e9f1', half: '#d8d5ce', halfglass: '#bcd9e4', slatwall: '#e2cba6', slatscreen: '#ffffff', fluted: '#ffffff', marble: '#eeeae3' }[build];
+    const fill = { glass: '#d3e9f1', half: '#d8d5ce', halfglass: '#bcd9e4', halfslats: '#e2cba6', slatwall: '#e2cba6', slatscreen: '#ffffff', fluted: '#ffffff', marble: '#eeeae3' }[build];
     if (!fill || long < 0.02) return;
     ctx.save();
     ctx.lineCap = 'butt';
@@ -839,7 +839,7 @@
       for (let i = 0; i < n; i++) path(ctx, [at((i + 0.5) / n, from), at((i + 0.5) / n, to)]), ctx.stroke();
     };
     if (build === 'glass' || build === 'halfglass') { path(ctx, [at(0, 0.5), at(1, 0.5)]); ctx.stroke(); across(0.9, 0, 1); }
-    else if (build === 'slatscreen') across(0.1, 0, 1);
+    else if (build === 'slatscreen' || build === 'halfslats') across(0.1, 0, 1);
     else if (build === 'slatwall') across(0.075, 0, 0.55);
     else if (build === 'fluted' || build === 'marble') {
       const n = Math.max(1, Math.round(long / 0.11));

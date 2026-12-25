@@ -500,7 +500,7 @@
     };
     const clad = build === 'slatwall' || build === 'fluted' || build === 'marble';
     const open = build === 'glass' || build === 'slatscreen'; // no solid wall, baseboard or crown
-    const low = build === 'half' || build === 'halfglass';
+    const low = build === 'half' || build === 'halfglass' || build === 'halfslats';
     // a wall given its own height stops there; on a half wall that is the height of the solid part
     const stop = set > 0 && set < tall - 0.01 ? set : 0, half = stop || HALF_WALL;
     const piece = (from, to, y0, y1) => {
@@ -516,6 +516,7 @@
           block(from, to, half, Math.min(tall, half + 0.035), -k, 1 + k, C.wood);
         }
         if (build === 'halfglass') glazing(from, to, Math.max(y0, half + 0.035), full);
+        if (build === 'halfslats' && full - Math.max(y0, half + 0.035) > 0.12) slats(from, to, Math.max(y0, half + 0.035), full); // timber fins standing on the cap
         if (y1 - y0 < 0.005) return;
       }
       if (clad) cladding(from, to, y0, y1);
@@ -647,7 +648,7 @@
         }
         crown(from, gap.to);
       } else piece(from, gap.to, high, tall);
-      if (Windows.shaped(gap.o) && !open && build !== 'half' && build !== 'halfglass' && !stop && gap.to - from > 0.1) { // the wall fills in round the shape
+      if (Windows.shaped(gap.o) && !open && !low && !stop && gap.to - from > 0.1) { // the wall fills in round the shape
         const wide = gap.to - gap.from, middle = (s) => G.mid(on(faces[0], s), on(faces[1], s)), ts = Windows.cuts(gap.o);
         const at_ = (t) => ({ s: gap.from + wide * t, y: Windows.edge(gap.o, t, wide, low, high) });
         for (let i = 0; i + 1 < ts.length; i++) {
