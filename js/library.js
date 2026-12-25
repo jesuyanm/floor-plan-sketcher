@@ -1343,6 +1343,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   vent('Plaster hood, tapered, oak band', 1.2, 'plaster', { type: 'plaster', band: 'oak' });
   vent('Plaster hood, curved', 1.2, 'plaster|arched', { type: 'curved', band: 'plaster' });
   vent('Plaster hood, brass band', 1.2, 'plaster|brass', { type: 'plaster', band: 'brass' });
+  vent('Plaster hood, deep apron', 1.3, 'plaster|apron', { type: 'apron' });
+  for (const [name, finish] of [['stainless', 'steel'], ['black', 'black'], ['black stainless', 'blacksteel'], ['white', 'white']]) vent(`Over-the-range microwave, ${name}`, 0.76, 'microwave|over the range', { type: 'otr', finish }, 1.4, { tall: 0.43 });
   for (const [name, w, words, unit, tall] of [
     ['Plaster hood, arched opening', 1.3, 'plaster|arch', { type: 'arch' }], ['Plaster hood, arched, oak shelf', 1.3, 'plaster|arch', { type: 'arch', band: 'oak' }],
     ['Cabinet hood, white shaker', 1.0, 'cabinet hood|shaker hood', { type: 'cabinet', wood: 'white' }], ['Cabinet hood, sage', 1.0, 'cabinet hood', { type: 'cabinet', wood: 'sage' }],
@@ -1361,6 +1363,33 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     ['Angled glass hood, black', 0.9, 'angled|slanted', { type: 'angled' }], ['Angled glass hood, white', 0.9, 'angled|slanted', { type: 'angled', finish: 'white' }],
     ['Ceiling hood, flush panel', 1.0, 'ceiling hood|island hood', { type: 'ceiling' }],
   ]) vent(name, w, words, unit);
+  /* Microwaves to their real sizes: [capacity, width, depth, height] */
+  for (const [name, w, d, tall, mw] of [
+    ['Microwave, 2.2 cu ft, stainless', 0.61, 0.49, 0.36, { finish: 'steel' }], ['Microwave, 2.2 cu ft, stainless with dial', 0.61, 0.49, 0.36, { finish: 'steel', dial: true }],
+    ['Microwave, 2.2 cu ft, black', 0.61, 0.49, 0.36, { finish: 'black' }], ['Microwave, 2.2 cu ft, black stainless', 0.61, 0.49, 0.36, { finish: 'blacksteel' }],
+    ['Microwave, 1.6 cu ft, stainless', 0.55, 0.44, 0.31, { finish: 'steel' }], ['Microwave, 1.6 cu ft, black', 0.55, 0.44, 0.31, { finish: 'black' }],
+    ['Microwave, 1.2 cu ft, stainless with handle', 0.52, 0.41, 0.3, { finish: 'steel', bar: true }], ['Microwave, 1.2 cu ft, white', 0.52, 0.41, 0.3, { finish: 'white', dial: true }],
+    ['Microwave, 0.9 cu ft, compact', 0.48, 0.37, 0.27, { finish: 'steel', dial: true }],
+  ]) f(name, 'microwave', w, d, `microwave|${name.toLowerCase().replace(/,/g, '')}`, { unit: { mw }, tall, lift: 0.9 });
+  /* Cupboards and islands with an appliance built in */
+  for (const [name, w, words, unit, more] of [
+    ['Cabinet with built-in microwave and drawer', 0.62, 'microwave cabinet|built in microwave', { kind: 'base', type: 'micro' }],
+    ['Cabinet with built-in black microwave', 0.62, 'microwave cabinet', { kind: 'base', type: 'micro', finish: 'black' }],
+    ['Cabinet with microwave shelf and drawer', 0.65, 'microwave shelf|microwave nook', { kind: 'base', type: 'microshelf' }],
+    ['Cabinet with microwave drawer', 0.62, 'microwave drawer', { kind: 'base', type: 'microdrawer' }],
+    ['Cabinet with under-counter oven', 0.66, 'under counter oven', { kind: 'base', type: 'oven' }],
+    ['Cabinet with beverage fridge', 0.62, 'beverage fridge|drinks fridge', { kind: 'base', type: 'beverage' }],
+    ['Cabinet with built-in coffee machine', 0.62, 'coffee machine|coffee station', { kind: 'base', type: 'coffee' }],
+    ['Microwave sideboard with fluted glass doors', 1.4, 'microwave stand|microwave cart|sideboard', { kind: 'base', type: 'microsideboard' }, { cabColour: '#34353a' }],
+  ]) fit(name, 'kbase', w, 0.62, words, unit, more || {});
+  for (const [name, w, words, isle] of [
+    ['Island with built-in microwave and drawers', 1.9, 'microwave island', { appliance: 'micro', front: 'drawers' }],
+    ['Island with microwave drawer', 1.9, 'microwave drawer island', { appliance: 'microdrawer', front: 'drawers' }],
+    ['Island with microwave shelf', 1.9, 'microwave island', { appliance: 'microshelf', front: 'mix' }],
+    ['Island with built-in oven', 2.1, 'oven island', { appliance: 'oven', front: 'drawers' }],
+    ['Island with wine cooler', 2.1, 'wine island', { appliance: 'winecooler', front: 'mix' }],
+    ['Island with beverage fridge', 2.1, 'beverage island|drinks island', { appliance: 'beverage', front: 'doors' }],
+  ]) f(name, 'kisland', w, 1.1, words, { isle: { seat: 0.3, ends: 'panels', ...isle } });
   group = 'Fridges and dishwashers';
   for (const [name, finish] of [['Dishwasher, stainless, under counter', 'steel'], ['Dishwasher, cabinet front', 'panel'], ['Dishwasher, black, under counter', 'black']]) fit(name, 'kbase', 0.6, 0.6, 'dishwasher', { type: 'dishwasher', finish });
 
@@ -1433,7 +1462,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
     if (entry.fill) base.fill = entry.fill;
-    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour']) if (entry[key]) base[key] = entry[key];
+    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour']) if (entry[key]) base[key] = entry[key];
     if (entry.type === 'window') { if (entry.tall) base.tall = entry.tall; if (entry.lift !== undefined) base.lift = entry.lift; }
     if (entry.stair) base.stair = { ...entry.stair };
     if (entry.cab) base.cab = entry.cab;

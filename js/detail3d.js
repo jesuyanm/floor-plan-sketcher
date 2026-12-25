@@ -5,6 +5,8 @@
 (function (root) {
   'use strict';
 
+  const Appliances = typeof require !== 'undefined' && typeof module !== 'undefined' ? require('./appliances.js') : root.Appliances;
+
   /* A shaker front: a flat panel inside a raised frame, with a brass knob or cup pull.
      `place(u, wide, out, thick, y0, y1, colour)` sets a slab on the cabinet face, `out` metres proud of the carcass. */
   /* The fronts chosen for the piece being drawn: '' for shaker, or flat, fluted, flutedmarble, frosted, mirror. */
@@ -404,9 +406,24 @@
       const x = -hw + inset[0], wide = w - inset[0] - inset[1], yf = -front + 0.045;
       box(x + 0.04, yf + 0.05, wide - 0.08, deep - 0.11, 0, 0.1, C.black);
       const bowl = s.sink ? { x: -w * 0.22 - 0.28, y: -front + 0.14, w: Math.min(0.56, w * 0.4), d: Math.max(0.2, Math.min(0.4, deep - 0.24)) } : null;
-      hull(x, wide, yf, deep - 0.045, 0.1, bowl ? t - 0.22 : t, open, Math.max(1, Math.round(wide / 0.9)), -1);
+      const bay = s.appliance && Appliances.BAYS[s.appliance] !== undefined && wide > 0.6 && !bowl ? Math.min(0.61, wide) : 0;
+      // seen from the cooking side, left is toward +x
+      const bx = bay ? x + (s.applianceAt === 'right' ? 0 : s.applianceAt === 'middle' ? (wide - bay) / 2 : wide - bay) : 0;
+      const low = bay && Appliances.BAYS[s.appliance] ? t - 0.008 - Appliances.BAYS[s.appliance] : 0.11;
+      const parts = bay ? [[x, bx - x], [bx + bay, x + wide - bx - bay]].filter((p) => p[1] > 0.05) : [[x, wide]];
+      if (bay && s.appliance === 'microshelf') { // open where the microwave stands
+        for (const [from, len] of parts) hull(from, len, yf, deep - 0.045, 0.1, t, open, Math.max(1, Math.round(len / 0.9)), -1);
+        box(bx, yf, bay, deep - 0.045, 0.1, low, C.wood);
+        box(bx, yf + deep - 0.065, bay, 0.02, low, t, C.wood);
+        for (const at of [bx, bx + bay - 0.018]) box(at, yf, 0.018, deep - 0.065, low, t, C.wood);
+      } else hull(x, wide, yf, deep - 0.045, 0.1, bowl ? t - 0.22 : t, open, Math.max(1, Math.round(wide / 0.9)), -1);
       if (bowl) for (const at of [x, x + wide - 0.018]) box(at, yf, 0.018, deep - 0.045, t - 0.22, t, C.wood); // the sides run up past the bowl
-      run(yf, -1, x, wide, 0.11, t - 0.008, s.front || 'mix', rows, open, deep);
+      for (const [from, len] of parts) if (len > 0.15) run(yf, -1, from, len, 0.11, t - 0.008, s.front || 'mix', rows, open, deep);
+      if (bay) {
+        const world = (px, py, z) => { const q = at(px, py); return [q.x, base + z, q.y]; };
+        Appliances.fit(b3, world, { kind: s.appliance, cx: bx + bay / 2, wide: bay - 0.008, yf: yf - 0.012, dir: -1, z0: 0.11, z1: t - 0.008, finish: s.finish || (s.appliance === 'winecooler' ? 'black' : 'steel') });
+        if (Appliances.BAYS[s.appliance] && low - 0.11 > 0.12) stack(yf, -1, bx + 0.004, bay - 0.008, 0.11, low - 0.008, 1, open, deep);
+      }
       // the seating side of the cupboards is panelled
       if (seat > 0.02) {
         const n = Math.max(1, Math.round(wide / 0.6)), each = wide / n;
@@ -1006,13 +1023,10 @@
         box(-hw + 0.04, front - 0.025, w - 0.08, 0.025, top * 0.5, top * 0.8, C.black);
         box(-hw + 0.06, front - 0.045, w - 0.12, 0.02, top * 0.46, top * 0.48, C.metal);
       },
-      microwave: () => { // stainless, with a dark glass door and a bar handle
-        const t = high(0.32);
-        box(-hw, -front, w, h - 0.02, 0, t, C.metal);
-        box(-hw + 0.03, front - 0.02, w * 0.68, 0.014, 0.045, t - 0.045, C.black);
-        box(-hw + w * 0.74, front - 0.02, 0.014, 0.03, 0.05, t - 0.05, C.metal);
-        box(hw - w * 0.2, front - 0.02, w * 0.16, 0.012, t - 0.1, t - 0.05, C.black);
-        for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) box(hw - w * 0.19 + i * w * 0.053, front - 0.02, w * 0.035, 0.012, 0.05 + r * 0.04, 0.075 + r * 0.04, C.grey);
+      microwave: () => { // to the size and finish chosen, with its door, window and keys
+        const m = el.unit && el.unit.mw;
+        const world = (px, py, z) => { const q = at(px, py); return [q.x, base + z, q.y]; };
+        Appliances.stand(b3, Appliances.make('counter', w, high(0.32), h - 0.03, (m && m.finish) || 'steel', { dial: !!(m && m.dial), bar: !!(m && m.bar) }), world, 0, front - 0.02, 1, 0);
       },
       hood: () => {
         const base = hung(1.5);

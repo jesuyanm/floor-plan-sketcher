@@ -7,6 +7,8 @@
 (function (root) {
   'use strict';
 
+  const Appliances = typeof require !== 'undefined' && typeof module !== 'undefined' ? require('./appliances.js') : root.Appliances;
+
   const D = () => (typeof module !== 'undefined' && module.exports ? require('./detail3d.js') : root.Detail3D);
 
   const DEEP = 0.6, TOP = 0.9, SLAB = 0.04, TOE = 0.1, PROUD = 0.025;
@@ -259,7 +261,7 @@
 
   /* ---------- base cabinets ---------- */
   function base(t) {
-    const { s, w, hw, hd, box, front, top, toe, shell, basket, join, C, rod, round, line } = t;
+    const { s, w, hw, hd, box, front, top, toe, shell, basket, join, C, rod, round, line, b3, world } = t;
     const type = s.type || 'doors', yf = hd - PROUD, z0 = TOE + 0.012, z1 = TOP - SLAB - 0.008;
     const cols = Math.max(1, Math.round(w / (type === 'drawers' ? 0.9 : 0.5))), each = (w - 0.008) / cols;
     const hinge = (i) => (i % 2 ? 'left' : 'right');
@@ -276,6 +278,34 @@
         rod([-hw + 0.06, yf + 0.06, TOP - SLAB - 0.14], [hw - 0.06, yf + 0.06, TOP - SLAB - 0.14], 0.011, 0.011, CHROME);
         for (const x of [-hw + 0.07, hw - 0.07]) rod([x, yf + 0.02, TOP - SLAB - 0.14], [x, yf + 0.06, TOP - SLAB - 0.14], 0.008, 0.008, CHROME);
         for (let i = 0; i < 5; i++) round(-0.08 + i * 0.04, yf + 0.022, 0.006, 0.003, TOP - SLAB - 0.06, TOP - SLAB - 0.048, C.black);
+      }
+    } else if (Appliances.BAYS[type] !== undefined) { // an appliance at the top, a drawer under it
+      const finish = s.finish || (type === 'micro' || type === 'microshelf' ? 'steel' : type === 'winecooler' ? 'black' : 'steel');
+      const tall = Appliances.BAYS[type] ? Math.min(Appliances.BAYS[type], z1 - z0) : z1 - z0, low = z1 - tall;
+      if (type === 'microshelf') { // open above, so the carcass is only the foot, the back and the sides
+        box(-hw, -hd, hw, yf, TOE, low, C.wood);
+        box(-hw, -hd, hw, -hd + 0.02, low, TOP - SLAB, C.wood);
+        for (const x of [-hw, hw - 0.018]) box(x, -hd + 0.02, x + 0.018, yf, low, TOP - SLAB, C.wood);
+      } else carcass();
+      Appliances.fit(b3, world, { kind: type, cx: 0, wide: w - 0.008, yf: yf + 0.012, dir: 1, z0, z1, finish });
+      if (low - z0 > 0.12) front(-hw + 0.007, w - 0.014, z0, low - 0.008, 'drawer');
+    } else if (type === 'microsideboard') { // a microwave niche and drawer, and two reeded glass doors over stacked plates
+      const niche = Math.max(0.5, w * 0.4), split = -hw + niche, low = z1 - 0.44;
+      box(-hw, -hd, split, yf, TOE, low, C.wood);
+      box(-hw, -hd, hw, -hd + 0.02, TOE, TOP - SLAB, C.wood);
+      for (const x of [-hw, split - 0.018, hw - 0.018]) box(x, -hd + 0.02, x + 0.018, yf, TOE, TOP - SLAB, C.wood);
+      box(split, -hd + 0.02, hw - 0.018, yf, TOE, TOE + 0.02, C.wood);
+      for (const z of [0.36, 0.6]) box(split, -hd + 0.02, hw - 0.018, yf - 0.03, z, z + 0.018, C.wood);
+      for (const [x, z] of [[split + (hw - split) * 0.28, TOE + 0.02], [split + (hw - split) * 0.7, 0.378], [split + (hw - split) * 0.28, 0.618]]) for (let i = 0; i < 6; i++) round(x, -0.02, 0.1, 0.1, z + i * 0.018, z + i * 0.018 + 0.01, '#f4f2ec');
+      Appliances.fit(b3, world, { kind: 'microshelf', cx: -hw + niche / 2, wide: niche - 0.02, yf: yf + 0.012, dir: 1, z0, z1, finish: s.finish || 'white' });
+      front(-hw + 0.007, niche - 0.016, z0, low - 0.008, 'drawer');
+      const wide = (hw - split) / 2;
+      for (let i = 0; i < 2; i++) {
+        const x0 = split + i * wide + 0.004, x1 = x0 + wide - 0.008;
+        for (const [a, b, lo, hi] of [[x0, x0 + 0.035, z0, z1], [x1 - 0.035, x1, z0, z1], [x0 + 0.035, x1 - 0.035, z0, z0 + 0.035], [x0 + 0.035, x1 - 0.035, z1 - 0.035, z1]]) box(a, yf, b, yf + 0.02, lo, hi, C.wood);
+        box(x0 + 0.035, yf + 0.005, x1 - 0.035, yf + 0.009, z0 + 0.035, z1 - 0.035, C.glass, { alpha: 0.28 });
+        for (let x = x0 + 0.06; x < x1 - 0.05; x += 0.026) box(x, yf + 0.009, x + 0.005, yf + 0.014, z0 + 0.035, z1 - 0.035, C.glass, { alpha: 0.5 });
+        box(i ? x0 + 0.008 : x1 - 0.022, yf + 0.02, i ? x0 + 0.022 : x1 - 0.008, yf + 0.034, z1 - 0.3, z1 - 0.14, C.brass);
       }
     } else if (type === 'open') {
       shell();
@@ -720,7 +750,21 @@
   const rivets = (t, x0, x1, y, zz, c) => { for (let x = x0; x <= x1 + 1e-6; x += 0.09) t.round(x, y, 0.008, 0.005, zz - 0.008, zz + 0.008, c); };
 
   const veins = new Map();
+  const otr = ({ t, z }) => { // a microwave hung over the range, with the fan under it
+    const { el, s, w, hd, box } = t, tall = el.tall > 0 ? el.tall : 0.43, deep = Math.min(t.h, 0.42);
+    Appliances.stand(t.b3, Appliances.make('counter', w, tall, deep - 0.02, s.finish || 'steel', { bar: true }), t.world, 0, -t.hd + deep, 1, z);
+    for (const x of [-w * 0.42, 0.01]) box(x, -hd + 0.06, x + w * 0.4, -hd + deep - 0.06, z - 0.006, z, '#8a8c8a', { quiet: true });
+  };
   const MADE = {
+    otr,
+    /* A plaster hood with a deep upright apron, then drawn in to the ceiling. */
+    apron({ t, z, up, taper, lights }) {
+      const { el, w, h, hw, hd, box } = t, c = own(el, '#ece6da'), top = Math.min(up - 0.08, z + 0.62);
+      box(-hw, -hd, hw, hd, z, z + 0.3, c); box(-hw - 0.006, -hd, hw + 0.006, hd + 0.006, z, z + 0.035, c);
+      taper([-hw, -hd, hw, hd], z + 0.3, [-w * 0.3, -hd, w * 0.3, -hd + h * 0.6], top, c, 1);
+      box(-w * 0.3, -hd, w * 0.3, -hd + h * 0.6, top, up, c);
+      lights(z);
+    },
     /* A painted or wooden cabinet round the fan, with a lip, a framed face and a crown. */
     cabinet({ t, z, up, lights }) {
       const { el, s, w, h, hw, hd, box } = t, c = own(el, HOODWOOD[s.wood] || HOODWOOD.white), top = Math.max(z + 0.6, up);

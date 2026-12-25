@@ -2607,6 +2607,8 @@
     $('isle-drawers-row').hidden = !['drawers', 'mix'].includes(s.front || 'mix');
     $('isle-drawers').value = s.drawers || 3;
     for (const key of ['sink', 'hob', 'open']) $(`isle-${key}`).checked = !!s[key];
+    for (const key of ['appliance', 'applianceAt', 'finish']) $(`isle-${key}`).value = s[key] || '';
+    $('isle-at-row').hidden = $('isle-finish-row').hidden = !s.appliance;
   }
   // one choice on every picked piece; an empty one is stored as nothing at all
   const setPiece = (field, key, value) => commit(state.elements.map((el) => {
@@ -2615,7 +2617,7 @@
     if (value === undefined || value === '' || value === false) delete set[key]; else set[key] = value;
     return { ...el, [field]: set };
   }));
-  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front']]) {
+  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
   for (const [id, field] of [['unit-drawers', 'unit'], ['isle-drawers', 'isle']]) $(id).addEventListener('change', (e) => setPiece(field, 'drawers', Number(e.target.value)));
@@ -3633,7 +3635,8 @@
       }
       const parts = entry.type === 'set'
         ? L.build(entry, { x: 0, y: 0 }).map((part, i) => ({ id: `t${i}`, layer: 't', ...part, label: '' }))
-        : [{ id: 't', layer: 't', ...L.make(entry, { x: 0, y: 0 }), lift: 0, ...(entry.leaf ? { open: 0 } : {}) }]; // shut, so its style shows
+        : [{ id: 't', layer: 't', ...L.make(entry, { x: 0, y: 0 }), lift: 0, ...(entry.leaf ? { open: 0 } : {}), // shut, so its style shows
+          ...(entry.isle && entry.isle.appliance ? { angle: Math.PI } : {}) }]; // turned, so the built-in appliance shows
       return solidThumb(parts);
     } catch (error) {
       return null;

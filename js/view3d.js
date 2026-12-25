@@ -959,6 +959,9 @@ void main() {
       const reach = Math.max(size[0] / Math.min(aspect, 1.6), size[2], tight ? 0.2 : 3);
       // a wide flat thing seen from a corner spreads across its diagonal, so a tight frame has to allow for that
       orbit.far = tight ? Math.max(reach * 1.1 + high * 1.1, high * 1.8, Math.hypot(size[0], size[2]) * 1.3) : reach * (top ? 1.55 : 1.7) + mesh.max[1];
+      // and a small one, a microwave on its own, must still fit inside the picture
+      const across = Math.hypot(size[0], high, size[2]);
+      if (tight && across < 3) orbit.far = Math.max(orbit.far, across * 1.65);
       orbit.turn = top ? 0 : 0.55;
       orbit.tilt = top ? 1.569 : 0.98;
       redraw();
