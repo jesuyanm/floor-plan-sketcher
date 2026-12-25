@@ -341,11 +341,11 @@
  {
   "id": "dog_large",
   "name": "Large dog",
-  "w": 0.219,
-  "d": 1.2,
-  "h": 0.62,
-  "triangles": 5528,
-  "bytes": 116128,
+  "w": 0.282,
+  "d": 1.05,
+  "h": 0.704,
+  "triangles": 5388,
+  "bytes": 113188,
   "words": [
    "dog",
    "labrador"
@@ -359,11 +359,11 @@
  {
   "id": "dog_small",
   "name": "Small dog",
-  "w": 0.098,
+  "w": 0.189,
   "d": 0.6,
-  "h": 0.28,
-  "triangles": 5528,
-  "bytes": 116128,
+  "h": 0.421,
+  "triangles": 7240,
+  "bytes": 152080,
   "words": [
    "small dog",
    "terrier"
@@ -376,11 +376,11 @@
  {
   "id": "puppy",
   "name": "Puppy",
-  "w": 0.077,
-  "d": 0.48,
-  "h": 0.198,
-  "triangles": 5528,
-  "bytes": 116128,
+  "w": 0.125,
+  "d": 0.42,
+  "h": 0.251,
+  "triangles": 5876,
+  "bytes": 123436,
   "words": [
    "puppy"
   ],
@@ -392,11 +392,11 @@
  {
   "id": "dog_sleeping",
   "name": "Sleeping dog",
-  "w": 0.555,
-  "d": 0.699,
-  "h": 0.24,
-  "triangles": 1120,
-  "bytes": 23560,
+  "w": 0.634,
+  "d": 0.68,
+  "h": 0.309,
+  "triangles": 8148,
+  "bytes": 171148,
   "words": [
    "sleeping dog",
    "dog"
@@ -409,11 +409,11 @@
  {
   "id": "cat_sit",
   "name": "Cat sitting",
-  "w": 0.197,
-  "d": 0.299,
-  "h": 0.433,
-  "triangles": 1832,
-  "bytes": 38512,
+  "w": 0.313,
+  "d": 0.34,
+  "h": 0.51,
+  "triangles": 6352,
+  "bytes": 133432,
   "words": [
    "cat"
   ],
@@ -426,11 +426,11 @@
  {
   "id": "cat_walk",
   "name": "Cat standing",
-  "w": 0.093,
-  "d": 0.66,
-  "h": 0.306,
-  "triangles": 5368,
-  "bytes": 112768,
+  "w": 0.171,
+  "d": 0.6,
+  "h": 0.589,
+  "triangles": 7496,
+  "bytes": 157456,
   "words": [
    "cat"
   ],
@@ -442,11 +442,11 @@
  {
   "id": "kitten",
   "name": "Kitten",
-  "w": 0.057,
-  "d": 0.42,
-  "h": 0.178,
-  "triangles": 5368,
-  "bytes": 112768,
+  "w": 0.101,
+  "d": 0.34,
+  "h": 0.29,
+  "triangles": 7248,
+  "bytes": 152248,
   "words": [
    "kitten"
   ],
@@ -458,11 +458,11 @@
  {
   "id": "rabbit",
   "name": "Rabbit",
-  "w": 0.09,
-  "d": 0.46,
-  "h": 0.259,
-  "triangles": 5464,
-  "bytes": 114784,
+  "w": 0.205,
+  "d": 0.4,
+  "h": 0.4,
+  "triangles": 6996,
+  "bytes": 146956,
   "words": [
    "rabbit",
    "bunny"
@@ -475,11 +475,11 @@
  {
   "id": "horse",
   "name": "Horse",
-  "w": 0.543,
-  "d": 2.5,
-  "h": 1.632,
-  "triangles": 6936,
-  "bytes": 145696,
+  "w": 0.62,
+  "d": 2.4,
+  "h": 1.892,
+  "triangles": 8128,
+  "bytes": 170728,
   "words": [
    "horse",
    "pony"

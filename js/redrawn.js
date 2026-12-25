@@ -34,7 +34,7 @@
     const style = el.type === 'sofa' ? (el.style === 'l' ? 'l' : 'sofa') : k.style;
     const draw = DRAW[style];
     // an L-shaped counter or staircase is not an L-shaped sofa
-    if (!draw || ((style === 'l' || style === 'sofa') && el.type !== 'sofa')) return false;
+    if (!draw || ((style === 'l' || style === 'sofa') && el.type !== 'sofa') || (style === 'bed' && w > h)) return false;
     const hw = w / 2, hd = h / 2;
     const chosen = /^#[0-9a-f]{6}$/i.test(el.upholstery) ? el.upholstery : /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : '';
     const cloth = (usual) => chosen || usual;
@@ -313,6 +313,31 @@
         box(cx - each * 0.24, hd - 0.028, each * 0.48, 0.016, base - 0.11, base - 0.08, p.chrome);
         frontload(k, p, cx, each, base + 0.006, tall, { dryer: s > 0 });
       }
+    },
+
+    /* The everyday bed, single to California king: a fluted upholstered headboard, a slim frame on oak legs,
+       a duvet turned back, a throw over the foot, and pillows. */
+    bed({ el, w, h, box, pad, pillow, taper, cloth, C }) {
+      const hw = w / 2, hd = h / 2, frame = '#b9ab95', linen = '#efece5', sheet = '#f7f5f0', throwC = '#8f9b80', duvet = cloth(linen);
+      const top = el.tall > 0 ? el.tall : 1.12, head = -hd + 0.1;
+      for (const x of [-hw + 0.08, hw - 0.08]) for (const y of [-hd + 0.08, hd - 0.08]) taper(x, y, 0.13, C.wood);
+      // the headboard: upright padded channels
+      pad(0, -hd + 0.035, w, 0.07, 0.13, top - 0.02, frame, { r: 0.02, roll: 0.02, mat: 'plain' });
+      const n = Math.max(5, Math.round(w / 0.18)), each = (w - 0.02) / n;
+      for (let i = 0; i < n; i++) pad(-hw + 0.01 + (i + 0.5) * each, -hd + 0.09, each - 0.006, 0.06, 0.3, top, frame, { r: 0.028, roll: 0.035, mat: 'plain' });
+      // frame and mattress
+      pad(0, (head + hd) / 2, w, hd - head, 0.13, 0.3, frame, { r: 0.035, roll: 0.025, mat: 'plain' });
+      pad(0, (head + hd) / 2 - 0.005, w - 0.06, hd - head - 0.05, 0.29, 0.48, sheet, { r: 0.07, roll: 0.045, mat: 'plain' });
+      // duvet over the sides and foot, its top turned back
+      const from = -hd + h * 0.34;
+      pad(0, (from + hd) / 2, w + 0.02, hd - from, 0.32, 0.555, duvet, { r: 0.1, roll: 0.075, mat: 'plain' });
+      pad(0, from + 0.09, w + 0.035, 0.24, 0.45, 0.59, sheet, { r: 0.07, roll: 0.055, mat: 'plain' });
+      // a folded throw across the foot
+      pad(0, hd - h * 0.17, w + 0.04, h * 0.17, 0.4, 0.578, throwC, { r: 0.07, roll: 0.035, mat: 'plain' });
+      // pillows leaning on the headboard, and on a wide bed a long cushion in front of them
+      const two = w > 1.15, pw = two ? (w - 0.14) / 2 : w - 0.18;
+      for (const x of two ? [-pw / 2 - 0.012, pw / 2 + 0.012] : [0]) pillow(x, -hd + 0.27, 0.46, pw, 0.4, 0.17, sheet, { lean: -0.12 });
+      pillow(0, -hd + 0.45, 0.47, two ? w * 0.46 : w * 0.55, 0.26, 0.13, throwC, { lean: -0.12 });
     },
 
     /* An upholstered bed with a tall panelled headboard, made up with a duvet, a folded-back top and pillows. */

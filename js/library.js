@@ -611,6 +611,28 @@
   f('Rug, green wave runner', 'waverug', 0.85, 2.4, 'green rug|wave rug');
   f('Black dome pendant', 'domependant', 0.42, 0.42, 'dome pendant', { lift: 1.7, tall: 0.7 });
   f('Black linear pendant with bulbs', 'linearpendant', 1.2, 0.18, 'linear pendant|island light', { lift: 1.75, tall: 0.65 });
+  const pendantWords = (more) => `${more}|pendant|hanging light`;
+  for (const [name, style, w, words, lift] of [
+    ['Island pendants, three black domes', 'pdblack', 1.5, 'island light|island pendants|black pendants', 1.65],
+    ['Island pendants, three brass domes', 'pdbrass', 1.5, 'island light|island pendants|brass pendants', 1.65],
+    ['Island pendants, three opal globes', 'pdopal', 1.5, 'island light|island pendants|globe pendants', 1.65],
+    ['Island pendants, three clear globes', 'pdglobe', 1.5, 'island light|island pendants|glass pendants', 1.65],
+    ['Island pendants, three fluted glass', 'pdflute', 1.5, 'island light|island pendants|fluted pendant|reeded', 1.65],
+    ['Island pendants, three black lanterns', 'pdlantern', 1.6, 'island light|island pendants|lantern pendants|farmhouse', 1.65],
+    ['Island pendants, three black cylinders', 'pdcyl', 1.4, 'island light|island pendants|cylinder pendants', 1.6],
+    ['Island light, brass rod with opal globes', 'pdglobebar', 1.3, 'island light|linear chandelier|globe bar', 1.75],
+    ['Island light, long linen shade', 'pdshade', 1.2, 'island light|linear shade|dining light', 1.75],
+    ['Island light, slim lit bar', 'pdbar', 1.4, 'island light|linear light|led bar', 1.75],
+  ]) f(name, style, w, style === 'pdbar' ? 0.08 : style === 'pdshade' ? 0.34 : style === 'pdglobebar' ? 0.18 : style === 'pdlantern' ? 0.3 : style === 'pdcyl' ? 0.16 : 0.3, pendantWords(words), { lift, tall: 0.75 });
+  for (const [name, style, w, words, lift] of [
+    ['Pendant, sage green dome', 'pdsage', 0.4, 'green pendant', 1.7],
+    ['Pendant, opal globe', 'pdopal', 0.35, 'globe pendant|milk glass', 1.7],
+    ['Pendant, clear glass globe', 'pdglobe', 0.35, 'glass globe pendant', 1.7],
+    ['Pendant, fluted glass bell', 'pdflute', 0.3, 'fluted pendant|reeded glass light', 1.7],
+    ['Pendant, woven rattan bell', 'pdrattan', 0.5, 'rattan pendant|woven light|boho', 1.6],
+    ['Pendant, pleated linen shade', 'pdpleat', 0.45, 'pleated pendant|linen light', 1.7],
+    ['Pendant, black glass lantern', 'pdlantern', 0.32, 'lantern|entry light', 1.6],
+  ]) f(name, style, w, w, pendantWords(words), { lift, tall: 0.75 });
   f('Built-in bookcase wall, books and art', 'builtinshelves', 2.4, 0.4, 'built in bookcase|bookcase wall|library wall');
   f('Bookcase, brass frame, books and art', 'brassshelves', 1.6, 0.42, 'brass bookcase|etagere');
   f('Pantry wall, shaker doors to the ceiling', 'pantrywall', 3.0, 0.62, 'pantry cupboards|tall cabinet wall', { cab: 'ceiling' });
@@ -1491,7 +1513,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Sinks and taps': 'sinkbase doublesink drainsink kitchentap blacktap', 'Ranges and cooktops': 'range cooktop hobbase stove', 'Ovens and microwaves': 'walloven oventower microwave',
     'Range hoods': 'hood oakhood chimneyhood flathood', 'Fridges and dishwashers': 'fridge frenchfridge kfridge kdishtop freezer chest steelfridge fridgesurround winecooler icemaker dishwasher',
     'Backsplashes and shelves': 'splashtile splashslab splashzellige splashvert potfiller oakshelves kshelf', Living: 'leathersofa leathersectional pedtable builtinshelves brassshelves',
-    Decor: 'charcoalrug waverug', Lighting: 'brasspendant branchlight domependant linearpendant jointlamp', Electrical: 'outlet',
+    Decor: 'charcoalrug waverug', Lighting: 'brasspendant branchlight domependant linearpendant jointlamp pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern pdbar pdglobebar pdshade', Electrical: 'outlet',
     'Stairs and structure': 'floorvoid floorhole floorfill soffit', Windows: 'gablewall', Kids: 'stairbunk towerbunk', Bathroom: 'drawervanity showerdoor',
     Bedroom: 'wardrobe', 'Dividers and partitions': 'slatwall',
   };

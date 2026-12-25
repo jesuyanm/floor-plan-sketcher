@@ -5,6 +5,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 from mesh_kit import *
 import pack_real as PR
+import pet_shapes as PETS
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'models', 'built')
 SKINS = {'a': hexc('e9b992'), 'b': hexc('c68b63'), 'c': hexc('8d5a3c'), 'd': hexc('f3d0b0'), 'e': hexc('5f3a26'), 'f': hexc('e6c08c'), 'g': hexc('b98458')}
@@ -120,85 +121,6 @@ def baby_crawl():
         limb(m, sx * 0.07, -0.12, 0.1, 0.0, 0.035, 0.028, suit)
     return m
 
-def quad(L=0.9, H=0.6, body='8a6a48', belly=None, ear='drop', tail='long', snout=0.14, neck=0.22, thick=1.0, stance='stand', mane=None, col2=None, hoof=False):
-    """A four-legged animal in profile: deep chest, tucked belly, a neck that rises, a skull with a muzzle, bent hind legs.
-    Stands on y = 0 with its head toward +z; L is the body length, H the shoulder height."""
-    m = Mesh(); c = hexc(body); c2 = hexc(col2) if col2 else shade(c, 0.8); dark = shade(c, 0.62); ink = hexc('171210')
-    rw = H * 0.17 * thick; dh = H * 0.26; yb = H * 0.8; zs = L * 0.28; zh = -L * 0.28
-    seg = 12
-    ball(m, 0, yb, 0, rw * 0.95, dh * 0.92, L * 0.36, c, seg=seg)                          # barrel
-    ball(m, 0, yb - dh * 0.1, zs, rw * 1.08, dh * 1.1, L * 0.2, c, seg=seg)                  # chest
-    ball(m, 0, yb - dh * 0.05, zh, rw * 1.02, dh * 0.98, L * 0.2, c, seg=seg)                # rump
-    ball(m, 0, yb - dh * 0.55, zs + L * 0.02, rw * 0.7, dh * 0.5, L * 0.13, c2, seg=seg)    # lighter chest
-    # neck and head
-    nb = (0, yb + dh * 0.35, zs + L * 0.1)
-    hy = yb + dh * (1.05 if stance == 'stand' else 0.2); hz = zs + L * 0.17 + neck
-    tube(m, nb, (0, hy - rw * 0.1, hz - rw * 0.35), rw * 0.78, rw * 0.5, c, seg=seg)
-    ball(m, 0, hy, hz, rw * 0.62, rw * 0.58, rw * 0.78, c, seg=seg)                           # skull
-    mz0 = (0, hy - rw * 0.12, hz + rw * 0.35); mz1 = (0, hy - rw * 0.22, hz + rw * 0.55 + snout)
-    tube(m, mz0, mz1, rw * 0.4, rw * 0.3, c2, seg=seg)                                         # muzzle
-    ball(m, 0, mz1[1] + rw * 0.05, mz1[2] + rw * 0.2, rw * 0.13, rw * 0.1, rw * 0.11, ink)    # nose
-    for sx in (-1, 1):
-        ex, ey, ez = sx * rw * 0.33, hy + rw * 0.14, hz + rw * 0.42
-        ball(m, ex, ey, ez, rw * 0.11, rw * 0.11, rw * 0.08, ink)
-        ball(m, ex + sx * rw * 0.02, ey + rw * 0.03, ez + rw * 0.05, rw * 0.035, rw * 0.035, rw * 0.03, hexc('f4f1ea'))
-        if ear == 'drop': tube(m, (sx * rw * 0.5, hy + rw * 0.45, hz - rw * 0.1), (sx * rw * 0.85, hy - rw * 0.2, hz - rw * 0.25), rw * 0.2, rw * 0.12, dark, seg=8)
-        elif ear == 'point':
-            cone(m, sx * rw * 0.38, hz - rw * 0.15, hy + rw * 0.45, hy + rw * 1.15, rw * 0.3, rw * 0.02, c, seg=8)
-            cone(m, sx * rw * 0.38, hz - rw * 0.08, hy + rw * 0.5, hy + rw * 1.0, rw * 0.17, rw * 0.01, hexc('d6a0a4'), seg=8)
-        elif ear == 'long': tube(m, (sx * rw * 0.25, hy + rw * 0.4, hz - rw * 0.3), (sx * rw * 0.3, hy + rw * 1.9, hz - rw * 0.55), rw * 0.2, rw * 0.14, c, seg=8)
-    # legs: shoulder, elbow, wrist, paw in front; hip, knee, hock, paw behind
-    lw = rw * 0.62; ru, rl = H * 0.075 * thick, H * 0.045 * thick
-    for sx in (-1, 1):
-        x = sx * lw
-        tube(m, (x, yb - dh * 0.35, zs), (x, H * 0.32, zs + L * 0.02), ru * 1.1, ru * 0.8, c, seg=10)
-        tube(m, (x, H * 0.32, zs + L * 0.02), (x, H * 0.04, zs + L * 0.03), ru * 0.8, rl, c, seg=10)
-        ball(m, x, H * 0.025, zs + L * 0.055, rl * 1.3, H * 0.03, rl * 2.0, c2 if not hoof else ink, seg=10)
-        x = sx * lw * 1.05
-        tube(m, (x, yb - dh * 0.2, zh), (x, H * 0.4, zh + L * 0.09), ru * 1.35, ru * 0.9, c, seg=10)
-        tube(m, (x, H * 0.4, zh + L * 0.09), (x, H * 0.2, zh - L * 0.04), ru * 0.9, rl * 0.9, c, seg=10)
-        tube(m, (x, H * 0.2, zh - L * 0.04), (x, H * 0.04, zh), rl * 0.9, rl, c, seg=10)
-        ball(m, x, H * 0.025, zh + L * 0.035, rl * 1.3, H * 0.03, rl * 2.0, c2 if not hoof else ink, seg=10)
-    # tail
-    t0 = (0, yb + dh * 0.45, zh - L * 0.16)
-    if tail == 'long':
-        tube(m, t0, (0, yb + dh * 0.9, zh - L * 0.34), rw * 0.3, rw * 0.22, c, seg=8)
-        tube(m, (0, yb + dh * 0.9, zh - L * 0.34), (0, yb + dh * 1.45, zh - L * 0.4), rw * 0.22, rw * 0.1, c, seg=8)
-    elif tail == 'puff': ball(m, 0, yb + dh * 0.5, zh - L * 0.24, rw * 0.5, rw * 0.5, rw * 0.5, hexc('f2f2ee'))
-    elif tail == 'curl':
-        tube(m, t0, (0, yb + dh * 1.1, zh - L * 0.24), rw * 0.25, rw * 0.2, c, seg=8)
-        tube(m, (0, yb + dh * 1.1, zh - L * 0.24), (0, yb + dh * 1.5, zh - L * 0.08), rw * 0.2, rw * 0.1, c, seg=8)
-    elif tail == 'horse':
-        tube(m, t0, (0, yb - dh * 0.3, zh - L * 0.34), rw * 0.4, rw * 0.5, ink if mane else c, seg=8)
-        tube(m, (0, yb - dh * 0.3, zh - L * 0.34), (0, H * 0.25, zh - L * 0.4), rw * 0.5, rw * 0.15, hexc(mane) if mane else c, seg=8)
-    if mane:
-        mc = hexc(mane)
-        for i in range(7):
-            f = i / 6
-            ball(m, 0, yb + dh * (0.95 - 0.0 * f) + (hy - (yb + dh * 0.95)) * f + rw * 0.35, zs + L * 0.1 + (hz - (zs + L * 0.1)) * f - rw * 0.4, rw * 0.2, rw * 0.5, rw * 0.35, mc)
-    return m
-
-def sleeping_dog(c='b08a5c'):
-    m = Mesh(); col = hexc(c); dark = shade(col, 0.6)
-    ball(m, 0, 0.12, 0, 0.26, 0.12, 0.3, col)
-    ball(m, 0.14, 0.1, 0.26, 0.11, 0.09, 0.12, col)
-    ball(m, 0.2, 0.09, 0.34, 0.06, 0.05, 0.07, shade(col, 0.8))
-    ball(m, 0.26, 0.15, 0.24, 0.04, 0.07, 0.06, dark)
-    ball(m, -0.15, 0.1, -0.1, 0.1, 0.07, 0.2, shade(col, 0.9))
-    return m
-
-def sitting_cat(c='b9a78e'):
-    m = Mesh(); col = hexc(c); light = hexc('efe9de'); dark = shade(col, 0.6)
-    ball(m, 0, 0.14, 0, 0.1, 0.15, 0.12, col)
-    ball(m, 0, 0.3, 0.04, 0.075, 0.07, 0.075, col)
-    for sx in (-1, 1):
-        cone(m, sx * 0.045, 0.04, 0.34, 0.41, 0.03, 0.002, col, seg=8)
-        ball(m, sx * 0.03, 0.31, 0.105, 0.012, 0.012, 0.01, hexc('7fb04a'))
-        limb(m, sx * 0.05, 0.08, 0.2, 0.0, 0.03, 0.026, light)
-    ball(m, 0, 0.29, 0.11, 0.02, 0.014, 0.015, hexc('d8909a'))
-    hang(m, lambda s: limb(s, 0, -0.12, 0.08, -0.05, 0.03, 0.018, col), -1.2, 0.05, -0.12)
-    return m
-
 def chicken(c='a34f2e'):
     m = Mesh(); col = hexc(c); 
     ball(m, 0, 0.22, 0, 0.11, 0.14, 0.17, col)
@@ -211,7 +133,7 @@ def chicken(c='a34f2e'):
     return m
 
 SPECS = {}; TOON = set()
-FIT = {'dog_large': 1.2, 'dog_small': 0.6, 'puppy': 0.48, 'cat_walk': 0.66, 'kitten': 0.42, 'rabbit': 0.46, 'horse': 2.5}  # body length, metres
+FIT = {'dog_large': 1.05, 'dog_small': 0.6, 'puppy': 0.42, 'dog_sleeping': 0.68, 'cat_sit': 0.34, 'cat_walk': 0.6, 'kitten': 0.34, 'rabbit': 0.4, 'horse': 2.4}  # front to back, metres
 def spec(id, name, mesh, for_=(), words=()): SPECS[id] = (name, mesh, list(for_), list(words))
 
 def write(out):
@@ -253,15 +175,15 @@ def register():
     spec('man_walking', 'Man walking', person(1.78, top='jacket', shirt='5b6a4a', inner='e8e2d2', pants='3b3b44', skin='c', pose='walk', bag='side'), ['Man walking'], ['walking', 'man', 'person'])
     spec('woman_walking', 'Woman walking', person(1.66, top='tee', shirt='d0603a', pants='2c3140', skin='f', hair='15100d', sex='f', style='pony', pose='walk', width=0.9), ['Woman walking'], ['walking', 'woman', 'person'])
     spec('man_sitting', 'Person sitting', person(1.78, top='shirt', shirt='7a5a9a', pants='39404f', skin='a', pose='sit'), ['Person sitting'], ['sitting', 'person'])
-    spec('dog_large', 'Large dog', quad(1.0, 0.7, body='b88a4e', col2='8c6a3a', ear='drop', tail='long', snout=0.16, thick=1.0), ['Dog', 'Large dog'], ['dog', 'labrador'])
-    spec('dog_small', 'Small dog', quad(0.5, 0.32, body='e8dccb', col2='cdbba3', ear='drop', tail='curl', snout=0.07, thick=1.0), ['Small dog'], ['small dog', 'terrier'])
-    spec('puppy', 'Puppy', quad(0.34, 0.24, body='5a4636', col2='caa27a', ear='drop', tail='long', snout=0.05, thick=1.1), ['Puppy'], ['puppy'])
-    spec('dog_sleeping', 'Sleeping dog', sleeping_dog(), ['Sleeping dog'], ['sleeping dog', 'dog'])
-    spec('cat_sit', 'Cat sitting', sitting_cat(), ['Cat', 'Cat sitting'], ['cat'])
-    spec('cat_walk', 'Cat standing', quad(0.45, 0.3, body='8a8f96', col2='e6e1d8', ear='point', tail='long', snout=0.04, thick=0.9), ['Cat standing'], ['cat'])
-    spec('kitten', 'Kitten', quad(0.28, 0.2, body='d1894b', col2='f2e4cf', ear='point', tail='long', snout=0.03, thick=0.95), ['Kitten'], ['kitten'])
-    spec('rabbit', 'Rabbit', quad(0.34, 0.24, body='b7a58d', col2='efe7da', ear='long', tail='puff', snout=0.03, thick=1.25), ['Rabbit'], ['rabbit', 'bunny'])
-    spec('horse', 'Horse', quad(1.7, 1.55, body='7a4a2a', col2='4a2e1a', ear='point', tail='horse', snout=0.34, neck=0.5, thick=1.0, mane='2a1a10', hoof=True), ['Horse'], ['horse', 'pony'])
+    spec('dog_large', 'Large dog', PETS.dog('c9975a', 'e6cda4', '9a6b3a'), ['Dog', 'Large dog'], ['dog', 'labrador'])
+    spec('dog_small', 'Small dog', PETS.dog('ece2d2', 'f7f2e8', 'a7764a', legs=0.72, head=1.12, muzzle=0.7, tail='curl'), ['Small dog'], ['small dog', 'terrier'])
+    spec('puppy', 'Puppy', PETS.dog('6b4a33', 'd2ab7c', '4a3122', legs=0.66, head=1.4, muzzle=0.55, bulk=1.12), ['Puppy'], ['puppy'])
+    spec('dog_sleeping', 'Sleeping dog', PETS.dog_sleeping('c9975a', 'e6cda4', '9a6b3a'), ['Sleeping dog'], ['sleeping dog', 'dog'])
+    spec('cat_sit', 'Cat sitting', PETS.cat_sit('a89682', 'f1ece2'), ['Cat', 'Cat sitting'], ['cat'])
+    spec('cat_walk', 'Cat standing', PETS.cat('8d9299', 'ece8e0'), ['Cat standing'], ['cat'])
+    spec('kitten', 'Kitten', PETS.cat('d98f4c', 'f7ead8', legs=0.72, head=1.3), ['Kitten'], ['kitten'])
+    spec('rabbit', 'Rabbit', PETS.rabbit('b7a58d', 'efe7da'), ['Rabbit'], ['rabbit', 'bunny'])
+    spec('horse', 'Horse', PETS.horse('8a5530', '3d2718', '241710'), ['Horse'], ['horse', 'pony'])
     spec('chicken', 'Chicken', chicken(), ['Chicken'], ['chicken', 'hen'])
     TOON.update(SPECS)
 
@@ -270,4 +192,8 @@ if __name__ == '__main__':
     only = sys.argv[1:]
     if only: SPECS = {k: v for k, v in SPECS.items() if k in only}
     index = write(OUT)
-    json.dump(index, open(os.path.join(OUT, 'index.json'), 'w', encoding='utf8'), indent=1)
+    # other scripts list their models here too, so only the entries made now are replaced
+    path = os.path.join(OUT, 'index.json'); mine = {e['id']: e for e in index}
+    listed = json.load(open(path, encoding='utf8')) if os.path.exists(path) else []
+    listed = [mine.pop(e['id'], e) for e in listed] + list(mine.values())
+    json.dump(listed, open(path, 'w', encoding='utf8'), indent=1)

@@ -3775,7 +3775,7 @@
         ? L.build(entry, { x: 0, y: 0 }).map((part, i) => ({ id: `t${i}`, layer: 't', ...part, label: '' }))
         : [{ id: 't', layer: 't', ...L.make(entry, { x: 0, y: 0 }), lift: 0, ...(entry.leaf ? { open: 0 } : {}), // shut, so its style shows
           ...(entry.isle && entry.isle.appliance ? { angle: Math.PI } : {}) }]; // turned, so the built-in appliance shows
-      return solidThumb(parts, undefined, entry.style === 'kshelf' ? 0.22 : 0); // shelves from nearly level, so their brackets show
+      return solidThumb(parts, undefined, entry.style === 'kshelf' ? 0.22 : /^(dog|cat|pendant|chandelier|domependant|brasspendant|linearpendant)$|^pd/.test(entry.style) ? 0.3 : 0); // from nearly level, to show brackets, legs and shades
     } catch (error) {
       return null;
     }

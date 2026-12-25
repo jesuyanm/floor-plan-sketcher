@@ -188,14 +188,43 @@
       for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) decor(x + i * each + post, each - 2 * post, y0 + r * gap + 0.022, deep, gap - 0.022, seed + r * n + i);
     };
 
-    const dome = (shade) => { // a metal dome with a brass lip and an opal globe under it
-      const r = rad, t = high(0.9);
-      for (let i = 0; i < 7; i++) { const a = (i / 7) * (Math.PI / 2); round(0, 0, r * Math.cos(a), r * Math.cos(a), 0.05 + i * r * 0.1, 0.05 + (i + 1) * r * 0.1, shade); }
-      round(0, 0, r * 0.8, r * 0.8, 0.025, 0.05, C.brass);
-      for (let i = 0; i < 4; i++) { const q = r * 0.55 * Math.sqrt(1 - (i / 4) ** 2); round(0, 0, q, q, 0.025 - (i + 1) * r * 0.09, 0.025 - i * r * 0.09, C.pillow); }
-      pole(0, 0, 0.006, r * 0.7, t - 0.02, shade);
-      round(0, 0, 0.06, 0.06, t - 0.02, t, shade);
+    /* ---------- hanging lights ---------- */
+    /* A smooth solid of revolution about an upright axis. `profile` is [radius, height] from the bottom up. */
+    const turned = (cx, cy, profile, colour, { sides = 20, ribs = 0, inked, alpha } = {}) => {
+      const o = at(cx, cy);
+      const rings = profile.map(([r, z], i) => {
+        const [r0, z0] = profile[Math.max(0, i - 1)], [r1, z1] = profile[Math.min(profile.length - 1, i + 1)];
+        const l = Math.hypot(r1 - r0, z1 - z0) || 1, out = (z1 - z0) / l, up = (r0 - r1) / l;
+        return Array.from({ length: sides }, (_, j) => {
+          const t = (j / sides) * Math.PI * 2, q = at(cx + Math.cos(t) * r, cy + Math.sin(t) * r), e = at(cx + Math.cos(t), cy + Math.sin(t));
+          return { p: [q.x, base + z, q.y], n: [(e.x - o.x) * out, up, (e.y - o.y) * out] };
+        });
+      });
+      b3.loft(rings, colour, { alpha, inked: inked || [0, profile.length - 1], ribs: ribs ? Array.from({ length: Math.floor(sides / ribs) }, (_, i) => i * ribs) : [], caps: true });
     };
+    const ball3 = (cx, cy, z, r, colour, o) => turned(cx, cy, Array.from({ length: 9 }, (_, i) => { const a = -Math.PI / 2 + (i / 8) * Math.PI; return [Math.max(0.004, r * Math.cos(a)), z + r * Math.sin(a)]; }), colour, { inked: [], ...o });
+    /* The ceiling, measured from the foot of the fitting: cords always reach it. */
+    const ceiling = (usual) => (base > 0 ? Math.max(0.3, k.tall - base) : high(usual));
+    const cord = (x, y, from, c, top = ceiling(0.75)) => { pole(x, y, 0.005, from, top - 0.022, c); round(x, y, 0.055, 0.055, top - 0.022, top, c); };
+    /* One pendant, or a row of them when the fitting is long: stretching it adds more over a long island. */
+    const hung3 = (draw) => {
+      const many = w > h * 2, n = many ? Math.max(2, Math.min(6, Math.round(w / 0.5))) : 1;
+      const r = Math.min(many ? h / 2 : rad, w / (2 * n));
+      for (let i = 0; i < n; i++) draw(many ? -hw + r + (i * (w - 2 * r)) / (n - 1) : 0, 0, r);
+    };
+    const bulb = '#fff0cf';
+    const dome = (c, trim) => hung3((x, y, r) => { // a spun metal dome with a lip and a globe glowing under it
+      turned(x, y, [[r, 0.05], [r * 0.99, 0.085], [r * 0.9, 0.05 + r * 0.45], [r * 0.66, 0.05 + r * 0.74], [r * 0.34, 0.05 + r * 0.9], [r * 0.14, 0.05 + r * 0.95]], c);
+      turned(x, y, [[r * 1.015, 0.042], [r * 1.015, 0.056]], trim);
+      ball3(x, y, 0.045, r * 0.3, bulb);
+      pole(x, y, 0.022, 0.05 + r * 0.94, 0.05 + r * 0.94 + 0.06, trim);
+      cord(x, y, 0.05 + r, c);
+    });
+    const globe = (glass, clear) => hung3((x, y, r) => { // a glass globe in a brass collar
+      if (clear) { ball3(x, y, r * 0.95, r * 0.34, bulb); ball3(x, y, r, r, glass, { alpha: 0.26, inked: [2, 4, 6] }); } else ball3(x, y, r, r, glass, { inked: [4] });
+      turned(x, y, [[r * 0.3, r * 1.93], [r * 0.26, r * 2.16], [0.012, r * 2.24]], C.brass);
+      cord(x, y, r * 2.2, C.brass);
+    });
     /* A low cognac leather sofa on slim black legs, with plump cushions; `chaise` adds the long seat on the right. */
     const leather = (chaise) => {
       const deep = chaise ? Math.min(0.95, h * 0.62) : h, arm = 0.16, run = w - 2 * arm;
@@ -857,8 +886,83 @@
         decor(-hw + 0.02, w - 0.04, 0.04, h, 0.33, 2);
         decor(-hw + 0.02, w - 0.04, 0.42, h, 0.34, 6);
       },
-      domependant: () => dome(C.black),
-      brasspendant: () => dome(C.brass),
+      domependant: () => dome(C.black, C.brass),
+      brasspendant: () => dome(C.brass, C.brass),
+      pendant: () => dome('#e9e6df', C.brass),
+      pdblack: () => dome(C.black, C.brass),
+      pdbrass: () => dome(C.brass, C.brass),
+      pdsage: () => dome('#7f8d74', C.brass),
+      pdopal: () => globe('#f7f3e8', false),
+      pdglobe: () => globe('#cfe3e8', true),
+      pdflute: () => hung3((x, y, r) => { // a ribbed glass bell
+        ball3(x, y, r * 0.75, r * 0.26, bulb);
+        turned(x, y, [[r * 0.82, 0], [r, r * 0.45], [r * 0.95, r * 0.95], [r * 0.68, r * 1.35], [r * 0.3, r * 1.55]], '#cfe0df', { sides: 24, ribs: 2, alpha: 0.34 });
+        turned(x, y, [[r * 0.32, r * 1.53], [r * 0.28, r * 1.74], [0.012, r * 1.82]], C.brass);
+        cord(x, y, r * 1.8, C.brass);
+      }),
+      pdrattan: () => hung3((x, y, r) => { // a woven bell
+        ball3(x, y, r * 0.4, r * 0.24, bulb);
+        turned(x, y, [[r, 0], [r * 0.98, r * 0.22], [r * 0.86, r * 0.52], [r * 0.62, r * 0.8], [r * 0.3, r * 1.0], [r * 0.14, r * 1.06]], '#c39a63', { sides: 28, ribs: 2, inked: [0, 1, 2, 3, 4, 5] });
+        cord(x, y, r * 1.05, C.black);
+      }),
+      pdpleat: () => hung3((x, y, r) => { // a pleated linen shade
+        turned(x, y, [[r, 0], [r * 0.62, r * 1.05]], '#ece3d2', { sides: 32, ribs: 1 });
+        pole(x, y, 0.014, r * 1.05, r * 1.2, C.brass);
+        cord(x, y, r * 1.15, C.brass);
+      }),
+      pdcyl: () => hung3((x, y, r) => { // a slim metal cylinder
+        const q = Math.min(r, 0.065), t = q * 4.4;
+        turned(x, y, [[q * 0.8, 0.004], [q * 0.8, 0.02]], bulb);
+        turned(x, y, [[q, 0.012], [q, t]], C.black);
+        turned(x, y, [[q * 1.05, 0.012], [q * 1.05, 0.036]], C.brass);
+        cord(x, y, t, C.black);
+      }),
+      pdlantern: () => hung3((x, y, r) => { // a black framed glass lantern with candle bulbs
+        const q = r * 0.82, t = q * 2.5, e = 0.012;
+        for (const z of [0, t - e]) { for (const s of [-q, q - e]) { box(x - q, y + s, 2 * q, e, z, z + e, C.black); box(x + s, y - q, e, 2 * q, z, z + e, C.black); } }
+        for (const sx of [-q, q - e]) for (const sy of [-q, q - e]) box(x + sx, y + sy, e, e, 0, t, C.black);
+        for (const s of [-q + e / 2, q - e / 2 - 0.002]) { box(x - q + e, y + s, 2 * (q - e), 0.002, e, t - e, C.glass, { alpha: 0.2 }); box(x + s, y - q + e, 0.002, 2 * (q - e), e, t - e, C.glass, { alpha: 0.2 }); }
+        pole(x, y, 0.008, e, t * 0.4, C.brass);
+        for (const s of [-0.035, 0.035]) { box(x + Math.min(0, s), y - 0.004, Math.abs(s), 0.008, t * 0.38, t * 0.4, C.brass); pole(x + s, y, 0.008, t * 0.4, t * 0.52, C.white); ball3(x + s, y, t * 0.57, 0.016, bulb); }
+        for (const [sx, sy] of [[-q, -q], [q, -q], [q, q], [-q, q]]) bar(x + sx, y + sy, t - e, x, y, t + q * 0.7, e, e, C.black);
+        cord(x, y, t + q * 0.7, C.black);
+      }),
+      pdbar: () => { const t = ceiling(0.75); // a slim lit bar on two cords
+        box(-hw, -0.03, w, 0.06, 0.012, 0.055, C.black);
+        box(-hw + 0.012, -0.022, w - 0.024, 0.044, 0, 0.012, bulb);
+        for (const x of [-w * 0.34, w * 0.34]) cord(x, 0, 0.055, C.black, t);
+      },
+      pdglobebar: () => { // a brass rod with a row of opal globes hanging from it
+        const n = Math.max(3, Math.round(w / 0.3)), r = Math.min(0.08, w / n / 2.4);
+        box(-hw, -0.011, w, 0.022, r * 2 + 0.07, r * 2 + 0.092, C.brass);
+        for (let i = 0; i < n; i++) {
+          const x = -hw + (w / n) * (i + 0.5);
+          ball3(x, 0, r, r, '#f7f3e8', { inked: [4] });
+          pole(x, 0, 0.007, r * 2, r * 2 + 0.07, C.brass);
+          turned(x, 0, [[r * 0.34, r * 1.9], [r * 0.3, r * 2.14]], C.brass);
+        }
+        for (const x of [-w * 0.3, w * 0.3]) cord(x, 0, r * 2 + 0.09, C.brass);
+      },
+      pdshade: () => { // a long linen shade over an island or dining table
+        const dp = h / 2, t = 0.24;
+        box(-hw, -dp, w, h, 0.008, t, '#e9e0cd');
+        for (const z of [0, t]) box(-hw - 0.004, -dp - 0.004, w + 0.008, h + 0.008, z, z + 0.012, C.brass);
+        box(-hw + 0.02, -dp + 0.02, w - 0.04, h - 0.04, 0.002, 0.008, bulb);
+        for (const x of [-w * 0.3, w * 0.3]) cord(x, 0, t + 0.012, C.brass);
+      },
+      chandelier: () => { // brass arms curving out to candle bulbs
+        const r = rad * 0.9, t = ceiling(0.9);
+        turned(0, 0, [[0.012, 0.04], [0.05, 0.08], [0.028, 0.14], [0.018, 0.34], [0.04, 0.38], [0.012, 0.42]], C.brass);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r;
+          bar(x * 0.06, y * 0.06, 0.13, x * 0.55, y * 0.55, 0.06, 0.014, 0.014, C.brass);
+          bar(x * 0.55, y * 0.55, 0.06, x, y, 0.15, 0.014, 0.014, C.brass);
+          turned(x, y, [[0.012, 0.14], [0.034, 0.165]], C.brass);
+          pole(x, y, 0.011, 0.165, 0.27, C.white);
+          ball3(x, y, 0.29, 0.02, bulb);
+        }
+        cord(0, 0, 0.42, C.brass, t);
+      },
       linearpendant: () => {
         const t = high(0.9);
         for (const y of [0, 0.22]) { box(-hw, -0.07, w, 0.014, y, y + 0.014, C.black); box(-hw, 0.056, w, 0.014, y, y + 0.014, C.black); }

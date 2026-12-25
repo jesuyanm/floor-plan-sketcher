@@ -798,6 +798,13 @@
   add('charcoalrug waverug', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); });
   add('domependant', (k) => { dot(k, 0, 0, k.s * 0.45); dot(k, 0, 0, k.s * 0.08); });
   add('linearpendant', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); const n = Math.max(3, Math.round(k.w / 0.2)); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, 0, 0.035); });
+  // hanging lights: a ring for each shade, more of them as the fitting is stretched along an island
+  add('pdblack pdbrass pdsage pdopal pdglobe pdflute pdrattan pdpleat pdcyl pdlantern', (k) => {
+    const many = k.w > k.h * 2, n = many ? Math.max(2, Math.min(6, Math.round(k.w / 0.5))) : 1, r = Math.min(many ? k.h / 2 : k.s / 2, k.w / (2 * n)) * 0.9;
+    for (let i = 0; i < n; i++) { const x = many ? k.x + r + (i * (k.w - 2 * r)) / (n - 1) : 0; dot(k, x, 0, r); dot(k, x, 0, r * 0.18); }
+  });
+  add('pdbar pdshade', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); line(k, k.x, 0, -k.x, 0); });
+  add('pdglobebar', (k) => { line(k, k.x, 0, -k.x, 0); const n = Math.max(3, Math.round(k.w / 0.3)); for (let i = 0; i < n; i++) dot(k, k.x + (k.w * (i + 0.5)) / n, 0, Math.min(0.08, k.w / n / 2.4)); });
   add('larder4 openlarder larderwall', (k) => { k.rect(k.x, k.y, k.w, k.h); const n = Math.max(2, Math.round(k.w / 0.6)); for (let i = 1; i < n; i++) line(k, k.x + (k.w * i) / n, k.y, k.x + (k.w * i) / n, -k.y); line(k, k.x, -k.y - 0.05, -k.x, -k.y - 0.05); });
   add('niche', (k) => { k.rect(k.x, k.y, k.w, k.h); const side = Math.min(0.12, k.w * 0.14); line(k, k.x + side, k.y, k.x + side, -k.y); line(k, -k.x - side, k.y, -k.x - side, -k.y); });
   add('splashtile splashslab splashzellige splashvert potfiller worktopslab', (k) => k.rect(k.x, k.y, k.w, k.h));

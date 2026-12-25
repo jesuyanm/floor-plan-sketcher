@@ -486,79 +486,79 @@ window.RealMap = {
  "Dog": {
   "model": "built-dog_large",
   "picture": "models/built/dog_large.png",
-  "w": 0.219,
-  "d": 1.2,
-  "h": 0.62
+  "w": 0.282,
+  "d": 1.05,
+  "h": 0.704
  },
  "Large dog": {
   "model": "built-dog_large",
   "picture": "models/built/dog_large.png",
-  "w": 0.219,
-  "d": 1.2,
-  "h": 0.62
+  "w": 0.282,
+  "d": 1.05,
+  "h": 0.704
  },
  "Small dog": {
   "model": "built-dog_small",
   "picture": "models/built/dog_small.png",
-  "w": 0.098,
+  "w": 0.189,
   "d": 0.6,
-  "h": 0.28
+  "h": 0.421
  },
  "Puppy": {
   "model": "built-puppy",
   "picture": "models/built/puppy.png",
-  "w": 0.077,
-  "d": 0.48,
-  "h": 0.198
+  "w": 0.125,
+  "d": 0.42,
+  "h": 0.251
  },
  "Sleeping dog": {
   "model": "built-dog_sleeping",
   "picture": "models/built/dog_sleeping.png",
-  "w": 0.555,
-  "d": 0.699,
-  "h": 0.24
+  "w": 0.634,
+  "d": 0.68,
+  "h": 0.309
  },
  "Cat": {
   "model": "built-cat_sit",
   "picture": "models/built/cat_sit.png",
-  "w": 0.197,
-  "d": 0.299,
-  "h": 0.433
+  "w": 0.313,
+  "d": 0.34,
+  "h": 0.51
  },
  "Cat sitting": {
   "model": "built-cat_sit",
   "picture": "models/built/cat_sit.png",
-  "w": 0.197,
-  "d": 0.299,
-  "h": 0.433
+  "w": 0.313,
+  "d": 0.34,
+  "h": 0.51
  },
  "Cat standing": {
   "model": "built-cat_walk",
   "picture": "models/built/cat_walk.png",
-  "w": 0.093,
-  "d": 0.66,
-  "h": 0.306
+  "w": 0.171,
+  "d": 0.6,
+  "h": 0.589
  },
  "Kitten": {
   "model": "built-kitten",
   "picture": "models/built/kitten.png",
-  "w": 0.057,
-  "d": 0.42,
-  "h": 0.178
+  "w": 0.101,
+  "d": 0.34,
+  "h": 0.29
  },
  "Rabbit": {
   "model": "built-rabbit",
   "picture": "models/built/rabbit.png",
-  "w": 0.09,
-  "d": 0.46,
-  "h": 0.259
+  "w": 0.205,
+  "d": 0.4,
+  "h": 0.4
  },
  "Horse": {
   "model": "built-horse",
   "picture": "models/built/horse.png",
-  "w": 0.543,
-  "d": 2.5,
-  "h": 1.632
+  "w": 0.62,
+  "d": 2.4,
+  "h": 1.892
  },
  "Chicken": {
   "model": "built-chicken",
