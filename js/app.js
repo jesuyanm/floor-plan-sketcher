@@ -2114,6 +2114,10 @@
     const boxed = !!el && M.BOXED.includes(el.type);
     const colourable = items.filter((e) => M.BOXED.includes(e.type) || e.type === 'room');
     $('sel-fill-row').hidden = !colourable.length;
+    // glass is offered for whatever has some: the piece is built once, and asked
+    const panes = items.filter(hasGlass);
+    $('sel-glass-row').hidden = !panes.length;
+    if (panes.length) $('sel-glass').value = panes[0].glass || '';
     const shared = new Set(colourable.map((e) => e.fill || ''));
     press($('sel-fills'), shared.size === 1 ? [...shared][0] : null);
     $('sel-tall-row').hidden = !boxed;
@@ -6999,6 +7003,17 @@
     onPaint: () => edit3d && edit3d.painted(),
   };
   const spans = new WeakMap(); // the lowest and highest point of each piece, for choosing it by touch
+  const glassSeen = new WeakMap();
+  function hasGlass(el) {
+    if (el.glass) return true;
+    if (!(el.a || el.c) || el.type === 'room') return false;
+    if (!glassSeen.has(el)) glassSeen.set(el, window.Mesh3D.build([el], { height: wallHeight(), usual: state.wallThickness }).panes > 0);
+    return glassSeen.get(el);
+  }
+  $('sel-glass').addEventListener('change', () => updateSelected((e) => {
+    const { glass, ...rest } = e;
+    return $('sel-glass').value ? { ...rest, glass: $('sel-glass').value } : rest;
+  }));
   function boxOf(el) {
     if (el.a && el.b) { // a wall, door or window: a box along its line
       const long = G.dist(el.a, el.b), turn = Math.atan2(el.b.y - el.a.y, el.b.x - el.a.x), c = G.mid(el.a, el.b);

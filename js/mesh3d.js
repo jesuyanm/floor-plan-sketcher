@@ -153,6 +153,57 @@
     const tri = (to, a, b, c, normal, colour, alpha) => {
       for (const p of [a, b, c]) to.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], colour[0], colour[1], colour[2], alpha);
     };
+    /* Glass, and what it can be changed to. Every pane passes through here, so one choice on a piece reaches all
+       its glass. `api.pane` is that choice; `api.panes` counts the glass seen, so the app knows there is some. */
+    const STAINS = ['#a8474a', '#2f6f9e', '#d9a441', '#4f8a5b', '#7c5aa6', '#cfe2e4'];
+    const glassy = (colour) => {
+      const [r, g, b] = rgb(colour);
+      return r >= 0.6 && g > r && b > r;
+    };
+    /* The part of a flat shape on one side of a level or upright line: `at` reads the measure off a point. */
+    const cut = (points, at, limit, keep) => {
+      const out = [];
+      points.forEach((p, i) => {
+        const q = points[(i + 1) % points.length], a = (at(p) - limit) * keep, b = (at(q) - limit) * keep;
+        if (a >= -1e-9) out.push(p);
+        if ((a > 1e-9 && b < -1e-9) || (a < -1e-9 && b > 1e-9)) out.push(p.map((v, k) => v + ((q[k] - v) * a) / (a - b)));
+      });
+      return out;
+    };
+    /* One triangle of a pane, made over as the chosen glass. */
+    function pane(a, b, c, n, colour, alpha) {
+      const style = api.pane;
+      if (style === 'mirror') return tri(clear, a, b, c, n, rgb('#cfd6da'), 0.95);
+      if (style === 'frosted') return tri(clear, a, b, c, n, rgb('#e6eceb'), 0.86);
+      if (style === 'clear') return tri(clear, a, b, c, n, rgb('#cfe2e6'), 0.2);
+      if ((style !== 'fluted' && style !== 'stained') || Math.abs(n[1]) > 0.5) return tri(clear, a, b, c, n, rgb(colour), alpha);
+      const flat = Math.hypot(n[0], n[2]) || 1, ux = -n[2] / flat, uz = n[0] / flat;
+      const sign = ux + uz * 0.001 < 0 ? -1 : 1; // the same way along for both faces, so their flutes agree
+      const along = (p) => (p[0] * ux + p[2] * uz) * sign, up = (p) => p[1];
+      const wide = style === 'fluted' ? 0.03 : 0.15, tall = style === 'fluted' ? 1e3 : 0.19;
+      const range = (at, step) => {
+        const v = [at(a), at(b), at(c)];
+        return [Math.floor(Math.min(...v) / step), Math.floor((Math.max(...v) - 1e-6) / step)];
+      };
+      const [i0, i1] = range(along, wide), [j0, j1] = style === 'fluted' ? [0, 0] : range(up, tall);
+      for (let i = i0; i <= i1; i++) {
+        for (let j = j0; j <= j1; j++) {
+          let part = cut(cut([a, b, c], along, i * wide, 1), along, (i + 1) * wide, -1);
+          if (style === 'stained') part = cut(cut(part, up, j * tall, 1), up, (j + 1) * tall, -1);
+          if (part.length < 3) continue;
+          const shade = style === 'fluted' ? rgb('#d3e6e7') : rgb(STAINS[Math.abs(i * 7 + j * 11 + i * j * 3) % STAINS.length]);
+          const solidness = style === 'fluted' ? (i & 1 ? 0.62 : 0.3) : 0.74;
+          for (let k = 2; k < part.length; k++) tri(clear, part[0], part[k - 1], part[k], n, shade, solidness);
+          // the flutes' ridges, and the lead between coloured pieces
+          part.forEach((p, k) => {
+            const q = part[(k + 1) % part.length];
+            const upright = Math.abs(along(p) - i * wide) < 1e-6 && Math.abs(along(q) - i * wide) < 1e-6;
+            const level = style === 'stained' && Math.abs(p[1] - j * tall) < 1e-6 && Math.abs(q[1] - j * tall) < 1e-6;
+            if (upright || level) edge(style === 'stained' ? lines : clearLines, p, q);
+          });
+        }
+      }
+    }
     /* An upright prism over a plan polygon, from height y0 to y1. */
     function prism(polygon, y0, y1, colour, { alpha = 1, top = colour, mat, bare = false, quiet = false, flat = false, under = false } = {}) {
       // a countertop made thicker or thinner: the marble slab and whatever reaches up to it
@@ -165,6 +216,8 @@
         } else if (high > 0.835 && high < 0.868) y1 = set.base + 0.9 - set.th;
       }
       if (!(y1 - y0 > 1e-4) || polygon.length < 3) return;
+      const isPane = alpha < 0.75 && polygon.length === 4 && y1 - y0 > 0.12 && Math.min(G.dist(polygon[0], polygon[1]), G.dist(polygon[1], polygon[2])) < 0.06 && glassy(colour);
+      if (isPane) api.panes++;
       const to = alpha < 1 ? clear : solid, side = rgb(colour), cap = rgb(top);
       const sideA = alpha < 1 ? alpha : 1 + matId(colour, mat), capA = alpha < 1 ? alpha : 1 + matId(top, mat);
       const turn = area(polygon) < 0 ? -1 : 1;
@@ -192,6 +245,12 @@
           tri(to, [p.x, y0, p.y], [q.x, yb, q.y], [p.x, yb, p.y], n, side, sideA);
           const put = (x, y, z, nn) => to.push(x, y, z, nn[0], nn[1], nn[2], side[0], side[1], side[2], sideA);
           for (const [x, z, h, nn] of [[p.x, p.y, yb, n], [q.x, q.y, yb, n], [q.x, q.y, y1, roll], [p.x, p.y, yb, n], [q.x, q.y, y1, roll], [p.x, p.y, y1, roll]]) put(x, h, z, nn);
+          return;
+        }
+        if (isPane && api.pane) {
+          if (length < 0.06) return; // the thin edge of the sheet
+          pane([p.x, y0, p.y], [q.x, y0, q.y], [q.x, y1, q.y], n, colour, alpha);
+          pane([p.x, y0, p.y], [q.x, y1, q.y], [p.x, y1, p.y], n, colour, alpha);
           return;
         }
         tri(to, [p.x, y0, p.y], [q.x, y0, q.y], [q.x, y1, q.y], n, side, sideA);
@@ -236,6 +295,17 @@
       const [a, b, c] = axis;
       // normals follow the inverse of the stretch: each axis divided by its own length squared
       const by = axis.map((v) => 1 / (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] || 1));
+      const sheet = model.alpha && paint.length > 2 && paint[1] > paint[0] && paint[2] > paint[0] && paint[0] >= 0.6;
+      if (sheet) api.panes++;
+      if (sheet && api.pane) {
+        for (let i = 0; i + 8 < verts.length; i += 9) {
+          const p = [0, 3, 6].map((j) => place(verts[i + j], verts[i + j + 1], verts[i + j + 2]));
+          const nx = normals[i] * by[0], ny = normals[i + 1] * by[1], nz = normals[i + 2] * by[2];
+          const w = [a[0] * nx + b[0] * ny + c[0] * nz, a[1] * nx + b[1] * ny + c[1] * nz, a[2] * nx + b[2] * ny + c[2] * nz], l = Math.hypot(...w) || 1;
+          pane(p[0], p[1], p[2], w.map((v) => v / l), '#a9c6cf', paint[3]);
+        }
+        return;
+      }
       const to = model.alpha ? clear : solid, data = to.room((verts.length / 3) * 10);
       let n = to.length;
       for (let i = 0, k = 0; i < verts.length; i += 3, k += 4, n += 10) {
@@ -310,7 +380,7 @@
       });
     }
     const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
-    const api = { prism, shell, mesh, verts, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
+    const api = { pane: '', panes: 0, prism, shell, mesh, verts, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
     api.quad = (pts, colour, alpha = 1, up = false, inked = true) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -1804,6 +1874,7 @@
     const zoneRoofs = zones.filter((z) => z.ceiling).flatMap((z) => triangulate(without(M.ring(z))));
     const seams = Kitchen.seams(elements), touching = new Set(seams.flatMap((s) => [s.a, s.b])), ranges = new Map();
     for (const el of elements) {
+      b3.pane = el.type === 'room' ? '' : el.glass || '';
       if (el.type === 'room' && !el.zone) {
         const corners = M.ring(el);
         const f = W.faces(corners, usual);
@@ -1860,7 +1931,8 @@
       b3.line(p, q, -shaft);
     }
     for (const step of wells) b3.prism(step, -shaft - 0.04, -shaft - 0.02, C.ground, { flat: true, bare: true });
-    for (const el of openings) filling(b3, el, height);
+    for (const el of openings) { b3.pane = el.glass || ''; filling(b3, el, height); }
+    b3.pane = '';
     for (const zone of zones) area_(b3, up, zone, elements, height, usual, holes, rims, above);
     // a rail round a double-height opening, wherever this floor has no wall to stop you
     if (open.length) {
@@ -1893,7 +1965,7 @@
       spots.forEach((p, i) => { if (Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.hypot(spots[best][0] - from[0], spots[best][1] - from[1])) best = i; });
       route.push(spots.splice(best, 1)[0]);
     }
-    return { walk: Walk.make(elements, usual), spots: route, solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed(),
+    return { panes: b3.panes, walk: Walk.make(elements, usual), spots: route, solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed(),
       clearLines: b3.clearLines.packed(), trimLines: b3.trimLines.packed(), ceiling: up.solid.packed(), ceilingLines: up.lines.packed(), ceilingAt: height, min, max };
   }
 

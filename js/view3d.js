@@ -242,6 +242,7 @@
           if (pl.w > 1e5) continue;
           if (abs(dot(pl.xyz, where) + pl.w) > 0.03 || abs(dot(pl.xyz, n)) < 0.93) continue;
           bool water = abs(pl.y) > 0.5;
+          if (!water && distance(shade.rgb, vec3(0.812, 0.839, 0.855)) > 0.03) continue; // only mirror reflects, not glass that shares its wall
           vec2 q = suv;
           if (water) q += (vec2(noise(where.xz * 7.0), noise(where.xz * 7.0 + 9.7)) - 0.5) * 0.012;
           vec3 seen = k == 0 ? texture2D(reflA, q).rgb : (k == 1 ? texture2D(reflB, q).rgb : texture2D(reflC, q).rgb);
@@ -763,7 +764,8 @@ void main() {
     }
     /* Draw the scene again as seen in each chosen mirror or pool, into a picture the glass then shows. */
     function reflections(cam, width, height, chosen, outdoors) {
-      const rw = Math.max(1, width >> 1), rh = Math.max(1, height >> 1);
+      // drawn as finely as the picture itself, so a mirror is as sharp as what stands in front of it
+      const fit = Math.min(1, 2048 / Math.max(width, height)), rw = Math.max(1, Math.round(width * fit)), rh = Math.max(1, Math.round(height * fit));
       if (!reflect || reflect.w !== rw || reflect.h !== rh) {
         if (reflect) for (const r of reflect.items) { gl.deleteTexture(r.tex); gl.deleteFramebuffer(r.frame); gl.deleteRenderbuffer(r.depth); }
         reflect = { w: rw, h: rh, items: [0, 1, 2].map(() => {
@@ -808,7 +810,15 @@ void main() {
         gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), SUN);
         gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2); gl.uniform1i(gl.getUniformLocation(program, 'reflC'), 3);
         if (outdoors) paintGround();
+        if (sketchOn) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); }
         if (mesh.solid.length) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers.solid); point(); gl.drawArrays(gl.TRIANGLES, 0, mesh.solid.length / 10); }
+        if (sketchOn) { // the same ink lines as in front of the glass
+          gl.disable(gl.POLYGON_OFFSET_FILL);
+          put('plain', 1);
+          gl.uniform4f(gl.getUniformLocation(program, 'paint'), 0.13, 0.12, 0.11, 1);
+          if (mesh.lines && mesh.lines.length) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers.lines); point(); gl.drawArrays(gl.LINES, 0, mesh.lines.length / 10); }
+          put('plain', 0);
+        }
         drawFigure('walker');
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       });

@@ -943,3 +943,14 @@ test('a change of style is only ever to the same sort of thing, and really chang
   const slab = Lib.restyle(door, Lib.find('Louvred door, white'));
   assert.strictEqual(slab.leaf, Lib.find('Louvred door, white').leaf);
 });
+
+test('glass can be changed on whatever has it', () => {
+  const Mesh = require('../js/mesh3d.js');
+  const made = (name, extra) => Mesh.build([{ id: 'x', layer: 't', ...Lib.make(Lib.find(name), { x: 0, y: 0 }), ...extra }], { height: 2.6 });
+  for (const name of ['Window', 'Black steel glass door', 'Shaker glass wall cabinet']) {
+    assert.ok(made(name).panes > 0, `${name} has glass`);
+    const plain = made(name, { glass: 'clear' });
+    for (const glass of ['fluted', 'stained', 'mirror', 'frosted']) assert.notDeepStrictEqual(made(name, { glass }).clear, plain.clear, `${name} ${glass}`);
+  }
+  assert.strictEqual(made('Dining set for 4').panes, 0);
+});
