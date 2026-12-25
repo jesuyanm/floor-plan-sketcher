@@ -51,6 +51,18 @@
     ['Sliding door on a track, oak and frosted glass', 0.9, 'frosted', '#c09a6e', { style: 'barn' }], ['Bifold doors, louvred', 1.2, 'louvre', '#efede7', { style: 'bifold' }],
   ]) item(name, 'door', width, 0, { leaf, leafColour: colour, ...(extra || {}), words: [name.toLowerCase()] });
   item('Triple sliding door', 'sliding', 2.7, 0, { style: 'triple' });
+  /* Sliding doors with other faces, hung on a track inside the opening. */
+  for (const [name, width, leaf, colour, extra] of [
+    ['Sliding closet doors, mirrored', 1.8, 'mirror', '#d9dad6'], ['Sliding closet doors, mirrored, black frames', 1.8, 'mirror', '#2f2e2c', { hardware: 'black' }],
+    ['Sliding closet doors, white shaker', 1.5, 'shaker1', '#efede7'], ['Sliding closet doors, white, five panels', 1.5, 'shaker5', '#efede7'],
+    ['Sliding closet doors, louvred', 1.5, 'louvre', '#efede7'], ['Sliding closet doors, plain flat white', 1.5, 'flush', '#f1efea'],
+    ['Sliding doors, oak slats', 1.5, 'slats', '#bf9664', { hardware: 'black' }], ['Sliding doors, walnut slats', 1.5, 'slats', '#6e4d36', { hardware: 'brass' }],
+    ['Sliding doors, grooved greige', 1.5, 'grooves', '#c6bfb1', { hardware: 'black' }], ['Sliding doors, shoji paper, black frames', 1.8, 'shoji', '#2f2e2c'],
+    ['Sliding doors, shoji paper, pale wood', 1.8, 'shoji', '#c9ab7c'], ['Sliding doors, frosted glass', 1.8, 'frosted', '#efede7'],
+    ['Sliding doors, reeded glass, oak', 1.8, 'reededglass', '#c19a66', { hardware: 'brass' }], ['Sliding doors, black steel and glass', 1.8, 'steelgrid', '#2f2e2c', { hardware: 'black' }],
+    ['Sliding patio door, black frames', 1.8, 'glass', '#2f2e2c', { hardware: 'black' }], ['Sliding doors, French, 15 panes', 1.8, 'french15', '#efede7'],
+    ['Sliding closet doors, three panels, mirrored', 2.7, 'mirror', '#d9dad6', { style: 'triple' }], ['Sliding doors, three panels, oak slats', 2.7, 'slats', '#bf9664', { style: 'triple', hardware: 'black' }],
+  ]) item(name, 'sliding', width, 0, { leaf, leafColour: colour, ...(extra || {}), words: [name.toLowerCase(), 'sliding door'] });
   item('Open doorway', 'opening', 0.9, 0, typed('opening|doorway'));
   item('Wide opening', 'opening', 1.8, 0);
   item('Arched opening', 'opening', 1.2, 0, { style: 'arched', ...typed('arch|archway|arched doorway') });

@@ -4262,7 +4262,8 @@
     $('oe-panes-row').hidden = !window_;
     $('oe-glaze-row').hidden = !window_;
     $('oe-bars-row').hidden = !window_;
-    $('oe-leaf-row').hidden = window_ || d.type === 'sliding';
+    $('oe-leaf-row').hidden = window_;
+    if (d.type === 'sliding' && !d.leaf) $('oe-leaf').value = 'glass'; // the plain one is all glass
     for (const key of ['winShape', 'winBars', 'winTrim']) $(`oe-${key}-row`).hidden = !window_;
     $('opening-edit').showModal();
     paintOpeningPreview();
@@ -4287,7 +4288,8 @@
   for (const key of OE_KEYS) {
     $(`oe-${key}`).addEventListener('change', (e) => opening((d) => {
       const next = { ...d };
-      if (!e.target.value) delete next[key];
+      if (!e.target.value && key === 'leaf' && d.type === 'sliding') next.leaf = 'shaker';
+      else if (!e.target.value) delete next[key];
       else next[key] = key === 'panes' ? Number(e.target.value) : e.target.value;
       return next;
     }));

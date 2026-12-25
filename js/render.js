@@ -757,7 +757,7 @@
       return;
     }
     if (el.type === 'sliding') {
-      // two panels that overlap in the middle
+      // two panels that overlap in the middle (three are drawn above)
       const slid = 0.45 * (1 - share);
       for (const [from, to, k] of [[0, 0.55, -WALL / 6], [slid, slid + 0.55, WALL / 6]]) {
         path(ctx, [from, to].map((t) => G.add(G.add(el.a, G.mul(d, t)), G.mul(n, k))));

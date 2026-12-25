@@ -782,6 +782,25 @@
   function leaf(b3, a, b, thickness, y0, y1, el, colour) {
     const kind = el.leaf || 'shaker', span = G.dist(a, b);
     if (Doors.has(kind)) { Doors.place(b3, a, b, thickness, y0, y1, kind, colour); return; }
+    if (kind === 'mirror' || kind === 'shoji') { // a slim frame round a mirror, or a paper screen on a wooden grid
+      const u = G.unit(G.sub(b, a)), at = (s) => G.add(a, G.mul(u, s)), side = kind === 'shoji' ? 0.05 : 0.025;
+      const part = (s0, s1, lo, hi, t = thickness, c = colour, o) => slab(b3, at(s0), at(s1), t, lo, hi, c, o);
+      part(0, side, y0, y1); part(span - side, span, y0, y1);
+      part(side, span - side, y0, y0 + side * 1.6); part(side, span - side, y1 - side, y1);
+      if (kind === 'mirror') {
+        part(side, span - side, y0 + side * 1.6, y1 - side, thickness * 0.5, '#cfdade');
+        for (const s of [0.28, 0.4]) part(span * s, span * s + 0.006, y0 + 0.5, y1 - 0.35, thickness * 0.56, '#eef4f5', { bare: true }); // the light on it
+        return;
+      }
+      const foot = y0 + 0.36, inside = span - 2 * side;
+      part(side, span - side, y0 + side * 1.6, foot, thickness * 0.5); // the wooden skirt
+      part(side, span - side, foot, foot + 0.03);
+      part(side, span - side, foot + 0.03, y1 - side, thickness * 0.3, '#f3efe4', { bare: true });
+      const columns = Math.max(2, Math.round(inside / 0.2)), rows = Math.max(3, Math.round((y1 - foot) / 0.3));
+      for (let i = 1; i < columns; i++) part(side + (inside * i) / columns - 0.007, side + (inside * i) / columns + 0.007, foot, y1 - side, thickness * 0.62);
+      for (let j = 1; j < rows; j++) part(side, span - side, foot + ((y1 - side - foot) * j) / rows - 0.007, foot + ((y1 - side - foot) * j) / rows + 0.007, thickness * 0.62);
+      return;
+    }
     const framed = kind === 'shaker' || kind === 'shaker1' || kind === 'shaker5' || kind === 'half';
     if (framed && span > 0.25 && y1 - y0 > 0.8) {
       // stiles and rails standing proud of sunk panels, with a slim bead round each panel
@@ -891,9 +910,21 @@
       return;
     }
     if (el.type === 'sliding') {
-      const slid = 0.45 * (1 - M.doorOpen(el) / 100);
-      slab(b3, at(0, -0.025), at(0.55, -0.025), 0.03, 0, high, C.glass, { alpha: 0.45 });
-      slab(b3, at(slid, 0.025), at(slid + 0.55, 0.025), 0.03, 0, high, C.glass, { alpha: 0.45 });
+      const share = M.doorOpen(el) / 100, count = el.style === 'triple' ? 3 : 2, lap = 0.05 / width, each = (1 + (count - 1) * lap) / count;
+      const offsets = count === 3 ? [-0.036, 0, 0.036] : [-0.025, 0.025];
+      const face = el.leafColour || '#efede7', track = el.leaf === 'steelgrid' ? '#2f2e2c' : Doors.HARDWARE[el.hardware] || '#b9bbb8';
+      if (el.leaf) { // the head track the panels hang from and the guide along the floor
+        slab(b3, el.a, el.b, 0.11, high - 0.055, high, track);
+        slab(b3, el.a, el.b, 0.1, 0, 0.012, track);
+      }
+      offsets.forEach((k, i) => {
+        const x = i * (each - lap) * (1 - share);
+        if (!el.leaf) { slab(b3, at(x, k), at(x + each, k), 0.03, 0, high, C.glass, { alpha: 0.45 }); return; }
+        leaf(b3, at(x, k), at(x + each, k), 0.032, 0.014, high - 0.057, el, face);
+        // a finger pull sunk near the outer edge, seen from both sides
+        const pull = x + (i < count - 1 ? 0.045 / width : each - 0.045 / width);
+        slab(b3, at(pull - 0.011 / width, k), at(pull + 0.011 / width, k), 0.042, 0.92, 1.12, Doors.HARDWARE[el.hardware] || '#4a4845');
+      });
       return;
     }
     el = M.doorLeaf(el); // from here on, only the door itself: what was typed as its width
