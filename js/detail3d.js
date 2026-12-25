@@ -97,7 +97,10 @@
         box(-hw, -front, w, h + 0.008, y0, y0 + toe, c);
         box(-hw, -front, w, h + 0.018, y0, y0 + 0.022, c);
         box(-hw, -front, w, h + 0.014, y0 + toe - 0.012, y0 + toe, c);
-      } else if (toe) box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.04, y0, y0 + toe, C.black);
+      } else if (toe) {
+        box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.08, y0, y0 + toe, C.black);
+        box(-hw + 0.02, front - 0.06, w - 0.04, 0.05, y0, y0 + 0.004, C.black, { alpha: 0.6 });
+      }
     };
     const handle = (x, y0, tall = 0.1, z = front - 0.034) => box(x - 0.006, z, 0.012, 0.014, y0, y0 + tall, C.metal);
     const face = (u, uw, out, thick, y0, y1, c) => box(u, front - 0.025 + out, uw, thick, y0, y1, c);

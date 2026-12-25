@@ -1764,6 +1764,7 @@
   /* `elements` are those to show, `usual` the project's wall thickness. */
   function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0, flights = [] } = {}) {
     const b3 = builder(), up = builder();
+    elements = Kitchen.flush(elements); // cabinets nearly in line are drawn flush
     const met = Kitchen.joins(elements, height); // which cabinets share a countertop, and where a sink is set in one
     const fills = flatExtensions(elements, holes);
     holes = closeUp(holes, fills);

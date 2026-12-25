@@ -62,6 +62,32 @@
     return best ? { ...el, c: best.c, angle: best.angle } : el;
   }
 
+  /* Cabinets set down nearly in line are drawn exactly in line: backs level, fronts in one plane and no sliver of
+     a gap between them, so a plan laid out by hand still looks fitted. Only the copies returned are changed. */
+  function flush(elements) {
+    const out = elements.slice(), fits = (e) => e.c && topped(e) && !isCorner(e);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < out.length; i++) {
+        if (!fits(out[i])) continue;
+        for (let j = i + 1; j < out.length; j++) {
+          const a = out[i], b = out[j];
+          if (!fits(b) || Math.abs(wrap((b.angle || 0) - (a.angle || 0))) > 0.06) continue;
+          const p = local(a, b.c), side = Math.sign(p.x), gap = Math.abs(p.x) - (a.w + b.w) / 2;
+          const off = p.y - b.h / 2 + a.h / 2; // how far b's back stands from a's
+          if (gap < -0.05 || gap > 0.06 || Math.abs(off) > 0.08) continue;
+          const back = Math.min(-a.h / 2, -a.h / 2 + off), level = Math.abs(a.h - b.h) <= 0.045;
+          const deepA = level ? Math.max(a.h, b.h) : a.h, deepB = level ? deepA : b.h;
+          if (Math.abs(gap) < 0.001 && Math.abs(off) < 0.001 && deepA === a.h && deepB === b.h && b.angle === a.angle) continue;
+          const at = (x, y) => { const q = turned({ x, y }, a.angle || 0); return { x: a.c.x + q.x, y: a.c.y + q.y }; };
+          // each takes up half of the gap, so the far ends stay where they were put
+          out[j] = { ...b, angle: a.angle, h: deepB, w: b.w + gap / 2, c: at(side * (Math.abs(p.x) - gap / 4), back + deepB / 2) };
+          out[i] = { ...a, h: deepA, w: a.w + gap / 2, c: at(side * gap / 4, back + deepA / 2) };
+        }
+      }
+    }
+    return out;
+  }
+
   /* A corner cabinet brought into the corner of a room turns itself so that both walls are behind it. */
   function nook(el, elements, segments, thickness = 0.15, reach = 0.35) {
     if (!(el.type === 'furniture' && isCorner(el))) return el;
@@ -294,7 +320,11 @@
         [[hole.x + hole.w, hole.y + hole.d], [hole.x, hole.y + hole.d]], [[hole.x, hole.y + hole.d], [hole.x, hole.y]]]) edge(a, b);
     };
     /* The recessed base, run through to a neighbour so there is no notch between them. */
-    const toe = (x0 = -hw + (join.l ? 0 : 0.02), x1 = hw - (join.r ? 0 : 0.02), y1 = hd - 0.08) => box(x0, -hd + 0.02, x1, y1, 0, TOE, C.black, { quiet: true });
+    const toe = (x0 = -hw + (join.l ? 0 : 0.02), x1 = hw - (join.r ? 0 : 0.02), y1 = hd - 0.08) => {
+      box(x0, -hd + 0.02, x1, y1, 0, TOE, C.black, { quiet: true });
+      // the shade under the overhang: from standing height you see the floor there, not the recess itself
+      box(x0, y1, x1, hd - 0.012, 0, 0.004, C.black, { quiet: true, alpha: 0.6 });
+    };
 
     /* An open-topped cabinet: two sides, back and floor, so what is inside can be seen. */
     const shell = (z0 = TOE, z1 = TOP - SLAB) => {
@@ -1718,7 +1748,7 @@
     }
   }
 
-  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner, seams };
+  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner, seams, flush };
   if (typeof module !== 'undefined' && module.exports) module.exports = Kitchen;
   else root.Kitchen = Kitchen;
 })(typeof window !== 'undefined' ? window : globalThis);

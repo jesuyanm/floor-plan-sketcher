@@ -596,7 +596,7 @@
     ['bucket', 'Leather bucket chair', 'leather dining chair'], ['sled', 'Black leather chair, metal frame', 'black leather chair']]) {
     dine(name, 0.52, 0.55, { base: '', chair }, words);
   }
-  f('Shaker sink cabinet with farmhouse sink', 'sinkbase', 0.9, 0.62, 'farmhouse sink|shaker sink');
+  f('Shaker sink cabinet with farmhouse sink', 'sinkbase', 0.9, 0.6, 'farmhouse sink|shaker sink');
   f('Shaker cooktop cabinet', 'hobbase', 0.9, 0.62, 'shaker cooktop|gas cooktop cabinet');
   f('Shaker drawer base, 60 cm', 'drawerbase', 0.6, 0.6, 'drawer base');
   f('Oak oven tower, double oven', 'oventower', 0.75, 0.65, 'oven tower|double oven');
