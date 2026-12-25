@@ -779,3 +779,17 @@ h1 #home-button { display: block; }
 .elev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6px; }
 .elev-grid > label { min-width: 0; }
 .elev-grid input { width: 100%; }
+
+/* paint chips */
+.choice > div.palette, div.palette { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 10px; }
+div.palette[hidden] { display: none; }
+div.palette .swatch { width: 28px; height: 28px; min-width: 28px; min-height: 28px; flex: none; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+div.palette .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+div.palette .any { width: 28px; height: 28px; min-height: 28px; flex: none; padding: 0; border: 2px solid #fff; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1px var(--line); background: conic-gradient(#d9534f, #e8b84a, #6aa84f, #45a3c4, #6b6bd6, #c45aa8, #d9534f); cursor: pointer; }
+div.palette .any::-webkit-color-swatch-wrapper { padding: 0; }
+div.palette .any::-webkit-color-swatch { border: 0; opacity: 0; }
+div.palette .any.chosen { box-shadow: 0 0 0 3px var(--accent); }
+div.palette .any.chosen::-webkit-color-swatch { opacity: 1; }
+
+div.palette .dropper { width: 28px; height: 28px; min-width: 28px; min-height: 28px; flex: none; padding: 4px; border-radius: 50%; display: grid; place-items: center; background: #fff; }
+div.palette .dropper svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

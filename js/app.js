@@ -2043,8 +2043,62 @@
 
   /* ---------- colour, height, groups and lining up ---------- */
 
-  const FILLS = [['None', ''], ['Ivory', '#f4efe6'], ['Oak', '#c6a57c'], ['Greige', '#d8cebd'], ['Sage', '#c9cdb8'],
-    ['Taupe', '#a8998a'], ['Walnut', '#98775a'], ['Charcoal', '#4a4540']];
+  /* One paint chart for everything that can be coloured, with the device's own picker for any other colour. */
+  const PALETTE = [['White', '#fbfaf7'], ['Ivory', '#f4efe6'], ['Cream', '#efe4cc'], ['Linen', '#e8dfce'], ['Greige', '#d8cebd'], ['Sand', '#cdb99a'], ['Mushroom', '#b3a597'], ['Taupe', '#a8998a'],
+    ['Light grey', '#d4d5d3'], ['Stone grey', '#b9b7b0'], ['Grey', '#8e908f'], ['Charcoal', '#4a4540'], ['Black', '#2b2a29'], ['Light oak', '#d9bd93'], ['Oak', '#c6a57c'], ['Honey', '#b8894f'],
+    ['Walnut', '#98775a'], ['Dark walnut', '#5e4431'], ['Cherry', '#8a4a35'], ['Mint', '#bcd6c4'], ['Sage', '#c9cdb8'], ['Moss', '#9aa58c'], ['Olive', '#8a8a5c'], ['Deep green', '#56634f'],
+    ['Forest', '#3f5a43'], ['Emerald', '#2f6b55'], ['Powder blue', '#c5d8e4'], ['Sky blue', '#9cbdd4'], ['Dusty blue', '#7f98ac'], ['Teal', '#3e7377'], ['Navy', '#3d4a5e'], ['Ink blue', '#253049'],
+    ['Blush', '#e7c6bb'], ['Dusty rose', '#c79289'], ['Terracotta', '#b8694a'], ['Rust', '#9c4b30'], ['Red', '#a02c28'], ['Burgundy', '#6e2b36'], ['Plum', '#6b4a63'], ['Lilac', '#c3b4cf'],
+    ['Butter', '#f1dc9c'], ['Apricot', '#e3a878'], ['Ochre', '#b57f35'], ['Mustard', '#c99a2e']];
+  const FILLS = [['None', ''], ...PALETTE];
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const NONE = 'linear-gradient(135deg, #fff 44%, #b3261e 46%, #b3261e 54%, #fff 56%)';
+  /* A row of paint chips ending in "any colour". `pick(value)` is called with a chip's colour. */
+  function chips(box, list, pick) {
+    box.classList.add('palette');
+    box.replaceChildren(...list.map(([name, value]) => {
+      const b = control('button', { type: 'button', className: 'swatch', title: name, 'aria-label': name, 'aria-pressed': 'false' });
+      b.dataset.fill = value;
+      b.style.background = value || NONE;
+      b.addEventListener('click', () => pick(value));
+      return b;
+    }));
+    const any = control('input', { type: 'color', className: 'any', title: 'Any colour', 'aria-label': 'Any colour', value: '#8899aa' });
+    any.addEventListener('change', () => pick(any.value.toLowerCase()));
+    // the eyedropper: a colour taken from anything that can be seen
+    const drop = control('button', { type: 'button', className: 'dropper', title: 'Pick a colour from the screen', 'aria-label': 'Pick a colour from the screen' });
+    drop.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5l4 4M13 7l4 4-8.5 8.5-4.5 1 1-4.5zM15 5l1.6-1.6a2.1 2.1 0 013 0l1 1a2.1 2.1 0 010 3L19 9"/></svg>';
+    drop.addEventListener('click', () => {
+      if (window.EyeDropper) { // Chrome and Edge: anywhere on the screen, other windows included
+        new window.EyeDropper().open().then((r) => pick(r.sRGBHex.toLowerCase())).catch(() => {});
+        return;
+      }
+      // Safari keeps its eyedropper inside its own colour sheet
+      say('Tap the eyedropper at the top of the colour sheet, then tap the colour you want.');
+      any.click();
+    });
+    box.append(any, drop);
+  }
+  const press = (box, value) => {
+    for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(value !== null && b.dataset.fill === value));
+    const any = box.querySelector('.any'), own = HEX.test(value || '') && ![...box.querySelectorAll('button')].some((b) => b.dataset.fill === value);
+    if (HEX.test(value || '')) any.value = value;
+    any.classList.toggle('chosen', own);
+  };
+  /* A colour menu gets the chips under it, and accepts any colour they or the picker give. */
+  function paintChart(select) {
+    const native = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    const box = document.createElement('div');
+    const known = (value) => [...select.options].some((o) => o.value === value);
+    const allow = (value) => { if (HEX.test(value) && !known(value)) select.append(new Option((PALETTE.find(([, v]) => v === value) || ['Your colour'])[0], value)); };
+    Object.defineProperty(select, 'value', {
+      get: () => native.get.call(select),
+      set: (value) => { allow(value); native.set.call(select, value); press(box, value); },
+    });
+    chips(box, PALETTE, (value) => { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); });
+    select.addEventListener('change', () => press(box, select.value));
+    (select.closest('label') || select).after(box);
+  }
 
   function fillSelected(value) {
     commit(state.elements.map((e) => {
@@ -2061,7 +2115,7 @@
     const colourable = items.filter((e) => M.BOXED.includes(e.type) || e.type === 'room');
     $('sel-fill-row').hidden = !colourable.length;
     const shared = new Set(colourable.map((e) => e.fill || ''));
-    for (const b of $('sel-fills').children) b.setAttribute('aria-pressed', String(shared.size === 1 && shared.has(b.dataset.fill)));
+    press($('sel-fills'), shared.size === 1 ? [...shared][0] : null);
     $('sel-tall-row').hidden = !boxed;
     $('sel-lift-row').hidden = !boxed;
     $('sel-rest-row').hidden = !boxed || M.isGround(el);
@@ -2153,18 +2207,27 @@
   /* The walls, room edges and pieces at the same height that could stop `el` from getting wider. */
   function inTheWay(el) {
     const span = (o) => { const low = o.lift > 0 ? o.lift : 0; return [low, low + Math.max(0.02, heightOf(o))]; };
-    const [low, high] = span(el), edges = (pts) => pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
+    const [low, high] = span(el), usual = state.wallThickness || 0.1;
     const shapes = [];
+    // a wall stops things at its face, so it counts with its full thickness
+    const slab = (a, b, thick) => {
+      const u = G.unit(G.sub(b, a)), n = { x: (-u.y * thick) / 2, y: (u.x * thick) / 2 };
+      shapes.push([G.add(a, n), G.add(b, n), G.sub(b, n), G.sub(a, n)]);
+    };
+    // curtains and blinds hang in front of furniture: only walls and each other stop them, and they stop nothing else
+    const hangs = (o) => !!window.Curtains.DRAW[o.style], soft = hangs(el);
     for (const o of visible()) {
       if (o.id === el.id || o.sits === el.id) continue;
-      if (o.type === 'room') shapes.push(...edges(M.outline(o)));
-      else if (o.type === 'wall' || o.type === 'curve') {
-        const line = M.outline(o), t = (o.thick || state.wallThickness || 0.1) / 2;
-        for (let i = 1; i < line.length; i++) {
-          const a = line[i - 1], b = line[i], u = G.unit(G.sub(b, a)), n = { x: -u.y * t, y: u.x * t };
-          shapes.push([G.add(a, n), G.add(b, n), G.sub(b, n), G.sub(a, n)]);
-        }
+      if (o.type === 'room') {
+        if (o.zone) continue; // an open-plan area has no walls of its own
+        const curved = o.pts.some((p) => Math.abs(p.arc) >= 1), pts = curved ? M.outline(o) : o.pts;
+        pts.forEach((p, i) => slab(p, pts[(i + 1) % pts.length], p.t || usual));
+      } else if (o.type === 'wall' || o.type === 'curve') {
+        const line = M.outline(o);
+        for (let i = 1; i < line.length; i++) slab(line[i - 1], line[i], o.thick || usual);
       } else if (M.BOXED.includes(o.type) && !M.isGround(o)) {
+        if (soft !== hangs(o)) continue;
+        if (Math.max(o.w, o.h) < 0.35) continue; // a tap, a socket or an ornament is no obstacle
         const [from, to] = span(o);
         if (to > low + 0.01 && from < high - 0.01) shapes.push(M.outline(o));
       }
@@ -2188,13 +2251,8 @@
   });
 
   $('sel-show-name').addEventListener('change', (e) => setOnSelected('showName', e.target.checked));
-  $('sel-fills').replaceChildren(...FILLS.map(([name, value]) => {
-    const b = control('button', { type: 'button', className: 'swatch', title: name, 'aria-label': `${name} fill`, 'aria-pressed': 'false' });
-    b.dataset.fill = value;
-    b.style.background = value || 'linear-gradient(135deg, #fff 44%, #b3261e 46%, #b3261e 54%, #fff 56%)';
-    b.addEventListener('click', () => fillSelected(value));
-    return b;
-  }));
+  chips($('sel-fills'), FILLS, fillSelected);
+  for (const id of ['sel-cab-colour', 'sel-trim-colour', 'sel-ceiling-paint', 'sel-ceiling-trim', 'sel-cloth', 'fridge-finish', 'dish-finish', 'sink-bowl']) paintChart($(id));
 
   /* ---------- a room, with or without what is in it ---------- */
 

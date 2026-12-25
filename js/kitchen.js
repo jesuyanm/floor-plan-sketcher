@@ -286,7 +286,7 @@
   function dishwasher(t, z0, z1) {
     const { s, w, hw, hd, box, front, shell, rod, round, C } = t;
     const yf = hd - PROUD, finish = s.finish || 'steel', look = s.look || 'front', panel = finish === 'panel';
-    const face = panel ? C.wood : DISH[finish] || STEEL, metal = panel ? C.brass : finish === 'white' || finish === 'cream' ? DARKSTEEL : CHROME;
+    const face = panel ? C.wood : /^#/.test(finish) ? finish : DISH[finish] || STEEL, metal = panel ? C.brass : finish === 'white' || finish === 'cream' ? DARKSTEEL : CHROME;
     const slab = (lo, hi, y = yf) => (panel ? front(-hw + 0.004, w - 0.008, lo, hi, 'drawer', y) : box(-hw + 0.006, y, hw - 0.006, y + 0.022, lo, hi, face));
     const pull = (z, y = yf + 0.022) => {
       rod([-hw + 0.06, y + 0.038, z], [hw - 0.06, y + 0.038, z], 0.011, 0.011, metal);
@@ -456,7 +456,7 @@
     const { s, w, h, hw, hd, box, front, top, toe, shell, bowl, tap, join, C } = t;
     const type = s.type || 'under', yf = hd - PROUD, metal = METALS[s.tap] || C.brass;
     const apron = ['farm', 'farmdouble', 'farmlow', 'farmdrainer'].includes(type), round_ = type === 'bar' || type === 'round';
-    const material = type === 'integrated' ? C.marble : BOWLS[s.bowl] || (apron ? ENAMEL : STEEL);
+    const material = type === 'integrated' ? C.marble : /^#/.test(s.bowl) ? s.bowl : BOWLS[s.bowl] || (apron ? ENAMEL : STEEL);
     toe();
     shell(TOE, apron ? TOP - 0.3 : TOP - SLAB);
     const doorTop = apron ? TOP - 0.31 : TOP - SLAB - 0.008;
@@ -1105,7 +1105,7 @@
   function fridge(t) {
     const { el, s, w, h, hw, hd, box, rod, round, line, C } = t;
     const type = s.type || 'french', finish = s.finish || (type === 'retro' ? 'cream' : type === 'panel' ? 'panel' : 'steel');
-    const colour = finish === 'panel' ? C.wood : FRIDGE[finish] || STEEL, metal = finish === 'panel' ? C.brass : finish === 'steel' || finish === 'white' ? DARKSTEEL : CHROME;
+    const colour = finish === 'panel' ? C.wood : /^#/.test(finish) ? finish : FRIDGE[finish] || STEEL, metal = finish === 'panel' ? C.brass : finish === 'steel' || finish === 'white' ? DARKSTEEL : CHROME;
     const usual = FRIDGE_TALL[type] || 1.78, H = s.surround ? Math.min(usual, el.tall > 0 ? el.tall - 0.35 : usual) : el.tall > 0 ? el.tall : usual;
     const side = s.surround ? 0.04 : 0, x0 = -hw + side + (side ? 0.006 : 0), x1 = -x0, mid = (x0 + x1) / 2;
     const face = hd - 0.012, yf = face - 0.055; // doors stand in front of the cabinet box
