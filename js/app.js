@@ -3754,7 +3754,7 @@
 
   /* ---------- door and window editor ---------- */
 
-  const OE_KEYS = ['frame', 'panes', 'glaze', 'bars', 'leaf'];
+  const OE_KEYS = ['frame', 'panes', 'glaze', 'bars', 'leaf', 'winShape', 'winBars', 'winTrim'];
   let editing = null;
   function ensureThumbGl() {
     if (thumbGl) return;
@@ -3792,6 +3792,7 @@
     $('oe-glaze-row').hidden = !window_;
     $('oe-bars-row').hidden = !window_;
     $('oe-leaf-row').hidden = window_ || d.type === 'sliding';
+    for (const key of ['winShape', 'winBars', 'winTrim']) $(`oe-${key}-row`).hidden = !window_;
     $('opening-edit').showModal();
     paintOpeningPreview();
   }

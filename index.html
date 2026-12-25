@@ -528,7 +528,7 @@
       <label>Height <input type="text" id="oe-height" autocomplete="off" autocorrect="off" placeholder="Usual"></label>
       <label id="oe-sill-row">Height off the floor <input type="text" id="oe-sill" autocomplete="off" autocorrect="off" placeholder="Usual"></label>
       <label>Frame
-        <select id="oe-frame"><option value="">Usual</option><option value="white">White</option><option value="wood">Wood</option><option value="black">Black</option><option value="metal">Aluminium</option></select>
+        <select id="oe-frame"><option value="">Usual</option><option value="white">White</option><option value="wood">Wood</option><option value="black">Black</option><option value="metal">Aluminium</option><option value="walnut">Walnut</option><option value="bronze">Bronze</option><option value="navy">Navy</option><option value="sage">Sage</option><option value="red">Red</option></select>
       </label>
       <label id="oe-panes-row">Panes across
         <select id="oe-panes"><option value="">Usual</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
@@ -538,6 +538,15 @@
       </label>
       <label id="oe-bars-row">Bars in the glass
         <select id="oe-bars"><option value="">None</option><option value="cross">One cross</option><option value="grid">Grid of small panes</option></select>
+      </label>
+      <label id="oe-winShape-row">Shape
+        <select id="oe-winShape"><option value="">Rectangle</option><option value="arch">Arched top</option><option value="gothic">Pointed arch</option><option value="half">Half round</option><option value="round">Round or oval</option><option value="triangle">Triangle</option><option value="slope">Sloped top</option><option value="octagon">Octagon</option><option value="hexagon">Hexagon</option></select>
+      </label>
+      <label id="oe-winBars-row">Pattern
+        <select id="oe-winBars"><option value="">As above</option><option value="plain">Plain glass</option><option value="cross">One cross</option><option value="grid">Grid</option><option value="colonial">Colonial, six over six</option><option value="prairie">Prairie</option><option value="diamond">Diamond leaded</option><option value="craftsman">Craftsman</option><option value="radial">Spokes</option><option value="sunburst">Sunburst</option><option value="steel">Steel factory grid</option><option value="double">Two lights</option><option value="triple">Three lights</option><option value="transom">With a transom</option><option value="stained">Stained glass</option></select>
+      </label>
+      <label id="oe-winTrim-row">Outside and sill
+        <select id="oe-winTrim"><option value="">Nothing</option><option value="shutters">Shutters</option><option value="box">Flower box</option><option value="shutters box">Shutters and flower box</option><option value="awning">Awning</option><option value="seat">Window seat</option></select>
       </label>
       <label id="oe-leaf-row">Door leaf
         <select id="oe-leaf"><option value="">Shaker, two panels</option><option value="shaker1">Shaker, one panel</option><option value="shaker5">Shaker, five panels</option><option value="half">Shaker, half glass</option><option value="glass">Full glass</option><option value="flush">Plain flat</option><option value="sixpanel">Six panel</option><option value="archpanel">Arched panels</option><option value="craftsman">Craftsman</option><option value="french10">French, 10 panes</option><option value="french15">French, 15 panes</option><option value="frosted">Frosted glass</option><option value="reededglass">Reeded glass</option><option value="steelgrid">Black steel and glass</option><option value="steelarch">Black steel, arched</option><option value="lites3">Modern, three windows</option><option value="slimlite">Modern, slim window</option><option value="oval">Oval window</option><option value="fanlite">Fan window</option><option value="louvre">Louvred</option><option value="slats">Slatted wood</option><option value="planks">Plank</option><option value="zbrace">Barn, Z brace</option><option value="xbrace">Barn, X brace</option><option value="grooves">Grooved</option><option value="inlay">Brass inlay</option></select>
@@ -1198,6 +1207,7 @@
   <script src="js/plants.js"></script>
   <script src="js/curtains.js"></script>
   <script src="js/doors.js"></script>
+  <script src="js/windows.js"></script>
   <script src="js/hearths.js"></script>
   <script src="js/outdoors.js"></script>
   <script src="js/fittings.js"></script>

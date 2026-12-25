@@ -67,6 +67,27 @@
   item('High window', 'window', 1.2, 0, { style: 'high', ...typed('clerestory') });
   item('Louvre window', 'window', 0.9, 0, { style: 'louvre' });
   item('Glass block window', 'window', 1.2, 0, { style: 'block', ...typed('glass block') });
+  /* Other shapes and patterns: [name, width, height, sill, how it looks] */
+  for (const [name, width, tall, lift, extra] of [
+    ['Arched window', 1.2, 1.6, 0.7, { winShape: 'arch' }], ['Arched window, colonial', 1.2, 1.6, 0.7, { winShape: 'arch', winBars: 'colonial' }],
+    ['Arched window, black steel', 1.5, 2.3, 0.05, { winShape: 'arch', winBars: 'steel', frame: 'black' }], ['Arched window, wood', 1.0, 1.5, 0.8, { winShape: 'arch', winBars: 'double', frame: 'wood' }],
+    ['Pointed arch window', 0.9, 1.6, 0.8, { winShape: 'gothic', winBars: 'diamond', frame: 'black' }], ['Pointed arch window, stained glass', 0.9, 1.7, 0.8, { winShape: 'gothic', winBars: 'stained', frame: 'walnut' }],
+    ['Round window', 0.8, 0.8, 1.3, { winShape: 'round', winBars: 'plain' }], ['Round window, spokes', 1.0, 1.0, 1.2, { winShape: 'round', winBars: 'radial' }],
+    ['Round window, black cross', 0.9, 0.9, 1.25, { winShape: 'round', winBars: 'cross', frame: 'black' }], ['Oval window', 0.7, 1.0, 1.1, { winShape: 'round', winBars: 'plain' }],
+    ['Half round window, sunburst', 1.2, 0.6, 1.7, { winShape: 'half', winBars: 'sunburst' }], ['Triangle gable window', 1.8, 0.9, 1.5, { winShape: 'triangle', winBars: 'double', frame: 'black' }],
+    ['Sloped top window', 1.4, 1.6, 0.7, { winShape: 'slope', winBars: 'plain', frame: 'black' }], ['Octagon window', 0.8, 0.8, 1.3, { winShape: 'octagon', winBars: 'prairie' }],
+    ['Hexagon window', 1.0, 0.85, 1.3, { winShape: 'hexagon', winBars: 'plain', frame: 'black' }],
+    ['Colonial window, six over six', 1.0, 1.4, 0.8, { winBars: 'colonial' }], ['Prairie window', 1.2, 1.3, 0.85, { winBars: 'prairie', frame: 'walnut' }],
+    ['Diamond leaded window', 1.0, 1.2, 0.9, { winBars: 'diamond', frame: 'black' }], ['Craftsman window', 1.1, 1.3, 0.85, { winBars: 'craftsman', frame: 'wood' }],
+    ['Black steel window', 1.8, 1.6, 0.6, { winBars: 'steel', frame: 'black' }], ['Black steel window, floor to ceiling', 2.4, 2.4, 0.05, { winBars: 'steel', frame: 'black' }],
+    ['Floor to ceiling window', 1.8, 2.4, 0.05, { winBars: 'double', frame: 'black' }], ['Window with transom', 1.8, 1.8, 0.5, { winBars: 'transom' }],
+    ['Three light window', 2.1, 1.3, 0.8, { winBars: 'triple' }], ['Stained glass window', 0.8, 1.2, 1.0, { winBars: 'stained', frame: 'wood' }],
+    ['Window, navy frame', 1.2, 1.2, 0.9, { winBars: 'grid', frame: 'navy' }], ['Window, sage frame', 1.2, 1.2, 0.9, { winBars: 'cross', frame: 'sage' }],
+    ['Window with shutters', 1.1, 1.3, 0.85, { winBars: 'colonial', winTrim: 'shutters' }], ['Window with blue shutters', 1.1, 1.3, 0.85, { winBars: 'cross', winTrim: 'shutters', shutterColour: '#3f5c7a' }],
+    ['Window with flower box', 1.2, 1.2, 0.9, { winBars: 'grid', winTrim: 'box' }], ['Window with shutters and flower box', 1.1, 1.2, 0.9, { winBars: 'cross', winTrim: 'shutters box', shutterColour: '#8d3428' }],
+    ['Window with striped awning', 1.4, 1.2, 0.9, { winBars: 'double', winTrim: 'awning', shutterColour: '#a5533a' }], ['Window with window seat', 1.8, 1.4, 0.7, { winBars: 'triple', winTrim: 'seat' }],
+    ['Arched window with window seat', 1.6, 1.7, 0.6, { winShape: 'arch', winBars: 'grid', winTrim: 'seat' }],
+  ]) item(name, 'window', width, 0, { ...extra, tall, lift, words: [name.toLowerCase().replace(/,/g, '')] });
   f("Curtain panel, sheer linen", 'appliance', 0.66, 0.123, "curtain|drape|sheer curtain");
 
   group = 'Bedroom';
@@ -1412,7 +1433,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const base = { type: entry.type, label: '' };
     if (entry.style) base.style = entry.style;
     if (entry.fill) base.fill = entry.fill;
-    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame']) if (entry[key]) base[key] = entry[key];
+    for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour']) if (entry[key]) base[key] = entry[key];
+    if (entry.type === 'window') { if (entry.tall) base.tall = entry.tall; if (entry.lift !== undefined) base.lift = entry.lift; }
     if (entry.stair) base.stair = { ...entry.stair };
     if (entry.cab) base.cab = entry.cab;
     if (entry.front) base.front = entry.front;

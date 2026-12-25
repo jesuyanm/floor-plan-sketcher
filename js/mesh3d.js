@@ -13,6 +13,7 @@
   const St = node ? require('./stairs.js') : root.Stairs;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Doors = node ? require('./doors.js') : root.Doors;
+  const Windows = node ? require('./windows.js') : root.Windows;
   const Fl = node ? require('./floors.js') : root.Floors;
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
@@ -267,7 +268,8 @@
         tri(to, p, r, s, unit, c, shade);
       };
       for (const side of [1, -1]) {
-        face(corner(a, side, a.lo), corner(b, side, b.lo), corner(b, side, b.hi), corner(a, side, a.hi));
+        const [p, q] = side > 0 ? [a, b] : [b, a]; // wound so that each face looks outward, and is lit that way
+        face(corner(p, side, p.lo), corner(q, side, q.lo), corner(q, side, q.hi), corner(p, side, p.hi));
         edge(pen, corner(a, side, a.hi), corner(b, side, b.hi));
         edge(pen, corner(a, side, a.lo), corner(b, side, b.lo));
       }
@@ -555,7 +557,7 @@
     /* The inked edges of the solid part: along the top, up each end, and round each opening. */
     function outlineWall() {
       const top = low ? Math.min(half, tall) : stop || tall;
-      const gaps = gapsIn(a, b, thickness, openings).map((g) => { const [lo, hi] = heights(g.o, tall); return { from: g.from, to: g.to, lo: Math.min(lo, top), hi: Math.min(hi, top), spring: g.o.style === 'arched' && !low && !stop && !lo ? arch(g.to - g.from, hi).spring : 0 }; });
+      const gaps = gapsIn(a, b, thickness, openings).map((g) => { const [lo, hi] = heights(g.o, tall); return { from: g.from, to: g.to, lo: Math.min(lo, top), hi: Math.min(hi, top), spring: g.o.style === 'arched' && !low && !stop && !lo ? arch(g.to - g.from, hi).spring : 0, curved: Windows.shaped(g.o) && !low && !stop }; });
       const point = (f, s, y) => { const p = on(f, s); return [p.x, y, p.y]; };
       const draw = (f, s0, y0, s1, y1) => b3.line3(point(f, s0, y0), point(f, s1, y1));
       const across = (s, y) => b3.line3(point(faces[0], s, y), point(faces[1], s, y));
@@ -568,14 +570,14 @@
       for (const f of faces) {
         for (const [s0, s1] of runs) if (s1 - s0 > 0.005) draw(f, s0, top, s1, top);
         for (const g of gaps) {
-          if (g.hi - g.lo < 0.01) continue;
+          if (g.hi - g.lo < 0.01 || g.curved) continue; // a shaped window is inked round its own outline
           // an arched head is inked with the curve itself, so its sides stop where the curve starts
           for (const s of [g.from, g.to]) if (s > 0.005 && s < span - 0.005) draw(f, s, g.lo, s, g.spring || g.hi);
           if (g.lo > 0.01) draw(f, g.from, g.lo, g.to, g.lo);
           if (!g.spring && g.hi < top - 0.01) draw(f, g.from, g.hi, g.to, g.hi);
         }
       }
-      for (const g of gaps) for (const s of [g.from, g.to]) for (const y of [g.lo, g.spring || g.hi]) if (y > 0.01 && y < top - 0.01) across(s, y);
+      for (const g of gaps.filter((g) => !g.curved)) for (const s of [g.from, g.to]) for (const y of [g.lo, g.spring || g.hi]) if (y > 0.01 && y < top - 0.01) across(s, y);
       for (const [s, way] of [[0, 1], [span, -1]]) {
         across(s, top);
         // the upright corners are kept back until it is known whether another wall carries straight on from here
@@ -601,6 +603,17 @@
         }
         crown(from, gap.to);
       } else piece(from, gap.to, high, tall);
+      if (Windows.shaped(gap.o) && !open && build !== 'half' && build !== 'halfglass' && !stop && gap.to - from > 0.1) { // the wall fills in round the shape
+        const wide = gap.to - gap.from, middle = (s) => G.mid(on(faces[0], s), on(faces[1], s)), ts = Windows.cuts(gap.o);
+        const at_ = (t) => ({ s: gap.from + wide * t, y: Windows.edge(gap.o, t, wide, low, high) });
+        for (let i = 0; i + 1 < ts.length; i++) {
+          const a = at_(ts[i]), b = at_(ts[i + 1]), end = (p, lo, hi) => ({ ...middle(p.s), lo, hi });
+          b3.beam(end(a, a.y[1], high), end(b, b.y[1], high), thickness, C.wall, { bare: true });
+          b3.beam(end(a, low, a.y[0]), end(b, low, b.y[0]), thickness, C.wall, { bare: true });
+          for (const f of faces) for (const k of [0, 1]) { const p = on(f, a.s), q = on(f, b.s); b3.line3([p.x, a.y[k], p.y], [q.x, b.y[k], q.y]); }
+        }
+        for (const t of [0, 1]) { const p = at_(t); if (p.y[1] - p.y[0] > 0.05) for (const f of faces) { const q = on(f, p.s); b3.line3([q.x, p.y[0], q.y], [q.x, p.y[1], q.y]); } }
+      }
       at = Math.max(at, gap.to);
     }
     piece(at, span, 0, tall);
@@ -615,7 +628,7 @@
     b3.prism([G.add(a, n), G.add(b, n), G.sub(b, n), G.sub(a, n)], y0, y1, colour, options);
   }
 
-  const FRAMES = { white: C.frame, wood: C.wood, black: C.black, metal: C.metal };
+  const FRAMES = { white: C.frame, wood: C.wood, black: C.black, metal: C.metal, walnut: '#6e4d36', navy: '#2f4059', sage: '#8f9d85', red: '#8d3428', bronze: '#5d4a39' };
   /* A door leaf: solid, with raised panels, half glazed or all glass. */
   function leaf(b3, a, b, thickness, y0, y1, el, colour) {
     const kind = el.leaf || 'shaker', span = G.dist(a, b);
@@ -688,7 +701,7 @@
         const end = (t) => ({ ...at(t), lo: curve.at(t) - bend, hi: curve.at(t) + 0.005 });
         b3.beam(end(i / ARCH), end((i + 1) / ARCH), depth, frameColour);
       }
-    } else if (el.style !== 'garage' && width > 0.2) {
+    } else if (el.style !== 'garage' && width > 0.2 && !Windows.shaped(el)) {
       const depth = 0.17; // the casing stands a little proud of the wall on both sides
       slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, high + 0.02, frameColour);
       slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, depth, low, high + 0.02, frameColour);
@@ -703,6 +716,7 @@
       }
     }
     if (el.type === 'opening') return;
+    if (Windows.has(el)) { Windows.place(b3, el, el.a, el.b, low, high, FRAMES[el.frame] || C.frame); return; }
     if (el.type === 'window' && shapedWindow(b3, el, { low, high, width, u, n, at })) return;
     if (el.type === 'window') {
       const frame = FRAMES[el.frame] || C.frame, glazed = { double: 0.48, triple: 0.56 }[el.glaze] || 0.4;
