@@ -1111,11 +1111,14 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   group = 'Outdoor';
   f('Patio set for 4', 'patioset', 2.1, 2.1, 'patio set');
   f('Sun lounger', 'lounger', 0.7, 1.95, 'lounger|sun lounger');
+  f('Sun lounger, rattan', 'lounger', 0.7, 1.95, 'rattan lounger', { unit: { kind: 'rattan' } });
   f('Deck chair', 'deckchair', 0.7, 0.8, 'deck chair');
   f('Porch swing', 'porchswing', 1.5, 0.7, 'porch swing');
   f('Parasol', 'parasol', 2.4, 2.4, 'parasol|umbrella', up(2.2));
+  f('Cantilever parasol', 'parasol', 2.6, 2.6, 'offset umbrella|cantilever umbrella', { ...up(2.2), unit: { kind: 'side' } });
   f('Grill', 'grill', 1.3, 0.6, 'grill|bbq');
   f('Fire pit', 'firepit', 1.0, 1.0, 'fire pit');
+  f('Fire bowl, steel', 'firepit', 0.9, 0.9, 'fire bowl', { unit: { kind: 'bowl' } });
   f('Shed', 'shed', 3.0, 2.4, 'shed');
   f('Pergola', 'pergola', 3.6, 3.0, 'pergola', up(2.4));
   f('Fence panel', 'fence', 2.4, 0.1, 'fence');
@@ -1294,6 +1297,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Lectern', 'lectern', 0.6, 0.5, 'lectern|podium|pulpit');
   f('Display plinth', 'plinth', 0.5, 0.5, 'plinth|pedestal|sculpture stand|display stand');
   f('Christmas tree', 'xmastree', 1.2, 1.2, 'christmas tree|holiday tree|xmas tree', { round: true });
+  f('Christmas tree, frosted', 'xmastree', 1.2, 1.2, 'snowy tree|flocked tree', { round: true, unit: { kind: 'snowy' } });
   f('Meditation cushion', 'zafu', 0.5, 0.5, 'meditation cushion|zafu|floor cushion', { round: true });
   f('Terrarium', 'terrarium', 0.8, 0.4, 'terrarium|reptile tank|vivarium');
   f('Mudroom bench with cubbies', 'mudbench', 1.4, 0.45, 'mudroom bench|shoe bench|entry bench|hall tree');
