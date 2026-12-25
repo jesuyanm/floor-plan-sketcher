@@ -588,6 +588,7 @@
           <button type="button" data-camera="mine" aria-pressed="true">My eyes</button>
           <button type="button" data-camera="behind" aria-pressed="false">Behind me</button>
         </div>
+        <label>Person <select id="three-who"></select></label>
         <label>Your height <select id="three-person"></select></label>
         <button type="button" id="three-tour" aria-pressed="false">Walk me through</button>
       </div>
@@ -932,9 +933,10 @@
         <label id="stair-run0-row" class="m"><span id="stair-run0-name"></span><input type="text" id="stair-run0"></label>
         <label id="stair-run1-row" class="m"><span id="stair-run1-name"></span><input type="text" id="stair-run1"></label>
         <p class="m"><span>Space it takes on the floor</span><output id="stair-footprint"></output></p>
-        <div id="stair-left-row"><h4>Left side going up</h4><div id="stair-left" class="picks" role="group" aria-label="Left side"></div></div>
-        <div id="stair-right-row"><h4>Right side going up</h4><div id="stair-right" class="picks" role="group" aria-label="Right side"></div></div>
+        <div id="stair-left-row"><h4>Left side going up</h4><div id="stair-left" class="picks" role="group" aria-label="Left side"></div><label id="stair-left-below-row" class="row"><input type="checkbox" id="stair-left-below"> Wall under this side, down to the floor</label></div>
+        <div id="stair-right-row"><h4>Right side going up</h4><div id="stair-right" class="picks" role="group" aria-label="Right side"></div><label id="stair-right-below-row" class="row"><input type="checkbox" id="stair-right-below"> Wall under this side, down to the floor</label></div>
         <div id="stair-style-row"><h4>Railing style</h4><div id="stair-style" class="picks" role="group" aria-label="Railing style"></div></div>
+        <label class="row"><input type="checkbox" id="stair-guard"> Matching guardrail round the opening upstairs</label>
         <h4>Underneath</h4><div id="stair-under" class="picks" role="group" aria-label="Underneath"></div>
         <h4>Carpet runner</h4><div id="stair-runner" class="picks runner" role="group" aria-label="Carpet runner"></div>
         <label id="stair-risers-row" class="row"><input type="checkbox" id="stair-risers"> Closed risers</label>
@@ -1040,7 +1042,19 @@
       <div id="sel-cab-row" class="choice" hidden>
         <label>Cabinet moulding <select id="sel-cab"><option value="">Usual</option><option value="none">No crown</option><option value="full">Crown, light rail and plinth</option><option value="ceiling">Panel and crown to the ceiling</option><option value="stacked">Second cabinet on top, to the ceiling</option></select></label>
         <label>Cabinet colour <select id="sel-cab-colour"></select></label>
-        <label>Handles and hardware <select id="sel-pulls"><option value="">Brass</option><option value="black">Black</option></select></label>
+      </div>
+      <div id="sel-hw-row" class="choice" hidden>
+        <label>Handle style <select id="sel-pull-style"><option value="">Bar pull</option><option value="knob">Round knob</option><option value="tbar">T-bar knob</option><option value="cup">Cup pull</option><option value="edge">Slim edge pull</option><option value="none">No handles, push to open</option></select></label>
+        <label>Handle size <select id="sel-pull-size"><option value="small">Small</option><option value="">Standard</option><option value="large">Large</option><option value="full">Extra long</option></select></label>
+        <label>Handle position <select id="sel-pull-at"><option value="">Usual place</option><option value="middle">Middle of doors</option><option value="across">Lying across doors</option><option value="top">High on drawers</option><option value="double">Two on wide drawers</option></select></label>
+        <label>Handle texture <select id="sel-pull-texture"><option value="">Smooth</option><option value="knurled">Knurled</option><option value="ribbed">Ribbed</option><option value="leather">Leather wrapped</option></select></label>
+        <label>Handle colour <select id="sel-pulls"><option value="">Brass</option><option value="black">Matte black</option><option value="chrome">Polished chrome</option><option value="nickel">Brushed nickel</option><option value="bronze">Aged bronze</option><option value="gold">Satin gold</option><option value="copper">Copper</option><option value="white">White</option><option value="oak">Wood</option></select></label>
+        <label>Cabinet texture <select id="sel-cab-mat"><option value="">As drawn</option><option value="plain">Smooth paint</option><option value="grain">Wood grain</option><option value="stone">Stone</option><option value="metal">Metal</option><option value="gloss">High gloss</option><option value="leather">Leather</option><option value="limestone">Limestone</option></select></label>
+      </div>
+      <div id="sel-gaps-row" class="choice" hidden>
+        <label id="sel-shelf-n-row">Number of shelf spaces <select id="sel-shelf-n"></select></label>
+        <div id="sel-gaps" class="gaps" role="group" aria-label="Space above each shelf"></div>
+        <button type="button" id="sel-gaps-even">Space them evenly</button>
       </div>
       <div id="sel-front-row" class="choice" hidden>
         <label>Door and drawer fronts <select id="sel-front"><option value="">Shaker</option><option value="flat">Flat slab</option><option value="fluted">Fluted</option><option value="flutedmarble">Fluted marble</option><option value="frosted">Frosted glass doors</option><option value="mirror">Mirror doors</option></select></label>

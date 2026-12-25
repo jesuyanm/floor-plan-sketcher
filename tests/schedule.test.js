@@ -15,7 +15,7 @@ test('cabinets and islands are listed left to right with their sizes and fronts'
     make('Leather sofa, cognac', 0),
   ], help);
   assert.deepStrictEqual(rows.map((r) => r[1]), ['Sink cabinet with drawers', 'Pantry wall, drawers below, doors above', 'Island, waterfall edges']);
-  assert.deepStrictEqual(rows[0].slice(3, 6), ['900', '620', '900']);
+  assert.deepStrictEqual(rows[0].slice(3, 6), ['914', '610', '900']);
   assert.match(rows[0][8], /2 drawers a stack; under-mounted sink/);
   assert.match(rows[1][8], /drawers below, doors above; 3 drawers a stack; lower section to 900/);
   assert.strictEqual(rows[2][7], 'Sage green');

@@ -1051,7 +1051,9 @@
     }
     if (opts.under) { // the floor below, faint over this one, to line things up with
       ctx.save();
-      ctx.globalAlpha = 0.18;
+      // only what runs up through this floor is left: drawn plainly enough to be seen on its own
+      const through = (e) => root.Stairs.is(e) || /^(steelcolumn|chimney|lift)$/.test(e.style || '');
+      ctx.globalAlpha = opts.under.every(through) ? 0.55 : 0.18;
       // the floor below does not show through floor built over its stairs
       for (const el of state.elements.filter((e) => e.style === 'floorfill' && e.c)) {
         const box = root.Stairs.floorShape(el);
@@ -1061,7 +1063,7 @@
         ctx.closePath();
         ctx.clip('evenodd');
       }
-      drawElements(ctx, { ...state, show: {} }, view, opts.under.map((e) => (e.type === 'room' ? { ...e, label: '', fill: '' } : e)).filter((e) => ['room', 'wall', 'curve', 'door', 'sliding', 'opening', 'window', 'stairs'].includes(e.type) || e.type === 'furniture' && root.Stairs.is(e)));
+      drawElements(ctx, { ...state, show: {} }, view, opts.under.map((e) => (e.type === 'room' ? { ...e, label: '', fill: '' } : e)).filter((e) => ['room', 'wall', 'curve', 'door', 'sliding', 'opening', 'window', 'stairs'].includes(e.type) || through(e)));
       ctx.restore();
     }
   }

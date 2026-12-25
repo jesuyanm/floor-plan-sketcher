@@ -10,10 +10,11 @@
   const RAIL_STYLES = [['spindles', 'Black square spindles'], ['wood', 'Wood spindles'], ['glass', 'Glass panels'], ['cable', 'Cables'], ['bars', 'Black flat rails'], ['slats', 'Tall wood slats'],
     ['solid', 'Half wall'], ['handrail', 'Posts, no bars']];
   const WALLS = [['none', 'No walls'], ['left', 'Left side'], ['right', 'Right side'], ['both', 'Both sides']];
-  const UNDER = [['sides', 'Side boards'], ['closed', 'Walled in underneath'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
+  const UNDER = [['sides', 'Stairs showing'], ['drywall', 'Drywalled, flat slope'], ['closed', 'Filled in to the floor'], ['spine', 'One centre beam'], ['float', 'Floating treads']];
   const PIECES = [['treads', 'Treads', '#c6a57c'], ['risers', 'Risers', '#f4f2ee'], ['sides', 'Side boards or beam', '#f4f2ee'],
     ['handrail', 'Handrail', '#c6a57c'], ['balusters', 'Railing infill', '#2e2c2a'], ['posts', 'Newel posts', '#c6a57c']];
   const RAIL = 0.9, THICK = 0.045, NOSE = 0.025, WALL_THICK = 0.1;
+  const SOFFIT = 0.1; // how far a drywalled underside hangs below the inside corners of the steps
   /* The usual house stair: a 7" riser and an 11" tread. CODE is what the National Building Code, Alberta Edition
      (Part 9, stairs inside a home, as applied in Edmonton) allows: risers 125 to 200 mm, treads 255 to 355 mm, at
      least 860 mm wide, no flight climbing more than 3.7 m, and winders turning at most 90 degrees a set, each
@@ -37,7 +38,7 @@
       width: s.width >= 0.4 && s.width <= 4 ? s.width : 0,
       riser: s.riser >= 0.1 && s.riser <= 0.3 ? s.riser : RISE,
       tread: s.tread >= 0.15 && s.tread <= 0.6 ? s.tread : TREAD,
-      rail: pick(s.rail, RAILS), walls: pick(s.walls, WALLS), style: pick(s.style, RAIL_STYLES), under: pick(s.under, UNDER),
+      rail: pick(s.rail, RAILS), walls: pick(s.walls, WALLS), below: pick(s.below, WALLS), guard: !!s.guard, style: pick(s.style, RAIL_STYLES), under: pick(s.under, UNDER),
       nosing: s.nosing !== false, down: !!s.down, reverse: !!s.reverse, // foot and top swapped over
       // treads below the turn of an L, when chosen; none at all puts the turn right at the foot
       split: Number.isFinite(s.split) && s.split >= 0 ? Math.round(s.split) : null,
@@ -447,7 +448,9 @@
     const wanted = onSide(o.rail), walls = rails.filter(onSide(o.walls));
     rails = rails.map((r) => (walls.includes(r) ? { ...r, wall: true } : r));
     for (const s of steps) if (!s.poly) s.poly = [...s.left, ...[...s.right].reverse()];
-    return { kind, o, height, steps, walls, rails: rails.filter(wanted), risers, rise: height / risers, going };
+    // walls that stop at the underside of the steps, on the sides that have no wall running right up
+    const below = o.under === 'closed' ? [] : ['left', 'right'].filter((side) => (o.below === 'both' || o.below === side) && !walls.some((w) => w.side === side));
+    return { kind, o, height, steps, walls, below, rails: rails.filter(wanted), risers, rise: height / risers, going };
   }
 
   /* The middle line a climber follows, for the arrow on the plan. */
@@ -528,6 +531,12 @@
       ctx.stroke();
     }
     ctx.restore();
+    for (const name of plan.below) { // under the steps, so drawn dashed
+      ctx.save();
+      ctx.setLineDash([line * 6, line * 4]);
+      for (const s of plan.steps) if (s.left) stroke(...inset(s[name], name, WALL_THICK).map(pair));
+      ctx.restore();
+    }
     for (const rail of plan.rails) {
       if (on('handrail')) for (const by of [0.025, 0.075]) stroke(...inset(rail.pts, rail.side, by).map(pair));
       if (on('posts') && !rail.wall && plan.o.style !== 'slats') for (const p of posts(inset(rail.pts, rail.side, 0.05))) face([p.x - 0.045, p.y - 0.045], [p.x + 0.045, p.y - 0.045], [p.x + 0.045, p.y + 0.045], [p.x - 0.045, p.y + 0.045]);
@@ -571,7 +580,7 @@
   /* `kit` draws in the item's axes: prism(points, y0, y1, colour, options) and beam(a, b, wide, colour, options),
      where a and b are {x, y, lo, hi}; kit.piece(id, fn) draws fn only while that piece is wanted. */
   function solid(el, kit) {
-    const plan = layout(el), { o, rise, steps } = plan, { C, prism, beam, piece, stroke } = kit;
+    const plan = layout(el), { o, rise, steps } = plan, { C, prism, beam, quad, piece, stroke } = kit;
     const open = o.under === 'spine' || o.under === 'float';
     const round = (p, r, y0, y1, colour, sides = 6, options) => prism(Array.from({ length: sides }, (_, i) =>
       P(p.x + Math.cos((i / sides) * Math.PI * 2) * r, p.y + Math.sin((i / sides) * Math.PI * 2) * r)), y0, y1, colour, options);
@@ -621,6 +630,57 @@
       if (o.under === 'spine') piece('sides', () => {
         const a = mid(...front), b = mid(...back);
         beam({ ...a, lo: floor(z - rise - 0.24), hi: floor(z - rise - THICK) + 0.001 }, { ...b, lo: floor(z - 0.24), hi: z - THICK }, 0.14, C.darkwood);
+      });
+    }
+
+    /* The line the flat underside follows: at the front of a step a riser and the framing below it, at the back a
+       riser higher. A landing is level. `path` points come with how far along the step they are. */
+    const along = (path) => {
+      const at = [0];
+      for (let i = 1; i < path.length; i++) at.push(at[i - 1] + len(sub(path[i], path[i - 1])));
+      return path.map((p, i) => ({ p, t: at[i] / (at[at.length - 1] || 1) }));
+    };
+    const soffit = (s, t) => floor(s.k * rise - SOFFIT - (s.landing ? rise / 2 : rise * (1 - t)));
+    const up = (p, z) => ({ x: p.x, y: p.y, z });
+
+    if (o.under === 'drywall') piece('sides', () => {
+      for (const s of steps) {
+        const sides = s.left ? [along(s.left), along(s.right)] : null;
+        if (!sides) { prism(s.poly, soffit({ ...s, landing: true }, 0), s.k * rise - THICK, wall, { bare: true, under: true, flat: true }); continue; }
+        const [left, right] = sides;
+        quad([...left.map((q) => up(q.p, soffit(s, q.t))), ...[...right].reverse().map((q) => up(q.p, soffit(s, q.t)))], wall);
+        for (const path of sides) { // the boxed side, from the underside up to the tread
+          for (let i = 0; i + 1 < path.length; i++) {
+            const a = path[i], b = path[i + 1];
+            if (len(sub(b.p, a.p)) < 1e-4) continue;
+            quad([up(a.p, soffit(s, a.t)), up(b.p, soffit(s, b.t)), up(b.p, s.k * rise - THICK), up(a.p, s.k * rise - THICK)], wall);
+            stroke(a.p, soffit(s, a.t), b.p, soffit(s, b.t));
+          }
+        }
+      }
+    });
+
+    // a wall on one side only, from the floor up to the underside of the steps
+    for (const name of plan.below) {
+      const sided = steps.filter((s) => s.left);
+      sided.forEach((s, n) => {
+        const path = along(s[name]), inner = along(inset(s[name], name, WALL_THICK));
+        const top = (t) => (o.under === 'drywall' ? soffit(s, t) : floor(s.k * rise - THICK));
+        for (let i = 0; i + 1 < path.length; i++) {
+          const a = path[i], b = path[i + 1], c = inner[i], d = inner[i + 1];
+          if (len(sub(b.p, a.p)) < 1e-4) continue;
+          const foot = Math.min(clear([a.p, b.p, d.p, c.p]), top(a.t), top(b.t));
+          if (Math.max(top(a.t), top(b.t)) - foot < 0.02) continue;
+          for (const [p, q] of [[a, b], [c, d]]) quad([up(p.p, foot), up(q.p, foot), up(q.p, top(q.t)), up(p.p, top(p.t))], wall);
+          if (o.under !== 'drywall') stroke(a.p, top(a.t), b.p, top(b.t));
+          stroke(a.p, foot, b.p, foot);
+          if (n === 0 && i === 0) { quad([up(a.p, foot), up(c.p, foot), up(c.p, top(c.t)), up(a.p, top(a.t))], wall); stroke(a.p, foot, a.p, top(a.t)); }
+          if (n === sided.length - 1 && i === path.length - 2) { quad([up(b.p, foot), up(d.p, foot), up(d.p, top(d.t)), up(b.p, top(b.t))], wall); stroke(b.p, foot, b.p, top(b.t)); }
+          if (kit.skirt && foot < 0.01 && Math.min(top(a.t), top(b.t)) > 0.2) {
+            const u = unit(sub(b.p, a.p)), side = P(-u.y, u.x);
+            kit.skirt(a.p, b.p, side.x * (a.p.x - c.p.x) + side.y * (a.p.y - c.p.y) < 0 ? mul(side, -1) : side);
+          }
+        }
       });
     }
 

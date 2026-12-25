@@ -35,7 +35,7 @@ test('the backsplash climbs to meet a cabinet hung a little above it', () => {
   const splash = place('Backsplash, subway tile', 2, 0.085);
   const upper = place('Wall cabinet, any width', 2, 0.25, { lift: 1.55 });
   const join = Kitchen.joins([splash, upper]).get(splash.id);
-  assert.ok(Math.abs(join.rise - 0.15) < 1e-6);
+  assert.ok(Math.abs(join.rise - (1.55 - (splash.lift + splash.tall))) < 1e-6);
   assert.ok(join.cuts.every((c) => c.x1 <= -0.44 || c.x0 >= 0.44), 'nothing is cut away under the cabinet');
 });
 

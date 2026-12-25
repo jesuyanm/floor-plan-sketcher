@@ -11,7 +11,7 @@
 
   const D = () => (typeof module !== 'undefined' && module.exports ? require('./detail3d.js') : root.Detail3D);
 
-  const DEEP = 0.6, TOP = 0.9, SLAB = 0.04, TOE = 0.1, PROUD = 0.025;
+  const DEEP = 0.6096, TOP = 0.9144, SLAB = 0.04, TOE = 0.1, PROUD = 0.025;
   const STEEL = '#c3c5c3', DARKSTEEL = '#55575a', GLASS = '#17181b', RACK = '#6d6f73', IRON = '#2b2b2c',
     ENAMEL = '#f0efeb', CAST = '#3a3a3c', CHROME = '#d3d6d8', BLACKPAINT = '#232325', RED = '#a02c28', INSIDE = '#d9d2c4';
 
@@ -88,6 +88,20 @@
     return out;
   }
 
+  /* Base cabinets drawn 60 or 62 cm deep left little steps in the counter wherever two met. They are all one
+     depth, 61 cm (24 in), with their backs staying where they are. Returns null when nothing needs it. */
+  const BASE_DEEP = 0.6096;
+  function standard(elements) {
+    let changed = 0;
+    const out = elements.map((el) => {
+      if (!(el.c && topped(el) && !['cornercab', 'kcorner'].includes(el.style) && el.h > 0.589 && el.h < 0.631 && Math.abs(el.h - BASE_DEEP) > 0.0005)) return el;
+      const shift = turned({ x: 0, y: (BASE_DEEP - el.h) / 2 }, el.angle || 0);
+      changed++;
+      return { ...el, h: BASE_DEEP, c: { x: el.c.x + shift.x, y: el.c.y + shift.y } };
+    });
+    return changed ? out : null;
+  }
+
   /* A corner cabinet brought into the corner of a room turns itself so that both walls are behind it. */
   function nook(el, elements, segments, thickness = 0.15, reach = 0.35) {
     if (!(el.type === 'furniture' && isCorner(el))) return el;
@@ -133,7 +147,7 @@
     const holes = elements.filter((e) => e.a && e.b && ['window', 'door', 'opening', 'sliding'].includes(e.type));
     const walls = elements.filter((e) => e.type === 'wall' && e.a && e.b);
     for (const a of tiles) {
-      const hw = a.w / 2, back = -a.h / 2, sill0 = a.lift > 0 ? a.lift : 0, own = sill0 + (a.tall > 0 ? a.tall : 0.5);
+      const hw = a.w / 2, back = -a.h / 2, sill0 = a.lift > 0 ? a.lift : 0, own = sill0 + (a.tall > 0 ? a.tall : 0.4572);
       // on the same wall: running the same way, within the thickness of a wall of the tile's back
       const behind = (from, to) => {
         const p = local(a, from), q = local(a, to);
@@ -144,12 +158,13 @@
       // hung cabinets and hoods just above: the tile runs up to meet them
       const meets = elements.flatMap((o) => {
         const low = o.c ? underside(o) : null;
-        if (low === null || low <= own + 0.005 || low - own > 0.7 || Math.abs(wrap((o.angle || 0) - (a.angle || 0))) > 0.04) return [];
+        if (low === null || low <= own + 0.005 || low - own > 1 || Math.abs(wrap((o.angle || 0) - (a.angle || 0))) > 0.04) return [];
         const p = local(a, o.c);
-        if (Math.abs(p.y - o.h / 2 - back) > 0.15 || p.x + o.w / 2 <= -hw || p.x - o.w / 2 >= hw) return [];
+        if (Math.abs(p.y - o.h / 2 - back) > 0.25 || p.x + o.w / 2 <= -hw || p.x - o.w / 2 >= hw) return [];
         return [{ x0: Math.max(-hw, p.x - o.w / 2), x1: Math.min(hw, p.x + o.w / 2), z: low }];
       });
-      const top = meets.reduce((z, m) => Math.max(z, m.z), own), rise = top - own;
+      // it climbs by itself only while its height has not been typed by hand: a typed height is the height
+      const top = a.sized ? own : meets.reduce((z, m) => Math.max(z, m.z), own), rise = top - own;
       if (rise > 0) { // above its own height it shows only where something is there to meet
         const xs = [...new Set([-hw, hw, ...meets.flatMap((m) => [m.x0, m.x1])])].sort((x, y) => x - y);
         for (let i = 0; i + 1 < xs.length; i++) {
@@ -274,7 +289,7 @@
     };
     const line = (a, b) => b3.stroke(world(...a), world(...b));
     const round = (cx, cy, rx, ry, z0, z1, c, o) => prism(Array.from({ length: 20 }, (_, i) => [cx + Math.cos((i / 20) * Math.PI * 2) * rx, cy + Math.sin((i / 20) * Math.PI * 2) * ry]), z0, z1, c, o);
-    const knobColour = el.pulls === 'black' ? C.black : C.brass;
+    const knobColour = D().hwColour(C.brass);
     /* A shaker front (or whatever fronts were chosen) facing +y, on a face at `yf`. */
     const front = (u, wide, z0, z1, pull, yf = hd - PROUD) => D().shaker(
       (a, aw, out, thick, lo, hi, c, o) => box(a, yf + out, a + aw, yf + out + thick, lo, hi, c, o),
@@ -555,7 +570,7 @@
 
   /* ---------- base cabinets ---------- */
   function base(t) {
-    const { s, w, hw, hd, box, front, top, toe, shell, basket, join, C, rod, round, line, b3, world } = t;
+    const { el, s, w, hw, hd, box, front, top, toe, shell, basket, join, C, rod, round, line, b3, world } = t;
     const type = s.type || 'doors', yf = hd - PROUD, z0 = TOE + 0.012, z1 = TOP - SLAB - 0.008;
     const cols = Math.max(1, Math.round(w / (type === 'drawers' ? 0.9 : 0.5))), each = (w - 0.008) / cols;
     const hinge = (i) => (i % 2 ? 'left' : 'right');
@@ -593,8 +608,9 @@
       }
     } else if (type === 'open') {
       shell();
-      for (const z of [0.36, 0.62]) box(-hw + 0.018, -hd + 0.015, hw - 0.018, yf, z, z + 0.022, C.wood);
-      for (let i = 0; i < 3; i++) round(-hw + w * (0.25 + i * 0.25), 0, Math.min(0.08, w / 8), 0.08, 0.382, 0.47 + (i % 2) * 0.05, i % 2 ? C.pillow : C.darkwood);
+      const [, low, high] = D().spread(el, TOE, TOP - SLAB, 3, true);
+      for (const z of [low, high]) box(-hw + 0.018, -hd + 0.015, hw - 0.018, yf, z, z + 0.022, C.wood);
+      for (let i = 0; i < 3; i++) round(-hw + w * (0.25 + i * 0.25), 0, Math.min(0.08, w / 8), 0.08, low + 0.022, low + 0.11 + (i % 2) * 0.05, i % 2 ? C.pillow : C.darkwood);
       box(-hw + 0.06, -0.14, hw - 0.06, 0.14, TOE + 0.012, 0.28, C.darkwood);
     } else if (type === 'wine') {
       shell();
@@ -858,7 +874,17 @@
     if (wall) {
       // moulding along the faces only
       const lip = diagonal ? [[L, B], [hw, B], [hw, iy + 0.03], [ix + 0.03, hd], [L, hd]] : [[L, B], [hw, B], [hw, iy + 0.03], [ix + 0.03, iy + 0.03], [ix + 0.03, hd], [L, hd]];
-      if (el.cab !== 'none') prism(lip, z1, z1 + 0.035, C.wood);
+      let up = z1;
+      const reach = (t.k.tall || 2.4) - t.k.base - 0.07;
+      if (toCeiling(el) && reach > z1 + 0.02) { // on up to the ceiling: a plain panel, or more cupboard with its own doors
+        prism(body, z1, reach, C.wood);
+        if (el.cab === 'stacked' && reach - z1 >= 0.18) {
+          if (diagonal) faceOn(hw, iy, ix, hd, z1 + 0.012, reach - 0.012, 'right');
+          else { faceOn(hw, iy, ix + PROUD, iy, z1 + 0.012, reach - 0.012, 'none'); faceOn(ix, iy + PROUD, ix, hd, z1 + 0.012, reach - 0.012, 'right'); }
+        }
+        up = reach;
+      }
+      if (el.cab !== 'none') prism(lip, up, up + 0.035, C.wood);
       return;
     }
     const over = PROUD * 2;
@@ -1223,10 +1249,12 @@
       const n = 16;
       for (let i = 0; i < n; i++) {
         const x0 = -inner + (2 * inner * i) / n, x1 = -inner + (2 * inner * (i + 1)) / n, at = (x) => spring + rise * Math.sqrt(Math.max(0, 1 - (x / inner) ** 2));
-        box(x0, -hd, x1, hd, at((x0 + x1) / 2), spring + rise + 0.14, c, { quiet: true });
+        box(x0, hd - 0.07, x1, hd, at((x0 + x1) / 2), spring + rise + 0.14, c, { quiet: true });
         t.rod([x0, hd, at(x0)], [x1, hd, at(x1)], 0.004, 0.004, '#8f897d', { sides: 4 });
       }
       for (const x of [-hw, inner]) box(x, -hd, x + leg, hd, z - 0.1, spring + rise + 0.14, c);
+      box(-inner, -hd, inner, hd - 0.07, z + rise, spring + rise + 0.14, '#b9bcbe');
+      insert(box, t.round, -inner + 0.01, -hd + 0.02, inner - 0.01, hd - 0.08, z + rise);
       box(-hw - 0.015, -hd, hw + 0.015, hd + 0.015, spring + rise + 0.14, spring + rise + 0.19, s.band === 'oak' ? HOODWOOD.oak : c);
       box(-hw + 0.06, -hd, hw - 0.06, hd - 0.05, spring + rise + 0.19, up, c);
       lights(z + rise * 0.6);
@@ -1237,7 +1265,9 @@
       const r = Math.min(hw, hd), rise = s.tall ? 0.62 : 0.32;
       t.round(0, 0, r, r, z, z + rise, c);
       t.round(0, 0, r + 0.008, r + 0.008, z, z + 0.03, s.trim ? BRASSBAND : c);
-      t.round(0, 0, r * 0.7, r * 0.7, z - 0.006, z, '#fff1c4');
+      t.round(0, 0, r * 0.86, r * 0.86, z - 0.006, z, '#4c4f52');
+      for (let x = -r * 0.62; x < r * 0.6; x += 0.032) { const half = Math.sqrt(Math.max(0, (r * 0.8) ** 2 - (x + 0.01) ** 2)); t.box(x, -half, x + 0.019, half, z - 0.014, z - 0.006, STEEL); }
+      for (const x of [-r * 0.72, r * 0.72]) t.round(x, 0, 0.022, 0.022, z - 0.018, z - 0.014, '#fff3c8');
       t.round(0, 0, 0.06, 0.06, z + rise, up, c);
       t.round(0, 0, 0.11, 0.11, up - 0.03, up, c);
     },
@@ -1262,12 +1292,49 @@
     ceiling({ t, up }) {
       const { el, w, hw, hd, box } = t, c = own(el, '#eceae4');
       box(-hw, -hd, hw, hd, up - 0.09, up, c);
-      box(-hw + 0.08, -hd + 0.08, hw - 0.08, hd - 0.08, up - 0.096, up - 0.09, '#b9bbb9');
+      insert(box, t.round, -hw + 0.07, -hd + 0.07, hw - 0.07, hd - 0.07, up - 0.09);
       for (const x of [-hw + 0.05, hw - 0.05]) for (const y of [-hd + 0.05, hd - 0.05]) t.round(x, y, 0.028, 0.028, up - 0.096, up - 0.09, '#fff1c4');
     },
   };
 
   /* ---------- range hoods ---------- */
+  /* The working underside: a steel liner with slatted grease filters and two lamps, at height `z` across the
+     opening x0..x1, y0..y1. Its buttons are on the front edge of a steel hood (`front` is how high to set them);
+     inside a built hood they are on the underside of the liner, along its front. */
+  function insert(box, round, x0, y0, x1, y1, z, front) {
+    const n = x1 - x0 > 1.05 ? 3 : 2, far = y1 - 0.09, each = (x1 - x0 - 0.02) / n;
+    box(x0, y0, x1, y1, z - 0.006, z, '#b9bcbe');
+    for (let i = 0; i < n; i++) {
+      const a = x0 + 0.018 + i * each, b = a + each - 0.016;
+      box(a, y0 + 0.02, b, far, z - 0.01, z - 0.006, '#4c4f52'); // the dark gaps the fumes go up through
+      for (let x = a + 0.006; x < b - 0.02; x += 0.03) box(x, y0 + 0.026, x + 0.018, far - 0.006, z - 0.018, z - 0.01, STEEL);
+      box((a + b) / 2 - 0.04, far - 0.045, (a + b) / 2 + 0.04, far - 0.03, z - 0.024, z - 0.018, DARKSTEEL); // the catch to lift it out
+    }
+    for (const x of [x0 + 0.09, x1 - 0.09]) { round(x, y1 - 0.045, 0.032, 0.032, z - 0.01, z - 0.006, DARKSTEEL); round(x, y1 - 0.045, 0.024, 0.024, z - 0.013, z - 0.01, '#fff3c8'); }
+    if (front === undefined) {
+      for (let i = 0; i < 4; i++) box(-0.075 + i * 0.034, y1 - 0.055, -0.057 + i * 0.034, y1 - 0.033, z - 0.012, z - 0.006, BLACKPAINT);
+      box(0.07, y1 - 0.056, 0.13, y1 - 0.032, z - 0.011, z - 0.006, '#7fd4ee');
+    } else {
+      for (let i = 0; i < 4; i++) box(-0.075 + i * 0.034, y1, -0.057 + i * 0.034, y1 + 0.004, front, front + 0.018, BLACKPAINT);
+      box(0.07, y1, 0.13, y1 + 0.003, front - 0.001, front + 0.019, '#7fd4ee');
+    }
+  }
+  /* A hood built of plaster, wood, metal or stone is a shell round that liner: whatever would close it off from
+     below is left open, a rim round the edge, with the liner recessed up inside. */
+  function shelled(t, z) {
+    const solid = t.box;
+    const box = (x0, y0, x1, y1, z0, z1, c, o) => {
+      if (Math.abs(z0 - z) > 0.001 || x1 - x0 < t.w * 0.8 || y1 - y0 < t.h * 0.4) return solid(x0, y0, x1, y1, z0, z1, c, o);
+      const rim = 0.06, up = z0 + Math.min(0.075, (z1 - z0) * 0.7);
+      solid(x0, y0, x0 + rim, y1, z0, z1, c, o); solid(x1 - rim, y0, x1, y1, z0, z1, c, o);
+      solid(x0 + rim, y1 - rim, x1 - rim, y1, z0, z1, c, o); solid(x0 + rim, y0, x1 - rim, y0 + 0.02, z0, z1, c, o);
+      solid(x0 + rim, y0 + 0.02, x1 - rim, y1 - rim, up, z1, '#b9bcbe'); // the sides of the liner and the lid over it
+      insert(solid, t.round, x0 + rim, y0 + 0.02, x1 - rim, y1 - rim, up);
+    };
+    return { ...t, box };
+  }
+  const BUILT = ['plaster', 'curved', 'cabinet', 'mantel', 'strapped', 'bell', 'reeded', 'stone', 'brick', 'apron'];
+
   function hood(t) {
     const { el, s, w, h, hw, hd, box, rod, b3, C, k, world, normal } = t;
     const type = el.style === 'hood' ? 'chimney' : s.type || 'chimney', f = finishOf(el, s);
@@ -1283,8 +1350,15 @@
       }
       b3.loft(rings, c, { inked: [0, steps], ribs: [0, 3, 4, 7] });
     };
-    const lights = (zz) => { for (const x of [-w * 0.3, w * 0.3]) t.round(x, hd * 0.3, 0.035, 0.035, zz - 0.004, zz, '#fff1c4'); };
-    const filters = () => { for (const x of [-hw + 0.05, 0.005]) box(x, -hd + 0.06, x + hw - 0.055, hd - 0.06, z - 0.006, z, DARKSTEEL, { quiet: true }); };
+    const lights = () => {}, filters = () => {}; // the liner below has its own
+    // steel hoods have the liner flush underneath; built ones are hollowed round it as they are drawn
+    if (BUILT.includes(type)) return built(shelled(t, z));
+    const flush = (front) => insert(box, t.round, -hw + 0.025, -hd + 0.025, hw - 0.025, hd - 0.004, z, front);
+    if (['under', 'box', 'glass', 'island', 'chimney'].includes(type)) flush(type === 'under' ? undefined : z + 0.014);
+    else if (type === 'angled') insert(box, t.round, -hw + 0.025, -hd + 0.025, hw - 0.025, -hd + h * 0.34 - 0.004, z);
+    return built(t);
+    function built(t) {
+    const { box } = t;
     if (type === 'under') { // the slim hood under a cupboard
       box(-hw, -hd, hw, hd, z, z + 0.14, f.body);
       box(-hw, hd - 0.008, hw, hd + 0.004, z + 0.02, z + 0.06, BLACKPAINT);
@@ -1320,10 +1394,10 @@
     if (MADE[type]) { MADE[type]({ t, z, up, taper, lights, filters, f }); return; }
     // the stainless chimney hood
     box(-hw, -hd, hw, hd, z, z + 0.055, f.body);
-    for (let i = -2; i <= 2; i++) t.round(i * 0.045, hd + 0.002, 0.009, 0.004, z + 0.018, z + 0.036, BLACKPAINT);
     taper([-hw, -hd, hw, hd], z + 0.055, [-w * 0.16, -hd, w * 0.16, -hd + h * 0.52], Math.min(z + 0.3, up - 0.1), f.body);
     box(-w * 0.16, -hd, w * 0.16, -hd + h * 0.52, Math.min(z + 0.3, up - 0.1), up, f.body);
     filters(); lights(z);
+    }
   }
 
   /* ---------- fridges, every usual arrangement of doors ---------- */
@@ -1501,7 +1575,10 @@
     for (const x of [-hw, hw - 0.038]) box(x, -hd, x + 0.038, hd, 0, top, C.wood);
     box(-hw + 0.038, -hd, hw - 0.038, hd - PROUD, H + 0.03, top, C.wood);
     const n = w > 0.75 ? 2 : 1, each = (w - 0.076) / n;
-    for (let i = 0; i < n; i++) t.front(-hw + 0.041 + i * each, each - 0.006, H + 0.045, top - 0.015, i ? 'left' : 'right');
+    const cut = el.cab === 'stacked' && top - H > 0.75 ? (H + 0.045 + top - 0.015) / 2 : 0; // two rows where there is height for them
+    for (const [lo, hi] of cut ? [[H + 0.045, cut - 0.003], [cut + 0.003, top - 0.015]] : [[H + 0.045, top - 0.015]]) {
+      for (let i = 0; i < n; i++) t.front(-hw + 0.041 + i * each, each - 0.006, lo, hi, i ? 'left' : 'right');
+    }
     if (el.cab !== 'none') moulding(t, top, -hw, hw, hd);
   }
 
@@ -1519,9 +1596,9 @@
     };
     /* Open shelves from z0 to z1, stocked. */
     const shelves = (z0, z1, seed, gap = 0.36) => {
-      const rows = Math.max(1, Math.round((z1 - z0) / gap)), rise = (z1 - z0) / rows;
-      for (let i = 0; i <= rows; i++) box(-hw + 0.022, -hd + 0.015, hw - 0.022, yf - 0.01, Math.min(z1 - 0.022, z0 + i * rise), Math.min(z1, z0 + i * rise + 0.022), INSIDE);
-      for (let i = 0; i < rows; i++) stock(t, -hw + 0.03, hw - 0.03, -hd + 0.03, yf - 0.02, z0 + i * rise + 0.022, rise - 0.06, seed + i * 2);
+      const at = D().spread(t.el, z0, z1 - 0.022, Math.max(1, Math.round((z1 - z0) / gap))), rows = at.length - 1;
+      for (let i = 0; i <= rows; i++) box(-hw + 0.022, -hd + 0.015, hw - 0.022, yf - 0.01, at[i], at[i] + 0.022, INSIDE);
+      for (let i = 0; i < rows; i++) stock(t, -hw + 0.03, hw - 0.03, -hd + 0.03, yf - 0.02, at[i] + 0.022, at[i + 1] - at[i] - 0.06, seed + i * 2);
     };
     /* A framed glass door, plain or reeded, with what is behind it showing. */
     const glazed = (z0, z1, reeded) => {
@@ -1543,7 +1620,8 @@
 
     if (type === 'walkin' || type === 'walkinl') {
       // shelving on two or three sides of a little room, with a counter-height run and baskets on the floor
-      const deep = Math.min(0.38, h * 0.3, w * 0.28), levels = [0.45, 0.85, 1.25, 1.62, 1.98].filter((z) => z < H - 0.15);
+      const deep = Math.min(0.38, h * 0.3, w * 0.28), drawn = [0.45, 0.85, 1.25, 1.62, 1.98].filter((z) => z < H - 0.15);
+      const levels = drawn.length > 1 ? D().spread(t.el, 0.45, drawn[drawn.length - 1], drawn.length - 1) : drawn;
       const runs = [{ x0: -hw, x1: hw, y0: -hd, y1: -hd + deep }, { x0: -hw, x1: -hw + deep, y0: -hd + deep, y1: hd }];
       if (type === 'walkin') runs.push({ x0: hw - deep, x1: hw, y0: -hd + deep, y1: hd });
       for (const r of runs) {
@@ -1594,7 +1672,7 @@
       else { box(-hw, -hd, hw, yf, cut, H, C.wood); fronts(cut + 0.008, H - 0.012); }
     } else if (type === 'coffee' || type === 'appliance') {
       // drawers below, a worktop in an open niche with the machines on it, and cupboards above
-      const low = 0.9, high = 1.55, wide = w - 0.05;
+      const low = TOP, high = 1.55, wide = w - 0.05;
       box(-hw, -hd, hw, yf, TOE, low - 0.04, C.wood);
       fronts(TOE + 0.012, 0.48, 'drawer'); fronts(0.486, low - 0.05, 'drawer');
       sides(low - 0.04, high);
@@ -1651,8 +1729,9 @@
     const n = Math.max(1, Math.min(6, s.count || 3)), total = el.tall > 0 ? el.tall : 0.76, z0 = el.lift > 0 ? 0 : 1.4;
     const thick = s.bracket === 'hidden' || !s.bracket ? 0.05 : 0.032, gap = n > 1 ? (total - thick) / (n - 1) : 0;
     const wood = own(el, SHELFWOOD[s.wood] || SHELFWOOD.oak), IRONWORK = '#2b2b2c', GOLD = '#b28a4a';
+    const levels = n > 1 ? D().spread(el, z0, z0 + total - thick, n - 1, true) : [z0];
     for (let i = 0; i < n; i++) {
-      const z = z0 + i * gap, top = z + thick;
+      const z = levels[i], top = z + thick;
       box(-hw, -hd, hw, hd, z, top, wood);
       const at = [-hw + Math.min(0.08, w * 0.15), hw - Math.min(0.08, w * 0.15) - 0.022];
       if (s.bracket === 'corbel') for (const x of at) { box(x, -hd, x + 0.035, -hd + h * 0.75, z - 0.035, z, wood); box(x, -hd, x + 0.035, -hd + h * 0.45, z - 0.075, z - 0.035, wood); box(x, -hd, x + 0.035, -hd + h * 0.2, z - 0.13, z - 0.075, wood); }
@@ -1665,7 +1744,7 @@
         rod([-hw + 0.012, hd - 0.012, top + 0.055], [hw - 0.012, hd - 0.012, top + 0.055], 0.006, 0.006, GOLD, { sides: 6 });
         for (const x of [-hw + 0.012, hw - 0.012]) rod([x, -hd + 0.012, top + 0.055], [x, hd - 0.012, top + 0.055], 0.006, 0.006, GOLD, { sides: 6 });
       }
-      if (el.styled !== false) dressed(t, -hw, hw, -hd, h, top, (i < n - 1 ? gap - thick : 0.34) - 0.03, i * 2 + Math.round(w * 7) + (s.seed || 0));
+      if (el.styled !== false) dressed(t, -hw, hw, -hd, h, top, (i < n - 1 ? levels[i + 1] - z - thick : 0.34) - 0.03, i * 2 + Math.round(w * 7) + (s.seed || 0));
     }
   }
 
@@ -1746,7 +1825,7 @@
     }
   }
 
-  const Kitchen = { DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner, seams, flush };
+  const Kitchen = { standard, insert, DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner, seams, flush };
   if (typeof module !== 'undefined' && module.exports) module.exports = Kitchen;
   else root.Kitchen = Kitchen;
 })(typeof window !== 'undefined' ? window : globalThis);

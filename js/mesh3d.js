@@ -210,12 +210,13 @@
       const set = api.worktop;
       if (set) {
         const low = y0 - set.base, high = y1 - set.base;
-        if (String(colour).toLowerCase() === C.marble && Math.abs(high - 0.9) < 0.012 && high - low > 0.015 && high - low < 0.085) {
+        if (String(colour).toLowerCase() === C.marble && Math.abs(high - 0.9144) < 0.012 && high - low > 0.015 && high - low < 0.085) {
           api.sawTop = true;
           y0 = y1 - set.th;
-        } else if (high > 0.835 && high < 0.868) y1 = set.base + 0.9 - set.th;
+        } else if (high > 0.85 && high < 0.883) y1 = set.base + 0.9144 - set.th;
       }
       if (!(y1 - y0 > 1e-4) || polygon.length < 3) return;
+      if (api.face && !mat && api.face.colours.has(colour)) mat = api.face.mat; // the texture chosen for the cabinet
       const isPane = alpha < 0.75 && polygon.length === 4 && y1 - y0 > 0.12 && Math.min(G.dist(polygon[0], polygon[1]), G.dist(polygon[1], polygon[2])) < 0.06 && glassy(colour);
       if (isPane) api.panes++;
       const to = alpha < 1 ? clear : solid, side = rgb(colour), cap = rgb(top);
@@ -380,7 +381,7 @@
       });
     }
     const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
-    const api = { pane: '', panes: 0, prism, shell, mesh, verts, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
+    const api = { pane: '', panes: 0, handles: 0, shelves: null, face: null, prism, shell, mesh, verts, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
     api.quad = (pts, colour, alpha = 1, up = false, inked = true) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -1075,9 +1076,11 @@
     const lists = listsOf(b3), from = lists.map((v) => v.length);
     thing(b3, el, ceiling);
     if (el.reach) { stretchTo(lists, from, ceiling); return; }
+    if (String(el.style || '').startsWith('splash')) return; // a backsplash works out its own height
     // cupboards keep the height of their body, with the moulding above it, so neighbours of one height line up;
     // one finished to the ceiling must not be squashed back down to that height
     if (OWNTALL.includes(el.style) && (!el.sized || el.cab === 'ceiling' || el.cab === 'stacked')) return;
+    if (['kfridge', 'fridgesurround'].includes(el.style) && (el.cab === 'ceiling' || el.cab === 'stacked')) return; // already drawn up to the ceiling
     if (!(el.tall > 0) || el.model || (root.Stairs && root.Stairs.is(el))) return;
     const mine = extent(lists, from), base = el.lift > 0 ? el.lift : 0;
     const target = (mine.foot > base + 0.02 ? mine.foot : base) + el.tall;
@@ -1159,8 +1162,18 @@
     {
       const kind = style || el.type, usual = high(TALL[kind] || 0.6);
       D.setFronts(el.front);
+      D.setHardware(el, base);
       const k = { style: kind, el, w, h, box, round, C: stain ? { ...C, wood: stain } : C, high, top: usual, at, b3, base, tall, group };
-      if (R.detail(k) || F.detail(k) || D.detail(k)) return;
+      const drawn = R.detail(k) || F.detail(k) || D.detail(k), has = D.used();
+      if (has.handles) b3.handles++;
+      if (has.shelves) b3.shelves = has.shelves;
+      if (drawn) {
+        if (['chimneyhood', 'flathood'].includes(style)) { // steel: the liner flush underneath, buttons on the front edge
+          const z = base > 0 ? 0 : 1.6;
+          Kitchen.insert((x0, y0, x1, y1, lo, hi, c, o) => box(x0, y0, x1 - x0, y1 - y0, lo, hi, c, o), round, -w / 2 + 0.025, -h / 2 + 0.025, w / 2 - 0.025, h / 2 - 0.004, z, z + 0.014);
+        }
+        return;
+      }
     }
     if (M.isGround(el)) {
       const rug = style.endsWith('rug') || style === 'yogamat';
@@ -1254,7 +1267,7 @@
       legs(0.42, C.darkwood);
       box(-w / 2, -h / 2, w, h, 0.42, 0.47, C.wood);
       // its back is at the lower edge of the symbol: two posts, a top rail and slats between
-      const top = high(0.9), post = Math.min(0.05, w / 6);
+      const top = high(0.9144), post = Math.min(0.05, w / 6);
       for (const x of [-w / 2, w / 2 - post]) box(x, h / 2 - 0.05, post, 0.05, 0.47, top, C.wood);
       box(-w / 2, h / 2 - 0.05, w, 0.05, top - 0.07, top, C.wood);
       const slats = w > 0.35 ? 3 : 2, gap = (w - 2 * post) / (slats + 1);
@@ -1345,7 +1358,7 @@
       return;
     }
     if (el.type === 'counter') {
-      const top = high(0.9);
+      const top = high(0.9144);
       if (style === 'l') {
         const d = Math.min(0.6, w * 0.5, h * 0.5);
         group('top', () => { box(-w / 2, -h / 2, w, d, top - 0.04, top, C.marble); box(w / 2 - d, -h / 2 + d, d, h - d, top - 0.04, top, C.marble); });
@@ -1390,7 +1403,7 @@
       });
     }
     if (el.type === 'stove') {
-      const top = high(0.9);
+      const top = high(0.9144);
       whole(0, top, C.metal, { top: C.black });
       const rx = Math.min(w, h) * 0.17;
       for (const [x, y] of [[-w / 4, -h / 4 - 0.03], [w / 4, -h / 4 - 0.03], [-w / 4, h / 4 - 0.06], [w / 4, h / 4 - 0.06]]) {
@@ -1443,6 +1456,8 @@
           const [col, opt] = dressed(c, o);
           b3.beam(lifted(a), lifted(b), wide, col, opt);
         },
+        // a flat face with corners {x, y, z}, such as the drywall sloping under a flight
+        quad: (pts, c) => b3.quad(pts.map((p) => { const q = at(p.x, p.y); return [q.x, foot + p.z, q.y]; }), dressed(c)[0], 1, false, false),
         stroke: (p, y0, q, y1) => {
           const a = at(p.x, p.y), b = at(q.x, q.y);
           b3.stroke([a.x, foot + y0, a.y], [b.x, foot + y1, b.y]);
@@ -1737,21 +1752,29 @@
       }
     }
   }
-  /* A guard rail from a to b, standing on the floor at `y`. */
-  function railing(b3, a, b, y) {
+  /* A guard rail from a to b, standing on the floor at `y`, in the style of the stairs it goes with. */
+  function railing(b3, a, b, y, style = 'spindles') {
     const l = G.dist(a, b);
     if (l < 0.1) return;
-    const u = G.unit(G.sub(b, a)), n = Math.max(1, Math.ceil(l / 0.11)); // gaps under 100 mm, as code asks of a guard
-
+    const u = G.unit(G.sub(b, a));
     const post = (p, half, top, colour) => b3.prism([{ x: p.x - half, y: p.y - half }, { x: p.x + half, y: p.y - half }, { x: p.x + half, y: p.y + half }, { x: p.x - half, y: p.y + half }], y, y + top, colour);
-    for (let i = 1; i < n; i++) post(G.add(a, G.mul(u, (l * i) / n)), 0.008, 0.95, C.black);
+    const level = (lo, hi, wide, colour, options) => b3.beam({ ...a, lo: y + lo, hi: y + hi }, { ...b, lo: y + lo, hi: y + hi }, wide, colour, options);
+    const along = (gap, draw) => { const n = Math.max(1, Math.ceil(l / gap)); for (let i = 1; i < n; i++) draw(G.add(a, G.mul(u, (l * i) / n))); };
+    const black = style === 'bars' || style === 'cable';
+    if (style === 'glass') level(0.07, 0.86, 0.012, C.glass, { alpha: 0.35 });
+    else if (style === 'cable') for (const h of [0.09, 0.195, 0.3, 0.405, 0.51, 0.615, 0.72, 0.8]) level(h, h + 0.009, 0.009, C.metal);
+    else if (style === 'bars') for (const h of [0.12, 0.27, 0.42, 0.57, 0.72]) level(h, h + 0.035, 0.012, C.black);
+    else if (style === 'solid') level(0, 0.95, 0.09, C.wall);
+    else if (style === 'wood' || style === 'slats') along(0.11, (p) => post(p, 0.016, 0.95, C.wood));
+    else if (style === 'spindles') along(0.11, (p) => post(p, 0.008, 0.95, C.black)); // gaps under 100 mm, as code asks of a guard
     for (const p of [a, b]) { // boxed newels with a flat stepped cap, as on the stairs
+      if (black) { post(p, 0.03, 1.03, C.black); continue; }
       post(p, 0.058, 0.2, C.wood);
       post(p, 0.048, 1.08, C.wood);
       b3.prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + i * 0.065, y: p.y + j * 0.065 })), y + 1.08, y + 1.105, C.wood);
       b3.prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + i * 0.048, y: p.y + j * 0.048 })), y + 1.105, y + 1.122, C.wood);
     }
-    b3.beam({ ...a, lo: y + 0.945, hi: y + 1.005 }, { ...b, lo: y + 0.945, hi: y + 1.005 }, 0.065, C.wood);
+    level(0.945, 1.005, 0.065, C.wood);
   }
   /* Floor openings drawn as items, as rectangles in plan coordinates. */
   const VOIDS = ['floorvoid', 'floorhole'];
@@ -1859,7 +1882,6 @@
     rims = closeUp(rims, fills);
     const openings = elements.filter((e) => OPENINGS.includes(e.type));
     // stairs going down from this floor, or coming up to it, which nothing built here may close off
-    const St = root.Stairs;
     const ways = St ? [...flights, ...elements.filter((e) => e.c && St.is(e) && e.stair && e.stair.down).map((el) => ({ el }))]
       .map(({ el, climb }) => { const plan = St.layout(climb ? { ...el, tall: el.tall > 0 ? el.tall : climb } : el); return { el, plan, climb: climb || plan.height }; }) : [];
     // the height off this floor that must stay open over an outline: 1.95 m above the nosings under it
@@ -1875,6 +1897,8 @@
     const seams = Kitchen.seams(elements), touching = new Set(seams.flatMap((s) => [s.a, s.b])), ranges = new Map();
     for (const el of elements) {
       b3.pane = el.type === 'room' ? '' : el.glass || '';
+      const wood = /^#[0-9a-f]{6}$/i.test(el.cabColour) ? el.cabColour : C.wood; // a sunk panel and fluting are shades of it
+      b3.face = el.cabMat ? { mat: el.cabMat, colours: new Set([1, 0.94, 0.95].map((q) => (q === 1 ? wood : `#${[1, 3, 5].map((i) => Math.round(parseInt(wood.slice(i, i + 2), 16) * q).toString(16).padStart(2, '0')).join('')}`))) } : null;
       if (el.type === 'room' && !el.zone) {
         const corners = M.ring(el);
         const f = W.faces(corners, usual);
@@ -1931,9 +1955,39 @@
       b3.line(p, q, -shaft);
     }
     for (const step of wells) b3.prism(step, -shaft - 0.04, -shaft - 0.02, C.ground, { flat: true, bare: true });
+    b3.face = null;
     for (const el of openings) { b3.pane = el.glass || ''; filling(b3, el, height); }
     b3.pane = '';
     for (const zone of zones) area_(b3, up, zone, elements, height, usual, holes, rims, above);
+    // the guard round a stair opening, to match the stairs: every side but where you step off, and where a wall is
+    for (const way of ways) {
+      const { el, plan } = way;
+      if (!el.stair || !el.stair.guard) continue;
+      const flip = el.flip ? -1 : 1, cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
+      const onPlan = (p) => ({ x: el.c.x + p.x * flip * cos - p.y * sin, y: el.c.y + p.x * flip * sin + p.y * cos });
+      const last = plan.steps.filter((q) => q.k === Math.max(...plan.steps.map((o) => o.k)));
+      const heads = last.map((q) => (q.left ? [q.left[q.left.length - 1], q.right[q.right.length - 1]].map(onPlan) : null)).filter(Boolean);
+      const near = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length]])
+        : e.type === 'wall' ? [[e.a, e.b]] : []));
+      const off = (m, p, q) => G.dist(m, G.projectOnSegment(m, p, q).point);
+      const runs = outlineOf(plan.steps.map((o) => o.poly.map(onPlan)).filter(big)).filter(([p, q]) => {
+        const middle = G.mid(p, q);
+        return !(heads.some(([a, b]) => off(middle, a, b) < 0.08) || near.some(([a, b]) => off(middle, a, b) < 0.25) || inAny(middle, fills));
+      });
+      // the short lengths beside each step are joined up, so posts stand only at the ends and corners
+      const joins = (a, b) => G.dist(a[1], b[0]) < 0.01 && G.dot(G.unit(G.sub(a[1], a[0])), G.unit(G.sub(b[1], b[0]))) > 0.999;
+      for (let again = true; again;) {
+        again = false;
+        for (let i = 0; i < runs.length && !again; i++) for (let j = 0; j < runs.length && !again; j++) {
+          const a = runs[i];
+          let b = i === j ? null : runs[j];
+          if (b && G.dist(a[1], b[1]) < 0.01) b = [b[1], b[0]]; // drawn the other way round
+          if (b && joins(a, b)) { runs[i] = [a[0], b[1]]; runs.splice(j, 1); again = true; }
+          else if (b && G.dist(a[0], runs[j][0]) < 0.01 && joins([a[1], a[0]], runs[j])) { runs[i] = [a[1], runs[j][1]]; runs.splice(j, 1); again = true; }
+        }
+      }
+      for (const [p, q] of runs) railing(b3, p, q, 0, plan.o.style);
+    }
     // a rail round a double-height opening, wherever this floor has no wall to stop you
     if (open.length) {
       const near = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length]])
@@ -1965,7 +2019,7 @@
       spots.forEach((p, i) => { if (Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.hypot(spots[best][0] - from[0], spots[best][1] - from[1])) best = i; });
       route.push(spots.splice(best, 1)[0]);
     }
-    return { panes: b3.panes, walk: Walk.make(elements, usual), spots: route, solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed(),
+    return { panes: b3.panes, handles: b3.handles, shelves: b3.shelves, walk: Walk.make(elements, usual), spots: route, solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed(),
       clearLines: b3.clearLines.packed(), trimLines: b3.trimLines.packed(), ceiling: up.solid.packed(), ceilingLines: up.lines.packed(), ceilingAt: height, min, max };
   }
 

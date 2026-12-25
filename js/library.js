@@ -599,9 +599,9 @@
     ['bucket', 'Leather bucket chair', 'leather dining chair'], ['sled', 'Black leather chair, metal frame', 'black leather chair']]) {
     dine(name, 0.52, 0.55, { base: '', chair }, words);
   }
-  f('Shaker sink cabinet with farmhouse sink', 'sinkbase', 0.9, 0.6, 'farmhouse sink|shaker sink');
-  f('Shaker cooktop cabinet', 'hobbase', 0.9, 0.62, 'shaker cooktop|gas cooktop cabinet');
-  f('Shaker drawer base, 60 cm', 'drawerbase', 0.6, 0.6, 'drawer base');
+  f('Shaker sink cabinet with farmhouse sink', 'sinkbase', 0.9, 0.61, 'farmhouse sink|shaker sink');
+  f('Shaker cooktop cabinet', 'hobbase', 0.9, 0.61, 'shaker cooktop|gas cooktop cabinet');
+  f('Shaker drawer base, 60 cm', 'drawerbase', 0.6, 0.61, 'drawer base');
   f('Oak oven tower, double oven', 'oventower', 0.75, 0.65, 'oven tower|double oven');
   f('Fridge in an oak surround', 'fridgesurround', 1.05, 0.7, 'panelled fridge|fridge surround');
   f('Shaker glass wall cabinet', 'glasscab', 0.9, 0.34, 'glass cabinet', { lift: 1.45, tall: 0.8 });
@@ -674,7 +674,7 @@
   f('Fridge freezer, steel, with freezer drawers', 'steelfridge', 0.92, 0.75, 'steel fridge');
   f('Chimney hood, flat steel canopy', 'flathood', 0.9, 0.5, 'flat hood', { lift: 1.55 });
   f('Shower screen, glass and brass', 'showerdoor', 0.85, 0.12, 'shower door|glass shower door');
-  f('Double sink cabinet with spring tap', 'doublesink', 0.9, 0.62, 'double sink');
+  f('Double sink cabinet with spring tap', 'doublesink', 0.9, 0.61, 'double sink');
   f('Vanity, black, brass handles', 'drawervanity', 1.2, 0.55, 'black vanity');
   f('Bunk beds with drawer stairs', 'stairbunk', 2.55, 1.05, 'bunk bed with stairs');
   f('Bunk beds with play tower and slide', 'towerbunk', 3.1, 2.3, 'bunk bed with slide');
@@ -686,11 +686,11 @@
   f('Shaker island with marble top', 'shakerisland', 2.6, 1.0, 'shaker island|oak island');
   // cabinets to any width, with the fronts chosen afterwards
   const unit = (name, w, d, words, set, more = {}) => f(name, 'kunit', w, d, words, { unit: set, ...more });
-  unit('Cabinet, drawers, any width', 0.6, 0.62, 'drawer cabinet|drawers cabinet', { kind: 'base', front: 'drawers' });
-  unit('Cabinet, doors, any width', 0.9, 0.62, 'door cabinet', { kind: 'base', front: 'doors' });
-  unit('Cabinet, drawer over doors', 0.9, 0.62, 'drawer and door cabinet', { kind: 'base', front: 'combo' });
-  unit('Sink cabinet with drawers', 0.9, 0.62, 'sink cabinet|sink drawers', { kind: 'base', front: 'drawers', drawers: 2, sink: 'under' });
-  unit('Sink cabinet with wide doors', 0.9, 0.62, 'sink cupboard', { kind: 'base', front: 'wide', sink: 'under' });
+  unit('Cabinet, drawers, any width', 0.6, 0.61, 'drawer cabinet|drawers cabinet', { kind: 'base', front: 'drawers' });
+  unit('Cabinet, doors, any width', 0.9, 0.61, 'door cabinet', { kind: 'base', front: 'doors' });
+  unit('Cabinet, drawer over doors', 0.9, 0.61, 'drawer and door cabinet', { kind: 'base', front: 'combo' });
+  unit('Sink cabinet with drawers', 0.9, 0.61, 'sink cabinet|sink drawers', { kind: 'base', front: 'drawers', drawers: 2, sink: 'under' });
+  unit('Sink cabinet with wide doors', 0.9, 0.61, 'sink cupboard', { kind: 'base', front: 'wide', sink: 'under' });
   unit('Wall cabinet, any width', 0.9, 0.35, 'upper cabinet', { kind: 'wall', front: 'doors' }, { lift: 1.45, tall: 0.75 });
   unit('Pantry wall, drawers below, doors above', 2.4, 0.62, 'built in pantry|pantry with drawers', { kind: 'tall', front: 'combo' }, { cab: 'ceiling' });
   const island = (name, words, set, d = 1.1) => f(name, 'kisland', 2.4, d, words, { isle: set });
@@ -766,12 +766,12 @@
   f('U-shaped counter', 'ucounter', 3.0, 2.2, 'u counter');
   item('Island', 'counter', 1.8, 0.9, { style: 'island', ...typed('island') });
   f('Island with stools', 'bar', 2.4, 1.3, 'kitchen island');
-  f('Shaker base cabinet, 100 cm', 'basecab', 0.99, 0.6, 'shaker cabinet');
-  f('Shaker base cabinet, 80 cm, wide', 'basecab', 0.8, 0.6, 'shaker cabinet');
-  f('Shaker base cabinet, 80 cm', 'basecab', 0.8, 0.6, 'shaker cabinet');
-  f('Shaker base cabinet, 60 cm', 'basecab', 0.6, 0.6, 'shaker cabinet');
-  f('Shaker base cabinet, 45 cm', 'basecab', 0.45, 0.6, 'shaker cabinet');
-  f('Shaker base cabinet, 40 cm', 'basecab', 0.4, 0.6, 'shaker cabinet');
+  f('Shaker base cabinet, 100 cm', 'basecab', 0.99, 0.61, 'shaker cabinet');
+  f('Shaker base cabinet, 80 cm, wide', 'basecab', 0.8, 0.61, 'shaker cabinet');
+  f('Shaker base cabinet, 80 cm', 'basecab', 0.8, 0.61, 'shaker cabinet');
+  f('Shaker base cabinet, 60 cm', 'basecab', 0.6, 0.61, 'shaker cabinet');
+  f('Shaker base cabinet, 45 cm', 'basecab', 0.45, 0.61, 'shaker cabinet');
+  f('Shaker base cabinet, 40 cm', 'basecab', 0.4, 0.61, 'shaker cabinet');
   f('Shaker wall cabinet, 70 cm', 'wallcab', 0.7, 0.34, 'shaker cabinet', { lift: 1.45, tall: 0.75 });
   f('Shaker wall cabinet, 110 cm', 'wallcab', 1.1, 0.34, 'shaker cabinet', { lift: 1.45, tall: 0.75 });
   f('Shaker tall cabinet, 60 cm', 'pantry', 0.6, 0.62, 'shaker cabinet');
@@ -1412,14 +1412,14 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     fit(`${name}, open`, 'kcorner', 0.65, 0.65, 'upper corner|corner wall cabinet', { type, wall: true, open: true }, { lift: 1.45, tall: 0.75 });
   }
   group = 'Sinks and taps';
-  fit('Sink cabinet, single bowl', 'ksink', 0.9, 0.6, 'undermount sink|kitchen sink', { type: 'under', tap: 'chrome' });
-  fit('Sink cabinet, double bowl', 'ksink', 0.9, 0.6, 'double sink|kitchen sink', { type: 'double', tap: 'chrome', faucet: 'spring' });
-  fit('Sink cabinet, white farmhouse', 'ksink', 0.9, 0.6, 'farmhouse sink|apron sink', { type: 'farm' });
-  fit('Sink cabinet, fluted farmhouse, bridge tap', 'ksink', 0.9, 0.6, 'fluted sink|bridge tap', { type: 'farm', fluted: true, faucet: 'bridge' });
-  fit('Sink cabinet, double farmhouse', 'ksink', 0.95, 0.6, 'double farmhouse', { type: 'farmdouble', faucet: 'bridge' });
-  fit('Sink cabinet, copper farmhouse', 'ksink', 0.9, 0.6, 'copper sink', { type: 'farm', bowl: 'copper' });
-  fit('Sink cabinet, black bowl and tap', 'ksink', 0.9, 0.6, 'black sink', { type: 'under', bowl: 'black', tap: 'black', faucet: 'spring' });
-  fit('Sink cabinet with drainboard', 'ksink', 1.2, 0.6, 'drainboard|drainer', { type: 'drainer', tap: 'chrome' });
+  fit('Sink cabinet, single bowl', 'ksink', 0.9, 0.61, 'undermount sink|kitchen sink', { type: 'under', tap: 'chrome' });
+  fit('Sink cabinet, double bowl', 'ksink', 0.9, 0.61, 'double sink|kitchen sink', { type: 'double', tap: 'chrome', faucet: 'spring' });
+  fit('Sink cabinet, white farmhouse', 'ksink', 0.9, 0.61, 'farmhouse sink|apron sink', { type: 'farm' });
+  fit('Sink cabinet, fluted farmhouse, bridge tap', 'ksink', 0.9, 0.61, 'fluted sink|bridge tap', { type: 'farm', fluted: true, faucet: 'bridge' });
+  fit('Sink cabinet, double farmhouse', 'ksink', 0.95, 0.61, 'double farmhouse', { type: 'farmdouble', faucet: 'bridge' });
+  fit('Sink cabinet, copper farmhouse', 'ksink', 0.9, 0.61, 'copper sink', { type: 'farm', bowl: 'copper' });
+  fit('Sink cabinet, black bowl and tap', 'ksink', 0.9, 0.61, 'black sink', { type: 'under', bowl: 'black', tap: 'black', faucet: 'spring' });
+  fit('Sink cabinet with drainboard', 'ksink', 1.2, 0.61, 'drainboard|drainer', { type: 'drainer', tap: 'chrome' });
   fit('Workstation sink cabinet', 'ksink', 0.95, 0.6, 'workstation sink|ledge sink', { type: 'work', tap: 'black' });
   fit('Bar sink cabinet, round bowl', 'ksink', 0.5, 0.6, 'bar sink|prep sink', { type: 'bar' });
   group = 'Ranges and cooktops';
@@ -1493,7 +1493,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     ['Cabinet with beverage fridge', 0.62, 'beverage fridge|drinks fridge', { kind: 'base', type: 'beverage' }],
     ['Cabinet with built-in coffee machine', 0.62, 'coffee machine|coffee station', { kind: 'base', type: 'coffee' }],
     ['Microwave sideboard with fluted glass doors', 1.4, 'microwave stand|microwave cart|sideboard', { kind: 'base', type: 'microsideboard' }, { cabColour: '#34353a' }],
-  ]) fit(name, 'kbase', w, 0.62, words, unit, more || {});
+  ]) fit(name, 'kbase', w, 0.61, words, unit, more || {});
   for (const [name, w, words, isle] of [
     ['Island with built-in microwave and drawers', 1.9, 'microwave island', { appliance: 'micro', front: 'drawers' }],
     ['Island with microwave drawer', 1.9, 'microwave drawer island', { appliance: 'microdrawer', front: 'drawers' }],
@@ -1691,6 +1691,72 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   // still found by writing their name, but left off the shelves beside the fuller versions
   const SUPERSEDED = ['Cooker', 'Corner cabinet'];
+  /* ---------- cabinets come in standard sizes ---------- */
+  /* Widths, depths and heights as they are sold in North America, in inches: a piece is put down at one of them.
+     Any other size can still be typed afterwards. */
+  const IN = 0.0254;
+  const WIDTHS = [9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 54, 60, 66, 72, 78, 84, 90, 96, 102, 108, 114, 120, 126, 132, 144];
+  const HIGH = [12, 15, 18, 21, 24, 30, 36, 42, 48, 60, 72, 84, 90, 96, 108];
+  const nearest = (metres, list) => (metres > (list[list.length - 1] + 6) * IN ? metres : list.reduce((a, b) => (Math.abs(b * IN - metres) < Math.abs(a * IN - metres) ? b : a)) * IN);
+  const BASE = ['basecab', 'drawerbase', 'sinkbase', 'hobbase', 'doublesink', 'kbase', 'ksink', 'trashpull'];
+  const UPPER = ['wallcab', 'glasscab', 'reededcab'];
+  const TALL = ['pantry', 'kpantry', 'ktower', 'walloven', 'larder4', 'openlarder', 'larderwall', 'pantrywall', 'ovenwall'];
+  const VANITY = ['drawervanity', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'vanitytower', 'basin', 'basins', 'basinrect', 'basinsrect'];
+  const APPLIANCE = ['krange', 'range', 'kcooktop', 'cooktop', 'kfridge', 'khood', 'hood', 'dishwasher', 'kisland', 'shakerisland', 'kshelf'];
+  /* The standard width, depth and height (null where a piece has none) for something of this style. */
+  function standardSize(style, unit, w, d, tall) {
+    const kind = (unit || {}).kind, type = (unit || {}).type;
+    const upper = UPPER.includes(style) || (style === 'kunit' && kind === 'wall');
+    const cabinet = upper || BASE.includes(style) || TALL.includes(style) || style === 'kunit';
+    let out = null;
+    if (style === 'kcorner' || style === 'cornercab') {
+      if (unit && unit.wall) out = { w: 24 * IN, h: 24 * IN };
+      else if (type === 'blind' || type === 'lemans') out = { w: nearest(w, WIDTHS), h: 24 * IN };
+      else out = { w: 36 * IN, h: 36 * IN };
+    } else if (upper) out = { w: nearest(w, WIDTHS), h: 12 * IN };
+    else if (TALL.includes(style) && d > 0.7) out = null; // a walk-in's shelving, not a cabinet
+    else if (cabinet) out = { w: nearest(w, WIDTHS), h: 24 * IN };
+    else if (VANITY.includes(style)) out = { w: nearest(w, WIDTHS), h: 21 * IN };
+    else if (style === 'dishwasher' || (style === 'kbase' && type === 'dishwasher')) out = { w: 24 * IN, h: 24 * IN };
+    else if (APPLIANCE.includes(style)) out = { w: nearest(w, WIDTHS), h: Math.round(d / IN) * IN };
+    if (out && tall > 0 && (upper || TALL.includes(style))) out.tall = nearest(tall, HIGH);
+    return out;
+  }
+  /* Everything else is sold in whole inches too, and many things in one usual size. [name or style, width, depth] */
+  const BEDS = [[/california/i, 72, 84], [/king/i, 76, 80], [/queen/i, 60, 80], [/twin xl/i, 38, 80], [/double|full/i, 54, 75], [/twin|single/i, 39, 75]];
+  const USUAL = [
+    [/^armchair$/i, 33, 35], [/^two-seat sofa$/i, 64, 36], [/^three-seat sofa$/i, 84, 36], [/^four-seat sofa$/i, 108, 36],
+    [/^coffee table$/i, 48, 24], [/^long table$/i, 96, 40], [/^bathtub$/i, 60, 30], [/^shower$/i, 36, 36], [/^corner shower$/i, 36, 36],
+    [/^shower with bench$/i, 60, 36], [/^fridge$/i, 30, 30], [/^cooker$/i, 30, 26], [/^nightstand$/i, 22, 18], [/^dresser$/i, 60, 20],
+    [/^single door$/i, 36], [/^narrow door$/i, 30], [/^wide door$/i, 42], [/^double door$/i, 60], [/^french doors$/i, 60], [/^sliding door$/i, 72], [/^triple sliding door$/i, 108],
+    [/^window$/i, 48], [/^small window$/i, 24], [/^wide window$/i, 72],
+  ];
+  const whole = (metres) => Math.round(metres / IN) * IN;
+  // a length close to a half-foot step is one that was meant to be on it
+  const even = (metres) => { const inches = metres / IN, six = Math.round(inches / 6) * 6; return (inches >= 20 && Math.abs(six - inches) <= 1.3 ? six : Math.round(inches)) * IN; };
+  const HOODS = ['khood', 'hood', 'oakhood', 'chimneyhood', 'flathood'];
+  function standardise(entry) {
+    if (['wall', 'curve', 'stairs', 'floorover'].includes(entry.type)) return;
+    const cabinet = entry.type === 'furniture' && standardSize(entry.style, entry.unit, entry.w, entry.h, entry.tall);
+    const bed = entry.type === 'bed' && BEDS.find(([name]) => name.test(entry.name));
+    const usual = USUAL.find(([name]) => name.test(entry.name));
+    if (cabinet) Object.assign(entry, cabinet);
+    else if (bed) Object.assign(entry, { w: bed[1] * IN, h: bed[2] * IN });
+    else if (usual) Object.assign(entry, { w: usual[1] * IN, ...(usual[2] ? { h: usual[2] * IN } : {}) });
+    else {
+      entry.w = even(entry.w);
+      if (entry.h > 0) entry.h = entry.round ? entry.w : even(entry.h);
+    }
+    if (!cabinet && entry.tall > 0) entry.tall = whole(entry.tall);
+    if (/^splash/.test(entry.style || '') && entry.lift > 0 && entry.tall < 0.6) entry.tall = 18 * IN; // counter to the uppers
+    if (entry.lift > 0) { // off the floor: on a 36 in counter, uppers 18 in above it, hoods 30 in above the cooking
+      const at = entry.lift;
+      entry.lift = HOODS.includes(entry.style) ? 66 * IN : at > 0.87 && at < 0.93 ? 36 * IN
+        : at > 1.33 && at < 1.46 && (UPPER.includes(entry.style) || entry.style === 'kshelf' || (entry.unit || {}).kind === 'wall' || (entry.unit || {}).wall) ? 54 * IN : whole(at);
+    }
+  }
+  ITEMS.forEach(standardise);
+
   const listed = (entry) => !retired(entry) && !SUPERSEDED.includes(entry.name);
 
   /* The item a typed word asks for: "door", "a king bed", "add a window". */
@@ -2154,7 +2220,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Areca palm, no pot': 'Areca palm in a cream pot', 'Bird of paradise, no pot': 'Bird of paradise in a stone pot' };
   for (const entry of ITEMS) if (POTTED[entry.name]) { entry.was = entry.name; entry.name = POTTED[entry.name]; }
 
-  const Library = { ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
+  const Library = { standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Library;
   else root.Library = Library;

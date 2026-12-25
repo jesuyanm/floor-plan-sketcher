@@ -234,7 +234,7 @@
       return true;
     };
     const kitchenSink = () => { // a steel sink set in a counter; on its own it brings a strip of counter with it
-      const top = high(0.9), count = /double/.test(style) || /double/.test(item) ? 2 : 1;
+      const top = high(0.9144), count = /double/.test(style) || /double/.test(item) ? 2 : 1;
       const set = el.join && el.join.set, drainer = style === 'drainsink', e = /square|rect/.test(style + item) ? 9 : 5;
       for (let i = 0; i < count; i++) {
         const x0 = -hw + (w * i) / count, x1 = x0 + w / count, cx = (x0 + x1) / 2;

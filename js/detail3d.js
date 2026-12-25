@@ -15,6 +15,92 @@
   let fronts = '';
   const MARBLE = '#ebe7df';
   const setFronts = (value) => { fronts = value || ''; };
+  /* ---------- handles: their colour, style, size, place and texture, as chosen for the piece ---------- */
+  const HW_COLOURS = { black: '#2b2a29', chrome: '#d9dde0', nickel: '#b9b5ac', bronze: '#5d4a38', gold: '#cfa85a', copper: '#b9744f', white: '#f3f1ec', oak: '#8d6b45' };
+  const SIZES = { small: 0.6, large: 1.6, full: 4.5 };
+  let chosen = {}, floor = 0;
+  /* `base` is how high off the floor the piece stands, so a door hung on the wall takes its handle at the bottom. */
+  let seen = { handles: false, shelves: null };
+  const setHardware = (el, base) => { chosen = el || {}; floor = base > 0 ? base : 0; seen = { handles: false, shelves: null }; };
+  const used = () => seen;
+  /* Where the shelves go between z0 and z1: evenly, or in the proportions typed for this piece, bottom space first.
+     A piece may also be given more or fewer spaces than it is drawn with, unless its count is chosen elsewhere. */
+  function spread(el, z0, z1, rows, fixed) {
+    const n = !fixed && el.shelfCount >= 1 && el.shelfCount <= 10 ? Math.round(el.shelfCount) : rows;
+    const gaps = Array.isArray(el.gaps) && el.gaps.length === n && el.gaps.every((g) => g > 0) ? el.gaps : Array(n).fill(1);
+    const sum = gaps.reduce((a, b) => a + b, 0), total = z1 - z0, at = [z0];
+    if (!seen.shelves || total > seen.shelves.total) seen.shelves = { n, total, fixed: !!fixed };
+    for (const g of gaps) at.push(at[at.length - 1] + (g / sum) * total);
+    return at;
+  }
+  const hwColour = (usual) => HW_COLOURS[chosen.pulls] || (/^#[0-9a-f]{6}$/i.test(chosen.pulls) ? chosen.pulls : usual);
+  const dim = (c, k) => `#${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')}`;
+
+  /* The handle of one front: `pull` is 'drawer', or 'left' or 'right' for the edge of a door it sits by. */
+  function pullOn(place, u, wide, y0, y1, rail, brass, pull) {
+    const style = chosen.pullStyle || 'bar', at = chosen.pullAt || '', drawer = pull === 'drawer';
+    if (pull === 'none') return;
+    seen.handles = true;
+    if (style === 'none') return;
+    const c = hwColour(brass), k = SIZES[chosen.pullSize] || 1, bare = { bare: true };
+    const hungDoor = floor + y0 > 1.15, tallDoor = !drawer && floor + y0 < 0.7 && floor + y1 > 1.3;
+    const inset = Math.max(0.02, rail / 2);
+    if (style === 'edge') { // a slim lip to hook the fingers under, along the edge it opens by
+      if (drawer) { const long = Math.min(wide - 0.02, wide * 0.55 * Math.min(k, 1.8)); place(u + (wide - long) / 2, long, 0.0245, 0.022, y1 - 0.014, y1 - 0.001, c); return; }
+      const long = Math.min(y1 - y0 - 0.04, 0.3 * k), x = pull === 'left' ? u + 0.001 : u + wide - 0.014;
+      const lo = hungDoor ? y0 + 0.02 : tallDoor ? Math.max(y0 + 0.02, 1.0 - floor - long / 2) : y1 - 0.02 - long;
+      place(x, 0.013, 0.0245, 0.022, lo, lo + long, c);
+      return;
+    }
+    const across = drawer || at === 'across'; // lying flat, as on a drawer
+    const small = style === 'knob' || style === 'tbar' || style === 'cup';
+    const room = across ? wide - 2 * inset : y1 - y0 - 2 * inset;
+    const long = style === 'knob' ? 0.036 * Math.sqrt(k) : style === 'tbar' ? Math.min(room, 0.055 * k) : style === 'cup' ? Math.min(room, 0.095 * Math.sqrt(k))
+      : Math.max(0.05, Math.min(room * 0.92, (drawer ? Math.min(0.18, wide * 0.45) : Math.min(0.16, (y1 - y0) * 0.3)) * k));
+    const centres = [];
+    if (drawer) {
+      const cy = at === 'top' ? y1 - inset - 0.004 : (y0 + y1) / 2;
+      if (at === 'double' && wide >= 0.5) centres.push([u + wide * 0.22, cy], [u + wide * 0.78, cy]);
+      else centres.push([u + wide / 2, cy]);
+    } else if (across) {
+      const cy = at === 'across' ? (hungDoor ? y0 + inset + 0.004 : y1 - inset - 0.004) : (y0 + y1) / 2;
+      centres.push([pull === 'left' ? u + inset + long / 2 : u + wide - inset - long / 2, cy]);
+    } else {
+      const cx = pull === 'left' ? u + inset + 0.002 : u + wide - inset - 0.002, gap = inset + 0.012 + long / 2;
+      const cy = at === 'middle' ? (y0 + y1) / 2 : hungDoor ? y0 + gap : tallDoor ? Math.max(y0 + gap, Math.min(y1 - gap, 1.02 - floor)) : y1 - gap;
+      centres.push([cx, cy]);
+    }
+    const flat = across || style === 'cup'; // which way the length runs
+    for (const [cx, cy] of centres) {
+      /* a block `l` along the handle and `t` across it, `da` and `dt` from its middle */
+      const bit = (l, t, out, thick, col, da = 0, dt = 0, o) => {
+        const w = flat ? l : t, h = flat ? t : l, x = cx + (flat ? da : dt), y = cy + (flat ? dt : da);
+        place(x - w / 2, w, out, thick, y - h / 2, y + h / 2, col, o);
+      };
+      const texture = chosen.pullTexture || '';
+      if (style === 'knob') { // a stem and a head with its corners taken off
+        const r = long / 2;
+        bit(0.011, 0.011, 0.024, 0.016, c);
+        bit(r * 0.9, r * 2, 0.04, 0.018, c);
+        for (const s of [-1, 1]) bit(r * 0.55, r * 1.35, 0.04, 0.018, c, s * r * 0.725, 0, bare);
+        if (texture) bit(r * 0.7, r * 0.7, 0.058, 0.003, dim(c, 0.72), 0, 0, bare);
+      } else if (style === 'cup') { // a half shell: a hood over a shadowed mouth
+        bit(long, 0.016, 0.024, 0.028, c, 0, 0.012);
+        bit(long * 0.9, 0.008, 0.024, 0.024, c, 0, 0.0, bare);
+        for (const s of [-1, 1]) bit(0.008, 0.018, 0.024, 0.022, c, s * (long / 2 - 0.004), -0.005, bare);
+        bit(long - 0.02, 0.014, 0.0245, 0.003, '#3b342c', 0, -0.007, bare);
+      } else {
+        const tbar = style === 'tbar';
+        bit(long, tbar ? 0.013 : 0.015, 0.042, 0.016, c);
+        if (tbar) bit(0.013, 0.013, 0.024, 0.018, c);
+        else for (const s of [-1, 1]) bit(0.012, 0.012, 0.024, 0.018, c, s * (long / 2 - 0.018));
+        if (texture === 'knurled') for (let d = -long / 2 + 0.012; d < long / 2 - 0.008; d += 0.009) bit(0.0028, 0.0165, 0.0572, 0.0016, dim(c, 0.55), d, 0, bare);
+        if (texture === 'ribbed') for (const s of [-0.004, 0.004]) bit(long * 0.94, 0.0024, 0.058, 0.0012, dim(c, 0.55), 0, s, bare);
+        if (texture === 'leather') bit(long * 0.56, 0.0195, 0.0405, 0.019, '#8c5a36', 0, 0, bare);
+      }
+    }
+  }
+
   function shaker(place, u, wide, y0, y1, colour, brass, pull) {
     let rail = Math.max(0.018, Math.min(0.062, wide / 5, (y1 - y0) / 4));
     // the sunk panel sits a shade darker than its frame, with a slim bead stepping down to it
@@ -65,23 +151,12 @@
       ring(u, wide, y0, y1, 0.0235);
       if (wide > rail * 2 + 0.02 && y1 - y0 > rail * 2 + 0.02) ring(u + rail, wide - 2 * rail, y0 + rail, y1 - rail, 0.0235);
     }
-    if (pull === 'none') return;
-    if (pull === 'drawer') {
-      const long = Math.min(0.18, wide * 0.45), y = (y0 + y1) / 2;
-      place(u + (wide - long) / 2, long, 0.042, 0.016, y - 0.008, y + 0.008, brass);
-      for (const x of [u + (wide - long) / 2 + 0.012, u + (wide + long) / 2 - 0.024]) place(x, 0.012, 0.024, 0.018, y - 0.005, y + 0.005, brass);
-      return;
-    }
-    const x = pull === 'left' ? u + rail / 2 - 0.006 : u + wide - rail / 2 - 0.006;
-    const long = Math.min(0.16, (y1 - y0) * 0.3);
-    const y = y1 - y0 > 1 ? y0 + 0.92 : y1 - rail - 0.03 - long;
-    place(x, 0.016, 0.042, 0.016, y, y + long, brass);
-    for (const at of [y + 0.012, y + long - 0.022]) place(x, 0.012, 0.024, 0.018, at, at + 0.01, brass);
+    pullOn(place, u, wide, y0, y1, rail, brass, pull);
   }
 
   function detail(k) {
     const { style, el, w, h, box, round, high, b3, at, base } = k;
-    const C = el.pulls === 'black' ? { ...k.C, brass: k.C.black } : k.C; // handles, taps and fittings
+    const C = el.pulls ? { ...k.C, brass: hwColour(k.C.brass) } : k.C; // handles, taps and fittings
     const front = h / 2, top = k.top, hw = w / 2;
     const deskCabinet = (x, y, bw, bd, topY, rowsN) => {
       box(x, y, bw, bd, 0, topY, C.wood || C.darkwood);
@@ -198,11 +273,11 @@
     };
     /* A run of open shelves in bays, styled, from y0 to t. */
     const bays = (x, wide, y0, t, deep, frameC, backC, post, seed) => {
-      const n = Math.max(1, Math.round(wide / 0.8)), each = wide / n, rows = Math.max(1, Math.round((t - y0) / 0.37)), gap = (t - y0) / rows;
+      const n = Math.max(1, Math.round(wide / 0.8)), each = wide / n, at = spread(el, y0, t - 0.022, Math.max(1, Math.round((t - y0) / 0.37))), rows = at.length - 1;
       if (backC) box(x, -front, wide, 0.012, y0, t, backC);
       for (let i = 0; i <= n; i++) box(x + Math.min(wide - post, Math.max(0, i * each - post / 2)), -front, post, deep, y0, t, frameC);
-      for (let r = 0; r <= rows; r++) box(x, -front, wide, deep, Math.min(t - 0.022, y0 + r * gap), Math.min(t - 0.022, y0 + r * gap) + 0.022, frameC);
-      for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) decor(x + i * each + post, each - 2 * post, y0 + r * gap + 0.022, deep, gap - 0.022, seed + r * n + i);
+      for (let r = 0; r <= rows; r++) box(x, -front, wide, deep, at[r], at[r] + 0.022, frameC);
+      for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) decor(x + i * each + post, each - 2 * post, at[r] + 0.022, deep, at[r + 1] - at[r] - 0.022, seed + r * n + i);
     };
 
     /* Soft made-up bedding, `wide` across and centred on cx, from y0 to y1 with its mattress at z. */
@@ -253,7 +328,8 @@
     const stocked = (x, wide, t) => {
       box(x, -front, wide, 0.02, 0.09, t, C.darkwood);
       for (const u of [x, x + wide - 0.02]) box(u, -front, 0.02, h - 0.025, 0.09, t, C.wood);
-      const levels = [0.09, 0.5, 0.88, 1.22, 1.55, 1.86].filter((y) => y < t - 0.2);
+      const drawn = [0.09, 0.5, 0.88, 1.22, 1.55, 1.86].filter((y) => y < t - 0.2);
+      const levels = drawn.length > 1 ? spread(el, 0.09, drawn[drawn.length - 1], drawn.length - 1) : drawn;
       levels.forEach((y, row) => {
         box(x, -front, wide, h - 0.04, y, y + 0.022, C.wood);
         if (row === 0) { box(x + 0.05, -front + 0.08, wide - 0.1, h - 0.18, y + 0.022, y + 0.27, C.pot); return; } // a basket
@@ -274,14 +350,15 @@
       box(-hw, -front, side, h, y0, y0 + t, C.wood);
       box(hw - side, -front, side, h, y0, y0 + t, C.wood);
       box(-hw + side, -front, w - 2 * side, 0.012, y0, y0 + t, C.darkwood);
-      for (let y = 0.05; y < t; y += spacing) box(-hw + side, -front + 0.012, w - 2 * side, h - 0.012, y0 + y, y0 + y + 0.022, C.wood);
+      const at = spread(el, y0 + 0.05, y0 + t - 0.022, Math.max(1, Math.ceil((t - 0.072) / spacing)));
+      for (const y of at.slice(0, -1)) box(-hw + side, -front + 0.012, w - 2 * side, h - 0.012, y, y + 0.022, C.wood);
       box(-hw + side, -front + 0.012, w - 2 * side, h - 0.012, y0 + t - 0.022, y0 + t, C.wood);
     };
     /* A wall of full-height pantry doors, short ones stacked above; `ovens` puts a double oven in the middle. */
     const tallWall = (ovens) => {
       const t = high(2.4), n = Math.max(3, Math.round(w / 0.6)), each = w / n, mid = t - 0.5, column = ovens ? Math.floor(n / 2) : -1;
       box(-hw, -front, w, h - 0.025, 0.09, t, C.wood);
-      if (el.cab === 'full') { box(-hw, -front, w, h + 0.008, 0, 0.09, C.wood); box(-hw, -front, w, h + 0.018, 0, 0.022, C.wood); } else box(-hw + 0.02, -front, w - 0.04, h - 0.07, 0, 0.09, C.darkwood);
+      if (el.cab === 'full') { box(-hw, -front, w, h + 0.008, 0, 0.09, C.wood); box(-hw, -front, w, h + 0.018, 0, 0.022, C.wood); } else box(-hw + 0.02, -front, w - 0.04, h - 0.07, 0, 0.09, C.wood);
       for (let i = 0; i < n; i++) {
         const x = -hw + i * each, hinge = i % 2 ? 'left' : 'right';
         shaker(face, x + 0.004, each - 0.008, mid + 0.004, t - 0.01, C.wood, C.brass, 'none');
@@ -313,8 +390,7 @@
       const rail = 0.05;
       for (const [a, aw, lo, hi] of [[x, wide, y0, y0 + rail], [x, wide, y1 - rail, y1], [x, rail, y0 + rail, y1 - rail], [x + wide - rail, rail, y0 + rail, y1 - rail]]) put(a, aw, 0, 0.022, lo, hi, C.wood);
       put(x + wide / 2 - 0.007, 0.014, 0.004, 0.012, y0 + rail, y1 - rail, C.wood);
-      const handleAt = (open ? 'right' : pull) === 'left' ? x + rail / 2 - 0.008 : x + wide - rail / 2 - 0.008;
-      put(handleAt, 0.016, 0.022, 0.028, y0 + 0.05, y0 + 0.18, C.brass);
+      pullOn(put, x, wide, y0, y1, rail, C.brass, open ? 'right' : pull);
     };
     /* A stack of `n` drawers; open, each is drawn out a little further than the one above, showing its box. */
     const stack = (yf, dir, u, wide, y0, y1, n, open, deep) => {
@@ -409,7 +485,7 @@
           if (lid < t) hull(-hw, w, -front, h - 0.025, lid, t, open, cols, 1);
           if (s.ovens) box(-hw + column * each, -front, each, h - 0.025, split, lid, C.wood);
         } else hull(-hw, w, -front, h - 0.025, 0.09, t, open, cols, 1);
-        box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.07, 0, 0.09, C.darkwood);
+        box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.07, 0, 0.09, C.wood);
         for (let i = 0; i < cols; i++) {
           const x = -hw + i * each + 0.004, wide = each - 0.008, hinge = i % 2 ? 'right' : 'left';
           if (i === column) {
@@ -437,9 +513,9 @@
         return crown(t);
       }
       // a base cabinet: toe kick, chosen fronts, marble top and a sink if wanted
-      const top = high(0.9), t = top - 0.04, shown = s.front || 'drawers', farm = s.sink === 'farm';
+      const top = high(0.9144), t = top - 0.04, shown = s.front || 'drawers', farm = s.sink === 'farm';
       const bowl = s.sink ? (() => { const bw = Math.max(0.2, Math.min(w - 0.12, 0.76)); return { x: -bw / 2, y: farm ? front - (h - 0.12) : -front + 0.13, w: bw, d: farm ? h - 0.085 : Math.max(0.2, h - 0.22) }; })() : null;
-      box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.09, 0, 0.1, C.black);
+      box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.09, 0, 0.1, C.wood);
       hull(-hw, w, -front, h - 0.025, 0.1, bowl ? t - 0.22 : t, open, Math.max(1, Math.round(w / 0.9)), 1);
       if (bowl) for (const x of [-hw, hw - 0.018]) box(x, -front, 0.018, h - 0.025, t - 0.22, t, C.wood);
       run(yf, 1, -hw, w, 0.11, farm ? t - 0.22 : t - 0.008, shown, rows, open, h);
@@ -455,11 +531,11 @@
       const ends = s.ends || 'open', rows = s.drawers >= 1 && s.drawers <= 5 ? s.drawers : 3;
       const fall = [ends === 'fall' || ends === 'fallleft', ends === 'fall' || ends === 'fallright'];
       const panel = ends === 'panels';
-      const top = high(0.9), t = top - 0.04;
+      const top = high(0.9144), t = top - 0.04;
       // how far the body sits in from each end
       const inset = fall.map((marble) => (marble ? 0.045 : panel ? 0.04 : 0.02));
       const x = -hw + inset[0], wide = w - inset[0] - inset[1], yf = -front + 0.045;
-      box(x + 0.04, yf + 0.05, wide - 0.08, deep - 0.11, 0, 0.1, C.black);
+      box(x + 0.04, yf + 0.05, wide - 0.08, deep - 0.11, 0, 0.1, C.wood);
       const bowl = s.sink ? { x: -w * 0.22 - 0.28, y: -front + 0.14, w: Math.min(0.56, w * 0.4), d: Math.max(0.2, Math.min(0.4, deep - 0.24)) } : null;
       const bay = s.appliance && Appliances.BAYS[s.appliance] !== undefined && wide > 0.6 && !bowl ? Math.min(0.61, wide) : 0;
       // seen from the cooking side, left is toward +x
@@ -655,7 +731,7 @@
         box(-hw + 0.13, front - 0.012, 0.14, 0.006, cut + 0.72, cut + 0.77, C.metal);
       },
       flathood: () => { // a slim steel canopy with a square chimney
-        const t = high(0.9);
+        const t = high(0.9144);
         box(-hw, -front, w, h, 0, 0.055, C.metal);
         box(-hw + 0.03, -front + 0.03, w - 0.06, h - 0.06, -0.006, 0, C.black);
         box(-w * 0.16, -front, w * 0.32, h * 0.5, 0.055, t, C.metal);
@@ -794,7 +870,7 @@
       shakerisland: () => {
         // shaker doors face the cooking side; the marble runs on past the back for stools
         const over = Math.min(0.3, h * 0.3), deep = h - over, n = Math.max(2, Math.round(w / 0.6)), each = (w - 0.08) / n;
-        box(-hw + 0.06, -front + 0.08, w - 0.12, deep - 0.1, 0, 0.1, C.darkwood);
+        box(-hw + 0.06, -front + 0.08, w - 0.12, deep - 0.1, 0, 0.1, C.wood);
         box(-hw + 0.04, -front + 0.045, w - 0.08, deep - 0.045, 0.1, 0.86, C.wood);
         for (let i = 0; i < n; i++) shaker((u, uw, out, thick, y0, y1, c, o) => box(u, -front + 0.045 - out - thick, uw, thick, y0, y1, c, o),
           -hw + 0.04 + i * each + 0.004, each - 0.008, 0.12, 0.845, C.wood, C.brass, i % 2 ? 'left' : 'right');
@@ -884,7 +960,7 @@
         for (const x of [-hw, hw - 0.05]) box(x, -front, 0.05, h, 0, 0.9, C.marble);
         box(-hw, -front, w, h, 0.85, 0.9, C.marble);
         box(-hw + 0.05, -front + 0.05, inner, deep - 0.05, 0.08, 0.85, C.wood);
-        box(-hw + 0.08, -front + 0.09, inner - 0.06, deep - 0.12, 0, 0.08, C.darkwood);
+        box(-hw + 0.08, -front + 0.09, inner - 0.06, deep - 0.12, 0, 0.08, C.wood);
         for (let i = 0; i < n; i++) shaker((u, uw, out, thick, y0, y1, c, o) => box(u, -front + 0.05 - out - thick, uw, thick, y0, y1, c, o),
           -hw + 0.05 + i * each + 0.004, each - 0.008, 0.1, 0.835, C.wood, C.brass, i % 2 ? 'left' : 'right');
         for (let x = -hw + 0.09; x < hw - 0.09; x += 0.075) box(x, -front + deep, 0.04, 0.018, 0.08, 0.85, C.wood); // oak slats behind the stools
@@ -895,7 +971,11 @@
       },
       oakhood: () => {
         const t = high(0.95);
-        box(-hw, -front, w, h, 0, 0.1, C.wood);
+        for (const x of [-hw, hw - 0.06]) box(x, -front, 0.06, h, 0, 0.1, C.wood); // an oak rim round the liner
+        box(-hw + 0.06, front - 0.06, w - 0.12, 0.06, 0, 0.1, C.wood);
+        box(-hw + 0.06, -front, w - 0.12, h - 0.06, 0.07, 0.1, '#b9bcbe');
+        const K = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
+        K.insert((x0, y0, x1, y1, lo, hi, c, o) => box(x0, y0, x1 - x0, y1 - y0, lo, hi, c, o), round, -hw + 0.06, -front + 0.02, hw - 0.06, front - 0.06, 0.07);
         box(-hw + 0.01, -front, w - 0.02, h - 0.01, 0.1, 0.16, C.frame);
         // a plaster hood: one smooth slope up from the oak lip to the chimney
         const end = (y, hi) => ({ ...k.at(0, y), lo: k.base + 0.16, hi: k.base + hi });
@@ -903,17 +983,17 @@
         box(-w * 0.34, -front, w * 0.68, h * 0.55, 0.4, t, C.wall);
       },
       oakshelves: () => {
-        for (const y of [0, 0.38]) {
+        const levels = spread(el, 0, 0.38, 1);
+        for (const y of levels) {
           box(-hw, -front, w, h, y, y + 0.04, C.wood);
           for (const x of [-hw + 0.08, hw - 0.1]) { box(x, -front, 0.016, 0.016, y - 0.12, y, C.brass); box(x, -front, 0.016, h - 0.05, y - 0.016, y, C.brass); }
         }
-        decor(-hw + 0.02, w - 0.04, 0.04, h, 0.33, 2);
-        decor(-hw + 0.02, w - 0.04, 0.42, h, 0.34, 6);
+        levels.forEach((y, i) => decor(-hw + 0.02, w - 0.04, y + 0.04, h, i + 1 < levels.length ? Math.min(0.34, levels[i + 1] - y - 0.17) : 0.34, 2 + i * 4));
       },
       /* ---------- tall pantry cabinets ---------- */
       /* ---------- kitchen parts added on their own ---------- */
       splashtile: () => { // white subway tiles in a running bond, grout showing between
-        const t = high(0.5) + rise, rows = Math.max(1, Math.round(t / 0.077)), tall = t / rows;
+        const t = high(0.4572) + rise, rows = Math.max(1, Math.round(t / 0.077)), tall = t / rows;
         splash(-hw, -front, w, skin * 0.5, 0, t, C.grey);
         for (let r = 0; r < rows; r++) for (let x = -hw - (r % 2) * 0.076; x < hw - 0.004; x += 0.152) {
           const a = Math.max(-hw, x), b = Math.min(hw, x + 0.149);
@@ -921,14 +1001,14 @@
         }
       },
       splashvert: () => { // narrow handmade tiles stood upright in straight columns, each a little its own ivory
-        const t = high(0.5) + rise, rows = Math.max(1, Math.round(t / 0.155)), tall = t / rows, shades = ['#efe8d8', '#e9e1ce', '#f3eee1', '#ece4d3'];
+        const t = high(0.4572) + rise, rows = Math.max(1, Math.round(t / 0.155)), tall = t / rows, shades = ['#efe8d8', '#e9e1ce', '#f3eee1', '#ece4d3'];
         const n = Math.max(1, Math.round(w / 0.055)), wide = w / n;
         splash(-hw, -front, w, skin * 0.5, 0, t, C.grey);
         for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) splash(-hw + i * wide, -front + skin * 0.5, wide - 0.003, skin * 0.5, r * tall, r * tall + tall - 0.003, shades[(i * 5 + r * 3 + (i >> 2)) % 4], { mat: 'gloss' });
       },
-      splashslab: () => splash(-hw, -front, w, skin, 0, high(0.5) + rise, C.marble),
+      splashslab: () => splash(-hw, -front, w, skin, 0, high(0.4572) + rise, C.marble),
       splashzellige: () => { // small square glazed tiles, each a slightly different shade
-        const t = high(0.5) + rise, rows = Math.max(1, Math.round(t / 0.1)), tall = t / rows, shades = ['#eee8dc', '#e6dfd0', '#f2eee5', '#e9e1cf'];
+        const t = high(0.4572) + rise, rows = Math.max(1, Math.round(t / 0.1)), tall = t / rows, shades = ['#eee8dc', '#e6dfd0', '#f2eee5', '#e9e1cf'];
         const n = Math.max(1, Math.round(w / 0.1)), wide = w / n;
         splash(-hw, -front, w, skin * 0.5, 0, t, C.grey);
         for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) splash(-hw + i * wide, -front + skin * 0.5, wide - 0.003, skin * 0.5 - ((i * 5 + r * 3) % 3) * 0.0005, r * tall, r * tall + tall - 0.003, shades[(i * 7 + r * 3) % 4], { mat: 'gloss' });
@@ -944,7 +1024,7 @@
         box(0.012, -front + 0.026, 0.008, 0.038, z - 0.004, z + 0.004, metal);
       },
       chimneyhood: () => { // a stainless canopy with its duct running up
-        const t = high(0.9);
+        const t = high(0.9144);
         box(-hw, -front, w, h, 0, 0.06, C.metal);
         const end = (y, hi) => ({ ...k.at(0, y), lo: k.base + 0.06, hi: k.base + hi });
         b3.beam(end(-front, 0.3), end(front, 0.07), w, C.metal);
@@ -1054,7 +1134,7 @@
       },
       larder4: () => {
         const t = high(2.2), mid = t * 0.6;
-        box(-hw + 0.02, -front, w - 0.04, h - 0.06, 0, 0.09, C.darkwood);
+        box(-hw + 0.02, -front, w - 0.04, h - 0.06, 0, 0.09, C.wood);
         box(-hw, -front, w, h - 0.025, 0.09, t, C.wood);
         for (let i = 0; i < 2; i++) {
           shaker(face, -hw + 0.004 + i * hw, hw - 0.008, 0.1, mid - 0.004, C.wood, C.brass, i ? 'right' : 'left');
@@ -1070,12 +1150,12 @@
           0, w / 2 - 0.006, 0.1, t - 0.01, C.wood, C.brass, 'right');
         box(0, -front, hw, h - 0.025, 0.09, t, C.wood);
         shaker(face, 0.004, hw - 0.008, 0.1, t - 0.01, C.wood, C.brass, 'left');
-        box(-hw + 0.02, -front, w - 0.04, h - 0.06, 0, 0.09, C.darkwood);
+        box(-hw + 0.02, -front, w - 0.04, h - 0.06, 0, 0.09, C.wood);
         crown(t);
       },
       larderwall: () => {
         const t = high(2.4), n = Math.max(3, Math.round(w / 0.6)), each = w / n, mid = t - 0.48;
-        box(-hw + 0.02, -front, w - 0.04, h - 0.06, 0, 0.09, C.darkwood);
+        box(-hw + 0.02, -front, w - 0.04, h - 0.06, 0, 0.09, C.wood);
         for (let i = 0; i < n; i++) {
           const x = -hw + i * each, hinge = i % 2 ? 'left' : 'right';
           if (i === 1) stocked(x, each, mid);
@@ -1494,7 +1574,7 @@
       flowershrub: () => { bush(C.leaf, 4); for (let i = 0; i < 6; i++) { const a = i * 1.1; round(Math.cos(a) * rad * 0.6, Math.sin(a) * rad * 0.6, 0.06, 0.06, high(0.7) * 0.9, high(0.7), C.pot); } },
       boxwood: () => { round(0, 0, rad, rad, 0, high(0.6) * 0.5, C.leaf); round(0, 0, rad * 0.85, rad * 0.85, high(0.6) * 0.5, high(0.6) * 0.8, C.leaf); round(0, 0, rad * 0.5, rad * 0.5, high(0.6) * 0.8, high(0.6), C.leaf); },
       hedge: () => { box(-hw, -front, w, h, 0, top * 0.8, C.leaf); box(-hw + 0.05, -front + 0.03, w - 0.1, h - 0.06, top * 0.8, top, C.leaf); },
-      grasses: () => { for (let i = 0; i < 9; i++) { const a = i * 0.7, d = rad * (0.2 + (i % 3) * 0.28); round(Math.cos(a) * d, Math.sin(a) * d, rad * 0.22, rad * 0.22, 0, high(0.9) * (0.7 + (i % 3) * 0.15), C.lawn); } },
+      grasses: () => { for (let i = 0; i < 9; i++) { const a = i * 0.7, d = rad * (0.2 + (i % 3) * 0.28); round(Math.cos(a) * d, Math.sin(a) * d, rad * 0.22, rad * 0.22, 0, high(0.9144) * (0.7 + (i % 3) * 0.15), C.lawn); } },
       flowerbed: () => { // a timber edging round dark soil, filled with mounds of leaves and blooms
         box(-hw, -front, w, 0.06, 0, 0.16, C.darkwood); box(-hw, front - 0.06, w, 0.06, 0, 0.16, C.darkwood);
         box(-hw, -front + 0.06, 0.06, h - 0.12, 0, 0.16, C.darkwood); box(hw - 0.06, -front + 0.06, 0.06, h - 0.12, 0, 0.16, C.darkwood);
@@ -1789,7 +1869,7 @@
     return false;
   }
 
-  const Detail3D = { detail, shaker, setFronts };
+  const Detail3D = { detail, shaker, setFronts, setHardware, hwColour, spread, used };
   if (typeof module !== 'undefined' && module.exports) module.exports = Detail3D;
   else root.Detail3D = Detail3D;
 })(this);

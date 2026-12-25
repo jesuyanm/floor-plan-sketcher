@@ -529,6 +529,8 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .zoom { bottom: 22px; }
 
 .pieces { display: grid; gap: 8px; }
+.choice .gaps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+.choice .gaps input { width: 100%; }
 .piece { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line, #ddd); }
 .piece > span { font-weight: 600; }
 .piece select { grid-column: 1 / 3; }

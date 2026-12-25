@@ -892,7 +892,7 @@
   const RAIL_ICONS = { spindles: 'M4 6h28M7 6v18M13 6v18M18 6v18M23 6v18M29 6v18M3 24h30', wood: 'M4 6h28M7 6h3v18H7zM16 6h3v18h-3zM26 6h3v18h-3zM3 24h30',
     glass: 'M4 6h28M7 10h10v12H7zM20 10h10v12H20zM3 24h30', cable: 'M5 5v20M31 5v20M5 7h26M5 12h26M5 16h26M5 20h26', slats: 'M7 2v24M13 2v24M19 2v24M25 2v24M31 2v24',
     bars: 'M5 4v22M31 4v22M3 7h30M5 12h26M5 17h26M5 22h26', solid: 'M4 8h28v17H4zM4 6h28', handrail: 'M4 8h28M6 4v21M30 4v21M3 25h30' };
-  const UNDER_ICONS = { sides: 'M4 25v-4h8v-6h8V9h8V4h6M4 25l30-21', closed: 'M4 25h28V4h-6v7h-7v6h-8v4H4z', spine: 'M4 20h8v-6h8V8h10M8 25L28 11', float: 'M4 23h9M13 17h9M22 11h9' };
+  const UNDER_ICONS = { drywall: 'M4 25v-4h8v-6h8V9h8V4h6v7L11 25z', sides: 'M4 25v-4h8v-6h8V9h8V4h6M4 25l30-21', closed: 'M4 25h28V4h-6v7h-7v6h-8v4H4z', spine: 'M4 20h8v-6h8V8h10M8 25L28 11', float: 'M4 23h9M13 17h9M22 11h9' };
   function picks(id, list, current, choose, icons, swatches) {
     $(id).replaceChildren(...list.map(([value, name]) => {
       const button = control('button', { type: 'button', title: name });
@@ -975,6 +975,17 @@
     picks('stair-style', St.RAIL_STYLES, o.style, (value) => setStair('style', value), RAIL_ICONS);
     $('stair-style-row').hidden = !railed;
     picks('stair-under', St.UNDER, o.under, (value) => setStair('under', value), UNDER_ICONS);
+    for (const mine of ['left', 'right']) {
+      const side = sideOf(mine);
+      $(`stair-${mine}-below-row`).hidden = o.under === 'closed' || has(o.walls, side);
+      $(`stair-${mine}-below`).checked = has(o.below, side);
+      $(`stair-${mine}-below`).onchange = (e) => {
+        const theirs = has(o.below, side === 'left' ? 'right' : 'left'), other = side === 'left' ? 'right' : 'left';
+        setStair('below', e.target.checked ? (theirs ? 'both' : side) : theirs ? other : 'none');
+      };
+    }
+    $('stair-guard').checked = o.guard;
+    $('stair-guard').onchange = (e) => setStair('guard', e.target.checked || undefined);
     picks('stair-runner', RUNNERS, o.runner, (value) => setStair('runner', value || undefined), null, true);
     const open = o.under === 'spine' || o.under === 'float';
     $('stair-risers-row').hidden = open;
@@ -1888,25 +1899,25 @@
   });
 
   function refreshInspector() {
-    const el = only();
+    const single = only();
     inspector.hidden = !selected.size;
     if (!selected.size) return;
-    const many = !el;
+    const many = !single, same = many ? alike() : null, el = single || (same && same[0]);
     const items = state.elements.filter((e) => selected.has(e.id));
     const oneNote = items.length > 0 && items[0].note && items.every((e) => e.note === items[0].note);
-    $('sel-many').hidden = !many || oneNote;
+    $('sel-many').hidden = !many || oneNote || !!same;
     const nRooms = items.filter((e) => e.type === 'room').length, nWalls = items.filter((e) => e.type === 'wall').length;
     $('sel-merge').hidden = !(many && (nRooms > 1 || nWalls > 1));
     $('sel-merge').textContent = nRooms > 1 ? 'Merge into one room' : 'Join into one wall';
-    $('sel-title').textContent = oneNote ? 'Handwritten label' : many ? `${selected.size} items selected` : nameOf(el);
+    $('sel-title').textContent = oneNote ? 'Handwritten label' : same ? `${selected.size} × ${nameOf(el)}` : many ? `${selected.size} items selected` : nameOf(el);
 
-    const type = many ? '' : el.type;
+    const type = el ? el.type : '';
     const linear = M.LINEAR.includes(type), boxed = M.BOXED.includes(type);
     const show = (id, on) => { $(id).hidden = !on; };
     show('sel-label-row', !many && !['ink', 'image', 'measure'].includes(type));
     show('sel-type-row', !many && !['text', 'ink', 'image', 'measure'].includes(type));
-    show('sel-style-row', !many && L.variants(el).length > 1);
-    show('sel-parts-row', !many && P.has(el));
+    show('sel-style-row', !!el && L.variants(el).length > 1);
+    show('sel-parts-row', !!el && P.has(el));
     const wall = pickedWall();
     const shapes = wall ? null : shapeSelected();
     show('sel-w-row', (linear && type !== 'wall') || boxed || !!shapes);
@@ -1925,7 +1936,7 @@
     refreshOpening(items);
     refreshElevation(wall ? [] : items);
     refreshRoomName(wall ? [] : items);
-    show('sel-angle-row', linear || boxed || type === 'image');
+    show('sel-angle-row', !many && (linear || boxed || type === 'image'));
     const bending = type === 'wall' || type === 'curve' || !!pickedWall();
     show('sel-sweep-row', bending);
     if (bending) $('sel-sweep').value = extentShown();
@@ -1936,7 +1947,7 @@
     show('sel-bend', type === 'wall');
     show('sel-split', type === 'room' && !el.zone);
     refreshArea(type === 'room' ? el : null);
-    show('sel-lines', boxed);
+    show('sel-lines', boxed && !many);
     show('sel-point', type === 'room' && corner && corner.id === el.id && el.pts.length > 3);
     if (shapes) {
       const sizes = sizesOf(shapes), size = sizes[state.sizeAs];
@@ -1964,7 +1975,8 @@
         for (const side of ['inside', 'outside', 'centre']) $(`sel-wall-${side}`).value = lengthText(W.wallLength(wall.el, wall.index, side, state.wallThickness));
       }
     }
-    if (many) { $('sel-over-row').hidden = true; return; }
+    if (many) $('sel-over-row').hidden = true;
+    if (many && !same) return;
 
     $('sel-label').value = type === 'text' ? el.text : el.label || '';
     $('sel-type').value = type in M.TYPE_NAMES ? type : '';
@@ -1973,7 +1985,7 @@
     $('sel-parts-reset').onclick = () => updateSelected((e) => P.reset(e));
     $('sel-style').replaceChildren(...styles.map((entry) => {
       const pick = control('button', { type: 'button', 'aria-pressed': String(entry === current) });
-      pick.append(control('span', { textContent: entry.name }), thumbnailCopy(entry));
+      pick.append(control('span', { textContent: said(entry.name) }), thumbnailCopy(entry));
       pick.addEventListener('click', () => updateSelected((el) => { const next = L.restyle(el, entry); if (next.stair) delete next.stair.free; return keepStair(next); }));
       return pick;
     }));
@@ -2009,16 +2021,19 @@
     }
     $('sel-radius-name').textContent = `Radius (${state.units})`;
     if (linear) $('sel-w').value = lengthText(G.dist(el.a, el.b));
-    if (boxed) {
-      $('sel-w').value = lengthText(el.w);
-      $('sel-h').value = lengthText(el.h);
+    if (boxed) { // several alike show a size only when they all share it
+      const shared = (key) => (!same || same.every((e) => Math.abs(e[key] - el[key]) < 0.001) ? lengthText(el[key]) : '');
+      $('sel-w').value = shared('w');
+      $('sel-h').value = shared('h');
     }
-    if (linear || boxed || type === 'image') $('sel-angle').value = degrees(angleOfElement(el));
+    if (!many && (linear || boxed || type === 'image')) $('sel-angle').value = degrees(angleOfElement(el));
     if (type === 'curve') $('sel-radius').value = lengthText(el.r);
-    refreshFloorOver(el);
+    if (!many) refreshFloorOver(el);
   }
 
-  const nameOf = (el) => (el.type === 'furniture' || (M.BOXED.includes(el.type) && el.item)
+  const said = (name) => (state.units === 'ft' ? String(name).replace(/(\d+(?:\.\d+)?) cm\b/g, (_, cm) => `${[9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 48, 54, 60, 66, 72, 96].reduce((a, b) => (Math.abs(b - cm / 2.54) < Math.abs(a - cm / 2.54) ? b : a))}"`)
+    .replace(/(\d+(?:\.\d+)?) m\b/g, (_, m) => `${Math.round(m / 0.3048)}'`) : name);
+  const nameOf = (el) => said(el.type === 'furniture' || (M.BOXED.includes(el.type) && el.item)
     ? (typeof el.item === 'string' && el.item) || (L.match(el) || {}).name || M.TYPE_NAMES[el.type] : M.TYPE_NAMES[el.type]);
 
   /* ---------- arc extent ---------- */
@@ -2111,6 +2126,8 @@
   const optionalLength = (m) => (m > 0 ? lengthText(m) : '');
 
   function refreshExtras(el, items) {
+    const one = el;
+    el = el || (alike() || [])[0];
     const boxed = !!el && M.BOXED.includes(el.type);
     const colourable = items.filter((e) => M.BOXED.includes(e.type) || e.type === 'room');
     $('sel-fill-row').hidden = !colourable.length;
@@ -2122,7 +2139,7 @@
     press($('sel-fills'), shared.size === 1 ? [...shared][0] : null);
     $('sel-tall-row').hidden = !boxed;
     $('sel-lift-row').hidden = !boxed;
-    $('sel-rest-row').hidden = !boxed || M.isGround(el);
+    $('sel-rest-row').hidden = !boxed || !one || M.isGround(el);
     $('sel-fit-row').hidden = !boxed || window.Stairs.is(el);
     if (boxed) {
       $('sel-to-ceiling').hidden = M.isGround(el) || !!el.hung;
@@ -2202,25 +2219,27 @@
   const stacks = (el) => {
     const unit = el.unit || {};
     if (el.style === 'kunit') return unit.kind === 'wall' || unit.kind === 'tall';
-    if (el.style === 'kcorner') return false;
-    if (el.style === 'kfridge') return !!unit.surround;
+    if (el.style === 'kcorner') return !!unit.wall; // an upper corner; a corner under the counter has nothing to go on
+    if (el.style === 'kfridge') return unit.type !== 'mini' && unit.type !== 'drawers';
+    if (el.style === 'fridgesurround') return true;
     return ['wallcab', 'glasscab', 'kpantry', 'pantry', 'ktower', 'walloven', 'larder4', 'openlarder', 'larderwall', 'pantrywall', 'ovenwall', 'bookshelf', 'builtinshelves'].includes(el.style);
   };
   $('sel-cab-top').addEventListener('click', () => {
-    const el = only();
+    const el = lead();
     if (!el) return;
     const on = el.cab !== 'stacked';
     updateSelected((e) => {
       const { cab, reach, tall, sized, ...rest } = e;
       // a stretched cabinet goes back to its own shape first, so the second one has somewhere to go
-      return { ...rest, ...(e.reach ? {} : { tall, sized }), ...(on ? { cab: 'stacked' } : {}) };
+      // a fridge standing on its own is boxed in first, so the cupboard has panels to sit on
+      return { ...rest, ...(e.reach ? {} : { tall, sized }), ...(on ? { cab: 'stacked' } : {}), ...(on && e.style === 'kfridge' ? { unit: { ...e.unit, surround: true } } : {}) };
     });
     if (on) say(`A second cabinet now runs from this one to the ceiling, ${lengthText(wallHeight())} up.`);
     reseat(selected);
     refreshInspector();
   });
   $('sel-to-ceiling').addEventListener('click', () => {
-    const el = only();
+    const el = lead();
     if (!el) return;
     if (el.reach) updateSelected((e) => { const { reach, tall, sized, ...rest } = e; return rest; });
     else {
@@ -2279,7 +2298,7 @@
 
   $('sel-show-name').addEventListener('change', (e) => setOnSelected('showName', e.target.checked));
   chips($('sel-fills'), FILLS, fillSelected);
-  for (const id of ['sel-cab-colour', 'sel-trim-colour', 'sel-ceiling-paint', 'sel-ceiling-trim', 'sel-cloth', 'fridge-finish', 'dish-finish', 'sink-bowl']) paintChart($(id));
+  for (const id of ['sel-pulls', 'sel-cab-colour', 'sel-trim-colour', 'sel-ceiling-paint', 'sel-ceiling-trim', 'sel-cloth', 'fridge-finish', 'dish-finish', 'sink-bowl']) paintChart($(id));
 
   /* ---------- a room, with or without what is in it ---------- */
 
@@ -2455,11 +2474,24 @@
     return items.length === 1 && items[0].type === 'room' ? items : null;
   }
 
+  /* Several of the very same piece picked together, such as a group of four stools: the panel treats them as one. */
+  function alike() {
+    if (selected.size < 2) return null;
+    const items = state.elements.filter((e) => selected.has(e.id));
+    const sort = (e) => `${e.type}|${e.style || ''}|${(typeof e.item === 'string' && e.item) || (L.match(e) || {}).name || ''}`;
+    return items.length === selected.size && items.every((e) => M.BOXED.includes(e.type) && !window.Stairs.is(e) && sort(e) === sort(items[0])) ? items : null;
+  }
+  const lead = () => only() || (alike() || [])[0];
+
   function updateSelected(change) {
     const el = only();
-    if (!el) return;
-    const next = change(el);
-    if (next) replaceElement(el.id, next);
+    if (el) {
+      const next = change(el);
+      if (next) replaceElement(el.id, next);
+    } else if (alike()) {
+      commit(state.elements.map((e) => (selected.has(e.id) ? change(e) || e : e)));
+      refreshInspector();
+    }
   }
 
   /* Change every selected item together, about their shared middle. */
@@ -2626,14 +2658,67 @@
       const rod = (el, key, usual) => (el.unit && el.unit.curtain && el.unit.curtain[key]) || usual;
       for (const [id, key, usual] of [['sel-rod', 'finial', 'ball'], ['sel-rod-colour', 'metal', 'brass']]) $(id).value = chosen.every((el) => rod(el, key, usual) === rod(chosen[0], key, usual)) ? rod(chosen[0], key, usual) : '';
     }
-    if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-pulls').value = same('pulls'); $('sel-cab-colour').value = same('cabColour'); }
+    if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-cab-colour').value = same('cabColour'); }
     if (!$('sel-styled-row').hidden) $('sel-styled').checked = chosen.every((el) => el.styled !== false);
     if (!$('sel-leaf-row').hidden) $('sel-leaf').value = same('leaf');
+    refreshHardware(chosen);
     refreshUnit(chosen);
     refreshIsle(chosen);
     refreshCold(chosen);
     refreshDine(chosen);
   }
+
+  /* Handles, cabinet texture and the spacing of shelves. */
+  const HW = [['sel-pull-style', 'pullStyle'], ['sel-pull-size', 'pullSize'], ['sel-pull-at', 'pullAt'], ['sel-pull-texture', 'pullTexture'], ['sel-pulls', 'pulls'], ['sel-cab-mat', 'cabMat']];
+  /* The space above each shelf in metres, bottom first, and the room there is for them all. */
+  function gapsOf(el) {
+    const s = probe(el).shelves;
+    if (!s) return null;
+    const own = Array.isArray(el.gaps) && el.gaps.length === s.n ? el.gaps : Array(s.n).fill(1);
+    const sum = own.reduce((a, b) => a + b, 0);
+    return { ...s, gaps: own.map((g) => (g / sum) * s.total) };
+  }
+  function refreshHardware(chosen) {
+    const boxed = chosen.length > 0 && chosen.every((el) => M.BOXED.includes(el.type) && !window.Stairs.is(el));
+    const same = (key) => (chosen.every((el) => el[key] === chosen[0][key]) ? chosen[0][key] || '' : '');
+    const handles = boxed && chosen.every((el) => probe(el).handles > 0);
+    $('sel-hw-row').hidden = !handles;
+    if (handles) for (const [id, key] of HW) $(id).value = same(key);
+    const shelves = boxed && chosen.every((el) => probe(el).shelves) ? gapsOf(chosen[0]) : null;
+    $('sel-gaps-row').hidden = !shelves;
+    if (!shelves) return;
+    $('sel-shelf-n-row').hidden = shelves.fixed;
+    $('sel-shelf-n').replaceChildren(...[...new Set([1, 2, 3, 4, 5, 6, 7, 8, shelves.n])].sort((a, b) => a - b).map((n) => new Option(String(n), String(n))));
+    $('sel-shelf-n').value = String(shelves.n);
+    $('sel-gaps').hidden = $('sel-gaps-even').hidden = shelves.n < 2;
+    $('sel-gaps').replaceChildren(...shelves.gaps.map((g, i) => {
+      const input = control('input', { type: 'text', value: lengthText(g), inputMode: 'text' });
+      input.addEventListener('change', () => setGap(i, U.parseLength(input.value.trim(), state.units)));
+      const label = control('label', { textContent: i === shelves.n - 1 ? 'Top space' : i === 0 ? 'Bottom space' : `Space ${i + 1} from the bottom` });
+      label.append(input);
+      return label;
+    }).reverse()); // top first, as they are seen
+  }
+  /* One space made the size typed; the others share what is left, in the proportions they had. */
+  function setGap(i, value) {
+    const el = lead(), now = el && gapsOf(el);
+    if (!now) return;
+    const most = now.total - (now.n - 1) * 0.08;
+    if (!(value >= 0.08 && value <= most + 0.0005)) {
+      say(`A space here can be from ${lengthText(0.08)} to ${lengthText(most)}. Make the piece taller for more room.`);
+      refreshInspector();
+      return;
+    }
+    const others = now.gaps.reduce((a, g, n) => (n === i ? a : a + g), 0);
+    const gaps = now.gaps.map((g, n) => Math.round((n === i ? value : (g / others) * (now.total - value)) * 10000) / 10000);
+    updateSelected((e) => ({ ...e, gaps }));
+    refreshInspector();
+  }
+  $('sel-shelf-n').addEventListener('change', (e) => {
+    updateSelected((el) => { const { gaps, ...rest } = el; return { ...rest, shelfCount: Number(e.target.value) }; });
+    refreshInspector();
+  });
+  $('sel-gaps-even').addEventListener('click', () => { updateSelected((el) => { const { gaps, ...rest } = el; return rest; }); refreshInspector(); });
 
   /* A cabinet's or island's own choices, shown when everything picked is the same sort of piece. */
   const FRONTS = {
@@ -2770,7 +2855,7 @@
   $('sel-cloth').replaceChildren(...window.Redrawn.UPHOLSTERY.map(([value, name]) => new Option(name, value)));
   $('sel-cloth').addEventListener('change', (e) => setFinish('upholstery', e.target.value));
   $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));
-  for (const [id, key] of [['sel-cab', 'cab'], ['sel-pulls', 'pulls'], ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
+  for (const [id, key] of [['sel-cab', 'cab'], ...HW, ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
   for (const [id, key] of [['sel-rod', 'finial'], ['sel-rod-colour', 'metal']]) {
     $(id).addEventListener('change', (e) => commit(state.elements.map((el) => (selected.has(el.id)
       ? { ...el, unit: { ...el.unit, curtain: { ...((el.unit && el.unit.curtain) || { kind: 'drapes' }), [key]: e.target.value } } } : el))));
@@ -2867,11 +2952,15 @@
 
   const UNDER_KEY = 'floorplan.under.v1';
   const showUnder = () => { try { return localStorage.getItem(UNDER_KEY) !== 'off'; } catch { return true; } };
-  /* The floor under the one being drawn, shown faintly on the plan to line things up with. */
+  /* The floor under the one being drawn, shown faintly on the plan to line things up with. With that switched off,
+     what runs up through this floor still shows: its stairs, columns, chimney and lift. */
+  const THROUGH = /^(steelcolumn|chimney|lift)$/;
   function floorBelow() {
-    if (state.floors.length < 2 || !showUnder()) return null;
+    if (state.floors.length < 2) return null;
     const floors = floorsNow(), i = floors.findIndex((f) => f.id === state.floor);
-    return i > 0 ? M.visibleElements(floors[i - 1]) : null;
+    if (i <= 0) return null;
+    const below = M.visibleElements(floors[i - 1]);
+    return showUnder() ? below : below.filter((e) => window.Stairs.is(e) || THROUGH.test(e.style || ''));
   }
   /* Move to another floor, or change the floors, with everything on screen following. */
   function goFloor(next, keep = false) {
@@ -2988,7 +3077,8 @@
       if (el.type === 'curve') return { ...el, r: value };
       return M.LINEAR.includes(el.type)
         ? { ...el, b: G.add(el.a, G.mul(G.unit(G.sub(el.b, el.a)), value)) }
-        : window.Stairs.is(el) ? window.Stairs.handSize(el, { ...el, [key]: value }) : { ...el, [key]: value };
+        : window.Stairs.is(el) ? window.Stairs.handSize(el, { ...el, [key]: value })
+          : key === 'h' && !only() ? { ...el, h: value, c: G.add(el.c, G.rotate({ x: 0, y: (value - el.h) / 2 }, el.angle || 0)) } : { ...el, [key]: value };
     });
   }
   /* A typed length for the picked wall, on its inside face, outside face or middle. */
@@ -3610,7 +3700,8 @@
         if (e.id !== h.id) return e;
         // the pen holds the knob, which sits a little outside the side or corner it moves
         const gap = G.rotate({ x: h.sx * 13 / view.scale, y: h.sy * 13 / view.scale }, e.angle);
-        const next = E.resizeSides(e, G.sub(world, gap), h.sx, h.sy, step);
+        const sold = state.units === 'ft' && e.type === 'furniture' && L.standardSize(e.style, e.unit, e.w, e.h, e.tall);
+        const next = E.resizeSides(e, G.sub(world, gap), h.sx, h.sy, sold ? U.INCH * 3 : step);
         return window.Stairs.is(e) ? window.Stairs.handSize(e, next) : next; // a stair follows the pen too
       });
       refreshInspector();
@@ -4138,7 +4229,7 @@
   function itemButton(entry) {
     const button = control('button', { type: 'button' });
     button.entry = entry;
-    button.append(control('i', { className: 'blank' }), control('span', { textContent: entry.name }));
+    button.append(control('i', { className: 'blank' }), control('span', { textContent: said(entry.name) }));
     button.addEventListener('click', () => {
       const layer = activeLayer();
       if (!layer.visible || layer.locked) { say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`); return; }
@@ -4178,7 +4269,7 @@
         const ghost = control('div', { className: 'drag-ghost' });
         const picture = button.querySelector('canvas');
         if (picture) { const copy = document.createElement('canvas'); copy.width = picture.width; copy.height = picture.height; copy.getContext('2d').drawImage(picture, 0, 0); ghost.append(copy); }
-        ghost.append(control('span', { textContent: entry.name }));
+        ghost.append(control('span', { textContent: said(entry.name) }));
         document.body.append(ghost);
         dragged.ghost = ghost;
         $('library').classList.add('dragging');
@@ -6896,6 +6987,17 @@
     m: [['1.2 m (child)', 1.2], ['1.5 m', 1.5], ['1.65 m', 1.65], ['1.8 m', 1.8], ['2 m', 2]] };
   const PERSON_KEY = 'floorplan.person.v1';
   const eyeOf = (person) => person * 0.94;
+  const WHO_KEY = 'floorplan.who.v1';
+  /* Another person brings their own height with them, a child seeing the house from lower down; it can still be changed. */
+  $('three-who').addEventListener('change', (e) => {
+    const [, , look] = window.Walker.PEOPLE.find(([key]) => key === e.target.value);
+    const nearest = PEOPLE[state.units].reduce((best, c) => (Math.abs(c[1] - look.tall) < Math.abs(best[1] - look.tall) ? c : best));
+    localStorage.setItem(WHO_KEY, e.target.value);
+    localStorage.setItem(PERSON_KEY, nearest[1]);
+    $('three-person').value = nearest[1];
+    three.person(e.target.value);
+    three.eyeHeight(eyeOf(nearest[1]));
+  });
   const showEye = (on) => {
     for (const id of ['three-eye-row', 'three-pad']) $(id).hidden = !on;
     $('three-zoom').hidden = on; // indoors, pinching walks instead
@@ -6908,6 +7010,9 @@
   const goInside = (at) => {
     const choices = PEOPLE[state.units];
     $('three-person').replaceChildren(...choices.map(([name, v]) => new Option(name, v)));
+    $('three-who').replaceChildren(...window.Walker.PEOPLE.map(([key, name]) => new Option(name, key)));
+    $('three-who').value = localStorage.getItem(WHO_KEY) || 'woman';
+    three.person($('three-who').value);
     const saved = Number(localStorage.getItem(PERSON_KEY)) || choices[2][1];
     $('three-person').value = choices.reduce((best, c) => (Math.abs(c[1] - saved) < Math.abs(best[1] - saved) ? c : best))[1];
     showEye(true);
@@ -6936,7 +7041,10 @@
   }
   for (const b of $('three').querySelectorAll('[data-view]')) b.addEventListener('click', () => showView(b.dataset.view));
   for (const b of $('three').querySelectorAll('[data-camera]')) {
-    b.addEventListener('click', () => { three.follow(b.dataset.camera === 'behind'); pressed('camera', b.dataset.camera); });
+    b.addEventListener('click', () => {
+      three.follow(b.dataset.camera === 'behind'); pressed('camera', b.dataset.camera);
+      document.querySelector('.three-hint').textContent = b.dataset.camera === 'behind' ? 'Hold the arrows to walk them. Drag to look around them.' : 'Drag to look around. Pinch or hold the arrows to walk.';
+    });
   }
   $('three-person').addEventListener('change', (e) => {
     localStorage.setItem(PERSON_KEY, e.target.value);
@@ -7003,13 +7111,15 @@
     onPaint: () => edit3d && edit3d.painted(),
   };
   const spans = new WeakMap(); // the lowest and highest point of each piece, for choosing it by touch
-  const glassSeen = new WeakMap();
-  function hasGlass(el) {
-    if (el.glass) return true;
-    if (!(el.a || el.c) || el.type === 'room') return false;
-    if (!glassSeen.has(el)) glassSeen.set(el, window.Mesh3D.build([el], { height: wallHeight(), usual: state.wallThickness }).panes > 0);
-    return glassSeen.get(el);
+  const probed = new WeakMap();
+  const NOTHING = { panes: 0, handles: 0, shelves: null };
+  function probe(el) {
+    if (!(el.a || el.c) || el.type === 'room') return NOTHING;
+    if (!probed.has(el)) { const b = window.Mesh3D.build([el], { height: wallHeight(), usual: state.wallThickness }); probed.set(el, { panes: b.panes, handles: b.handles, shelves: b.shelves }); }
+    const { panes, handles, shelves } = probed.get(el);
+    return { panes, handles, shelves };
   }
+  const hasGlass = (el) => !!el.glass || probe(el).panes > 0;
   $('sel-glass').addEventListener('change', () => updateSelected((e) => {
     const { glass, ...rest } = e;
     return $('sel-glass').value ? { ...rest, glass: $('sel-glass').value } : rest;
@@ -7163,6 +7273,21 @@
   const firstVisit = !localStorage.getItem(STORE);
   const opened = localStorage.getItem(STORE) || '';
   load();
+  function evenDepths() {
+    const floors = floorsNow(), here = state.floor || Fl.GROUND;
+    let any = false;
+    const even = floors.map((f) => {
+      const out = window.Kitchen.standard(f.elements);
+      any = any || !!out;
+      return out ? { ...f, elements: out } : f;
+    });
+    state.depths = 1;
+    if (!any) { if (Fl.everything(state).length) save(); return; }
+    const next = Fl.patch(even, here);
+    commit(next.elements, next.layers, state.floors && state.floors.length ? { floors: next.floors, floor: next.floor, wallHeight: next.wallHeight } : null);
+    refreshInspector();
+    say('Base cabinets are now all 24" (61 cm) deep, so their counters line up. Undo puts them back.');
+  }
   /* Walls a fraction of a degree off are put square, on every floor, as one step that Undo takes back. */
   function squareWalls(asked) {
     const floors = floorsNow(), here = state.floor || Fl.GROUND;
@@ -7244,4 +7369,5 @@
 
   // once for each plan saved before this, now that everything is set up
   if (!state.squared) squareWalls(false);
+  if (!state.depths) evenDepths();
 })();

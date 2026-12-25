@@ -211,7 +211,9 @@
       float sun = ndl * lit(ndl);
       if (sketch > 0.5 && !glass) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
         float lightv = 0.73 + 0.19 * sun + 0.08 * (n.y * 0.5 + 0.5);
-        gl_FragColor = vec4(min(vec3(1.0), albedo * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13), shade.a < 0.999 ? 1.0 : (m == 11.0 ? 0.98 : (m == 23.0 ? 0.962 : 1.0)));
+        vec3 flat1 = min(vec3(1.0), albedo * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13);
+        flat1 = mix(flat1, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where))); // the ground outside melts into the sky
+        gl_FragColor = vec4(flat1, shade.a < 0.999 ? 1.0 : (m == 11.0 ? 0.98 : (m == 23.0 ? 0.962 : 1.0)));
         return;
       }
       // sky light from above and bounce from the floor, less in low corners and under things
@@ -440,8 +442,26 @@ void main() {
     /* At eye level you can follow a person walking about (default) or see through their eyes. */
     let follow = false; // eye level means through your own eyes unless asked otherwise
     const walk = { phase: 0, amp: 0, lx: null, lz: null };
+    /* Followed from behind, the person turns to face where they are walking (`heading`) while the view holds still;
+       the camera only drifts after them once they near the edge of the picture, and never passes through a wall. */
+    let heading = 0, who = 'woman';
+    const focus = { x: 0, z: 0 };
+    function behind() {
+      const dx = eye.x - focus.x, dz = eye.z - focus.z, off = Math.hypot(dx, dz), slack = 0.7;
+      if (off > 4) Object.assign(focus, { x: eye.x, z: eye.z }); // moved somewhere else altogether
+      else if (off > slack) { focus.x += (dx / off) * (off - slack); focus.z += (dz / off) * (off - slack); }
+      const tilt = Math.max(0.15, Math.min(1.2, 0.55 - eye.pitch * 0.6)), want = 3.2, up = Math.sin(tilt) * want, level = Math.cos(tilt) * want;
+      let room = level;
+      const walls = mesh && mesh.walk;
+      if (walls) {
+        for (let d = 0.2; d <= level + 0.2; d += 0.1) {
+          if (walls.wall(focus.x + Math.sin(eye.yaw) * d, focus.z + Math.cos(eye.yaw) * d, 0.08)) { room = Math.max(0.35, d - 0.2); break; }
+        }
+      }
+      return { target: [focus.x, eye.height * 0.66, focus.z], turn: eye.yaw, tilt: Math.atan2(up, room), far: Math.hypot(up, room), near: 0.1, end: 400, fov: 0.62 };
+    }
     const camera = () => (mode === 'eye' && follow
-      ? { target: [eye.x, eye.height * 0.72, eye.z], turn: eye.yaw, tilt: Math.max(0.15, Math.min(1.2, 0.62 - eye.pitch * 0.6)), far: 3.4, near: 0.1, end: 400, fov: 0.62 }
+      ? behind()
       : mode === 'eye'
       ? { target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.52 }
       : orbit);
@@ -732,7 +752,14 @@ void main() {
       gl.bindBuffer(gl.ARRAY_BUFFER, ground);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([corner(-r, -r), corner(r, -r), corner(r, r), corner(-r, -r), corner(r, r), corner(-r, r)].flat()), gl.DYNAMIC_DRAW);
       point();
+      // seen from standing height it melts into the sky a little way out, so no window shows a line across it
+      const fog = gl.getUniformLocation(program, 'fogFrom'), usual = gl.getUniform(program, fog);
+      // and it is left out of the depth picture, so the ink treats it as sky: no line at the horizon or round window frames
+      const standing = mode === 'eye' && !overhead;
+      if (standing) { gl.uniform1f(fog, 6); gl.depthMask(false); }
       gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (standing) gl.depthMask(true);
+      gl.uniform1f(fog, usual);
     }
 
     /* The walking person, rebuilt each frame at the spot they stand. */
@@ -743,7 +770,7 @@ void main() {
       const moved = walk.lx === null ? 0 : Math.hypot(eye.x - walk.lx, eye.z - walk.lz);
       walk.lx = eye.x; walk.lz = eye.z;
       if (moved > 1e-4) { walk.phase += moved * 4.2; walk.amp = Math.min(0.65, walk.amp + 0.25); } else walk.amp = 0;
-      figure = window.Walker.build({ x: eye.x, z: eye.z }, { height: eye.height / 0.94, phase: walk.phase, amp: walk.amp, yaw: eye.yaw });
+      figure = window.Walker.build({ x: eye.x, z: eye.z }, { height: eye.height / 0.94, phase: walk.phase, amp: walk.amp, yaw: heading, who });
       gl.bindBuffer(gl.ARRAY_BUFFER, buffers.walker); gl.bufferData(gl.ARRAY_BUFFER, figure.solid, gl.DYNAMIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffers.walkerClear); gl.bufferData(gl.ARRAY_BUFFER, figure.clear, gl.DYNAMIC_DRAW);
     }
@@ -1098,6 +1125,7 @@ void main() {
     /* Move `ahead` metres the way you face and `aside` to your right. */
     function step(ahead, aside) {
       stopTour();
+      if (follow && (ahead || aside)) heading = eye.yaw + Math.atan2(-aside, ahead); // they face the way they go
       const x = eye.x + -Math.sin(eye.yaw) * ahead + Math.cos(eye.yaw) * aside;
       const z = eye.z + -Math.cos(eye.yaw) * ahead - Math.sin(eye.yaw) * aside;
       // a wall stops you, and you slide along it; someone already standing in one can walk out
@@ -1113,7 +1141,11 @@ void main() {
       last = now;
       if (mode !== 'eye') { running = false; return; }
       const ahead = (held.up ? 1 : 0) - (held.down ? 1 : 0), aside = (held.right ? 1 : 0) - (held.left ? 1 : 0), turn = (held.turnRight ? 1 : 0) - (held.turnLeft ? 1 : 0);
-      if (ahead || aside || turn) {
+      if (follow && (ahead || aside || turn)) { // the arrows drive the person about the picture
+        const across = Math.max(-1, Math.min(1, aside + turn)), long = Math.hypot(ahead, across) || 1;
+        step((ahead / long) * SPEED * dt, (across / long) * SPEED * dt);
+        paint();
+      } else if (ahead || aside || turn) {
         eye.yaw -= turn * 1.6 * dt;
         const x = eye.x, z = eye.z;
         step(ahead * SPEED * dt, aside * SPEED * dt);
@@ -1137,6 +1169,7 @@ void main() {
             if (Math.abs(gap) < 0.6) {
               const go = Math.min(d, SPEED * 0.8 * dt);
               eye.x += (dx / d) * go; eye.z += (dz / d) * go;
+              heading = eye.yaw;
             }
           }
         }
@@ -1161,6 +1194,8 @@ void main() {
         eye.yaw = next ? Math.atan2(-(next[0] - first[0]), -(next[1] - first[1])) : Math.PI;
         mode = 'eye';
       }
+      heading = eye.yaw;
+      Object.assign(focus, { x: eye.x, z: eye.z });
       redraw();
     }
     const eyeHeight = (high) => { if (high > 0) { eye.height = high; redraw(); } return eye.height; };
@@ -1208,7 +1243,10 @@ void main() {
       return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / depth + 1) * (w / 2), (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / depth) * (h / 2)];
     };
 
-    return { ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, following: () => follow, follow: (on) => { follow = !!on; walk.lx = null; redraw(); } };
+    return { ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
+      if (on && !follow) { heading = eye.yaw; Object.assign(focus, { x: eye.x, z: eye.z }); } else if (!on && follow) eye.yaw = heading; // look the way they were facing
+      follow = !!on; walk.lx = null; redraw();
+    } };
   }
 
   root.View3D = { create, matrix };
