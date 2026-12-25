@@ -161,7 +161,7 @@
     };
     // oak Shaker doors and drawers with brass pulls, as in the kitchen
     const shaker = (x, y, bw, z0, z1, pull, c = C.wood) => (typeof module !== 'undefined' && module.exports ? require('./detail3d.js') : root.Detail3D)
-      .shaker((u, uw, out, thick, y0, y1, col) => box(u, y - 0.025 + out, uw, thick, y0, y1, col), x, bw, z0, z1, c, C.brass, pull);
+      .shaker((u, uw, out, thick, y0, y1, col, o) => box(u, y - 0.025 + out, uw, thick, y0, y1, col, o), x, bw, z0, z1, c, C.brass, pull);
     const cabinet = (top, doors, c = C.wood) => {
       box(-hw, -fr, w, h - 0.02, 0.1, top, c);
       box(-hw + 0.03, -fr + 0.03, w - 0.06, h - 0.08, 0, 0.1, C.black); // the toe kick
@@ -397,7 +397,7 @@
       box(-hw, -fr + d, d, h - d, 0.08, counterTop - 0.03, CAB); // the left run is cabinets all the way
       // drawers facing into the room along the left run
       for (let r = 0; r < 3; r++) (typeof module !== 'undefined' && module.exports ? require('./detail3d.js') : root.Detail3D)
-        .shaker((u, uw, out, thick, y0, y1, col) => box(-hw + d - 0.012 + out, u, thick, uw, y0, y1, col), -fr + d + 0.01, h - d - 0.02, 0.1 + r * 0.2, 0.29 + r * 0.2, CAB, C.brass, 'drawer');
+        .shaker((u, uw, out, thick, y0, y1, col, o) => box(-hw + d - 0.012 + out, u, thick, uw, y0, y1, col, o), -fr + d + 0.01, h - d - 0.02, 0.1 + r * 0.2, 0.29 + r * 0.2, CAB, C.brass, 'drawer');
       wallMirror(-w * 0.3, w * 0.6, counterTop + 0.22, counterTop + 1.25);
       return true;
     }

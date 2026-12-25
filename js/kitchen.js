@@ -165,7 +165,7 @@
         const sill = !window_ ? 0 : o.lift >= 0 ? o.lift : o.style === 'high' ? height - 0.7 : o.style === 'picture' ? 0.5 : 0.9;
         let head = sill + (o.tall > 0 ? o.tall : !window_ ? 2.05 : o.style === 'high' ? 0.5 : o.style === 'picture' ? 1.6 : 1.2);
         if (window_ && o.winTop) head = height; // to the ceiling, or with its moulding filling the rest
-        cut(span[0] - 0.035, span[1] + 0.035, window_ ? sill - 0.03 : 0, head + 0.065);
+        cut(span[0], span[1], window_ ? sill - 0.03 : 0, head + 0.065);
       }
 
       const runs = walls.map((w) => behind(w.a, w.b)).filter(Boolean).filter(([x0, x1]) => x1 > -hw && x0 < hw);
@@ -277,13 +277,13 @@
     const knobColour = el.pulls === 'black' ? C.black : C.brass;
     /* A shaker front (or whatever fronts were chosen) facing +y, on a face at `yf`. */
     const front = (u, wide, z0, z1, pull, yf = hd - PROUD) => D().shaker(
-      (a, aw, out, thick, lo, hi, c) => box(a, yf + out, a + aw, yf + out + thick, lo, hi, c),
+      (a, aw, out, thick, lo, hi, c, o) => box(a, yf + out, a + aw, yf + out + thick, lo, hi, c, o),
       u, wide, z0, z1, C.wood, knobColour, pull);
     /* A front on a face running from (x0, y0) to (x1, y1), looking out of the cabinet: for angled doors. */
     const facing = (x0, y0, x1, y1) => {
       const len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len, nx = uy, ny = -ux;
       const p = (a, o) => [x0 + ux * a + nx * o, y0 + uy * a + ny * o];
-      return { len, place: (a, aw, out, thick, lo, hi, c) => prism([p(a, out), p(a + aw, out), p(a + aw, out + thick), p(a, out + thick)], lo, hi, c) };
+      return { len, place: (a, aw, out, thick, lo, hi, c, o) => prism([p(a, out), p(a + aw, out), p(a + aw, out + thick), p(a, out + thick)], lo, hi, c, o) };
     };
     const faceOn = (x0, y0, x1, y1, z0, z1, pull) => {
       const f = facing(x0, y0, x1, y1);
@@ -664,7 +664,7 @@
     const apron = ['farm', 'farmdouble', 'farmlow', 'farmdrainer'].includes(type), round_ = type === 'bar' || type === 'round';
     const material = type === 'integrated' ? C.marble : /^#/.test(s.bowl) ? s.bowl : BOWLS[s.bowl] || (apron ? ENAMEL : STEEL);
     toe();
-    shell(TOE, apron ? TOP - 0.3 : TOP - SLAB);
+    shell(TOE, TOP - SLAB);
     const doorTop = apron ? TOP - 0.31 : TOP - SLAB - 0.008;
     const n = w > 0.55 ? 2 : 1;
     for (let i = 0; i < n; i++) front(-hw + 0.007 + (i * (w - 0.008)) / n, (w - 0.008) / n - 0.006, TOE + 0.012, doorTop, i ? 'left' : 'right');
@@ -681,7 +681,7 @@
     const split = parts.length > 1;
     if (apron) {
       // the fireclay sink: its front stands proud of the doors and is the front of the bowl
-      for (const [a, b] of [[-hw, hole.x - 0.012], [hole.x + hole.w + 0.012, hw]]) box(a, yf - 0.018, b, yf, TOP - 0.3, TOP - SLAB, C.wood);
+      for (const [a, b] of [[-hw, hole.x - 0.012], [hole.x + hole.w + 0.012, hw]]) box(a, yf - 0.018, b, yf, TOP - 0.31, TOP - SLAB, C.wood, { bare: true });
       if (material === STEEL) { // a stainless apron bows gently out toward you
         const a = hole.x - 0.012, b = hole.x + hole.w + 0.012;
         const bow = Array.from({ length: 9 }, (_, i) => [b - ((b - a) * i) / 8, hd + 0.035 + Math.sin((i / 8) * Math.PI) * 0.032]);

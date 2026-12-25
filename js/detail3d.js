@@ -8,7 +8,9 @@
   const Appliances = typeof require !== 'undefined' && typeof module !== 'undefined' ? require('./appliances.js') : root.Appliances;
 
   /* A shaker front: a flat panel inside a raised frame, with a brass knob or cup pull.
-     `place(u, wide, out, thick, y0, y1, colour)` sets a slab on the cabinet face, `out` metres proud of the carcass. */
+     `place(u, wide, out, thick, y0, y1, colour, opts)` sets a slab on the cabinet face, `out` metres proud of the carcass.
+     The pieces of a frame are not ruled one by one, which drew every joint twice over: each front gets one line round
+     it and one round its panel. */
   /* The fronts chosen for the piece being drawn: '' for shaker, or flat, fluted, flutedmarble, frosted, mirror. */
   let fronts = '';
   const MARBLE = '#ebe7df';
@@ -20,12 +22,21 @@
     const door = pull !== 'drawer' && y1 - y0 > 0.3 && wide > 0.18; // only doors take glass
     const fluted = fronts === 'fluted' || fronts === 'flutedmarble';
     const glazed = door && (fronts === 'frosted' || fronts === 'mirror');
-    place(u, wide, 0, 0.012, y0, y1, shade(fluted ? 0.95 : 0.94));
+    const bare = { bare: true }, HAIR = 0.00105;
+    place(u, wide, 0, 0.012, y0, y1, shade(fluted ? 0.95 : 0.94), bare);
     const frame = (x, fw, lo, hi, width, thick, c) => {
-      place(x, fw, 0.012, thick, lo, lo + width, c);
-      place(x, fw, 0.012, thick, hi - width, hi, c);
-      place(x, width, 0.012, thick, lo + width, hi - width, c);
-      place(x + fw - width, width, 0.012, thick, lo + width, hi - width, c);
+      place(x, fw, 0.012, thick, lo, lo + width, c, bare);
+      place(x, fw, 0.012, thick, hi - width, hi, c, bare);
+      place(x, width, 0.012, thick, lo + width, hi - width, c, bare);
+      place(x + fw - width, width, 0.012, thick, lo + width, hi - width, c, bare);
+    };
+    // a single ink line round a rectangle on the face: hairline slivers, whose own edges lie on top of each other
+    const ring = (x, fw, lo, hi, out) => {
+      const ink = shade(0.55);
+      place(x, fw, out, HAIR, lo, lo + HAIR, ink);
+      place(x, fw, out, HAIR, hi - HAIR, hi, ink);
+      place(x, HAIR, out, HAIR, lo, hi, ink);
+      place(x + fw - HAIR, HAIR, out, HAIR, lo, hi, ink);
     };
     if (fluted) { // narrow half-round reeds from top to bottom
       const count = Math.max(2, Math.round(wide / 0.052)), each = wide / count, c = fronts === 'flutedmarble' ? MARBLE : colour;
@@ -35,10 +46,13 @@
       }
       rail = 0.05;
     } else if (fronts === 'flat') {
-      place(u, wide, 0.012, 0.012, y0, y1, colour);
+      place(u, wide, 0.012, 0.012, y0, y1, colour, bare);
+      ring(u, wide, y0, y1, 0.0235);
     } else if (glazed) { // a slim frame round a pane of frosted glass or mirror
       rail = Math.min(0.045, rail);
       frame(u, wide, y0, y1, rail, 0.012, colour);
+      ring(u, wide, y0, y1, 0.0235);
+      ring(u + rail, wide - 2 * rail, y0 + rail, y1 - rail, 0.0235);
       const pane = (x, pw, lo, hi, out, c) => place(x, pw, 0.012 + out, 0.004, lo, hi, c);
       pane(u + rail, wide - 2 * rail, y0 + rail, y1 - rail, 0, fronts === 'mirror' ? '#b7c8d0' : '#dbe7e6');
       const tall = y1 - y0 - 2 * rail, inner = wide - 2 * rail;
@@ -48,7 +62,8 @@
       }
     } else {
       frame(u, wide, y0, y1, rail, 0.012, colour);
-      if (wide > rail * 2 + 0.06 && y1 - y0 > rail * 2 + 0.06) frame(u + rail, wide - 2 * rail, y0 + rail, y1 - rail, 0.008, 0.006, shade(0.98));
+      ring(u, wide, y0, y1, 0.0235);
+      if (wide > rail * 2 + 0.02 && y1 - y0 > rail * 2 + 0.02) ring(u + rail, wide - 2 * rail, y0 + rail, y1 - rail, 0.0235);
     }
     if (pull === 'none') return;
     if (pull === 'drawer') {
@@ -103,7 +118,7 @@
       }
     };
     const handle = (x, y0, tall = 0.1, z = front - 0.034) => box(x - 0.006, z, 0.012, 0.014, y0, y0 + tall, C.metal);
-    const face = (u, uw, out, thick, y0, y1, c) => box(u, front - 0.025 + out, uw, thick, y0, y1, c);
+    const face = (u, uw, out, thick, y0, y1, c, o) => box(u, front - 0.025 + out, uw, thick, y0, y1, c, o);
     const drawers = (t, rows, cols = 1, c = C.wood, toe = 0.07, y0 = 0) => {
       carcass(t, c, toe, y0);
       const dw = w / cols, dh = (t - toe - 0.04) / rows;
@@ -287,7 +302,7 @@
     };
     /* ---------- cabinets and islands whose fronts are chosen ---------- */
     /* Where a front goes: `yf` is the carcass face, `dir` the way it looks (1 towards +y, -1 towards -y). */
-    const facing = (yf, dir) => (u, uw, out, thick, y0, y1, c) => box(u, dir > 0 ? yf + out : yf - out - thick, uw, thick, y0, y1, c);
+    const facing = (yf, dir) => (u, uw, out, thick, y0, y1, c, o) => box(u, dir > 0 ? yf + out : yf - out - thick, uw, thick, y0, y1, c, o);
     /* One door, shut or swung right open on the hinge named. */
     const door = (yf, dir, u, wide, y0, y1, hinge, open, glass) => {
       const pull = hinge === 'left' ? 'right' : 'left';
@@ -728,7 +743,7 @@
         const t = 0.84;
         for (const x of [-hw, hw - 0.04]) for (const y of [-front, front - 0.04]) box(x, y, 0.04, 0.04, 0, 0.16, C.brass);
         box(-hw, -front, w, h - 0.03, 0.16, t, C.charcoal);
-        for (const x of [-hw + 0.006, 0.003]) for (const [lo, hi] of [[0.175, 0.49], [0.502, t - 0.012]]) shaker((u, uw, out, thick, y0, y1, c) => box(u, front - 0.03 + out, uw, thick, y0, y1, c), x, hw - 0.009, lo, hi, C.charcoal, C.brass, 'drawer');
+        for (const x of [-hw + 0.006, 0.003]) for (const [lo, hi] of [[0.175, 0.49], [0.502, t - 0.012]]) shaker((u, uw, out, thick, y0, y1, c, o) => box(u, front - 0.03 + out, uw, thick, y0, y1, c, o), x, hw - 0.009, lo, hi, C.charcoal, C.brass, 'drawer');
         box(-hw - 0.012, -front, w + 0.024, h + 0.012, t, t + 0.035, C.marble);
         round(0, 0.02, Math.min(0.24, w * 0.3), h * 0.3, t + 0.035, t + 0.13, C.white);
         round(0, 0.02, Math.min(0.2, w * 0.25), h * 0.23, t + 0.13, t + 0.132, '#dfe3e2');
@@ -782,9 +797,9 @@
         const over = Math.min(0.3, h * 0.3), deep = h - over, n = Math.max(2, Math.round(w / 0.6)), each = (w - 0.08) / n;
         box(-hw + 0.06, -front + 0.08, w - 0.12, deep - 0.1, 0, 0.1, C.darkwood);
         box(-hw + 0.04, -front + 0.045, w - 0.08, deep - 0.045, 0.1, 0.86, C.wood);
-        for (let i = 0; i < n; i++) shaker((u, uw, out, thick, y0, y1, c) => box(u, -front + 0.045 - out - thick, uw, thick, y0, y1, c),
+        for (let i = 0; i < n; i++) shaker((u, uw, out, thick, y0, y1, c, o) => box(u, -front + 0.045 - out - thick, uw, thick, y0, y1, c, o),
           -hw + 0.04 + i * each + 0.004, each - 0.008, 0.12, 0.845, C.wood, C.brass, i % 2 ? 'left' : 'right');
-        for (let i = 0; i < n; i++) shaker((u, uw, out, thick, y0, y1, c) => box(u, -front + deep + out, uw, thick, y0, y1, c),
+        for (let i = 0; i < n; i++) shaker((u, uw, out, thick, y0, y1, c, o) => box(u, -front + deep + out, uw, thick, y0, y1, c, o),
           -hw + 0.04 + i * each + 0.01, each - 0.02, 0.12, 0.845, C.wood, C.brass, 'none');
         box(-hw, -front, w, h, 0.86, 0.9, C.marble);
       },
@@ -871,7 +886,7 @@
         box(-hw, -front, w, h, 0.85, 0.9, C.marble);
         box(-hw + 0.05, -front + 0.05, inner, deep - 0.05, 0.08, 0.85, C.wood);
         box(-hw + 0.08, -front + 0.09, inner - 0.06, deep - 0.12, 0, 0.08, C.darkwood);
-        for (let i = 0; i < n; i++) shaker((u, uw, out, thick, y0, y1, c) => box(u, -front + 0.05 - out - thick, uw, thick, y0, y1, c),
+        for (let i = 0; i < n; i++) shaker((u, uw, out, thick, y0, y1, c, o) => box(u, -front + 0.05 - out - thick, uw, thick, y0, y1, c, o),
           -hw + 0.05 + i * each + 0.004, each - 0.008, 0.1, 0.835, C.wood, C.brass, i % 2 ? 'left' : 'right');
         for (let x = -hw + 0.09; x < hw - 0.09; x += 0.075) box(x, -front + deep, 0.04, 0.018, 0.08, 0.85, C.wood); // oak slats behind the stools
         box(-hw * 0.45, -front + 0.18, 0.5, 0.36, 0.9, 0.904, C.metal); // the sink set into the top
@@ -1138,7 +1153,7 @@
         const t = high(2.2);
         stocked(-hw, w / 2, t);
         // the left door stands open, square to the cabinet; the right one is shut
-        shaker((u, uw, out, thick, y0, y1, c) => box(-hw + 0.012 - out - thick, front - 0.025 + u, thick, uw, y0, y1, c),
+        shaker((u, uw, out, thick, y0, y1, c, o) => box(-hw + 0.012 - out - thick, front - 0.025 + u, thick, uw, y0, y1, c, o),
           0, w / 2 - 0.006, 0.1, t - 0.01, C.wood, C.brass, 'right');
         box(0, -front, hw, h - 0.025, 0.09, t, C.wood);
         shaker(face, 0.004, hw - 0.008, 0.1, t - 0.01, C.wood, C.brass, 'left');
@@ -1244,7 +1259,7 @@
       bar: () => {
         const bar = h * 0.45;
         box(-hw, -front, w, bar, 0, top - 0.04, C.wood); box(-hw - 0.02, -front, w + 0.04, bar + 0.05, top - 0.04, top, C.marble);
-        for (let i = 0, m = Math.max(2, Math.round(w / 0.55)); i < m; i++) shaker((u, uw, out, thick, y0, y1, c) => box(u, -front + bar + out, uw, thick, y0, y1, c),
+        for (let i = 0, m = Math.max(2, Math.round(w / 0.55)); i < m; i++) shaker((u, uw, out, thick, y0, y1, c, o) => box(u, -front + bar + out, uw, thick, y0, y1, c, o),
           -hw + (w / m) * i + 0.01, w / m - 0.02, 0.1, top - 0.08, C.wood, C.brass, 'none');
         const n = Math.max(2, Math.round(w / 0.6));
         for (let i = 0; i < n; i++) {

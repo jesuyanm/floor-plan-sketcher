@@ -22,7 +22,7 @@ test('a backsplash is cut round a window in the wall behind it, and not round on
   const window_ = (y) => ({ id: 'w', type: 'window', a: { x: 1.4, y }, b: { x: 2.6, y } });
   const cuts = Kitchen.joins([splash, window_(0)]).get(splash.id).cuts;
   assert.strictEqual(cuts.length, 1);
-  assert.ok(Math.abs(cuts[0].x1 - cuts[0].x0 - 1.27) < 1e-6);
+  assert.ok(Math.abs(cuts[0].x1 - cuts[0].x0 - 1.2) < 1e-6);
   assert.ok(!(Kitchen.joins([splash, window_(3)]).get(splash.id) || {}).cuts);
 });
 

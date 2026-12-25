@@ -742,11 +742,9 @@
       const depth = 0.17; // the casing stands a little proud of the wall on both sides
       slab(b3, el.a, G.add(el.a, G.mul(u, jamb)), depth, low, high + 0.02, frameColour);
       slab(b3, G.sub(el.b, G.mul(u, jamb)), el.b, depth, low, high + 0.02, frameColour);
-      slab(b3, G.sub(el.a, G.mul(u, 0.02)), G.add(el.b, G.mul(u, 0.02)), depth + 0.01, high, high + 0.045, frameColour);
-      // the casing's outer band and a cap over the head
-      slab(b3, el.a, G.add(el.a, G.mul(u, 0.018)), depth + 0.02, low, high + 0.045, frameColour);
-      slab(b3, G.sub(el.b, G.mul(u, 0.018)), el.b, depth + 0.02, low, high + 0.045, frameColour);
-      slab(b3, G.sub(el.a, G.mul(u, 0.035)), G.add(el.b, G.mul(u, 0.035)), depth + 0.035, high + 0.045, high + 0.065, frameColour);
+      // a flat head flush with the jambs and one cap over it: each more strip is two more lines down the casing
+      slab(b3, el.a, el.b, depth, high, high + 0.045, frameColour);
+      slab(b3, G.sub(el.a, G.mul(u, 0.025)), G.add(el.b, G.mul(u, 0.025)), depth + 0.03, high + 0.045, high + 0.065, frameColour);
       if (el.type === 'window') {
         slab(b3, G.sub(el.a, G.mul(u, 0.05)), G.add(el.b, G.mul(u, 0.05)), 0.24, low - 0.03, low + 0.02, frameColour); // the sill
       }
@@ -1246,7 +1244,7 @@
       group('plinth', () => box(-w / 2 + 0.02, -h / 2, w - 0.04, h, 0, 0.06, C.darkwood));
       group('shelf', () => box(-w / 2 + 0.02, -h / 2 + 0.02, w - 0.04, deep - 0.04, top - 0.38, top - 0.36, C.wood));
       group('rail', () => box(-w / 2 + 0.03, -h / 2 + deep / 2 - 0.012, w - 0.06, 0.024, top - 0.5, top - 0.476, C.metal));
-      for (let i = 0; i < doors; i++) group(`d${i + 1}`, () => D.shaker((u, uw, out, thick, y0, y1, c) => box(u, h / 2 - 0.022 + out, uw, thick, y0, y1, c),
+      for (let i = 0; i < doors; i++) group(`d${i + 1}`, () => D.shaker((u, uw, out, thick, y0, y1, c, o) => box(u, h / 2 - 0.022 + out, uw, thick, y0, y1, c, o),
         -w / 2 + i * dw + 0.004, dw - 0.008, 0.07, top - 0.01, C.wood, C.brass, 'none'));
       group('handles', () => {
         for (let i = 0; i < doors; i++) {
@@ -1265,13 +1263,13 @@
         group('run', () => {
           box(-w / 2, -h / 2, w, d - 0.025, 0, top - 0.04, C.wood);
           const long = w - d, n = Math.max(1, Math.round(long / 0.5)), each = long / n;
-          for (let i = 0; i < n; i++) D.shaker((u, uw, out, thick, y0, y1, c) => box(u, -h / 2 + d - 0.025 + out, uw, thick, y0, y1, c),
+          for (let i = 0; i < n; i++) D.shaker((u, uw, out, thick, y0, y1, c, o) => box(u, -h / 2 + d - 0.025 + out, uw, thick, y0, y1, c, o),
             -w / 2 + i * each + 0.004, each - 0.008, 0.11, top - 0.045, C.wood, C.brass, i % 2 ? 'left' : 'right');
         });
         group('return', () => {
           box(w / 2 - d + 0.025, -h / 2 + d, d - 0.025, h - d, 0, top - 0.04, C.wood);
           const long = h - d, n = Math.max(1, Math.round(long / 0.5)), each = long / n;
-          for (let i = 0; i < n; i++) D.shaker((u, uw, out, thick, y0, y1, c) => box(w / 2 - d + 0.025 - out - thick, u, thick, uw, y0, y1, c),
+          for (let i = 0; i < n; i++) D.shaker((u, uw, out, thick, y0, y1, c, o) => box(w / 2 - d + 0.025 - out - thick, u, thick, uw, y0, y1, c, o),
             -h / 2 + d + i * each + 0.004, each - 0.008, 0.11, top - 0.045, C.wood, C.brass, i % 2 ? 'left' : 'right');
         });
         return;
@@ -1284,7 +1282,7 @@
           if (!alongX) return box(-w / 2, from, w, size, 0.1, top - 0.04, C.wood);
           box(from, -h / 2, size, h - 0.025, 0.1, top - 0.04, C.wood);
           // a drawer over a shaker door, each with its brass pull
-          const face = (u, uw, out, thick, y0, y1, c) => box(u, h / 2 - 0.025 + out, uw, thick, y0, y1, c);
+          const face = (u, uw, out, thick, y0, y1, c, o) => box(u, h / 2 - 0.025 + out, uw, thick, y0, y1, c, o);
           const drawerTop = top - 0.045, mid = drawerTop - 0.17;
           if (size > 0.45) {
             D.shaker(face, from + 0.003, size - 0.006, 0.11, mid - 0.004, C.wood, C.brass, i % 2 ? 'left' : 'right');
