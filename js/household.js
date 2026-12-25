@@ -313,7 +313,126 @@
     for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; T.path([[r * 0.82, r * 0.55, 0.008], [r * 0.82 + Math.cos(a) * 0.05, r * 0.55 + Math.sin(a) * 0.05, 0.004]]); } // the side brush
   }
 
-  const DRAW = { printer, copier, ironing, iron, dryrack, shoerack, vacuum, robovac };
+  /* ---------- the step ladder, the high chair and the things to exercise on ---------- */
+  const bar = (T, a, b, r, c, sides = 10) => T.tube([a, b], r, c, { steps: 2, sides });
+  const slab = (T, cx, y0, y1, hx, z0, z1, c, r = 0.02) => moulded(T, cx, y0, y1, hx, z0, z1, c, r, Math.min(0.008, (z1 - z0) / 3));
+  function stepladder(k) {
+    const { hw, hd, h } = k, T = tools(k), wood = kind(k, 'aluminium') === 'wood', c = wood ? OAK : CHROME, tread = wood ? OAK : '#8c9296';
+    const steps = wood ? 4 : 3, step = 0.23, top = steps * step + 0.02, front = hd - 0.04, back = -hd + 0.04, crest = -h * 0.16;
+    for (const s of [-1, 1]) {
+      bar(T, [s * hw * 0.92, front, 0.02], [s * hw * 0.66, crest + 0.03, top], wood ? 0.024 : 0.016, c);
+      bar(T, [s * hw * 0.88, back, 0.02], [s * hw * 0.62, crest - 0.03, top], wood ? 0.02 : 0.014, c);
+      for (const [y, x] of [[front, 0.92], [back, 0.88]]) bar(T, [s * hw * x, y, 0], [s * hw * x, y, 0.035], 0.024, DARK);
+      bar(T, [s * hw * 0.82, front + (crest + 0.03 - front) * 0.42, top * 0.42], [s * hw * 0.78, back + (crest - 0.03 - back) * 0.42, top * 0.42], 0.006, GREY); // the spreader
+      if (!wood) T.tube([[s * hw * 0.66, crest + 0.03, top], [s * hw * 0.64, crest - 0.01, top + 0.3], [s * hw * 0.6, crest - 0.02, top + 0.36]], 0.015, c, { steps: 10 });
+    }
+    if (!wood) bar(T, [-hw * 0.6, crest - 0.02, top + 0.36], [hw * 0.6, crest - 0.02, top + 0.36], 0.022, DARK);
+    for (let i = 1; i < steps; i++) {
+      const t = (i * step) / top, y = front + (crest + 0.03 - front) * t, x = hw * (0.92 - 0.26 * t);
+      slab(T, 0, y - 0.07, y + 0.045, x, i * step - 0.022, i * step, tread, 0.01);
+      for (let g = -0.04; g <= 0.02; g += 0.03) T.path([[-x + 0.02, y + g, i * step + 0.001], [x - 0.02, y + g, i * step + 0.001]]); // the grip ridges
+    }
+    slab(T, 0, crest - 0.1, crest + 0.1, hw * 0.72, top - 0.02, top + 0.018, wood ? OAK : DARK, 0.03);
+  }
+  function highchair(k) {
+    const { hw, hd } = k, T = tools(k), seat = 0.52, white = '#efece5';
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) bar(T, [sx * hw * 0.82, sy * hd * 0.8, 0], [sx * 0.15, sy * 0.13 - 0.02, seat], 0.02, OAK);
+    for (const sx of [-1, 1]) bar(T, [sx * hw * 0.6, -hd * 0.55, 0.19], [sx * hw * 0.6, hd * 0.55, 0.19], 0.012, OAK);
+    slab(T, 0, hd * 0.3, hd * 0.55, hw * 0.55, 0.22, 0.245, OAK, 0.02); // the footrest
+    slab(T, 0, -0.18, 0.15, 0.17, seat, seat + 0.035, white, 0.07);
+    T.cushion([0, 0, seat + 0.052], [0.14, 0.135, 0.022], '#c9d2c3', { boxy: 0.35, edge: 0.5, around: 28, rings: 10, mat: 'weave' });
+    // a moulded back that wraps round into the arms
+    const wrap = (z, r, y) => Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (1.02 - (1.04 * i) / 16); return [Math.cos(a) * r, y - Math.sin(a) * r * 0.62, z]; });
+    T.skin([[...wrap(seat + 0.03, 0.17, -0.07), ...wrap(seat + 0.03, 0.148, -0.06).reverse()], [...wrap(seat + 0.2, 0.175, -0.08), ...wrap(seat + 0.2, 0.152, -0.072).reverse()]], white, { mat: 'gloss', inkRows: [0, 1], inkCols: [0, 16, 17, 33] });
+    T.tube([...wrap(seat + 0.3, 0.14, -0.14).slice(3, 14)], 0.045, white, { steps: 22, sides: 12, squash: 0.45 });
+    for (const s of [-0.07, 0.07]) bar(T, [s, -0.2, seat + 0.18], [s, -0.22, seat + 0.29], 0.016, white);
+    slab(T, 0, 0.05, hd * 0.82, hw * 0.7, seat + 0.2, seat + 0.225, white, 0.09); // the tray
+    T.path([[-hw * 0.56, 0.09, seat + 0.227], [hw * 0.56, 0.09, seat + 0.227], [hw * 0.56, hd * 0.74, seat + 0.227], [-hw * 0.56, hd * 0.74, seat + 0.227], [-hw * 0.56, 0.09, seat + 0.227]]);
+    for (const s of [-1, 1]) bar(T, [s * 0.16, 0.06, seat + 0.03], [s * 0.17, 0.09, seat + 0.2], 0.012, white);
+    bar(T, [0, 0.12, seat + 0.03], [0, 0.13, seat + 0.2], 0.018, white);
+    T.lathe([[0.03, seat + 0.226], [0.055, seat + 0.25], [0.058, seat + 0.262]], '#d9914f', { cx: 0.08, cy: 0.17, sides: 20, mat: 'gloss', inkRows: [2] });
+  }
+  function treadmill(k) {
+    const { hw, hd, w, h, box } = k, T = tools(k), dark = '#2c2c2d';
+    for (const s of [-1, 1]) slab(T, s * (hw - 0.055), -hd + 0.14, hd, 0.055, 0.04, 0.16, '#55585b', 0.03); // the side rails
+    box(-hw + 0.1, -hd + 0.2, w - 0.2, h - 0.28, 0.07, 0.145, dark);
+    for (let y = -hd + 0.3; y < hd - 0.14; y += 0.11) T.path([[-hw + 0.11, y, 0.147], [hw - 0.11, y, 0.147]]);
+    bar(T, [-hw + 0.1, hd - 0.08, 0.108], [hw - 0.1, hd - 0.08, 0.108], 0.036, GREY, 16);
+    slab(T, 0, -hd, -hd + 0.26, hw, 0.02, 0.24, '#3b3d40', 0.08); // the motor hood
+    for (const s of [-1, 1]) {
+      for (const y of [-hd + 0.05, hd - 0.05]) slab(T, s * (hw - 0.06), y - 0.04, y + 0.04, 0.035, 0, 0.04, dark, 0.015);
+      T.tube([[s * (hw - 0.05), -hd + 0.2, 0.14], [s * (hw - 0.05), -hd + 0.1, 1.05], [s * (hw - 0.05), -hd + 0.12, 1.22]], 0.035, '#8c9195', { steps: 22, squash: 1.4 });
+      T.tube([[s * (hw - 0.05), -hd + 0.12, 1.03], [s * (hw - 0.06), -hd + 0.42, 0.99], [s * (hw - 0.07), -hd + 0.52, 0.93]], 0.026, dark, { steps: 16 });
+    }
+    bar(T, [-hw + 0.05, -hd + 0.12, 1.08], [hw - 0.05, -hd + 0.12, 1.08], 0.022, dark);
+    T.skin([[-hd + 0.17, 1.14], [-hd + 0.05, 1.36]].map(([y, z]) => [[-hw + 0.08, y, z], [hw - 0.08, y, z], [hw - 0.08, y - 0.05, z - 0.02], [-hw + 0.08, y - 0.05, z - 0.02]]), '#3b3d40', { inkRows: [0, 1], inkCols: [0, 1, 2, 3] }); // the console
+    T.skin([[-hd + 0.156, 1.172], [-hd + 0.072, 1.326]].map(([y, z]) => [[-hw * 0.42, y, z], [hw * 0.42, y, z], [hw * 0.42, y - 0.004, z - 0.002], [-hw * 0.42, y - 0.004, z - 0.002]]), '#6f9cc0', { inkRows: [0, 1], inkCols: [0, 1] });
+    for (const u of [-0.66, 0.66]) disc(T, hw * u, -hd + 0.14, 1.17, 1.19, 0.016, u < 0 ? '#5c9a6a' : '#b04a40', 14);
+  }
+  /* A spoked wheel standing along y. */
+  function spoked(T, y, z, r, tyre = 0.022, spokes = 16) {
+    const ringAt = (rr) => Array.from({ length: 29 }, (_, i) => { const a = (i / 28) * TAU; return [0, y + Math.cos(a) * rr, z + Math.sin(a) * rr]; });
+    T.tube(ringAt(r - tyre), tyre, BLACK, { steps: 40, sides: 8, dome: false });
+    T.tube(ringAt(r - tyre * 2.1), 0.008, CHROME, { steps: 40, sides: 6, dome: false });
+    for (let i = 0; i < spokes; i++) { const a = (i / spokes) * TAU; T.path([[i % 2 ? 0.02 : -0.02, y, z], [0, y + Math.cos(a) * (r - tyre * 2.3), z + Math.sin(a) * (r - tyre * 2.3)]]); }
+    bar(T, [-0.035, y, z], [0.035, y, z], 0.022, CHROME, 12);
+  }
+  /* The chainring, cranks and pedals at the bottom bracket. */
+  function cranks(T, y, z, r = 0.09) {
+    const teeth = Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * TAU, rr = r * (i % 2 ? 1 : 0.92); return [0.035, y + Math.cos(a) * rr, z + Math.sin(a) * rr]; });
+    T.path(teeth);
+    T.tube(Array.from({ length: 21 }, (_, i) => { const a = (i / 20) * TAU; return [0.035, y + Math.cos(a) * r * 0.7, z + Math.sin(a) * r * 0.7]; }), 0.006, DARK, { steps: 24, sides: 6, dome: false });
+    bar(T, [-0.05, y, z], [0.05, y, z], 0.025, DARK, 12);
+    for (const s of [-1, 1]) {
+      const py = y + s * 0.13, pz = z - s * 0.09;
+      bar(T, [s * 0.055, y, z], [s * 0.065, py, pz], 0.012, CHROME);
+      slab(T, s * 0.115, py - 0.035, py + 0.035, 0.045, pz - 0.012, pz + 0.012, DARK, 0.008);
+    }
+  }
+  function saddle(T, y, z) {
+    T.skin([[-0.14, 0.075, 0.035], [-0.07, 0.07, 0.04], [0.01, 0.035, 0.032], [0.08, 0.018, 0.026], [0.13, 0.014, 0.018]].map(([dy, hx, hz]) => Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * TAU; return [Math.sin(a) * hx, y + dy, z + Math.cos(a) * hz * 0.7]; })), '#33302d', { mat: 'leather', inkRows: [0, 4] });
+  }
+  function bike(k) {
+    const { hd, h } = k, T = tools(k), city = kind(k, 'road') === 'city', r = Math.min(0.34, h * 0.19), rear = -hd + r, fore = hd - r;
+    const bb = [0, rear + (fore - rear) * 0.42, r - 0.05], seat = [0, rear + (fore - rear) * 0.3, r + 0.48], head = [0, fore - 0.2, r + 0.46], crown = [0, fore - 0.14, r + 0.26];
+    const c = city ? '#5f8a86' : '#a23b33', tube = (a, b, rr = 0.019) => bar(T, a, b, rr, c);
+    spoked(T, rear, r, r); spoked(T, fore, r, r);
+    tube(bb, seat); tube(bb, crown, 0.022); tube(head, crown, 0.026);
+    if (city) T.tube([head, [0, bb[1] + 0.1, bb[2] + 0.17], [0, seat[1] + 0.03, bb[2] + 0.22]], 0.018, c, { steps: 24 }); else tube(seat, head);
+    for (const x of [-0.04, 0.04]) { tube([x, rear, r], [x * 0.5, bb[1], bb[2]], 0.011); tube([x, rear, r], [x * 0.4, seat[1], seat[2] - 0.05], 0.01); T.tube([crown, [x, fore - 0.07, r + 0.16], [x, fore, r]], 0.013, c, { steps: 14 }); }
+    bar(T, seat, [0, seat[1] - 0.03, seat[2] + 0.11], 0.012, CHROME);
+    saddle(T, seat[1] - 0.02, seat[2] + 0.13);
+    bar(T, head, [0, head[1] - 0.02, head[2] + 0.12], 0.013, CHROME);
+    for (const s of [-1, 1]) {
+      const bend = city ? [[0, head[1], head[2] + 0.12], [s * 0.12, head[1] - 0.02, head[2] + 0.16], [s * 0.25, head[1] - 0.12, head[2] + 0.15]] : [[0, head[1], head[2] + 0.12], [s * 0.2, head[1] + 0.04, head[2] + 0.12], [s * 0.21, head[1] + 0.13, head[2] + 0.08], [s * 0.21, head[1] + 0.09, head[2] - 0.01], [s * 0.21, head[1] + 0.01, head[2] - 0.02]];
+      T.tube(bend, 0.012, city ? CHROME : DARK, { steps: 24 });
+      if (city) T.tube([bend[2], [s * 0.26, head[1] - 0.2, head[2] + 0.15]], 0.018, '#7a5a3d', { steps: 2 });
+    }
+    cranks(T, bb[1], bb[2]);
+    T.path([[0.035, bb[1], bb[2] + 0.09], [0.035, rear, r + 0.035]]); T.path([[0.035, bb[1], bb[2] - 0.09], [0.035, rear, r - 0.035]]); // the chain
+    if (!city) return;
+    for (const [y, a0, a1] of [[rear, 0.15, 0.92], [fore, 0.22, 0.75]]) T.skin(Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (a0 + ((a1 - a0) * i) / 8), y2 = y + Math.cos(a) * (r + 0.028), z2 = r + Math.sin(a) * (r + 0.028); return [[-0.033, y2, z2], [0.033, y2, z2], [0.033, y2, z2 + 0.008], [-0.033, y2, z2 + 0.008]]; }), c, { mat: 'gloss', inkRows: [0, 8], inkCols: [0, 1] }); // mudguards
+    const bx = head[1] + 0.2, bz = head[2] - 0.04; // a wicker basket on the front
+    T.skin([[0.1, 0.085, 0], [0.135, 0.11, 0.18]].map(([hx, hy, z]) => [[-hx, bx - hy, bz + z], [-hx, bx - hy, bz + z], [hx, bx - hy, bz + z], [hx, bx - hy, bz + z], [hx, bx + hy, bz + z], [hx, bx + hy, bz + z], [-hx, bx + hy, bz + z], [-hx, bx + hy, bz + z]]), '#c2995f', { mat: 'weave', caps: false, inkRows: [0, 1], inkCols: [0, 2, 4, 6] });
+    for (const z of [0.05, 0.1, 0.14]) { const g = 0.1 + (0.035 * z) / 0.18, gy = 0.085 + (0.025 * z) / 0.18; T.path([[-g, bx - gy, bz + z], [g, bx - gy, bz + z], [g, bx + gy, bz + z], [-g, bx + gy, bz + z], [-g, bx - gy, bz + z]]); }
+  }
+  function exbike(k) {
+    const { hw, hd } = k, T = tools(k), c = '#3b3d40', fw = hd - 0.3, bb = [0, 0.02, 0.33];
+    for (const y of [-hd + 0.07, hd - 0.07]) { bar(T, [-hw * 0.85, y, 0.035], [hw * 0.85, y, 0.035], 0.032, c, 14); for (const s of [-1, 1]) bar(T, [s * hw * 0.85, y, 0.035], [s * hw * 0.97, y, 0.035], 0.038, DARK, 14); }
+    T.tube([[0, -hd + 0.07, 0.05], [0, -0.1, 0.2], bb, [0, fw, 0.38], [0, hd - 0.07, 0.05]], 0.038, c, { steps: 34 });
+    bar(T, bb, [0, -0.24, 0.78], 0.032, c); bar(T, [0, -0.24, 0.78], [0, -0.27, 0.87], 0.018, CHROME);
+    saddle(T, -0.27, 0.9);
+    T.tube([[0, fw - 0.06, 0.4], [0, fw - 0.14, 0.75], [0, fw - 0.1, 1.04]], 0.028, c, { steps: 20 });
+    for (const s of [-1, 1]) T.tube([[0, fw - 0.1, 1.04], [s * 0.16, fw - 0.12, 1.06], [s * 0.2, fw + 0.02, 1.1], [s * 0.2, fw + 0.12, 1.17]], 0.017, DARK, { steps: 24 });
+    slab(T, 0, fw - 0.13, fw - 0.07, 0.08, 1.11, 1.22, DARK, 0.02);
+    T.path([[-0.055, fw - 0.068, 1.135], [0.055, fw - 0.068, 1.135], [0.055, fw - 0.068, 1.195], [-0.055, fw - 0.068, 1.195], [-0.055, fw - 0.068, 1.135]]);
+    bar(T, [-0.045, fw, 0.38], [0.045, fw, 0.38], 0.235, '#b4453a', 36); // the flywheel
+    for (const s of [-1, 1]) { bar(T, [s * 0.045, fw, 0.38], [s * 0.052, fw, 0.38], 0.19, c, 36); bar(T, [s * 0.052, fw, 0.38], [s * 0.065, fw, 0.38], 0.04, CHROME, 16); }
+    cranks(T, bb[1], bb[2], 0.085);
+    disc(T, 0, -0.02, 0.6, 0.63, 0.022, '#b4453a', 12); // the resistance knob
+  }
+
+  const DRAW = { stepladder, highchair, treadmill, bike, exbike, printer, copier, ironing, iron, dryrack, shoerack, vacuum, robovac };
   const Household = { DRAW };
   if (node) module.exports = Household;
   else root.Household = Household;

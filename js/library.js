@@ -1204,6 +1204,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   group = 'Gym and leisure';
   f('Treadmill', 'treadmill', 0.9, 1.9, 'treadmill');
   f('Exercise bike', 'exbike', 0.6, 1.2, 'exercise bike');
+  f('Step ladder, three steps', 'stepladder', 0.5, 0.75, 'step ladder|stepladder|step stool');
+  f('Step ladder, wooden', 'stepladder', 0.55, 0.85, 'wooden ladder|library ladder', { unit: { kind: 'wood' } });
+  f('City bicycle with basket', 'bike', 0.6, 1.8, 'city bike|basket bike', { unit: { kind: 'city' } });
   f('Elliptical', 'elliptical', 0.7, 1.8, 'elliptical');
   f('Rowing machine', 'rower', 0.6, 2.2, 'rowing machine');
   f('Weight bench', 'weightbench', 1.6, 1.4, 'weight bench');
@@ -1299,6 +1302,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Display plinth', 'plinth', 0.5, 0.5, 'plinth|pedestal|sculpture stand|display stand');
   f('Christmas tree', 'xmastree', 1.2, 1.2, 'christmas tree|holiday tree|xmas tree', { round: true });
   f('Christmas tree, frosted', 'xmastree', 1.2, 1.2, 'snowy tree|flocked tree', { round: true, unit: { kind: 'snowy' } });
+  f('Large bonsai tree', 'bonsai', 0.95, 0.55, 'bonsai|bonsai tree');
+  for (const [name, plant, size, words] of [['Olive tree in a terracotta pot', 'olive', 0.8, 'olive tree|indoor tree'], ['Bird of paradise, tall', 'paradise', 0.85, 'bird of paradise|tall plant'], ['Snake plant, tall', 'snake', 0.45, 'snake plant|sansevieria'],
+    ['Rubber plant, tall', 'rubber', 0.65, 'rubber plant|ficus'], ['Palm in a basket, tall', 'palm', 1.0, 'indoor palm|bamboo palm'], ['Dracaena, three canes', 'dracaena', 0.7, 'dracaena|corn plant']]) f(name, 'houseplant', size, size, words, { round: true, unit: { kind: plant } });
   f('Meditation cushion', 'zafu', 0.5, 0.5, 'meditation cushion|zafu|floor cushion', { round: true });
   f('Terrarium', 'terrarium', 0.8, 0.4, 'terrarium|reptile tank|vivarium');
   f('Mudroom bench with cubbies', 'mudbench', 1.4, 0.45, 'mudroom bench|shoe bench|entry bench|hall tree');
@@ -2016,7 +2022,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const SHAKER = ['Serving cart', 'Tall bookcase', 'Person sitting', 'Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
   // the laundry machines are drawn here, so no model stands in for them
   // (the beds, sofas and plain tables too: their models drew ragged, and the drawn ones are to size and can be changed)
-  const DRAWN = ['Washing machine', 'Floor lamp',
+  const DRAWN = ['Washing machine', 'Floor lamp', 'Bicycle',
     'Bunk bed', 'Day bed', 'Four-poster bed', 'Tall chest',
     'Vanity dresser', 'Coffee table', 'Round coffee table', 'Side table', 'Square table', 'Bare round table', 'Two-seat sofa', 'Three-seat sofa', 'Four-seat sofa',
     'L-shaped sofa', 'Dishwasher', 'Rocking chair', 'Picnic table', 'Fire pit',];

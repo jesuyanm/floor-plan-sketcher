@@ -13,7 +13,7 @@
   const kind = (k, usual) => (k.el.unit || {}).kind || usual;
   /* Repeatable unevenness, so a garden looks grown and is the same every time it is drawn. */
   const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  const quad = (k, pts, c, ink = true) => k.b3.quad(pts.map((p) => k.world(...p)), c, 1, ink);
+  const quad = (k, pts, c, ink = true) => k.b3.quad(pts.map((p) => k.world(...p)), c, 1, true, ink); // lit from above
   /* A board lying along x, between two y positions and two heights (so it can slope). */
   const board = (T, x0, x1, ya, za, yb, zb, thick, c, mat = 'grain') => T.skin([x0, x1].map((x) => [[x, ya, za], [x, yb, zb], [x, yb, zb + thick], [x, ya, za + thick]]), c, { mat, inkRows: [0, 1], inkCols: [0, 1, 2, 3] });
   const pole = (T, a, b, r, c, sides = 10) => T.tube([a, b], r, c, { steps: 2, sides });
@@ -208,9 +208,10 @@
   /* One leaf from `base`, pointing along angle `a`, `len` long, rising by `lift` and drooping at the tip. */
   function leaf(k, base, a, len, wide, lift, c, ink = true) {
     const at = (t, side) => [base[0] + Math.cos(a) * len * t - Math.sin(a) * side, base[1] + Math.sin(a) * len * t + Math.cos(a) * side, base[2] + lift * Math.sin(t * Math.PI * 0.72)];
-    quad(k, [at(0, 0), at(0.45, wide / 2), at(0.6, 0), at(0.45, -wide / 2)], c, ink);
-    quad(k, [at(0.45, wide / 2), at(1, 0), at(0.6, 0), at(0.6, 0)], c, ink);
-    quad(k, [at(0.45, -wide / 2), at(0.6, 0), at(0.6, 0), at(1, 0)], c, ink);
+    quad(k, [at(0, 0), at(0.45, wide / 2), at(1, 0), at(0.45, -wide / 2)], c, false);
+    if (!ink) return; // one line round the whole leaf, never across it, or small leaves turn black
+    const rim = [at(0, 0), at(0.45, wide / 2), at(1, 0), at(0.45, -wide / 2)];
+    for (let i = 0; i < 4; i++) k.b3.line3(k.world(...rim[i]), k.world(...rim[(i + 1) % 4]));
   }
   const bloom = (k, T, p, r, c, n = 6) => {
     for (let i = 0; i < n; i++) { const a = (i / n) * TAU + p[0] * 9; quad(k, [p, [p[0] + Math.cos(a - 0.45) * r, p[1] + Math.sin(a - 0.45) * r, p[2] + r * 0.35], [p[0] + Math.cos(a) * r * 1.25, p[1] + Math.sin(a) * r * 1.25, p[2] + r * 0.45], [p[0] + Math.cos(a + 0.45) * r, p[1] + Math.sin(a + 0.45) * r, p[2] + r * 0.35]], c); }
@@ -312,7 +313,101 @@
     }
   }
 
-  const DRAW = { lounger, porchswing, parasol, firepit, shed, pizzaoven, flowerbed, veggiebed, xmastree };
+  /* ---------- a big bonsai and tall house plants ---------- */
+  /* A round pot with a rim and a saucer of soil. */
+  function pot(T, r, high, c, x = 0, y = 0) {
+    T.lathe([[r * 0.68, 0], [r * 0.76, 0.02], [r, high * 0.86], [r * 1.08, high * 0.88], [r * 1.08, high], [r * 0.94, high], [r * 0.92, high * 0.9]], c, { cx: x, cy: y, sides: 32, mat: 'gloss', inkRows: [1, 3, 4, 5], caps: false });
+    T.lathe([[r * 0.93, high * 0.9], [r * 0.4, high * 0.93], [0.01, high * 0.94]], SOIL, { cx: x, cy: y, sides: 32, inkRows: [] });
+  }
+  /* A pad of foliage: many small leaves over a flattened dome. */
+  function pad(k, c, rx, ry, rz, n, seed, long = 0.045) {
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.399, t = Math.sqrt((i + 0.5) / n), p = [c[0] + Math.cos(a) * rx * t, c[1] + Math.sin(a) * ry * t, c[2] + rz * (1 - t * t) + (rnd(seed + i) - 0.5) * 0.03];
+      leaf(k, p, a + rnd(seed + i * 3) * 1.6, long * (0.8 + rnd(seed + i * 7) * 0.5), long * 0.62, 0.012, LEAF[(seed + i) % 4], i % 9 === 0);
+    }
+  }
+  function bonsai(k) {
+    const { hw, hd, w, box } = k, T = tools(k), H = k.el.tall > 0 ? k.el.tall : 1.25, base = H * 0.18;
+    // a shallow glazed tray on little feet, moss and stones over the soil
+    for (const x of [-hw * 0.7, hw * 0.7]) for (const y of [-hd * 0.6, hd * 0.6]) box(x - 0.04, y - 0.03, 0.08, 0.06, 0, 0.04, '#33424a');
+    T.stack([[0.04, hw * 0.82, -hd * 0.78, hd * 0.78, 0.06], [base - 0.035, hw * 0.93, -hd * 0.88, hd * 0.88, 0.07], [base - 0.03, hw * 0.97, -hd * 0.92, hd * 0.92, 0.075], [base, hw * 0.97, -hd * 0.92, hd * 0.92, 0.075]], '#415660', { inkRows: [0, 1, 3] });
+    T.stack([[base - 0.005, hw * 0.88, -hd * 0.82, hd * 0.82, 0.06], [base + 0.012, hw * 0.84, -hd * 0.78, hd * 0.78, 0.06]], SOIL, { mat: 'plain', inkRows: [1] });
+    for (const [x, y, r, c] of [[-0.45, 0.3, 0.09, '#6e8a48'], [0.3, 0.4, 0.07, '#7d9a52'], [0.55, -0.2, 0.06, STONE], [-0.2, -0.45, 0.075, '#6e8a48'], [0.42, 0.15, 0.04, STONE]]) T.lathe([[r, base + 0.008], [r * 0.85, base + r * 0.45], [r * 0.4, base + r * 0.7], [0.004, base + r * 0.75]], c, { cx: x * hw, cy: y * hd, sides: 14, inkRows: [0] });
+    // the old trunk: thick at flared roots, twisting, with boughs out to level pads of leaves
+    const trunk = [[-hw * 0.12, 0, base], [-hw * 0.3, 0.02, H * 0.36], [hw * 0.1, -0.02, H * 0.5], [hw * 0.14, 0, H * 0.66], [-hw * 0.1, 0.01, H * 0.8], [0, 0, H * 0.9]];
+    T.tube(trunk, (t) => 0.075 * (1 - t) ** 1.3 + 0.014 + (t < 0.06 ? (0.06 - t) * 0.9 : 0), '#6b4a34', { steps: 40, sides: 12, mat: 'grain' });
+    for (let i = 0; i < 6; i++) { const a = i * 1.1 + 0.3; T.tube([[-hw * 0.12, 0, base + 0.07], [-hw * 0.12 + Math.cos(a) * 0.09, Math.sin(a) * 0.07, base + 0.02], [-hw * 0.12 + Math.cos(a) * 0.17, Math.sin(a) * 0.13, base + 0.008]], (t) => 0.024 * (1 - t) + 0.005, '#6b4a34', { steps: 10, sides: 7 }); }
+    const s = Math.min(w / 0.9, 1.6);
+    for (const [from, to, rx, ry, n, seed] of [[[-hw * 0.27, 0.02, H * 0.38], [-hw * 0.72, 0.05, H * 0.47], 0.19, 0.14, 120, 3], [[hw * 0.1, -0.02, H * 0.52], [hw * 0.74, -0.04, H * 0.58], 0.21, 0.15, 140, 11], [[hw * 0.13, 0, H * 0.68], [-hw * 0.48, -0.08, H * 0.71], 0.18, 0.13, 110, 23], [[-hw * 0.06, 0.01, H * 0.78], [hw * 0.4, 0.1, H * 0.81], 0.14, 0.11, 80, 31], [[-hw * 0.08, 0.01, H * 0.82], [0, -0.02, H * 0.9], 0.2, 0.15, 150, 41], [[hw * 0.05, 0, H * 0.6], [-hw * 0.1, hd * 0.55, H * 0.64], 0.13, 0.1, 70, 53]]) {
+      T.tube([from, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, to[2] - 0.035], to], (t) => 0.026 * (1 - t) + 0.008, '#6b4a34', { steps: 14, sides: 8 });
+      pad(k, to, rx * s, ry * s, 0.075, n, seed);
+    }
+  }
+  const tallness = (k, usual) => (k.el.tall > 0 ? k.el.tall : usual);
+  /* A tall plant for indoors: `unit.kind` names which. */
+  function houseplant(k) {
+    const { hw, hd } = k, T = tools(k), what = kind(k, 'olive'), R = Math.min(hw, hd), H = tallness(k, { olive: 1.8, paradise: 1.7, snake: 1.2, rubber: 1.6, palm: 1.9, dracaena: 1.6 }[what]);
+    const high = Math.min(0.42, H * 0.24), colour = { olive: '#c99a7a', paradise: '#e9e5da', snake: '#4a4c4e', rubber: '#b9b2a4', palm: '#c4a06a', dracaena: '#e9e5da' }[what];
+    pot(T, R * 0.62, high, colour);
+    if (what === 'palm') for (let j = 0; j < 14; j++) T.path(Array.from({ length: 2 }, (_, i) => { const a = (j / 14) * TAU + i * 0.45, r = R * 0.62 * (0.8 + i * 0.22); return [Math.cos(a) * r, Math.sin(a) * r, 0.03 + i * high * 0.8]; })); // a woven basket
+    const soilZ = high * 0.92;
+    if (what === 'snake') {
+      for (let i = 0; i < 16; i++) { // upright blades, edged in yellow
+        const a = i * 2.399, r = R * 0.45 * Math.sqrt((i + 0.5) / 16), x = Math.cos(a) * r, y = Math.sin(a) * r, tall = (H - soilZ) * (0.55 + rnd(i) * 0.45), wide = 0.032 + rnd(i + 3) * 0.014;
+        const lean = 0.09 * rnd(i + 9), dir = [-Math.sin(a * 1.7), Math.cos(a * 1.7)];
+        const at = (t, s) => [x + Math.cos(a) * lean * t + dir[0] * s, y + Math.sin(a) * lean * t + dir[1] * s, soilZ + tall * t];
+        const half = (t) => wide * (t < 0.6 ? 0.75 + t * 0.4 : (1 - t) / 0.4);
+        for (let j = 0; j < 4; j++) { const t0 = j / 4, t1 = (j + 1) / 4, z = (t, s) => at(t, s * half(t)); quad(k, [z(t0, -1), z(t0, 1), z(t1, 1), z(t1, -1)], j % 2 ? '#4f7049' : '#5d7f52', false); T.path([z(t0, -1), z(t1, -1)]); T.path([z(t0, 1), z(t1, 1)]); }
+      }
+      return;
+    }
+    if (what === 'paradise') {
+      for (let i = 0; i < 11; i++) { // long stems, each with a broad split blade
+        const a = i * 2.399, tall = (H - soilZ) * (0.55 + rnd(i) * 0.4), out = R * (0.25 + rnd(i + 5) * 0.6);
+        const top = [Math.cos(a) * out, Math.sin(a) * out, soilZ + tall * 0.72];
+        T.tube([[Math.cos(a) * 0.04, Math.sin(a) * 0.04, soilZ], [Math.cos(a) * out * 0.45, Math.sin(a) * out * 0.45, soilZ + tall * 0.5], top], 0.009, '#6f8a4c', { steps: 12, sides: 6 });
+        const len = 0.34, wide = 0.2, at = (t, s) => [top[0] + Math.cos(a) * len * t * 0.55 - Math.sin(a) * s, top[1] + Math.sin(a) * len * t * 0.55 + Math.cos(a) * s, top[2] + len * (t - t * t * 0.5)];
+        const half = (t) => (wide / 2) * Math.sin(Math.PI * Math.min(0.98, 0.1 + t * 0.88));
+        for (let j = 0; j < 6; j++) for (const s of [-1, 1]) { const t0 = j / 6, t1 = (j + 0.92) / 6; quad(k, [at(t0, 0), at(t0, s * half(t0)), at(t1, s * half(t1)), at(t1, 0)], LEAF[(i + (s > 0 ? 1 : 0)) % 4], false); T.path([at(t0, s * half(t0)), at(t1, s * half(t1))]); }
+        T.path(Array.from({ length: 7 }, (_, j) => at(j / 6, 0)));
+      }
+      return;
+    }
+    if (what === 'palm' || what === 'dracaena') {
+      const canes = what === 'palm' ? [[0, 0, 0.62], [-0.07, 0.03, 0.45], [0.08, -0.02, 0.5]] : [[-0.05, 0, 0.82], [0.07, 0.04, 0.6], [0.02, -0.07, 0.4]];
+      for (const [ci, [x, y, tall]] of canes.entries()) {
+        const top = [x * 1.8, y * 1.8, soilZ + (H - soilZ) * tall];
+        T.tube([[x * 0.4, y * 0.4, soilZ], [x, y, soilZ + (top[2] - soilZ) * 0.5], top], 0.016, what === 'palm' ? '#8aa06a' : '#9a7b55', { steps: 14, sides: 8 });
+        for (let z = soilZ + 0.1; z < top[2]; z += 0.11) { const t = (z - soilZ) / (top[2] - soilZ); T.path(Array.from({ length: 9 }, (_, i) => [x * (0.4 + t * 1.4) + Math.cos((i / 8) * TAU) * 0.018, y * (0.4 + t * 1.4) + Math.sin((i / 8) * TAU) * 0.018, z])); }
+        if (what === 'dracaena') { for (let i = 0; i < 38; i++) leaf(k, [top[0], top[1], top[2] - 0.08 + (i / 38) * 0.14], i * 2.399 + ci, R * (0.5 + rnd(i + ci * 40) * 0.3), 0.028, 0.13 - (1 - i / 38) * 0.1, LEAF[(i + ci) % 4], i % 7 === 0); continue; }
+        for (let f = 0; f < 8; f++) { // arching fronds with leaflets down both sides
+          const a = f * 2.399 + ci, len = R * (0.75 + rnd(f + ci * 9) * 0.35), up = 0.22 + rnd(f * 3 + ci) * 0.25;
+          const rib = (t) => [top[0] + Math.cos(a) * len * t, top[1] + Math.sin(a) * len * t, top[2] + up * Math.sin(t * Math.PI * 0.68)];
+          T.path(Array.from({ length: 9 }, (_, i) => rib(i / 8)));
+          for (let i = 1; i < 10; i++) for (const s of [-1, 1]) { const p = rib(i / 10), b = a + s * 1.0; quad(k, [p, [p[0] + Math.cos(b) * 0.07 - Math.cos(a) * 0.012, p[1] + Math.sin(b) * 0.07 - Math.sin(a) * 0.012, p[2] - 0.012], [p[0] + Math.cos(b - s * 0.2) * 0.15, p[1] + Math.sin(b - s * 0.2) * 0.15, p[2] - 0.05], [p[0] + Math.cos(a) * 0.035, p[1] + Math.sin(a) * 0.035, p[2]]], LEAF[(f + ci) % 4], false); }
+        }
+      }
+      return;
+    }
+    if (what === 'rubber') {
+      for (const [x, y, tall] of [[0, 0, 1], [-0.08, 0.05, 0.72], [0.09, -0.03, 0.82]]) {
+        const top = soilZ + (H - soilZ) * tall * 0.95;
+        T.tube([[x * 0.4, y * 0.4, soilZ], [x, y, soilZ + (top - soilZ) * 0.55], [x * 1.3, y * 1.3, top]], 0.012, '#7d5f47', { steps: 14, sides: 7 });
+        for (let i = 0; i < 16; i++) { const t = 0.2 + (i / 16) * 0.8; leaf(k, [x * (0.4 + t * 0.9), y * (0.4 + t * 0.9), soilZ + (top - soilZ) * t], i * 2.399 + x * 20, 0.2 - t * 0.05, 0.11, 0.07, i % 3 === 0 ? '#3f5a3a' : '#4c6b43'); }
+      }
+      return;
+    }
+    // an olive: a forked woody trunk and a loose round head of small silvery leaves
+    const fork = soilZ + (H - soilZ) * 0.45;
+    T.tube([[0, 0, soilZ], [-0.025, 0.01, soilZ + (fork - soilZ) * 0.6], [0.01, 0, fork]], (t) => 0.035 - 0.012 * t, '#7a6655', { steps: 14, sides: 9, mat: 'grain' });
+    for (let b = 0; b < 7; b++) {
+      const a = b * 2.399, out = R * (0.3 + rnd(b) * 0.55), z = fork + (H - fork) * (0.3 + rnd(b + 4) * 0.55), end = [Math.cos(a) * out, Math.sin(a) * out, z];
+      T.tube([[0.01, 0, fork], [end[0] * 0.45, end[1] * 0.45, (fork + z) / 2 + 0.06], end], (t) => 0.016 * (1 - t) + 0.004, '#7a6655', { steps: 12, sides: 6 });
+      for (let i = 0; i < 55; i++) { const u = i * 2.399, rr = 0.17 * Math.cbrt(rnd(b * 60 + i)), v = rnd(b * 97 + i * 3) * 2 - 1, q = Math.sqrt(1 - v * v); leaf(k, [end[0] + Math.cos(u) * q * rr, end[1] + Math.sin(u) * q * rr, end[2] + v * rr * 0.8 + 0.03], u * 1.7, 0.09, 0.034, 0.025 * (rnd(i) - 0.3), ['#8a9a78', '#a3b193', '#748662'][(i + b) % 3], i % 11 === 0); }
+    }
+  }
+
+  const DRAW = { bonsai, houseplant, lounger, porchswing, parasol, firepit, shed, pizzaoven, flowerbed, veggiebed, xmastree };
   const Garden = { DRAW };
   if (node) module.exports = Garden;
   else root.Garden = Garden;
