@@ -1527,10 +1527,24 @@
         box(-w / 2, -h / 2, w, deep, 0.06, 0.08, C.wood);
       });
       group('plinth', () => box(-w / 2 + 0.02, -h / 2, w - 0.04, h, 0, 0.06, C.wood));
-      group('shelf', () => box(-w / 2 + 0.02, -h / 2 + 0.02, w - 0.04, deep - 0.04, top - 0.38, top - 0.36, C.wood));
-      group('rail', () => box(-w / 2 + 0.03, -h / 2 + deep / 2 - 0.012, w - 0.06, 0.024, top - 0.5, top - 0.476, C.metal));
-      for (let i = 0; i < doors; i++) group(`d${i + 1}`, () => D.shaker((u, uw, out, thick, y0, y1, c, o) => box(u, h / 2 - 0.022 + out, uw, thick, y0, y1, c, o),
-        -w / 2 + i * dw + 0.004, dw - 0.008, 0.07, top - 0.01, C.wood, C.brass, 'none', i % 2 ? 'left' : 'right'));
+      // the fitted inside is only worth drawing when it can be seen: a door open, or one taken away
+      const share = D.opening(), seen = share > 0 || Array.from({ length: doors }, (_, i) => `d${i + 1}`).some((id) => !P.on(el, id));
+      if (seen) {
+        const node = typeof module !== 'undefined' && module.exports, Crafted = node ? require('./crafted.js') : root.Crafted;
+        const world = (x, y, z) => { const p = at(x, y); return [p.x, base + z, p.y]; };
+        const o = at(0, 0), normal = (nx, ny, nz) => { const p = at(nx, ny), x = p.x - o.x, z = p.y - o.y, l = Math.hypot(x, nz, z) || 1; return [x / l, nz / l, z / l]; };
+        const soft = Crafted.tools({ b3, world, normal });
+        const only = (id, draw) => { if (P.on(el, id)) group(id, draw); };
+        (node ? require('./interiors.js') : root.Interiors).fit({ T: soft, box: (x0, y0, x1, y1, z0, z1, c, opt) => solid(x0, y0, x1 - x0, y1 - y0, z0, z1, c, opt), rod: (a, b, r0, r1, c) => soft.tube([a, b], r0, c, { steps: 2, sides: 10, mat: 'metal' }) },
+          el, -w / 2 + 0.02, w / 2 - 0.02, -h / 2 + 0.02, h / 2 - 0.026, 0.08, top - 0.02, { wood: C.wood, group: only });
+        D.cased(-w / 2, w / 2, 0, top);
+      }
+      const sliding = style === 'sliding';
+      for (let i = 0; i < doors; i++) group(`d${i + 1}`, () => {
+        const slid = sliding && i % 2 ? share * (dw - 0.04) : 0, out = sliding && i % 2 ? 0.022 : 0;
+        D.shaker((u, uw, o2, thick, y0, y1, c, o) => box(u, h / 2 - 0.022 + o2 + out, uw, thick, y0, y1, c, o),
+          -w / 2 + i * dw + 0.004 - slid, dw - 0.008, 0.07, top - 0.01, C.wood, C.brass, 'none', sliding ? undefined : i % 2 ? 'left' : 'right');
+      });
       if (!(M.doorOpen(el) > 0)) group('handles', () => {
         for (let i = 0; i < doors; i++) {
           const edge = i % 2 ? -w / 2 + i * dw + 0.05 : -w / 2 + (i + 1) * dw - 0.06;

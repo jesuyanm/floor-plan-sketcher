@@ -126,6 +126,52 @@
     for (let x = x0 + 0.06, i = 0; x < x1 - 0.04; x += 0.062 + 0.02 * seeded(seed + i), i++) garment(t, x, y, z, long * (0.86 + 0.14 * seeded(seed + i * 7)), seed + i * 3);
   }
 
+  /* Where a closet rod runs, front to back: the usual place, moved by what was asked, never so far that a hanger
+     would poke through the back or the door. */
+  const rodAt = (el, usual, back, front) => {
+    const lo = back + 0.2, hi = front - 0.2, want = usual + (el.rodOut || 0);
+    return lo > hi ? (back + front) / 2 : Math.max(lo, Math.min(hi, want));
+  };
+
+  /* The inside of a wardrobe, from x0 to x1, its back at y0 and its doors at y1, floor z0 to ceiling z1: bays for
+     long things, for two rows of short ones and for folded things, each with its shelf over, shoes below.
+     `t` draws with box(x0, y0, x1, y1, z0, z1, colour), rod(a, b, r, r, colour) and the soft tools T.
+     `group(id, draw)` lets the shelf and the rail be taken out like any other piece. */
+  function fit(t, el, x0, x1, y0, y1, z0, z1, { wood = PALE, group = (id, draw) => draw() } = {}) {
+    const wide = x1 - x0, tall = z1 - z0, full = el.bare !== true, P = 0.018;
+    const kinds = wide < 1.25 ? ['hang'] : wide < 2.05 ? ['hang', 'double'] : ['hang', 'shelves', 'double'];
+    const each = wide / kinds.length, deep = y1 - y0, mid = (y0 + y1) / 2, y = rodAt(el, mid, y0, y1);
+    const usual = Math.min(z1 - 0.34, z0 + 1.7), z = Math.max(z0 + Math.min(0.6, tall * 0.6), Math.min(z1 - 0.08, el.rod > 0 ? el.rod : usual));
+    const over = Math.min(z1 - 0.04, z + 0.09), board = (a, b, at) => t.box(a, y0, b, y1 - 0.02, at - P, at, wood, { mat: 'grain' });
+    const small = (a, b) => Math.min(0.3, (b - a) * 0.7);
+    kinds.forEach((kind, i) => {
+      const a = x0 + each * i + (i ? P / 2 : 0), b = x0 + each * (i + 1) - (i + 1 < kinds.length ? P / 2 : 0), cx = (a + b) / 2;
+      if (i) t.box(a - P, y0, a, y1 - 0.02, z0, z1, wood, { mat: 'grain' }); // the upright between bays
+      group('shelf', () => board(a, b, over));
+      if (full && z1 - over > 0.14) basket(t, cx, mid, over, small(a, b), Math.min(0.34, deep - 0.08), Math.min(0.22, z1 - over - 0.04), i % 2 ? '#d8cfbd' : '#b99a6b');
+      const row = (at, long, seed) => group('rail', () => {
+        if (full && long > 0.2) rail(t, a, b, y, at, long, seed);
+        else t.rod([a, y, at], [b, y, at], 0.011, 0.011, BRASS);
+      });
+      if (kind === 'hang') {
+        row(z, Math.min(1.15, z - z0 - 0.32), 3 + i);
+        if (full) pairs(t, a + 0.02, b - 0.02, mid + 0.02, z0, 41 + i);
+      } else if (kind === 'double') {
+        const low = z0 + (z - z0) / 2 - 0.02;
+        row(z, Math.min(0.82, z - low - 0.22), 17 + i);
+        group('shelf', () => board(a, b, low + 0.09));
+        row(low, Math.min(0.74, low - z0 - 0.18), 29 + i);
+      } else {
+        const n = Math.max(2, Math.floor((over - z0) / 0.36)), gap = (over - z0) / n;
+        for (let k = 1; k < n; k++) group('shelf', () => board(a, b, z0 + gap * k));
+        if (full) {
+          pairs(t, a + 0.01, b - 0.01, mid + 0.02, z0, 61);
+          for (let k = 1; k < n; k++) piles(t, a + 0.02, b - 0.02, mid, z0 + gap * k, Math.min(0.34, deep - 0.08), 51 + k * 7);
+        }
+      }
+    });
+  }
+
   /* ---------- lit closet units ---------- */
   function closet(kit) {
     const t = tools(kit), { el, hw, hd, box } = t, s = unitOf(el), wood = own(el, PALE), kind = s.kind || 'shelves';
@@ -139,22 +185,26 @@
       box(x0 + 0.02, hd - 0.035, x1 - 0.02, hd - 0.012, z - 0.028, z - 0.022, GLOW, { bare: true }); // and under every shelf
     };
     shelf(0.1); shelf(tall);
-    const deep = Math.min(0.32, hd * 2 - 0.1), wide = x1 - x0;
+    const deep = Math.min(0.32, hd * 2 - 0.1), wide = x1 - x0, full = el.bare !== true;
+    const ry = rodAt(el, y, yb, hd), high = (usual, low) => (el.rod > 0 ? Math.max(low, Math.min(tall - 0.12, el.rod)) : usual);
+    const clothes = (z, long, seed) => (full ? rail(t, x0, x1, ry, z, long, seed) : t.rod([x0, ry, z], [x1, ry, z], 0.011, 0.011, BRASS));
     const top = (z) => { // what lives on the highest shelf
+      if (!full) return;
       basket(t, x0 + wide * 0.27, y, z, wide * 0.4, deep, 0.2);
       if (s.case !== false && seeded(wide * 7) > 0.5) hat(t, x0 + wide * 0.73, y, z, '#c9ad7d');
       else basket(t, x0 + wide * 0.73, y, z, wide * 0.4, deep, 0.2, '#d8cfbd');
     };
     if (kind === 'hang') { // one long rail, a shelf over it and a case on the floor
-      shelf(tall - 0.4); top(tall - 0.4);
-      rail(t, x0, x1, y, tall - 0.5, 1.15, 3);
-      case_(t, x0 + 0.2, y, 0.1, 0.34, Math.min(0.22, deep), 0.56, '#cfc6b4');
-      pairs(t, x0 + 0.42, x1, y + 0.02, 0.1, 41);
+      const z = high(tall - 0.5, 0.9), over = Math.min(tall - 0.1, z + 0.1);
+      shelf(over); top(over);
+      clothes(z, Math.min(1.15, z - 0.45), 3);
+      if (full) { case_(t, x0 + 0.2, y, 0.1, 0.34, Math.min(0.22, deep), 0.56, '#cfc6b4'); pairs(t, x0 + 0.42, x1, y + 0.02, 0.1, 41); }
     } else if (kind === 'double') { // shirts above, trousers below
-      shelf(tall - 0.36); top(tall - 0.36);
-      rail(t, x0, x1, y, tall - 0.45, 0.82, 17);
-      shelf(1.06);
-      rail(t, x0, x1, y, 0.97, 0.74, 29);
+      const z = high(tall - 0.45, 1.5), over = Math.min(tall - 0.08, z + 0.09), low = (z - 0.1) / 2 + 0.01;
+      shelf(over); top(over);
+      clothes(z, Math.min(0.82, z - low - 0.25), 17);
+      shelf(low + 0.09);
+      clothes(low, Math.min(0.74, low - 0.2), 29);
     } else if (kind === 'drawers') { // three drawers, and open shelves over them
       const n = 3, hgt = 0.24, yf = hd - 0.026;
       for (let i = 0; i < n; i++) {
@@ -163,18 +213,20 @@
       }
       const deck = 0.1 + n * hgt + 0.022;
       shelf(deck);
-      bag(t, x0 + wide * 0.26, y, deck, '#8a5a3a'); basket(t, x0 + wide * 0.72, y, deck, wide * 0.4, deep, 0.14);
       const gap = (tall - 0.022 - deck) / 4;
       for (let i = 1; i < 4; i++) shelf(deck + gap * i);
+      if (!full) return;
+      bag(t, x0 + wide * 0.26, y, deck, '#8a5a3a'); basket(t, x0 + wide * 0.72, y, deck, wide * 0.4, deep, 0.14);
       piles(t, x0 + 0.03, x1 - 0.03, y, deck + gap, deep, 51);
       pairs(t, x0 + 0.02, x1 - 0.02, y, deck + gap * 2, 61);
       top(deck + gap * 3);
     } else if (kind === 'shoes') {
       for (let z = 0.34; z < tall - 0.42; z += 0.24) shelf(z);
-      for (let z = 0.1, i = 0; z < tall - 0.42; z += 0.24, i++) pairs(t, x0 + 0.02, x1 - 0.02, y + 0.02, z, 71 + i * 17);
+      for (let z = 0.1, i = 0; full && z < tall - 0.42; z += 0.24, i++) pairs(t, x0 + 0.02, x1 - 0.02, y + 0.02, z, 71 + i * 17);
       shelf(tall - 0.36); top(tall - 0.36);
     } else { // open shelves: shoes low, then bags, folded things and hats
       for (const z of [0.36, 0.66, 1.04, 1.42, 1.8, tall - 0.34]) shelf(z);
+      if (!full) return;
       pairs(t, x0 + 0.02, x1 - 0.02, y + 0.02, 0.1, 81); pairs(t, x0 + 0.02, x1 - 0.02, y + 0.02, 0.36, 97);
       bag(t, x0 + wide * 0.27, y, 0.66, '#b7956b', 1.15); bag(t, x0 + wide * 0.72, y, 0.66, '#3b3431');
       piles(t, x0 + 0.03, x1 - 0.03, y, 1.04, deep, 101); piles(t, x0 + 0.03, x1 - 0.03, y, 1.42, deep, 131);
@@ -588,7 +640,7 @@
     else k.rect(x, y, w, h, Math.min(0.03, h / 4));
   }
 
-  const Interiors = { DRAW, plan, PLANS: Object.keys(DRAW), bits: { tools, own, shade, seeded, face, turned, ball, oblong, level, lip, bottle, basket, roll } };
+  const Interiors = { DRAW, plan, PLANS: Object.keys(DRAW), fit, rodAt, bits: { tools, own, shade, seeded, face, turned, ball, oblong, level, lip, bottle, basket, roll } };
   if (node) module.exports = Interiors;
   else root.Interiors = Interiors;
 })(typeof window !== 'undefined' ? window : globalThis);

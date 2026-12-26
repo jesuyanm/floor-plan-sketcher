@@ -139,6 +139,8 @@
   }
 
   const opening = () => (opener ? opener.share : 0);
+  /* A case that has its own inside drawn: the fronts over it leave out their painted shadow. */
+  const cased = (x0, x1, z0, z1) => { if (opener) opener.hollow.push({ x0, x1, z0, z1 }); };
 
   /* ---------- inside a cupboard ----------
      A cabinet's body is drawn as one solid block until a door or drawer is opened; then it is the case it really
@@ -468,6 +470,15 @@
       for (let i = 0; i <= n; i++) box(x + Math.min(wide - post, Math.max(0, i * each - post / 2)), -front, post, deep, y0, t, frameC);
       for (let r = 0; r <= rows; r++) box(x, -front, wide, deep, at[r], at[r] + 0.022, frameC);
       for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) decor(x + i * each + post, each - 2 * post, at[r] + 0.022, deep, at[r + 1] - at[r] - 0.022, seed + r * n + i);
+    };
+
+    /* A wardrobe's inside, between the sides x0 and x1, the back y0 and the doors y1, floor z0 to ceiling z1. */
+    const fitted = (x0, x1, y0, y1, z0, z1) => {
+      const node = typeof module !== 'undefined' && module.exports;
+      const world = (x, y, up) => { const p = at(x, y); return [p.x, base + up, p.y]; };
+      const o = at(0, 0), normal = (nx, ny, nz) => { const p = at(nx, ny), x = p.x - o.x, far = p.y - o.y, l = Math.hypot(x, nz, far) || 1; return [x / l, nz / l, far / l]; };
+      const soft = (node ? require('./crafted.js') : root.Crafted).tools({ b3, world, normal });
+      (node ? require('./interiors.js') : root.Interiors).fit({ T: soft, box: (a, b, p, q, lo, hi, c, opt) => box(a, b, p - a, q - b, lo, hi, c, opt), rod: (a, b, r0, r1, c) => soft.tube([a, b], r0, c, { steps: 2, sides: 10, mat: 'metal' }) }, el, x0, x1, y0, y1, z0, z1);
     };
 
     /* Soft made-up bedding, `wide` across and centred on cx, from y0 to y1 with its mattress at z. */
@@ -1881,9 +1892,20 @@
         box(-hw * 0.8, -front, 0.04, 0.16, 0, 0.03, C.darkwood); box(hw * 0.8 - 0.04, -front, 0.04, 0.16, 0, 0.03, C.darkwood);
       },
       mirrorrobe: () => {
-        const tt = T(2.2), n = Math.max(2, Math.round(w / 0.6)), dw = w / n;
-        box(-hw, -front, w, h, 0, tt, C.white);
-        for (let i = 0; i < n; i++) { box(-hw + i * dw + 0.02, front - 0.012, dw - 0.04, 0.012, 0.06, tt - 0.06, PANE, { alpha: 0.95 }); box(-hw + i * dw + dw - 0.02, front - 0.02, 0.01, 0.02, 0.05, tt - 0.05, C.metal); }
+        const tt = T(2.2), n = Math.max(2, Math.round(w / 0.6)), dw = w / n, share = opening();
+        if (!share) box(-hw, -front, w, h - 0.05, 0, tt, C.white);
+        else { // a case, with what hangs and stands in it
+          for (const x of [-hw, hw - 0.02]) box(x, -front, 0.02, h - 0.05, 0, tt, C.white);
+          box(-hw, -front, w, 0.015, 0, tt, C.white);
+          for (const z of [[0, 0.05], [tt - 0.03, tt]]) box(-hw, -front, w, h - 0.05, z[0], z[1], C.white);
+          fitted(-hw + 0.02, hw - 0.02, -front + 0.015, front - 0.055, 0.05, tt - 0.03);
+        }
+        for (let i = 0; i < n; i++) { // the mirrors slide one behind the next
+          const slid = i % 2 ? share * (dw - 0.04) : 0, x = -hw + i * dw - slid, y = front - 0.045 + (i % 2) * 0.022;
+          box(x + 0.005, y, dw - 0.01, 0.018, 0.04, tt - 0.04, C.white);
+          box(x + 0.025, y + 0.018, dw - 0.05, 0.004, 0.06, tt - 0.06, PANE, { alpha: 0.95 });
+          box(x + dw - 0.025, y + 0.018, 0.012, 0.008, 0.05, tt - 0.05, C.metal);
+        }
       },
       tablemirror: () => {
         pole(0, 0, Math.min(0.07, hw * 0.5), 0, 0.02, C.metal); pole(0, 0, 0.012, 0.02, 0.1, C.metal);
@@ -2028,7 +2050,7 @@
     return false;
   }
 
-  const Detail3D = { hollow, detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
+  const Detail3D = { cased, hollow, detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
   if (typeof module !== 'undefined' && module.exports) module.exports = Detail3D;
   else root.Detail3D = Detail3D;
 })(this);

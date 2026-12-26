@@ -173,7 +173,7 @@
   ]) OPENS[style] = 0;
   OPENS.folddesk = 100;
   OPENS.foldbench = 100;
-  for (const style of ['mudwall', 'closedlockers', 'shoecupboard', 'shoebench', 'tipout', 'broomcab', 'mirrorhall', 'mudwardrobe', 'mudbench']) OPENS[style] = 0;
+  for (const style of ['mudwall', 'closedlockers', 'shoecupboard', 'shoebench', 'tipout', 'broomcab', 'mirrorhall', 'mudwardrobe', 'mudbench', 'mirrorrobe']) OPENS[style] = 0;
   /* Tables and desks that come with chairs: for these the same control pulls the chairs out. */
   const SEATING = ['chairs', 'dine', 'desk', 'ldesk', 'execdesk', 'builtindesk', 'kidstable', 'nook', 'poker', 'conference', 'roundset', 'kdesk', 'loft', 'oakdesk'];
   for (const style of SEATING) OPENS[style] = 0;

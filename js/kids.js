@@ -440,7 +440,16 @@
   function kidwardrobe(kit) {
     const t = tools(kit), { hw, hd, w, el } = kit, wood = own(el, WHITE), top = el.tall > 0 ? el.tall : 1.35;
     for (const x of [-hw + 0.04, hw - 0.04]) for (const y of [-hd + 0.04, hd - 0.05]) t.T.tube([[x, y, 0], [x, y, 0.1]], (k) => 0.016 + k * 0.012, PALE, { sides: 10, steps: 4, mat: 'grain', dome: false });
-    bar(t, -hw, -hd, 0.1, hw, hd - 0.022, top, wood, { r: 0.04 });
+    if (!D().opening()) bar(t, -hw, -hd, 0.1, hw, hd - 0.022, top, wood, { r: 0.04 });
+    else { // a case: a small rail of small clothes, a shelf over it and the drawer's own space under
+      for (const x of [-hw, hw - 0.022]) bar(t, x, -hd, 0.1, x + 0.022, hd - 0.022, top, wood, { r: 0.006 });
+      for (const [a, b] of [[0.1, 0.13], [0.36, 0.38], [top - 0.022, top]]) bar(t, -hw + 0.022, -hd, a, hw - 0.022, hd - 0.022, b, wood, { r: 0.004 });
+      bar(t, -hw + 0.022, -hd, 0.13, hw - 0.022, -hd + 0.012, top - 0.022, wood, { r: 0.003 });
+      const I = typeof module !== 'undefined' && module.exports ? require('./interiors.js') : root.Interiors;
+      const soft = { T: t.T, box: t.box, rod: (a, b, r0, r1, c) => t.T.tube([a, b], r0, c, { steps: 2, sides: 10, mat: 'metal' }) };
+      I.fit(soft, el, -hw + 0.022, hw - 0.022, -hd + 0.012, hd - 0.03, 0.38, top - 0.022, { wood: PALE });
+      D().cased(-hw, hw, 0.37, top);
+    }
     drawer(t, 'front', hd - 0.022, -hw + 0.02, w - 0.04, 0.13, 0.36, wood);
     for (let i = 0; i < 2; i++) D().shaker(toward.front(t, hd - 0.022), -hw + 0.02 + i * (hw - 0.02), hw - 0.024, 0.37, top - 0.05, wood, BRASS, i ? 'left' : 'right');
     bar(t, -hw - 0.008, -hd, top, hw + 0.008, hd, top + 0.025, PALE, { r: 0.012 });

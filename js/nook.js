@@ -228,22 +228,25 @@
     bar(t, -0.011, -hd + 0.015, 0.075, 0.011, front, tall - 0.022, body, { r: 0.002, mat: 'plain' });
     bar(t, -hw + 0.022, -hd + 0.015, 1.8, hw - 0.022, front - 0.03, 1.825, body, { r: 0.002, mat: 'plain' });
     // the clothes, hung across the depth of the open side
-    t.T.tube([[0.02, -0.03, 1.73], [hw - 0.03, -0.03, 1.73]], 0.013, '#b9bec2', { sides: 10, steps: 2, mat: 'metal' });
+    const RH = el.rod > 0 ? Math.max(0.95, Math.min(1.75, el.rod)) : 1.73, RY = Math.max(-hd + 0.22, Math.min(hd - 0.24, -0.03 + (el.rodOut || 0))), full = el.bare !== true;
+    t.T.tube([[0.02, RY, RH], [hw - 0.03, RY, RH]], 0.013, '#b9bec2', { sides: 10, steps: 2, mat: 'metal' });
     const clothes = ['#f1ece0', '#8b9880', '#6f7f86', '#e6dcc6', '#b9a88a', '#efece6', '#5f6a5a'];
-    const count = Math.max(4, Math.floor((hw - 0.1) / 0.085));
+    const count = full ? Math.max(4, Math.floor((hw - 0.1) / 0.085)) : 0;
     for (let i = 0; i < count; i++) {
       const x = 0.075 + (i * (hw - 0.14)) / count, long = 0.55 + 0.17 * ((i * 3) % 4) / 3, c = clothes[i % clothes.length];
-      t.T.tube([[x, -0.03, 1.73], [x, -0.03, 1.69]], 0.004, '#8d8a84', { sides: 5, steps: 2 });
-      t.T.tube([[x, -0.2, 1.62], [x, -0.03, 1.685], [x, 0.14, 1.62]], 0.007, '#c49c6c', { sides: 6, steps: 10 });
-      const at = (z, half, thick) => [[x - thick, -0.03 - half, z], [x + thick, -0.03 - half, z], [x + thick, -0.03 + half, z], [x - thick, -0.03 + half, z]];
-      t.T.skin([at(1.66, 0.06, 0.012), at(1.6, 0.19, 0.024), at(1.45, 0.16, 0.03), at(1.66 - long, 0.185, 0.026)], c, { mat: 'weave', inkRows: [1, 3], inkCols: [0, 1, 2, 3] });
-      if (i % 3 === 2) for (let z = 1.66 - long + 0.06; z < 1.55; z += 0.07) t.T.line([x + 0.033, -0.19, z], [x + 0.033, 0.13, z]);
+      t.T.tube([[x, RY, RH], [x, RY, RH - 0.04]], 0.004, '#8d8a84', { sides: 5, steps: 2 });
+      t.T.tube([[x, RY - 0.17, RH - 0.11], [x, RY, RH - 0.045], [x, RY + 0.17, RH - 0.11]], 0.007, '#c49c6c', { sides: 6, steps: 10 });
+      const at = (z, half, thick) => [[x - thick, RY - half, z], [x + thick, RY - half, z], [x + thick, RY + half, z], [x - thick, RY + half, z]];
+      t.T.skin([at(RH - 0.07, 0.06, 0.012), at(RH - 0.13, 0.19, 0.024), at(RH - 0.28, 0.16, 0.03), at(RH - 0.07 - long, 0.185, 0.026)], c, { mat: 'weave', inkRows: [1, 3], inkCols: [0, 1, 2, 3] });
+      if (i % 3 === 2) for (let z = RH - 0.07 - long + 0.06; z < RH - 0.18; z += 0.07) t.T.line([x + 0.033, RY - 0.16, z], [x + 0.033, RY + 0.16, z]);
     }
     // a woven basket with a folded blanket in it
     const bx = hw / 2, ring = (k, z) => level(oblong(bx, 0.02, hw * 0.36 - k, hd * 0.62 - k, 0.05, 5), z);
-    t.T.skin([ring(0.03, 0.076), ring(0.005, 0.1), ring(0, 0.36), ring(0.015, 0.37)], '#b98f5c', { mat: 'weave', inkRows: [0, 2, 3] });
-    for (let z = 0.13; z < 0.34; z += 0.045) t.T.path([...ring(-0.002, z), ring(-0.002, z)[0]]);
-    bar(t, bx - hw * 0.29, -hd * 0.45, 0.33, bx + hw * 0.29, hd * 0.45, 0.41, '#cfc6b2', { r: 0.04, mat: 'weave' });
+    if (full) {
+      t.T.skin([ring(0.03, 0.076), ring(0.005, 0.1), ring(0, 0.36), ring(0.015, 0.37)], '#b98f5c', { mat: 'weave', inkRows: [0, 2, 3] });
+      for (let z = 0.13; z < 0.34; z += 0.045) t.T.path([...ring(-0.002, z), ring(-0.002, z)[0]]);
+      bar(t, bx - hw * 0.29, -hd * 0.45, 0.33, bx + hw * 0.29, hd * 0.45, 0.41, '#cfc6b2', { r: 0.04, mat: 'weave' });
+    }
     // shelves on the shut side
     for (const z of [0.5, 0.95, 1.4]) bar(t, -hw + 0.022, -hd + 0.015, z, -0.011, front - 0.02, z + 0.02, body, { r: 0.002, mat: 'plain' });
     /* The doors, louvred and framed in white. `hinge` is the edge it turns on, `way` which side of it the door lies. */
