@@ -46,3 +46,16 @@ test('every vacuum builds in 3D and can be found by "dyson" where it is that sor
   }
   assert.ok(vacuums.filter((i) => (i.words || []).includes('dyson')).length >= 7);
 });
+
+test('a wall dock dragged in side-on turns its back to the wall', () => {
+  const E = require('../js/edit.js');
+  const room = { id: 'r', type: 'room', pts: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }] };
+  const entry = L.ITEMS.find((i) => i.name === 'Cordless vacuum hanging on its wall dock');
+  const dock = { id: 'v', ...L.make(entry, { x: 0.25, y: 1.5 }), angle: 0 }; // its side to the left wall
+  assert.ok(M.wallBacked(dock));
+  const on = E.snapToWall(dock, [room, dock], 0.2, 0.15, true);
+  assert.ok(Math.abs(on.angle + Math.PI / 2) < 1e-6, `${on.angle}`);
+  assert.ok(Math.abs(on.c.x - (0.075 + on.h / 2)) < 1e-6, `${on.c.x}`);
+  const again = E.snapToWall(on, [room, on], 0.2, 0.15, true);
+  assert.ok(Math.abs(again.c.x - on.c.x) < 1e-9 && Math.abs(again.angle - on.angle) < 1e-9);
+});

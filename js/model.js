@@ -198,6 +198,10 @@
     const a = el.angle || 0, d = (h - el.h) / 2;
     return { ...el, ...more, h, c: { ...el.c, x: el.c.x - Math.sin(a) * d, y: el.c.y + Math.cos(a) * d } };
   }
+  /* Things fixed to a wall by their backs: they turn to face out from whichever wall they are put against. */
+  const MOUNTED = ['toolrail', 'foldbench', 'pegrail', 'corkboard', 'plantshelf', 'mirrorhall'];
+  const wallBacked = (el) => MOUNTED.includes(el.style) || (el.style === 'vacuum' && ['walldock', 'handheld'].includes((el.unit || {}).kind))
+    || (el.style === 'ironing' && (el.unit || {}).kind === 'wall');
   const seating = (el) => SEATING.includes(el.style || '') && !(el.dine && (el.dine.base === '' || el.dine.seats === 0));
   const chaired = (el) => seating(el) && !el.noChairs && !(['desk', 'kdesk', 'oakdesk'].includes(el.style) && el.h < 0.8 && (el.unit || {}).kind !== 'corner');
   /* Chairs round a round table: the angle of each (0 is the top of the plan, going clockwise). `el.seating.spread`
@@ -463,7 +467,7 @@
     groupOf, within, imageAt, newLayer, visibleElements, editableElements,
     uid, TYPE_NAMES, LINEAR, BOXED, KEYWORDS, arcOf, wallLine, ring, outline, center, convert, applyLabel,
     hitTest, translate, wallSegments, distanceToEdges,
-    GROUND, isGround, OPENINGS, folded, seating, chaired, chairSize, deskDepth, topSize, sizeSeating, roundSeats, tableSeats, doorSwing, doorOpen, nameShown, hiddenNotes, JAMB, sizedDoor, doorSize, doorLeaf,
+    GROUND, isGround, OPENINGS, folded, wallBacked, seating, chaired, chairSize, deskDepth, topSize, sizeSeating, roundSeats, tableSeats, doorSwing, doorOpen, nameShown, hiddenNotes, JAMB, sizedDoor, doorSize, doorLeaf,
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Model;

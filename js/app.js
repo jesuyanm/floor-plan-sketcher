@@ -87,6 +87,8 @@
       // floors over stairs were once kept as furniture
       .map((e) => (e.style === 'floorfill' && e.type === 'furniture' ? { ...e, type: 'floorover' } : e))
       .map(M.folded);
+    // a wall fitting saved side-on to its wall is turned to sit flat on it
+    for (const [i, e] of elements.entries()) if (M.wallBacked(e)) elements[i] = E.snapToWall(e, elements, 0.2, data.wallThickness || undefined, true);
     const active = ids.has(data.active) ? data.active : layers[layers.length - 1].id;
     return { elements, layers, active };
   }
@@ -3729,7 +3731,8 @@
   // against the walls first, then into a corner if it is a corner piece, then flush with the cabinets beside it
   const settle = (el, walls, extra = 0, back = false) => {
     if (!(snapFeel().wall && M.BOXED.includes(el.type))) return el;
-    const K = window.Kitchen, placed = E.snapToWall(el, walls, catchReach() + extra, state.wallThickness, back);
+    const fixed = M.wallBacked(el); // back to the wall however it was turned, and from a little further off
+    const K = window.Kitchen, placed = E.snapToWall(el, walls, catchReach() + extra + (fixed ? 0.3 : 0), state.wallThickness, back || fixed);
     return K.run(K.nook(placed, walls, M.wallSegments, state.wallThickness, catchReach() + 0.2), walls, Math.min(0.2, catchReach() + 0.08) + extra);
   };
 
