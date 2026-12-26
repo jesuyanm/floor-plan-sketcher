@@ -589,6 +589,24 @@
     return a.x * b.x + a.y * b.y < 0.75;
   });
 
+  /* Where a stair's newel posts stand, in its own axes, with the height of the walking line there. */
+  const newels = (plan) => (plan.o.style === 'slats' ? [] : plan.rails.filter((r) => !r.wall)
+    .flatMap((r) => posts(inset(r.pts, r.side, 0.05)).map((p) => ({ x: p.x, y: p.y, z: p.k * plan.rise }))));
+
+  /* A wall handrail runs straight along each flight and turns only at a real corner, so the little jogs that
+     follow every step round a turn are taken out: a point stays only if the rail would be out by more than `by`. */
+  function straightened(pts, by = 0.09) {
+    if (pts.length < 3) return pts;
+    const a = pts[0], b = pts[pts.length - 1], d = [b.x - a.x, b.y - a.y, b.z - a.z], l2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1;
+    let worst = 0, at = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const v = [pts[i].x - a.x, pts[i].y - a.y, pts[i].z - a.z], t = Math.max(0, Math.min(1, (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l2));
+      const off = Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t);
+      if (off > worst) { worst = off; at = i; }
+    }
+    return worst <= by ? [a, b] : [...straightened(pts.slice(0, at + 1), by).slice(0, -1), ...straightened(pts.slice(at), by)];
+  }
+
   /* ---------- on the plan ---------- */
 
   function draw(el, kit) {
@@ -719,12 +737,16 @@
         for (const [path, other] of [[s.left, s.right], [s.right, s.left]]) {
           const total = path.slice(1).reduce((t, p, i) => t + len(sub(p, path[i])), 0);
           if (total < 0.02) continue;
-          const inward = mul(unit(sub(mid(other[0], other[other.length - 1]), mid(path[0], path[path.length - 1]))), 0.022);
+          const inward = mul(unit(sub(mid(other[0], other[other.length - 1]), mid(path[0], path[path.length - 1]))), 0.014);
           let done = 0;
           for (let i = 0; i + 1 < path.length; i++) {
             const d = len(sub(path[i + 1], path[i]));
-            const end = (p, t) => ({ ...add(p, inward), lo: floor(z + rise * t - 0.29), hi: z + rise * t + 0.015 });
-            beam(end(path[i], done / total), end(path[i + 1], (done + d) / total), 0.035, C.frame);
+            // a closed stringer: it stands a little above the line of the nosings, and the treads are housed in it
+            const end = (p, t) => ({ ...add(p, inward), lo: floor(z + rise * t - 0.28), hi: z + rise * t + 0.055 });
+            const a = end(path[i], done / total), b = end(path[i + 1], (done + d) / total);
+            beam(a, b, 0.048, C.frame, { bare: true });
+            stroke(a, a.lo, b, b.lo);
+            stroke(a, a.hi, b, b.hi);
             done += d;
           }
         }
@@ -883,15 +905,18 @@
         beam({ x: a.x, y: a.y, lo: floor(a.z + lo), hi: a.z + hi }, { x: b.x, y: b.y, lo: floor(b.z + lo), hi: b.z + hi }, wide, colour, options);
       };
       if (rail.wall) { // only a handrail, held off the wall on brackets
-        const out = inset(rail.pts, rail.side, 0).map((p) => ({ ...p, z: p.k * rise }));
+        const run = straightened(pts), out = straightened(inset(rail.pts, rail.side, 0).map((p) => ({ ...p, z: p.k * rise })));
         piece('handrail', () => {
           let next = 0.25, gone = 0;
-          for (let i = 0; i + 1 < pts.length; i++) {
-            span(i, RAIL - 0.02, RAIL + 0.025, 0.045, C.darkwood, { mat: 'grain' });
-            const a = pts[i], b = pts[i + 1], d = len(sub(b, a));
+          for (let i = 0; i + 1 < run.length; i++) {
+            const a = run[i], b = run[i + 1], d = len(sub(b, a)), on = d > 1e-6 ? mul(unit(sub(b, a)), 0.018) : P(0, 0);
+            // each length laps a little into the next, so a corner has no notch in it
+            const from = i ? { ...sub(a, on), z: a.z } : a, to = i + 2 < run.length ? { ...add(b, on), z: b.z } : b;
+            beam({ x: from.x, y: from.y, lo: floor(from.z + RAIL - 0.02), hi: from.z + RAIL + 0.025 }, { x: to.x, y: to.y, lo: floor(to.z + RAIL - 0.02), hi: to.z + RAIL + 0.025 }, 0.045, C.darkwood, { mat: 'grain' });
+            const k = Math.min(i, out.length - 2);
             for (; d > 1e-6 && next < gone + d; next += 1) {
               const t = (next - gone) / d, y = a.z + (b.z - a.z) * t + RAIL - 0.04, at = { lo: y - 0.012, hi: y + 0.012 };
-              beam({ ...lerp(a, b, t), ...at }, { ...lerp(out[i], out[i + 1], t), ...at }, 0.022, C.black, { bare: true });
+              beam({ ...lerp(a, b, t), ...at }, { ...lerp(out[k], out[k + 1], t), ...at }, 0.022, C.black, { bare: true });
             }
             gone += d;
           }
@@ -941,7 +966,10 @@
       if (o.style !== 'slats') piece('posts', () => {
         for (const p of posts(pts)) {
           // a boxed newel: a wider base block, the shaft, a collar and a flat stepped cap
-          const foot = floor(p.z - rise), top = p.z + RAIL + 0.13, black = o.style === 'bars' || o.style === 'cable';
+          const i = pts.indexOf(p), turning = i > 0 && i < pts.length - 1;
+          // a post at a turn holds the winding treads, so it stands on the floor, not on the step
+          const foot = floor(turning ? (p.z < 1.9 ? 0 : p.z - rise - 0.3) : p.z - rise), top = p.z + RAIL + 0.13, black = o.style === 'bars' || o.style === 'cable';
+          if (kit.post && !kit.post(p, foot, top)) continue; // another post already stands there
           const square = (r) => [P(p.x - r, p.y - r), P(p.x + r, p.y - r), P(p.x + r, p.y + r), P(p.x - r, p.y + r)];
           const wood = (r, y0, y1) => prism(square(r), y0, y1, black ? C.black : C.wood, black ? {} : { mat: 'grain' });
           if (black) { wood(0.03, foot, top - 0.06); wood(0.037, top - 0.06, top - 0.045); continue; }
@@ -1096,7 +1124,7 @@
     return out;
   }
 
-  const Stairs = { narrowed, doorway, turning, turnAfter, WALLS, handSize, cover, slices, shared, under, place, floorShape, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
+  const Stairs = { newels, straightened, narrowed, doorway, turning, turnAfter, WALLS, handSize, cover, slices, shared, under, place, floorShape, is, kindOf, options, dims, resize, depthOf, deepen, hold, fitting, faults, strip, STANDARD, RISE, TREAD, CODE, layout, draw, solid, setCeiling, RAILS, RAIL_STYLES, UNDER, PIECES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Stairs;
   else root.Stairs = Stairs;
 })(this);

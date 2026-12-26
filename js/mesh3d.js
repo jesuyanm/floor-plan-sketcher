@@ -1640,6 +1640,13 @@
         },
         // the walls under and beside it are painted and trimmed as the room's own walls are
         paint: b3.room && /^#[0-9a-f]{6}$/i.test(b3.room.colour) ? b3.room.colour : C.frame,
+        post: (p, lo, hi) => {
+          const q = at(p.x, p.y), mine = { x: q.x, y: q.y, lo: foot + lo, hi: foot + hi };
+          b3.posts = b3.posts || [];
+          if (b3.posts.some((o) => G.dist(o, mine) < 0.17 && o.lo <= mine.lo + 0.4 && o.hi >= mine.hi - 0.4)) return false;
+          b3.posts.push(mine);
+          return true;
+        },
         clear: plan.o.down || !b3.below ? undefined : (poly) => b3.below(poly.map((p) => at(p.x, p.y))),
         skirt: plan.o.down ? undefined : (p, q, out) => {
           const profile = BASEBOARDS[(b3.room && b3.room.base) || ''] || BASEBOARDS[''];
@@ -1929,27 +1936,50 @@
     }
   }
   /* A guard rail from a to b, standing on the floor at `y`, in the style of the stairs it goes with. */
-  function railing(b3, a, b, y, style = 'spindles') {
+  function newel(b3, p, y, style) {
+    const post = (half, top, colour) => b3.prism([{ x: p.x - half, y: p.y - half }, { x: p.x + half, y: p.y - half }, { x: p.x + half, y: p.y + half }, { x: p.x - half, y: p.y + half }], y, y + top, colour);
+    if (style === 'bars' || style === 'cable') { post(0.03, 1.03, C.black); return; }
+    post(0.058, 0.2, C.wood); // boxed, with a flat stepped cap, as on the stairs
+    post(0.048, 1.08, C.wood);
+    for (const [half, lo, hi] of [[0.065, 1.08, 1.105], [0.048, 1.105, 1.122]]) b3.prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + i * half, y: p.y + j * half })), y + lo, y + hi, C.wood);
+  }
+  /* Guard runs share their posts: two that meet have one post at the corner, and one that meets a stair runs into
+     the stair's own newel. Returns the runs with their ends drawn together, and where posts of their own are due. */
+  function joinRuns(runs, standing) {
+    const near = 0.3, fixed = standing.filter((p) => p.lo <= 0.1 && p.hi >= 0.9), own = [];
+    const out = runs.map((r) => ({ ...r, a: { x: r.a.x, y: r.a.y }, b: { x: r.b.x, y: r.b.y } }));
+    const ends = out.flatMap((r) => [{ r, k: 'a' }, { r, k: 'b' }]), done = new Set();
+    for (const end of ends) {
+      if (done.has(end)) continue;
+      const group = [end];
+      done.add(end);
+      for (const other of ends) if (!done.has(other) && other.r !== end.r && G.dist(end.r[end.k], other.r[other.k]) < near) { group.push(other); done.add(other); }
+      const here = end.r[end.k], stair = fixed.filter((p) => G.dist(p, here) < near).sort((p, q) => G.dist(p, here) - G.dist(q, here))[0];
+      let at = stair ? { x: stair.x, y: stair.y } : here;
+      if (!stair && group.length > 1) { // where the two lines cross, so neither run is skewed
+        const [m, n] = group, d = G.sub(m.r.b, m.r.a), e = G.sub(n.r.b, n.r.a), across = G.cross(d, e);
+        const meet = Math.abs(across) > 1e-6 ? G.add(m.r.a, G.mul(d, G.cross(G.sub(n.r.a, m.r.a), e) / across)) : null;
+        at = meet && G.dist(meet, here) < near ? meet : G.mid(here, n.r[n.k]);
+      }
+      for (const g of group) g.r[g.k] = { x: at.x, y: at.y };
+      if (!stair) own.push({ p: at, style: end.r.style });
+    }
+    return { runs: out.filter((r) => G.dist(r.a, r.b) >= 0.1), posts: own };
+  }
+  function railing(b3, a, b, y, style = 'spindles', posts = true) {
     const l = G.dist(a, b);
     if (l < 0.1) return;
     const u = G.unit(G.sub(b, a));
     const post = (p, half, top, colour) => b3.prism([{ x: p.x - half, y: p.y - half }, { x: p.x + half, y: p.y - half }, { x: p.x + half, y: p.y + half }, { x: p.x - half, y: p.y + half }], y, y + top, colour);
     const level = (lo, hi, wide, colour, options) => b3.beam({ ...a, lo: y + lo, hi: y + hi }, { ...b, lo: y + lo, hi: y + hi }, wide, colour, options);
     const along = (gap, draw) => { const n = Math.max(1, Math.ceil(l / gap)); for (let i = 1; i < n; i++) draw(G.add(a, G.mul(u, (l * i) / n))); };
-    const black = style === 'bars' || style === 'cable';
     if (style === 'glass') level(0.07, 0.86, 0.012, C.glass, { alpha: 0.35 });
     else if (style === 'cable') for (const h of [0.09, 0.195, 0.3, 0.405, 0.51, 0.615, 0.72, 0.8]) level(h, h + 0.009, 0.009, C.metal);
     else if (style === 'bars') for (const h of [0.12, 0.27, 0.42, 0.57, 0.72]) level(h, h + 0.035, 0.012, C.black);
     else if (style === 'solid') level(0, 0.95, 0.09, C.wall);
     else if (style === 'wood' || style === 'slats') along(0.11, (p) => post(p, 0.016, 0.95, C.wood));
     else if (style === 'spindles') along(0.11, (p) => post(p, 0.008, 0.95, C.black)); // gaps under 100 mm, as code asks of a guard
-    for (const p of [a, b]) { // boxed newels with a flat stepped cap, as on the stairs
-      if (black) { post(p, 0.03, 1.03, C.black); continue; }
-      post(p, 0.058, 0.2, C.wood);
-      post(p, 0.048, 1.08, C.wood);
-      b3.prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + i * 0.065, y: p.y + j * 0.065 })), y + 1.08, y + 1.105, C.wood);
-      b3.prism([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + i * 0.048, y: p.y + j * 0.048 })), y + 1.105, y + 1.122, C.wood);
-    }
+    if (posts) for (const p of [a, b]) newel(b3, p, y, style);
     level(0.945, 1.005, 0.065, C.wood);
   }
   /* Floor openings drawn as items, as rectangles in plan coordinates. */
@@ -2168,6 +2198,13 @@
       return out;
     };
     // the guard round a stair opening, to match the stairs: every side but where you step off, and where a wall is
+    const guards = [], standing = [...(b3.posts || [])];
+    for (const way of ways) if (!way.el.stair || !way.el.stair.down) { // the head of a flight from below stands up through this floor
+      for (const p of St.newels(way.plan || St.layout(way.el))) if (p.z >= (way.plan || St.layout(way.el)).height - 0.05) {
+        const q = St.place(way.el, p);
+        standing.push({ x: q.x, y: q.y, lo: -0.2, hi: 1.03 });
+      }
+    }
     for (const way of ways) {
       const { el, plan } = way;
       if (!el.stair || !el.stair.guard) continue;
@@ -2209,7 +2246,7 @@
         const from = run[end], u = G.unit(G.sub(from, run[1 - end])), gap = toWall(from, u);
         if (gap > 0.02 && gap <= 0.6 && !meets(from, i)) runs[i][end] = G.add(from, G.mul(u, gap));
       }));
-      for (const run of runs) for (const [p, q] of clearOfStairs(...run)) railing(b3, p, q, 0, plan.o.style);
+      for (const run of runs) for (const [p, q] of clearOfStairs(...run)) guards.push({ a: p, b: q, style: plan.o.style });
     }
     // a rail round a double-height opening, wherever this floor has no wall to stop you
     if (open.length) {
@@ -2217,9 +2254,12 @@
         : e.type === 'wall' ? [[e.a, e.b]] : []));
       for (const ring of open) ring.forEach((a, i) => {
         const b = ring[(i + 1) % ring.length], middle = G.mid(a, b);
-        if (!near.some(([p, q]) => G.dist(middle, G.projectOnSegment(middle, p, q).point) < 0.3)) for (const [p, q] of clearOfStairs(a, b)) railing(b3, p, q, 0);
+        if (!near.some(([p, q]) => G.dist(middle, G.projectOnSegment(middle, p, q).point) < 0.3)) for (const [p, q] of clearOfStairs(a, b)) guards.push({ a: p, b: q, style: 'spindles' });
       });
     }
+    const joined = joinRuns(guards, standing);
+    for (const run of joined.runs) railing(b3, run.a, run.b, 0, run.style, false);
+    for (const post of joined.posts) newel(b3, post.p, 0, post.style);
 
     let min = [Infinity, 0, Infinity], max = [-Infinity, 0, -Infinity];
     for (const { data, length } of [b3.solid, b3.clear]) {

@@ -182,3 +182,9 @@ test('nosed treads still cover every part of every staircase, so no gap shows be
     }
   }
 });
+
+test('a wall handrail drops the jogs of the steps and keeps its real corners', () => {
+  const S = require('../js/stairs.js');
+  const line = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0.04, z: 0.7 }, { x: 2, y: 0, z: 1.4 }, { x: 2, y: 1, z: 2.1 }];
+  assert.deepStrictEqual(S.straightened(line), [line[0], line[2], line[3]]);
+});
