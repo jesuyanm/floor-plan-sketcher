@@ -451,6 +451,8 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 #list-body th, #list-body td { padding: 5px 8px 5px 0; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 #list-body th { color: var(--muted); font-weight: 600; }
 #list-body td:nth-child(2), #list-body td:nth-child(3), #list-body p { white-space: normal; }
+#warnings .row { margin: 0 0 12px; min-height: 44px; }
+#warnings-source { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
 #warnings-body ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
 #warnings-body button { width: 100%; min-height: 44px; text-align: left; }
 @media (min-width: 721px) { #inspector { max-height: calc(100% - 80px); overscroll-behavior: contain; } } /* leaves the zoom buttons free */

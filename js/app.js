@@ -5768,14 +5768,15 @@
     return { elements: floors[i - 1].elements, climb: Fl.climbIn(floors, floors[i - 1].id), slab: Fl.slabOf(floors[i]) };
   }
   /* Worked out again only when the plan changes. */
+  const checksElectric = () => (typeof state.show.electrical === 'boolean' ? state.show.electrical : visible().some(window.Electric.is));
   function clearances() {
-    const units = `${state.units}|${state.precision}|${state.wallThickness}|${climb()}|${drop()}|${state.layers.map((l) => +l.visible).join('')}`;
+    const units = `${state.show.electrical}|${state.units}|${state.precision}|${state.wallThickness}|${climb()}|${drop()}|${state.layers.map((l) => +l.visible).join('')}`;
     // while something is being drawn or dragged the marks stay as they were, so the drag stays smooth
     if (!action && (checked.from !== state.elements || checked.units !== units)) {
       checked = {
         from: state.elements, units,
         list: window.Checks.warnings(visible(), {
-          usual: state.wallThickness, len: (m) => size(m) || '0', below: stairsBelow(), climb: climb(), drop: drop(),
+          usual: state.wallThickness, electric: state.show.electrical, len: (m) => size(m) || '0', below: stairsBelow(), climb: climb(), drop: drop(),
           describe: (el) => ({ name: itemName(el), group: (L.match(el) || {}).group || '' }),
         }),
       };
@@ -5809,10 +5810,19 @@
     ctx.restore();
   }
 
+  $('warnings-electric').addEventListener('change', (e) => {
+    state.show = { ...state.show, electrical: e.target.checked };
+    save();
+    draw();
+    $('warnings').close();
+    showWarnings();
+  });
   function showWarnings() {
     closePopups();
     $('menu').open = false;
     const list = shownWarnings(), body = $('warnings-body');
+    $('warnings-electric').checked = checksElectric();
+    $('warnings-source').hidden = !checksElectric();
     body.replaceChildren(...(list.length ? [] : [control('p', { textContent: 'Nothing is wrong on this floor.' })]));
     const lists = {};
     for (const [level, [title, colour]] of Object.entries(LEVELS)) {

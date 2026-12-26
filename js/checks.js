@@ -195,7 +195,7 @@
 
   /* `describe(el)` gives { name, group }; `len(m)` writes a length; `swings(el)` whether a door leaf turns.
      `below` is the floor underneath, { elements, climb, slab }, for headroom over its stairs. Returns [{ text, at }]. */
-  function warnings(elements, { usual = W.DEFAULT, describe, len, below, climb, drop }) {
+  function warnings(elements, { usual = W.DEFAULT, describe, len, below, climb, drop, electric }) {
     // a walled-off space answers for its own ground before the room around it does
     const rooms = elements.filter((e) => e.type === 'room' && (!e.zone || e.space)).sort((a, b) => !!b.space - !!a.space)
       .map((r) => ({ ring: M.ring(r), name: r.label || '' }));
@@ -354,6 +354,9 @@
         if (side(-1) && side(1)) warn(`less than 24 in (60 cm) to get in on either side of ${t.name}.`, el.c, t.room);
       }
     }
+    // outlets and alarms are checked once any are drawn, or when asked for
+    const E = need('./electric.js', 'Electric');
+    if (electric === true || (electric !== false && elements.some(E.is))) E.check(elements, { rooms, wet, len, warn, roomOf, stairs: St.is });
     return out.filter((w, i) => out.findIndex((o) => o.text === w.text && G.dist(o.at, w.at) < 0.3) === i);
   }
 

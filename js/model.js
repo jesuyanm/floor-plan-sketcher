@@ -171,6 +171,7 @@
     'laundrysink', 'lniche', 'lcounter', 'turnisland', 'archpantry', 'dishwasher',
     'range', 'krange', 'stove', 'microwave', 'bunk', 'stairbunk', 'widebunk', 'toybins', 'kidwardrobe', 'playkitchen', 'opencloset',
   ]) OPENS[style] = 0;
+  OPENS.panel = 0;
   OPENS.folddesk = 100;
   OPENS.foldbench = 100;
   for (const style of ['mudwall', 'closedlockers', 'shoecupboard', 'shoebench', 'tipout', 'broomcab', 'mirrorhall', 'mudwardrobe', 'mudbench', 'mirrorrobe']) OPENS[style] = 0;

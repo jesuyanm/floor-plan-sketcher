@@ -1617,7 +1617,44 @@
         for (const [x, y, bw, bh] of [[-hw, -front, w, 0.05], [-hw, -front, 0.05, h], [hw - 0.05, -front, 0.05, h]]) box(x, y, bw, bh, 0, 1.4, C.grey);
         box(-hw + 0.05, -front + 0.05, w - 0.1, 0.6, 0.72, 0.76, C.wood);
       },
-      panel: () => { box(-hw, -front, w, h, hung(1.2), hung(1.2) + 0.6, C.grey); box(-hw + 0.04, front - 0.008, w - 0.08, 0.008, hung(1.2) + 0.05, hung(1.2) + 0.55, C.metal); },
+      panel: () => { // a grey breaker panel: main breaker at the top, two rows of breakers, and a door over them
+        const z = hung(1.0), t = high(0.6), grey = '#9aa0a3', face = front - 0.022, share = opening();
+        box(-hw, -front, w, h - 0.03, z, z + t, grey);
+        if (share) {
+          box(-hw + 0.025, face - 0.008, w - 0.05, 0.008, z + 0.025, z + t - 0.025, '#3b3e40'); // the cover inside
+          box(-0.05, face, 0.1, 0.016, z + t - 0.11, z + t - 0.055, '#222324'); // the main breaker
+          box(-0.035, face + 0.016, 0.07, 0.006, z + t - 0.092, z + t - 0.072, '#c9473a');
+          for (let row = z + t - 0.15; row > z + 0.045; row -= 0.034) for (const s of [-1, 1]) {
+            box(s < 0 ? -0.085 : 0.012, face, 0.073, 0.012, row, row + 0.028, '#232425');
+            box(s < 0 ? -0.042 : 0.024, face + 0.012, 0.018, 0.008, row + 0.007, row + 0.021, '#55585a');
+            box(s < 0 ? -0.135 : 0.1, face, 0.035, 0.002, row + 0.006, row + 0.022, C.white); // its label
+          }
+        }
+        // the door, hinged at the left edge
+        swung((u, uw, out, thick, lo, hi, c, o) => box(u, front - 0.014 + out, uw, thick, lo, hi, c, o), -hw + 0.01, hw - 0.01, 0.014, z + 0.01, z + t - 0.01, () => {
+          box(-hw + 0.01, front - 0.014, w - 0.02, 0.014, z + 0.01, z + t - 0.01, '#a7adb0');
+          box(hw - 0.06, front, 0.02, 0.008, z + t * 0.46, z + t * 0.54, '#5d6163');
+        });
+      },
+      netcabinet: () => { // the home's internet hub: modem, switch and a patch panel in a shallow white cabinet
+        const z = hung(1.0), t = high(0.45), face = front - 0.02;
+        box(-hw, -front, w, 0.012, z, z + t, C.white);
+        for (const x of [-hw, hw - 0.012]) box(x, -front, 0.012, h, z, z + t, C.white);
+        for (const lo of [z, z + t - 0.012]) box(-hw, -front, w, h, lo, lo + 0.012, C.white);
+        box(-hw + 0.04, -front + 0.012, w - 0.08, h - 0.04, z + t - 0.09, z + t - 0.05, '#2c2e30'); // patch panel
+        for (let x = -hw + 0.055; x < hw - 0.07; x += 0.028) box(x, face - 0.008, 0.018, 0.004, z + t - 0.078, z + t - 0.062, '#c9c4b8');
+        box(-hw + 0.05, -front + 0.012, w * 0.45, h - 0.04, z + 0.19, z + 0.235, '#e8e6e0'); // switch
+        for (let i = 0; i < 5; i++) box(-hw + 0.07 + i * 0.022, face - 0.008, 0.008, 0.003, z + 0.208, z + 0.216, i % 2 ? '#e0a33a' : '#4f9a5a');
+        box(hw - 0.13, -front + 0.012, 0.07, h - 0.05, z + 0.04, z + 0.19, '#26282a'); // modem
+        for (let i = 0; i < 4; i++) box(hw - 0.105, face - 0.018, 0.008, 0.003, z + 0.07 + i * 0.022, z + 0.078 + i * 0.022, '#4f9a5a');
+        for (const [a, c] of [[-0.11, '#3f74b5'], [-0.05, '#d9b23f'], [0.01, '#3f74b5']]) { box(a, face - 0.006, 0.007, 0.007, z + 0.235, z + t - 0.078, c); }
+      },
+      router: () => { // a wireless router with its two aerials and a row of lights
+        const z = hung(0.75);
+        box(-hw * 0.9, -front * 0.55, w * 0.9, h * 0.6, z, z + 0.038, C.white);
+        for (let i = 0; i < 5; i++) box(-hw * 0.5 + i * w * 0.11, front * 0.05, 0.008, 0.006, z + 0.014, z + 0.022, i ? '#4f9a5a' : '#e0a33a');
+        for (const x of [-hw * 0.78, hw * 0.78 - 0.012]) { box(x, -front * 0.55, 0.012, 0.012, z + 0.038, z + 0.17, C.white); box(x - 0.003, -front * 0.55 - 0.003, 0.018, 0.018, z + 0.038, z + 0.052, C.grey); }
+      },
       evcharger: () => { box(-hw, -front, w, h, hung(0.9), hung(0.9) + 0.4, C.white); box(-hw * 0.4, front - 0.02, w * 0.4, 0.02, hung(0.9) + 0.1, hung(0.9) + 0.35, C.black); },
       mower: () => { box(-hw * 0.8, -front * 0.7, w * 0.8, h * 0.8, 0.1, 0.4, C.leaf); for (const [x, y] of [[-hw, -front], [hw - 0.06, -front], [-hw, front - 0.06], [hw - 0.06, front - 0.06]]) box(x, y, 0.06, 0.06, 0, 0.1, C.black); box(-hw * 0.8, -0.01, 0.02, 0.02, 0.4, 1.0, C.metal); box(-hw * 0.8, -front * 0.7, 0.02, h * 0.8, 1.0, 1.03, C.metal); },
 

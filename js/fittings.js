@@ -762,7 +762,10 @@
   add('datajack', (k) => { k.shape([k.x, -k.y], [0, k.y], [-k.x, -k.y]); });
   add('tvjack', (k) => { k.shape([k.x, -k.y], [0, k.y], [-k.x, -k.y]); k.mark('TV', k.s * 0.3); });
   add('smoke', (k) => circleSymbol(k, 'SD', 0.45));
-  add('codetector', (k) => circleSymbol(k, 'CO', 0.45));
+  add('codetector', (k) => circleSymbol(k, k.el && k.el.unit && k.el.unit.combo ? 'SD/CO' : 'CO', k.el && k.el.unit && k.el.unit.combo ? 0.26 : 0.45));
+  add('accesspoint', (k) => circleSymbol(k, 'AP', 0.45));
+  add('router', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.02); k.mark('WiFi', k.s * 0.34); });
+  add('netcabinet', (k) => { k.rect(k.x, k.y, k.w, k.h); k.mark('NET', k.s * 0.7); });
   add('doorbell', (k) => { k.rect(k.x, k.y, k.w, k.h); dot(k, 0, 0, k.s * 0.25); });
   add('camera', (k) => { k.rect(k.x, k.y + k.h * 0.2, k.w * 0.6, k.h * 0.6); k.shape([k.x + k.w * 0.6, -k.h * 0.1], [-k.x, k.y + k.h * 0.1], [-k.x, -k.y - k.h * 0.1], [k.x + k.w * 0.6, k.h * 0.1]); });
   add('panel', (k) => { k.rect(k.x, k.y, k.w, k.h); solid(k, () => k.shape([k.x, k.y], [-k.x, -k.y], [k.x, -k.y])); });

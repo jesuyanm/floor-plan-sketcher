@@ -1190,7 +1190,7 @@
   const GROUNDS = { lawn: C.lawn, deck: C.deck, paving: C.paving, pavers: C.paving, gravel: C.paving, driveway: C.grey, parking: C.grey };
   const POOLS = /pool$/;
   const FLAT = ['north', 'arrow', 'turning', 'section', 'elevmark', 'exit', 'drain'];
-  const OVERHEAD = ['ceilingfan', 'ceilinglight', 'recessed', 'pendant', 'chandelier', 'track', 'tube', 'panellight', 'skylight', 'hatch', 'smoke', 'codetector', 'beam'];
+  const OVERHEAD = ['ceilingfan', 'ceilinglight', 'recessed', 'pendant', 'chandelier', 'track', 'tube', 'panellight', 'skylight', 'hatch', 'smoke', 'codetector', 'accesspoint', 'beam'];
   /* Usual heights in metres for things drawn by style. */
   const TALL = {
     bookshelf: 1.9, cabinet: 1.8, closetshelf: 2, dresser: 0.85, sideboard: 0.6, nightstand: 0.55, vanity: 0.75,
@@ -1382,7 +1382,10 @@
         box(-rx, -ry, w, h, z + 0.02, z + 0.04, C.white); box(-rx + 0.06, -ry + 0.06, w - 0.12, h - 0.12, z, z + 0.02, C.white);
         box(-0.03, ry - 0.12, 0.06, 0.03, z - 0.01, z, C.metal);
       } else if (style === 'beam') box(-rx, -ry, w, h, up(0.24), up(0.24) + 0.24, C.wood);
-      else if (style === 'smoke' || style === 'codetector') {
+      else if (style === 'accesspoint') { // a flat white puck on the ceiling with a ring of light
+        const z = up(0.04), r = Math.min(0.1, rx, ry);
+        round(0, 0, r, r, z + 0.02, z + 0.04, C.white); round(0, 0, r * 0.92, r * 0.92, z + 0.004, z + 0.02, C.white); round(0, 0, r * 0.34, r * 0.34, z, z + 0.004, '#8fb8d6');
+      } else if (style === 'smoke' || style === 'codetector') {
         const z = up(0.05), r = Math.min(0.08, rx, ry);
         round(0, 0, r, r, z + 0.025, z + 0.05, C.white); round(0, 0, r * 0.75, r * 0.75, z, z + 0.025, C.white); round(r * 0.35, 0, 0.008, 0.008, z - 0.004, z, style === 'smoke' ? '#c9473a' : C.leaf);
       } else if (style === 'recessed') {

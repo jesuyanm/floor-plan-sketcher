@@ -1152,6 +1152,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Doorbell', 'doorbell', 0.2, 0.2, 'doorbell', up(1.2));
   f('Security camera', 'camera', 0.25, 0.25, 'camera', up(2.4));
   f('Electrical panel', 'panel', 0.45, 0.12, 'electrical panel|breaker box', up(1.0));
+  f('Kitchen counter outlet, 20A', 'outlet', 0.22, 0.22, 'counter outlet|kitchen plug|20 amp', up(1.1));
+  f('Outdoor outlet, weatherproof GFCI', 'gfci', 0.22, 0.22, 'outdoor outlet|exterior plug', up(0.45));
+  f('Smoke and CO alarm, combination', 'codetector', 0.25, 0.25, 'smoke detector|co detector|combination alarm', { unit: { combo: true }, ...up(2.4) });
+  f('Wi-Fi router', 'router', 0.26, 0.18, 'router|modem|internet|wifi', up(0.75));
+  f('Network cabinet, internet hub', 'netcabinet', 0.4, 0.12, 'network panel|structured wiring|internet panel|media panel', up(1.0));
+  f('Wi-Fi access point, ceiling', 'accesspoint', 0.22, 0.22, 'access point|wifi|internet', up(2.4));
 
   group = 'Stairs and structure';
   // every staircase starts with a 39 inch run; the other measurements are its footprint
