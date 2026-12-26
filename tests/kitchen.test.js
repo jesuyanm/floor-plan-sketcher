@@ -75,3 +75,14 @@ test('every kitchen item builds, and its sinks go down below the counter', () =>
   for (let i = 0; i < solid.length; i += 10) if (Math.abs(solid[i]) < 0.2 && Math.abs(solid[i + 2]) < 0.1 && solid[i + 4] > 0.9 && solid[i + 1] < 0.72 && solid[i + 1] > 0.6) floor = true;
   assert.ok(floor, 'there is a bowl floor well under the counter');
 });
+
+test('an opened cabinet has a real inside, and its shelves can be added or taken out', () => {
+  const Lib = require('../js/library.js'), Mesh = require('../js/mesh3d.js');
+  const entry = Lib.ITEMS.find((i) => i.name === 'Shaker wall cabinet, 70 cm');
+  const build = (more) => Mesh.build([{ id: 'c', layer: 't', ...Lib.make(entry, { x: 0, y: 0 }), ...more }], { height: 2.74 });
+  const shut = build({}), open = build({ open: 100 });
+  assert.ok(open.solid.length > shut.solid.length * 1.5);
+  assert.ok(build({ open: 100, shelfCount: 5 }).solid.length > build({ open: 100, shelfCount: 1 }).solid.length);
+  assert.ok(build({ open: 100, bare: true }).solid.length < open.solid.length);
+  assert.ok(shut.shelves, 'the panel offers its shelves even while it is shut');
+});

@@ -288,7 +288,7 @@
   function lcounter(kit) {
     const t = kitted(kit), { el, w, hw, hd, box } = t, wood = own({ fill: el.cabColour }, OAK), top = heightOf(el, 0.914), cab = Math.min(0.42, w * 0.36);
     box(-hw, -hd, hw, hd, top - 0.035, top, own(el, QUARTZ), { mat: 'veined' });
-    box(hw - cab, -hd, hw, hd - 0.045, 0.09, top - 0.035, wood, { mat: 'grain' });
+    if (!D().hollow(box, t.round, hw - cab, -hd, hw, hd - 0.045, 0.09, top - 0.035, wood)) box(hw - cab, -hd, hw, hd - 0.045, 0.09, top - 0.035, wood, { mat: 'grain' });
     box(hw - cab + 0.02, -hd, hw - 0.02, hd - 0.085, 0, 0.09, shade(wood, 0.8));
     face(t, hw - cab + 0.004, cab - 0.008, top - 0.195, top - 0.045, hd - 0.045, wood, 'drawer', BLACK);
     face(t, hw - cab + 0.004, cab - 0.008, 0.095, top - 0.2, hd - 0.045, wood, 'left', BLACK);
@@ -345,7 +345,7 @@
   /* A cupboard under a counter, its top cut out for a basin. */
   function sinkbase(t, wood, top, hole, stone) {
     const { hw, hd, box } = t, yf = hd - 0.04;
-    box(-hw + 0.012, -hd, hw - 0.012, yf, 0.09, top - 0.3, wood);
+    if (!D().hollow(box, t.round, -hw + 0.012, -hd, hw - 0.012, yf, 0.09, top - 0.3, wood)) box(-hw + 0.012, -hd, hw - 0.012, yf, 0.09, top - 0.3, wood);
     for (const x of [-hw, hw - 0.018]) box(x, -hd, x + 0.018, yf, 0.09, top - 0.035, wood);
     box(-hw + 0.03, -hd, hw - 0.03, yf - 0.05, 0, 0.09, shade(wood, 0.75));
     const [a, b, c, d] = hole;

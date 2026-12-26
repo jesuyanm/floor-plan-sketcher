@@ -116,7 +116,7 @@
 
   /* How far the piece being drawn stands open, 0 to 1, and the mesh to move its fronts in. */
   let opener = null;
-  const setOpening = (b3, share) => { opener = b3 && b3.mark && share > 0.001 ? { b3, share: Math.min(1, share) } : null; };
+  const setOpening = (b3, share) => { opener = b3 && b3.mark && share > 0.001 ? { b3, share: Math.min(1, share), hollow: [] } : null; };
 
   /* `draw` a front, then swing it on a hinge at `hinge` along the face (its other edge at `free`), or pull it
      straight out by `slide`. `place` is the same as for a shaker front, and `out` is where the hinge pin sits. */
@@ -140,23 +140,155 @@
 
   const opening = () => (opener ? opener.share : 0);
 
+  /* ---------- inside a cupboard ----------
+     A cabinet's body is drawn as one solid block until a door or drawer is opened; then it is the case it really
+     is: sides, back, bottom and top, shelves that can be moved, added or taken out, and what is kept there. */
+  const LINER = '#e3d3b8';
+  const DRAWERS = ['drawerbase', 'dresser', 'hobbase', 'nightstand', 'drawervanity', 'filing'];
+  const SINKS = ['sinkbase', 'ksink', 'doublesink', 'laundrysink', 'drainsink'];
+  /* What a cupboard is for: how far apart its shelves are and what is on them. */
+  function cupboard(el, low, high) {
+    const style = el.style || '', unit = el.unit || {};
+    if (SINKS.includes(style)) return { load: 'sink' };
+    if (DRAWERS.includes(style) || unit.type === 'drawers') return { load: null };
+    if (/vanity|basin|medcab/.test(style)) return { load: 'bath', gap: 0.3 };
+    if (/sideboard|^cabinet$|console|media|bookshelf/.test(style)) return { load: 'media', gap: 0.32 };
+    if (/pantry|larder|ovenwall/.test(style) || unit.kind === 'tall' || high - low > 1.3) return { load: 'food', gap: 0.34 };
+    if (style === 'wallcab' || unit.kind === 'wall' || floor + low > 1.1) return { load: 'dishes', gap: 0.3 };
+    if (/island|basecab|kbase|kunit|counter|cornercab|^l$/.test(style) || el.type === 'counter') return { load: 'pots', gap: 0.34 };
+    return { load: 'linen', gap: 0.34 };
+  }
+
+  /* One shelf's worth, standing on z with `room` above it, between x0 and x1 and from the back y0 to y1. */
+  function stock(box, round, load, x0, x1, y0, y1, z, room, seed) {
+    const cy = (y0 + y1) / 2, deep = y1 - y0, wide = x1 - x0;
+    if (wide < 0.12 || deep < 0.14 || room < 0.07) return;
+    const n = Math.max(1, Math.floor(wide / 0.24)), each = wide / n, r = Math.min(0.11, each * 0.42, deep * 0.36);
+    const tall = (v) => Math.min(v, room - 0.015);
+    for (let i = 0; i < n; i++) {
+      const cx = x0 + each * (i + 0.5), pick = (seed + i) % 3;
+      if (load === 'dishes') {
+        if (pick === 0) for (let k = 0; k < 7 && k * 0.016 < room - 0.03; k++) round(cx, cy, r, r, z + k * 0.016, z + k * 0.016 + 0.011, k % 2 ? '#f4f2ec' : '#e6e2da');
+        else if (pick === 1) for (const [dx, dy] of [[-0.045, -0.04], [0.045, -0.04], [-0.045, 0.045], [0.045, 0.045]]) { round(cx + dx, cy + dy, 0.034, 0.034, z, z + tall(0.12), '#cfe0e4', { alpha: 0.45 }); round(cx + dx, cy + dy, 0.035, 0.035, z, z + 0.008, '#b8ccd2'); }
+        else for (let k = 0; k < 4 && k * 0.028 < room - 0.06; k++) { round(cx, cy, r * 0.55, r * 0.55, z + k * 0.028, z + k * 0.028 + 0.012, '#d8cdb6'); round(cx, cy, r * 0.8, r * 0.8, z + k * 0.028 + 0.012, z + k * 0.028 + 0.045, '#ece6d8'); }
+      } else if (load === 'pots') {
+        const c = ['#8f969c', '#3c3b39', '#b0573c'][pick], h = tall(pick === 1 ? 0.07 : 0.15);
+        round(cx, cy, r, r, z, z + h, c);
+        round(cx, cy, r + 0.006, r + 0.006, z + h, z + h + 0.012, pick === 2 ? '#c46a4c' : '#c4c9cd');
+        round(cx, cy, 0.018, 0.018, z + h + 0.012, z + Math.min(room - 0.004, h + 0.035), '#2b2a28');
+        for (const s of [-1, 1]) box(cx + s * r - 0.022, cy - 0.012, cx + s * r + 0.022, cy + 0.012, z + h - 0.035, z + h - 0.018, '#2b2a28');
+      } else if (load === 'food') {
+        if (pick === 1) for (const [dx, w, c] of [[-0.06, 0.055, '#c9953f'], [0.005, 0.06, '#9a4f3a'], [0.07, 0.05, '#6d8468']]) {
+          const h = tall(0.26);
+          box(cx + dx - w / 2, cy - 0.06, cx + dx + w / 2, cy + 0.05, z, z + h, c);
+          box(cx + dx - w / 2 + 0.008, cy + 0.05, cx + dx + w / 2 - 0.008, cy + 0.052, z + h * 0.3, z + h * 0.7, '#f4efe2');
+        } else for (const dx of [-0.05, 0.05]) {
+          const h = tall(pick ? 0.14 : 0.2), jr = Math.min(0.045, each * 0.2);
+          round(cx + dx, cy, jr, jr, z, z + h * 0.7, ['#d9b26a', '#a9684a', '#e8dcc0', '#8a9a6a'][(seed + i + (dx > 0 ? 1 : 0)) % 4]);
+          round(cx + dx, cy, jr, jr, z + h * 0.7, z + h * 0.86, '#dce8ea', { alpha: 0.5 });
+          round(cx + dx, cy, jr * 0.9, jr * 0.9, z + h * 0.86, z + h, '#b98f5c');
+        }
+      } else if (load === 'media') {
+        if (pick === 2) { box(cx - each * 0.38, cy - deep * 0.3, cx + each * 0.38, cy + deep * 0.3, z, z + tall(0.18), '#b98f5c'); box(cx - 0.045, cy + deep * 0.3, cx + 0.045, cy + deep * 0.3 + 0.003, z + tall(0.18) - 0.05, z + tall(0.18) - 0.028, '#5a4530'); }
+        else for (let x = cx - each * 0.4, k = 0; x < cx + each * 0.36; x += 0.033, k++) {
+          const h = tall(0.2 + ((seed + i + k * 7) % 5) * 0.014);
+          box(x, cy - 0.08, x + 0.028, cy + 0.07, z, z + h, ['#7d5a44', '#d8cdb6', '#45606b', '#a5533a', '#2f3b34', '#c9a85c'][(seed + k + i * 2) % 6]);
+          box(x + 0.004, cy + 0.07, x + 0.024, cy + 0.072, z + h - 0.045, z + h - 0.03, '#efe6cc');
+        }
+      } else if (load === 'bath' || load === 'linen') {
+        if (pick === 2 && load === 'bath') for (const [dx, c, h] of [[-0.065, '#e8e2d4', 0.19], [0, '#8fb3c2', 0.16], [0.065, '#c9a07a', 0.13]]) {
+          round(cx + dx, cy, 0.028, 0.028, z, z + tall(h), c);
+          round(cx + dx, cy, 0.012, 0.012, z + tall(h), z + Math.min(room - 0.004, tall(h) + 0.025), '#f6f4ee');
+        } else for (let k = 0; k < 4 && (k + 1) * 0.045 < room; k++) {
+          const c = ['#f1efe8', '#b9c4bd', '#d9cbb4'][(seed + i) % 3], in_ = (k % 2) * 0.006, hx = Math.min(0.14, each * 0.42);
+          box(cx - hx + in_, cy - deep * 0.32, cx + hx - in_, cy + deep * 0.32, z + k * 0.045, z + k * 0.045 + 0.04, c);
+          box(cx - hx + in_ + 0.01, cy + deep * 0.32, cx + hx - in_ - 0.01, cy + deep * 0.32 + 0.008, z + k * 0.045 + 0.008, z + k * 0.045 + 0.032, c);
+        }
+      }
+    }
+  }
+
+  /* Under a sink: the waste pipe and trap, the two supply lines, a bin and the cleaning bottles. */
+  function underSink(box, round, x0, x1, y0, y1, z0, z1) {
+    const cx = (x0 + x1) / 2, deep = y1 - y0, back = y0 + 0.05, mid = y0 + deep * 0.45, pipe = '#e9e9e6';
+    round(cx, mid, 0.024, 0.024, z0 + (z1 - z0) * 0.5, z1, pipe);
+    box(cx - 0.024, mid - 0.024, cx + 0.11, mid + 0.024, z0 + (z1 - z0) * 0.5 - 0.048, z0 + (z1 - z0) * 0.5, pipe);
+    round(cx + 0.086, mid, 0.022, 0.022, z0 + (z1 - z0) * 0.5, z0 + (z1 - z0) * 0.62, pipe);
+    box(cx + 0.064, y0 + 0.012, cx + 0.108, mid, z0 + (z1 - z0) * 0.62 - 0.022, z0 + (z1 - z0) * 0.62 + 0.022, pipe);
+    for (const [dx, c] of [[-0.09, '#b0573c'], [-0.14, '#4d7fa8']]) { round(cx + dx, back, 0.008, 0.008, z0 + 0.1, z1, '#b9bec2'); round(cx + dx, back, 0.018, 0.018, z0 + 0.09, z0 + 0.12, c); }
+    const room = x1 - x0;
+    if (room > 0.5) {
+      box(x0 + 0.03, y0 + deep * 0.2, x0 + 0.24, y1 - 0.06, z0, z0 + Math.min(0.34, (z1 - z0) * 0.7), '#5d6b62');
+      box(x0 + 0.025, y0 + deep * 0.19, x0 + 0.245, y1 - 0.055, z0 + Math.min(0.34, (z1 - z0) * 0.7), z0 + Math.min(0.36, (z1 - z0) * 0.7 + 0.02), '#4a564e');
+    }
+    for (let x = x1 - 0.07, i = 0; i < 3 && x > cx + 0.14; x -= 0.085, i++) {
+      const c = ['#6f9ac0', '#e8e2d4', '#a7b3a2'][i];
+      round(x, y0 + deep * 0.6, 0.035, 0.035, z0, z0 + 0.19, c);
+      round(x, y0 + deep * 0.6, 0.014, 0.014, z0 + 0.19, z0 + 0.23, '#f6f4ee');
+      box(x - 0.008, y0 + deep * 0.6 - 0.008, x + 0.008, y0 + deep * 0.6 + 0.04, z0 + 0.23, z0 + 0.245, '#f6f4ee');
+    }
+  }
+
+  /* A cabinet body, x0..x1 across, from its back at y0 to its face at y1. `box` takes those corners and two
+     heights. Returns true when it has been drawn open, so the solid block is not wanted. */
+  function hollow(box, round, x0, y0, x1, y1, z0, z1, c) {
+    if (x1 - x0 < 0.2 || y1 - y0 < 0.22 || z1 - z0 < 0.2) return false;
+    const el = chosen, t = 0.018, what = cupboard(el, z0, z1);
+    const levels = what.load && what.load !== 'sink' ? spread(el, z0 + t, z1 - t, Math.max(1, Math.round((z1 - z0) / what.gap))) : [z0 + t, z1 - t];
+    if (!opener) return false;
+    box(x0, y0, x0 + t, y1, z0, z1, c);
+    box(x1 - t, y0, x1, y1, z0, z1, c);
+    box(x0 + t, y0, x1 - t, y0 + 0.012, z0, z1, LINER);
+    box(x0 + t, y0 + 0.012, x1 - t, y1, z0, z0 + t, LINER);
+    box(x0 + t, y0 + 0.012, x1 - t, what.load === 'sink' ? y0 + 0.09 : y1, z1 - t, z1, c); // under a sink, only a rail at the back
+    opener.hollow.push({ x0, x1, z0, z1 });
+    for (let i = 1; i + 1 < levels.length; i++) box(x0 + t, y0 + 0.012, x1 - t, y1 - 0.025, levels[i] - t / 2, levels[i] + t / 2, LINER);
+    if (el.bare === true) return true;
+    if (what.load === 'sink') underSink(box, round, x0 + t, x1 - t, y0 + 0.012, y1, z0 + t, z1 - 0.012);
+    else if (what.load) for (let i = 0; i + 1 < levels.length; i++) {
+      const z = levels[i] + (i ? t / 2 : 0);
+      stock(box, round, what.load, x0 + t + 0.015, x1 - t - 0.015, y0 + 0.025, y1 - 0.05, z, levels[i + 1] - z - t, i);
+    }
+    return true;
+  }
+
   function shaker(place, u, wide, y0, y1, colour, brass, pull, hand) {
     const side = hand || pull, leaf = () => front(place, u, wide, y0, y1, colour, brass, pull);
     if (!opener || !['left', 'right', 'drawer'].includes(side)) return leaf();
     const INSIDE = '#5b4a39';
-    place(u, wide, 0.0004, 0.0012, y0, y1, INSIDE, { bare: true }); // the shadow inside, once the front is away
+    const um = u + wide / 2, zm = (y0 + y1) / 2, open = opener.hollow.some((h) => um > h.x0 && um < h.x1 && zm > h.z0 && zm < h.z1);
+    if (!open) place(u, wide, 0.0004, 0.0012, y0, y1, INSIDE, { bare: true }); // the shadow inside, once the front is away
     if (side === 'drawer') { // the box comes out with its front
       const deep = 0.36;
       return swung(place, u, u + wide, 0, y0, y1, () => {
         for (const x of [u + 0.018, u + wide - 0.03]) place(x, 0.012, -deep, deep, y0 + 0.016, y1 - Math.min(0.04, (y1 - y0) * 0.3), colour);
         place(u + 0.03, wide - 0.06, -deep, deep, y0 + 0.016, y0 + 0.028, colour);
+        place(u + 0.03, wide - 0.06, -deep, 0.012, y0 + 0.028, y1 - Math.min(0.04, (y1 - y0) * 0.3), colour);
+        if (chosen.bare !== true && wide > 0.2) inDrawer(place, u + 0.035, wide - 0.07, y0 + 0.028, deep, floor + y0 > 0.6 && floor + y1 < 1.05 && y1 - y0 < 0.24);
         leaf();
       }, deep * 0.92);
     }
-    if (y1 - y0 > 0.45) place(u + 0.012, wide - 0.024, 0.0015, 0.004, (y0 + y1) / 2, (y0 + y1) / 2 + 0.018, colour); // a shelf
+    if (!open && y1 - y0 > 0.45) place(u + 0.012, wide - 0.024, 0.0015, 0.004, (y0 + y1) / 2, (y0 + y1) / 2 + 0.018, colour); // a shelf
     // the handle sits at `side`, so the hinges are down the other edge
     const hinge = side === 'right' ? u : u + wide;
     swung(place, hinge, side === 'right' ? u + wide : u, 0.022, y0, y1, leaf);
+  }
+
+  /* What a drawer holds: cutlery in its tray by the counter, folded things elsewhere. */
+  function inDrawer(place, u, wide, z, deep, cutlery) {
+    const from = -deep + 0.03, long = deep - 0.07;
+    if (cutlery) {
+      const n = Math.max(3, Math.min(6, Math.round(wide / 0.09))), each = wide / n;
+      for (let i = 0; i <= n; i++) place(u + Math.min(wide - 0.008, i * each), 0.008, from, long, z, z + 0.035, '#c9a87c');
+      for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+        const x = u + i * each + each * (0.25 + k * 0.22);
+        place(x, 0.009, from + 0.03, long * 0.55, z + k * 0.004, z + k * 0.004 + 0.006, '#c4c9cd');
+        place(x - 0.006, 0.021, from + 0.03 + long * 0.55, long * 0.2, z + k * 0.004, z + k * 0.004 + 0.007, i % 3 === 2 ? '#2b2a28' : '#c4c9cd');
+      }
+      return;
+    }
+    const n = Math.max(1, Math.floor(wide / 0.2)), each = wide / n;
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) place(u + i * each + 0.012 + k * 0.003, each - 0.024 - k * 0.006, from + 0.01, long - 0.02, z + k * 0.026, z + k * 0.026 + 0.022, ['#f1efe8', '#b9c4bd', '#d9cbb4', '#8ea3b3'][(i + k) % 4]);
   }
 
   function front(place, u, wide, y0, y1, colour, brass, pull) {
@@ -1896,7 +2028,7 @@
     return false;
   }
 
-  const Detail3D = { detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
+  const Detail3D = { hollow, detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
   if (typeof module !== 'undefined' && module.exports) module.exports = Detail3D;
   else root.Detail3D = Detail3D;
 })(this);

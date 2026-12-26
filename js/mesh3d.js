@@ -1272,10 +1272,15 @@
       const mine = P.colour(el, piece) || (St.is(el) && piece !== 'treads' ? c : colour(c)), mat = P.get(el, piece).mat;
       return [mine, mat ? { ...o, mat } : o];
     };
-    const box = (x, y, bw, bh, y0, y1, c, o) => {
+    const solid = (x, y, bw, bh, y0, y1, c, o) => {
       if (piece && !P.on(el, piece)) return;
       const [col, opt] = dressed(c, o);
       return b3.prism([at(x, y), at(x + bw, y), at(x + bw, y + bh), at(x, y + bh)], base + y0, base + y1, col, opt);
+    };
+    // cabinet wood the size of a body is a cupboard: opened, it is a case with shelves in it
+    const box = (x, y, bw, bh, y0, y1, c, o) => {
+      if (!o && c === (stain || C.wood) && D.hollow((a, b, p, q, lo, hi, col, opt) => solid(a, b, p - a, q - b, lo, hi, col, opt), (...args) => round(...args), x, y, x + bw, y + bh, y0, y1, c)) return undefined;
+      return solid(x, y, bw, bh, y0, y1, c, o);
     };
     const round = (x, y, rx, ry, y0, y1, c, o) => {
       if (piece && !P.on(el, piece)) return;

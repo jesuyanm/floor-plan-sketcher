@@ -285,8 +285,13 @@
     const s = asked === null ? unitOf(el) : { ...unitOf(el), open: asked }, join = el.join || {};
     const at = (x, y) => k.at(x, y);
     const prism = (pts, z0, z1, c, o) => b3.prism(pts.map(([x, y]) => at(x, y)), k.base + z0, k.base + z1, c, o);
-    const box = (x0, y0, x1, y1, z0, z1, c, o) => {
+    const solid = (x0, y0, x1, y1, z0, z1, c, o) => {
       if (x1 - x0 > 0.001 && y1 - y0 > 0.001 && z1 - z0 > 0.001) prism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1, c, o);
+    };
+    // cabinet wood the size of a body is a cupboard: opened, it is a case with shelves in it
+    const box = (x0, y0, x1, y1, z0, z1, c, o) => {
+      if (c === C.wood && !o && D().hollow(solid, (cx, cy, rx, ry, a, b, col, opt) => prism(Array.from({ length: 14 }, (_, i) => [cx + Math.cos((i / 14) * Math.PI * 2) * rx, cy + Math.sin((i / 14) * Math.PI * 2) * ry]), a, b, col, opt), x0, y0, x1, y1, z0, z1, c)) return;
+      solid(x0, y0, x1, y1, z0, z1, c, o);
     };
     const line = (a, b) => b3.stroke(world(...a), world(...b));
     const round = (cx, cy, rx, ry, z0, z1, c, o) => prism(Array.from({ length: 20 }, (_, i) => [cx + Math.cos((i / 20) * Math.PI * 2) * rx, cy + Math.sin((i / 20) * Math.PI * 2) * ry]), z0, z1, c, o);
@@ -712,7 +717,9 @@
     const apron = ['farm', 'farmdouble', 'farmlow', 'farmdrainer'].includes(type), round_ = type === 'bar' || type === 'round';
     const material = type === 'integrated' ? C.marble : /^#/.test(s.bowl) ? s.bowl : BOWLS[s.bowl] || (apron ? ENAMEL : STEEL);
     toe();
-    shell(TOE, TOP - SLAB);
+    // shut, a shell that leaves room for the bowl; opened, the case with its trap, pipes, bin and bottles
+    if (D().opening()) box(-hw, -hd, hw, hd - PROUD, TOE, TOP - SLAB - (apron ? 0.3 : 0.24), C.wood);
+    else shell(TOE, TOP - SLAB);
     const doorTop = apron ? TOP - 0.31 : TOP - SLAB - 0.008;
     const n = w > 0.55 ? 2 : 1;
     for (let i = 0; i < n; i++) front(-hw + 0.007 + (i * (w - 0.008)) / n, (w - 0.008) / n - 0.006, TOE + 0.012, doorTop, i ? 'left' : 'right');

@@ -226,7 +226,7 @@
   /* Oak on slim legs: a door at one end, two stacks of three drawers, a stone top and a square vessel basin. */
   function legvanity(kit) {
     const t = tools(kit), { el, w, hw, hd, box, tap } = t, wood = own(el, OAK), TOPZ = 0.8, FOOT = 0.2, yf = hd - 0.028;
-    box(-hw + 0.01, -hd, hw - 0.01, yf, FOOT, TOPZ - 0.03, wood, { mat: 'grain' });
+    if (!D().hollow(box, t.round, -hw + 0.01, -hd, hw - 0.01, yf, FOOT, TOPZ - 0.03, wood)) box(-hw + 0.01, -hd, hw - 0.01, yf, FOOT, TOPZ - 0.03, wood, { mat: 'grain' });
     for (const x of [-hw + 0.035, hw - 0.035]) for (const y of [-hd + 0.04, hd - 0.05]) turned(t, x, y, 0, [[0.012, 0], [0.014, 0.012], [0.022, FOOT]], wood, { mat: 'grain', sides: 12 });
     const door = Math.min(0.4, w * 0.34), rest = (w - 0.04 - door) / 2, hgt = (TOPZ - 0.03 - FOOT - 0.02) / 3;
     face(t, -hw + 0.02, door - 0.004, FOOT + 0.01, TOPZ - 0.04, yf, wood, 'right');
