@@ -124,6 +124,11 @@
     ['dark wood sleigh frame', 'bedsleigh'], ['black canopy frame', 'bedcanopy'], ['low rounded cloud frame', 'bedcloud']]) {
     item(`Queen bed, ${look}`, 'bed', 1.62, 2.12, { style, ...typed(`queen bed|${look}`) });
   }
+  for (const [look, style] of [['buttoned wingback headboard', 'bedwing'], ['arched channel headboard', 'bedarch'], ['walnut and cane headboard', 'bedcane'],
+    ['dark wood sleigh frame', 'bedsleigh'], ['black canopy frame', 'bedcanopy'], ['low rounded cloud frame', 'bedcloud'], ['diamond-tufted velvet headboard', 'bedchester'],
+    ['panelled walnut frame', 'bedshaker'], ['reeded oak headboard with ledge', 'bedreed'], ['cognac leather and steel', 'bedleather']]) {
+    item(`King bed, ${look}`, 'bed', 1.98, 2.1, { style, ...typed(`king bed|${look}`) });
+  }
   f('Day bed', 'daybed', 2.0, 0.95, 'daybed|day bed');
   f('Four-poster bed', 'fourposter', 1.7, 2.1, 'four poster');
   f('Round bed', 'roundbed', 2.1, 2.1, 'round bed');
@@ -2009,7 +2014,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'tall cabinet': 'pantry kpantry larder4 openlarder larderwall pantrywall ovenwall', 'island': 'kisland shakerisland waterfall ucounter turnisland',
     'range hood': 'hood khood oakhood chimneyhood flathood', 'backsplash': 'splashtile splashslab splashzellige splashvert', 'tiled wall': 'splashwall', 'vanity cabinet': 'legvanity roundvanity slabvanity', 'closet unit': 'closetlit', 'kitchen shelf': 'kshelf oakshelves',
     'range': 'range krange stove', 'cooktop': 'cooktop kcooktop', 'wall oven': 'walloven ktower oventower', 'countertop dishwasher': 'kdishtop',
-    'bed': 'daybed fourposter roundbed murphy bedslat bedpanel bedstore bedmetal bedchannel bedlow bedwing bedarch bedcane bedsleigh bedcanopy bedcloud',
+    'bed': 'daybed fourposter roundbed murphy bedslat bedpanel bedstore bedmetal bedchannel bedlow bedwing bedarch bedcane bedsleigh bedcanopy bedcloud bedchester bedshaker bedreed bedleather',
     'kids bed': 'crib toddler loft trundle stairbunk towerbunk', 'window seat': 'windowseat windowseatstore bayseat seatshelves banquette lbanquette nook',
     'sofa': 'usofa curvedsofa sofabed lowsofa2 lowsofa3 lowsectional highsofa highsofa2 leathersofa leathersectional',
     'armchair': 'recliner chaise swivel lowchair tallchair wingchair channelchair barrelchair woodlounge rocker beanbag',

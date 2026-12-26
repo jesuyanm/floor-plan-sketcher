@@ -260,11 +260,14 @@
     const n = pillows || (wide > 1.15 ? 2 : 1), pw = n === 2 ? wide * 0.43 : Math.min(wide * 0.76, 0.72);
     const spots = Array.from({ length: n }, (_, i) => (n === 2 ? (i ? 1 : -1) * wide * 0.235 : 0));
     // from the headboard forward: the large squares, the sleeping pillows, then a small cushion
-    area('Large pillows', () => spots.forEach((x, i) => T.pillow(x, -half + 0.11, z + 0.165, pw * 0.94, 0.44, 0.13, '#e9e4d9', { lean: 0.22, seed: seed + 7 + i, flange: 0.025, around: 28, rings: 12 })));
+    const squares = wide > 1.75 ? [-wide * 0.31, 0, wide * 0.31] : spots, across = wide > 1.75 ? wide * 0.3 : pw * 0.94;
+    area('Large pillows', () => squares.forEach((x, i) => T.pillow(x, -half + 0.11, z + 0.165, across, 0.46, 0.13, '#e9e4d9', { lean: 0.22, seed: seed + 7 + i, flange: 0.025, around: 28, rings: 12 })));
     area('Pillows', () => spots.forEach((x, i) => T.pillow(x, -half + 0.3, z + 0.175, pw * 0.97, 0.34, 0.15, '#faf8f3', { lean: 0.95, seed: seed + i, around: 28, rings: 12 })));
-    area('Small cushion', () => T.pillow(0, -half + 0.52, z + 0.2, Math.min(0.62, wide * 0.44), 0.24, 0.11, throwC || '#b9a991', { lean: 0.62, seed: seed + 11, flange: 0.012, around: 24, rings: 10 }));
+    area('Small cushion', () => T.pillow(0, -half + 0.52, z + 0.2, Math.min(wide > 1.75 ? 0.98 : 0.62, wide * (wide > 1.75 ? 0.52 : 0.44)), 0.24, 0.11, throwC || '#b9a991', { lean: 0.62, seed: seed + 11, flange: 0.012, around: 24, rings: 10 }));
   }
 
+  /* Draws inside a named part, which can then be given its own colour. */
+  const areaIn = (b3) => (name, draw) => { const before = b3.role; b3.role = name; try { draw(); } finally { b3.role = before; } };
   /* How far a tufted top sinks at (x, y): deep at each button, rising between them. */
   const dents = (x, y, buttons) => buttons.reduce((k, [bx, by]) => k * (1 - 0.55 * Math.exp(-((x - bx) ** 2 + (y - by) ** 2) / 0.0018)), 1.12);
   /* A round buttoned ottoman stool on turned legs. */
@@ -1032,6 +1035,139 @@
       pad(0, -hd + 0.09, w + 0.04, 0.16, 0.06, 0.6, c, { r: 0.07, roll: 0.07, mat: 'plain' });
       for (const s of [-1, 1]) pad(s * (w / 4 + 0.005), -hd + 0.135, w / 2 + 0.005, 0.2, 0.46, 1.0, c, { r: 0.09, roll: 0.13, mat: 'plain' });
       made(k, 0, -hd + 0.23, hd - 0.1, w - 0.16, 0.31, { cover: '#efebe2', throwC: '#b9a991', drop: 0.1 });
+    },
+    /* ---------- beds made for the king mattress; each names its parts, so each takes its own colour ---------- */
+    bedchester(k) { // a deep diamond-tufted headboard with a rolled top, buttons and brass nailheads
+      const { hw, hd, w, h, C, rod, pad, taper, cloth, b3, world, normal } = k, T = softAt(k), area = areaIn(b3);
+      const c = cloth('#4f6457'), y0 = -hd + 0.075, face = y0 + 0.045, zc = 0.98, hx = hw - 0.095, hz = 0.45;
+      const across = 8, step = (2 * hx) / across, rise = 0.15;
+      area('Legs', () => { for (const x of [-hw + 0.09, hw - 0.09]) for (const y of [-hd + 0.09, hd - 0.09]) taper(x, y, 0.1, C.darkwood); });
+      area('Headboard', () => {
+        pad(0, y0, 2 * hx + 0.06, 0.09, 0.1, zc + hz + 0.02, c, { r: 0.02, roll: 0.012, mat: 'plain' });
+        // each diamond swells from its seams, so the light picks out the tufting
+        for (let j = 0; j < 5; j++) for (let i = 0; i <= across; i++) {
+          const x = -hx + (i + (j % 2) * 0.5) * step, z = zc - hz + rise * (j + 1);
+          const rings = [[1, 0], [0.8, 0.02], [0.45, 0.033], [0.08, 0.037]].map(([size, out]) => [[1, 0], [0.5, 0.5], [0, 1], [-0.5, 0.5], [-1, 0], [-0.5, -0.5], [0, -1], [0.5, -0.5]].map(([u, v]) => {
+            // a diamond cut off at the edge of the panel
+            const px = Math.max(-hx, Math.min(hx, x + (u * size * step) / 2)), pz = z + v * size * rise;
+            const lean = out ? (1 - size) * 0.7 : 0.75;
+            return { p: world(px, face + out, pz), n: normal(u * (1 - lean), 1, v * (1 - lean)) };
+          }));
+          b3.loft(rings, c, { inked: [0], caps: true });
+        }
+        // the rolled top and the two rolled sides
+        T.tube([[-hw + 0.055, y0 + 0.03, zc + hz + 0.02], [0, y0 + 0.03, zc + hz + 0.032], [hw - 0.055, y0 + 0.03, zc + hz + 0.02]], 0.062, c, { sides: 18, steps: 24 });
+        for (const s of [-1, 1]) T.tube([[s * (hw - 0.05), y0 + 0.03, 0.1], [s * (hw - 0.05), y0 + 0.03, zc + hz + 0.02]], 0.05, c, { sides: 16, steps: 8 });
+      });
+      area('Buttons', () => {
+        for (let j = 0; j < 5; j++) for (let i = 0; i < across; i++) {
+          const x = -hx + (i + 0.5 + (j % 2) * 0.5) * step, z = zc - hz + rise * (j + 1);
+          if (x < hx - 0.05) rod([x, face - 0.004, z], [x, face + 0.022, z], 0.024, 0.014, lighten(c, 0.8));
+        }
+      });
+      area('Nailheads', () => {
+        const nail = (x, y, z, along) => rod([x, y, z], along ? [x + along * 0.01, y, z] : [x, y + 0.01, z], 0.009, 0.005, C.brass);
+        for (let z = 0.14; z < zc + hz; z += 0.045) for (const s of [-1, 1]) nail(s * (hw - 0.05), y0 + 0.078, z);
+        for (let x = -hw + 0.06; x <= hw - 0.05; x += 0.045) nail(x, hd - 0.012, 0.13);
+        for (let y = -hd + 0.16; y < hd - 0.03; y += 0.045) for (const s of [-1, 1]) nail(s * (hw - 0.012), y, 0.13, s);
+      });
+      area('Frame', () => pad(0, 0.04, w - 0.03, h - 0.1, 0.1, 0.36, c, { r: 0.05, roll: 0.03, mat: 'plain' }));
+      made(k, 0, -hd + 0.15, hd - 0.04, w - 0.12, 0.34, { cover: '#f0ece3', throwC: '#c7a680' });
+    },
+    bedshaker(k) { // solid walnut: square posts, framed panels at head and foot, a moulded cap, turned feet
+      const { hw, hd, w, h, box, C, rod } = k, T = softAt(k), area = areaIn(k.b3), wood = '#75533a', inset = '#805c41';
+      for (const [y, tall, way] of [[-hd + 0.05, 1.22, 1], [hd - 0.05, 0.62, -1]]) {
+        area('Posts and rails', () => {
+          for (const x of [-hw + 0.045, hw - 0.045]) box(x - 0.045, y - 0.045, 0.09, 0.09, 0.1, tall, wood);
+          for (const [a, b] of [[0.22, 0.34], [tall - 0.14, tall - 0.04]]) box(-hw + 0.09, y - 0.025, w - 0.18, 0.05, a, b, wood);
+          const n = tall > 1 ? 3 : 2, each = (w - 0.18) / n;
+          for (let i = 1; i < n; i++) box(-hw + 0.09 + i * each - 0.035, y - 0.025, 0.07, 0.05, 0.34, tall - 0.14, wood);
+        });
+        area('Panels', () => {
+          const n = tall > 1 ? 3 : 2, each = (w - 0.18) / n;
+          for (let i = 0; i < n; i++) {
+            const x = -hw + 0.09 + i * each + (i ? 0.035 : 0), wide = each - (i ? 0.035 : 0) - (i < n - 1 ? 0.035 : 0);
+            box(x, y - 0.01, wide, 0.02, 0.34, tall - 0.14, inset);
+            // the small moulding that holds each panel
+            for (const s of [x, x + wide - 0.014]) box(s, y + way * 0.01 - 0.007, 0.014, 0.014, 0.34, tall - 0.14, inset);
+            for (const z of [0.34, tall - 0.154]) box(x, y + way * 0.01 - 0.007, wide, 0.014, z, z + 0.014, inset);
+          }
+        });
+        area('Cap moulding', () => {
+          box(-hw, y - 0.045, w, 0.09, tall, tall + 0.018, wood);
+          box(-hw - 0.012, y - 0.057, w + 0.024, 0.114, tall + 0.018, tall + 0.045, wood);
+        });
+        area('Feet', () => { for (const x of [-hw + 0.045, hw - 0.045]) T.lathe([[0.022, 0], [0.042, 0.018], [0.048, 0.045], [0.034, 0.075], [0.046, 0.088], [0.046, 0.1]], wood, { cx: x, cy: y, sides: 20, mat: 'grain', inkRows: [1, 3] }); });
+      }
+      area('Side rails', () => { for (const x of [-hw + 0.02, hw - 0.06]) { box(x, -hd + 0.095, 0.04, h - 0.19, 0.2, 0.38, wood); box(x - 0.006, -hd + 0.095, 0.052, h - 0.19, 0.38, 0.395, wood); } });
+      made(k, 0, -hd + 0.09, hd - 0.09, w - 0.13, 0.32, { cover: '#efe9dc', throwC: '#3f5c7a' });
+    },
+    bedreed(k) { // a reeded oak headboard with a ledge along it for a lamp, books and a vase
+      const { hw, hd, w, h, box, C, rod } = k, T = softAt(k), area = areaIn(k.b3);
+      area('Headboard', () => {
+        box(-hw, -hd, w, 0.05, 0.08, 1.02, C.wood);
+        const n = Math.round(w / 0.032), each = w / n;
+        for (let i = 0; i < n; i++) T.tube([[-hw + (i + 0.5) * each, -hd + 0.055, 0.3], [-hw + (i + 0.5) * each, -hd + 0.055, 1.02]], each * 0.46, C.wood, { sides: 8, steps: 2, mat: 'grain', dome: false });
+      });
+      area('Ledge', () => box(-hw, -hd, w, 0.17, 1.02, 1.05, C.wood));
+      area('Books', () => {
+        let x = -hw + 0.1;
+        for (const [t, tall, col] of [[0.034, 0.2, '#8d3428'], [0.026, 0.17, '#3f5c7a'], [0.04, 0.215, '#d8cebd'], [0.022, 0.16, '#46694f']]) {
+          box(x, -hd + 0.035, t - 0.003, 0.11, 1.05, 1.05 + tall, col);
+          box(x + 0.004, -hd + 0.146, t - 0.011, 0.002, 1.05 + tall * 0.75, 1.05 + tall * 0.8, '#e6dfd0');
+          x += t;
+        }
+      });
+      area('Vase and stems', () => {
+        const vx = hw - 0.16;
+        T.lathe([[0.03, 1.05], [0.058, 1.09], [0.056, 1.14], [0.024, 1.19], [0.022, 1.22], [0.03, 1.232]], '#e6dfd0', { cx: vx, cy: -hd + 0.09, sides: 24, inkRows: [0, 4] });
+        for (const [dx, dz] of [[-0.09, 0.24], [0.01, 0.3], [0.08, 0.21]]) {
+          T.tube([[vx, -hd + 0.09, 1.2], [vx + dx * 0.4, -hd + 0.09, 1.2 + dz * 0.6], [vx + dx, -hd + 0.09, 1.2 + dz]], 0.003, '#6f8260', { sides: 5, steps: 10 });
+          for (let i = 0; i < 7; i++) T.lathe([0, 0.01, 0.024].map((up, m) => [m === 1 ? 0.011 : 0.002, 1.2 + dz * (0.35 + i * 0.1) + up]), '#77825f', { cx: vx + dx * (0.35 + i * 0.1) + (i % 2 ? 0.012 : -0.012), cy: -hd + 0.09, sides: 6 });
+        }
+      });
+      area('Lamp', () => {
+        const lx = hw - 0.4;
+        rod([lx, -hd + 0.09, 1.05], [lx, -hd + 0.09, 1.065], 0.06, 0.055, C.brass);
+        rod([lx, -hd + 0.09, 1.065], [lx, -hd + 0.09, 1.21], 0.008, 0.008, C.brass);
+        rod([lx, -hd + 0.09, 1.19], [lx, -hd + 0.09, 1.31], 0.085, 0.055, '#f2ede4');
+      });
+      area('Frame', () => {
+        for (const x of [-hw, hw - 0.05]) box(x, -hd + 0.05, 0.05, h - 0.05, 0.1, 0.34, C.wood);
+        box(-hw + 0.05, hd - 0.05, w - 0.1, 0.05, 0.1, 0.34, C.wood);
+      });
+      area('Plinth', () => box(-hw + 0.09, -hd + 0.09, w - 0.18, h - 0.18, 0, 0.1, C.black));
+      made(k, 0, -hd + 0.19, hd - 0.06, w - 0.11, 0.3, { cover: '#efebe2', throwC: '#8f9b80' });
+    },
+    bedleather(k) { // cognac leather rolls stitched across a black steel frame
+      const { hw, hd, w, h, rod, pad, cloth, b3, world } = k, T = softAt(k), area = areaIn(b3), steel = '#2d2b29', c = cloth('#a4673d');
+      area('Steel frame', () => {
+        for (const x of [-hw + 0.02, hw - 0.02]) {
+          rod([x, -hd + 0.03, 0], [x, -hd + 0.03, 1.2], 0.018, 0.018, steel);
+          rod([x, hd - 0.04, 0], [x, hd - 0.04, 0.32], 0.018, 0.018, steel);
+          rod([x, -hd + 0.03, 0.17], [x, hd - 0.04, 0.17], 0.015, 0.015, steel);
+        }
+        for (const [y, z] of [[-hd + 0.03, 1.2], [-hd + 0.03, 0.46], [hd - 0.04, 0.17]]) rod([-hw + 0.02, y, z], [hw - 0.02, y, z], 0.015, 0.015, steel);
+      });
+      area('Leather headboard', () => {
+        for (let j = 0; j < 4; j++) {
+          const z0 = 0.49 + j * 0.172;
+          for (const s of [-1, 1]) {
+            const x = s * (hw / 2 - 0.02), wide = hw - 0.07;
+            pad(x, -hd + 0.075, wide, 0.09, z0, z0 + 0.166, c, { r: 0.05, roll: 0.06, mat: 'leather' });
+            // two rows of stitching along each roll
+            for (const dz of [0.035, 0.131]) for (let u = x - wide / 2 + 0.04; u < x + wide / 2 - 0.05; u += 0.028) b3.stroke(world(u, -hd + 0.122, z0 + dz), world(u + 0.014, -hd + 0.122, z0 + dz));
+          }
+        }
+      });
+      area('Straps', () => {
+        for (const x of [-hw * 0.55, 0, hw * 0.55]) {
+          pad(x, -hd + 0.035, 0.05, 0.02, 0.46, 1.23, '#7d4a2b', { r: 0.006, roll: 0.004, mat: 'leather' });
+          T.tube([[x, -hd + 0.015, 1.215], [x, -hd + 0.06, 1.225]], 0.008, '#b3945c', { sides: 8, steps: 2 });
+        }
+      });
+      area('Leather base', () => pad(0, 0.03, w - 0.08, h - 0.12, 0.17, 0.34, c, { r: 0.04, roll: 0.025, mat: 'leather' }));
+      made(k, 0, -hd + 0.13, hd - 0.06, w - 0.12, 0.32, { cover: '#f0ece3', throwC: '#454440' });
     },
     /* ---------- stools and ottomans ---------- */
     tuftround(k) { tufted(k, { c: '#cdbda0', legs: k.C.wood }); },

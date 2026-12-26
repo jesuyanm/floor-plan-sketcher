@@ -951,7 +951,7 @@
     });
   };
   add('bed:', (k) => bed(k, k.x, k.y, k.w, k.h));
-  add('bed:bedslat bed:bedpanel bed:bedstore bed:bedmetal bed:bedchannel bed:bedlow bed:bedwing bed:bedarch bed:bedcane bed:bedsleigh bed:bedcanopy bed:bedcloud', (k) => bed(k, k.x, k.y, k.w, k.h));
+  add('bed:bedslat bed:bedpanel bed:bedstore bed:bedmetal bed:bedchannel bed:bedlow bed:bedwing bed:bedarch bed:bedcane bed:bedsleigh bed:bedcanopy bed:bedcloud bed:bedchester bed:bedshaker bed:bedreed bed:bedleather', (k) => bed(k, k.x, k.y, k.w, k.h));
   add('bed:bunk', (k) => {
     const { x, y, w, h } = k;
     bed(k, x, y, w, h);
