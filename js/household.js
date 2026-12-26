@@ -322,76 +322,224 @@
   }
 
   /* ---------- vacuums ---------- */
-  /* The floor head: a low wedge with a clear window over the brush and two rear wheels. */
-  function head(T, y, hx, c) {
-    moulded(T, 0, y - 0.06, y + 0.055, hx, 0.014, 0.055, c, 0.03);
-    moulded(T, 0, y + 0.012, y + 0.048, hx * 0.78, 0.055, 0.066, '#9fc3d4', 0.012);
-    for (const s of [-1, 1]) wheel(T, s * hx * 0.75, y - 0.055, 0.024, 0.022, 0.028);
-    for (let x = -hx * 0.65; x <= hx * 0.66; x += hx * 0.13) T.path([[x, y + 0.02, 0.067], [x + 0.012, y + 0.04, 0.067]]);
+  /* Usual sizes: a cordless stick about 50 in tall and 10 in wide, a ball upright about 42 in tall, 13 wide. */
+  const FINISHES = { gold: ['#c9a23f', '#8f9296'], purple: ['#7a4f96', '#8f9296'], red: ['#b23a4e', '#77797c'], blue: ['#3f6f9e', '#8f9296'], nickel: ['#b9bdc1', '#6f7276'] };
+  const finish = (el, usual) => FINISHES[(el.unit || {}).colour] || FINISHES[usual];
+  const CLEAR = '#cfe4ea';
+  /* A frame along which the hand unit is built: from `P`, `s` runs along `a`, `v` toward `b` (where the grip is). */
+  const frame = (P, a, b) => (u, v, s) => [P[0] + u, P[1] + a[1] * s + b[1] * v, P[2] + a[2] * s + b[2] * v];
+  const circle = (at, r, s, n = 28, v = 0) => Array.from({ length: n }, (_, i) => { const t = (i / n) * TAU; return at(Math.cos(t) * r, v + Math.sin(t) * r, s); });
+  const turn = (T, at, rows, c, o = {}) => T.skin(rows.map(([s, r]) => circle(at, r, s)), c, { mat: 'gloss', inkRows: [0, rows.length - 1], ...o });
+
+  /* The hand unit: wand socket, clear bin, ring of cyclones, motor, filter, pistol grip, battery and screen. */
+  function handUnit(T, at, [accent, body]) {
+    turn(T, at, [[0, 0.028], [0.005, 0.038], [0.06, 0.04]], body);
+    turn(T, at, [[0.02, 0.0415], [0.038, 0.0415]], '#b23a4e'); // the release
+    turn(T, at, [[0.075, 0.015], [0.09, 0.03], [0.2, 0.033], [0.215, 0.018]], '#8d9094'); // the shroud seen through the bin
+    for (let s = 0.1; s < 0.2; s += 0.018) T.path([...circle(at, 0.0345, s, 20), circle(at, 0.0345, s, 20)[0]]);
+    turn(T, at, [[0.058, 0.05], [0.066, 0.055], [0.22, 0.055]], CLEAR, { alpha: 0.32, caps: false });
+    turn(T, at, [[0.058, 0.056], [0.07, 0.056]], DARK);
+    turn(T, at, [[0.218, 0.06], [0.228, 0.063], [0.245, 0.06]], body);
+    for (let i = 0; i < 9; i++) { const t = (i / 9) * TAU, cone = (r, s) => [Math.cos(t) * r, Math.sin(t) * r, s]; const [a, b] = [cone(0.043, 0.245), cone(0.038, 0.292)]; T.tube([at(...a), at(...b)], (k) => 0.017 - k * 0.008, accent, { sides: 10, steps: 3 }); }
+    turn(T, at, [[0.29, 0.05], [0.3, 0.056], [0.35, 0.056], [0.36, 0.048]], body);
+    for (let i = 0; i < 14; i++) { const t = (i / 14) * TAU; T.path([at(Math.cos(t) * 0.0565, Math.sin(t) * 0.0565, 0.308), at(Math.cos(t) * 0.0565, Math.sin(t) * 0.0565, 0.342)]); }
+    turn(T, at, [[0.36, 0.048], [0.405, 0.046], [0.415, 0.035]], accent);
+    for (const s of [0.374, 0.388]) T.path([...circle(at, 0.0478, s), circle(at, 0.0478, s)[0]]);
+    // the screen, on the back above the grip
+    turn(T, (u, v, s) => at(u, 0.052 + s, 0.33 + v), [[0, 0.03], [0.01, 0.028]], DARK);
+    turn(T, (u, v, s) => at(u, 0.063 + s, 0.33 + v), [[0, 0.022], [0.002, 0.021]], '#3d7f96', { inkRows: [] });
+    // the grip and its trigger, and the battery under it
+    T.tube([at(0, 0.05, 0.3), at(0, 0.11, 0.292), at(0, 0.132, 0.25), at(0, 0.122, 0.19), at(0, 0.112, 0.14)], 0.019, DARK, { sides: 14, steps: 24 });
+    T.tube([at(0, 0.088, 0.268), at(0, 0.096, 0.23), at(0, 0.082, 0.212)], 0.008, '#b23a4e', { sides: 8, steps: 10 });
+    const pack = (s, hx, v0, v1) => [at(-hx, v0, s), at(hx, v0, s), at(hx, v1, s), at(-hx, v1, s)];
+    T.skin([pack(0.062, 0.028, 0.08, 0.128), pack(0.072, 0.036, 0.072, 0.14), pack(0.14, 0.036, 0.072, 0.14), pack(0.152, 0.028, 0.08, 0.128)], body, { mat: 'gloss', inkRows: [1, 2], inkCols: [0, 1, 2, 3] });
+    T.tube([at(0, 0.035, 0.09), at(0, 0.078, 0.1)], 0.018, DARK, { sides: 10, steps: 2 });
   }
+  /* The motorised floor head, facing +y: a soft roller under a clear hood, and two small wheels. */
+  function head(T, x, y, wide, [accent, body]) {
+    const hx = wide / 2;
+    moulded(T, x, y - 0.055, y + 0.005, hx * 0.92, 0.012, 0.05, body, 0.02);
+    for (let i = 0; i < 12; i++) { const a = x - hx * 0.86 + (i * hx * 1.72) / 12, b = a + (hx * 1.72) / 12; T.tube([[a, y + 0.022, 0.03], [b, y + 0.022, 0.03]], 0.024, ['#d9772f', '#e8b23c', '#b23a4e', '#e8b23c'][i % 4], { sides: 18, steps: 2, dome: false, mat: 'weave' }); }
+    T.skin([0.05, 0.3, 0.5, 0.7, 0.95].map((k) => { const t = k * Math.PI, yy = y + 0.022 - Math.cos(t) * 0.03, zz = 0.03 + Math.sin(t) * 0.03; return [[x - hx * 0.9, yy, zz], [x + hx * 0.9, yy, zz], [x + hx * 0.9, yy, zz + 0.002], [x - hx * 0.9, yy, zz + 0.002]]; }), CLEAR, { alpha: 0.35, inkRows: [0, 4], inkCols: [0, 1], mat: 'gloss' });
+    for (const s of [-1, 1]) {
+      moulded(T, x + s * (hx - 0.01), y - 0.04, y + 0.052, 0.01, 0.006, 0.06, accent, 0.008);
+      wheel(T, x + s * hx * 0.62, y - 0.052, 0.018, 0.018, 0.022);
+    }
+    T.tube([[x, y - 0.035, 0.05], [x, y - 0.05, 0.085], [x, y - 0.045, 0.12]], 0.022, body, { sides: 14, steps: 10 }); // the swivel neck
+  }
+  /* A cordless stick standing upright on its head, the grip toward -y. `y` is where the unit's axis stands. */
+  function stick(T, x, y, colours) {
+    const [accent] = colours;
+    head(T, x, y + 0.075, 0.25, colours);
+    T.tube([[x, y + 0.028, 0.115], [x, y, 0.79]], 0.0165, accent, { sides: 18, steps: 2, dome: false });
+    for (const [z, k] of [[0.12, 0.028 - 0.0002], [0.76, 0.002]]) T.tube([[x, y + k, z], [x, y + k - 0.001, z + 0.05]], 0.022, DARK, { sides: 14, steps: 2, dome: false });
+    handUnit(T, frame([x, y, 0.8], [0, 0, 1], [0, -1, 0]), colours);
+  }
+  /* The extra tools: a crevice nozzle, a brush and a small motorised head, hanging nozzle down. */
+  function crevice(T, x, y, z) {
+    T.tube([[x, y, z], [x, y, z - 0.06]], 0.019, DARK, { sides: 12, steps: 2 });
+    T.tube([[x, y, z - 0.06], [x, y, z - 0.2]], (k) => 0.018 - k * 0.008, '#77797c', { sides: 12, steps: 6, squash: 0.55 });
+  }
+  function brush(T, x, y, z) {
+    T.tube([[x, y, z], [x, y, z - 0.08]], 0.019, DARK, { sides: 12, steps: 2 });
+    moulded(T, x, y - 0.022, y + 0.022, 0.03, z - 0.11, z - 0.078, '#77797c', 0.016);
+    for (let i = -3; i <= 3; i++) for (const dy of [-0.012, 0, 0.012]) T.tube([[x + i * 0.008, y + dy, z - 0.11], [x + i * 0.011, y + dy * 1.4, z - 0.14]], 0.0022, DARK, { sides: 5, steps: 2 });
+  }
+  function miniHead(T, x, y, z, [accent, body]) {
+    T.tube([[x, y, z], [x, y, z - 0.05]], 0.019, body, { sides: 12, steps: 2 });
+    moulded(T, x, y - 0.028, y + 0.028, 0.055, z - 0.095, z - 0.05, body, 0.024);
+    T.tube([[x - 0.045, y + 0.022, z - 0.085], [x + 0.045, y + 0.022, z - 0.085]], 0.016, accent, { sides: 12, steps: 2, mat: 'weave' });
+  }
+  /* Hung on a dock fixed to the wall at `back`: the plate, its cradle, the charging lead and two tools. */
+  function hung(T, x, back, colours, tools = true) {
+    const y = back + 0.15;
+    moulded(T, x, back, back + 0.016, 0.055, 0.8, 1.17, '#77797c', 0.006);
+    for (const z of [0.83, 1.14]) T.tube([[x, back + 0.016, z], [x, back + 0.019, z]], 0.007, CHROME, { sides: 10, steps: 2 }); // its screws
+    moulded(T, x, back + 0.012, back + 0.055, 0.036, 0.842, 0.858, DARK, 0.01); // the shelf under the battery
+    stick(T, x, y, colours);
+    T.tube([[x, back + 0.03, 0.84], [x + 0.01, back + 0.012, 0.66], [x + 0.06, back + 0.012, 0.48], [x + 0.07, back + 0.01, 0.34]], 0.004, DARK, { sides: 6, steps: 24 });
+    moulded(T, x + 0.07, back, back + 0.03, 0.022, 0.28, 0.34, SHELL, 0.006); // the plug
+    if (tools) {
+      for (const s of [-1, 1]) moulded(T, x + s * 0.085, back, back + 0.05, 0.028, 1.0, 1.018, '#77797c', 0.008);
+      T.tube([[x - 0.06, back + 0.006, 1.01], [x + 0.06, back + 0.006, 1.01]], 0.006, '#77797c', { sides: 8, steps: 2 });
+      crevice(T, x - 0.095, back + 0.045, 1.05); brush(T, x + 0.095, back + 0.045, 1.05);
+    }
+  }
+
+  function upright(k) {
+    const { hw, hd, el } = k, T = tools(k), [accent, body] = finish(el, 'purple');
+    const hx = Math.min(hw, 0.165);
+    // the wide head in front
+    moulded(T, 0, hd - 0.15, hd - 0.01, hx, 0.012, 0.072, body, 0.045);
+    moulded(T, 0, hd - 0.085, hd - 0.02, hx * 0.82, 0.062, 0.084, accent, 0.03);
+    moulded(T, 0, hd - 0.07, hd - 0.035, hx * 0.62, 0.084, 0.09, CLEAR, 0.014);
+    for (let x = -hx * 0.55; x <= hx * 0.56; x += hx * 0.11) T.path([[x, hd - 0.064, 0.091], [x + 0.012, hd - 0.042, 0.091]]);
+    // the ball it turns on
+    const R = 0.115, by = -hd + 0.14, ball = (x, r) => Array.from({ length: 30 }, (_, i) => { const t = (i / 30) * TAU; return [x, by + Math.cos(t) * r, R + 0.008 + Math.sin(t) * r]; });
+    T.skin([-0.105, -0.09, -0.055, 0, 0.055, 0.09, 0.105].map((x) => ball(x, Math.sqrt(R * R - x * x * 0.72))), body, { mat: 'gloss', inkRows: [0, 6] });
+    for (const s of [-1, 1]) {
+      T.tube([[s * 0.104, by, R + 0.008], [s * 0.118, by, R + 0.008]], 0.062, accent, { sides: 28, steps: 2, dome: false });
+      T.tube([[s * 0.118, by, R + 0.008], [s * 0.126, by, R + 0.008]], 0.028, DARK, { sides: 20, steps: 2 });
+      T.tube([[s * 0.09, by + 0.02, 0.09], [s * 0.1, hd - 0.13, 0.045]], 0.017, DARK, { sides: 10, steps: 3 }); // the yoke to the head
+    }
+    // the clear bin, the cyclones over it, and the spine behind
+    const cy = by + 0.045, at = (u, v, s) => [u, cy + v, s];
+    turn(T, at, [[0.23, 0.062], [0.25, 0.074], [0.275, 0.06]], DARK);
+    turn(T, at, [[0.29, 0.022], [0.32, 0.045], [0.52, 0.048], [0.545, 0.028]], '#8d9094');
+    for (let z = 0.34; z < 0.52; z += 0.022) T.path([...circle(at, 0.0495, z, 22), circle(at, 0.0495, z, 22)[0]]);
+    turn(T, at, [[0.275, 0.078], [0.29, 0.083], [0.56, 0.083]], CLEAR, { alpha: 0.3, caps: false });
+    turn(T, at, [[0.555, 0.086], [0.578, 0.088], [0.59, 0.08]], body);
+    for (let i = 0; i < 10; i++) { const t = (i / 10) * TAU; T.tube([[Math.cos(t) * 0.062, cy + Math.sin(t) * 0.062, 0.59], [Math.cos(t) * 0.05, cy + Math.sin(t) * 0.05, 0.665]], (q) => 0.022 - q * 0.011, accent, { sides: 12, steps: 4 }); }
+    turn(T, at, [[0.59, 0.042], [0.66, 0.042], [0.685, 0.03]], body);
+    turn(T, at, [[0.685, 0.02], [0.7, 0.018]], '#b23a4e');
+    moulded(T, 0, by - 0.085, by - 0.035, 0.05, 0.17, 0.74, body, 0.02, 0.02);
+    // the wand and its handle
+    T.tube([[0, by - 0.06, 0.74], [0, by - 0.065, 0.95]], 0.019, accent, { sides: 16, steps: 2, dome: false });
+    T.tube([[0, by - 0.065, 0.94], [0, by - 0.07, 0.99], [0, by - 0.03, 1.05], [0, by + 0.02, 1.045], [0, by + 0.03, 1.01]], 0.019, DARK, { sides: 14, steps: 26 });
+    T.tube([[0, by - 0.064, 0.93], [0, by - 0.066, 0.955]], 0.027, body, { sides: 16, steps: 2 });
+    T.tube([[0.02, by + 0.01, 0.09], [0.12, by - 0.06, 0.24], [0.11, by - 0.075, 0.55], [0.035, by - 0.075, 0.76]], 0.022, DARK, { sides: 12, steps: 44 }); // the hose
+    for (let i = 1; i < 16; i++) { const z = 0.24 + i * 0.02; T.path(Array.from({ length: 13 }, (_, a) => [0.115 - Math.max(0, z - 0.45) * 0.1 + Math.cos((a / 12) * TAU) * 0.024, by - 0.067 + Math.sin((a / 12) * TAU) * 0.024, z])); }
+    for (const z of [0.45, 0.68]) T.tube([[-0.02, by - 0.085, z], [-0.09, by - 0.095, z], [-0.09, by - 0.095, z + (z > 0.5 ? -0.03 : 0.03)]], 0.008, DARK, { sides: 8, steps: 10 }); // the cord hooks
+    for (let i = 0; i < 4; i++) T.tube([[-0.035 - i * 0.012, by - 0.098, 0.45], [-0.055 - i * 0.012, by - 0.104, 0.565], [-0.035 - i * 0.012, by - 0.098, 0.68]], 0.0042, '#5b5d60', { sides: 6, steps: 16 });
+  }
+
+  function canister(k) {
+    const { hw, hd, el } = k, T = tools(k), [accent, body] = finish(el, 'red');
+    const cx = -hw * 0.35, cy = -0.04;
+    for (const s of [-1, 1]) { // two big wheels the body sits between
+      T.tube([[cx + s * 0.11, cy - 0.05, 0.13], [cx + s * 0.15, cy - 0.05, 0.13]], 0.13, DARK, { sides: 36, steps: 2, dome: false });
+      T.tube([[cx + s * 0.15, cy - 0.05, 0.13], [cx + s * 0.162, cy - 0.05, 0.13]], 0.08, accent, { sides: 30, steps: 2, dome: false });
+      T.tube([[cx + s * 0.162, cy - 0.05, 0.13], [cx + s * 0.168, cy - 0.05, 0.13]], 0.03, CHROME, { sides: 18, steps: 2 });
+    }
+    moulded(T, cx, cy - 0.16, cy + 0.14, 0.105, 0.05, 0.17, body, 0.08, 0.035);
+    wheel(T, cx, cy + 0.12, 0.03, 0.028, 0.024);
+    const at = (u, v, s) => [cx + u, cy + 0.01 + v, s];
+    turn(T, at, [[0.17, 0.07], [0.19, 0.078]], DARK);
+    turn(T, at, [[0.19, 0.03], [0.21, 0.042], [0.3, 0.042]], '#8d9094');
+    turn(T, at, [[0.19, 0.078], [0.31, 0.078]], CLEAR, { alpha: 0.3, caps: false });
+    turn(T, at, [[0.31, 0.082], [0.33, 0.08]], body);
+    for (let i = 0; i < 9; i++) { const t = (i / 9) * TAU; T.tube([at(Math.cos(t) * 0.056, Math.sin(t) * 0.056, 0.33), at(Math.cos(t) * 0.044, Math.sin(t) * 0.044, 0.39)], (q) => 0.02 - q * 0.01, accent, { sides: 10, steps: 3 }); }
+    turn(T, at, [[0.33, 0.036], [0.39, 0.036], [0.41, 0.022]], body);
+    T.tube([[cx - 0.06, cy - 0.11, 0.2], [cx, cy - 0.15, 0.3], [cx + 0.06, cy - 0.11, 0.2]], 0.013, DARK, { sides: 10, steps: 16 }); // carrying handle
+    const hose = [[cx, cy + 0.15, 0.13], [cx + hw * 0.25, cy + 0.34, 0.07], [hw * 0.3, hd - 0.05, 0.3], [hw * 0.55, 0.04, 0.66], [hw * 0.5, -0.05, 0.86]];
+    T.tube(hose, 0.022, DARK, { steps: 60, sides: 12 });
+    for (let i = 1; i < 44; i++) { const t = i / 44, j = Math.min(3, Math.floor(t * 4)), u = t * 4 - j, p = hose[j].map((v, n) => v + (hose[j + 1][n] - v) * u); T.path(Array.from({ length: 9 }, (_, a) => [p[0] + Math.cos((a / 8) * TAU) * 0.0245, p[1], p[2] + Math.sin((a / 8) * TAU) * 0.0245])); }
+    T.tube([[hw * 0.5, -0.05, 0.86], [hw * 0.53, -0.02, 0.93], [hw * 0.55, 0.05, 0.9], [hw * 0.55, 0.06, 0.82]], 0.02, DARK, { steps: 20, sides: 12 });
+    T.tube([[hw * 0.55, 0.06, 0.82], [hw * 0.55, hd - 0.11, 0.09]], 0.0165, accent, { steps: 2, sides: 16 });
+    head(T, hw * 0.55, hd - 0.07, 0.27, [accent, body]);
+  }
+
+  function shopvac(k) {
+    const { hw, hd } = k, T = tools(k), r = Math.min(hw, hd) * 0.82;
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.78; wheel(T, Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85, 0.032, 0.03, 0.024); }
+    T.lathe([[r * 0.8, 0.06], [r * 0.95, 0.08], [r, 0.12], [r, 0.42], [r * 0.96, 0.45]], '#c9c5bb', { sides: 40, mat: 'metal', inkRows: [1, 3] });
+    for (const z of [0.16, 0.38]) T.lathe([[r * 1.012, z], [r * 1.012, z + 0.014]], '#b4b0a6', { sides: 40, mat: 'metal', inkRows: [0, 1], caps: false });
+    T.lathe([[r * 1.03, 0.45], [r * 1.04, 0.5], [r * 0.8, 0.53], [r * 0.6, 0.56], [r * 0.55, 0.66], [r * 0.3, 0.7]], '#d2a13c', { sides: 40, mat: 'gloss', inkRows: [0, 1, 3, 4] });
+    T.tube([[-r * 0.5, 0, 0.67], [-r * 0.4, 0, 0.77], [r * 0.4, 0, 0.77], [r * 0.5, 0, 0.67]], 0.016, BLACK, { steps: 22 });
+    for (const s of [-1, 1]) moulded(T, s * r * 0.98, -0.03, 0.03, 0.025, 0.4, 0.49, BLACK, 0.01); // the clamps
+    moulded(T, 0, r * 0.5, r * 0.62, 0.03, 0.56, 0.6, BLACK, 0.008); // the switch
+    moulded(T, -r * 0.1, r * 0.97, r * 1.012, r * 0.35, 0.22, 0.31, BLACK, 0.004); // its label
+    T.tube([[r * 0.3, r * 0.95, 0.14], [r * 0.85, r * 0.85, 0.1], [r * 1.1, r * 0.4, 0.3], [r * 0.95, r * 0.05, 0.62]], 0.03, DARK, { steps: 44 });
+    for (let i = 1; i < 20; i++) { const t = i / 20; const z = 0.3 + 0.32 * t, x = r * (1.1 - 0.15 * t), y = r * (0.4 - 0.35 * t); T.path(Array.from({ length: 11 }, (_, a) => [x + Math.cos((a / 10) * TAU) * 0.033, y + Math.sin((a / 10) * TAU) * 0.033, z])); }
+    T.tube([[r * 0.95, r * 0.05, 0.62], [r * 0.85, -r * 0.1, 0.74]], 0.034, BLACK, { steps: 2 });
+    T.tube([[-r * 1.04, 0, 0.5], [-r * 1.08, 0, 0.14]], 0.02, BLACK, { steps: 2 });
+    moulded(T, -r * 1.08, -0.07, 0.07, 0.018, 0.1, 0.14, BLACK, 0.008); // the floor tool clipped on
+  }
+
   function vacuum(k) {
-    const { hw, hd, w, h } = k, T = tools(k), k2 = kind(k, 'upright');
-    if (k2 === 'stick') { // cordless: the motor, cup and battery up by the hand
-      const red = '#a8485c', top = 1.12;
-      head(T, hd - 0.075, Math.min(hw, 0.13), DARK);
-      T.tube([[0, hd - 0.12, 0.06], [0, -0.01, 0.82]], 0.017, red, { steps: 2, sides: 16, dome: false });
-      T.tube([[0, hd - 0.12, 0.055], [0, hd - 0.145, 0.12]], 0.023, GREY, { steps: 2 });
-      T.tube([[0, -0.012, 0.82], [0, -0.04, 0.94]], 0.05, '#cfe2e6', { steps: 3, sides: 24, dome: false });
-      T.tube([[0, -0.015, 0.832], [0, -0.028, 0.885]], 0.03, GREY, { steps: 2, sides: 16 });
-      T.tube([[0, -0.04, 0.94], [0, -0.062, 1.035]], (t) => 0.056 - 0.012 * t, red, { steps: 4, sides: 24 });
-      T.tube([[0, -0.012, 0.815], [0, -0.009, 0.79]], 0.053, GREY, { steps: 2, sides: 24, dome: false });
-      T.tube([[0, -0.07, 1.02], [0, -0.135, 1.075], [0, -0.14, 0.98], [0, -0.09, 0.91]], 0.016, DARK, { steps: 22 });
-      moulded(T, 0, -0.135, -0.075, 0.035, 0.87, 0.925, DARK, 0.015);
-      T.tube([[0, -0.066, 1.04], [0, -0.075, top]], 0.028, GREY, { steps: 2 });
+    const { hw, hd, el } = k, T = tools(k), k2 = kind(k, 'upright');
+    if (k2 === 'stick') return stick(T, 0, -hd + 0.14, finish(el, 'gold'));
+    if (k2 === 'walldock') return hung(T, 0, -hd, finish(el, 'gold'));
+    if (k2 === 'stand') { // a weighted base and pole, with arms for the tools
+      const colours = finish(el, 'purple'), back = -hd + 0.035;
+      moulded(T, 0, -hd, hd, hw, 0, 0.012, '#77797c', 0.05);
+      T.tube([[0, back, 0.012], [0, back, 1.1]], 0.016, CHROME, { steps: 2, sides: 16 });
+      moulded(T, 0, back, back + 0.06, 0.03, 0.842, 0.858, DARK, 0.01);
+      moulded(T, 0, back - 0.015, back + 0.02, 0.035, 0.85, 1.12, '#77797c', 0.012);
+      stick(T, 0, back + 0.14, colours);
+      T.tube([[-0.11, back, 0.72], [0.11, back, 0.72]], 0.009, CHROME, { steps: 2, sides: 10 });
+      T.tube([[-0.11, back, 0.45], [0.11, back, 0.45]], 0.009, CHROME, { steps: 2, sides: 10 });
+      crevice(T, -0.105, back + 0.01, 0.76); brush(T, 0.105, back + 0.01, 0.76); miniHead(T, -0.085, back + 0.02, 0.49, colours);
       return;
     }
-    if (k2 === 'canister') {
-      const c = '#b0483a';
-      T.skin([[-0.2, 0.07, 0.04], [-0.17, 0.12, 0.085], [-0.06, 0.145, 0.11], [0.06, 0.14, 0.1], [0.15, 0.1, 0.07], [0.19, 0.05, 0.035]].map(([y, rx, rz]) => Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * TAU; return [-hw * 0.3 + Math.sin(a) * rx, y - 0.03, 0.155 + Math.cos(a) * rz * (Math.cos(a) > 0 ? 1 : 0.85)]; })), c, { mat: 'gloss', inkRows: [1, 4] });
-      for (const s of [-1, 1]) wheel(T, -hw * 0.3 + s * 0.14, -0.13, 0.085, 0.085, 0.035);
-      wheel(T, -hw * 0.3, 0.11, 0.032, 0.03, 0.022);
-      T.tube([[-hw * 0.3 - 0.06, -0.09, 0.265], [-hw * 0.3, -0.03, 0.31], [-hw * 0.3 + 0.06, -0.09, 0.265]], 0.012, DARK, { steps: 14 });
-      const hose = [[-hw * 0.3, 0.16, 0.17], [-hw * 0.1, 0.32, 0.12], [hw * 0.35, 0.24, 0.35], [hw * 0.55, -0.02, 0.62], [hw * 0.5, -0.06, 0.86]];
-      T.tube(hose, 0.022, DARK, { steps: 60, sides: 10 });
-      for (let i = 1; i < 40; i += 1) { const t = i / 40, j = Math.min(3, Math.floor(t * 4)), u = t * 4 - j, p = hose[j].map((v, n) => v + (hose[j + 1][n] - v) * u); T.path(Array.from({ length: 9 }, (_, a) => [p[0] + Math.cos((a / 8) * TAU) * 0.024, p[1], p[2] + Math.sin((a / 8) * TAU) * 0.024])); }
-      T.tube([[hw * 0.5, -0.06, 0.86], [hw * 0.55, 0.02, 0.92], [hw * 0.55, 0.06, 0.82], [hw * 0.55, hd - 0.1, 0.06]], 0.016, CHROME, { steps: 30 });
-      T.tube([[hw * 0.5, -0.06, 0.86], [hw * 0.55, 0.02, 0.92], [hw * 0.55, 0.055, 0.84]], 0.02, DARK, { steps: 12 });
-      moulded(T, hw * 0.55, hd - 0.14, hd - 0.06, 0.13, 0.008, 0.05, DARK, 0.02);
+    if (k2 === 'handheld') { // the hand unit alone on a wall bracket, the battery to the floor
+      const colours = finish(el, 'red'), back = -hd;
+      moulded(T, 0, back, back + 0.015, 0.05, 0, 0.22, '#77797c', 0.006);
+      moulded(T, 0, back + 0.012, back + 0.12, 0.028, 0.1, 0.122, DARK, 0.008);
+      const front = back + 0.45, at = frame([0, front, 0.19], [0, -1, 0], [0, 0, -1]);
+      handUnit(T, at, colours);
+      T.tube([[0, front - 0.005, 0.19], [0, front + 0.06, 0.19]], (q) => 0.022 - q * 0.01, '#77797c', { sides: 12, steps: 4, squash: 0.55 });
       return;
     }
-    if (k2 === 'shop') { // a wet and dry drum on casters
-      const r = Math.min(hw, hd) * 0.9;
-      for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.78; wheel(T, Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, 0.032, 0.03, 0.024); }
-      T.lathe([[r * 0.8, 0.06], [r * 0.95, 0.08], [r, 0.12], [r, 0.42], [r * 0.96, 0.45]], '#c9c5bb', { sides: 40, mat: 'gloss', inkRows: [1, 3] });
-      T.lathe([[r * 1.03, 0.45], [r * 1.04, 0.5], [r * 0.8, 0.53], [r * 0.6, 0.56], [r * 0.55, 0.66], [r * 0.3, 0.7]], '#d2a13c', { sides: 40, mat: 'gloss', inkRows: [0, 1, 3, 4] });
-      T.tube([[-r * 0.5, 0, 0.67], [-r * 0.4, 0, 0.77], [r * 0.4, 0, 0.77], [r * 0.5, 0, 0.67]], 0.016, BLACK, { steps: 22 });
-      for (const s of [-1, 1]) moulded(T, s * r * 0.98, -0.03, 0.03, 0.025, 0.4, 0.49, BLACK, 0.01);
-      T.tube([[0, r * 0.95, 0.24], [r * 0.6, r * 1.15, 0.12], [r * 1.05, r * 0.6, 0.35], [r * 0.9, r * 0.1, 0.62]], 0.028, DARK, { steps: 44 });
-      T.tube([[r * 0.9, r * 0.1, 0.62], [r * 0.82, -r * 0.1, 0.74]], 0.032, BLACK, { steps: 2 });
-      return;
-    }
-    // upright: the bag housing and clear cup standing on the floor head, a looped handle above
-    const red = '#4f6d8f';
-    head(T, hd - 0.075, Math.min(hw, 0.16), DARK);
-    for (const s of [-1, 1]) wheel(T, s * Math.min(hw, 0.16) * 0.9, -0.02, 0.075, 0.072, 0.03);
-    T.tube([[0, 0.02, 0.07], [0, -0.01, 0.2]], 0.038, GREY, { steps: 2 });
-    moulded(T, 0, -0.085, 0.005, 0.1, 0.16, 0.74, red, 0.045, 0.03);
-    moulded(T, 0, 0.005, 0.085, 0.07, 0.2, 0.3, GREY, 0.035);
-    T.lathe([[0.072, 0.3], [0.075, 0.56]], '#cfe2e6', { cy: 0.045, sides: 28, mat: 'gloss', inkRows: [0, 1], caps: false });
-    T.lathe([[0.02, 0.31], [0.042, 0.4], [0.035, 0.54]], GREY, { cy: 0.045, sides: 16, mat: 'gloss', inkRows: [1] });
-    T.lathe([[0.078, 0.56], [0.078, 0.6], [0.05, 0.63]], DARK, { cy: 0.045, sides: 28, mat: 'gloss', inkRows: [0, 1] });
-    T.tube([[0, -0.045, 0.74], [0, -0.05, 0.96]], 0.022, CHROME, { steps: 2 });
-    T.tube([[0, -0.05, 0.95], [-0.05, -0.052, 1.0], [-0.052, -0.055, 1.09], [0, -0.056, 1.115], [0.052, -0.055, 1.09], [0.05, -0.052, 1.0], [0, -0.05, 0.95]], 0.016, DARK, { steps: 40 });
-    T.tube([[0.11, -0.05, 0.22], [0.125, -0.07, 0.6], [0.06, -0.08, 0.82], [0.03, -0.07, 0.9]], 0.017, DARK, { steps: 30 }); // the hose clipped down its side
+    if (k2 === 'canister') return canister(k);
+    if (k2 === 'shop') return shopvac(k);
+    return upright(k);
   }
   function robovac(k) {
-    const T = tools(k), r = Math.min(k.hw, k.hd) * 0.96;
-    T.lathe([[r * 0.9, 0.012], [r, 0.022], [r, 0.075], [r * 0.95, 0.088], [r * 0.6, 0.09]], '#3f4142', { sides: 48, mat: 'gloss', inkRows: [1, 2, 3] });
-    disc(T, 0, -r * 0.35, 0.09, 0.112, r * 0.2, DARK, 28); // the laser turret
-    disc(T, 0, -r * 0.35, 0.112, 0.116, r * 0.16, CHROME, 28);
-    for (const y of [0.28, 0.5]) disc(T, 0, r * y, 0.09, 0.095, r * 0.09, SHELL, 16);
-    T.path(Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (0.12 + (0.76 * i) / 16); return [Math.cos(a) * r * 1.012, Math.sin(a) * r * 1.012, 0.048]; })); // the bumper
-    for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; T.path([[r * 0.82, r * 0.55, 0.008], [r * 0.82 + Math.cos(a) * 0.05, r * 0.55 + Math.sin(a) * 0.05, 0.004]]); } // the side brush
+    const { hd, el } = k, T = tools(k), docked = (el.unit || {}).dock;
+    const r = Math.min(k.hw, docked ? k.hw : k.hd) * 0.96, cy = docked ? hd - r - 0.005 : 0;
+    if (docked) { // the tower it empties into, and the ramp it drives up
+      const back = -hd, front = back + 0.17;
+      moulded(T, 0, back, front, k.hw * 0.86, 0.012, 0.3, '#e9e7e1', 0.04);
+      moulded(T, 0, back + 0.008, front - 0.008, k.hw * 0.8, 0.3, 0.41, CLEAR, 0.035);
+      moulded(T, 0, back + 0.03, front - 0.03, k.hw * 0.45, 0.31, 0.38, '#8d8a84', 0.02); // what it has collected
+      moulded(T, 0, back, front, k.hw * 0.86, 0.41, 0.44, DARK, 0.04);
+      moulded(T, 0, front - 0.004, front + 0.004, k.hw * 0.62, 0.03, 0.11, DARK, 0.002);
+      moulded(T, 0, front, front + 0.14, k.hw * 0.86, 0, 0.012, '#d9d7d0', 0.03);
+      for (const x of [-0.04, 0.04]) moulded(T, x, front + 0.004, front + 0.03, 0.01, 0.014, 0.024, CHROME, 0.003);
+    }
+    const c = docked ? '#e9e7e1' : '#3f4142', top = docked ? DARK : '#55585a';
+    T.lathe([[r * 0.9, 0.014], [r, 0.024], [r, 0.075], [r * 0.95, 0.088], [r * 0.82, 0.092]], c, { cy, sides: 48, mat: 'gloss', inkRows: [1, 2, 3] });
+    T.lathe([[r * 0.78, 0.091], [r * 0.5, 0.094], [0.002, 0.094]], top, { cy, sides: 48, mat: 'gloss', inkRows: [0], caps: false });
+    disc(T, 0, cy - r * 0.35, 0.093, 0.114, r * 0.2, DARK, 28); // the laser turret
+    disc(T, 0, cy - r * 0.35, 0.114, 0.119, r * 0.16, CHROME, 28);
+    for (const x of [-0.035, 0, 0.035]) disc(T, x, cy + r * 0.42, 0.093, 0.099, r * 0.075, SHELL, 16);
+    T.path(Array.from({ length: 33 }, (_, i) => { const a = Math.PI * (0.05 + (0.9 * i) / 32); return [Math.cos(a) * r * 1.012, cy + Math.sin(a) * r * 1.012, 0.052]; })); // the bumper
+    T.tube([[-0.03, cy + r * 0.985, 0.06], [0.03, cy + r * 0.985, 0.06]], 0.011, DARK, { steps: 2, sides: 10 }); // the camera
+    for (const s of docked ? [-1] : [1]) { // the side brush
+      const x = s * r * 0.72, y = cy + r * 0.62;
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; T.tube([[x, y, 0.014], [x + Math.cos(a) * 0.055, y + Math.sin(a) * 0.055, 0.006]], 0.0028, DARK, { sides: 5, steps: 2 }); }
+    }
   }
 
   /* ---------- the step ladder, the high chair and the things to exercise on ---------- */
@@ -514,7 +662,9 @@
   }
 
   const DRAW = { stepladder, highchair, treadmill, bike, exbike, printer, copier, ironing, iron, dryrack, shoerack, vacuum, robovac };
-  const Household = { DRAW, pairs };
+  /* The docked vacuum for standing inside something else, raised `up` onto its floor. */
+  const hungIn = (kit, x, back, up, colour = 'purple') => hung(tools({ ...kit, world: (a, b, c) => kit.world(a, b, c + up) }), x, back, FINISHES[colour], false);
+  const Household = { DRAW, pairs, hungIn };
   if (node) module.exports = Household;
   else root.Household = Household;
 })(this);

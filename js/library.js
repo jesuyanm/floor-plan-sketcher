@@ -1050,11 +1050,15 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Shoe cabinet, tip-out fronts', 'shoerack', 0.8, 0.28, 'shoe cabinet', { unit: { kind: 'cabinet' } });
   f('Storage shelving', 'closetshelf', 1.5, 0.5, 'shelving');
   f('Broom cupboard', 'cabinet', 0.6, 0.6, 'broom cupboard');
-  f('Vacuum', 'vacuum', 0.35, 0.35, 'vacuum');
-  f('Cordless stick vacuum', 'vacuum', 0.28, 0.34, 'stick vacuum|cordless vacuum', { unit: { kind: 'stick' } });
+  f('Vacuum', 'vacuum', 0.33, 0.39, 'vacuum|upright vacuum|ball vacuum|dyson');
+  f('Cordless stick vacuum', 'vacuum', 0.25, 0.28, 'stick vacuum|cordless vacuum|dyson', { unit: { kind: 'stick' } });
+  for (const [colour, label] of [['gold', ''], ['purple', ', purple'], ['red', ', red'], ['blue', ', blue']]) f(`Cordless vacuum hanging on its wall dock${label}`, 'vacuum', 0.33, 0.28, `hanging vacuum|wall mounted vacuum|vacuum dock|dyson|dyson hanging|cordless vacuum ${colour}`, { unit: { kind: 'walldock', colour } });
+  f('Cordless vacuum on a floor stand with tools', 'vacuum', 0.31, 0.31, 'vacuum stand|floor dock|dyson|dyson stand|cordless vacuum', { unit: { kind: 'stand' } });
+  f('Handheld vacuum on a wall bracket', 'vacuum', 0.15, 0.51, 'handheld vacuum|car vacuum|dust buster|dyson|dyson handheld', { unit: { kind: 'handheld' }, lift: 1.0 });
   f('Canister vacuum', 'vacuum', 0.6, 0.6, 'canister vacuum', { unit: { kind: 'canister' } });
   f('Shop vacuum', 'vacuum', 0.45, 0.45, 'wet dry vacuum|shop vac', { unit: { kind: 'shop' } });
   f('Robot vacuum', 'robovac', 0.35, 0.35, 'robot vacuum|roomba');
+  f('Robot vacuum with self-emptying dock', 'robovac', 0.35, 0.53, 'robot vacuum dock|self emptying|roomba dock', { unit: { dock: true } });
   f("Round laundry basket, wooden slats", 'appliance', 0.42, 0.402, "basket|laundry basket");
   f("Washing machine, front loading, steel", 'washer', 0.686, 0.813, "front loader|steel washing machine", { fill: '#b4aea5' });
 
@@ -1832,6 +1836,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   piece('Slim tip-out shoe cabinet, 10 in deep', 'tipout', 30, 10, 'shoe cabinet|narrow entry|slim shoe storage|flip drawer|small space', { tall: inch(48) });
   piece('Broom cupboard, tools, bucket and shelves, 24 in', 'broomcab', 24, 16, 'broom storage|broom closet|cleaning cupboard|mop storage|utility', { tall: inch(84) });
   piece('Broom cupboard, standing open, 24 in', 'broomcab', 24, 16, 'broom storage|broom closet|open broom cupboard|mop', { tall: inch(84), open: 100 });
+  piece('Cleaning cupboard, standing open, hanging cordless vacuum, 24 in', 'broomcab', 24, 16, 'broom storage|vacuum cupboard|dyson cupboard|hanging vacuum', { tall: inch(84), unit: { vac: true }, open: 100 });
   piece('Broom cupboard, slim, 16 in', 'broomcab', 16, 14, 'broom storage|narrow broom cupboard|small space', { tall: inch(71) });
   piece('Cleaning cupboard, wide, with side shelves, 30 in', 'broomcab', 30, 16, 'broom storage|cleaning cupboard|vacuum cupboard', { tall: inch(84) });
   piece('Broom and mop rail on the wall', 'toolrail', 30, 6, 'broom holder|mop holder|tool rail|broom storage|small space');

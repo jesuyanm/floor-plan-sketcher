@@ -1311,7 +1311,14 @@
     rounded(k, -0.07, y + h * 0.92, 0.14, h * 0.035, 0.008);
   });
   add('vacuum', (k) => {
-    const { x, y, w, h } = k;
+    const { x, y, w, h } = k, kind = ((k.el || {}).unit || {}).kind;
+    if (kind === 'walldock' || kind === 'stand' || kind === 'stick') { // the unit seen from above, over its head
+      if (kind === 'stand') k.rect(x, y, w, h, 0.05); else if (kind === 'walldock') k.rect(x, y, w, 0.02);
+      rounded(k, -Math.min(w, 0.25) / 2, y + h - 0.1, Math.min(w, 0.25), 0.09, 0.02);
+      k.oval(0, y + h * 0.4, 0.06, 0.06); rounded(k, -0.035, y + 0.02, 0.07, h * 0.28, 0.02);
+      return;
+    }
+    if (kind === 'handheld') { rounded(k, -0.06, y + 0.04, 0.12, h - 0.1, 0.05); line(k, -0.02, y + h - 0.06, -0.02, y + h); line(k, 0.02, y + h - 0.06, 0.02, y + h); return; }
     rounded(k, x, y + h * 0.7, w, h * 0.28, 0.04); // floor head
     line(k, 0, y + h * 0.7, 0, y + h * 0.42);
     k.oval(0, y + h * 0.25, w * 0.3, h * 0.22);

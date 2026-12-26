@@ -35,3 +35,14 @@ test('the ready-made entries hold their pieces', () => {
     assert.ok(L.build(set, { x: 0, y: 0 }).filter((e) => Mudroom.PLANS.includes(e.style)).length >= 2, name);
   }
 });
+
+test('every vacuum builds in 3D and can be found by "dyson" where it is that sort', () => {
+  const bare = Mesh3D.build([], { height: 2.74 }).solid.length;
+  const vacuums = L.ITEMS.filter((i) => ['vacuum', 'robovac'].includes(i.style));
+  assert.ok(vacuums.length >= 11);
+  for (const entry of vacuums) {
+    const solid = Mesh3D.build([{ id: 't', layer: 't', ...L.make(entry, { x: 0, y: 0 }) }], { height: 2.74 }).solid;
+    assert.ok(solid.length > bare && solid.every(Number.isFinite), entry.name);
+  }
+  assert.ok(vacuums.filter((i) => (i.words || []).includes('dyson')).length >= 7);
+});

@@ -294,10 +294,14 @@
       }
       const x0 = -hw + s, x1 = split, room = x1 - x0, back = y0 + 0.055, top = Math.min(shelf - 0.11, 1.45);
       board(t, x0, y0 + 0.01, top - 0.085, x1, y0 + 0.022, top - 0.02, OAK);
-      broom(t, x0 + 0.14, back, top, 0.15); clip(t, x0 + 0.14, back, top - 0.05);
+      const vac = (el.unit || {}).vac; // a cordless vacuum on its dock takes the mop's and dustpan's place
+      broom(t, x0 + (vac ? 0.13 : 0.14), back, top, 0.15); clip(t, x0 + (vac ? 0.13 : 0.14), back, top - 0.05);
+      if (vac) Household.hungIn(kit, x1 - 0.16, y0 + 0.012, 0.09);
+      else {
       mop(t, x0 + Math.min(0.29, room - 0.14), back + 0.07, top - 0.03, 0.11); clip(t, x0 + Math.min(0.29, room - 0.14), back + 0.07, top - 0.08);
       if (room > 0.5) { dustpan(t, x1 - 0.14, back, top); clip(t, x1 - 0.14, back, top - 0.04); }
       bucket(t, x1 - 0.14, y1 - 0.17, 0.09);
+      }
       for (let x = x0 + 0.07, i = 0; x < hw - 0.08; x += 0.095, i++) spray(t, x, -0.04, shelf + s, ['#6f9ac0', '#e8e2d4', '#a7b3a2', '#d8956a'][i % 4]);
       const up = shelf + 0.3;
       if (H - up > 0.2) {
