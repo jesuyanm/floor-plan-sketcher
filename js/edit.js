@@ -293,6 +293,45 @@
     return { ...room, pts: pts.filter((_, i) => i !== index) };
   }
 
+  /* The angle between the two walls that meet at corner `index` of a room, in degrees. */
+  function cornerAngle(room, index) {
+    const n = room.pts.length, p = room.pts[index];
+    const u = G.unit(G.sub(room.pts[(index + n - 1) % n], p)), v = G.unit(G.sub(room.pts[(index + 1) % n], p));
+    return (Math.acos(Math.max(-1, Math.min(1, G.dot(u, v)))) * 180) / Math.PI;
+  }
+
+  /* That corner made `degrees`. The wall before it stays; the wall after it swings, and the wall
+     beyond keeps its direction. Curved walls are left alone. */
+  function setCorner(elements, id, index, degrees) {
+    const room = elements.find((e) => e.id === id);
+    if (!room || !(degrees > 5 && degrees < 175)) return elements;
+    const n = room.pts.length, at = (k) => room.pts[(index + k + n) % n];
+    const before = at(-1), p = at(0), b = at(1), c = at(2);
+    if (before.arc || p.arc || b.arc) return elements;
+    const u = G.unit(G.sub(before, p));
+    const w = G.rotate(u, (G.cross(u, G.sub(b, p)) < 0 ? -1 : 1) * (degrees * Math.PI) / 180);
+    let to = G.dist(b, c) > 0.01 ? meet(p, w, b, G.unit(G.sub(c, b))) : null;
+    if (!to || G.dot(G.sub(to, p), w) < 0.05) to = G.add(p, G.mul(w, G.dist(p, b)));
+    const move = (q) => (G.dist(q, b) < 0.02 ? { ...q, x: to.x, y: to.y } : q);
+    // a door or window on either wall that meets the moved corner stays on it
+    const carried = (q, from) => {
+      const hit = G.projectOnSegment(q, from, b);
+      return hit.distance < 0.1 ? G.add(from, G.mul(G.unit(G.sub(to, from)), G.dist(hit.point, from))) : null;
+    };
+    return elements.map((e) => {
+      if (e.layer !== room.layer) return e;
+      if (e.type === 'room') { const pts = e.pts.map(move); return pts.some((q, i) => q !== e.pts[i]) ? { ...e, pts } : e; }
+      if (e.type === 'wall') { const a = move(e.a), z = move(e.b); return a === e.a && z === e.b ? e : { ...e, a, b: z }; }
+      if (OPENINGS.includes(e.type)) {
+        for (const from of [p, c]) {
+          const a = carried(e.a, from), z = carried(e.b, from);
+          if (a && z) return { ...e, a, b: z };
+        }
+      }
+      return e;
+    });
+  }
+
   const same = (p, q) => G.dist(p, q) < 0.05;
 
   /* The wall under p: an edge of a room, or a wall that others join. */
@@ -698,7 +737,7 @@
     });
   }
 
-  const Edit = { rotate, mirror, bounds, arcThrough, bend, setExtent, extentThrough, bendEdge, endsOf, resizeBox, resizeSides, align, duplicate, handles, dragHandle, removePoint, snapToWall, lasso, edgeAt, pushEdge, lengthenWall, sizeOf, resizeShape, openingsOn, contentsOf };
+  const Edit = { rotate, mirror, bounds, arcThrough, bend, setExtent, extentThrough, bendEdge, endsOf, resizeBox, resizeSides, align, duplicate, handles, dragHandle, removePoint, snapToWall, lasso, edgeAt, pushEdge, cornerAngle, setCorner, lengthenWall, sizeOf, resizeShape, openingsOn, contentsOf };
 
   if (node && module.exports) module.exports = Edit;
   else root.Edit = Edit;

@@ -1997,7 +1997,12 @@
     show('sel-split', type === 'room' && !el.zone);
     refreshArea(type === 'room' ? el : null);
     show('sel-lines', boxed && !many);
-    show('sel-point', type === 'room' && corner && corner.id === el.id && el.pts.length > 3);
+    const atCorner = type === 'room' && !many && corner && corner.id === el.id && corner.index < el.pts.length ? corner.index : null;
+    show('sel-point', atCorner !== null && el.pts.length > 3);
+    show('sel-corner-row', atCorner !== null);
+    show('sel-corner-90', atCorner !== null);
+    if (atCorner !== null) $('sel-corner').value = Math.round(E.cornerAngle(el, atCorner) * 10) / 10;
+    show('sel-square', type === 'room' && !many);
     if (shapes) {
       const sizes = sizesOf(shapes), size = sizes[state.sizeAs];
       const name = { inside: 'Inside', outside: 'Outside', centre: 'Centre' }[state.sizeAs];
@@ -3431,6 +3436,25 @@
     corner = null;
     updateSelected((el) => E.removePoint(el, index));
   });
+  function setCornerAngle(degrees) {
+    const el = corner && byId(corner.id);
+    if (!el || !Number.isFinite(degrees)) return;
+    const next = E.setCorner(state.elements, el.id, corner.index, degrees);
+    if (next !== state.elements) commit(next);
+    else say('That corner cannot be set: a curved wall meets it, or the angle is out of range.');
+    refreshInspector();
+  }
+  $('sel-corner').addEventListener('change', (e) => setCornerAngle(parseFloat(e.target.value)));
+  $('sel-corner-90').addEventListener('click', () => setCornerAngle(90));
+  $('sel-square').addEventListener('click', () => {
+    const el = [...selected].map(byId).find((e) => e && e.type === 'room');
+    if (!el) return;
+    const out = window.Square.floor(state.elements, { only: el.id, lean: (30 * Math.PI) / 180, far: 3 });
+    if (!out.walls) { say('Every corner of this room is already square.'); return; }
+    commit(out.elements);
+    refreshInspector();
+    say('Corners squared to 90°. Undo puts them back.');
+  });
   /* A room's sides as separate walls, keeping thickness, curves and its name. */
   function wallsOf(room) {
     const bare = ({ x, y }) => ({ x, y });
@@ -3944,7 +3968,9 @@
       beside = [h.index ? el.a : el.b];
     }
     for (const axis of ['x', 'y']) {
-      const level = beside.find((q) => Math.abs(p[axis] - q[axis]) < 16 / view.scale);
+      const across = axis === 'x' ? 'y' : 'x';
+      // within reach of the pen, or within about 6 degrees of the wall being level or upright
+      const level = beside.find((q) => Math.abs(p[axis] - q[axis]) < Math.max(16 / view.scale, Math.abs(p[across] - q[across]) * 0.1));
       if (level) out[axis] = level[axis];
     }
     return out;
@@ -5132,15 +5158,6 @@
       else if (dragMode === 'bend') {
         select([byId(pullFrom.id)]);
         action = { kind: 'bend', edge: pullFrom, from: world, moved: false, elements: state.elements, ...started };
-      } else {
-        const waiting = action; // holding still before dragging pulls a point instead
-        const edge = pullFrom;
-        waiting.hold = setTimeout(() => {
-          if (action !== waiting || waiting.moved || (waiting.travel || 0) > 6) return;
-          startPull(edge, world, { ...started, travel: waiting.travel });
-          say('Pulling a point. Drag it where you want it.');
-          draw();
-        }, 450);
       }
     }
     if (selecting()) refreshInspector();

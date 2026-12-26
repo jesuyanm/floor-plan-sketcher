@@ -40,3 +40,21 @@ test('a straight wall with a point in it steps rather than slants, and steps bac
   assert.deepStrictEqual(areas(back), [8]);
   assert.ok(back[0].pts.every((p, i) => Math.hypot(p.x - back[0].pts[(i + 1) % back[0].pts.length].x, p.y - back[0].pts[(i + 1) % back[0].pts.length].y) > 0.01));
 });
+
+test('a corner can be set to 90 degrees', () => {
+  const r = room('a', 0, 0, 4, 3);
+  r.pts[2] = { x: 4.5, y: 3 };
+  const out = E.setCorner([r], 'a', 1, 90);
+  assert.ok(Math.abs(E.cornerAngle(out[0], 1) - 90) < 1e-6);
+  assert.ok(square(out[0]));
+});
+
+test('a crooked room squares up and takes its neighbour with it', () => {
+  const Square = require('../js/square.js');
+  const a = room('a', 0, 0, 3, 3), b = room('b', 3, 0, 6, 3);
+  a.pts[1] = { x: 3.4, y: 0.3 };
+  b.pts[0] = { x: 3.4, y: 0.3 };
+  const out = Square.floor([a, b], { only: 'a', lean: Math.PI / 6, far: 3 }).elements;
+  assert.ok(square(out[0]));
+  assert.deepStrictEqual(out[0].pts[1], out[1].pts[0]);
+});

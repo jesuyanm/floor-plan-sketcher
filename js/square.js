@@ -12,7 +12,9 @@
   const OPENINGS = ['door', 'sliding', 'window', 'opening'];
 
   /* Returns { elements, walls, items }: the floor squared up, and how many walls and pieces changed. */
-  function floor(elements) {
+  /* With `only`, one room is squared however far off it is (a wall leaning over `lean` is left as a
+     diagonal), taking along whatever shares its corners. */
+  function floor(elements, { only, lean: most = LEAN, far = FAR } = {}) {
     // every corner once, however many walls meet at it
     const nodes = [], at = (p) => {
       let i = nodes.findIndex((n) => Math.hypot(n.x - p.x, n.y - p.y) < 0.01);
@@ -32,15 +34,16 @@
       }
     }
     const before = nodes.map((n) => ({ ...n }));
+    const mine = only && new Set(uses.get(only));
     // corners that must share an x (upright walls) or a y (level walls)
     const chains = { x: nodes.map((_, i) => i), y: nodes.map((_, i) => i) };
     const top = (chain, i) => { while (chain[i] !== i) i = chain[i] = chain[chain[i]]; return i; };
     const weight = { x: nodes.map(() => 0), y: nodes.map(() => 0) };
     for (const s of segments) {
       const a = before[s.i], b = before[s.j], dx = b.x - a.x, dy = b.y - a.y, long = Math.hypot(dx, dy);
-      if (long < 0.05) continue;
+      if (long < 0.05 || (mine && !(mine.has(s.i) && mine.has(s.j)))) continue;
       for (const [axis, across, along] of [['y', dy, dx], ['x', dx, dy]]) {
-        if (Math.abs(Math.atan2(Math.abs(across), Math.abs(along))) >= LEAN || Math.abs(across) >= FAR) continue;
+        if (Math.abs(Math.atan2(Math.abs(across), Math.abs(along))) >= most || Math.abs(across) >= far) continue;
         s.axis = axis;
         chains[axis][top(chains[axis], s.i)] = top(chains[axis], s.j);
         weight[axis][s.i] += long;
@@ -106,7 +109,7 @@
         const a = move(el.a), b = move(el.b);
         return same(a, el.a) && same(b, el.b) ? el : { ...el, a, b };
       }
-      if (el.c && M.BOXED.includes(el.type) && el.angle) {
+      if (!only && el.c && M.BOXED.includes(el.type) && el.angle) {
         const quarter = Math.PI / 2, square = Math.round(el.angle / quarter) * quarter, off = Math.abs(el.angle - square);
         if (off > 1e-6 && off < LEAN) { items++; return { ...el, angle: square }; }
       }
