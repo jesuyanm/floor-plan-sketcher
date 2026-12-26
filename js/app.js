@@ -1967,6 +1967,7 @@
     show('sel-type-row', !many && !['text', 'ink', 'image', 'measure'].includes(type));
     show('sel-style-row', !!el && L.variants(el).length > 1);
     show('sel-parts-row', !!el && P.has(el));
+    refreshColourAreas(el);
     const wall = pickedWall();
     const shapes = wall ? null : shapeSelected();
     show('sel-w-row', (linear && type !== 'wall') || boxed || !!shapes);
@@ -3455,6 +3456,29 @@
     refreshInspector();
     say('Corners squared to 90°. Undo puts them back.');
   });
+  /* Every colour a piece of furniture is drawn in, each with its own picker and material. */
+  function refreshColourAreas(el) {
+    const own = el && M.BOXED.includes(el.type) && !window.Stairs.is(el) && !(el.style === 'model');
+    let areas = [];
+    try { if (own && window.Mesh3D) areas = window.Mesh3D.colourAreas(el); } catch (err) { console.warn(err); }
+    $('sel-colours-row').hidden = !areas.length;
+    if (!areas.length) return;
+    $('sel-colours').replaceChildren(...areas.map((area) => {
+      const now = P.get(el, area.key);
+      const row = control('div', { className: 'piece' });
+      const colour = control('input', { type: 'color', value: P.colour(el, area.key) || area.hex });
+      colour.setAttribute('aria-label', `Colour of ${area.name}`);
+      colour.addEventListener('change', () => updateSelected((e) => P.patch(e, area.key, { fill: colour.value })));
+      const finish = control('select', {});
+      finish.setAttribute('aria-label', `Material of ${area.name}`);
+      for (const [value, label] of P.MATERIALS) finish.append(control('option', { value, textContent: label, selected: value === (now.mat || '') }));
+      finish.addEventListener('change', () => updateSelected((e) => P.patch(e, area.key, { mat: finish.value })));
+      const plain = control('button', { type: 'button', textContent: 'Put this colour back', hidden: !now.fill && !now.mat });
+      plain.addEventListener('click', () => updateSelected((e) => P.patch(e, area.key, { fill: '', mat: '' })));
+      row.append(colour, control('span', { textContent: area.name }), finish, plain);
+      return row;
+    }));
+  }
   /* A room's sides as separate walls, keeping thickness, curves and its name. */
   function wallsOf(room) {
     const bare = ({ x, y }) => ({ x, y });

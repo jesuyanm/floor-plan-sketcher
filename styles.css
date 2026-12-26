@@ -539,6 +539,13 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .piece input[type="color"] { width: 44px; height: 36px; padding: 0; }
 .piece button[hidden] { display: none; }
 #sel-parts-reset { margin-top: 6px; }
+/* one line to a colour: its swatch, its name, then what it is made of */
+#sel-colours { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; width: 100%; }
+#sel-colours .piece { grid-template-columns: 40px minmax(0, 1fr) 106px; }
+#sel-colours .piece input[type="color"] { width: 40px; height: 36px; }
+#sel-colours .piece > span { font-size: 13px; line-height: 1.25; }
+#sel-colours .piece select { grid-column: 3; min-width: 0; }
+#sel-colours .piece button { grid-column: 2 / 4; }
 
 .library-credit { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; color: var(--muted, #59646a); }
 .library-credit a { color: inherit; }

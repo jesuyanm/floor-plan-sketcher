@@ -235,16 +235,34 @@
   function made(k, cx, y0, y1, wide, z, { cover = '#e4dccd', throwC, drop = 0.13, seed = 3, turn = false, pillows } = {}) {
     const len = y1 - y0, T = softAt(k, cx, (y0 + y1) / 2, turn), half = len / 2;
     const colour = /^#[0-9a-f]{6}$/i.test(k.el.fill || '') ? k.el.fill : cover;
-    T.cushion([0, 0, z + 0.085], [wide / 2, half, 0.085], '#f3f0e9', { boxy: 0.12, edge: 0.32, around: 40, rings: 8 });
+    const b3 = k.b3, area = (name, draw) => { const before = b3.role; b3.role = name; try { draw(); } finally { b3.role = before; } };
+    area('Mattress', () => {
+      T.cushion([0, 0, z + 0.085], [wide / 2, half, 0.085], '#f3f0e9', { boxy: 0.12, edge: 0.32, around: 40, rings: 8 });
+      // the piped seams round its top and bottom edges
+      for (const up of [0.035, 0.135]) {
+        const x = wide / 2 - 0.004, y = half - 0.006, r = 0.07;
+        const round = [[x, -y + r], [x, y - r], [x - r * 0.3, y - r * 0.3], [x - r, y], [-x + r, y], [-x + r * 0.3, y - r * 0.3], [-x, y - r], [-x, -y + r], [-x + r * 0.3, -y + r * 0.3], [-x + r, -y], [x - r, -y], [x - r * 0.3, -y + r * 0.3], [x, -y + r]];
+        for (let i = 0; i + 1 < round.length; i++) T.tube([[...round[i], z + up], [...round[i + 1], z + up]], 0.005, '#dcd7cc', { sides: 6, steps: 2 });
+      }
+    });
     const from = -half + Math.min(len * 0.32, 0.6);
-    T.drape({ hx: wide / 2 + 0.022, y0: from, y1: half + 0.012, z: z + 0.195, drop, colour, foot: drop * 0.8, wrinkle: 0.013, seed });
-    T.turnback(wide / 2 + 0.012, from - 0.04, z + 0.188, drop * 0.75, '#f8f6f1', { long: 0.2 });
-    if (throwC) T.drape({ hx: wide / 2 + 0.035, y0: half - len * 0.24, y1: half - len * 0.07, z: z + 0.215, drop: drop * 1.1, colour: throwC, wrinkle: 0.012, seed: seed + 5, thick: 0.02, sag: 0.006 });
+    area('Duvet', () => T.drape({ hx: wide / 2 + 0.022, y0: from, y1: half + 0.012, z: z + 0.195, drop, colour, foot: drop * 0.8, wrinkle: 0.013, seed }));
+    area('Turned-back sheet', () => T.turnback(wide / 2 + 0.012, from - 0.04, z + 0.188, drop * 0.75, '#f8f6f1', { long: 0.2 }));
+    if (throwC) area('Throw', () => {
+      const a = half - len * 0.24, b = half - len * 0.07, down = drop * 1.1;
+      T.drape({ hx: wide / 2 + 0.035, y0: a, y1: b, z: z + 0.215, drop: down, colour: throwC, wrinkle: 0.012, seed: seed + 5, thick: 0.02, sag: 0.006 });
+      // a fringe along both hanging ends
+      for (const side of [-1, 1]) for (let y = a + 0.012, i = 0; y < b - 0.008; y += 0.018, i++) {
+        const x = side * (wide / 2 + 0.042), top = z + 0.215 - down + 0.004;
+        T.tube([[x, y, top], [x + side * 0.004, y + ((i % 3) - 1) * 0.004, top - 0.045 - (i % 2) * 0.008]], 0.0028, throwC, { sides: 4, steps: 2 });
+      }
+    });
     const n = pillows || (wide > 1.15 ? 2 : 1), pw = n === 2 ? wide * 0.43 : Math.min(wide * 0.76, 0.72);
-    for (let i = 0; i < n; i++) {
-      const x = n === 2 ? (i ? 1 : -1) * wide * 0.235 : 0;
-      T.pillow(x, -half + 0.23, z + 0.165, pw, 0.34, 0.15, '#faf8f3', { lean: 1.2, seed: seed + i, around: 24, rings: 10 });
-    }
+    const spots = Array.from({ length: n }, (_, i) => (n === 2 ? (i ? 1 : -1) * wide * 0.235 : 0));
+    // from the headboard forward: the large squares, the sleeping pillows, then a small cushion
+    area('Large pillows', () => spots.forEach((x, i) => T.pillow(x, -half + 0.11, z + 0.165, pw * 0.94, 0.44, 0.13, '#e9e4d9', { lean: 0.22, seed: seed + 7 + i, flange: 0.025, around: 28, rings: 12 })));
+    area('Pillows', () => spots.forEach((x, i) => T.pillow(x, -half + 0.3, z + 0.175, pw * 0.97, 0.34, 0.15, '#faf8f3', { lean: 0.95, seed: seed + i, around: 28, rings: 12 })));
+    area('Small cushion', () => T.pillow(0, -half + 0.52, z + 0.2, Math.min(0.62, wide * 0.44), 0.24, 0.11, throwC || '#b9a991', { lean: 0.62, seed: seed + 11, flange: 0.012, around: 24, rings: 10 }));
   }
 
   /* How far a tufted top sinks at (x, y): deep at each button, rising between them. */

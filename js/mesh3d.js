@@ -41,6 +41,34 @@
   const matName = (hex) => MAT_OF[String(hex).toLowerCase()];
   const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
 
+  /* ---------- the colour areas of a piece ---------- */
+  /* Every colour a piece is drawn in is one of its areas: its frame, its cushions, its legs, its handles. A drawing
+     may name an area (`b3.role`); otherwise shades of one colour count as one. Each can be given a colour and a
+     material of its own, kept in `parts` under 'r:Duvet' or 'k:#75533a', and lighter and darker shades follow. */
+  const light = (hex) => rgb(hex).reduce((a, v) => a + v, 0);
+  const shadeOf = (a, b) => {
+    const la = light(a) || 0.01, lb = light(b) || 0.01, x = rgb(a), y = rgb(b);
+    return la / lb > 0.82 && la / lb < 1.22 && x.every((v, i) => Math.abs(v / la - y[i] / lb) < 0.022);
+  };
+  const tint = (to, by) => `#${rgb(to).map((v) => Math.round(Math.min(1, v * by) * 255).toString(16).padStart(2, '0')).join('')}`;
+  function areaOf(areas, hex, role) {
+    const found = areas.find((a) => (role ? a.role === role : !a.role && shadeOf(hex, a.base)));
+    if (found) return found;
+    const made = { key: role ? `r:${role}` : `k:${hex}`, role, base: hex, mat: matName(hex) || '' };
+    areas.push(made);
+    return made;
+  }
+  /* What a colour is called: 'Brown wood', 'Cream fabric'. */
+  const NAMED = [['White', '#f6f4ee'], ['Cream', '#e6dfd0'], ['Beige', '#cbbca2'], ['Oak', '#c6a57c'], ['Tan', '#a9805a'], ['Walnut', '#75533a'], ['Dark brown', '#4a3326'], ['Black', '#262524'], ['Charcoal', '#474644'],
+    ['Grey', '#9b9a96'], ['Taupe', '#8c7f6c'], ['Pale grey', '#d0cfca'], ['Sage', '#8f9b80'], ['Green', '#46694f'], ['Pale blue', '#a9bfca'], ['Blue', '#3f5c7a'], ['Red', '#8d3428'], ['Terracotta', '#b0603f'], ['Brass', '#b3945c'], ['Yellow', '#d9a441'], ['Pink', '#d9a9a4'], ['Purple', '#75598e']];
+  // hue counts for more than lightness, so a shaded beige is not called purple
+  const apart = (a, b) => {
+    const x = rgb(a), y = rgb(b), la = light(a) || 0.01, lb = light(b) || 0.01;
+    return x.reduce((s, v, i) => s + (v / la - y[i] / lb) ** 2, 0) * 12 + ((la - lb) / 3) ** 2;
+  };
+  const colourName = (hex) => NAMED.map(([name, at]) => [name, apart(at, hex)]).sort((a, b) => a[1] - b[1])[0][0];
+  const STUFF = { grain: ' wood', boards: ' wood', deck: ' wood', weave: ' fabric', metal: ' metal', leather: ' leather', veined: ' marble', stone: ' stone', leaves: ' leaves', rug: ' weave' };
+
   /* ---------- triangles ---------- */
 
   const area = (pts) => pts.reduce((sum, p, i) => sum + G.cross(p, pts[(i + 1) % pts.length]), 0) / 2;
@@ -161,6 +189,16 @@
       const [r, g, b] = rgb(colour);
       return r >= 0.6 && g > r && b > r;
     };
+    /* The colour and material something is really drawn in, when its area has been given others. */
+    function dye(colour, mat) {
+      if (!api.areas || !/^#[0-9a-f]{6}$/i.test(colour)) return [colour, mat];
+      const hex = colour.toLowerCase(), area = areaOf(api.areas, hex, api.role);
+      const own = api.paint && api.paint[area.key];
+      if (!own) return [colour, mat];
+      const fill = /^#[0-9a-f]{6}$/i.test(own.fill) ? tint(own.fill, light(hex) / (light(area.base) || 1)) : null;
+      // a new colour keeps what the surface was made of
+      return [fill || colour, own.mat || mat || matName(hex)];
+    }
     /* The part of a flat shape on one side of a level or upright line: `at` reads the measure off a point. */
     const cut = (points, at, limit, keep) => {
       const out = [];
@@ -221,8 +259,9 @@
       if (api.face && !mat && api.face.colours.has(colour)) mat = api.face.mat; // the texture chosen for the cabinet
       const isPane = alpha < 0.75 && polygon.length === 4 && y1 - y0 > 0.12 && Math.min(G.dist(polygon[0], polygon[1]), G.dist(polygon[1], polygon[2])) < 0.06 && glassy(colour);
       if (isPane) api.panes++;
-      const to = alpha < 1 ? clear : solid, side = rgb(colour), cap = rgb(top);
-      const sideA = alpha < 1 ? alpha : 1 + matId(colour, mat), capA = alpha < 1 ? alpha : 1 + matId(top, mat);
+      const [dyed, sideMat] = dye(colour, mat), [dyedTop, capMat] = top === colour ? [dyed, sideMat] : dye(top, mat);
+      const to = alpha < 1 ? clear : solid, side = rgb(dyed), cap = rgb(dyedTop);
+      const sideA = alpha < 1 ? alpha : 1 + matId(dyed, sideMat), capA = alpha < 1 ? alpha : 1 + matId(dyedTop, capMat);
       const turn = area(polygon) < 0 ? -1 : 1;
       const xs = polygon.map((q) => q.x), zs = polygon.map((q) => q.y), reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
       const round = !flat && alpha >= 1 && y1 - y0 > 0.05 && y1 - y0 < 2.2 && reach < 3.5 ? Math.min(0.014, (y1 - y0) * 0.3) : 0; // furniture-sized things get softened edges, walls do not
@@ -252,8 +291,8 @@
         }
         if (isPane && api.pane) {
           if (length < 0.06) return; // the thin edge of the sheet
-          pane([p.x, y0, p.y], [q.x, y0, q.y], [q.x, y1, q.y], n, colour, alpha);
-          pane([p.x, y0, p.y], [q.x, y1, q.y], [p.x, y1, p.y], n, colour, alpha);
+          pane([p.x, y0, p.y], [q.x, y0, q.y], [q.x, y1, q.y], n, dyed, alpha);
+          pane([p.x, y0, p.y], [q.x, y1, q.y], [p.x, y1, p.y], n, dyed, alpha);
           return;
         }
         tri(to, [p.x, y0, p.y], [q.x, y0, q.y], [q.x, y1, q.y], n, side, sideA);
@@ -268,8 +307,9 @@
        outlines. Smooth sides, with outlines along the rim and a few upright lines. */
     function shell(outer, inner, y0, y1, colour, { alpha = 1, top = colour, closed = true, mat } = {}) {
       if (!(y1 - y0 > 1e-4) || outer.length < 3 || outer.length !== inner.length) return;
-      const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines, side = rgb(colour), cap = rgb(top);
-      const sideA = alpha < 1 ? alpha : 1 + matId(colour, mat), capA = alpha < 1 ? alpha : 1 + matId(top, mat);
+      const [dyed, sideMat] = dye(colour, mat), [dyedTop, capMat] = top === colour ? [dyed, sideMat] : dye(top, mat);
+      const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines, side = rgb(dyed), cap = rgb(dyedTop);
+      const sideA = alpha < 1 ? alpha : 1 + matId(dyed, sideMat), capA = alpha < 1 ? alpha : 1 + matId(dyedTop, capMat);
       const n = outer.length, turn = area(outer) < 0 ? -1 : 1, last = closed ? n : n - 1;
       for (let i = 0; i < last; i++) {
         const j = (i + 1) % n, a = outer[i], b = outer[j], c = inner[i], d = inner[j];
@@ -324,6 +364,22 @@
         data[n + 3] = wx / l; data[n + 4] = wy / l; data[n + 5] = wz / l;
         data[n + 6] = paint[k]; data[n + 7] = paint[k + 1]; data[n + 8] = paint[k + 2]; data[n + 9] = paint[k + 3];
       }
+      // a shape made to order carries its colours with it: they are areas too
+      if (api.areas) {
+        const seen = new Map();
+        for (let i = to.length; i < n; i += 10) {
+          const key = `${data[i + 6]},${data[i + 7]},${data[i + 8]}`;
+          if (!seen.has(key)) {
+            const hex = `#${[6, 7, 8].map((k) => Math.round(data[i + k] * 255).toString(16).padStart(2, '0')).join('')}`;
+            const [dyed, mat] = dye(hex);
+            seen.set(key, dyed === hex && !mat ? null : { colour: rgb(dyed), shade: mat ? 1 + matId(dyed, mat) : null });
+          }
+          const own = seen.get(key);
+          if (!own) continue;
+          [data[i + 6], data[i + 7], data[i + 8]] = own.colour;
+          if (own.shade !== null && !model.alpha) data[i + 9] = own.shade;
+        }
+      }
       to.length = n;
       const { edges } = model;
       const put = (x, y, z) => { const p = place(x, y, z); return raise ? [p[0], p[1] + raise(...p), p[2]] : p; };
@@ -335,8 +391,9 @@
       const d = G.sub(b, a), l = G.len(d);
       if (l < 1e-4) return;
       const n = { x: (-d.y / l) * (wide / 2), y: (d.x / l) * (wide / 2) };
-      const to = alpha < 1 ? clear : solid, pen = bare ? [] : alpha < 1 ? clearLines : lines, c = rgb(colour);
-      const shade = alpha < 1 ? alpha : 1 + matId(colour, mat);
+      const [dyed, dyedMat] = dye(colour, mat);
+      const to = alpha < 1 ? clear : solid, pen = bare ? [] : alpha < 1 ? clearLines : lines, c = rgb(dyed);
+      const shade = alpha < 1 ? alpha : 1 + matId(dyed, dyedMat);
       const corner = (p, side, y) => [p.x + n.x * side, y, p.y + n.y * side];
       const face = (p, q, r, s) => {
         const u = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], v = [s[0] - q[0], s[1] - q[1], s[2] - q[2]];
@@ -358,8 +415,9 @@
     /* A skin over a stack of closed rings, all of one length, each point with its own normal: cushions, rods
        and other rounded things. `inked` names the rings to outline, `ribs` the points to run a line up through. */
     function loft(rings, colour, { alpha = 1, mat, inked = [], ribs = [], caps = true } = {}) {
-      const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines, c = rgb(colour);
-      const shade = alpha < 1 ? alpha : 1 + matId(colour, mat), n = rings[0].length;
+      const [dyed, dyedMat] = dye(colour, mat);
+      const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines, c = rgb(dyed);
+      const shade = alpha < 1 ? alpha : 1 + matId(dyed, dyedMat), n = rings[0].length;
       const put = (v, normal) => { const m = normal || v.n; to.push(v.p[0], v.p[1], v.p[2], m[0], m[1], m[2], c[0], c[1], c[2], shade); };
       const face = (a, b, d, normal) => { put(a, normal); put(b, normal); put(d, normal); };
       for (let r = 0; r + 1 < rings.length; r++) for (let i = 0; i < n; i++) {
@@ -377,7 +435,8 @@
     }
     /* A flat leaf, its outline inked; seen from both sides. */
     function leaf(points, colour) {
-      const c = rgb(colour), shade = 1 + matId(colour, 'leaves');
+      const [dyed, dyedMat] = dye(colour, 'leaves');
+      const c = rgb(dyed), shade = 1 + matId(dyed, dyedMat);
       const centre = [0, 1, 2].map((k) => points.reduce((s, v) => s + v.p[k], 0) / points.length);
       points.forEach((v, i) => {
         const w = points[(i + 1) % points.length];
@@ -386,7 +445,7 @@
       });
     }
     const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
-    const api = { pane: '', panes: 0, handles: 0, shelves: null, face: null, prism, shell, mesh, verts, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
+    const api = { pane: '', areas: null, paint: null, role: '', panes: 0, handles: 0, shelves: null, face: null, prism, shell, mesh, verts, beam, loft, leaf, stroke, solid, clear, lines, clearLines, trimLines };
     /* Doors and drawers: note how much is drawn, draw the front, then swing or slide what was added. `h` is the
        hinge on the floor plan, `a` the way along the closed front and `n` the way out of it. */
     const all = [solid, clear, lines, clearLines, trimLines];
@@ -1231,7 +1290,10 @@
      typed height (or of "up to the ceiling") is stretched to it. A shape that does answer to it is left as drawn. */
   function sized(b3, el, ceiling) {
     const lists = listsOf(b3), from = lists.map((v) => v.length);
+    const outer = [b3.areas, b3.paint, b3.role];
+    [b3.areas, b3.paint, b3.role] = [b3.collect || (el.parts ? [] : null), el.parts || null, ''];
     thing(b3, el, ceiling);
+    [b3.areas, b3.paint, b3.role] = outer;
     if (el.cab === 'stacked' && /^(mud|closedlockers|shoewall|shoecupboard|broomcab)/.test(el.style || '')) return; // its top cupboard already reaches up
     if (el.reach) { stretchTo(lists, from, ceiling); return; }
     if (el.style === 'kshelf') return; // its height is the span of the boards; what stands on them rises above that
@@ -2386,7 +2448,23 @@
     return { ...mine, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid, clear, lines: join('lines'), clearLines: join('clearLines'), trimLines: join('trimLines'), min, max };
   }
 
-  const Mesh3D = { CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
+  /* The colour areas of one piece, as [{ key, name, hex, mat }], found by drawing it on its own. */
+  function colourAreas(el) {
+    const b3 = builder(), bare = { ...el, c: { x: 0, y: 0 } };
+    delete bare.parts;
+    b3.collect = [];
+    sized(b3, bare, 2.74);
+    const taken = new Map();
+    return b3.collect.map((a) => {
+      let name = a.role || `${colourName(a.base)}${STUFF[a.mat] || ''}`;
+      const n = (taken.get(name) || 0) + 1;
+      taken.set(name, n);
+      if (n > 1) name = `${name} ${n}`;
+      return { key: a.key, name, hex: a.base, mat: a.mat };
+    });
+  }
+
+  const Mesh3D = { colourAreas, CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;
