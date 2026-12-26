@@ -23,7 +23,7 @@
     const turns = pts.reduce((sum, p, i) => sum + G.cross(p, pts[(i + 1) % n]), 0) < 0 ? -1 : 1;
     const walls = pts.map((p, i) => {
       const u = G.unit(G.sub(pts[(i + 1) % n], p));
-      return { u, inward: { x: -u.y * turns, y: u.x * turns }, t: at(p.t, fallback) };
+      return { u, inward: { x: -u.y * turns, y: u.x * turns }, t: p.build === 'open' ? 0.001 : at(p.t, fallback) }; // an erased side has no body
     });
     const side = (sign) => {
       const out = walls.map(() => [null, null]);
@@ -239,6 +239,7 @@
       if (e === el || e.id === el.id || e.layer !== el.layer) continue;
       if (e.type === 'wall') out.push({ a: e.a, b: e.b, t: at(e.thick, fallback) });
       else if (e.type === 'room' && !e.zone) e.pts.forEach((q, i) => {
+        if (q.build === 'open') return;
         const line = M.wallLine(e, i);
         for (let k = 1; k < line.length; k++) out.push({ a: line[k - 1], b: line[k], t: at(q.t, fallback) });
       });
@@ -346,7 +347,73 @@
     return true;
   }
 
-  const Walls = { bodies, clearSpans, freeSpans, indoors, freeFaces, adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, setBuild, setHigh, targets, snapMeasure };
+  /* ---------- taking a wall away ----------
+     Two rooms side by side each have the wall between them, and walls can lie on top of one another. Erasing a
+     stretch of wall takes it out of all of them at once: a room keeps its floor and size and that side is left
+     open, and a separate wall is cut back to what is outside the stretch. Nothing new is ever added. */
+  const bare = ({ x, y }) => ({ x, y });
+  /* The part of c-d that lies along a-b, as distances from c, or null. */
+  function shared(a, b, c, d, reach) {
+    const u = G.unit(G.sub(b, a)), v = G.sub(d, c), long = G.len(v), far = G.dist(a, b);
+    if (long < 0.05 || far < 0.05 || Math.abs(G.cross(u, G.unit(v))) > 0.03) return null;
+    if ([c, d].some((p) => Math.abs(G.cross(u, G.sub(p, a))) > reach)) return null;
+    const s = G.dot(G.sub(c, a), u), e = G.dot(G.sub(d, a), u), lo = Math.max(0, Math.min(s, e)), hi = Math.min(far, Math.max(s, e));
+    if (hi - lo < 0.1) return null;
+    const from = e > s ? lo - s : s - hi, to = e > s ? hi - s : s - lo;
+    return { from: from < 0.08 ? 0 : from, to: to > long - 0.08 ? long : to, long };
+  }
+  const reachOf = (one, two, fallback) => Math.min(0.16, Math.max(0.06, (at(one, fallback) + at(two, fallback)) / 2));
+
+  /* `line` is [a, b]; `thick` its thickness. Returns the elements without that wall. */
+  function removeWall(elements, line, layer, thick, fallback) {
+    const [a, b] = line;
+    const next = elements.flatMap((el) => {
+      if (el.layer !== layer) return [el];
+      if (el.type === 'wall') {
+        const hit = shared(a, b, el.a, el.b, reachOf(thick, el.thick, fallback));
+        if (!hit) return [el];
+        const on = (d) => G.add(el.a, G.mul(G.unit(G.sub(el.b, el.a)), d));
+        return [[0, hit.from], [hit.to, hit.long]].filter(([p, q]) => q - p > 0.1)
+          .map(([p, q], i) => ({ ...el, ...(i ? { id: `${el.id}-b` } : {}), a: bare(on(p)), b: bare(on(q)) }));
+      }
+      if (el.type !== 'room' || el.zone) return [el];
+      let touched = false;
+      const pts = el.pts.flatMap((p, i) => {
+        const q = el.pts[(i + 1) % el.pts.length];
+        if (p.build === 'open') return [p];
+        if (p.arc) { // a curved side goes only when it is the very one
+          const same = (G.dist(p, a) < 0.05 && G.dist(q, b) < 0.05) || (G.dist(p, b) < 0.05 && G.dist(q, a) < 0.05);
+          touched = touched || same;
+          return [same ? { ...p, build: 'open' } : p];
+        }
+        const hit = shared(a, b, p, q, reachOf(thick, p.t, fallback));
+        if (!hit) return [p];
+        touched = true;
+        const on = (d) => ({ ...p, ...G.add(p, G.mul(G.unit(G.sub(q, p)), d)) });
+        const out = hit.from > 0 ? [p] : [];
+        out.push({ ...on(hit.from), build: 'open' });
+        if (hit.to < hit.long) out.push(on(hit.to));
+        return out;
+      });
+      return touched ? [{ ...el, pts }] : [el];
+    });
+    // doors and windows that were in it go too
+    return next.filter((e) => !(['door', 'sliding', 'opening', 'window'].includes(e.type) && e.layer === layer
+      && shared(a, b, e.a, e.b, reachOf(thick, undefined, fallback) + 0.05)));
+  }
+
+  /* A room has gone: separate walls lying wholly along its sides, with no other room there, go with it. */
+  function withoutRoomWalls(elements, room, fallback) {
+    if (room.zone) return elements;
+    const along = (wall, pts) => pts.some((p, i) => {
+      const hit = p.build !== 'open' && shared(p, pts[(i + 1) % pts.length], wall.a, wall.b, reachOf(p.t, wall.thick, fallback));
+      return hit && hit.from === 0 && hit.to === hit.long;
+    });
+    const others = elements.filter((e) => e.type === 'room' && !e.zone && e.id !== room.id && e.layer === room.layer);
+    return elements.filter((e) => !(e.type === 'wall' && e.layer === room.layer && along(e, room.pts) && !others.some((r) => along(e, r.pts))));
+  }
+
+  const Walls = { removeWall, withoutRoomWalls, bodies, clearSpans, freeSpans, indoors, freeFaces, adjoining, freeLengths, DEFAULT, wallLength, setWallLength, faces, ring, roomSizes, insideArea, thicknessAt, setThickness, setBuild, setHigh, targets, snapMeasure };
 
   if (node && module.exports) module.exports = Walls;
   else root.Walls = Walls;

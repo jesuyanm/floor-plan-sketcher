@@ -46,7 +46,7 @@
       const u = ((s % total) + total) % total, e = edges.find((x) => u <= x.from + x.long) || edges[edges.length - 1];
       return G.add(e.a, G.mul(G.sub(e.b, e.a), e.long ? (u - e.from) / e.long : 0));
     };
-    const taken = [];
+    const taken = edges.filter((e, i) => ring[i].build === 'open').map((e) => [e.from, e.from + e.long]); // no wall, no outlet wanted
     for (const o of openings) for (const e of edges) {
       const p = onEdge(o.a, e.a, e.b), q = onEdge(o.b, e.a, e.b);
       if (p.d <= 0.25 && q.d <= 0.25 && Math.abs(p.t - q.t) * e.long > 0.2) taken.push([e.from + Math.min(p.t, q.t) * e.long, e.from + Math.max(p.t, q.t) * e.long]);

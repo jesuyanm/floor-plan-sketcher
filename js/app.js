@@ -792,6 +792,9 @@
 
   function setBuild(value) {
     const picked = pickedWall(), el = only();
+    // taking a wall away is the same as erasing it, shared copies and all
+    if (value === 'open' && picked) { deleteWall(picked); return; }
+    if (value === 'open' && el && el.type === 'wall') { deleteSelected(); return; }
     const edge = picked ? { id: picked.el.id, index: picked.index } : el && el.type === 'wall' ? { id: el.id, index: 0 } : null;
     commit(W.setBuild(state.elements, thickTargets().map((e) => e.id), value, edge));
     refreshInspector();
@@ -3440,22 +3443,24 @@
     return { walls, name };
   }
 
-  /* Taking one wall out of a room leaves the others as separate walls. */
-  function deleteWall({ el: room, index, line }) {
-    const { walls, name } = wallsOf(room);
-    walls.splice(index, 1);
-    const rest = state.elements.filter((e) => e !== room).concat(walls, name);
-    const sides = rest.filter((e) => ['room', 'wall', 'curve'].includes(e.type) && e.layer === room.layer);
-    const under = (p) => sides.some((e) => M.distanceToEdges(p, M.outline(e), e.type === 'room') < 0.1);
-    // doors and windows go with it unless another wall is still there
-    const next = rest.filter((e) => !(['door', 'sliding', 'opening', 'window'].includes(e.type) && e.layer === room.layer
-      && M.distanceToEdges(G.mid(e.a, e.b), line, false) < 0.1 && !under(G.mid(e.a, e.b))));
-    const shared = under(G.mid(line[(line.length - 1) >> 1], line[line.length >> 1]));
+  /* Taking one wall out of a room leaves that side open; the room keeps its floor and its other walls. */
+  function deleteWall({ el: room, index }) {
+    const a = room.pts[index], b = room.pts[(index + 1) % room.pts.length];
+    const next = W.removeWall(state.elements, [a, b], room.layer, a.t, state.wallThickness);
     selected.clear();
     wallPick = null;
     commit(next);
     refreshInspector();
-    say(shared ? 'Removed from this room. The room next door still has that wall.' : 'Wall removed. Undo brings it back.');
+    say('Wall removed. Undo brings it back.');
+  }
+  /* What is left when these are deleted: a wall goes from everything that shares it, a room takes its own walls. */
+  function without(elements, gone) {
+    let next = elements.filter((e) => !gone.has(e.id));
+    for (const e of elements.filter((x) => gone.has(x.id))) {
+      if (e.type === 'wall') next = W.removeWall(next, [e.a, e.b], e.layer, e.thick, state.wallThickness);
+      else if (e.type === 'room') next = W.withoutRoomWalls(next, e, state.wallThickness);
+    }
+    return next;
   }
 
   $('sel-whole').addEventListener('click', () => { wallPick = null; refreshInspector(); draw(); });
@@ -4851,7 +4856,7 @@
     const wall = pickedWall();
     if (wall) { deleteWall(wall); return; }
     const gone = carried();
-    const next = state.elements.filter((e) => !gone.has(e.id));
+    const next = without(state.elements, gone);
     selected.clear();
     commit(next);
   }
@@ -4914,7 +4919,7 @@
       action.erased = true;
     }
     const gone = withNotes([hit.id]);
-    state.elements = state.elements.filter((e) => !gone.has(e.id));
+    state.elements = without(state.elements, gone);
     for (const id of gone) selected.delete(id);
     hoverId = null;
     changed();

@@ -840,6 +840,12 @@
     const mix = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k });
     const long = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
     const fill = { glass: '#d3e9f1', half: '#d8d5ce', halfglass: '#bcd9e4', halfslats: '#e2cba6', slatwall: '#e2cba6', slatscreen: '#ffffff', fluted: '#ffffff', marble: '#eeeae3' }[build];
+    if (build === 'open' && long >= 0.02) { // where a wall was taken away: a faint line to tap, to put it back
+      ctx.save();
+      ctx.setLineDash([line * 5, line * 5]); ctx.lineWidth = line; ctx.strokeStyle = 'rgba(29, 35, 38, 0.35)';
+      path(ctx, [mix(a[0], b[0], 0.5), mix(a[1], b[1], 0.5)]); ctx.stroke();
+      ctx.restore();
+    }
     if (!fill || long < 0.02) return;
     ctx.save();
     ctx.lineCap = 'butt';

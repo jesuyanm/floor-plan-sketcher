@@ -65,7 +65,7 @@
         const f = W.faces(M.ring(el), usual);
         // each side of a wall comes as its [start, end]
         f.inner.forEach(([from, to], i) => {
-          if (G.dist(from, to) > 0.02) out.push([from, to, f.outer[i][1], f.outer[i][0]]);
+          if (f.walls[i].t > 0.005 && G.dist(from, to) > 0.02) out.push([from, to, f.outer[i][1], f.outer[i][0]]);
         });
       } else if (el.type === 'wall') {
         const [one, two] = W.freeFaces(el, elements, usual);

@@ -2099,7 +2099,7 @@
     const strip = TRANSITIONS[zone.transition];
     if (strip) {
       // only where the area meets open floor, not where it runs along a wall
-      const walls = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length], p.t])
+      const walls = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length], p.t]).filter(([p]) => p.build !== 'open')
         : e.type === 'wall' ? [[e.a, e.b, e.thick]] : []));
       ring.forEach((a, i) => {
         const b = ring[(i + 1) % ring.length], mid = G.mid(a, b);
@@ -2161,6 +2161,7 @@
         const walls = el.double && up2.covered(el) ? height + up2.slab : roof;
         corners.forEach((p, i) => {
           const q = corners[(i + 1) % corners.length];
+          if (p.build === 'open') return;
           wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, walls, openings,
             !OUTSIDE.includes(kind), OUTSIDE.includes(kind) ? {} : trimOf(el), p.build, false, p.high);
         });
@@ -2235,7 +2236,7 @@
       const onPlan = (p) => ({ x: el.c.x + p.x * flip * cos - p.y * sin, y: el.c.y + p.x * flip * sin + p.y * cos });
       const last = plan.steps.filter((q) => q.k === Math.max(...plan.steps.map((o) => o.k)));
       const heads = last.map((q) => (q.left ? [q.left[q.left.length - 1], q.right[q.right.length - 1]].map(onPlan) : null)).filter(Boolean);
-      const near = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length]])
+      const near = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length]]).filter(([p]) => p.build !== 'open')
         : e.type === 'wall' ? [[e.a, e.b]] : []));
       const off = (m, p, q) => G.dist(m, G.projectOnSegment(m, p, q).point);
       const runs = outlineOf(plan.steps.map((o) => o.poly.map(onPlan)).filter(big)).filter(([p, q]) => {
@@ -2255,7 +2256,7 @@
         }
       }
       // a rail that stops just short of a wall leaves a slot to fall through, so it is carried on to the wall
-      const walls = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length], p.t || usual])
+      const walls = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length], p.t || usual]).filter(([p]) => p.build !== 'open')
         : e.type === 'wall' ? [[e.a, e.b, e.thick || usual]] : []));
       const toWall = (from, u) => walls.reduce((best, [a, b, t]) => {
         const d = G.sub(b, a), across = G.cross(u, d);
@@ -2273,7 +2274,7 @@
     }
     // a rail round a double-height opening, wherever this floor has no wall to stop you
     if (open.length) {
-      const near = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length]])
+      const near = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e).map((p, i, r) => [p, r[(i + 1) % r.length]]).filter(([p]) => p.build !== 'open')
         : e.type === 'wall' ? [[e.a, e.b]] : []));
       for (const ring of open) ring.forEach((a, i) => {
         const b = ring[(i + 1) % ring.length], middle = G.mid(a, b);
