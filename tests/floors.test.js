@@ -87,3 +87,35 @@ test('a countertop can be made thicker or thinner', () => {
   };
   assert.ok(lowest(0.08) < lowest(0.02) - 0.05);
 });
+
+test('matching stairs stack under and over, adding the floors they need', () => {
+  let n = 0;
+  const opts = { usual: 2.7, uid: () => `n${++n}`, newLayer: Model.newLayer };
+  const stair = { id: 's', layer: 't', ...Lib.make(Lib.ITEMS.find((i) => i.type === 'stairs'), { x: 0, y: 0 }) };
+  const state = { ...start(), elements: [room, stair] };
+
+  const under = Floors.stack(state, 's', 'under', opts);
+  assert.deepStrictEqual(under.added, ['Basement']);
+  assert.strictEqual(under.patch.floor, 'g'); // still drawing the same floor
+  const basement = under.patch.floors[0];
+  assert.deepStrictEqual(basement.elements.filter((e) => e.type === 'stairs').map((e) => e.c), [stair.c]);
+  assert.ok(Floors.stack({ ...state, ...under.patch }, 's', 'under', opts).already);
+
+  const over = Floors.stack(state, 's', 'over', opts);
+  assert.strictEqual(over.added.length, 2);
+  assert.strictEqual(over.patch.floors[1].elements.filter((e) => e.type === 'stairs').length, 1);
+});
+
+test('stairs going down get a flight going up over them, climbing the same way', () => {
+  let n = 0;
+  const opts = { usual: 2.7, uid: () => `n${++n}`, newLayer: Model.newLayer };
+  const made = Lib.make(Lib.ITEMS.find((i) => i.type === 'stairs'), { x: 0, y: 0 });
+  const stair = { id: 's', layer: 't', ...made, stair: { ...made.stair, down: true } };
+  const got = Floors.stack({ ...start(), elements: [room, stair] }, 's', 'over', opts);
+  assert.strictEqual(got.added.length, 0);
+  assert.strictEqual(got.made.stair.down, undefined);
+  const Stairs = require('../js/stairs.js');
+  Stairs.setCeiling(2.7, 2.7);
+  assert.deepStrictEqual(Stairs.layout(got.made).steps[0].poly, Stairs.layout(stair).steps[0].poly);
+  assert.strictEqual(Floors.stack({ ...start(), elements: [room, stair] }, 's', 'under', opts), null);
+});

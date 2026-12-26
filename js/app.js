@@ -938,6 +938,10 @@
     if (!stair) return;
     St.setCeiling(climb(), drop());
     const plan = St.layout(el), o = plan.o, form = plan.kind;
+    $('stair-stack-under').hidden = o.down;
+    $('stair-stack-over').textContent = o.down ? 'Add stairs going up over these' : 'Add matching stairs over these';
+    $('stair-stack-note').textContent = o.down ? 'Same shape, same spot, climbing from this floor to the one above.'
+      : 'Same shape, same spot, one floor down or up. A floor that is missing is added for you.';
     const size = (m) => (state.units === 'ft' ? `${(m / 0.0254).toFixed(1)} in` : `${(m * 100).toFixed(1)} cm`);
     const off = window.Checks.reachFault(el, el.stair && el.stair.down ? drop() : climb(), lengthText);
     const hard = [...St.faults(plan), ...(off ? [`These stairs are ${off}`] : [])].map((f) => ` ${f}`).join('');
@@ -1813,6 +1817,24 @@
   }
 
   $('stair-floor').addEventListener('click', askFloor);
+
+  /* One tap: the same flight on the level below or above, in the same spot. */
+  function stackStairs(where) {
+    const el = only();
+    if (!el || !window.Stairs.is(el)) return;
+    const got = Fl.stack(state, el.id, where, { usual: wallHeight(), uid: M.uid, newLayer: M.newLayer });
+    if (!got) return;
+    if (got.already) { say('There are already stairs in that spot.'); return; }
+    commit(got.patch.elements, got.patch.layers, got.patch);
+    renderFloors();
+    refreshInspector();
+    draw();
+    const floors = got.added.length ? ` ${got.added.join(' and ')} added.` : '';
+    const under = got.opened ? ' The top flight is now open underneath, so it does not block the one below.' : '';
+    say(`Stairs added on ${got.name}.${floors}${under} Press Undo to take it back.`);
+  }
+  $('stair-stack-under').addEventListener('click', () => stackStairs('under'));
+  $('stair-stack-over').addEventListener('click', () => stackStairs('over'));
 
   $('stair-suggest-use').addEventListener('click', () => { const next = stairFix; if (next) updateSelected(() => next); });
 

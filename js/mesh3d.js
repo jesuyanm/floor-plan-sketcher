@@ -2149,6 +2149,23 @@
     for (const el of openings) { b3.pane = el.glass || ''; filling(b3, el, height, hostOf(el, elements, usual)); }
     b3.pane = '';
     for (const zone of zones) area_(b3, up, zone, elements, height, usual, holes, rims, above);
+    /* A flight going up from this floor may sit right over the opening: the guard stops where its lower steps are,
+       so it never runs across them, and carries on where they are high enough to fall in under. */
+    const rising = St ? elements.filter((e) => e.c && St.is(e) && !(e.stair && e.stair.down)).map((el) => ({ el, plan: St.layout(el) })) : [];
+    const taken = (p) => {
+      const square = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: p.x + i * 0.07, y: p.y + j * 0.07 }));
+      return rising.some((w) => { const hit = St.under(w.el, w.plan, square); return hit && hit.high < 1.15; });
+    };
+    const clearOfStairs = (a, b) => {
+      if (!rising.length) return [[a, b]];
+      const n = Math.max(1, Math.ceil(G.dist(a, b) / 0.05)), at = (i) => G.add(a, G.mul(G.sub(b, a), i / n)), out = [];
+      for (let i = 0, from = -1; i <= n + 1; i++) {
+        const free = i <= n && !taken(at(i));
+        if (free && from < 0) from = i;
+        else if (!free && from >= 0) { if (G.dist(at(from), at(i - 1)) >= 0.2) out.push([at(from), at(i - 1)]); from = -1; }
+      }
+      return out;
+    };
     // the guard round a stair opening, to match the stairs: every side but where you step off, and where a wall is
     for (const way of ways) {
       const { el, plan } = way;
@@ -2191,7 +2208,7 @@
         const from = run[end], u = G.unit(G.sub(from, run[1 - end])), gap = toWall(from, u);
         if (gap > 0.02 && gap <= 0.6 && !meets(from, i)) runs[i][end] = G.add(from, G.mul(u, gap));
       }));
-      for (const [p, q] of runs) railing(b3, p, q, 0, plan.o.style);
+      for (const run of runs) for (const [p, q] of clearOfStairs(...run)) railing(b3, p, q, 0, plan.o.style);
     }
     // a rail round a double-height opening, wherever this floor has no wall to stop you
     if (open.length) {
@@ -2199,7 +2216,7 @@
         : e.type === 'wall' ? [[e.a, e.b]] : []));
       for (const ring of open) ring.forEach((a, i) => {
         const b = ring[(i + 1) % ring.length], middle = G.mid(a, b);
-        if (!near.some(([p, q]) => G.dist(middle, G.projectOnSegment(middle, p, q).point) < 0.3)) railing(b3, a, b, 0);
+        if (!near.some(([p, q]) => G.dist(middle, G.projectOnSegment(middle, p, q).point) < 0.3)) for (const [p, q] of clearOfStairs(a, b)) railing(b3, p, q, 0);
       });
     }
 

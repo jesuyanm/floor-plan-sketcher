@@ -82,6 +82,57 @@
     return patch(below ? [floor, ...floors] : [...floors, floor], floor.id);
   }
 
+  const isStair = (e) => e.type === 'stairs' || (e.type === 'furniture' && (e.style === 'lstairs' || e.style === 'winder'));
+
+  /* The same flight again, stacked: 'under' puts it on the floor below, arriving here; 'over' puts it on the
+     floor above, or, for stairs going down, on this floor going up. Floors that are needed are added, with the
+     walls of the one beside them, and the floor being drawn stays the same. */
+  function stack(state, id, where, { usual, uid, newLayer }) {
+    let floors = all(state, usual);
+    const here = state.floor || GROUND;
+    const stair = (state.elements || []).find((e) => e.id === id);
+    if (!stair || !isStair(stair)) return null;
+    const down = !!(stair.stair && stair.stair.down), added = [];
+    if (down && where === 'under') return null;
+    const grow = (below) => {
+      const next = add(patch(floors, here), { below, copy: true, usual, uid, newLayer });
+      floors = all(next, usual);
+      added.push(floors[below ? 0 : floors.length - 1].name);
+    };
+    let to = here;
+    if (where === 'under') {
+      if (indexOf(floors, here) === 0) grow(true);
+      to = floors[indexOf(floors, here) - 1].id;
+    } else if (!down) {
+      if (indexOf(floors, here) === floors.length - 1) grow(false);
+      to = floors[indexOf(floors, here) + 1].id;
+      // and somewhere for the new flight to arrive
+      if (indexOf(floors, to) === floors.length - 1) grow(false);
+    }
+    const target = floors[indexOf(floors, to)];
+    const taken = (list, goingDown) => list.some((e) => isStair(e) && !!(e.stair && e.stair.down) === goingDown
+      && Math.hypot(e.c.x - stair.c.x, e.c.y - stair.c.y) < 0.3);
+    // a flight going down drawn here is the same flight as one going up from below
+    if (taken(target.elements, false) || (where === 'under' && taken(floors[indexOf(floors, here)].elements, true))) return { already: true };
+    const copy = JSON.parse(JSON.stringify(stair));
+    delete copy.tall; // it climbs whatever its own floor needs
+    delete copy.original;
+    copy.id = uid();
+    copy.layer = target.active || (target.layers[0] && target.layers[0].id) || stair.layer;
+    if (down) {
+      // climbing the same way the one going down does
+      const { down: was, reverse, ...rest } = copy.stair;
+      copy.stair = reverse ? rest : { ...rest, reverse: true };
+    }
+    floors = floors.map((f) => (f.id === to ? { ...f, elements: [...f.elements, copy] } : f));
+    // whichever flight is on top must not be filled in to the floor, or it would block the one beneath
+    let opened = false;
+    const open = (e) => (e.stair && e.stair.under === 'closed' ? (opened = true, { ...e, stair: { ...e.stair, under: 'drywall' } }) : e);
+    const top = where === 'over' ? copy.id : id;
+    floors = floors.map((f) => ({ ...f, elements: f.elements.map((e) => (e.id === top ? open(e) : e)) }));
+    return { patch: patch(floors, here), name: target.name, added, opened, made: copy };
+  }
+
   /* The ground floor stays; any other floor can go. */
   function remove(state, id, usual) {
     const floors = all(state, usual);
@@ -104,7 +155,7 @@
   /* Every element on every floor of a saved plan. */
   const everything = (data) => [...(data.elements || []), ...(Array.isArray(data.floors) ? data.floors.flatMap((f) => (f && f.elements) || []) : [])];
 
-  const Floors = { GROUND, SLAB, slabOf, all, levels, climb, climbIn, drop, dropIn, switchTo, add, remove, set, everything, patch };
+  const Floors = { GROUND, SLAB, slabOf, all, levels, climb, climbIn, drop, dropIn, switchTo, add, stack, remove, set, everything, patch };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Floors;
   else root.Floors = Floors;
