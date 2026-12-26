@@ -925,6 +925,96 @@
       for (const z of [0.42, 0.54, 0.66, 0.78]) box(-hw + 0.03, -hd + 0.045, w - 0.06, 0.022, z, z + 0.075, C.wood);
       made(k, 0, -hd + 0.09, hd - 0.14, w - 0.16, 0.17, { cover: '#e4dccd', throwC: '#8f9b80', drop: 0.09 });
     },
+    /* ---------- more beds, first made for the queen mattress ---------- */
+    bedwing(k) { // a tall buttoned headboard with wings that wrap round the pillows, on short oak legs
+      const { hw, hd, w, h, C, pad, rod, taper, cloth } = k, c = cloth('#c9bfae');
+      for (const x of [-hw + 0.08, hw - 0.08]) for (const y of [-hd + 0.08, hd - 0.08]) taper(x, y, 0.09, C.darkwood);
+      pad(0, -hd + 0.06, w - 0.1, 0.09, 0.09, 1.3, c, { r: 0.035, roll: 0.03, mat: 'plain' });
+      for (const s of [-1, 1]) pad(s * (hw - 0.035), -hd + 0.14, 0.07, 0.28, 0.09, 1.3, c, { r: 0.03, roll: 0.025, mat: 'plain' });
+      const bw = w - 0.16, cols = 5, rows = 3;
+      // a button where the padded squares meet
+      for (let i = 1; i < cols; i++) for (let j = 1; j < rows; j++) {
+        const x = -bw / 2 + (i * bw) / cols, z = 0.6 + (j * 0.66) / rows;
+        rod([x, -hd + 0.14, z], [x, -hd + 0.178, z], 0.026, 0.016, lighten(c, 0.62));
+      }
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) pad(-bw / 2 + ((i + 0.5) * bw) / cols, -hd + 0.125, bw / cols - 0.006, 0.05, 0.6 + (j * 0.66) / rows, 0.6 + ((j + 1) * 0.66) / rows - 0.006, c, { r: 0.022, roll: 0.022, mat: 'plain' });
+      pad(0, 0.06, w - 0.02, h - 0.14, 0.09, 0.37, c, { r: 0.06, roll: 0.035, mat: 'plain' });
+      made(k, 0, -hd + 0.15, hd - 0.04, w - 0.12, 0.35, { cover: '#efebe2', throwC: '#8c7f6c' });
+    },
+    bedarch(k) { // an arched headboard of rounded upright channels
+      const { hw, hd, w, h, C, pad, taper, cloth } = k, c = cloth('#8f9b80');
+      for (const x of [-hw + 0.1, hw - 0.1]) for (const y of [-hd + 0.1, hd - 0.1]) taper(x, y, 0.08, C.wood);
+      const n = 9, each = w / n;
+      for (let i = 0; i < n; i++) {
+        const x = -hw + (i + 0.5) * each, lean = x / hw, top = 0.86 + 0.5 * Math.sqrt(Math.max(0, 1 - lean * lean));
+        pad(x, -hd + 0.06, each - 0.006, 0.09, 0.08, top, c, { r: each * 0.42, roll: 0.04, mat: 'plain' });
+      }
+      pad(0, 0.05, w, h - 0.12, 0.08, 0.34, c, { r: 0.09, roll: 0.05, mat: 'plain' });
+      made(k, 0, -hd + 0.11, hd - 0.04, w - 0.1, 0.32, { cover: '#f0ece3', throwC: '#c7a680' });
+    },
+    bedcane(k) { // a walnut frame with a curved rail over a woven cane headboard
+      const { hw, hd, w, h, box, C, rod, b3, world, taper } = k, T = softAt(k), walnut = '#75533a';
+      for (const x of [-hw + 0.045, hw - 0.045]) {
+        rod([x, -hd + 0.045, 0], [x, -hd + 0.045, 0.98], 0.03, 0.026, walnut);
+        taper(x, hd - 0.07, 0.17, walnut);
+      }
+      const arc = (x) => 0.98 + 0.17 * Math.sqrt(Math.max(0, 1 - (x / (hw - 0.045)) ** 2));
+      const pts = Array.from({ length: 13 }, (_, i) => { const x = (-1 + i / 6) * (hw - 0.045); return [x, -hd + 0.045, arc(x)]; });
+      T.tube(pts, 0.028, walnut, { sides: 10, steps: 36, mat: 'grain' });
+      box(-hw + 0.06, -hd + 0.035, w - 0.12, 0.022, 0.47, 0.52, walnut);
+      // the cane: a pale backing in narrow strips up to the rail, woven with a fine diamond
+      const n = 28, each = (w - 0.13) / n;
+      for (let i = 0; i < n; i++) { const x = -hw + 0.065 + i * each; box(x, -hd + 0.04, each, 0.012, 0.52, arc(x + each / 2) - 0.015, '#d8bd8e'); }
+      const x0 = -hw + 0.09, x1 = hw - 0.09;
+      for (const way of [1, -1]) for (let start = x0 - 0.5; start < x1 + 0.5; start += 0.075) {
+        let last = null;
+        for (let z = 0.53; z < 1.14; z += 0.04) {
+          const x = start + way * (z - 0.53), inside = x > x0 && x < x1 && z < arc(x) - 0.03;
+          const p = inside ? world(x, -hd + 0.054, z) : null;
+          if (p && last) b3.stroke(last, p);
+          last = p;
+        }
+      }
+      for (const s of [-1, 1]) box(s > 0 ? hw - 0.06 : -hw + 0.02, -hd + 0.07, 0.04, h - 0.12, 0.17, 0.33, walnut);
+      box(-hw + 0.02, hd - 0.075, w - 0.04, 0.04, 0.17, 0.33, walnut);
+      made(k, 0, -hd + 0.08, hd - 0.08, w - 0.11, 0.3, { cover: '#efe9dc', throwC: '#a5533a' });
+    },
+    bedsleigh(k) { // a dark wood sleigh bed, its head and foot curling away from the mattress
+      const { hw, hd, w, h, box, C } = k, T = softAt(k), wood = '#5c3b29';
+      for (const [end, tall, way] of [[-hd, 1.12, 1], [hd, 0.72, -1]]) {
+        const curve = (t) => ({ y: end + way * (0.2 - 0.15 * Math.sin((t * Math.PI) / 2)), z: 0.12 + (tall - 0.12) * t });
+        for (let i = 0; i < 8; i++) {
+          const a = curve(i / 8), b = curve((i + 1) / 8);
+          box(-hw + 0.05, Math.min(a.y, b.y) - 0.02, w - 0.1, Math.abs(a.y - b.y) + 0.04, a.z, b.z, wood);
+        }
+        const lip = curve(1);
+        T.tube([[-hw + 0.015, lip.y - way * 0.012, tall], [0, lip.y - way * 0.012, tall], [hw - 0.015, lip.y - way * 0.012, tall]], 0.045, wood, { sides: 14, steps: 6, mat: 'grain' });
+        for (const x of [-hw + 0.04, hw - 0.04]) {
+          T.tube([0, 0.25, 0.5, 0.75, 1].map((t) => [x, curve(t).y, curve(t).z]), 0.04, wood, { sides: 10, steps: 24, mat: 'grain' });
+          box(x - 0.04, end + way * 0.2 - 0.04, 0.08, 0.08, 0, 0.14, wood);
+        }
+      }
+      for (const s of [-1, 1]) box(s > 0 ? hw - 0.07 : -hw + 0.02, -hd + 0.2, 0.05, h - 0.4, 0.16, 0.42, wood);
+      made(k, 0, -hd + 0.21, hd - 0.21, w - 0.13, 0.34, { cover: '#efe9dc', throwC: '#8d3428' });
+    },
+    bedcanopy(k) { // four slim black posts joined round the top, with a low linen headboard
+      const { hw, hd, w, h, rod, pad, cloth } = k, black = '#2d2b29', x = hw - 0.02, y = hd - 0.02, top = 2.05;
+      for (const [a, b] of [[-x, -y], [x, -y], [x, y], [-x, y]]) rod([a, b, 0], [a, b, top], 0.018, 0.018, black);
+      for (const z of [0.3, top]) {
+        for (const a of [-x, x]) rod([a, -y, z], [a, y, z], 0.016, 0.016, black);
+        for (const b of [-y, y]) rod([-x, b, z], [x, b, z], 0.016, 0.016, black);
+      }
+      pad(0, -hd + 0.08, w - 0.12, 0.07, 0.42, 1.0, cloth('#d8cebd'), { r: 0.03, roll: 0.04, mat: 'plain' });
+      made(k, 0, -hd + 0.12, hd - 0.05, w - 0.09, 0.3, { cover: '#f0ece3', throwC: '#3f5c7a' });
+    },
+    bedcloud(k) { // a low, deep bed rounded on every edge, its headboard two plump cushions
+      const { hw, hd, w, h, C, pad, cloth } = k, c = cloth('#e3ded3');
+      pad(0, 0.03, w - 0.14, h - 0.2, 0, 0.05, C.black, { r: 0.01, roll: 0.004, mat: 'plain' });
+      pad(0, 0.02, w + 0.04, h - 0.06, 0.04, 0.34, c, { r: 0.16, roll: 0.11, mat: 'plain' });
+      pad(0, -hd + 0.09, w + 0.04, 0.16, 0.06, 0.6, c, { r: 0.07, roll: 0.07, mat: 'plain' });
+      for (const s of [-1, 1]) pad(s * (w / 4 + 0.005), -hd + 0.135, w / 2 + 0.005, 0.2, 0.46, 1.0, c, { r: 0.09, roll: 0.13, mat: 'plain' });
+      made(k, 0, -hd + 0.23, hd - 0.1, w - 0.16, 0.31, { cover: '#efebe2', throwC: '#b9a991', drop: 0.1 });
+    },
     /* ---------- stools and ottomans ---------- */
     tuftround(k) { tufted(k, { c: '#cdbda0', legs: k.C.wood }); },
     tuftvelvet(k) { tufted(k, { c: '#3f6355', legs: k.C.brass }); },

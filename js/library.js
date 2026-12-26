@@ -114,11 +114,15 @@
   item('California king bed', 'bed', 1.83, 2.13);
   item('Bunk bed', 'bed', 0.9, 2.0, { style: 'bunk', ...typed('bunk bed') });
   // more frames for the usual mattress sizes
-  for (const [size, w, d] of [['Twin', 0.99, 2.0], ['Double', 1.45, 2.0], ['King', 1.98, 2.1]]) {
+  for (const [size, w, d] of [['Twin', 0.99, 2.0], ['Double', 1.45, 2.0], ['Queen', 1.62, 2.12], ['King', 1.98, 2.1]]) {
     for (const [look, style] of [['white slatted headboard', 'bedslat'], ['oak panel headboard', 'bedpanel'], ['storage drawers', 'bedstore'],
       ['black metal frame', 'bedmetal'], ['fluted upholstered headboard', 'bedchannel'], ['low oak platform', 'bedlow']]) {
       item(`${size} bed, ${look}`, 'bed', w, d, { style, ...typed(`${size.toLowerCase()} bed|${look}`) });
     }
+  }
+  for (const [look, style] of [['buttoned wingback headboard', 'bedwing'], ['arched channel headboard', 'bedarch'], ['walnut and cane headboard', 'bedcane'],
+    ['dark wood sleigh frame', 'bedsleigh'], ['black canopy frame', 'bedcanopy'], ['low rounded cloud frame', 'bedcloud']]) {
+    item(`Queen bed, ${look}`, 'bed', 1.62, 2.12, { style, ...typed(`queen bed|${look}`) });
   }
   f('Day bed', 'daybed', 2.0, 0.95, 'daybed|day bed');
   f('Four-poster bed', 'fourposter', 1.7, 2.1, 'four poster');
@@ -2005,7 +2009,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'tall cabinet': 'pantry kpantry larder4 openlarder larderwall pantrywall ovenwall', 'island': 'kisland shakerisland waterfall ucounter turnisland',
     'range hood': 'hood khood oakhood chimneyhood flathood', 'backsplash': 'splashtile splashslab splashzellige splashvert', 'tiled wall': 'splashwall', 'vanity cabinet': 'legvanity roundvanity slabvanity', 'closet unit': 'closetlit', 'kitchen shelf': 'kshelf oakshelves',
     'range': 'range krange stove', 'cooktop': 'cooktop kcooktop', 'wall oven': 'walloven ktower oventower', 'countertop dishwasher': 'kdishtop',
-    'bed': 'daybed fourposter roundbed murphy bedslat bedpanel bedstore bedmetal bedchannel bedlow',
+    'bed': 'daybed fourposter roundbed murphy bedslat bedpanel bedstore bedmetal bedchannel bedlow bedwing bedarch bedcane bedsleigh bedcanopy bedcloud',
     'kids bed': 'crib toddler loft trundle stairbunk towerbunk', 'window seat': 'windowseat windowseatstore bayseat seatshelves banquette lbanquette nook',
     'sofa': 'usofa curvedsofa sofabed lowsofa2 lowsofa3 lowsectional highsofa highsofa2 leathersofa leathersectional',
     'armchair': 'recliner chaise swivel lowchair tallchair wingchair channelchair barrelchair woodlounge rocker beanbag',
