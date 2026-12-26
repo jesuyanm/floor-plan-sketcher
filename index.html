@@ -1097,6 +1097,14 @@
       <div id="sel-cloth-row" class="choice" hidden>
         <label>Upholstery <select id="sel-cloth"></select></label>
       </div>
+      <div id="sel-items-row" class="choice" hidden>
+        <span id="sel-items-name">Things on the shelves</span>
+        <div id="sel-items" class="pieces" role="group" aria-label="On the shelves now. Tap one to take it off."></div>
+        <p id="sel-items-note" class="note" role="status"></p>
+        <label>Add a thing <select id="sel-items-add"></select></label>
+        <button type="button" id="sel-items-clear">Clear the shelves</button>
+        <button type="button" id="sel-items-usual">Put the usual things back</button>
+      </div>
       <label id="sel-styled-row" class="row" hidden><input type="checkbox" id="sel-styled"> <span id="sel-styled-words">Books and art on the shelves</span></label>
       <div id="sel-parts-row" class="choice" hidden>
         <span id="sel-parts-name">Pieces</span>
@@ -1310,6 +1318,7 @@
   <script src="js/rugs.js"></script>
   <script src="js/lamps.js"></script>
   <script src="js/household.js"></script>
+  <script src="js/shelfitems.js"></script>
   <script src="js/interiors.js"></script>
   <script src="js/laundry.js"></script>
   <script src="js/kids.js"></script>

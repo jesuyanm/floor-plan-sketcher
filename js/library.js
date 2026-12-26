@@ -1614,6 +1614,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   }
   for (const [look, wood] of [['walnut', 'walnut'], ['pale oak', 'light'], ['white', 'white'], ['black', 'black']]) shelf(`Three ${look} floating shelves, 60 cm`, 0.6, { bracket: 'hidden', wood, count: 3 });
   shelf('Two floating oak shelves, 90 cm', 0.9, { bracket: 'hidden', count: 2 }, 0.42);
+  // shelves that come already holding things; each thing can be taken off or added to from the panel
+  for (const [name, w, words, unit, tall, items] of [
+    ["Kids' toy shelves, two white, 90 cm", 0.9, "toy shelf|kids shelf|nursery shelf|playroom shelf", { bracket: 'hidden', wood: 'white', count: 2 }, 0.42, ['teddy', 'rings', 'kidbooks', 'car', 'rocket', 'train']],
+    ['Bathroom shelves, three pale oak, 60 cm', 0.6, 'bathroom shelf|towel shelf|over the toilet', { bracket: 'hidden', wood: 'light', count: 3 }, 0.76, ['rolls', 'soap', 'towels', 'cotton', 'pothos', 'diffuser']],
+    ['Bedroom shelves, two walnut, 90 cm', 0.9, 'bedroom shelf|bedside shelf', { bracket: 'hidden', wood: 'walnut', count: 2 }, 0.42, ['bookstack', 'lamp', 'photo', 'succulent', 'box', 'candle']],
+  ]) f(name, 'kshelf', w, 0.28, `shelf|shelves|floating shelves|${words}`, { unit, lift: 1.4, tall, items });
   shelf('Single floating oak shelf, 1.2 m', 1.2, { bracket: 'hidden', count: 1 }, 0.05);
   shelf('Single oak shelf on brass brackets, 90 cm', 0.9, { bracket: 'brass', count: 1 }, 0.032);
   for (const [name, style] of [['marble slab', 'splashslab'], ['subway tile', 'splashtile'], ['zellige squares', 'splashzellige'], ['vertical ivory tile', 'splashvert']]) {
@@ -1942,6 +1948,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     if (entry.cab) base.cab = entry.cab;
     if (entry.front) base.front = entry.front;
     if (entry.unit) base.unit = { ...entry.unit };
+    if (entry.items) base.items = [...entry.items];
     if (entry.isle) base.isle = { ...entry.isle };
     if (entry.dine) base.dine = { ...entry.dine };
     if (entry.model) { base.model = entry.model; if (entry.tall) base.tall = entry.tall; }
@@ -2100,6 +2107,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     for (const key of ['unit', 'isle']) if (entry[key]) next[key] = { ...entry[key] };
     for (const key of ['leaf', 'leafColour', 'hardware', 'pull', 'sidelights', 'frame', 'winShape', 'winBars', 'winTrim', 'shutterColour', 'cabColour', 'cab', 'front', 'fill', 'noChairs', 'look']) if (entry[key]) next[key] = entry[key];
     next.item = entry.name;
+    if (entry.style !== 'kshelf') delete next.items; // the things you chose stay when one shelf is swapped for another
+    if (entry.items) next.items = [...entry.items];
     if (entry.real) return { ...next, ...make(entry, el.c), id: el.id, layer: el.layer, label: el.label, angle: el.angle, flip: el.flip };
     if (el.a) {
       if (LINES.includes(entry.type) && entry.type !== 'wall') next.side = el.side || -1;

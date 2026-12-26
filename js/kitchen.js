@@ -1807,8 +1807,20 @@
         rod([-hw + 0.012, hd - 0.012, top + 0.055], [hw - 0.012, hd - 0.012, top + 0.055], 0.006, 0.006, GOLD, { sides: 6 });
         for (const x of [-hw + 0.012, hw - 0.012]) rod([x, -hd + 0.012, top + 0.055], [x, hd - 0.012, top + 0.055], 0.006, 0.006, GOLD, { sides: 6 });
       }
-      if (el.styled !== false) dressed(t, -hw, hw, -hd, h, top, (i < n - 1 ? levels[i + 1] - z - thick : 0.34) - 0.03, i * 2 + Math.round(w * 7) + (s.seed || 0));
+      // what stands on a shelf you have chosen things for is drawn below, once all the boards are placed
+      if (!el.items && el.styled !== false) dressed(t, -hw, hw, -hd, h, top, (i < n - 1 ? levels[i + 1] - z - thick : 0.34) - 0.03, i * 2 + Math.round(w * 7) + (s.seed || 0));
     }
+    if (el.items) items().dress(t, el.items, boardsOf(levels, thick, w, s.bracket), -hd, hd);
+  }
+  const items = () => (typeof module !== 'undefined' && module.exports ? require('./shelfitems.js') : root.ShelfItems);
+  /* Each board's top, how much of it things can stand on, and the clear height above; the top one is open. */
+  const boardsOf = (levels, thick, w, bracket) => levels.map((z, i) => ({ z: z + thick, width: w - (bracket === 'rail' ? 0.06 : 0.02), room: i < levels.length - 1 ? levels[i + 1] - z - thick - 0.01 : 0.5 }));
+  /* What has no room on a shelf piece, so the panel can say so. */
+  function shelfSpace(el) {
+    const s = unitOf(el), n = Math.max(1, Math.min(6, s.count || 3)), total = el.tall > 0 ? el.tall : 0.76, z0 = el.lift > 0 ? 0 : 1.4;
+    const thick = s.bracket === 'hidden' || !s.bracket ? 0.05 : 0.032;
+    const levels = n > 1 ? D().spread(el, z0, z0 + total - thick, n - 1, true) : [z0];
+    return items().arrange(el.items || [], boardsOf(levels, thick, el.w, s.bracket), el.h);
   }
 
   const draws = { tapset: tapset('chrome', 'pulldown'), kitchentap: tapset('brass', 'goose'), blacktap: tapset('black', 'goose'), kshelf: shelves, kdishtop: dishtop, kfridge: fridge, kpantry: pantry, kbase: base, basecab: (t) => base({ ...t, s: { type: 'doors' } }), drawerbase: (t) => base({ ...t, s: { type: 'drawers' } }),
@@ -1888,7 +1900,7 @@
     }
   }
 
-  const Kitchen = { standard, insert, tools, DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner, seams, flush };
+  const Kitchen = { shelfSpace, standard, insert, tools, DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner, seams, flush };
   if (typeof module !== 'undefined' && module.exports) module.exports = Kitchen;
   else root.Kitchen = Kitchen;
 })(typeof window !== 'undefined' ? window : globalThis);

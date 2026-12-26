@@ -2793,7 +2793,8 @@
     if (!$('sel-front-row').hidden) $('sel-front').value = same('front');
     $('sel-cloth-row').hidden = !(chosen.length && chosen.every((el) => window.Redrawn.SOFT.includes(window.Redrawn.own(el)) || ((el.type === 'sofa' || el.type === 'furniture') && window.Redrawn.SOFT.includes(el.type === 'sofa' ? 'sofa' : el.style))));
     if (!$('sel-cloth-row').hidden) $('sel-cloth').value = same('upholstery');
-    $('sel-styled-row').hidden = !all(SHELVES);
+    $('sel-styled-row').hidden = !all(SHELVES) || (all(['kshelf']) && chosen.some((el) => el.items));
+    refreshThingsOn(all(['kshelf']) ? chosen : []);
     $('sel-styled-words').textContent = all(['kshelf']) ? 'Plates, jars and plants on the shelves' : 'Books and art on the shelves';
     $('sel-leaf-row').hidden = !(chosen.length && chosen.every((el) => el.type === 'door' && el.style !== 'garage' && el.style !== 'accordion' && el.style !== 'revolving'));
     const hung = chosen.length > 0 && chosen.every((el) => el.style === 'curtain' && ['drapes', 'rod'].includes((el.unit && el.unit.curtain && el.unit.curtain.kind) || 'drapes'));
@@ -2814,6 +2815,48 @@
     refreshCold(chosen);
     refreshDine(chosen);
   }
+
+  /* Choosing what stands on floating shelves, one thing at a time. */
+  function refreshThingsOn(chosen) {
+    const S = window.ShelfItems, el = chosen[0];
+    $('sel-items-row').hidden = !el;
+    if (!el) return;
+    const list = el.items || [], over = el.items ? window.Kitchen.shelfSpace(el).over : [];
+    const named = (key) => (S.LIST.find((i) => i.key === key) || { name: key }).name;
+    $('sel-items').replaceChildren(...list.map((key, n) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `${named(key)} ×`;
+      b.setAttribute('aria-label', `Take off ${named(key)}`);
+      b.addEventListener('click', () => setItems(list.filter((_, i) => i !== n)));
+      return b;
+    }));
+    $('sel-items-note').textContent = over.length ? `No room for: ${over.map(named).join(', ')}. Make the shelf wider, add a board or space them further apart.`
+      : !el.items ? 'These are the usual things. Add one to choose your own.' : list.length ? '' : 'The shelves are empty.';
+    const add = $('sel-items-add');
+    if (!add.options.length) {
+      add.appendChild(new Option('Choose a thing…', ''));
+      for (const group of [...new Set(S.LIST.map((i) => i.group))]) {
+        const g = document.createElement('optgroup');
+        g.label = group;
+        g.append(...S.LIST.filter((i) => i.group === group).map((i) => new Option(i.name, i.key)));
+        add.appendChild(g);
+      }
+    }
+    add.value = '';
+    $('sel-items-usual').hidden = !el.items;
+    $('sel-items-clear').hidden = !!el.items && !el.items.length;
+  }
+  function setItems(items) {
+    updateSelected((el) => {
+      const { items: had, ...rest } = el;
+      return items ? { ...rest, items } : rest;
+    });
+    refreshInspector();
+  }
+  $('sel-items-add').addEventListener('change', (e) => { const el = lead(); if (el && e.target.value) setItems([...(el.items || []), e.target.value]); });
+  $('sel-items-clear').addEventListener('click', () => setItems([]));
+  $('sel-items-usual').addEventListener('click', () => setItems(null));
 
   /* Handles, cabinet texture and the spacing of shelves. */
   const HW = [['sel-pull-style', 'pullStyle'], ['sel-pull-size', 'pullSize'], ['sel-pull-at', 'pullAt'], ['sel-pull-texture', 'pullTexture'], ['sel-pulls', 'pulls'], ['sel-cab-mat', 'cabMat']];

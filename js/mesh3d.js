@@ -1234,6 +1234,7 @@
     thing(b3, el, ceiling);
     if (el.cab === 'stacked' && /^(mud|closedlockers|shoewall|shoecupboard|broomcab)/.test(el.style || '')) return; // its top cupboard already reaches up
     if (el.reach) { stretchTo(lists, from, ceiling); return; }
+    if (el.style === 'kshelf') return; // its height is the span of the boards; what stands on them rises above that
     if (String(el.style || '').startsWith('splash')) return; // a backsplash works out its own height
     // cupboards keep the height of their body, with the moulding above it, so neighbours of one height line up;
     // one finished to the ceiling must not be squashed back down to that height
