@@ -43,3 +43,12 @@ test('a bed with one clear stretch beside it is not called blocked', () => {
   const room = { type: 'room', label: 'Bedroom', pts: [{ x: 0.8, y: 0 }, { x: 3.2, y: 0 }, { x: 3.2, y: 3 }, { x: 0.8, y: 3 }] };
   assert.ok(!ask([room, bed, desk]).some((w) => /either side/.test(w.text)));
 });
+
+test('a 24 in folding closet door passes, and a door too low does not', () => {
+  const room = { type: 'room', label: 'Bedroom', pts: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }] };
+  const door = (more) => ({ id: 'd', type: 'door', a: { x: 1, y: 3 }, b: { x: 1 + 26 * 0.0254, y: 3 }, side: -1, ...more });
+  const says = (d) => ask([room, d]).map((w) => w.text).filter((t) => /this door is/i.test(t));
+  assert.strictEqual(says(door({ style: 'bifold' })).length, 0);
+  assert.strictEqual(says(door({})).length, 1);
+  assert.ok(says(door({ style: 'bifold', tall: 1.9 })).some((t) => /high/.test(t)));
+});

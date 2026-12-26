@@ -226,10 +226,11 @@
         const u0 = G.unit(G.sub(door.b, door.a)), mid = G.mid(door.a, door.b);
         const sides = [0.25, -0.25].map((k) => roomOf({ x: mid.x - u0.y * k, y: mid.y + u0.x * k }, rooms)).filter(Boolean).map((r) => (wet.includes(r) ? `bathroom ${r.name}` : r.name));
         const size = M.doorSize(door), has = (words) => sides.some((name) => words.test(name));
-        const [least, what] = has(/bath|wash|powder|ensuite|shower|toilet|\bwc\b|walk.?in|closet|pantry/i) ? [0.61, 'a bathroom or closet door']
+        const [least, what] = door.style === 'bifold' || has(/bath|wash|powder|ensuite|shower|toilet|\bwc\b|walk.?in|closet|pantry/i) ? [0.61, 'a bathroom or closet door'] // folding doors front closets
           : has(/utility|mechanical|furnace|laundry/i) || door.sidelights > 0 || door.pull === 'bar' ? [0.81, 'an entrance or utility room door'] : [0.76, 'a room door'];
         const inches = least === 0.61 ? 24 : least === 0.76 ? 30 : 32; // the standard door that passes
         if (size < least - 0.004) warn(`this door is ${len(size)} wide. Code asks at least ${len(least)} for ${what}.`, mid, roomOf(mid, rooms), 'code', { id: door.id, inches });
+        if (door.tall > 0 && door.tall < 1.975) warn(`this door is ${len(door.tall)} high. Code asks at least ${len(1.98)}.`, mid, roomOf(mid, rooms), 'code');
       }
       if (width < 0.2) continue;
       const u = G.unit(G.sub(door.b, door.a)), n = { x: -u.y, y: u.x }, side = door.side || 1;
