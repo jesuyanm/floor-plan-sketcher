@@ -308,7 +308,9 @@
     }
     if (el.type !== 'wall') return null;
     const joined = elements.some((e) => e !== el && e.layer === el.layer
-      && (e.type === 'wall' ? [e.a, e.b] : e.type === 'room' ? e.pts : []).some((q) => same(q, el.a) || same(q, el.b)));
+      && ((e.type === 'wall' ? [e.a, e.b] : e.type === 'room' ? e.pts : []).some((q) => same(q, el.a) || same(q, el.b))
+        // or it lies along a side of a room, so pushing it pushes that side
+        || (e.type === 'room' && e.pts.some((q, i) => !q.arc && [el.a, el.b].every((end) => G.projectOnSegment(end, q, e.pts[(i + 1) % e.pts.length]).distance < 0.1)))));
     return joined ? { id: el.id, index: 0 } : null;
   }
 
@@ -375,14 +377,75 @@
     };
     const na = moved(a, b), nb = moved(b, a);
     const follow = (q) => (same(q, a) ? { ...q, ...na } : same(q, b) ? { ...q, ...nb } : q);
+
+    // where a point sits against the wall being pushed: how far along it, and how far off its line
+    const straight = !(el.type === 'room' && el.pts[edge.index].arc);
+    const length = G.dist(a, b);
+    const place = (q) => { const r = G.sub(q, a); return { s: G.dot(r, u), off: Math.abs(G.cross(u, r)) }; };
+    const along = (q) => { const { s, off } = place(q); return off < 0.1 && s > -0.05 && s < length + 0.05; };
+    const slide = (q) => (same(q, a) ? { ...q, ...na } : same(q, b) ? { ...q, ...nb } : { ...q, x: q.x + shift.x, y: q.y + shift.y });
+
+    /* A room keeps square walls. Every corner along the pushed wall travels with it,
+       and where the room's own wall carries on past an end, it takes a step there. */
+    const reshape = (room) => {
+      const n0 = room.pts.length;
+      const pts = [];
+      let now = null; // where the pushed side of this room ended up
+      room.pts.forEach((p, i) => {
+        const next = room.pts[(i + 1) % n0], before = room.pts[(i + n0 - 1) % n0];
+        const here = place(p);
+        // is the side to `other` on the pushed wall's line, and does it go past the end that p is at?
+        const runs = (other, arc) => !arc && place(other).off < 0.1;
+        const past = (other, arc) => runs(other, arc) && ((here.s < 0.05 && place(other).s < -0.05) || (here.s > length - 0.05 && place(other).s > length + 0.05));
+        const into = (other, arc) => runs(other, arc) && !past(other, arc)
+          && Math.min(length, Math.max(here.s, place(other).s)) - Math.max(0, Math.min(here.s, place(other).s)) > 0.05;
+        const { arc, ...flat } = p;
+        if (!along(p)) pts.push(p);
+        else {
+          const outBack = past(before, before.arc), outOn = past(next, p.arc);
+          if (!outBack && !outOn) pts.push(slide(p));
+          else if (outBack && into(next, p.arc)) pts.push({ ...flat }, slide(p));
+          else if (outOn && into(before, before.arc)) pts.push(slide(flat), p);
+          else pts.push(p); // the corner belongs to the wall that carries on, which stays
+        }
+        // a side that runs on past an end without a corner there gets one, and the step
+        if (p.arc || place(p).off >= 0.1 || place(next).off >= 0.1) return;
+        const from = place(p).s, to = place(next).s;
+        if (Math.min(length, Math.max(from, to)) - Math.max(0, Math.min(from, to)) < 0.2) return;
+        const ends = [0, length].filter((s) => s > Math.min(from, to) + 0.05 && s < Math.max(from, to) - 0.05);
+        if (from > to) ends.reverse();
+        for (const s of ends) {
+          const stay = { ...flat, ...G.add(p, G.mul(G.sub(next, p), (s - from) / (to - from))) };
+          const gone = { ...stay, x: stay.x + shift.x, y: stay.y + shift.y };
+          const entering = (from < to) === (s === 0);
+          pts.push(...(entering ? [stay, gone] : [gone, stay]));
+        }
+      });
+      if (pts.length === n0 && pts.every((q, i) => q === room.pts[i])) return room;
+      // a step pushed back flush leaves two corners in one place
+      const tidy = pts.filter((q, i) => G.dist(q, pts[(i + 1) % pts.length]) > 0.01);
+      const out = tidy.length >= 3 ? tidy : pts;
+      if (room === el) {
+        const on = (q) => Math.abs(G.cross(u, G.sub(q, na))) < 0.02;
+        now = out.findIndex((q, i) => on(q) && on(out[(i + 1) % out.length]) && G.dist(q, na) < 0.05);
+        if (now >= 0) edge.now = now;
+      }
+      return { ...room, pts: out };
+    };
+
+    edge.now = edge.index;
+    if (Math.abs(travel) < 1e-9) return elements;
     return elements.map((e) => {
       if (e.layer !== el.layer) return e;
       if (e.type === 'room') {
+        if (straight) return reshape(e);
         const pts = e.pts.map(follow);
         return pts.some((q, i) => q !== e.pts[i]) ? { ...e, pts } : e;
       }
       if (e.type === 'wall') {
-        const p = follow(e.a), q = follow(e.b);
+        // a wall that ends partway along the pushed one stays joined to it
+        const carry = (end) => (straight && along(end) ? slide(end) : follow(end));
+        const p = carry(e.a), q = carry(e.b);
         return p === e.a && q === e.b ? e : { ...e, a: p, b: q };
       }
       if (OPENINGS.includes(e.type) && [e.a, e.b].every((q) => onLine(q, el.type === 'room' ? M.wallLine(el, edge.index) : [a, b]))) {

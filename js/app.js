@@ -4869,7 +4869,11 @@
     let d = { x: ARROWS[key][0] * step, y: ARROWS[key][1] * step };
     const wall = pickedWall();
     let next, ids = null;
-    if (wall) next = E.pushEdge(state.elements, { id: wall.el.id, index: wall.index }, d, 1e-4, 1e-4, 0);
+    if (wall) {
+      const edge = { id: wall.el.id, index: wall.index };
+      next = E.pushEdge(state.elements, edge, d, 1e-4, 1e-4, 0);
+      wallPick = { id: edge.id, index: edge.now ?? edge.index };
+    }
     else {
       ids = carried();
       const lone = only();
@@ -5224,8 +5228,14 @@
           refreshInspector();
         }
       }
-      if (action.edge) { state.elements = E.pushEdge(action.elements, action.edge, d, state.snap, fineStep(), gridReach(),
-          snapFeel().hug ? { reach: within(snapFeel().hug), thickness: state.wallThickness } : null); draw(); return; }
+      if (action.edge) {
+        state.elements = E.pushEdge(action.elements, action.edge, d, state.snap, fineStep(), gridReach(),
+          snapFeel().hug ? { reach: within(snapFeel().hug), thickness: state.wallThickness } : null);
+        // a step put into a wall shifts the count of the sides after it
+        wallPick = { id: action.edge.id, index: action.edge.now ?? action.edge.index };
+        draw();
+        return;
+      }
       // what rides on something else that is moving follows it, so it does not count as moving on its own
       const leads = [...action.originals.values()].filter((e) => !(e.sits && action.originals.has(e.sits)));
       const lone = leads.length === 1 ? leads[0] : null;
