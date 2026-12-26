@@ -9,12 +9,18 @@
   const Household = node ? require('./household.js') : root.Household;
   const { tools, own, oblong, level } = Interiors.bits;
 
+  const D = () => (node ? require('./detail3d.js') : root.Detail3D);
   const IN = 0.0254, TAU = Math.PI * 2;
   const OAK = '#cda67a', OAK_DARK = '#a98159', GREIGE = '#c3bbae', WHITE = '#efece5', SAGE = '#98a08a', BLACK = '#2b2a28';
   const CUSHION = '#a9a8a4', STEEL = '#b9bec2', WICKER = '#b98f5c', INSIDE = '#8a6a4a';
 
   const openness = (el) => (el.open > 0 ? Math.min(100, el.open) / 100 : 0);
   const paint = (el, usual) => ((el.unit || {}).paint ? el.unit.paint : usual);
+  const tallOf = (el, inches) => (el.tall > 0 ? el.tall : inches * IN);
+  /* What the panel can change inside a piece: where the closet rod hangs and whether the things are shown. */
+  const bare = (el) => el.bare === true;
+  const rodHigh = (el, usual, top) => Math.min(top - 0.12, Math.max(0.5, el.rod > 0 ? el.rod : usual));
+  const rodDeep = (el, hd) => Math.max(-hd + 0.09, Math.min(hd - 0.09, -0.02 + (el.rodOut || 0)));
 
   /* A board with its edges eased. */
   function board(t, x0, y0, z0, x1, y1, z1, c, { r = 0.004, mat = 'grain', ink = true } = {}) {
@@ -92,53 +98,93 @@
     for (let i = 0; i < n; i++) board(t, x0 + i * each + 0.01, y + 0.032, z0, x0 + (i + 1) * each - 0.01, y + 0.048, z1, c);
   }
 
-  /* The wall in the picture: open end shelves, a two-door wardrobe over four drawers, and a bench bay with a
-     slatted back, hooks, two drawers and shoe cubbies. It lays itself out to whatever width it is given. */
-  function mudwall(kit) {
-    const t = tools(kit), { hw, hd, w, el } = kit, wood = own(el, OAK), fronts = paint(el, GREIGE), H = el.tall > 0 ? el.tall : 90 * IN;
-    const pull = openness(el), y0 = -hd, y1 = hd, s = 0.022, plinth = 0.08, top = H - s;
-    const side = w >= 1.9 ? 0.22 : 0, a = -hw + side, wide = w * (side ? 0.46 : 0.45), b = -hw + wide + side * 0.6;
-    board(t, -hw, y0, 0, hw, y1 - 0.012, plinth, wood);
-    board(t, -hw, y0, top, hw, y1, H, wood);
-    for (const x of [-hw, hw - s, b, ...(side ? [a - s] : [])]) board(t, x, y0, plinth, x + s, y1 - (x === b ? 0 : 0.002), top, wood);
-    board(t, -hw + s, y0, plinth, b, y0 + 0.026, top, wood, { ink: false });
-    if (side) { // the open shelves at the end
-      for (const z of [1.2, 1.78]) board(t, -hw + s, y0 + 0.012, z, a - s, y1 - 0.015, z + s, wood);
-      basket(t, (-hw + a) / 2, -0.01, 1.222, side * 0.36, hd * 0.6, 0.2);
-      basket(t, (-hw + a) / 2, -0.01, plinth, side * 0.36, hd * 0.6, 0.26);
+  /* The wall in the picture, as one piece or as the three it is made of: open end shelves, a two-door wardrobe over
+     drawers, and a bench bay with a slatted back, hooks, two drawers and shoe cubbies. Each lays itself out to
+     whatever width it is given. */
+  const S = 0.022, PLINTH = 0.08;
+  const carcass = (t, x0, x1, y0, y1, H, wood) => {
+    board(t, x0, y0, 0, x1, y1 - 0.012, PLINTH, wood);
+    board(t, x0, y0, H - S, x1, y1, H, wood);
+    for (const x of [x0, x1 - S]) board(t, x, y0, PLINTH, x + S, y1 - 0.002, H - S, wood);
+    board(t, x0 + S, y0, PLINTH, x1 - S, y0 + 0.026, H - S, wood, { ink: false });
+  };
+
+  /* Open shelves: as many as are asked for, at the spacing typed, with baskets and a few things on them. */
+  function endShelves(t, el, x0, x1, hd, H, wood) {
+    const levels = D().spread(el, PLINTH, H - S, 3), wide = x1 - x0, mid = (x0 + x1) / 2;
+    levels.slice(1, -1).forEach((z) => board(t, x0, -hd + 0.012, z - S / 2, x1, hd - 0.015, z + S / 2, wood));
+    if (bare(el) || wide < 0.12) return;
+    for (let i = 0; i + 1 < levels.length; i++) {
+      const z = levels[i] + (i ? S / 2 : 0), room = levels[i + 1] - z - S;
+      if (room < 0.14) continue;
+      basket(t, mid, -0.01, z, wide * 0.4, hd * 0.6, Math.min(i ? 0.2 : 0.26, room - 0.04), i % 2 ? '#c9b391' : WICKER);
     }
-    /* the wardrobe: inside it a shelf, a rail of coats; the drawers below */
-    const wx0 = a, wx1 = b, zd = 0.72, mid = (wx0 + wx1) / 2, two = wx1 - wx0 > 0.6;
-    board(t, wx0, y0 + 0.012, zd - s, wx1, y1 - 0.025, zd, wood);
-    board(t, wx0, y0 + 0.012, 1.86, wx1, y1 - 0.04, 1.86 + s, wood);
-    t.T.tube([[wx0, -0.02, 1.78], [wx1, -0.02, 1.78]], 0.013, STEEL, { sides: 10, steps: 2, mat: 'metal' });
-    if (pull > 0) {
-      for (let x = wx0 + 0.16, i = 0; x < wx1 - 0.14; x += 0.2, i++) coat(t, x, -0.08, 1.75, ['#6f7f86', '#b9a88a', '#4a4f46', '#a5533a'][i % 4], 0.85);
-      basket(t, mid - (wx1 - wx0) * 0.22, -0.01, 1.882, (wx1 - wx0) * 0.18, hd * 0.6, 0.22);
+  }
+
+  /* Inside: a shelf, a rail of coats at the height and depth chosen; drawers below, doors in front. */
+  function wardrobeBay(t, el, x0, x1, hd, H, wood, fronts) {
+    const y1 = hd, y0 = -hd, pull = openness(el), top = H - S, zd = 0.72, mid = (x0 + x1) / 2, two = x1 - x0 > 0.6;
+    const rod = rodHigh(el, 1.78, top), ry = rodDeep(el, hd), over = rod + 0.08;
+    board(t, x0, y0 + 0.012, zd - S, x1, y1 - 0.025, zd, wood);
+    if (top - over > 0.08) board(t, x0, y0 + 0.012, over, x1, y1 - 0.04, over + S, wood);
+    t.T.tube([[x0, ry, rod], [x1, ry, rod]], 0.013, STEEL, { sides: 10, steps: 2, mat: 'metal' });
+    if (pull > 0 && !bare(el)) {
+      const long = Math.min(0.85, rod - zd - 0.1);
+      if (long > 0.3) for (let x = x0 + 0.16, i = 0; x < x1 - 0.14; x += 0.2, i++) coat(t, x, ry - 0.06, rod - 0.03, ['#6f7f86', '#b9a88a', '#4a4f46', '#a5533a'][i % 4], long);
+      if (top - over > 0.28) basket(t, mid - (x1 - x0) * 0.22, -0.01, over + S, (x1 - x0) * 0.18, hd * 0.6, 0.22);
     }
-    const cols = two ? [[wx0, mid], [mid, wx1]] : [[wx0, wx1]], half = plinth + (zd - plinth) / 2;
-    cols.forEach(([x0, x1], i) => {
-      drawer(t, x0, x1, plinth, half, y1, fronts, pull, (y, z) => shoes(t, x0 + 0.04, x1 - 0.04, y, z, i, false));
-      drawer(t, x0, x1, half, zd, y1, fronts, pull);
-      door(t, i === 0 && two ? x0 : x1, i === 0 && two ? 1 : -1, x1 - x0, zd, top, y1, fronts, pull * 1.75, { pullAt: 1.12 });
+    const cols = two ? [[x0, mid], [mid, x1]] : [[x0, x1]], half = PLINTH + (zd - PLINTH) / 2;
+    cols.forEach(([a, b], i) => {
+      drawer(t, a, b, PLINTH, half, y1, fronts, pull, bare(el) ? null : (y, z) => shoes(t, a + 0.04, b - 0.04, y, z, i, false));
+      drawer(t, a, b, half, zd, y1, fronts, pull);
+      door(t, i === 0 && two ? a : b, i === 0 && two ? 1 : -1, b - a, zd, top, y1, fronts, pull * 1.75, { pullAt: 1.12 });
     });
-    /* the bench bay */
-    const bx0 = b + s, bx1 = hw - s, soffit = H - 0.23, seat = 0.45, dz = 0.31;
-    board(t, bx0, y0, soffit, bx1, y1 - 0.02, soffit + s, wood);
-    board(t, bx0, y1 - 0.04, soffit + s, bx1, y1 - 0.018, top, wood);
-    slats(t, bx0, bx1, y0, seat, soffit, wood);
-    for (let y = y0 + 0.09; y < y1 - 0.08; y += 0.085) t.T.line([bx1 - 0.001, y, seat], [bx1 - 0.001, y, soffit]); // the boarded end
-    const n = Math.max(2, Math.floor((bx1 - bx0 - 0.08) / 0.11));
-    for (let i = 0; i < n; i++) hook(t, bx0 + 0.04 + ((i + 0.5) * (bx1 - bx0 - 0.08)) / n, y0 + 0.048, 62 * IN);
-    board(t, bx0, y0 + 0.012, seat - s, bx1, y1, seat, wood);
-    board(t, bx0, y0 + 0.012, dz - s, bx1, y1 - 0.025, dz, wood);
-    const centre = (bx0 + bx1) / 2;
-    board(t, centre - s / 2, y0 + 0.012, plinth, centre + s / 2, y1 - 0.002, seat - s, wood);
-    for (const [i, [x0, x1]] of [[bx0, centre - s / 2], [centre + s / 2, bx1]].entries()) {
-      drawer(t, x0, x1, dz, seat - s, y1, wood, pull);
-      shoes(t, x0 + 0.02, x1 - 0.02, y1 - 0.16, plinth, i * 3 + 2, true);
+  }
+
+  function benchBay(t, el, x0, x1, hd, H, wood) {
+    const y0 = -hd, y1 = hd, pull = openness(el), top = H - S, soffit = H - 0.23, seat = 0.45, dz = 0.31, centre = (x0 + x1) / 2;
+    const hooks = Math.min(soffit - 0.12, Math.max(seat + 0.35, el.rod > 0 ? el.rod : 62 * IN));
+    board(t, x0, y0, soffit, x1, y1 - 0.02, soffit + S, wood);
+    board(t, x0, y1 - 0.04, soffit + S, x1, y1 - 0.018, top, wood);
+    slats(t, x0, x1, y0, seat, soffit, wood);
+    for (let y = y0 + 0.09; y < y1 - 0.08; y += 0.085) t.T.line([x1 - 0.001, y, seat], [x1 - 0.001, y, soffit]); // the boarded end
+    const n = Math.max(2, Math.floor((x1 - x0 - 0.08) / 0.11));
+    for (let i = 0; i < n; i++) hook(t, x0 + 0.04 + ((i + 0.5) * (x1 - x0 - 0.08)) / n, y0 + 0.048, hooks);
+    board(t, x0, y0 + 0.012, seat - S, x1, y1, seat, wood);
+    board(t, x0, y0 + 0.012, dz - S, x1, y1 - 0.025, dz, wood);
+    board(t, centre - S / 2, y0 + 0.012, PLINTH, centre + S / 2, y1 - 0.002, seat - S, wood);
+    for (const [i, [a, b]] of [[x0, centre - S / 2], [centre + S / 2, x1]].entries()) {
+      drawer(t, a, b, dz, seat - S, y1, wood, pull);
+      if (!bare(el)) shoes(t, a + 0.02, b - 0.02, y1 - 0.16, PLINTH, i * 3 + 2, true);
     }
-    cushion(t, bx0 + 0.008, bx1 - 0.008, y0 + 0.035, y1 - 0.008, seat, CUSHION);
+    cushion(t, x0 + 0.008, x1 - 0.008, y0 + 0.035, y1 - 0.008, seat, CUSHION);
+  }
+
+  function mudwall(kit) {
+    const t = tools(kit), { hw, hd, w, el } = kit, wood = own(el, OAK), fronts = paint(el, GREIGE), H = tallOf(el, 90);
+    const side = w >= 1.9 ? 0.22 : 0, a = -hw + side, b = -hw + w * (side ? 0.46 : 0.45) + side * 0.6;
+    board(t, -hw, -hd, 0, hw, hd - 0.012, PLINTH, wood);
+    board(t, -hw, -hd, H - S, hw, hd, H, wood);
+    for (const x of [-hw, hw - S, b, ...(side ? [a - S] : [])]) board(t, x, -hd, PLINTH, x + S, hd - (x === b ? 0 : 0.002), H - S, wood);
+    board(t, -hw + S, -hd, PLINTH, b, -hd + 0.026, H - S, wood, { ink: false });
+    if (side) endShelves(t, el, -hw + S, a - S, hd, H, wood);
+    wardrobeBay(t, el, a, b, hd, H, wood, fronts);
+    benchBay(t, el, b + S, hw - S, hd, H, wood);
+  }
+  function mudshelf(kit) {
+    const t = tools(kit), { hw, hd, el } = kit, wood = own(el, OAK), H = tallOf(el, 90);
+    carcass(t, -hw, hw, -hd, hd, H, wood);
+    endShelves(t, el, -hw + S, hw - S, hd, H, wood);
+  }
+  function mudwardrobe(kit) {
+    const t = tools(kit), { hw, hd, el } = kit, wood = own(el, OAK), H = tallOf(el, 90);
+    carcass(t, -hw, hw, -hd, hd, H, wood);
+    wardrobeBay(t, el, -hw + S, hw - S, hd, H, wood, paint(el, GREIGE));
+  }
+  function mudbench(kit) {
+    const t = tools(kit), { hw, hd, el } = kit, wood = own(el, OAK), H = tallOf(el, 90);
+    carcass(t, -hw, hw, -hd, hd, H, wood);
+    benchBay(t, el, -hw + S, hw - S, hd, H, wood);
   }
 
   /* Lockers: a boot cubby, a bench, hooks, and a basket cubby above, one bay to about 17 in of width.
@@ -157,11 +203,12 @@
     board(t, -hw, y0 + 0.01, seat - 0.035, hw, y1 + 0.01, seat, OAK, { r: 0.008 });
     for (let i = 0; i < n; i++) {
       const x0 = -hw + i * each + s, x1 = -hw + (i + 1) * each, mid = (x0 + x1) / 2;
-      shoes(t, x0 + 0.01, x1 - 0.01, y1 - 0.19, 0.09, i * 2, true);
-      basket(t, mid, y0 + hd * 0.95, shelf + s, (x1 - x0) * 0.42, hd * 0.66, Math.min(0.26, H - shelf - 0.09), i % 2 ? '#c9b391' : WICKER);
+      if (!bare(el)) shoes(t, x0 + 0.01, x1 - 0.01, y1 - 0.19, 0.09, i * 2, true);
+      if (!bare(el)) basket(t, mid, y0 + hd * 0.95, shelf + s, (x1 - x0) * 0.42, hd * 0.66, Math.min(0.26, H - shelf - 0.09), i % 2 ? '#c9b391' : WICKER);
       for (const dx of [-0.09, 0.09]) if (x1 - x0 > 0.26) hook(t, mid + dx, y0 + 0.027, 61 * IN);
       if (x1 - x0 <= 0.26) hook(t, mid, y0 + 0.027, 61 * IN);
       if (closed) door(t, x0, 1, x1 - x0, seat, shelf, y1 - 0.01, c, pull * 1.7, { vents: true, pullAt: 1.05 });
+      else if (bare(el)) continue;
       else if (i % 3 === 0) coat(t, mid - 0.04, y0 + 0.07, 1.5, ['#c0653f', '#40566b', '#c7b08a'][(i / 3) % 3], 0.68);
       else if (i % 3 === 1) tote(t, mid + 0.02, y0 + 0.06, 1.52, '#d8cdb6');
     }
@@ -179,15 +226,13 @@
     board(t, -hw, y0, H - s, hw, y1, H, c, { mat });
     board(t, -hw + s, y0, 0.07, hw - s, y1, 0.09, c, { mat });
     if (!doors || pull > 0) {
-      shoes(t, -hw + 0.03, hw - 0.03, 0, 0.09, 2, true);
-      let i = 0;
-      for (let z = 0.55; z < H - 0.34; z += 0.205, i++) {
-        board(t, -hw + s, y0 + 0.01, z - s, hw - s, y1 - 0.008, z, c, { mat });
-        shoes(t, -hw + 0.03, hw - 0.03, 0, z, i, false);
-      }
-      const last = 0.55 + i * 0.205;
-      board(t, -hw + s, y0 + 0.01, last - s, hw - s, y1 - 0.008, last, c, { mat });
-      basket(t, 0, -0.005, last, hw * 0.78, hd * 0.66, Math.min(0.24, H - last - 0.05));
+      const most = Math.max(1, Math.round((H - 0.55 - 0.15) / 0.205) + 1), levels = D().spread(el, 0.09, H - s, most + 1);
+      levels.slice(1, -1).forEach((z) => board(t, -hw + s, y0 + 0.01, z - s, hw - s, y1 - 0.008, z, c, { mat }));
+      if (!bare(el)) levels.slice(0, -1).forEach((z, i) => {
+        const room = levels[i + 1] - z - s;
+        if (i === levels.length - 2 && i > 0) { if (room > 0.1) basket(t, 0, -0.005, z, hw * 0.78, hd * 0.66, Math.min(0.24, room - 0.04)); }
+        else if (room > 0.1) shoes(t, -hw + 0.03, hw - 0.03, 0, z, i ? i - 1 : 2, i === 0 && room > 0.3);
+      });
     }
     if (doors) {
       const two = w > 0.62, low = 0.09;
@@ -282,7 +327,7 @@
     board(t, -hw, y0, H - s, hw, y1, H, c, { mat: 'plain' });
     board(t, -hw + s, y0, 0.07, hw - s, y1, 0.09, c, { mat: 'plain' });
     board(t, -hw + s, y0 + 0.01, shelf, hw - s, y1 - 0.02, shelf + s, c, { mat: 'plain' });
-    if (pull > 0) {
+    if (pull > 0 && !bare(el)) {
       const split = wide ? hw - 0.32 : hw - s; // the wide one has a column of shelves down the right
       if (wide) {
         board(t, split, y0 + 0.01, 0.09, split + s, y1 - 0.02, shelf, c, { mat: 'plain' });
@@ -436,14 +481,49 @@
     for (const dx of [-0.055, 0.055]) boot(spot(0.8) + dx, -0.01, 0.95, '#35465c');
   }
 
-  const DRAW = { mudwall, mudlockers, closedlockers, shoewall, shoecupboard, shoebench, tipout, broomcab, toolrail, foldbench, cornermud, mirrorhall, pegrail, boottray };
+  /* A second cupboard over the top, to the ceiling, with a shelf inside where there is height for one. */
+  function topper(kit, usual, colour) {
+    const t = tools(kit), { hw, hd, w, el } = kit;
+    if (el.cab !== 'stacked') return;
+    const H = tallOf(el, usual), up = (t.k.tall || 2.4) - (t.k.base || 0) - 0.005;
+    if (up - H < 0.18) return;
+    const c = own(el, paint(el, colour)), mat = c === OAK ? 'grain' : 'plain', y1 = hd - 0.022, s = 0.019, pull = openness(el);
+    for (const x of [-hw, hw - s]) board(t, x, -hd, H + 0.002, x + s, y1, up, c, { mat });
+    board(t, -hw + s, -hd, H + 0.002, hw - s, -hd + 0.012, up, c, { mat, ink: false });
+    for (const z of [H + 0.002, up - s, ...(up - H > 0.55 ? [(H + up) / 2] : [])]) board(t, -hw + s, -hd, z, hw - s, y1, z + s, c, { mat });
+    const n = Math.max(1, Math.ceil(w / 0.6)), each = w / n;
+    for (let i = 0; i < n; i++) {
+      const way = n > 1 && i % 2 ? -1 : 1;
+      door(t, -hw + (way > 0 ? i : i + 1) * each, way, each, H + 0.004, up - 0.002, hd, c, pull * 1.75, { shaker: true, pullAt: H + Math.min(0.18, (up - H) / 2) });
+    }
+  }
+  /* Those that can carry one, with the height each is drawn at. */
+  const TOPS = { mudwall: 90, mudshelf: 90, mudwardrobe: 90, mudbench: 90, mudlockers: 84, closedlockers: 84, shoewall: 84, shoecupboard: 84, broomcab: 84 };
+
+  const DRAW = { mudshelf, mudwardrobe, mudbench, mudwall, mudlockers, closedlockers, shoewall, shoecupboard, shoebench, tipout, broomcab, toolrail, foldbench, cornermud, mirrorhall, pegrail, boottray };
+
+  for (const [style, usual] of Object.entries(TOPS)) {
+    const body = DRAW[style];
+    DRAW[style] = (kit) => { body(kit); topper(kit, usual, { broomcab: WHITE, closedlockers: WHITE, shoecupboard: WHITE, mudlockers: SAGE }[style] || OAK); };
+  }
+
+  /* The pieces a whole mudroom wall is made of, left to right: [style, width in metres]. */
+  function split(el) {
+    const side = el.w >= 1.9 ? 9 * IN : 0, ward = el.w * (side ? 0.433 : 0.45);
+    return [...(side ? [['mudshelf', side]] : []), ['mudwardrobe', ward], ['mudbench', el.w - side - ward]];
+  }
 
   /* ---------- the plan ---------- */
   const PLANS = Object.keys(DRAW);
   function plan(k, style, el, pen) {
     const { x, y, w, h } = k, { line, dot } = pen, front = y + h;
     const bays = (n, from = y, to = front) => { for (let i = 1; i < n; i++) line(k, x + (w * i) / n, from, x + (w * i) / n, to); };
-    if (style === 'mudwall') {
+    if (style === 'mudshelf') { k.rect(x, y, w, h); line(k, x, front - 0.03, x + w, front - 0.03); }
+    else if (style === 'mudwardrobe') { k.rect(x, y, w, h); line(k, x, front - 0.03, x + w, front - 0.03); line(k, x, y + h * 0.45, x + w, y + h * 0.45); }
+    else if (style === 'mudbench') {
+      k.rect(x, y, w, h); k.rect(x + 0.03, y + 0.04, w - 0.06, h - 0.05, 0.04);
+      for (let v = x + 0.1; v < x + w - 0.08; v += 0.13) dot(k, v, y + 0.06, 0.014);
+    } else if (style === 'mudwall') {
       const side = w >= 1.9 ? 0.22 : 0, b = x + w * (side ? 0.46 : 0.45) + side * 0.6;
       k.rect(x, y, w, h); line(k, b, y, b, front); if (side) line(k, x + side, y, x + side, front);
       line(k, x + side, front - 0.03, b, front - 0.03);
@@ -471,7 +551,7 @@
     else if (style === 'boottray') { k.rect(x, y, w, h, 0.05); for (const at of [0.22, 0.52, 0.8]) for (const dx of [-0.055, 0.055]) k.oval(x + w * at + dx, y + h / 2, 0.042, Math.min(0.11, h * 0.34)); }
   }
 
-  const Mudroom = { DRAW, PLANS, plan };
+  const Mudroom = { DRAW, PLANS, plan, split, TOPS };
   if (node) module.exports = Mudroom;
   else root.Mudroom = Mudroom;
 })(typeof self !== 'undefined' ? self : this);

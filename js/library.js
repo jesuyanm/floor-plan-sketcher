@@ -1744,7 +1744,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Salt bowl', 'Olive oil bottle with olive', 'Dinner plate', 'Drinking glass', 'Pot, black, round', 'Washing machine, front loading, steel',
     'Fireplace (detailed)', 'Office chair, detailed', 'Baby crib, detailed', 'Dishwasher, detailed', 'Double vanity, detailed',
     'Corner bathtub, detailed', 'Freestanding island bath', 'Jacuzzi, detailed', 'Television, detailed', 'Aquarium, detailed', 'Bonsai tree',
-    'Rattan sofa', 'Beach chair', 'Step ladder', 'Baby high chair', 'Indoor exercise bike',];
+    'Rattan sofa', 'Beach chair', 'Step ladder', 'Baby high chair', 'Indoor exercise bike',
+    'Mudroom wall, wardrobe, drawers and slatted hook bench, 90 in', 'Mudroom wall, white fronts, 90 in', 'Mudroom wall, sage fronts, 90 in'];
   const retired = (entry) => RETIRED.includes(entry.name) || /^(Seated person|Person) \d+$/.test(entry.name);
 
   // still found by writing their name, but left off the shelves beside the fuller versions
@@ -1826,6 +1827,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   piece('Mudroom wall, wardrobe, drawers and slatted hook bench, 90 in', 'mudwall', 90, 18, 'mudroom|mud room|built in|built-in storage|entryway|hall tree|coat closet|bench', { tall: inch(90) });
   piece('Mudroom wall, white fronts, 90 in', 'mudwall', 90, 18, 'mudroom|built in|entryway|white mudroom', { tall: inch(90), unit: { paint: '#efece5' } });
   piece('Mudroom wall, sage fronts, 90 in', 'mudwall', 90, 18, 'mudroom|built in|entryway|sage mudroom', { tall: inch(90), unit: { paint: '#98a08a' } });
+  piece('Mudroom end shelves, open, 9 in', 'mudshelf', 9, 18, 'mudroom|open shelves|shelf tower|end shelves', { tall: inch(90) });
+  piece('Mudroom wardrobe over drawers, 39 in', 'mudwardrobe', 39, 18, 'mudroom|coat closet|wardrobe|built in', { tall: inch(90) });
+  piece('Mudroom hook bench, slats and drawers, 42 in', 'mudbench', 42, 18, 'mudroom|hook bench|hall tree|bench', { tall: inch(90) });
   piece('Mudroom wardrobe and hook bench, compact, 60 in', 'mudwall', 60, 18, 'mudroom|compact mudroom|small entry|built in', { tall: inch(84) });
   piece('Mudroom lockers, open, three bays, sage', 'mudlockers', 54, 16, 'mudroom lockers|cubbies|boot cubby|entryway', { tall: inch(84) });
   piece('Mudroom lockers, open, two bays, white', 'mudlockers', 36, 16, 'mudroom lockers|cubbies|small entry', { tall: inch(84), unit: { paint: '#efece5' } });
@@ -2119,6 +2123,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
       delete next.parts;
       delete next.stair;
     }
+    if (el.part) return { ...next, item: entry.name, w: el.w, h: el.h, round: false, ...(el.tall > 0 ? { tall: el.tall } : {}), ...(entry.lift ? { lift: entry.lift } : {}) };
     return { ...next, item: entry.name, w: entry.w, h: entry.h, round: !!entry.round, ...(entry.lift ? { lift: entry.lift } : {}), ...(entry.tall ? { tall: entry.tall } : {}) };
   }
 
@@ -2186,8 +2191,25 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
       put('Ceiling light', 1.4, 1.6),
     ]);
   }
+  /* A mudroom wall that goes down as one and comes apart: each piece can be changed, taken away or swapped. */
+  const mudRun = (name, pieces, paint) => {
+    let x = 0;
+    const parts = pieces.map(([item, wide]) => {
+      const w = wide * 0.0254, part = put(item, x + w / 2, 9 * 0.0254, 0, 0, { w, h: 18 * 0.0254, tall: 90 * 0.0254, ...(paint ? { unit: { paint } } : {}) });
+      x += w;
+      return part;
+    });
+    SETS.push({ group: 'Mudroom and entry', name, type: 'set', w: x, h: 18 * 0.0254, walls: false, grouped: true, split: true, parts });
+  };
+  const TOWER = 'Mudroom end shelves, open, 9 in', WARD = 'Mudroom wardrobe over drawers, 39 in', BENCH = 'Mudroom hook bench, slats and drawers, 42 in';
+  const BROOM = 'Broom cupboard, tools, bucket and shelves, 24 in';
+  mudRun('Mudroom wall in pieces: shelves, wardrobe and hook bench, 90 in', [[TOWER, 9], [WARD, 39], [BENCH, 42]]);
+  mudRun('Mudroom wall in pieces, white, 90 in', [[TOWER, 9], [WARD, 39], [BENCH, 42]], '#efece5');
+  mudRun('Mudroom wall in pieces, sage, 90 in', [[TOWER, 9], [WARD, 39], [BENCH, 42]], '#98a08a');
+  mudRun('Mudroom wall in pieces: broom cupboard, wardrobe and hook bench, 96 in', [[BROOM, 24], [WARD, 30], [BENCH, 42]]);
+  mudRun('Mudroom wall in pieces: lockers, hook bench and shoe tower, 120 in', [['Mudroom lockers, open, three bays, sage', 54], [BENCH, 42], ['Built-in shoe tower, open shelves and boot space', 24]]);
   room('Mudroom, built-in wall and broom cupboard', 2.9, 2.3, 'Mudroom', [
-    on('Single door', 'bottom', end(0.15)), on('Mudroom wall, wardrobe, drawers and slatted hook bench, 90 in', 'top'),
+    on('Single door', 'bottom', end(0.15)), on('Mudroom end shelves, open, 9 in', 'top', 0.247), on('Mudroom wardrobe over drawers, 39 in', 'top', 0.476), on('Mudroom hook bench, slats and drawers, 42 in', 'top', 1.467),
     on('Broom cupboard, tools, bucket and shelves, 24 in', 'left', 0.85), on('Boot tray with pebbles and rain boots', 'bottom', 0.25),
     put('Ceiling light', 1.45, 1.25),
   ]);

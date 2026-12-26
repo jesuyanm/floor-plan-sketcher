@@ -59,3 +59,13 @@ test('a wall dock dragged in side-on turns its back to the wall', () => {
   const again = E.snapToWall(on, [room, on], 0.2, 0.15, true);
   assert.ok(Math.abs(again.c.x - on.c.x) < 1e-9 && Math.abs(again.angle - on.angle) < 1e-9);
 });
+
+test('a mudroom wall in pieces goes down as separate pieces that fill its width', () => {
+  const sets = L.SETS.filter((s) => s.split);
+  assert.ok(sets.length >= 5);
+  for (const set of sets) {
+    const parts = L.build(set, { x: 0, y: 0 });
+    assert.ok(parts.length >= 3, set.name);
+    assert.ok(Math.abs(parts.reduce((t, p) => t + p.w, 0) - set.w) < 1e-6, set.name);
+  }
+});

@@ -2227,6 +2227,7 @@
       $('sel-cab-top').hidden = !stacks(el);
       $('sel-cab-top').setAttribute('aria-pressed', String(el.cab === 'stacked'));
     }
+    refreshInside3(items.length === 1 ? items[0] : null);
     if (boxed && !M.isGround(el)) {
       $('sel-on-floor').setAttribute('aria-pressed', String(!(el.lift > 0)));
       $('sel-on-top').setAttribute('aria-pressed', String(!!el.sits));
@@ -2311,8 +2312,49 @@
     if (el.style === 'kcorner') return !!unit.wall; // an upper corner; a corner under the counter has nothing to go on
     if (el.style === 'kfridge') return unit.type !== 'mini' && unit.type !== 'drawers';
     if (el.style === 'fridgesurround') return true;
+    if (window.Mudroom.TOPS[el.style]) return true;
     return ['wallcab', 'glasscab', 'kpantry', 'pantry', 'ktower', 'walloven', 'larder4', 'openlarder', 'larderwall', 'pantrywall', 'ovenwall', 'bookshelf', 'builtinshelves'].includes(el.style);
   };
+  const RODS = ['mudwall', 'mudwardrobe', 'mudbench'];
+  const THINGS = ['mudwall', 'mudshelf', 'mudwardrobe', 'mudbench', 'mudlockers', 'closedlockers', 'shoewall', 'shoecupboard', 'broomcab'];
+  function refreshInside3(el) {
+    const style = el && el.style;
+    $('sel-closet-row').hidden = !RODS.includes(style);
+    $('sel-closet-out-row').hidden = !(style === 'mudwall' || style === 'mudwardrobe');
+    $('sel-things-row').hidden = !THINGS.includes(style);
+    $('sel-split-run').hidden = style !== 'mudwall';
+    if (RODS.includes(style)) {
+      $('sel-closet-name').textContent = style === 'mudbench' ? 'Hook height' : style === 'mudwall' ? 'Rod and hook height' : 'Closet rod height';
+      $('sel-closet').value = el.rod > 0 ? lengthText(el.rod) : '';
+      $('sel-closet-out').value = String(el.rodOut || 0);
+    }
+    $('sel-things').checked = !!el && el.bare !== true;
+  }
+  $('sel-closet').addEventListener('change', (e) => {
+    const value = e.target.value.trim() ? U.parseLength(e.target.value.trim(), state.units) : 0;
+    if (e.target.value.trim() && !(value > 0.4 && value < 3)) { say('Type a height off the floor, such as 5\' 6" or 66".'); refreshInspector(); return; }
+    setOnSelected('rod', value);
+  });
+  $('sel-closet-out').addEventListener('change', (e) => setOnSelected('rodOut', +e.target.value));
+  $('sel-things').addEventListener('change', (e) => setOnSelected('bare', !e.target.checked));
+  $('sel-split-run').addEventListener('click', () => {
+    const el = only();
+    if (!el || el.style !== 'mudwall') return;
+    const group = M.uid(), a = el.angle || 0;
+    let x = -el.w / 2;
+    const parts = window.Mudroom.split(el).map(([style, w]) => {
+      const entry = L.ITEMS.find((i) => i.style === style), at = x + w / 2;
+      x += w;
+      const { id, c, w: was, item, ...rest } = el;
+      return { ...rest, ...L.make(entry, { x: el.c.x + Math.cos(a) * at, y: el.c.y + Math.sin(a) * at }), id: M.uid(), w, h: el.h, angle: a, group, part: true,
+        ...(el.tall > 0 ? { tall: el.tall } : {}), ...(el.unit ? { unit: el.unit } : {}) };
+    });
+    commit(state.elements.flatMap((e) => (e.id === el.id ? parts : [e])));
+    select(parts);
+    refreshInspector();
+    say('Now in pieces. Tap one again to change it, swap it or delete it.');
+  });
+
   $('sel-cab-top').addEventListener('click', () => {
     const el = lead();
     if (!el) return;
@@ -3974,7 +4016,7 @@
     const corner = G.snapPoint({ x: at.x - set.w / 2, y: at.y - set.h / 2 }, 0.05);
     const group = set.grouped ? M.uid() : null;
     let parts = arrange(L.build(set, { x: corner.x + set.w / 2, y: corner.y + set.h / 2 }, state.wallThickness)
-      .map((part) => onActive({ id: M.uid(), ...part, ...(group ? { group } : {}) })));
+      .map((part) => onActive({ id: M.uid(), ...part, ...(group ? { group } : {}), ...(set.split ? { part: true } : {}) })));
     if (!set.walls && snapFeel().wall) { // a set without walls of its own goes against the wall it lands near
       const shift = flushShift(parts, visible(), 0.4);
       if (shift.x || shift.y) parts = parts.map((part) => M.translate(part, shift));
@@ -3982,7 +4024,8 @@
     setTool('select');
     select(parts);
     commit(state.elements.concat(parts));
-    say(set.grouped ? `${set.name} added as a group. Use Ungroup to move, edit or delete one part.` : `${set.name} added. Drag it to move it. Tap one thing to change just that.`);
+    say(set.split ? `${set.name} added. Tap one piece again to change it, swap it or delete it.`
+      : set.grouped ? `${set.name} added as a group. Use Ungroup to move, edit or delete one part.` : `${set.name} added. Drag it to move it. Tap one thing to change just that.`);
   }
 
   /* The model an item is drawn from, if any: a model of its own, or the real model that stands in for a built-in shape. */
@@ -4899,7 +4942,7 @@
       lastPick = performance.now();
       action = {
         cycle: again && slow && selected.size === 1 && selected.has(hit.id) ? hit : null,
-        kind: 'move', from: world, moved: false, narrow: again && selected.size > 1 && !hit.note && !hit.group ? hit : null,
+        kind: 'move', from: world, moved: false, narrow: again && selected.size > 1 && !hit.note && (!hit.group || hit.part) ? hit : null,
         originals: new Map([...carried()].map((id) => [id, byId(id)])),
       };
     }

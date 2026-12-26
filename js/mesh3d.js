@@ -1232,6 +1232,7 @@
   function sized(b3, el, ceiling) {
     const lists = listsOf(b3), from = lists.map((v) => v.length);
     thing(b3, el, ceiling);
+    if (el.cab === 'stacked' && /^(mud|closedlockers|shoewall|shoecupboard|broomcab)/.test(el.style || '')) return; // its top cupboard already reaches up
     if (el.reach) { stretchTo(lists, from, ceiling); return; }
     if (String(el.style || '').startsWith('splash')) return; // a backsplash works out its own height
     // cupboards keep the height of their body, with the moulding above it, so neighbours of one height line up;
