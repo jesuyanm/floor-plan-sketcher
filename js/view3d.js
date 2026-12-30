@@ -47,7 +47,7 @@
     precision mediump float;
     #endif
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
-    uniform float sketch; uniform float plain; uniform float tinted; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
+    uniform float sketch; uniform float standing; uniform float plain; uniform float tinted; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
     uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
     uniform vec4 clipPlane; uniform float clipOn; uniform sampler2D reflA; uniform sampler2D reflB; uniform sampler2D reflC; uniform vec4 planeA; uniform vec4 planeB; uniform vec4 planeC; uniform vec2 viewSize; uniform float reflOn;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -356,6 +356,8 @@
       if (sketch < 0.5) { // more sun against less fill, and a wall's brightness turns with the way it faces, as by a window
         sunLight *= 1.06;
         ambient *= 0.9 * (1.0 + 0.17 * n.x - 0.11 * n.z);
+        // a ceiling is lit by what comes up off a pale room, not by bare earth
+        if (!outdoor && n.y < -0.7) ambient = vec3(0.56, 0.55, 0.53);
       }
       vec3 colour = base * (1.0 - 0.85 * metal) * (sunLight * sun + ambient);
       // a bright spot where the sun mirrors toward the eye, and the sky seen in anything glossy
@@ -368,7 +370,7 @@
       vec3 env = sky(reflect(-toEye, n));
       vec3 fe = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0) * (1.0 - rough);
       colour += env * fe * (1.0 - rough) * (1.0 - rough) * 0.9 * open;
-      colour *= outdoor ? 0.88 : (sketch > 0.5 ? 0.72 : 0.64); // white rooms keep their shading rather than glaring
+      colour *= outdoor ? 0.88 : (sketch > 0.5 ? 0.72 : mix(0.64, 0.88, standing)); // standing indoors the eye opens up; white rooms keep their shading rather than glaring
       colour = (colour * (2.51 * colour + 0.03)) / (colour * (2.43 * colour + 0.59) + 0.14);
       colour = pow(clamp(colour, 0.0, 1.0), vec3(1.0 / 2.2));
       // far ground melts into the haze at the horizon
@@ -1189,6 +1191,7 @@ void main() {
       gl.uniformMatrix4fv(gl.getUniformLocation(program, 'mirrorM'), false, IDENT);
       gl.uniform1f(gl.getUniformLocation(program, 'clipOn'), 0);
       gl.uniform1f(gl.getUniformLocation(program, 'sketch'), sketchOn ? 1 : 0);
+      gl.uniform1f(gl.getUniformLocation(program, 'standing'), mode === 'eye' && !overhead ? 1 : 0);
       gl.uniform1f(gl.getUniformLocation(program, 'reflOn'), chosen.length ? 1 : 0);
       gl.uniform2f(gl.getUniformLocation(program, 'viewSize'), width, height);
       for (let i = 0; i < 3; i++) {
