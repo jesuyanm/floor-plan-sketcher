@@ -2422,6 +2422,33 @@
   /* Several floors, one above another. The floor being drawn sits at height 0, so walking works on it.
      `show` is 'this' floor, 'up' to this floor, or 'all'. `seen(floor)` gives a floor's visible elements.
      `peek` adds the floor above, to be looked up into from inside. */
+  /* Where the lights are, for the realistic look: every lamp, pendant and chandelier on the plan, and a spread of
+     pot lights in each ceiling. Each is [x, height, z, strength]; a strength under 1 marks a pot light. */
+  const LIT = /pendant|chandelier|lamp|sconce|light bar|vanity light|flush|ceiling light/i;
+  function lampsOf(elements, height, rise) {
+    const out = [];
+    for (const e of elements) {
+      if (e.c && LIT.test(`${e.item || ''} ${e.style === 'model' ? '' : e.style || ''}`)) {
+        const tall = e.tall > 0 ? e.tall : 0.4;
+        const y = e.lift > 0 ? e.lift + tall * 0.35 : /floor/i.test(e.item || '') ? 1.45 : /table|desk|bedside/i.test(e.item || '') ? 0.95 : height - 0.45;
+        out.push([e.c.x, rise + Math.min(y, height - 0.15), e.c.y, 1.25]);
+      }
+      if (e.type !== 'room' || ceilingOf(e) === 'none') continue;
+      const ring = M.ring(e);
+      const xs = ring.map((p) => p.x), ys = ring.map((p) => p.y), x0 = Math.min(...xs), y0 = Math.min(...ys);
+      const wide = Math.max(...xs) - x0, deep = Math.max(...ys) - y0;
+      if (wide * deep < 1.5) continue;
+      const nx = Math.max(1, Math.round(wide / 1.7)), ny = Math.max(1, Math.round(deep / 1.7));
+      for (let i = 0; i < nx; i++) {
+        for (let j = 0; j < ny; j++) {
+          const p = { x: x0 + (wide * (i + 0.5)) / nx, y: y0 + (deep * (j + 0.5)) / ny };
+          if (within(p, ring)) out.push([p.x, rise + height - 0.03, p.y, 0.6]);
+        }
+      }
+    }
+    return out;
+  }
+
   function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements } = {}) {
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
     const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here) || (peek && Math.abs(i - here) === 1));
@@ -2508,7 +2535,8 @@
       out.set(mine2, 0); out.set(around[key], mine2.length);
       return out;
     };
-    return { ...mine, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid: add('solid', solid), clear: add('clear', clear), lines: add('lines', join('lines')), clearLines: add('clearLines', join('clearLines')), trimLines: add('trimLines', join('trimLines')), min, max, land: around ? around.land : null, landStuff: around ? around.landStuff : 0 };
+    const lamps = shown.flatMap((i) => lampsOf(seen(floors[i]), floors[i].height, at[i] - at[here]));
+    return { ...mine, lamps, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid: add('solid', solid), clear: add('clear', clear), lines: add('lines', join('lines')), clearLines: add('clearLines', join('clearLines')), trimLines: add('trimLines', join('trimLines')), min, max, land: around ? around.land : null, landStuff: around ? around.landStuff : 0 };
   }
 
   /* The colour areas of one piece, as [{ key, name, hex, mat }], found by drawing it on its own. */

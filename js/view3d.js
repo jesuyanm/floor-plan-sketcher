@@ -47,7 +47,7 @@
     precision mediump float;
     #endif
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
-    uniform float sketch; uniform float standing; uniform float plain; uniform float tinted; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
+    uniform float sketch; uniform float standing; uniform vec4 lamps[24]; uniform float shine; uniform float plain; uniform float tinted; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
     uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
     uniform vec4 clipPlane; uniform float clipOn; uniform sampler2D reflA; uniform sampler2D reflB; uniform sampler2D reflC; uniform vec4 planeA; uniform vec4 planeB; uniform vec4 planeC; uniform vec2 viewSize; uniform float reflOn;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -359,7 +359,24 @@
         // a ceiling is lit by what comes up off a pale room, not by bare earth
         if (!outdoor && n.y < -0.7) ambient = vec3(0.56, 0.55, 0.53);
       }
-      vec3 colour = base * (1.0 - 0.85 * metal) * (sunLight * sun + ambient);
+      float glowing = 0.0, pot = 0.0;
+      vec3 lampLight = vec3(0.0);
+      if (standing > 0.5 && sketch < 0.5 && !outdoor) { // indoors with the lights on: warm lamps, less daylight
+        sunLight *= 0.5;
+        ambient *= vec3(0.76, 0.74, 0.71);
+        float total = 0.0;
+        for (int i = 0; i < 24; i++) {
+          vec3 to = lamps[i].xyz - where;
+          float d2 = dot(to, to) + 1e-4;
+          float under = step(-0.45, to.y) * step(to.y, 3.1); // a light does not reach the floors above or below
+          total += lamps[i].w * under * max(dot(n, to) * inversesqrt(d2) * 0.75 + 0.25, 0.0) / (1.0 + d2 * 3.2);
+          // the fitting itself shines: pale shades and globes beside a lamp, and the pot lights in the ceiling
+          glowing += step(1.0, lamps[i].w) * step(dot(to.xz, to.xz), 0.5) * step(abs(to.y), 0.36);
+          pot += step(lamps[i].w, 0.99) * step(dot(to.xz, to.xz), 0.0058) * step(abs(to.y), 0.12);
+        }
+        lampLight = base * vec3(1.0, 0.8, 0.6) * min(total * 0.85, 1.5);
+      }
+      vec3 colour = base * (1.0 - 0.85 * metal) * (sunLight * sun + ambient) + lampLight;
       // a bright spot where the sun mirrors toward the eye, and the sky seen in anything glossy
       vec3 h = normalize(sunDir + toEye);
       float nh = max(dot(n, h), 0.0), vh = max(dot(toEye, h), 0.0), a2 = pow(rough, 4.0);
@@ -370,18 +387,25 @@
       vec3 env = sky(reflect(-toEye, n));
       vec3 fe = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0) * (1.0 - rough);
       colour += env * fe * (1.0 - rough) * (1.0 - rough) * 0.9 * open;
-      colour *= outdoor ? 0.88 : (sketch > 0.5 ? 0.72 : mix(0.64, 0.88, standing)); // standing indoors the eye opens up; white rooms keep their shading rather than glaring
+      if (pot > 0.5 && n.y < -0.7) colour = vec3(3.2, 2.7, 2.0);
+      else if (glowing > 0.5 && (glass || dot(albedo, vec3(0.333)) > 0.58) && abs(n.y) < 0.97) colour = mix(colour, vec3(2.6, 2.1, 1.45), 0.85);
+      colour *= outdoor ? 0.88 : (sketch > 0.5 ? 0.72 : mix(0.64, 0.82, standing)); // standing indoors the eye opens up; white rooms keep their shading rather than glaring
       colour = (colour * (2.51 * colour + 0.03)) / (colour * (2.43 * colour + 0.59) + 0.14);
       colour = pow(clamp(colour, 0.0, 1.0), vec3(1.0 / 2.2));
       // far ground melts into the haze at the horizon
       colour = mix(colour, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
       float alpha = glass ? clamp(shade.a + (fe.r) * 0.6, 0.0, 1.0) : shade.a;
-      if (glass && reflOn > 0.5) {
+      if ((glass || (shine > 0.5 && n.y > 0.9 && !outdoor)) && reflOn > 0.5) {
         vec2 suv = gl_FragCoord.xy / viewSize;
         // which of the three mirrors this is, if any (one picture each, with no loop: far quicker to build)
         float hitA = step(abs(dot(planeA.xyz, where) + planeA.w), 0.03) * step(0.93, abs(dot(planeA.xyz, n)));
         float hitB = (1.0 - hitA) * step(abs(dot(planeB.xyz, where) + planeB.w), 0.03) * step(0.93, abs(dot(planeB.xyz, n)));
         float hitC = (1.0 - hitA - hitB) * step(abs(dot(planeC.xyz, where) + planeC.w), 0.03) * step(0.93, abs(dot(planeC.xyz, n)));
+        if (shine > 0.5 && hitA > 0.5) { // the floor's sheen: blurred a little differently every still frame
+          vec2 r = suv + (vec2(noise(where.xz * 31.0 + sunDir.xz * 700.0), noise(where.xz * 31.0 + sunDir.zx * 900.0 + 7.0)) - 0.5) * 0.016;
+          if (n.y > 0.9) colour = mix(colour, texture2D(reflA, r).rgb, 0.05 + 0.4 * pow(1.0 - ndv, 4.0));
+          hitA = 0.0;
+        }
         bool water = abs(planeA.y * hitA + planeB.y * hitB + planeC.y * hitC) > 0.5;
         if (hitA + hitB + hitC > 0.5 && (water || distance(shade.rgb, vec3(0.812, 0.839, 0.855)) <= 0.03)) { // only mirror reflects, not glass that shares its wall
           vec2 q = suv;
@@ -393,6 +417,7 @@
           alpha = water ? clamp(alpha + F * 0.5, 0.0, 1.0) : 1.0;
         }
       }
+      if (glass && glowing > 0.5) alpha = max(alpha, 0.9); // a clear globe with its bulb lit
       if ((m == 11.0 || m == 23.0) && shade.a >= 0.999) alpha = 0.98;
       if ((outdoor || m == 44.0) && !glass) alpha = 0.965; // and nothing outside is inked // leaves: the finishing pass draws a lighter outline
       gl_FragColor = vec4(colour, alpha);
@@ -1121,6 +1146,7 @@ void main() {
         if (outdoors) paintGround();
         if (sketchOn) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); }
         if (mesh.solid.length) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers.solid); point(); gl.drawArrays(gl.TRIANGLES, 0, mesh.solid.length / 10); }
+        if (pl.floor && mesh.ceiling && mesh.ceiling.length) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers.ceiling); point(); gl.drawArrays(gl.TRIANGLES, 0, mesh.ceiling.length / 10); }
         if (sketchOn) { // the same ink lines as in front of the glass
           gl.disable(gl.POLYGON_OFFSET_FILL);
           put('plain', 1);
@@ -1175,6 +1201,8 @@ void main() {
         chosen = planes.filter((p) => dot(p.n, at) + p.d > 0.03 && seen(p))
           .map((p) => ({ ...p, score: p.area / (1 + Math.hypot(p.at[0] - at[0], p.at[1] - at[1], p.at[2] - at[2])) }))
           .sort((a, b) => b.score - a.score).slice(0, 3);
+        // standing on a floor indoors, it reflects too
+        if (mode === 'eye' && !sketchOn && !gentle) chosen = [{ n: [0, 1, 0], d: -(eye.lift + 0.012), floor: true }, ...chosen.slice(0, 2)];
         if (chosen.length && !gentle) reflections(cam, width, height, chosen, !!sky);
         chosen = chosen.filter((p) => !p.skip);
       }
@@ -1191,7 +1219,15 @@ void main() {
       gl.uniformMatrix4fv(gl.getUniformLocation(program, 'mirrorM'), false, IDENT);
       gl.uniform1f(gl.getUniformLocation(program, 'clipOn'), 0);
       gl.uniform1f(gl.getUniformLocation(program, 'sketch'), sketchOn ? 1 : 0);
-      gl.uniform1f(gl.getUniformLocation(program, 'standing'), mode === 'eye' && !overhead ? 1 : 0);
+      const standing = mode === 'eye' && !overhead;
+      gl.uniform1f(gl.getUniformLocation(program, 'standing'), standing ? 1 : 0);
+      gl.uniform1f(gl.getUniformLocation(program, 'shine'), standing && chosen.length && chosen[0].floor ? 1 : 0);
+      if (standing && mesh.lamps) { // the two dozen lights nearest to where you are
+        const from = frame(cam).eye, near = (l) => Math.hypot(l[0] - from[0], (l[1] - from[1]) * 2, l[2] - from[2]) - l[3];
+        const list = new Float32Array(96);
+        [...mesh.lamps].sort((a, b) => near(a) - near(b)).slice(0, 24).forEach((l, i) => list.set(l, i * 4));
+        gl.uniform4fv(gl.getUniformLocation(program, 'lamps[0]'), list);
+      }
       gl.uniform1f(gl.getUniformLocation(program, 'reflOn'), chosen.length ? 1 : 0);
       gl.uniform2f(gl.getUniformLocation(program, 'viewSize'), width, height);
       for (let i = 0; i < 3; i++) {
