@@ -41,8 +41,11 @@
     const b = ring[(i + 1) % ring.length];
     return (a.y > y) !== (b.y > y) && x < a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x) ? !odd : odd;
   }, false);
-  function footing(treads, x, y, foot) {
+  // the yard of a raised house is everywhere outside its rooms, at `yard.y`
+  const inYard = (yard, x, y) => !!yard && !yard.outside.some((r) => onRing(r, x, y));
+  function footing(treads, yard, x, y, foot) {
     const here = treads.filter((t) => onRing(t.ring, x, y)).map((t) => t.y);
+    if (!here.length && inYard(yard, x, y)) here.push(yard.y); // a step is stood on, not walked under
     // the floor itself, unless it is cut away for stairs going down, or a flight is too low to walk under
     if (!here.some((h) => h < -0.05 || (h > 0.05 && h < HEADROOM))) here.push(0);
     const best = here.sort((a, b) => Math.abs(a - foot) - Math.abs(b - foot))[0];
@@ -84,14 +87,15 @@
     const move = (x, y, tx, ty, body = BODY, foot = 0) => {
       const treads = out.treads;
       // up or down the stairs the furniture is on another level; standing somewhere odd, any way out will do
-      const rises = (nx, ny) => (!treads.length ? 0 : footing(treads, nx, ny, foot) ?? (footing(treads, x, y, foot) === null ? foot : null));
+      const yard = out.yard, levels = treads.length || yard;
+      const rises = (nx, ny) => (!levels ? 0 : footing(treads, yard, nx, ny, foot) ?? (footing(treads, yard, x, y, foot) === null ? foot : null));
       const n = Math.max(1, Math.ceil(Math.hypot(tx - x, ty - y) / 0.04)), dx = (tx - x) / n, dy = (ty - y) / n;
       const can = (nx, ny) => may(x, y, nx, ny, body) && !(Math.abs(foot) < 0.5 && bumps(x, y, nx, ny, body)) && rises(nx, ny) !== null;
       for (let i = 0; i < n; i++) {
         if (can(x + dx, y + dy)) { x += dx; y += dy; } else if (dx && can(x + dx, y)) x += dx;
         else if (dy && can(x, y + dy)) y += dy;
         else break;
-        if (treads.length) foot = rises(x, y) ?? foot;
+        if (levels) foot = rises(x, y) ?? foot;
       }
       return [x, y, foot];
     };
@@ -235,7 +239,14 @@
       return route;
     }
 
-    const out = { wall, thing, path, stops, move, reach, treads: [] };
+    /* The height stood at by someone put down on this spot from nowhere: out in the yard of a raised house, the
+       yard or the step there; anywhere else, the floor. */
+    const ground = (x, y) => {
+      if (!inYard(out.yard, x, y)) return 0;
+      const steps = out.treads.filter((t) => t.yard && onRing(t.ring, x, y)).map((t) => t.y);
+      return steps.length ? Math.max(...steps) : out.yard.y;
+    };
+    const out = { wall, thing, path, stops, move, reach, ground, treads: [], yard: null };
     return out;
   }
 

@@ -9,11 +9,11 @@ const room = { id: 'r', type: 'room', layer: 't', pts: [{ x: 0, y: 0 }, { x: 5, 
 const start = () => ({ floors: [], floor: 'g', elements: [room], layers: [Model.newLayer('Plan')], active: '', wallHeight: 2.7 });
 const more = (state, options) => ({ ...state, ...Floors.add(state, { uid: Model.uid, newLayer: Model.newLayer, ...options }) });
 
-test('a plan without floors is one ground floor at elevation nought', () => {
+test('a plan without floors is one ground floor, 36 inches above the yard', () => {
   const floors = Floors.all(start());
   assert.deepStrictEqual([floors.length, floors[0].id, floors[0].height], [1, 'g', 2.7]);
-  assert.deepStrictEqual(Floors.levels(floors), [0]);
-  assert.strictEqual(Floors.climb(start()), 3); // to the next level, not just the ceiling
+  assert.deepStrictEqual(Floors.levels(floors), [0.9144]);
+  assert.ok(Math.abs(Floors.climb(start()) - 3.0651) < 1e-9); // to the next level, not just the ceiling
 });
 
 test('floors stack by ceiling height and floor thickness, and each keeps its own drawing', () => {
@@ -23,8 +23,8 @@ test('floors stack by ceiling height and floor thickness, and each keeps its own
   state = more(state, { below: true });
   const floors = Floors.all(state), at = Floors.levels(floors);
   assert.deepStrictEqual(floors.map((f) => f.name), ['Basement', 'Ground floor', 'First floor']);
-  assert.deepStrictEqual(at, [-2.85, 0, 3]); // the basement is under the ground floor's 15 cm; 30 cm under the first
-  assert.strictEqual(Floors.climbIn(floors, 'g'), 3);
+  assert.deepStrictEqual(at.map((y) => +y.toFixed(4)), [-2.1507, 0.9144, 3.9795]); // ceiling height and a 14 3/8 in floor apart
+  assert.ok(Math.abs(Floors.climbIn(floors, 'g') - 3.0651) < 1e-9);
   assert.strictEqual(Floors.everything(state).length, 2);
   const ground = { ...state, ...Floors.switchTo(state, 'g') };
   assert.strictEqual(ground.elements[0].id, 'r');
@@ -35,9 +35,9 @@ test('an elevation can be set by hand, and a floor other than the ground can go'
   let state = more(start(), {});
   const upper = state.floor;
   state = { ...state, ...Floors.set(state, upper, { elev: 3.5 }) };
-  assert.deepStrictEqual(Floors.levels(Floors.all(state)), [0, 3.5]);
+  assert.deepStrictEqual(Floors.levels(Floors.all(state)), [0.9144, 3.5]);
   state = { ...state, ...Floors.set(state, upper, { elev: undefined }) };
-  assert.deepStrictEqual(Floors.levels(Floors.all(state)), [0, 3]);
+  assert.deepStrictEqual(Floors.levels(Floors.all(state)).map((y) => +y.toFixed(4)), [0.9144, 3.9795]);
   state = { ...state, ...Floors.remove(state, upper) };
   assert.deepStrictEqual([state.floor, state.floors.length, state.elements.length], ['g', 1, 1]);
   assert.strictEqual(Floors.remove(state, 'g').floors.length, 1);
@@ -46,9 +46,9 @@ test('an elevation can be set by hand, and a floor other than the ground can go'
 test('floors are stacked in 3D with the one being drawn at height nought', () => {
   const state = more(start(), { copy: true }), floors = Floors.all(state);
   const all = Mesh.stack(floors, { current: state.floor, show: 'all' });
-  assert.ok(Math.abs(all.min[1] + 3.15) < 0.01); // ground floor and its structure lie 3 m and 15 cm down
+  assert.ok(Math.abs(all.min[1] + 3.9795) < 0.01); // the yard lies 3.07 m down to the ground floor and 0.91 m more
   assert.ok(all.solid.every(Number.isFinite));
-  assert.ok(Mesh.stack(floors, { current: state.floor, show: 'this' }).min[1] > -0.31);
+  assert.ok(Mesh.stack(floors, { current: state.floor, show: 'this' }).min[1] > -0.38);
 });
 
 test('a stair that goes down is built below its floor, open to it and to the floor below', () => {

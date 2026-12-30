@@ -20,8 +20,9 @@ test('a double-height room reaches the ceiling of the floor above and opens its 
   const floors = [{ id: 'g', name: 'G', height: 2.7, elements: [room({ double: true })] },
     { id: 'u', name: 'U', height: 2.6, elements: [room({ id: 'r2' })] }];
   const built = Mesh.stack(floors, { current: 'g', show: 'this' });
-  assert.ok(Math.abs(top(built.ceiling) - (2.7 + 0.3 + 2.6 + 0.03)) < 0.01);
-  assert.ok(Floors.levels(floors)[1] === 3);
+  const thick = Floors.slabOf(floors[1]);
+  assert.ok(Math.abs(top(built.ceiling) - (2.7 + thick + 2.6 + 0.03)) < 0.01);
+  assert.ok(Math.abs(Floors.levels(floors)[1] - (0.9144 + 2.7 + thick)) < 1e-9);
   const open = Mesh.stack(floors, { current: 'u', show: 'all' });
   const shut = Mesh.stack([{ ...floors[0], elements: [room({})] }, floors[1]], { current: 'u', show: 'all' });
   assert.notStrictEqual(open.solid.length, shut.solid.length);

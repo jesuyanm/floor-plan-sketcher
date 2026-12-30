@@ -1475,8 +1475,8 @@ void main() {
       // at the head or the foot of a flight the next floor takes over, and heights are measured from it
       const walk3 = mesh.walk;
       if (walk3 && options.onFloor) {
-        const lowest = Math.min(0, ...walk3.treads.map((t) => t.y));
-        const way = walk3.up > 0 && foot >= walk3.up - 0.03 ? 1 : walk3.down > 0 && foot < -0.05 && foot <= Math.max(lowest, -walk3.down) + 0.3 ? -1 : 0;
+        const lowest = Math.min(0, ...walk3.treads.filter((t) => !t.yard).map((t) => t.y)), outdoors = walk3.ground && walk3.ground(to, on) < 0;
+        const way = walk3.up > 0 && foot >= walk3.up - 0.03 ? 1 : walk3.down > 0 && !outdoors && foot < -0.05 && foot <= Math.max(lowest, -walk3.down) + 0.3 ? -1 : 0;
         if (way) {
           const by = way > 0 ? walk3.up : -walk3.down;
           eye.foot -= by; eye.lift -= by;
@@ -1545,6 +1545,7 @@ void main() {
         eye.yaw = next ? Math.atan2(-(next[0] - first[0]), -(next[1] - first[1])) : Math.PI;
         mode = 'eye';
       }
+      if (mesh.walk && mesh.walk.ground) eye.foot = eye.lift = mesh.walk.ground(eye.x, eye.z); // out in a raised house's yard
       heading = eye.yaw;
       shown = Infinity;
       Object.assign(focus, { x: eye.x, z: eye.z });

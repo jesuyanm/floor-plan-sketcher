@@ -2449,13 +2449,101 @@
     return out;
   }
 
+  /* A ground floor set above the yard: the foundation that shows under it, and steps down from each outside door.
+     `floor` is the height of its floor, `grade` that of the yard, `under` the windows of the storey below (left
+     clear). Returns what to draw, the steps to walk on and the outline of the house. */
+  function raisedUp(elements, floor, grade, usual, under = []) {
+    const b3 = builder();
+    const rings = elements.filter((e) => e.type === 'room' && !e.zone).map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).outer))).filter((r) => r.length > 2);
+    const inHouse = (p) => rings.some((r) => within(p, r));
+    const slabAt = (a, b, out, from, to, top, colour, foot = grade) => b3.prism(
+      [G.add(a, G.mul(out, from)), G.add(b, G.mul(out, from)), G.add(b, G.mul(out, to)), G.add(a, G.mul(out, to))], foot, top, colour, { mat: 'slab' });
+    for (const ring of rings) {
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length], long = G.dist(a, b);
+        if (long < 0.05) return;
+        const u = G.unit(G.sub(b, a));
+        let out = { x: -u.y, y: u.x };
+        if (inHouse(G.add(G.mul(G.add(a, b), 0.5), G.mul(out, 0.08)))) out = G.mul(out, -1);
+        // worked along in short pieces, so that where another room carries on there is no wall between them
+        const gaps = under.map((w) => ({ ...w, at: [w.a, w.b].map((p) => ({ s: G.dot(G.sub(p, a), u), d: Math.abs(G.cross(u, G.sub(p, a))) })) }))
+          .filter(({ at: [p, q], high }) => p.d < 0.5 && q.d < 0.5 && high > grade + 0.05).map(({ at: [p, q], low, high }) => ({ from: Math.max(0, Math.min(p.s, q.s)), to: Math.min(long, Math.max(p.s, q.s)), low, high }));
+        const open = (s) => !inHouse(G.add(G.add(a, G.mul(u, s)), G.mul(out, 0.08))) && !gaps.some((g) => s > g.from && s < g.to);
+        for (const g of gaps) { // concrete under the window, and over it
+          if (g.to - g.from < 0.05) continue;
+          const p = G.add(a, G.mul(u, g.from)), q = G.add(a, G.mul(u, g.to));
+          if (g.low > grade + 0.01) slabAt(p, q, out, 0.004, 0.03, Math.min(g.low, floor - 0.004), C.paving);
+          if (g.high < floor - 0.02) slabAt(p, q, out, 0.004, 0.03, floor - 0.004, C.paving, g.high);
+        }
+        const n = Math.max(1, Math.ceil(long / 0.05));
+        let start = -1;
+        for (let k = 0; k <= n; k++) {
+          const on = k < n && open((long * (k + 0.5)) / n);
+          if (on && start < 0) start = k;
+          if (!on && start >= 0) {
+            slabAt(G.add(a, G.mul(u, (long * start) / n)), G.add(a, G.mul(u, (long * k) / n)), out, 0.004, 0.03, floor - 0.004, C.paving);
+            start = -1;
+          }
+        }
+      });
+    }
+    const treads = [];
+    for (const d of elements) {
+      if (!['door', 'sliding'].includes(d.type) || d.style === 'garage' || !d.a || !d.b) continue;
+      const u = G.unit(G.sub(d.b, d.a)), mid = G.mul(G.add(d.a, d.b), 0.5);
+      let out = { x: -u.y, y: u.x };
+      const one = inHouse(G.add(mid, G.mul(out, 0.45))), two = inHouse(G.sub(mid, G.mul(out, 0.45)));
+      if (one === two) continue; // a door between two rooms, or nowhere near one
+      if (one) out = G.mul(out, -1);
+      let face = 0;
+      while (face < 0.45 && inHouse(G.add(mid, G.mul(out, face)))) face += 0.01;
+      const half = G.dist(d.a, d.b) / 2 + 0.15, a = G.sub(mid, G.mul(u, half)), b = G.add(mid, G.mul(u, half));
+      const high = floor - grade, count = Math.max(1, Math.ceil(high / 0.19)), rise = high / count;
+      let from = face + 0.03;
+      for (let i = 0; i < count; i++) { // the landing by the door, then each step down
+        const to = from + (i ? 0.28 : 0.95), top = floor - 0.02 - i * rise;
+        if (top - grade < 0.03) break;
+        slabAt(a, b, out, from, to, top, C.paving);
+        const back = i ? from : -0.05; // the landing is walked on right from the doorway
+        treads.push({ y: top, ring: [G.add(a, G.mul(out, back)), G.add(b, G.mul(out, back)), G.add(b, G.mul(out, to)), G.add(a, G.mul(out, to))] });
+        from = to;
+      }
+    }
+    return { built: { solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed() }, treads, rings };
+  }
+
+  /* The outline of the house, taken generously (round every wall and room), and whether a piece stands clear of
+     it on the yard's own ground. */
+  function yardTest(elements) {
+    const points = elements.flatMap((e) => (e.type === 'room' && !e.zone ? M.ring(e) : e.type === 'wall' && e.a ? [e.a, e.b] : []));
+    if (!elements.some((e) => e.type === 'room' && !e.zone)) return null;
+    const sorted = [...points].sort((p, q) => p.x - q.x || p.y - q.y);
+    const half = (list) => list.reduce((out, p) => {
+      while (out.length > 1 && G.cross(G.sub(out[out.length - 1], out[out.length - 2]), G.sub(p, out[out.length - 2])) <= 0) out.pop();
+      out.push(p);
+      return out;
+    }, []).slice(0, -1);
+    const hull = [...half(sorted), ...half([...sorted].reverse())];
+    const fixed = ['room', 'wall', 'curve', 'door', 'sliding', 'opening', 'window', 'stairs', 'label', 'text', 'measure', 'image'];
+    return (e) => !!e.c && !fixed.includes(e.type) && !(St && St.is(e)) && !(e.lift > 0.2) && !within(e.c, hull);
+  }
+
   function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements } = {}) {
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
     const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here) || (peek && Math.abs(i - here) === 1));
     const many = floors.length > 1, parts = [];
     let mine = null;
     for (const i of shown) {
-      const floor = floors[i], elements = seen(floor);
+      const floor = floors[i];
+      let elements = seen(floor);
+      // on a raised ground floor, what stands out in the yard stays down on the yard
+      const outside = floor.id === 'g' && at[i] > Fl.slabOf(floor) + 0.05 ? yardTest(elements) : null;
+      const yard = outside ? elements.filter(outside) : [];
+      if (yard.length) {
+        elements = elements.filter((e) => !outside(e));
+        St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
+        parts.push({ built: build(yard, { height: floor.height, usual }), rise: -at[here], i });
+      }
       St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
       // double-height rooms below open this floor; stairs and floor openings cut floors and the ceilings under them
       const voids = i > 0 ? seen(floors[i - 1]).filter((e) => e.type === 'room' && e.double)
@@ -2526,13 +2614,33 @@
     // the street and the neighbours, at the level of the ground floor; not seen from a basement, nor under a lone
     // upper floor. It is left out of the bounds, so the view still frames the house
     const base = Math.max(0, floors.findIndex((f) => f.id === 'g'));
+    const slabDown = many ? Fl.slabOf(floors[base]) : floors[base].slab || 0.08;
+    const rooms0 = seen(floors[base]).some((e) => e.type === 'room' && !e.zone);
+    const lifted = at[base] > slabDown + 0.05 && shown.includes(base) && rooms0 ? at[base] : 0; // how far the ground floor stands above the yard
+    const grade = rise(base) - (lifted || slabDown);
     const around = here >= base && shown.includes(base) && Site
-      ? Site.make(seen(floors[base]), site, rise(base) - (many ? Fl.slabOf(floors[base]) : floors[base].slab || 0.08), { builder, cut })
+      ? Site.make(seen(floors[base]), site, grade, { builder, cut })
       : null;
+    let found = null;
+    if (lifted) {
+      min[1] = Math.min(min[1], grade); // so that plain ground is laid at the yard's height
+      const below = base > 0 ? seen(floors[base - 1]).filter((e) => e.type === 'window' && e.a).map((e) => {
+        const off = offFloor(e, floors[base - 1].height) || { low: 0.9, high: 2.1 };
+        return { a: e.a, b: e.b, low: rise(base - 1) + off.low, high: rise(base - 1) + off.high };
+      }) : [];
+      found = raisedUp(seen(floors[base]), rise(base), grade, usual, below);
+      if (here === base) {
+        // the yard is walked at its own height, with the steps up to the doors
+        steps.push(...found.treads.map((t) => ({ ...t, yard: true })));
+        mine.walk.yard = { y: grade, outside: found.rings };
+      }
+    }
     const add = (key, mine2) => {
-      if (!around) return mine2;
-      const out = new Float32Array(mine2.length + around[key].length);
-      out.set(mine2, 0); out.set(around[key], mine2.length);
+      const more = [around && around[key], found && found.built[key]].filter((list) => list && list.length);
+      if (!more.length) return mine2;
+      const out = new Float32Array(more.reduce((n, list) => n + list.length, mine2.length));
+      out.set(mine2, 0);
+      more.reduce((from, list) => { out.set(list, from); return from + list.length; }, mine2.length);
       return out;
     };
     const lamps = shown.flatMap((i) => lampsOf(seen(floors[i]), floors[i].height, at[i] - at[here]));

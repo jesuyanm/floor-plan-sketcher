@@ -1,13 +1,16 @@
 /* Storeys, stacked. The floor being drawn is state.elements and state.layers; the others wait in
    state.floors, ordered from the bottom up. A plan with one floor has no state.floors at all.
 
-   Heights are in metres. An elevation is the top of a floor's finished surface above the ground floor's.
-   Each floor has its ceiling height and the thickness of the structure it stands on (its slab). */
+   Heights are in metres. An elevation is the top of a floor's finished surface above the ground outside, which
+   is nought. Each floor has its clear ceiling height and the thickness of the whole floor it stands on (its
+   slab): from the ceiling below to the finished floor, flooring, subfloor, joists and drywall together. */
 (function (root) {
   'use strict';
 
   const GROUND = 'g';
-  const SLAB = { ground: 0.15, upper: 0.3 };
+  // ¾" flooring, ¾" subfloor, 11⅞" joists, sound channel and ½" drywall: 14⅜" in all
+  const SLAB = { ground: 0.3651, upper: 0.3651 };
+  const RAISED = 0.9144; // the ground floor stands 36" above the yard unless told otherwise
   const WALLS = ['room', 'wall', 'curve', 'window', 'opening'];
   const HEIGHT = 2.4;
 
@@ -28,7 +31,7 @@
     const at = floors.map(() => 0);
     const ground = Math.max(0, floors.findIndex((f) => f.id === GROUND));
     const own = (f) => sane(f.elev, -100, 200);
-    at[ground] = own(floors[ground]) ?? 0;
+    at[ground] = own(floors[ground]) ?? RAISED;
     for (let i = ground + 1; i < floors.length; i++) at[i] = own(floors[i]) ?? at[i - 1] + floors[i - 1].height + slabOf(floors[i]);
     for (let i = ground - 1; i >= 0; i--) at[i] = own(floors[i]) ?? at[i + 1] - slabOf(floors[i + 1]) - floors[i].height;
     return at.map((v) => Math.round(v * 10000) / 10000);
