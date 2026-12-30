@@ -353,6 +353,10 @@
       float open = level ? 1.0 : 0.72 + 0.28 * smoothstep(0.0, 0.5, where.y);
       vec3 ambient = mix(vec3(0.30, 0.27, 0.24), vec3(0.40, 0.48, 0.62), n.y * 0.5 + 0.5) * open;
       vec3 sunLight = vec3(1.55, 1.36, 1.12);
+      if (sketch < 0.5) { // more sun against less fill, and a wall's brightness turns with the way it faces, as by a window
+        sunLight *= 1.18;
+        ambient *= 0.9 * (1.0 + 0.17 * n.x - 0.11 * n.z);
+      }
       vec3 colour = base * (1.0 - 0.85 * metal) * (sunLight * sun + ambient);
       // a bright spot where the sun mirrors toward the eye, and the sky seen in anything glossy
       vec3 h = normalize(sunDir + toEye);
@@ -458,10 +462,13 @@ uniform vec2 texel;
 uniform vec2 lens;   /* aspect, tan(fov) */
 uniform vec2 clip;   /* near, far */
 uniform float reach; /* metres */
+uniform sampler2D scene;
+uniform float spin;  /* turns the sample pattern from one still frame to the next, so the average comes smooth */
+uniform float real;  /* the realistic look: a second, wider reach for room corners, and colour thrown back by what is near */
 float straight(vec2 p) { float z = texture2D(depthMap, p).r * 2.0 - 1.0; return 2.0 * clip.x * clip.y / (clip.y + clip.x - z * (clip.y - clip.x)); }
 vec3 at(vec2 p, float d) { return vec3((p * 2.0 - 1.0) * vec2(lens.x, 1.0) * lens.y * d, d); }
 void main() {
-  if (texture2D(depthMap, uv).r > 0.99999) { gl_FragColor = vec4(1.0); return; }
+  if (texture2D(depthMap, uv).r > 0.99999) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
   float d = straight(uv);
   vec3 here = at(uv, d);
   vec2 e = texel * 3.0;
@@ -470,18 +477,26 @@ void main() {
   vec3 py = abs(du - d) < abs(dd - d) ? at(uv + vec2(0.0, e.y), du) - here : here - at(uv - vec2(0.0, e.y), dd);
   vec3 n = normalize(cross(px, py));
   if (dot(n, here) > 0.0) n = -n;
-  float rad = min(reach / (d * lens.y * 2.0), 0.3);
-  float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
-  float sum = 0.0;
-  for (int i = 0; i < 14; i++) {
+  float turn = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) + spin) * 6.2831853;
+  float contact = 0.0, room = 0.0;
+  vec3 bounce = vec3(0.0);
+  for (int i = 0; i < 20; i++) {
+    float wide = i >= 12 ? real : 0.0; // the last eight look further, into corners and under tables
+    float span = mix(reach, reach * 3.0, wide);
+    float rad = min(span / (d * lens.y * 2.0), 0.3);
     float a = turn + float(i) * 2.399963;
-    float r = sqrt((float(i) + 0.5) / 14.0) * rad;
+    float r = sqrt(fract((float(i) + 0.5) / 12.0 + spin * 7.31)) * rad;
     vec2 p = uv + vec2(cos(a) / lens.x, sin(a)) * r;
     vec3 v = at(p, straight(p)) - here;
     float len = length(v) + 0.0001;
-    sum += max(dot(n, v) / len - 0.3, 0.0) * clamp(1.0 - len / reach, 0.0, 1.0);
+    float near = clamp(1.0 - len / span, 0.0, 1.0);
+    float hit = max(dot(n, v) / len - mix(0.3, 0.12, real), 0.0) * near;
+    if (i >= 12) room += hit * real;
+    else contact += hit;
+    bounce += texture2D(scene, p).rgb * max(dot(n, v) / len, 0.0) * near;
   }
-  gl_FragColor = vec4(vec3(clamp(1.0 - sum / 14.0 * 4.0, 0.0, 1.0)), 1.0);
+  float open = clamp(1.0 - contact / 12.0 * mix(4.0, 3.4, real), 0.0, 1.0) * clamp(1.0 - room / 8.0 * 1.8, 0.0, 1.0);
+  gl_FragColor = vec4(bounce * real / 20.0, open);
 }`;
 
   /* How much the depth round a pixel disagrees with itself: opposite points of a small ring add up the same on any one surface,
@@ -499,12 +514,13 @@ uniform sampler2D scene, occlusion, depthMap;
 uniform vec2 pixel, aoPixel, clip;
 uniform float strength; uniform float sketch;
 float straight(vec2 p) { float z = texture2D(depthMap, p).r * 2.0 - 1.0; return 2.0 * clip.x * clip.y / (clip.y + clip.x - z * (clip.y - clip.x)); }
-float soft(float centre) {
-  float sum = 0.0, weight = 0.0;
+vec4 soft(float centre) {
+  vec4 sum = vec4(0.0);
+  float weight = 0.0;
   for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) {
     vec2 p = uv + (vec2(float(x), float(y)) - 1.5) * aoPixel;
     float w = exp(-abs(straight(p) - centre) / (centre * 0.02 + 0.02));
-    sum += texture2D(occlusion, p).r * w;
+    sum += texture2D(occlusion, p) * w;
     weight += w;
   }
   return sum / max(weight, 0.0001);
@@ -525,6 +541,25 @@ vec3 clean(vec2 p) {
   float lb = luma(b);
   return (lb < lo || lb > hi) ? a : b;
 }
+/* The realistic look finished like a photograph: colour thrown back from nearby surfaces, a soft glow round what is
+   bright, a film-like curve, greens a little calmer than paint, warm light against cool shade and darker corners. */
+vec3 develop(vec3 c, vec3 bounce) {
+  c += bounce * c * 0.9;
+  vec3 glow = vec3(0.0);
+  for (int k = 0; k < 8; k++) {
+    float a = float(k) * 0.785398;
+    glow += max(texture2D(scene, uv + vec2(cos(a), sin(a)) * pixel * (k < 4 ? 5.0 : 11.0)).rgb - 0.82, 0.0);
+  }
+  c += glow * 0.11;
+  c = clamp(c, 0.0, 1.0);
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);
+  float l = luma(c);
+  float green = clamp((c.g - max(c.r, c.b)) * 4.0, 0.0, 1.0);
+  c = mix(vec3(l), c, 1.04 - 0.2 * green);
+  c *= mix(vec3(1.01, 0.995, 1.0), vec3(1.03, 1.0, 0.955), smoothstep(0.15, 0.75, l));
+  vec2 q = uv - 0.5;
+  return c * (1.0 - 0.2 * smoothstep(0.14, 0.5, dot(q, q)));
+}
 /* Ink: a dark line wherever the surface turns a corner or one thing stands in front of another. Depth seen from the eye bends
    along a flat surface but its reciprocal does not, so any bend in the reciprocal is a real edge, whatever the angle. */
 ${RING}
@@ -541,7 +576,8 @@ float ink(vec2 p, float width) {
 }
 void main() {
   float d = straight(uv);
-  float dark = texture2D(depthMap, uv).r > 0.99999 ? 1.0 : soft(d);
+  vec4 shaded = texture2D(depthMap, uv).r > 0.99999 ? vec4(0.0, 0.0, 0.0, 1.0) : soft(d);
+  float dark = shaded.a;
   float a0 = texture2D(scene, uv).a;
   float leafy = a0 >= 0.96 && a0 < 0.99 ? 1.0 : 0.0;
   float drawn = a0 > 0.5 && a0 < 0.96 ? 1.0 : 0.0; // people and animals get a bolder, comic-book line
@@ -553,6 +589,7 @@ void main() {
   float outside = a0 >= 0.96 && a0 < 0.97 ? 1.0 : 0.0;
   vec3 colour = clean(uv) * mix(1.0, dark, mix(strength * (1.0 - 0.9 * drawn), 0.6 * (1.0 - smoothstep(14.0, 24.0, d)), outside));
   colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 1.3, drawn)) * mix(0.95, a0 < 0.97 ? 0.0 : 0.2, leafy) * step(0.5, sketch));
+  if (sketch < 0.5) colour = develop(colour, shaded.rgb);
   gl_FragColor = vec4(colour, 1.0);
 }`;
 
@@ -845,7 +882,11 @@ void main() {
       gl.viewport(0, 0, Math.max(1, width >> 1), Math.max(1, height >> 1));
       gl.useProgram(post.occlude);
       unit(0, post.depth);
+      unit(1, post.colour);
       gl.uniform1i(gl.getUniformLocation(post.occlude, 'depthMap'), 0);
+      gl.uniform1i(gl.getUniformLocation(post.occlude, 'scene'), 1);
+      put(post.occlude, 'spin', halton(still, 11));
+      put(post.occlude, 'real', sketchOn ? 0 : 1);
       put(post.occlude, 'texel', 1 / width, 1 / height);
       put(post.occlude, 'lens', lens[0], lens[1]);
       put(post.occlude, 'clip', near, end);
@@ -1092,7 +1133,7 @@ void main() {
     /* A realistic picture goes on improving while nothing moves: each further frame is drawn a fraction of a pixel
        to one side, with the sun a shade elsewhere across its own disc, and averaged into what is there. Edges come
        smooth and shadows soften the further they fall, as in a photograph. */
-    const STILL = 24;
+    const STILL = 40;
     let still = 0, waiting = 0, strayed = false, sunNow = SUN;
     const halton = (i, base) => { let f = 1, r = 0; while (i > 0) { f /= base; r += f * (i % base); i = Math.floor(i / base); } return r; };
     const settle = () => { if (!queued) paint(true); };
