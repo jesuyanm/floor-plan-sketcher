@@ -301,6 +301,11 @@
   f('Plaster hood fireplace, Mediterranean', 'hoodfire', 1.9, 0.7, 'plaster fireplace|mediterranean fireplace|adobe fireplace');
   f('Plaster fireplace with a lit niche', 'nichefire', 1.8, 0.45, 'niche fireplace');
   f('Plaster fireplace, timber mantel and shelves', 'beamfire', 3.0, 0.6, 'timber mantel fireplace');
+  f('Plaster fireplace with mantel ledge and arched oak built-in', 'archbuiltin', 3.0, 0.55, 'arched built in fireplace|plaster fireplace with arch');
+  f('Fluted plaster fireplace with floating shelves', 'flutedshelves', 3.4, 0.55, 'fluted fireplace with shelves');
+  f('Grey plaster fireplace with raised hearth and benches', 'benchfire', 3.6, 0.75, 'fireplace with benches|raised hearth fireplace');
+  f('Framed plaster fireplace, electric', 'framefire', 1.6, 0.3, 'electric fireplace|moulded fireplace');
+  f('Arched plaster fireplace between shelves', 'archshelves', 3.2, 0.6, 'arched fireplace with shelves');
   f('Fireplace, fine reeded plaster with open niches', 'reedniche', 2.8, 0.45, 'reeded fireplace');
   f('Plaster fireplace with cupboards and shelves', 'cottagefire', 3.4, 0.5, 'fireplace with built ins|built in fireplace');
   f('Mushroom stool, boucle on wood legs', 'mushroomstool', 0.4, 0.4, 'mushroom stool|boucle stool');
@@ -2027,7 +2032,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'ottoman': 'ottoman tuftround tuftvelvet storeotto knitpouf lowottoman mushroomstool', 'bench': 'bench tuftbench mudbench',
     'bar stool': 'stool creamstool saddlestool spindlestool', 'dining chair': 'wishchair diningtall diningcurve', 'dining set': 'roundset ovaltable',
     'side table': 'side nesting', 'console table': 'console', 'coffee table': 'pedtable', 'tv': 'walltv', 'media unit': 'sideboard floatmedia',
-    'fireplace': 'fireplace cornerfire woodstove linearwall marblewall ledgestone cabinfire archfire curvedfire flutedfire parisfire caststone hangfire throughfire benchstove mediawall slatmedia builtinmedia flutedwall hoodfire nichefire beamfire reedniche cottagefire',
+    'fireplace': 'fireplace cornerfire woodstove archbuiltin flutedshelves benchfire framefire archshelves linearwall marblewall ledgestone cabinfire archfire curvedfire flutedfire parisfire caststone hangfire throughfire benchstove mediawall slatmedia builtinmedia flutedwall hoodfire nichefire beamfire reedniche cottagefire',
     'bookcase': 'bookshelf builtinshelves brassshelves closetshelf plastershelves', 'display cabinet': 'cabinet', 'chest of drawers': 'dresser chest',
     'room divider': 'partition divider slatbench halltree reededscreen steelscreen latticescreen archscreen slatwall', 'piano': 'piano grand',
   };

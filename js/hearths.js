@@ -554,6 +554,139 @@
       for (const s of [-1, 1]) box(Math.min(s * (mid + 0.06), s * (hw - 0.04)), -hd, Math.max(s * (mid + 0.06), s * (hw - 0.04)), -hd + 0.34, 0.32, 0.94, chosen(el, '#e3dccd'));
     },
 
+    /* A smooth plaster chimney with a slim mantel ledge and a black glass insert, beside an arched alcove fitted
+       with an oak cupboard and two oak shelves. */
+    archbuiltin: (kit) => {
+      const t = tools(kit), { box, hw, hd, top, el, ribbon } = t, c = chosen(el, '#e8e2d7'), oak = '#8d6f50';
+      const split = -hw + t.w * 0.46, mid = (split + hw) / 2, half = (hw - split) / 2, yf = hd - 0.04, back = -hd + 0.03;
+      const o = { x0: mid - half * 0.64, x1: mid + half * 0.64, z0: 0.3, z1: 1.12 };
+      t.around(split, hw, -hd, yf, 0, 1.3, o, c, { mat: 'plain', flat: true });
+      t.firebox(o, -hd + 0.05, yf, { frame: '#1f1e1d' });
+      // the ledge, its ends swept down to meet the wall
+      box(split - 0.03, -hd, hw, yf + 0.07, 1.36, 1.43, c, { mat: 'plain' });
+      ribbon([[split, 1.3], [split + 0.001, 1.3]], [[split - 0.03, 1.36], [split + 0.001, 1.36]], -hd, yf, c, 'plain');
+      box(split, -hd, hw, yf, 1.3, 1.36, c, { mat: 'plain' });
+      // the breast above draws in as it climbs
+      const n = 8, side = (u) => half - 0.02 - half * 0.14 * Math.sqrt(u), front = (u) => yf - 0.07 - 0.05 * Math.sqrt(u);
+      for (let i = 0; i < n; i++) {
+        const a = i / n, b = (i + 1) / n, za = 1.43 + (top - 1.43) * a, zb = 1.43 + (top - 1.43) * b;
+        t.face([[mid - side(a), front(a), za], [mid + side(a), front(a), za], [mid + side(b), front(b), zb], [mid - side(b), front(b), zb]], [0, 1, 0.05], c, 'plain');
+        for (const s of [-1, 1]) { t.face([[mid + s * side(a), -hd, za], [mid + s * side(a), front(a), za], [mid + s * side(b), front(b), zb], [mid + s * side(b), -hd, zb]], [s, 0, 0], c, 'plain'); t.line([mid + s * side(a), front(a), za], [mid + s * side(b), front(b), zb]); }
+      }
+      // the alcove: the wall round an arch, its back painted, oak inside
+      const a0 = -hw + 0.1, a1 = split - 0.08, r = (a1 - a0) / 2, cx = (a0 + a1) / 2, spring = Math.min(1.85, top - r - 0.15), wall = -hd + 0.36;
+      const xs = Array.from({ length: 21 }, (_, i) => a0 + ((a1 - a0) * i) / 20);
+      ribbon(xs.map((x) => [x, spring + r * Math.sqrt(Math.max(0, 1 - ((x - cx) / r) ** 2))]), xs.map((x) => [x, top]), -hd, wall, c, 'plain');
+      box(-hw, -hd, a0, wall, 0, top, c, { mat: 'plain' });
+      box(a1, -hd, split, wall, 0, top, c, { mat: 'plain' });
+      box(a0, -hd, a1, back, 0, spring + r, '#e2dbce', { mat: 'plain' });
+      box(a0, back, a1, wall, 0, 0.09, oak, { mat: 'grain' });
+      box(a0, back, a1, wall - 0.03, 0.09, 0.86, oak, { mat: 'grain' });
+      const each = (a1 - a0) / 3;
+      for (let i = 0; i < 3; i++) t.door(a0 + i * each + 0.008, a0 + (i + 1) * each - 0.008, wall - 0.03, 0.13, 0.82, oak, i === 2);
+      box(a0, back, a1, wall + 0.02, 0.86, 0.91, oak, { mat: 'grain' });
+      for (const z of [1.3, 1.68]) box(a0, back, a1, wall - 0.06, z, z + 0.045, oak, { mat: 'grain' });
+    },
+    /* A broad fluted plaster wall with rounded corners and a deep square fire lined in herringbone brick, on a
+       limestone hearth between thick floating shelves. */
+    flutedshelves: (kit) => {
+      const t = tools(kit), { box, prism, hw, hd, top, el, rod } = t, c = chosen(el, '#ebe7de'), half = hw * 0.56, yb = hd - 0.14, yf = hd - 0.1;
+      const o = { x0: -half * 0.55, x1: half * 0.55, z0: 0.34, z1: 1.14 };
+      t.around(-half, half, -hd, yb, 0, top, o, c, { mat: 'plain', flat: true });
+      const n = Math.round((half * 2) / 0.055), each = (half * 2) / n;
+      for (let i = 0; i < n; i++) {
+        const a = -half + i * each, b = a + each, edge = Math.min(a + half, half - b), sink = edge < 0.12 ? 0.09 * (1 - edge / 0.12) ** 2 : 0; // the corners round away
+        const rib = [[a + 0.004, yb - sink], [b - 0.004, yb - sink], [b - 0.014, yf - sink], [a + 0.014, yf - sink]];
+        const clear = b <= o.x0 || a >= o.x1;
+        prism(rib, clear ? 0.34 : o.z1, top, c, { mat: 'plain', flat: true, bare: true });
+        if (i % 2 === 0) t.line([a, yb - sink, clear ? 0.34 : o.z1], [a, yb - sink, top]);
+      }
+      box(o.x0, -hd + 0.02, o.x1, -hd + 0.05, o.z0, o.z1, '#23211f');
+      for (let z = o.z0 + 0.06, row = 0; z < o.z1 - 0.05; z += 0.085, row++) for (let x = o.x0 + 0.05, i = 0; x < o.x1 - 0.1; x += 0.1, i++) rod([x, -hd + 0.055, z + (i % 2 ? 0.05 : 0)], [x + 0.09, -hd + 0.055, z + (i % 2 ? 0 : 0.05)], 0.012, 0.012, '#3b3835');
+      for (const x of [o.x0, o.x1 - 0.02]) box(x, -hd + 0.05, x + 0.02, yb, o.z0, o.z1, '#2b2927');
+      box(o.x0, -hd + 0.05, o.x1, yb - 0.02, o.z0, o.z0 + 0.02, '#2b2927');
+      for (let x = o.x0 + 0.12; x < o.x1 - 0.08; x += 0.1) rod([x, yb - 0.24, o.z0 + 0.06], [x, yb - 0.06, o.z0 + 0.06], 0.008, 0.008, '#1c1b1a'); // the grate
+      t.fire(o.x0 + 0.14, o.x1 - 0.14, yb - 0.15, o.z0 + 0.07, 0.3, true);
+      box(-hw, -hd, hw, hd, 0, 0.34, '#d3cab8', { mat: 'stone' });
+      for (const s of [-1, 1]) {
+        const x0 = Math.min(s * (half + 0.02), s * hw), x1 = Math.max(s * (half + 0.02), s * hw), cx = (x0 + x1) / 2, deep = -hd + 0.3;
+        box(x0, -hd, x1, -hd + 0.02, 0.34, top, '#e3ddd1', { mat: 'plain' });
+        for (const [i, z] of [0.95, 1.45, 1.95].entries()) {
+          if (z > top - 0.3) continue;
+          box(x0, -hd + 0.02, x1, deep, z - 0.08, z, c, { mat: 'plain' });
+          if (s > 0 && i === 0) t.vase(cx, -hd + 0.16, z, 0.13, 0.34, '#e8e1d2');
+          else if (i === 1) for (const dx of [-0.07, 0.08]) candlestick(t, cx + dx, -hd + 0.16, z, dx < 0 ? 0.3 : 0.26);
+          else ribbed(t, cx, -hd + 0.16, z, 0.09, i === 2 ? 0.3 : 0.2, '#ddd3be');
+        }
+      }
+    },
+    /* A square-shouldered chimney in grey plaster on a long raised hearth, a landscape hung over the fire and a
+       cushioned bench to each side. */
+    benchfire: (kit) => {
+      const t = tools(kit), { box, hw, hd, top, el, rod } = t, c = chosen(el, '#b9b0a2'), half = hw * 0.4, yf = -hd + 0.5;
+      const o = { x0: -half * 0.56, x1: half * 0.56, z0: 0.56, z1: 1.2 };
+      t.around(-half, half, -hd, yf, 0, top, o, c, { mat: 'plain', flat: true });
+      t.firebox(o, -hd + 0.08, yf, { frame: null });
+      box(-half - 0.02, -hd, half + 0.02, hd, 0, 0.42, c, { mat: 'plain' });
+      const pw = half * 1.25;
+      box(-pw / 2, yf, pw / 2, yf + 0.035, 1.45, 2.12, '#7a5c3c', { mat: 'grain' });
+      for (const [z0, z1, tone] of [[1.49, 1.66, '#6d5a3a'], [1.66, 1.74, '#3f3b2a'], [1.74, 1.86, '#a5885a'], [1.86, 2.08, '#b9a683']]) box(-pw / 2 + 0.04, yf + 0.035, pw / 2 - 0.04, yf + 0.04, z0, z1, tone, { bare: true });
+      t.vase(-half * 0.72, yf + 0.14, 0.42, 0.09, 0.14, '#3a3834');
+      t.vase(-half * 0.72, yf + 0.14, 0.56, 0.11, 0.09, '#6f7d56');
+      for (const s of [-1, 1]) {
+        const x0 = Math.min(s * (half + 0.02), s * hw), x1 = Math.max(s * (half + 0.02), s * hw), wide = x1 - x0;
+        box(x0, -hd, x1, -hd + 0.56, 0, 0.36, '#c3bbae', { mat: 'plain' });
+        box(x0 + 0.02, -hd + 0.04, x1 - 0.02, -hd + 0.55, 0.36, 0.48, '#ded7c9', { mat: 'weave' });
+        for (const [i, tone] of ['#cbb8a0', '#e8e2d5', '#8a8f96'].entries()) {
+          const px = x0 + wide * (0.2 + i * 0.3);
+          box(px - 0.17, -hd + 0.05 + (i % 2) * 0.05, px + 0.17, -hd + 0.18 + (i % 2) * 0.05, 0.48, 0.8, tone, { mat: 'weave' });
+        }
+        box(x0, -hd, x1, -hd + 0.02, 0.36, 1.2, '#cfc7b8', { mat: 'plain' });
+      }
+      rod([-half, yf, top - 0.001], [half, yf, top - 0.001], 0.004, 0.004, c);
+    },
+    /* Stepped plaster mouldings framing a wide electric fire. */
+    framefire: (kit) => {
+      const t = tools(kit), { box, hw, hd, el } = t, c = chosen(el, '#e7e5dd'), top = el.tall > 0 ? el.tall : 1.45, yf = -hd + 0.18;
+      const o = { x0: -hw * 0.6, x1: hw * 0.6, z0: 0.22, z1: 0.82 };
+      t.around(-hw, hw, -hd, yf, 0, top, o, c, { mat: 'plain', flat: true });
+      // the mouldings, each a little further out than the one round it
+      for (const [inset, proud, thick] of [[0, 0.075, 0.05], [0.05, 0.055, 0.035], [0.17, 0.035, 0.03], [0.2, 0.02, 0.02]]) {
+        const x = hw - inset, high = top - inset;
+        box(-x, yf, -x + thick, yf + proud, 0, high, c, { mat: 'plain' });
+        box(x - thick, yf, x, yf + proud, 0, high, c, { mat: 'plain' });
+        box(-x + thick, yf, x - thick, yf + proud, high - thick, high, c, { mat: 'plain' });
+      }
+      box(-hw - 0.03, -hd, hw + 0.03, yf + 0.11, top, top + 0.045, c, { mat: 'plain' });
+      t.firebox(o, -hd + 0.03, yf, { frame: '#1d1c1c', logs: true, tall: 0.26 });
+      box(o.x0 + 0.03, -hd + 0.09, o.x1 - 0.03, yf - 0.05, o.z0 + 0.02, o.z0 + 0.035, '#c2542a', { bare: true }); // the ember bed glows
+    },
+    /* A rounded plaster chimney with an arched fire and a long low hearth, between plaster shelves. */
+    archshelves: (kit) => {
+      const t = tools(kit), { box, hw, hd, top, el, ribbon, rod } = t, c = chosen(el, '#e6dccb'), half = hw * 0.5, yf = hd - 0.12;
+      const r = half * 0.6, spring = 0.86, foot = 0.34;
+      const xs = Array.from({ length: 21 }, (_, i) => -r + (2 * r * i) / 20);
+      ribbon(xs.map((x) => [x, spring + 0.34 * Math.sqrt(Math.max(0, 1 - (x / r) ** 2))]), xs.map(() => [0, top]).map((p, i) => [xs[i], top]), -hd, yf, c, 'plain');
+      for (const s of [-1, 1]) box(Math.min(s * r, s * half), -hd, Math.max(s * r, s * half), yf, 0, top, c, { mat: 'plain', flat: true });
+      box(-r, -hd, r, yf, 0, foot, c, { mat: 'plain' });
+      t.firebox({ x0: -r, x1: r, z0: foot, z1: spring }, -hd + 0.05, yf - 0.05, { frame: null });
+      box(-r, -hd + 0.05, r, -hd + 0.07, spring, spring + 0.33, '#8a6b52');
+      t.prism(t.bowed(-half - 0.12, half + 0.12, -hd, hd, 0.14), 0.22, foot, c, { mat: 'plain' });
+      box(-half, -hd, half, yf, 0, 0.22, c, { mat: 'plain' });
+      for (const s of [-1, 1]) {
+        const x0 = Math.min(s * (half + 0.01), s * hw), x1 = Math.max(s * (half + 0.01), s * hw), cx = (x0 + x1) / 2;
+        box(x0, -hd, x1, -hd + 0.02, 0, top, '#ddd2c0', { mat: 'plain' });
+        box(x0, -hd + 0.02, x1, -hd + 0.42, 0, 0.42, c, { mat: 'plain' });
+        for (const [i, z] of [0.92, 1.4, 1.88].entries()) {
+          if (z > top - 0.3) continue;
+          box(x0, -hd + 0.02, x1, -hd + 0.3, z - 0.06, z, c, { mat: 'plain' });
+          if (i === 0) { t.vase(cx - 0.1, -hd + 0.16, z, 0.09, 0.26, '#8f8a80'); t.books(cx + 0.04, -hd + 0.16, z, 4); }
+          else if (i === 1) t.vase(cx, -hd + 0.16, z, 0.11, 0.2, '#3b3835');
+          else { t.books(cx - 0.14, -hd + 0.16, z, 3); ribbed(t, cx + 0.12, -hd + 0.16, z, 0.07, 0.2, '#ddd3be'); }
+        }
+        t.vase(cx, -hd + 0.22, 0.42, 0.15, 0.32, s < 0 ? '#2f2c29' : '#a98e6d');
+      }
+    },
     /* Fine reeds from floor to ceiling round a low square fire, with open plaster niches beside it. */
     reedniche: (kit) => {
       const t = tools(kit), { box, prism, hw, hd, top, el } = t, c = chosen(el, '#ece6da'), split = hw * 0.34, yb = hd - 0.09, yf = hd - 0.06;
@@ -924,6 +1057,8 @@
     floatmedia: { body: 1 }, hangfire: { round: true, fire: 0.55 }, throughfire: { fire: 0.62, body: 1, through: true }, benchstove: { body: 0.45, fire: 0.3, bowed: 0.2 },
     flutedwall: { fire: 0.46, body: 0.72 }, hoodfire: { fire: 0.48, body: 0.66, bowed: 0.18 }, nichefire: { fire: 0.45, body: 0.66 }, beamfire: { fire: 0.3, body: 0.68 },
     reedniche: { fire: 0.4, body: 0.72, shelves: 0.34 }, cottagefire: { fire: 0.24, body: 0.66, shelves: 0.44 },
+    archbuiltin: { fire: 0.34, body: 0.9, shelves: 0.46 }, flutedshelves: { fire: 0.3, body: 0.6, shelves: 0.22 }, benchfire: { fire: 0.22, body: 0.9 },
+    framefire: { fire: 0.6, body: 0.5 }, archshelves: { fire: 0.3, body: 0.6, shelves: 0.25 },
     mushroomstool: { round: true }, ribvases: { things: 3 }, candlesticks: { things: 3 }, firetools: { round: true }, logtower: { slats: 0.11 },
     picturelight: { slats: 1 }, plastershelves: { body: 1 }, archniche: { body: 1 }, slatbench: { slats: 0.11 }, halltree: { slats: 0.12 }, reededscreen: { slats: 0.09 }, steelscreen: { slats: 0.42 }, latticescreen: { slats: 0.19 }, archscreen: { slats: 0.5 },
   };
