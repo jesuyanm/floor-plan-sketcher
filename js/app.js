@@ -26,6 +26,10 @@
   let colour = true; // the plan is in colour unless switched to black and white
   try { colour = localStorage.getItem(COLOUR_KEY) !== 'off'; } catch { /* keep the default */ }
   Render.setColour(colour);
+  const DRAFT_KEY = 'floorplan.draft.v1';
+  let drafting = false; // a clean black and white drawing
+  try { drafting = localStorage.getItem(DRAFT_KEY) === 'on'; } catch { /* keep the default */ }
+  Render.setDraft(drafting);
   const DRAWING_KEY = 'floorplan.drawing.v1';
   let drawing = { walls: 'solid', weight: 1 };
   try { Object.assign(drawing, JSON.parse(localStorage.getItem(DRAWING_KEY) || '{}')); } catch { /* keep the defaults */ }
@@ -362,7 +366,7 @@
       ctx.stroke();
       ctx.restore();
     }
-    if (state.show.warnings !== false) drawWarnings(px);
+    if (state.show.warnings !== false && !drafting) drawWarnings(px);
     if (personShown()) drawPerson(px);
     if (action && action.kind === 'measure') R.drawMeasure(ctx, view, state, { a: action.from, b: action.to });
     if (selected.size && selecting() && !(action && action.kind === 'lasso')) { drawFront(px); drawHandles(px); }
@@ -395,7 +399,7 @@
   /* state.person is { x, y, yaw }; they face (-sin yaw, -cos yaw), as the 3D view counts it. */
   const facing = (yaw) => ({ x: -Math.sin(yaw), y: -Math.cos(yaw) });
   const yawTo = (from, to) => Math.atan2(from.x - to.x, from.y - to.y);
-  const personShown = () => state.show.person !== false && !!state.person && state.elements.length > 0;
+  const personShown = () => !drafting && state.show.person !== false && !!state.person && state.elements.length > 0;
   const turnDot = () => { const s = toScreen(state.person), f = facing(state.person.yaw); return { x: s.x + f.x * 30, y: s.y + f.y * 30 }; };
 
   /* Stand a few steps from what was last touched, in the same room, looking at it. */
@@ -5672,6 +5676,14 @@
   };
   $('opt-walls').addEventListener('change', (e) => setDrawing({ walls: e.target.value }));
   $('opt-weight').addEventListener('change', (e) => setDrawing({ weight: Number(e.target.value) }));
+  $('draft').setAttribute('aria-pressed', String(drafting));
+  $('draft').addEventListener('click', () => {
+    drafting = !drafting;
+    $('draft').setAttribute('aria-pressed', String(drafting));
+    Render.setDraft(drafting);
+    try { localStorage.setItem(DRAFT_KEY, drafting ? 'on' : 'off'); } catch { /* not kept */ }
+    draw();
+  });
   $('opt-colour').addEventListener('change', (e) => {
     colour = e.target.checked;
     Render.setColour(colour);
@@ -5842,7 +5854,7 @@
   /* How much each warning matters, most first, and the colour and mark that say so. */
   const LEVELS = { code: ['Breaks building code', '#c0392b', '!'], block: ['Gets in the way', '#e8741c', '!'], tip: ['Comfort tips, not code', '#3b7ab8', 'i'] };
   const shownWarnings = () => (state.show.tips === false ? clearances().filter((w) => w.level !== 'tip') : clearances());
-  const warningAt = (p) => (state.show.warnings === false ? null : shownWarnings().find((w) => G.dist(p, toScreen(w.at)) < 16));
+  const warningAt = (p) => (state.show.warnings === false || drafting ? null : shownWarnings().find((w) => G.dist(p, toScreen(w.at)) < 16));
 
   function drawWarnings(px) {
     ctx.save();
@@ -7363,11 +7375,28 @@
   const drop = () => Fl.drop(state, wallHeight()); // and how far one going down has to drop
   const SHOW_KEY = 'floorplan.floorshow.v1';
   const SITE_KEY = 'floorplan.site.v1';
-  const siteKind = () => localStorage.getItem(SITE_KEY) || window.Site.DEFAULT;
+  const SEASON_KEY = 'floorplan.season.v1';
+  const siteKind = () => window.Site.choice(`${localStorage.getItem(SITE_KEY) || window.Site.DEFAULT}${localStorage.getItem(SEASON_KEY) ? `:${localStorage.getItem(SEASON_KEY)}` : ''}`);
   $('three-site').replaceChildren(...window.Site.KINDS.map(([v, name]) => new Option(name, v)));
-  $('three-site').value = siteKind();
+  $('three-season').replaceChildren(...window.Site.SEASONS.map(([v, name]) => new Option(name, v)));
+  // only homes can be seen half built
+  const showSite = () => {
+    const { kind, season } = siteKind();
+    $('three-site').value = kind;
+    $('three-season').value = season;
+    $('three-season').disabled = kind === 'none';
+    $('three-season').querySelector('[value="build"]').disabled = !['street', 'lane', 'duplex', 'town'].includes(kind);
+  };
+  showSite();
+  $('three-season').addEventListener('change', (e) => {
+    localStorage.setItem(SITE_KEY, $('three-site').value);
+    localStorage.setItem(SEASON_KEY, e.target.value);
+    showSite();
+    put3d(true);
+  });
   $('three-site').addEventListener('change', (e) => {
     localStorage.setItem(SITE_KEY, e.target.value);
+    showSite();
     put3d(true);
   });
   let inEye = false, shownMesh = null; // standing inside, the floor above is built too
@@ -7376,7 +7405,7 @@
     three.show(shownMesh, keep);
   }
   function model3d() {
-    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, site: siteKind() };
+    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, site: `${siteKind().kind}:${siteKind().season}` };
     const floors = preview ? previewFloors() : floorsNow(), key = JSON.stringify([floors, state.layers, options]);
     if (lastBuilt.key !== key) lastBuilt = { key, mesh: window.Mesh3D.stack(floors, { ...options, seen: (f) => M.visibleElements(f) }) };
     return lastBuilt.mesh;

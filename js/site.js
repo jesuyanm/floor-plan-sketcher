@@ -7,11 +7,13 @@
   const node = typeof module !== 'undefined' && module.exports;
   const M = node ? require('./model.js') : root.Model;
 
-  const KINDS = [['street', 'New neighbourhood'], ['winter', 'Neighbourhood in winter'], ['build', 'New build, still under way'],
+  const KINDS = [['street', 'Homes with front garages'], ['lane', 'Homes with back lane garages'], ['duplex', 'Duplexes'], ['town', 'Townhouses'],
     ['acreage', 'Acreage in the country'], ['industrial', 'Industrial land'], ['none', 'Plain ground']];
+  const SEASONS = [['summer', 'Summer'], ['winter', 'Winter'], ['build', 'Still being built']];
   const DEFAULT = 'street';
+  const HOMES = ['street', 'lane', 'duplex', 'town']; // the kinds that can be seen half built
   // the colour the country carries on in, past what is drawn
-  const LAND = { street: '#95ad6d', winter: '#e9edf1', build: '#a3896a', acreage: '#99a866', industrial: '#aea799' };
+  const LAND = { street: '#95ad6d', lane: '#95ad6d', duplex: '#95ad6d', town: '#95ad6d', acreage: '#99a866', industrial: '#aea799', winter: '#e3e8ef', build: '#a3896a' };
 
   /* Which way the front of the house faces, as a unit step on the plan: out through the garage door, else
      through a door that leads outside, else toward the bottom of the plan. */
@@ -54,11 +56,11 @@
 
   /* ---------- drawing ---------- */
 
-  function draw(b, plot, kind, G, cut) {
+  function draw(b, plot, kind, season, G, cut) {
     let seed = 20261230;
     const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
     const between = (a, z) => a + rand() * (z - a);
-    const winter = kind === 'winter';
+    const winter = season === 'winter';
 
     /* A frame of its own: `a` across, `o` out from its front, `y` up. */
     const frame = (ox, oy, ax, ay, fx, fy) => {
@@ -67,7 +69,7 @@
       const rect = (a0, o0, a1, o1) => [P(a0, o0), P(a1, o0), P(a1, o1), P(a0, o1)];
       const box = (a0, o0, a1, o1, y0, y1, colour, options = {}) => b.prism(rect(Math.min(a0, a1), Math.min(o0, o1), Math.max(a0, a1), Math.max(o0, o1)), G + y0, G + y1, colour, { flat: true, ...options });
       const face = (pts, colour, inked = true, mat) => b.quad(pts.map((p) => V(...p)), colour, 1, true, inked, mat);
-      const line = (p, q) => b.line3(V(...p), V(...q));
+      const line = (p, q, colour = '#6f6b64', wide = 0.014) => limb(V(...p), V(...q), wide, colour);
       const sub = (a, o, na, no) => frame(P(a, o).x, P(a, o).y, ax * na + fx * no, ay * na + fy * no, -ax * no + fx * na, -ay * no + fy * na);
       return { P, V, rect, box, face, line, sub };
     };
@@ -79,7 +81,9 @@
     /* Ground laid flat, `y` above the yard, never covering the floors of the house itself. */
     const ground = (F, a0, o0, a1, o1, colour, y = 0.02, mat) => {
       const poly = F.rect(a0, o0, a1, o1);
-      const finish = winter && (mat === 'lawn' || mat === 'dirt' || mat === 'field') ? 'snow' : mat;
+      const snowed = winter && (mat === 'lawn' || mat === 'dirt' || mat === 'field' || mat === 'gravel'); // whatever the frost lies on
+      const finish = snowed ? 'snow' : mat;
+      if (snowed) colour = '#e6eaf0';
       const pieces = plot.rooms.length ? cut(poly, plot.rooms) : null;
       for (const piece of pieces || [poly]) b.prism(piece, G + y - 0.012, G + y, colour, { flat: true, bare: true, mat: finish });
     };
@@ -100,43 +104,106 @@
     const limb = (p, q, wide, colour) => b.beam({ x: p[0], y: p[2], lo: p[1], hi: p[1] + wide }, { x: q[0], y: q[2], lo: q[1], hi: q[1] + wide }, wide, colour, { bare: true });
     const mulch = (F, a, o, radius) => b.prism(ring(F, a, o, radius, 16), G + 0.02, G + 0.05, winter ? '#dfe3e8' : '#6d4f3b', { flat: true, mat: winter ? 'snow' : 'dirt' });
 
-    /* A young boulevard tree: trunk, limbs, and a crown of separate leaves; bare limbs in winter. */
-    const tree = (F, a, o, tall = 3.6, colour = '#718a4a') => {
+    /* A tapering length of trunk or bough from p to q, its bark furrowed. */
+    const bough = (p, q, r0, r1, colour = '#73604d', sides = 6) => {
+      const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d) || 1;
+      const u = Math.abs(d[1]) / l > 0.9 ? [1, 0, 0] : [-d[2] / Math.hypot(d[0], d[2]), 0, d[0] / Math.hypot(d[0], d[2])];
+      const w = [(d[1] * u[2] - d[2] * u[1]) / l, (d[2] * u[0] - d[0] * u[2]) / l, (d[0] * u[1] - d[1] * u[0]) / l];
+      const rim = (c, radius) => Array.from({ length: sides }, (_, i) => {
+        const t = (i / sides) * 6.2832, n = [0, 1, 2].map((k) => u[k] * Math.cos(t) + w[k] * Math.sin(t));
+        return { p: c.map((v, k) => v + n[k] * radius), n };
+      });
+      b.loft([rim(p, r0), rim(q, r1)], colour, { mat: 'bark', caps: false });
+    };
+    const toward = (p, turn, out, rise) => [p[0] + Math.cos(turn) * out, p[1] + rise, p[2] + Math.sin(turn) * out];
+    const SPRIG = [[0, 0], [0.25, 0], [0.25, 0.5], [0, 0.5]];
+    /* A sprig of leaves, turned its own way so no two sit alike and the crown has depth from every side. */
+    const sprig = (c, s, colour) => {
+      const t = rand() * 6.2832, dip = between(-1.3, 1.3), roll = between(0, 6.2832);
+      const n = [Math.cos(t) * Math.cos(dip), Math.sin(dip), Math.sin(t) * Math.cos(dip)];
+      const u = [-Math.sin(t), 0, Math.cos(t)], v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+      const x = [0, 1, 2].map((k) => (u[k] * Math.cos(roll) + v[k] * Math.sin(roll)) * s), y = [0, 1, 2].map((k) => (v[k] * Math.cos(roll) - u[k] * Math.sin(roll)) * s);
+      b.card([[0, 1, 2].map((k) => c[k] - x[k] - y[k]), [0, 1, 2].map((k) => c[k] + x[k] - y[k]), [0, 1, 2].map((k) => c[k] + x[k] + y[k]), [0, 1, 2].map((k) => c[k] - x[k] + y[k])], SPRIG, colour);
+    };
+    // tints of the leaf picture, from the shaded inside of a crown out to its sunlit top
+    const GREENS = { ash: ['#55603f', '#6a7648', '#7f8b52', '#96a15c', '#adb568'], elm: ['#45533a', '#586a42', '#6a7e4a', '#7f9353', '#94a75e'],
+      birch: ['#6f7a42', '#87914a', '#a0a853', '#b9bd5d', '#cfd06a'], crab: ['#6e3440', '#874050', '#9c4c5a', '#b05a66', '#c26a72'] };
+    /* A tree grown the way one grows: a flared trunk, boughs that fork twice, and leaves gathered at the ends of
+       the twigs, so there is sky between the clumps. Birches are white and slender; in winter the boughs are bare. */
+    const tree = (F, a, o, tall = 3.6, sort = null) => {
+      const kind = sort || ['ash', 'ash', 'elm', 'elm', 'birch', 'crab'][Math.floor(rand() * 6)], greens = GREENS[kind];
+      const bark = kind === 'birch' ? '#e4e1d8' : '#6f5c4a', thick = kind === 'birch' ? 0.055 : 0.085;
       mulch(F, a, o, 0.55);
-      post(F, a, o, 0.07, 0, tall * 0.55, '#7b6450', 'grain');
-      const top = tall * 0.62, spread = tall * 0.27;
-      for (let i = 0; i < 9; i++) {
-        const turn = (i / 9) * 6.2832 + between(-0.3, 0.3), out = between(0.35, 1) * spread, y0 = between(tall * 0.34, tall * 0.55);
-        const end = F.V(a + Math.cos(turn) * out, o + Math.sin(turn) * out, between(top, tall * 0.95));
-        limb(F.V(a, o, y0), end, 0.035, '#6f5947');
-        if (winter) for (let k = 0; k < 3; k++) limb(end, [end[0] + between(-0.35, 0.35), end[1] + between(0.05, 0.4), end[2] + between(-0.35, 0.35)], 0.012, '#6f5947');
+      const base = F.V(a, o, 0), fork = F.V(a + between(-0.05, 0.05), o + between(-0.05, 0.05), tall * 0.4), head = F.V(a + between(-0.15, 0.15), o + between(-0.15, 0.15), tall * 0.8);
+      bough(base, F.V(a, o, 0.16), thick * 1.7, thick * 1.05, bark, 9);
+      bough(F.V(a, o, 0.16), fork, thick * 1.05, thick * 0.78, bark, 9);
+      bough(fork, head, thick * 0.78, thick * 0.3, bark);
+      const tips = [head];
+      const main = 6;
+      for (let i = 0; i < main; i++) {
+        const t = i / main, turn = i * 2.4 + between(-0.35, 0.35);
+        const from = fork.map((v, k) => v + (head[k] - v) * t * 0.75);
+        const mid = toward(from, turn, tall * between(0.1, 0.16), tall * between(0.1, 0.17));
+        bough(from, mid, thick * 0.45 * (1 - t * 0.35), thick * 0.24, bark, 5);
+        for (const side of [-1, 0.9]) {
+          const end = toward(mid, turn + side * between(0.5, 1.0), tall * between(0.07, 0.14), tall * between(0.02, 0.14));
+          bough(mid, end, thick * 0.22, thick * 0.08, bark, 4);
+          tips.push(end);
+          if (winter) for (let k = 0; k < 4; k++) {
+            const twig = toward(end, rand() * 6.2832, tall * between(0.03, 0.09), tall * between(-0.01, 0.08));
+            limb(end, twig, 0.01, bark);
+          }
+        }
+        if (winter) limb([from[0], from[1] + thick * 0.4, from[2]], [mid[0], mid[1] + thick * 0.28, mid[2]], thick * 0.3, '#eef1f6'); // snow lying along the bough
+        tips.push(mid);
       }
       if (winter) return;
-      for (let i = 0; i < 230; i++) {
-        const turn = rand() * 6.2832, lift = between(-1, 1), wide = Math.sqrt(1 - lift * lift) * spread * between(0.55, 1.05);
-        const c = F.V(a + Math.cos(turn) * wide, o + Math.sin(turn) * wide, top + tall * 0.13 + lift * tall * 0.25);
-        const s = between(0.09, 0.15), t = rand() * 6.2832, tip = between(-0.06, 0.06);
-        b.leaf([[c[0] + Math.cos(t) * s, c[1] + tip, c[2] + Math.sin(t) * s], [c[0] - Math.sin(t) * s * 0.5, c[1] + s * 0.4, c[2] + Math.cos(t) * s * 0.5],
-          [c[0] - Math.cos(t) * s, c[1] - tip, c[2] - Math.sin(t) * s], [c[0] + Math.sin(t) * s * 0.5, c[1] - s * 0.4, c[2] - Math.cos(t) * s * 0.5]].map((p) => ({ p })), [colour, '#86a058', '#9ab368', '#617c41'][Math.floor(rand() * 4)], false);
+      const low = tall * 0.45, high = tall * 1.02, ground0 = F.V(a, o, 0)[1];
+      for (const tip of tips) {
+        for (let i = 0; i < 6; i++) {
+          const t = rand() * 6.2832, up = between(-1, 1), r = Math.sqrt(1 - up * up) * Math.cbrt(rand()) * tall * 0.11;
+          const c = [tip[0] + Math.cos(t) * r, tip[1] + up * tall * 0.07 + 0.05, tip[2] + Math.sin(t) * r];
+          const level = Math.min(4, Math.max(0, Math.floor(((c[1] - ground0 - low) / (high - low)) * 4 + between(-0.6, 1.2))));
+          sprig(c, tall * between(0.062, 0.092), greens[level]);
+        }
       }
     };
-    /* A spruce: tiers of boughs, ragged at the edge, narrowing to the tip. */
+    /* A spruce: whorls of boughs drooping and lifting at the tips, each made of sprays of needles. */
     const spruce = (F, a, o, tall = 6) => {
-      post(F, a, o, tall * 0.025, 0, tall * 0.2, '#6b5142', 'grain');
-      const tiers = 7;
+      bough(F.V(a, o, 0), F.V(a, o, tall * 0.97), tall * 0.03, 0.015, '#5d493b', 7);
+      const tiers = 14, greens = ['#5d6b5c', '#6c7b66', '#7b8a70', '#8b997a'];
+      // a bough from the trunk out along `turn`, drooping as it goes, as a card carrying the photographed bough
+      const limbOf = (y, turn, long, wide, droop, colour) => {
+        const at = (s, side) => F.V(a + Math.cos(turn) * long * s - Math.sin(turn) * side, o + Math.sin(turn) * long * s + Math.cos(turn) * side, y - long * droop * s + Math.abs(side) * -0.25);
+        for (const half of [-1, 1]) {
+          
+          b.card([at(0, half * wide), at(1.08, half * wide), at(1.08, 0), at(0, 0)], half < 0
+            ? [[0.25, 0], [0.5, 0], [0.5, 0.25], [0.25, 0.25]] : [[0.25, 0.5], [0.5, 0.5], [0.5, 0.25], [0.25, 0.25]], colour);
+        }
+      };
       for (let k = 0; k < tiers; k++) {
-        const y = tall * (0.12 + k * 0.118), wide = tall * 0.22 * (1 - k / (tiers + 0.6)), high = tall * 0.19;
-        const rim = (at, size) => Array.from({ length: 22 }, (_, i) => {
-          const turn = (i / 22) * 6.2832 + k * 0.4, s = wide * size * (i % 2 ? 0.74 : 1) * between(0.9, 1.1);
-          return { p: F.V(a + Math.cos(turn) * s, o + Math.sin(turn) * s, at + (i % 2 ? 0.05 : -0.05) * size), n: [Math.cos(turn) * 0.8, 0.6, Math.sin(turn) * 0.8] };
-        });
-        b.loft([rim(y, 1), rim(y + high * 0.55, 0.45), rim(y + high, 0.04)], k % 2 ? '#3f5c46' : '#486650', { mat: 'leaves', inked: [], caps: true });
-        if (winter) b.loft([rim(y + high * 0.5, 0.52), rim(y + high + 0.02, 0.05)], '#eef2f5', { inked: [], caps: true });
+        const t = k / tiers, y = tall * (0.14 + t * 0.82), wide = tall * 0.27 * (1 - t * 0.88), arms = 9;
+        for (let i = 0; i < arms; i++) {
+          const turn = (i / arms) * 6.2832 + k * 1.9 + between(-0.25, 0.25), long = wide * between(0.8, 1.15);
+          const colour = greens[Math.min(3, Math.floor(between(0, 2.4) + (i % 2) * 0.6 + t * 1.4))];
+          limbOf(y, turn, long, long * 0.42, between(0.2, 0.45), colour);
+          if (winter && i % 2) limbOf(y + 0.05, turn, long * 0.75, long * 0.24, 0.3, '#ffffff');
+        }
+      }
+      for (let i = 0; i < 4; i++) { // the leading shoot
+        const turn = (i / 4) * 6.2832, at = (side, y) => F.V(a + Math.cos(turn) * side, o + Math.sin(turn) * side, y);
+        b.card([at(0, tall * 0.84), at(tall * 0.05, tall * 0.86), at(tall * 0.012, tall * 1.03), at(0, tall * 1.04)], [[0.25, 0.25], [0.3, 0.02], [0.5, 0.22], [0.5, 0.25]], greens[2]);
       }
     };
     const shrub = (F, a, o, size = 0.4) => {
-      blob(F, a, o, size * 0.75, size, size * 0.8, winter ? '#5d6650' : ['#6c8456', '#7d9460', '#5e7a52'][Math.floor(rand() * 3)], { mat: 'leaves', rough: 0.2 });
-      if (winter) blob(F, a, o, size * 1.45, size * 0.75, size * 0.2, '#eef2f5', { rough: 0.1, rows: 5 });
+      const centre = F.V(a, o, size * 0.62);
+      const colour = winter ? '#6d6450' : ['#66744a', '#76864f', '#55663f'][Math.floor(rand() * 3)];
+      blob(F, a, o, size * 0.6, size * 0.6, size * 0.55, winter ? '#5f5848' : '#41502f', { mat: 'leaves', rough: 0.3 });
+      for (let i = 0; i < (winter ? 9 : 22); i++) {
+        const t = rand() * 6.2832, up = between(-0.5, 1), r = Math.sqrt(1 - up * up) * size * 0.78;
+        sprig([centre[0] + Math.cos(t) * r, centre[1] + up * size * 0.62, centre[2] + Math.sin(t) * r], size * between(0.34, 0.5), colour);
+      }
+      if (winter) blob(F, a, o, size * 1.12, size * 0.72, size * 0.24, '#e8ecf2', { mat: 'snow', rough: 0.2, rows: 5 });
     };
 
     /* A window in its casing, on the face `o` of a wall, looking out toward +o. */
@@ -177,7 +244,7 @@
        building site would have it: sheathing, wrap and bare window openings. */
     const COLOURS = ['#8b979e', '#d9d4c7', '#56616b', '#a9b0a2', '#c3b299', '#6f7a80', '#e4e1d8'];
     const ROOFS = ['#4a4846', '#5b5450', '#3f4247', '#625a52'];
-    const house = (F, { wide = 9.6, deep = 11, mirrored = false, colour, roofing, stage = 'done', simple = false } = {}) => {
+    const house = (F, { wide = 9.6, deep = 11, mirrored = false, colour, roofing, stage = 'done', simple = false, porch = false } = {}) => {
       const side = mirrored ? -1 : 1, hw2 = wide / 2, eave = 5.7;
       const wall = stage === 'wrap' ? '#9fc0d8' : stage === 'ply' ? '#c9a878' : colour || COLOURS[Math.floor(rand() * COLOURS.length)];
       const top = roofing || (stage === 'ply' ? '#c9a878' : ROOFS[Math.floor(rand() * ROOFS.length)]);
@@ -204,56 +271,59 @@
           for (const a of [-hw2 / 2, 0, hw2 / 2]) limb(at(a, eave), at(a, eave + 1.9 * (1 - Math.abs(a) / hw2)), 0.06, '#d9bb85');
         }
       } else roof(F, -hw2, -deep, hw2, 0, eave, 1.9, top, wall, true);
-      // the garage, out in front on one side, under its own gable
-      const gw = Math.min(5.8, wide - 3.4), ga = side * (hw2 - gw / 2), out = 1.5;
-      F.box(ga - gw / 2, -0.02, ga + gw / 2, out, 0, 0.25, '#b4b1aa', { mat: 'paving' });
-      F.box(ga - gw / 2 + 0.02, 0, ga + gw / 2 - 0.02, out - 0.02, 0.25, 3.05, wall, { mat: done ? 'siding' : undefined });
-      roof(F, ga - gw / 2, -0.3, ga + gw / 2, out, 3.05, 1.15, top, wall, false);
-      const dw = gw - 0.9;
-      F.box(ga - dw / 2 - 0.12, out - 0.02, ga + dw / 2 + 0.12, out + 0.03, 0.02, 2.55, '#f3f1ea');
-      const door = done ? ['#3d3f42', '#f0eee7', '#6a5545'][Math.floor(rand() * 3)] : '#3a3630';
-      F.box(ga - dw / 2, out + 0.03, ga + dw / 2, out + 0.04, 0.04, 2.42, door);
-      if (done) {
-        for (let i = 0; i < 4; i++) {
-          const y = 0.04 + i * 0.595;
-          F.line([ga - dw / 2, out + 0.044, y], [ga + dw / 2, out + 0.044, y]);
-          for (let k = 0; k < 4; k++) {
-            const a = ga - dw / 2 + (k + 0.5) * (dw / 4);
-            if (i === 3) F.box(a - dw / 10, out + 0.04, a + dw / 10, out + 0.052, y + 0.14, y + 0.44, '#7f95a6', { mat: 'gloss' });
-            else F.box(a - dw / 10, out + 0.04, a + dw / 10, out + 0.05, y + 0.11, y + 0.47, door);
+      if (porch) porchFront(F, { hw2, side, wall, top, done });
+      else {
+        // the garage, out in front on one side, under its own gable
+        const gw = Math.min(5.8, wide - 3.4), ga = side * (hw2 - gw / 2), out = 1.5;
+        F.box(ga - gw / 2, -0.02, ga + gw / 2, out, 0, 0.25, '#b4b1aa', { mat: 'paving' });
+        F.box(ga - gw / 2 + 0.02, 0, ga + gw / 2 - 0.02, out - 0.02, 0.25, 3.05, wall, { mat: done ? 'siding' : undefined });
+        roof(F, ga - gw / 2, -0.3, ga + gw / 2, out, 3.05, 1.15, top, wall, false);
+        const dw = gw - 0.9;
+        F.box(ga - dw / 2 - 0.12, out - 0.02, ga + dw / 2 + 0.12, out + 0.03, 0.02, 2.55, '#f3f1ea');
+        const door = done ? ['#3d3f42', '#f0eee7', '#6a5545'][Math.floor(rand() * 3)] : '#3a3630';
+        F.box(ga - dw / 2, out + 0.03, ga + dw / 2, out + 0.04, 0.04, 2.42, door);
+        if (done) {
+          for (let i = 0; i < 4; i++) {
+            const y = 0.04 + i * 0.595;
+            F.line([ga - dw / 2, out + 0.044, y], [ga + dw / 2, out + 0.044, y]);
+            for (let k = 0; k < 4; k++) {
+              const a = ga - dw / 2 + (k + 0.5) * (dw / 4);
+              if (i === 3) F.box(a - dw / 10, out + 0.04, a + dw / 10, out + 0.052, y + 0.14, y + 0.44, '#7f95a6', { mat: 'gloss' });
+              else F.box(a - dw / 10, out + 0.04, a + dw / 10, out + 0.05, y + 0.11, y + 0.47, door);
+            }
+          }
+          for (const a of [ga - gw / 2 + 0.22, ga + gw / 2 - 0.22]) { // stone at the foot of each pier, and a lamp above it
+            for (let y = 0.02, row = 0; y < 0.95; y += 0.155, row++) for (let s = -0.24; s < 0.2; s += 0.16) {
+              F.box(a + s + (row % 2) * 0.03, out - 0.02, a + s + 0.15 + (row % 2) * 0.03, out + between(0.045, 0.075), y, y + 0.145, ['#a89f92', '#8f877c', '#bbb2a4', '#9a9085'][Math.floor(rand() * 4)], { mat: 'stone' });
+            }
+            F.box(a - 0.27, out, a + 0.25, out + 0.11, 0.95, 1.02, '#d8d3c8');
+            F.box(a - 0.06, out, a + 0.06, out + 0.09, 1.95, 2.18, '#2e2c2a');
+            F.box(a - 0.04, out + 0.02, a + 0.04, out + 0.1, 2.0, 2.13, '#f4e3b0', { mat: 'gloss' });
           }
         }
-        for (const a of [ga - gw / 2 + 0.22, ga + gw / 2 - 0.22]) { // stone at the foot of each pier, and a lamp above it
-          for (let y = 0.02, row = 0; y < 0.95; y += 0.155, row++) for (let s = -0.24; s < 0.2; s += 0.16) {
-            F.box(a + s + (row % 2) * 0.03, out - 0.02, a + s + 0.15 + (row % 2) * 0.03, out + between(0.045, 0.075), y, y + 0.145, ['#a89f92', '#8f877c', '#bbb2a4', '#9a9085'][Math.floor(rand() * 4)], { mat: 'stone' });
-          }
-          F.box(a - 0.27, out, a + 0.25, out + 0.11, 0.95, 1.02, '#d8d3c8');
-          F.box(a - 0.06, out, a + 0.06, out + 0.09, 1.95, 2.18, '#2e2c2a');
-          F.box(a - 0.04, out + 0.02, a + 0.04, out + 0.1, 2.0, 2.13, '#f4e3b0', { mat: 'gloss' });
+        // the front door under a little roof on posts
+        const da = -side * (hw2 - 1.7);
+        F.box(da - 1.3, 0, da + 1.3, 1.5, 0, 0.32, '#c4c1ba', { mat: 'paving' });
+        F.box(da - 0.9, 1.5, da + 0.9, 1.82, 0, 0.17, '#c4c1ba', { mat: 'paving' });
+        F.box(da - 0.62, 0, da + 0.62, 0.05, 0.32, 2.65, '#f3f1ea');
+        F.box(da - 0.5, 0.05, da + 0.34, 0.07, 0.34, 2.45, done ? ['#a5533a', '#2f4a63', '#46694f', '#2e2c2a'][Math.floor(rand() * 4)] : '#3a3630', { mat: 'grain' });
+        F.box(da + 0.38, 0.05, da + 0.56, 0.065, 0.55, 2.4, '#7f95a6', { mat: 'gloss' });
+        if (done) {
+          for (const [y0, y1] of [[0.55, 1.2], [1.35, 2.25]]) for (const [p0, p1] of [[-0.4, -0.12], [-0.04, 0.24]]) F.box(da + p0, 0.07, da + p1, 0.08, y0, y1, '#e9e7e0', { quiet: true });
+          post(F, da + 0.24, 0.1, 0.028, 1.3, 1.38, '#c9b27a', 'metal');
+          for (const a of [da - 1.16, da + 1.16]) { F.box(a - 0.13, 1.23, a + 0.13, 1.49, 0.32, 0.95, '#a89f92', { mat: 'stone' }); F.box(a - 0.075, 1.285, a + 0.075, 1.435, 0.95, 2.72, '#f3f1ea'); }
+          F.box(da - 1.35, 0, da + 1.35, 1.55, 2.72, 2.92, '#f3f1ea');
+          F.face([[da - 1.45, 1.7, 2.9], [da + 1.45, 1.7, 2.9], [da + 1.45, 0, 3.45], [da - 1.45, 0, 3.45]], winter ? '#eef2f5' : top);
         }
+        // windows: upstairs across the front, one beside the door, and down both sides
+        pane(F, da, 3.85, 1.1, 1.2, 0);
+        pane(F, ga - side * 0.9, 3.85, 1.3, 1.2, 0);
+        pane(F, ga + side * 1.0, 3.85, 1.0, 1.2, 0);
+        // the gable over the upstairs windows, boarded and battened
+        const half = Math.min(2, gw / 2 + 0.25), g0 = ga - half, g1 = ga + half;
+        roof(F, g0, -1.6, g1, 0.28, 5.55, 1.35, top, done ? '#f0eee7' : wall, false);
+        if (done) for (let a = g0 + 0.3; a < g1; a += 0.3) F.line([a, 0.286, 5.6], [a, 0.286, 5.55 + 1.35 * (1 - Math.abs(a - ga) / half) - 0.08]);
       }
-      // the front door under a little roof on posts
-      const da = -side * (hw2 - 1.7);
-      F.box(da - 1.3, 0, da + 1.3, 1.5, 0, 0.32, '#c4c1ba', { mat: 'paving' });
-      F.box(da - 0.9, 1.5, da + 0.9, 1.82, 0, 0.17, '#c4c1ba', { mat: 'paving' });
-      F.box(da - 0.62, 0, da + 0.62, 0.05, 0.32, 2.65, '#f3f1ea');
-      F.box(da - 0.5, 0.05, da + 0.34, 0.07, 0.34, 2.45, done ? ['#a5533a', '#2f4a63', '#46694f', '#2e2c2a'][Math.floor(rand() * 4)] : '#3a3630', { mat: 'grain' });
-      F.box(da + 0.38, 0.05, da + 0.56, 0.065, 0.55, 2.4, '#7f95a6', { mat: 'gloss' });
-      if (done) {
-        for (const [y0, y1] of [[0.55, 1.2], [1.35, 2.25]]) for (const [p0, p1] of [[-0.4, -0.12], [-0.04, 0.24]]) F.box(da + p0, 0.07, da + p1, 0.08, y0, y1, '#e9e7e0', { quiet: true });
-        post(F, da + 0.24, 0.1, 0.028, 1.3, 1.38, '#c9b27a', 'metal');
-        for (const a of [da - 1.16, da + 1.16]) { F.box(a - 0.13, 1.23, a + 0.13, 1.49, 0.32, 0.95, '#a89f92', { mat: 'stone' }); F.box(a - 0.075, 1.285, a + 0.075, 1.435, 0.95, 2.72, '#f3f1ea'); }
-        F.box(da - 1.35, 0, da + 1.35, 1.55, 2.72, 2.92, '#f3f1ea');
-        F.face([[da - 1.45, 1.7, 2.9], [da + 1.45, 1.7, 2.9], [da + 1.45, 0, 3.45], [da - 1.45, 0, 3.45]], winter ? '#eef2f5' : top);
-      }
-      // windows: upstairs across the front, one beside the door, and down both sides
-      pane(F, da, 3.85, 1.1, 1.2, 0);
-      pane(F, ga - side * 0.9, 3.85, 1.3, 1.2, 0);
-      pane(F, ga + side * 1.0, 3.85, 1.0, 1.2, 0);
-      // the gable over the upstairs windows, boarded and battened
-      const g0 = ga - 2.0, g1 = ga + 2.0;
-      roof(F, g0, -1.6, g1, 0.28, 5.55, 1.35, top, done ? '#f0eee7' : wall, false);
-      if (done) for (let a = g0 + 0.3; a < g1; a += 0.3) F.line([a, 0.286, 5.6], [a, 0.286, 5.55 + 1.35 * (1 - Math.abs(a - ga) / 2) - 0.08]);
       if (simple) return;
       for (const s of [-1, 1]) {
         const W = F.sub(s * hw2, -deep / 2, 0, s); // the wall down that side, seen from outside
@@ -262,6 +332,40 @@
       }
       const back = F.sub(0, -deep, -1, 0);
       for (const [a, y, w, h] of [[-2.4, 1.1, 1.8, 1.3], [2.3, 1.1, 1.0, 1.3], [-2.4, 3.9, 1.2, 1.1], [2.3, 3.9, 1.2, 1.1]]) pane(back, a, y, w, h, 0);
+    };
+
+    /* The front of a home whose garage is out back: a porch across the whole width, its roof on square posts,
+       steps up to the door and a wide window beside it. */
+    const porchFront = (F, { hw2, side, wall, top, done }) => {
+      const door = -side * (hw2 - 1.25), big = side * (hw2 - 1.75), deck = 0.55;
+      F.box(-hw2, 0, hw2, 1.7, deck - 0.12, deck, '#b9b4a8', { mat: 'paving' });
+      F.box(-hw2 + 0.04, 0.02, hw2 - 0.04, 1.66, 0, deck - 0.12, '#8d877c', { mat: 'stone' });
+      for (let i = 0; i < 3; i++) F.box(door - 0.75, 1.7 + i * 0.28, door + 0.75, 1.98 + i * 0.28, 0, deck - (i + 1) * 0.135, '#c4c1ba', { mat: 'paving' });
+      F.box(door - 0.62, 0, door + 0.62, 0.05, deck, 2.9, '#f3f1ea');
+      F.box(door - 0.5, 0.05, door + 0.34, 0.07, deck + 0.02, 2.7, done ? ['#a5533a', '#2f4a63', '#46694f', '#2e2c2a', '#c7a13f'][Math.floor(rand() * 5)] : '#3a3630', { mat: 'grain' });
+      F.box(door + 0.38, 0.05, door + 0.56, 0.065, deck + 0.2, 2.65, '#7f95a6', { mat: 'gloss' });
+      pane(F, big, 1.15, Math.min(2.2, hw2 * 0.7), 1.45, 0);
+      for (const a of hw2 > 3.2 ? [-hw2 + 1.5, 0, hw2 - 1.5] : [-hw2 + 1.4, hw2 - 1.4]) pane(F, a, 3.85, 1.0, 1.2, 0);
+      if (!done) return;
+      for (const a of [-hw2 + 0.14, door - 0.95 * -side, hw2 - 0.14]) {
+        F.box(a - 0.14, 1.42, a + 0.14, 1.7, deck, 1.25, '#a89f92', { mat: 'stone' });
+        F.box(a - 0.075, 1.485, a + 0.075, 1.635, 1.25, 2.92, '#f3f1ea');
+      }
+      for (let a = -hw2 + 0.3; a < hw2 - 0.2; a += 0.13) if (Math.abs(a - door) > 0.85) F.box(a, 1.63, a + 0.035, 1.665, deck, deck + 0.9, '#f3f1ea', { quiet: true });
+      for (const [p, q] of [[-hw2, door - 0.85], [door + 0.85, hw2]]) if (q > p) F.box(p, 1.61, q, 1.69, deck + 0.9, deck + 0.97, '#f3f1ea');
+      F.box(-hw2, 0, hw2, 1.75, 2.92, 3.1, '#f3f1ea');
+      F.face([[-hw2 - 0.15, 1.95, 3.08], [hw2 + 0.15, 1.95, 3.08], [hw2 + 0.15, 0, 3.7], [-hw2 - 0.15, 0, 3.7]], winter ? '#e8ecf2' : top, true, winter ? 'snow' : 'shingle');
+      F.box(door + side * 0.82 - 0.05, 0.02, door + side * 0.82 + 0.05, 0.1, 2.1, 2.35, '#f4e3b0', { mat: 'gloss' });
+    };
+    /* A two-car garage at the back of a lot, its door to the lane (the side at `o1`, which way is `way`). */
+    const garageOut = (F, a, o0, o1, colour, top, done) => {
+      const lo = Math.min(o0, o1), hi = Math.max(o0, o1), way = o1 > o0 ? 1 : -1, half = 2.9;
+      F.box(a - half, lo, a + half, hi, 0, 2.75, colour, { mat: done ? 'siding' : undefined });
+      roof(F, a - half, lo, a + half, hi, 2.75, 1.0, winter ? '#e8ecf2' : top, colour, false);
+      const at = (d) => o1 + d * way;
+      F.box(a - 2.45, at(0), a + 2.45, at(0.04), 0.02, 2.35, '#f3f1ea');
+      F.box(a - 2.33, at(0.04), a + 2.33, at(0.05), 0.02, 2.22, done ? '#d9d7d0' : '#3a3630');
+      if (done) for (let i = 1; i < 4; i++) F.line([a - 2.33, at(0.056), i * 0.55], [a + 2.33, at(0.056), i * 0.55]);
     };
 
     const fence = (F, a0, o0, a1, o1, colour = '#b08a61', tall = 1.8) => {
@@ -341,31 +445,46 @@
     const stripes = (F, a0, o0, a1, o1, one, two, step = 0.7) => {
       for (let a = a0, i = 0; a < a1 - 0.01; a += step, i++) ground(F, a, o0, Math.min(a1, a + step), o1, i % 2 ? one : two, 0.02, 'lawn');
     };
-    /* Loose tufts, so grass seen close is not a flat sheet. */
+    /* Grass as it grows: tufts of blades standing on the ground, each a card of photographed-like blades turned its
+       own way. `n` are scattered over the patch, except where `skip` says there is paving. */
     const tufts = (F, a0, o0, a1, o1, n, colours, tall = 0.09, skip = null) => {
       for (let i = 0; i < n; i++) {
         const a = between(a0, a1), o = between(o0, o1);
         if (a > -hw - 0.1 && a < hw + 0.1 && o > -depth - 0.1 && o < 0.1) continue;
         if (skip && skip(a, o)) continue;
         const colour = colours[Math.floor(rand() * colours.length)];
-        for (let k = 0; k < 3; k++) {
-          const t = rand() * 6.2832, lean = between(0.02, 0.07), h = between(tall * 0.6, tall * 1.4);
-          b.quad([F.V(a - 0.012, o, 0.02), F.V(a + 0.012, o, 0.02), F.V(a + Math.cos(t) * lean, o + Math.sin(t) * lean, h)], colour, 1, false, false, 'leaves'); // shaded as foliage, so no dark edge is drawn round each
-        }
+        const t = rand() * 6.2832, half = tall * between(0.8, 1.35), h = tall * between(0.75, 1.3), tip = between(-0.5, 0.5) * h;
+        const x = Math.cos(t) * half, z = Math.sin(t) * half;
+        const at = (s, up, bend) => F.V(a + x * s - Math.sin(t) * bend, o + z * s + Math.cos(t) * bend, up);
+        b.card([at(-1, h, tip), at(1, h, tip), at(1, 0.012, 0), at(-1, 0.012, 0)], [[0.5, 0], [0.75, 0], [0.75, 0.5], [0.5, 0.5]], colour);
       }
     };
-
-    /* ----- the neighbourhood, built or half built ----- */
     const WALK = 8.2, WALK_WIDE = 1.5, CURB = WALK + WALK_WIDE + 1.7, ROAD = 9.4, FAR = CURB + ROAD;
-    const BACK = -depth - 9;
-    const lotHalf = hw + 1.8, next = (s) => s * (lotHalf + 5.2);
-    const REACH = lotHalf + 34;
+    const laned = kind === 'lane' || kind === 'town';
+    const BACK = laned ? -Math.max(depth, 11) - 9 : -depth - 9, LANE = 6;
+    const lotHalf = hw + 1.8;
+    const REACH = lotHalf + 40;
 
     const streetBed = () => {
-      const road = winter ? '#8d9096' : '#64666a', walk = winter ? '#dfe1e4' : '#cbc8c0';
+      const road = winter ? '#90959d' : '#64666a', walk = winter ? '#dfe1e4' : '#cbc8c0';
       ground(Y, -REACH, CURB, REACH, FAR, road, 0.012, 'asphalt');
+      if (winter) { // packed snow over the road, worn down to the asphalt where the wheels run
+        const ruts = [CURB + 1.5, CURB + 3.2, CURB + 6.2, CURB + 7.9], half = 0.19;
+        let from = CURB + 0.12;
+        for (const o of [...ruts, FAR - 0.12]) {
+          const to = o === FAR - 0.12 ? o : o - half;
+          // the edges wander, as slush does
+          let was = [from, to], x = -REACH;
+          while (x < REACH) {
+            const next = Math.min(REACH, x + between(0.5, 1.3)), now = [from + between(-0.16, 0.16), to + between(-0.16, 0.16)];
+            Y.face([[x, was[0], 0.017], [next, now[0], 0.017], [next, now[1], 0.017], [x, was[1], 0.017]], '#cfd5dd', false, 'snow');
+            was = now; x = next;
+          }
+          from = o + half;
+        }
+      }
       for (const o of [CURB, FAR]) Y.box(-REACH, o - 0.12, REACH, o + 0.12, 0, 0.13, '#bbb8b0', { mat: 'paving' });
-      for (let a = -REACH; a < REACH; a += 6) Y.box(a, CURB + ROAD / 2 - 0.06, a + 3, CURB + ROAD / 2 + 0.06, 0.012, 0.018, '#d9b343', { bare: true });
+      if (!winter) for (let a = -REACH; a < REACH; a += 6) Y.box(a, CURB + ROAD / 2 - 0.06, a + 3, CURB + ROAD / 2 + 0.06, 0.012, 0.018, '#d9b343', { bare: true });
       for (const o of [WALK, FAR + 1.8]) {
         ground(Y, -REACH, o, REACH, o + WALK_WIDE, walk, 0.035, 'paving');
         for (let a = -REACH; a <= REACH; a += 1.5) Y.line([a, o, 0.037], [a, o + WALK_WIDE, 0.037]);
@@ -387,75 +506,162 @@
 
     const neighbourhood = (stage) => {
       const built = stage === 'done';
-      const grass = winter ? ['#eef1f4', '#e8ecf0'] : ['#8ea965', '#98b36f'];
+      const grass = winter ? ['#e6eaf0', '#e3e7ee'] : ['#8ea965', '#98b36f'];
       const earth = ['#a08869', '#97805f'];
       const yard = built ? grass : earth;
       streetBed();
       // lawns, or graded earth
       const lay = (a0, o0, a1, o1) => { if (built) stripes(Y, a0, o0, a1, o1, ...yard); else ground(Y, a0, o0, a1, o1, yard[0], 0.02, 'dirt'); };
-      lay(-REACH, BACK - 24, REACH, WALK);
+      lay(-REACH, BACK - (laned ? 30 : 24), REACH, WALK);
       ground(Y, -REACH, WALK + WALK_WIDE, REACH, CURB - 0.12, built ? grass[1] : earth[1], 0.022, built ? 'lawn' : 'dirt');
       ground(Y, -REACH, FAR + 0.12, REACH, FAR + 1.8, built ? grass[1] : earth[1], 0.022, built ? 'lawn' : 'dirt');
       ground(Y, -REACH, FAR + 3.3, REACH, FAR + 30, yard[0], 0.02, built ? 'lawn' : 'dirt');
 
-      // blades standing up out of this lot's lawn, clear of the paving
-      if (built && !winter) tufts(Y, -lotHalf, 0.1, lotHalf, WALK - 0.1, 1100, ['#93b062', '#a9c270', '#7f9d52', '#b7c27c'], 0.065,
-        (a) => Math.abs(a - walkAt.a) < 0.75 || (drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.08));
+      // the lawn itself: this yard front and back, the boulevards, and the yards to each side
+      if (built && !winter) {
+        const turf = ['#8f9a88', '#a2ab94', '#80907a', '#b0b296'];
+        const paved = (a, o) => (o > 0 && o < WALK && (Math.abs(a - walkAt.a) < 0.72 || (drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.06)));
+        tufts(Y, -lotHalf, 0.06, lotHalf, WALK - 0.05, Math.round(lotHalf * 2 * WALK * 30), turf, 0.085, paved);
+        tufts(Y, -lotHalf, BACK, lotHalf, 0, Math.round(lotHalf * 2 * -BACK * 9), turf, 0.1);
+        tufts(Y, -lotHalf - 6, WALK + WALK_WIDE + 0.05, lotHalf + 6, CURB - 0.15, Math.round((lotHalf + 6) * 2 * 1.4 * 24), turf, 0.085,
+          (a, o) => drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.06);
+        for (const s of [-1, 1]) tufts(Y, Math.min(s * lotHalf, s * (lotHalf + 13)), 0.1, Math.max(s * lotHalf, s * (lotHalf + 13)), WALK - 0.1, 1100, turf, 0.09);
+      }
 
       // this house: its walk, its drive and the planting along the front
       const w = walkAt;
       slab(Y, w.a - 0.62, w.from, w.a + 0.62, WALK);
       if (drive) slab(Y, drive.a - drive.wide / 2, drive.from, drive.a + drive.wide / 2, CURB - 0.12, 0.036);
+
+      // the houses beside, across the road and over the back: where each stands, and what kind it is
+      const stages = built ? ['done'] : ['wrap', 'ply', 'done', 'wrap', 'ply'];
+      let n = 0;
+      const state = () => stages[n++ % stages.length];
+      // a house with its garage in front, its drive and walk out to the pavement
+      const fronted = (F, mirrored) => {
+        house(F, { mirrored, stage: state() });
+        const s = mirrored ? 1 : -1;
+        slab(F, -s * 1.9 - 2.55, 1.52, -s * 1.9 + 2.55, WALK, 0.028);
+        slab(F, s * 3.1 - 0.55, 1.8, s * 3.1 + 0.55, WALK, 0.03);
+        if (built) {
+          for (const a of [s * 1.5, s * 4.5]) shrub(F, a, 2.3, between(0.28, 0.42));
+          tree(F, s * 1.6, 5.2, between(3.2, 4.4));
+        }
+      };
+      // half of a duplex: narrow, a single garage, sharing its far wall with the other half
+      const half = (F, mirrored, colour, stageNow) => {
+        const s = mirrored ? 1 : -1;
+        house(F, { wide: 6.6, mirrored, stage: stageNow, colour });
+        slab(F, -s * 1.7 - 1.6, 1.52, -s * 1.7 + 1.6, WALK, 0.028);
+        slab(F, s * 1.6 - 0.5, 1.8, s * 1.6 + 0.5, WALK, 0.03);
+        if (built) { shrub(F, s * 2.8, 2.3, between(0.25, 0.36)); shrub(F, s * 0.6, 2.2, between(0.22, 0.32)); }
+      };
+      // a house facing its porch to the street, its garage on the lane
+      const porched = (F, { wide, mirrored, colour, stageNow, back, fenceSide = true }) => {
+        const s = mirrored ? 1 : -1, door = s * (wide / 2 - 1.25);
+        house(F, { wide, mirrored, stage: stageNow, colour, porch: true });
+        slab(F, door - 0.55, 2.55, door + 0.55, WALK, 0.03);
+        if (built) {
+          for (const a of [-s * 0.6, -s * 1.9]) shrub(F, a, 2.25, between(0.24, 0.36));
+          if (rand() < 0.6) tree(F, -s * (wide / 2 - 1.3), 5.4, between(2.8, 3.8));
+          if (fenceSide) fence(F, wide / 2 + 0.05, -11, wide / 2 + 0.05, -16.5);
+        }
+        if (back) garageOut(F, 0.0, back[0], back[1], COLOURS[Math.floor(rand() * COLOURS.length)], ROOFS[Math.floor(rand() * ROOFS.length)], stageNow === 'done');
+      };
+
+      // the yard frame of a lot whose house stands `a` across from this one
+      const near = (a) => Y.sub(a, -0.4, 1, 0), over = (a, o) => Y.sub(a, o, -1, 0);
+      // where each lot's lane garage sits, measured from a house standing at -0.4
+      const rear = [-(-BACK - 0.4) + 6.6, -(-BACK - 0.4) + 0.4];
+      if (kind === 'street') {
+        const beside = lotHalf + 5.2;
+        for (const s of [1, -1]) { fronted(near(s * beside), s < 0); fronted(near(s * (lotHalf + 16.6)), s < 0); }
+        for (let i = -2; i <= 2; i++) fronted(over(i * 11.4 + 1.5, FAR + 11), i % 2 === 0);
+        for (let i = -2; i <= 2; i++) house(over(i * 11.4, BACK - 13), { mirrored: i % 2 !== 0, stage: built ? 'done' : 'ply', simple: true, deep: 10 });
+      } else if (kind === 'duplex') {
+        const pair = (at, frame) => {
+          const colour = COLOURS[Math.floor(rand() * COLOURS.length)], now = state();
+          half(frame(at - 3.3), true, colour, now); half(frame(at + 3.3), false, colour, now);
+        };
+        for (const s of [-1, 1]) for (const d of [7.8, 22.4]) pair(s * (lotHalf + d), near);
+        for (let i = -2; i <= 2; i++) pair(i * 15.2 + 2, (a) => over(a, FAR + 11));
+        for (let i = -3; i <= 3; i++) house(over(i * 9.8, BACK - 13), { wide: 8.4, mirrored: i % 2 !== 0, stage: built ? 'done' : 'ply', simple: true, deep: 10 });
+      } else {
+        // back lane homes and townhouses: porches to the street, garages on a lane behind
+        const town = kind === 'town';
+        const row = (from, way, count, frame, back) => {
+          let colour = null;
+          for (let i = 0; i < count; i++) {
+            const wide = town ? 6 : 7.6, pitch = town ? 6 : 9;
+            const at = from + way * (wide / 2 + i * pitch);
+            // townhouses share walls in fours and take two colours turn about
+            if (!town || i % 2 === 0) colour = COLOURS[Math.floor(rand() * COLOURS.length)];
+            porched(frame(at), { wide, mirrored: i % 2 === 0, colour, stageNow: state(), back, fenceSide: !town || i === count - 1 });
+          }
+        };
+        const gap = town ? 1.2 : 0.7;
+        for (const s of [-1, 1]) row(s * (lotHalf + gap), s, town ? 6 : 4, near, rear);
+        for (const s of [-1, 1]) row(s * 1.5, s, town ? 6 : 4, (a) => over(a, FAR + 11), [-17.5, -11.6]);
+        // the lane, the homes backing onto it from the other side, power poles and bins
+        ground(Y, -REACH, BACK - LANE, REACH, BACK, winter ? '#d7dce3' : '#8c8981', 0.026, winter ? 'snow' : 'gravel');
+        for (const o of [BACK - LANE + 1.6, BACK - 1.6]) ground(Y, -REACH, o - 0.3, REACH, o + 0.3, winter ? '#9aa0a9' : '#76736c', 0.028, winter ? 'gravel' : 'gravel');
+        for (let i = -4; i <= 4; i++) {
+          const at = i * 9.2;
+          house(over(at, BACK - LANE - 16.5), { wide: 7.6, mirrored: i % 2 !== 0, stage: built ? 'done' : 'ply', simple: true, deep: 10, porch: true });
+          garageOut(over(at, BACK - LANE - 16.5), 0, -16.2, -16.5, COLOURS[(i + 9) % COLOURS.length], ROOFS[(i + 9) % ROOFS.length], built);
+        }
+        for (let x = -REACH + 6; x < REACH; x += 18) {
+          post(Y, x, BACK - LANE + 0.3, 0.13, 0, 8, '#6d5844', 'bark');
+          Y.box(x - 0.8, BACK - LANE + 0.24, x + 0.8, BACK - LANE + 0.36, 7.5, 7.62, '#6d5844');
+          if (x + 18 < REACH) for (const d of [-0.7, 0, 0.7]) { Y.line([x + d, BACK - LANE + 0.3, 7.65], [x + d + 9, BACK - LANE + 0.3, 7.25]); Y.line([x + d + 9, BACK - LANE + 0.3, 7.25], [x + d + 18, BACK - LANE + 0.3, 7.65]); }
+        }
+        if (built) for (const x of [-lotHalf - 6, lotHalf + 11]) { cart(Y, x, BACK - 0.6, '#3b4a3e'); cart(Y, x + 0.9, BACK - 0.6, '#3f5c7a'); }
+      }
+      // the pavement trees, down both sides
       if (built) {
         const clear = (a) => Math.abs(a - w.a) > 1.1 && !(drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.5);
         for (let a = -hw + 0.5; a < hw - 0.3; a += 0.85) if (clear(a)) { ground(Y, a - 0.43, 0.02, a + 0.43, 0.95, winter ? '#e3e7eb' : '#7a5a46', 0.03, 'dirt'); shrub(Y, a, 0.5, between(0.24, 0.38)); }
-        for (const a of [-lotHalf + 1.2, lotHalf - 1.2]) if (clear(a)) tree(Y, a, 4.4, between(3.4, 4.2));
+        for (const a of [-lotHalf + 1.2, lotHalf - 1.2]) if (clear(a)) tree(Y, a, 4.4, between(3.4, 4.2), 'birch');
+        const sort = ['ash', 'elm'][Math.floor(rand() * 2)];
         for (let a = -REACH + 5; a < REACH; a += 9.5) {
-          if (!(drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.8) && Math.abs(a - w.a) > 1.2) tree(Y, a, WALK + WALK_WIDE + 0.8, between(3.2, 3.9), '#6c8548');
-          tree(Y, a + 4, FAR + 0.95, between(3.2, 3.9), '#6c8548');
+          if (!(drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.8) && Math.abs(a - w.a) > 1.2) tree(Y, a, WALK + WALK_WIDE + 0.8, between(3.4, 4.2), sort);
+          tree(Y, a + 4, FAR + 0.95, between(3.4, 4.2), sort);
         }
-        tufts(Y, -lotHalf, BACK, lotHalf, WALK, 260, winter ? ['#b9ad8c'] : ['#7f9b57', '#a3bd78', '#6f8a4c'], winter ? 0.06 : 0.08);
         fence(Y, -lotHalf, BACK, lotHalf, BACK);
         for (const s of [-1, 1]) fence(Y, s * lotHalf, BACK, s * lotHalf, -depth * 0.35);
         lamp(Y, -lotHalf - 0.3, CURB - 0.8); lamp(Y, lotHalf + 19, CURB - 0.8);
         hydrant(Y, lotHalf + 0.9, CURB - 0.7);
         mailbox(Y, -lotHalf - 12, WALK + WALK_WIDE + 0.9);
         cart(Y, hw + 0.9, -1.2, '#3b4a3e'); cart(Y, hw + 0.9, -2.2, '#3f5c7a');
-      }
-      // the houses beside, across the road and over the back fence
-      const stages = built ? ['done', 'done', 'done', 'done', 'done'] : ['wrap', 'ply', 'done', 'wrap', 'ply'];
-      let n = 0;
-      const lot = (F, mirrored, opts = {}) => {
-        const state = opts.stage || stages[n++ % stages.length];
-        house(F, { mirrored, stage: state, ...opts });
-        const ga = (mirrored ? -1 : 1) * 1.9;
-        if (!opts.simple) {
-          slab(F, ga - 2.55, 1.52, ga + 2.55, WALK, 0.028);
-          slab(F, (mirrored ? 1 : -1) * 3.1 - 0.55, 1.8, (mirrored ? 1 : -1) * 3.1 + 0.55, WALK, 0.03);
-          if (built) {
-            const s = mirrored ? 1 : -1;
-            for (const a of [s * 1.5, s * 4.5]) shrub(F, a, 2.3, between(0.28, 0.42));
-            tree(F, s * 1.6, 5.2, between(3.2, 4.4));
-          }
-        }
-      };
-      lot(Y.sub(next(1), -0.4, 1, 0), false, { stage: built ? 'done' : 'wrap' });
-      lot(Y.sub(next(-1), -0.4, 1, 0), true, { stage: built ? 'done' : 'ply' });
-      for (const s of [-1, 1]) lot(Y.sub(s * (lotHalf + 16.6), -0.4, 1, 0), s < 0);
-      for (let i = -2; i <= 2; i++) lot(Y.sub(i * 11.4 + 1.5, FAR + 11, -1, 0), i % 2 === 0);
-      for (let i = -2; i <= 2; i++) house(Y.sub(i * 11.4, BACK - 13, -1, 0), { mirrored: i % 2 !== 0, stage: built ? 'done' : 'ply', simple: true, deep: 10 });
-      if (built) {
-        if (!winter) car(Y, next(1) + 1.9, 4.4, '#8d2f2a');
-        car(Y.sub(-lotHalf - 3, CURB + 1.4, 0, 1), 0, 0, '#40566b');
-        car(Y.sub(lotHalf + 8, FAR - 1.4, 0, -1), 0, 0, '#d9d7d0');
+        const parked = (F, a, o, colour) => {
+          car(F, a, o, colour);
+          if (winter) F.box(a - 0.8, o - 1.25, a + 0.8, o - 0.25, 1.7, 1.82, '#e8ecf2', { mat: 'snow' });
+        };
+        if (kind === 'street' && !winter) car(Y, lotHalf + 5.2 + 1.9, 4.4, '#8d2f2a');
+        parked(Y.sub(-lotHalf - 3, CURB + 1.4, 0, 1), 0, 0, '#40566b');
+        parked(Y.sub(lotHalf + 8, FAR - 1.4, 0, -1), 0, 0, '#d9d7d0');
+        if (laned) { parked(Y.sub(lotHalf + 13, CURB + 1.4, 0, 1), 0, 0, '#8d2f2a'); parked(Y.sub(-lotHalf - 16, FAR - 1.4, 0, -1), 0, 0, '#3f4247'); }
       }
       if (winter) {
-        // banks of ploughed snow along both gutters, and ruts down the road
-        for (let a = -REACH; a < REACH; a += 1.5) {
-          if (Math.abs(a - walkAt.a) > 1.4 && !(drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.8)) blob(Y, a, CURB - 0.35, 0.14, 0.9, between(0.2, 0.34), '#f1f4f7', { rows: 5, around: 10 });
-          blob(Y, a + 0.7, FAR + 0.4, 0.14, 0.9, between(0.2, 0.34), '#f1f4f7', { rows: 5, around: 10 });
-        }
-        for (const o of [CURB + 2, CURB + 3.6, CURB + 5.8, CURB + 7.4]) Y.line([-REACH, o, 0.016], [REACH, o, 0.016]);
+        // banks of ploughed snow along both gutters, each one smooth run broken where the walks cross
+        const bank = (o, from, to) => {
+          const rings = [];
+          for (let x = from; ; x = Math.min(to, x + 0.7)) {
+            const ends = Math.min(1, Math.min(x - from, to - x) / 1.4), high = (0.2 + 0.05 * Math.sin(x * 1.7) + 0.04 * Math.sin(x * 4.3 + 1)) * (0.15 + 0.85 * ends);
+            rings.push(Array.from({ length: 9 }, (_, i) => {
+              const t = (i / 8) * Math.PI, c = Math.cos(t), n = Math.sin(t);
+              return { p: Y.V(x, o - c * (0.55 + 0.06 * Math.sin(x * 2.3)), 0.005 + Math.pow(n, 0.8) * high), n: [f.x * -c * 0.55, n * 0.9 + 0.1, f.y * -c * 0.55] };
+            }));
+            if (x >= to) break;
+          }
+          b.loft(rings, '#e8ecf2', { mat: 'snow', caps: false });
+        };
+        const gaps = [[walkAt.a, 1.4]];
+        if (drive) gaps.push([drive.a, drive.wide / 2 + 0.6]);
+        let from = -REACH;
+        for (const [at, wide] of gaps.sort((p, q) => p[0] - q[0])) { if (at - wide > from) bank(CURB - 0.35, from, at - wide); from = Math.max(from, at + wide); }
+        bank(CURB - 0.35, from, REACH);
+        bank(FAR + 0.45, -REACH, REACH);
       }
     };
 
@@ -510,7 +716,7 @@
       const meadow = ['#93a862', '#9db06a'];
       for (let a = -70; a < 70; a += 5) ground(Y, a, -depth - 60, a + 5, 26, meadow[Math.abs(Math.round(a / 5)) % 2], 0.02, 'lawn');
       stripes(Y, -hw - 8, -depth - 8, hw + 8, 8, '#8ea965', '#98b36f');
-      tufts(Y, -hw - 14, -depth - 14, hw + 14, 16, 900, ['#7f9b57', '#b9b672', '#6f8a4c', '#c6b97a'], 0.17, (a, o) => o > 0 && Math.abs(a - (drive ? drive.a : walkAt.a)) < (drive ? drive.wide : 3.2) / 2 + 0.1);
+      if (!winter) tufts(Y, -hw - 14, -depth - 14, hw + 14, 16, 9000, ['#8f9a88', '#c2b990', '#80907a', '#d0c49a'], 0.14, (a, o) => o > 0 && Math.abs(a - (drive ? drive.a : walkAt.a)) < (drive ? drive.wide : 3.2) / 2 + 0.1);
       // fields to the horizon: canola in flower and ripening wheat
       ground(Y, -110, 26, -14, 120, '#d8c04a', 0.015, 'field'); ground(Y, -12, 26, 110, 120, '#cdb06a', 0.015, 'field');
       ground(Y, -110, -depth - 130, 110, -depth - 60, '#b7a266', 0.015, 'field');
@@ -528,7 +734,7 @@
       // the windbreak: two rows of spruce behind and one up the side, poplars out front
       for (let x = -30; x <= 30; x += 3.4) { spruce(Y, x + between(-0.6, 0.6), -depth - 19, between(6, 9)); spruce(Y, x + 1.7 + between(-0.6, 0.6), -depth - 23.5, between(6, 9)); }
       for (let o = -depth - 15; o < 8; o += 3.6) spruce(Y, -hw - 19 + between(-0.7, 0.7), o, between(5, 8.5));
-      for (let x = -34; x < 40; x += 7) if (Math.abs(x - a) > wide + 2) tree(Y, x, 17, between(4.5, 6), '#7f9350');
+      for (let x = -34; x < 40; x += 7) if (Math.abs(x - a) > wide + 2) tree(Y, x, 17, between(4.5, 6));
       for (const [x, o] of [[-hw - 3, 2], [hw + 3.5, -2], [hw + 6, 7]]) tree(Y, x, o, between(3.8, 5));
       for (let x = -hw + 0.5; x < hw - 0.3; x += 0.9) if (Math.abs(x - walkAt.a) > 1.1 && !(drive && Math.abs(x - drive.a) < drive.wide / 2 + 0.5)) shrub(Y, x, 0.55, between(0.25, 0.4));
       // a red barn with its gambrel roof
@@ -614,27 +820,45 @@
       }
     };
 
-    ({ street: () => neighbourhood('done'), winter: () => neighbourhood('done'), build: building, acreage, industrial }[kind] || (() => {}))();
+    if (kind === 'acreage') acreage();
+    else if (kind === 'industrial') industrial();
+    else if (season === 'build') building();
+    else neighbourhood('done');
   }
 
+  const OUTDOORS = 64; // added to a material to say it stands outside
   const kept = new Map();
+  /* A choice as it is kept and passed about: the kind of place, and after a colon the season. Winter and a house
+     still being built were once places of their own. */
+  function choice(site) {
+    let [kind, season = 'summer'] = String(site).split(':');
+    if (kind === 'winter' || kind === 'build') [kind, season] = [DEFAULT, kind];
+    if (!KINDS.some(([k]) => k === kind)) kind = DEFAULT;
+    if (!SEASONS.some(([k]) => k === season) || (season === 'build' && !HOMES.includes(kind))) season = 'summer';
+    return { kind, season };
+  }
   /* The surroundings of the ground floor `elements`, the yard's surface at height `level`, as the lists a mesh is
      made of, or null for plain ground. */
-  function make(elements, kind, level, { builder, cut }) {
-    if (kind === 'none' || !KINDS.some(([k]) => k === kind)) return null;
+  function make(elements, site, level, { builder, cut }) {
+    const { kind, season } = choice(site);
+    if (kind === 'none') return null;
     const plot = plotOf(elements);
     if (!plot) return null;
-    const key = JSON.stringify([kind, level, plot]);
+    const key = JSON.stringify([kind, season, level, plot]);
     if (!kept.has(key)) {
       const b = builder();
-      draw(b, plot, kind, level, cut);
+      draw(b, plot, kind, season, level, cut);
       if (kept.size > 3) kept.clear();
-      kept.set(key, { land: [1, 3, 5].map((i) => parseInt(LAND[kind].slice(i, i + 2), 16) / 255), solid: b.solid.packed(), clear: b.clear.packed(), lines: b.lines.packed(), clearLines: b.clearLines.packed(), trimLines: b.trimLines.packed() });
+      const land = LAND[season === 'summer' ? kind : season];
+      const solid = b.solid.packed(), none = new Float32Array(0);
+      for (let i = 9; i < solid.length; i += 10) if (solid[i] >= 1) solid[i] += OUTDOORS;
+      const ground = season === 'winter' ? 39 : season === 'build' ? 37 : kind === 'industrial' ? 38 : 32; // the land beyond, textured like what it carries on from
+      kept.set(key, { land: [1, 3, 5].map((i) => parseInt(land.slice(i, i + 2), 16) / 255), landStuff: 1 + OUTDOORS + ground, solid, clear: b.clear.packed(), lines: none, clearLines: none, trimLines: none });
     }
     return kept.get(key);
   }
 
-  const Site = { make, plotOf, KINDS, DEFAULT };
+  const Site = { make, plotOf, choice, KINDS, SEASONS, DEFAULT };
   if (node) module.exports = Site;
   else root.Site = Site;
 })(this);

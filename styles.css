@@ -813,3 +813,5 @@ div.palette .any.chosen::-webkit-color-swatch { opacity: 1; }
 
 div.palette .dropper { width: 28px; height: 28px; min-width: 28px; min-height: 28px; flex: none; padding: 4px; border-radius: 50%; display: grid; place-items: center; background: #fff; }
 div.palette .dropper svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+#draft[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }

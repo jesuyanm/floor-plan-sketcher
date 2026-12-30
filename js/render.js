@@ -3,9 +3,11 @@
   'use strict';
   const G = root.Geo, M = root.Model;
 
-  const INK = '#1c2326', PAPER = '#fbfbf8', GRID_MINOR = '#e9ebe6', GRID_MAJOR = '#d6d9d2';
-  const ACCENT = '#7a5c3e', DANGER = '#b3261e', MUTED = '#6b6258', ROOM_FILL = 'rgba(70, 110, 120, 0.07)';
+  let INK = '#1c2326', PAPER = '#fbfbf8';
+  const GRID_MINOR = '#e9ebe6', GRID_MAJOR = '#d6d9d2';
+  const ACCENT = '#7a5c3e', DANGER = '#b3261e', ROOM_FILL = 'rgba(70, 110, 120, 0.07)';
   const TRANSITIONS = { brass: '#b3945c', oak: '#a8855c', black: '#33322f', marble: '#cfcac0' };
+  let MUTED = '#6b6258', SURFACE = '#98a1a4';
   const WALL = 0.15;
   const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 
@@ -117,7 +119,20 @@
   }
 
   let COLOUR = false; // plans are black and white unless colour is switched on
-  const setColour = (on) => { COLOUR = !!on; };
+  let asked = false, DRAFT = false;
+  const setColour = (on) => { asked = !!on; COLOUR = asked && !DRAFT; };
+  /* Draft mode draws the plan as a drawing office would: black on white, no grid, finishes or tints, and every
+     size on a dimension line. */
+  const setDraft = (on) => {
+    DRAFT = !!on;
+    COLOUR = asked && !DRAFT;
+    INK = DRAFT ? '#000000' : '#1c2326';
+    PAPER = DRAFT ? '#ffffff' : '#fbfbf8';
+    MUTED = DRAFT ? '#000000' : '#6b6258';
+    SURFACE = DRAFT ? '#55595c' : '#98a1a4';
+  };
+  const DRAFT_FONT = '"Century Gothic", Futura, "Avenir Next", "Segoe UI", sans-serif';
+  const lettered = (value) => (DRAFT ? String(value).toUpperCase() : value);
   let overheadOf = null; // gives a rendered top-down picture of an item, or null
   const setOverhead = (fn) => { overheadOf = fn; };
   /* How the plan is drawn: cut walls solid, hatched or as outlines, and how heavy the lines are. */
@@ -169,7 +184,7 @@
 
   function drawFloor(ctx, view, el) {
     const kind = el.floor || floorKind(el.label);
-    if (!kind || ctx.beginGroup) return;
+    if (!kind || ctx.beginGroup || DRAFT) return;
     const pts = M.outline(el), box = G.bbox(pts);
     const px = view ? view.scale : 60;
     ctx.save();
@@ -306,14 +321,14 @@
     ctx.rotate(el.angle);
     if (el.flip) ctx.scale(-1, 1);
     ctx.lineWidth = line * 1.5;
-    ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : tint(el);
+    ctx.fillStyle = !DRAFT && /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : tint(el);
     if (el.lift >= 1.2 && HUNG.includes(el.style)) { // overhead cupboards are dashed, as on a drawing
       ctx.setLineDash([line * 5, line * 4]);
       ctx.fillStyle = 'rgba(0, 0, 0, 0)';
     }
 
     // surfaces get their material's texture, laid over every shape filled in the base colour
-    const material = !ctx.beginGroup && !(el.lift >= 1.2 && HUNG.includes(el.style)) && root.Texture ? root.Texture.materialOf(el) : null;
+    const material = !DRAFT && !ctx.beginGroup && !(el.lift >= 1.2 && HUNG.includes(el.style)) && root.Texture ? root.Texture.materialOf(el) : null;
     const plain = ctx.fillStyle;
     const plainFill = ctx.fill;
     // in colour, standing furniture casts a faint shadow from its outline
@@ -808,11 +823,11 @@
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.translate(p.x * view.scale + view.x, p.y * view.scale + view.y);
     ctx.rotate(angle);
-    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.font = `${weight} ${size}px ${DRAFT ? DRAFT_FONT : FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if (halo) {
-      ctx.strokeStyle = 'rgba(251, 251, 248, 0.92)';
+      ctx.strokeStyle = DRAFT ? '#ffffff' : 'rgba(251, 251, 248, 0.92)';
       ctx.lineWidth = 4;
       ctx.lineJoin = 'round';
       ctx.strokeText(value, 0, 0);
@@ -830,6 +845,19 @@
     if (away && G.dot(n, G.sub(G.mid(a, b), away)) < 0) n = G.mul(n, -1);
     let angle = Math.atan2(d.y, d.x);
     if (angle > Math.PI / 2 || angle <= -Math.PI / 2) angle += Math.PI;
+    if (DRAFT && !view.collect) {
+      const px = 1 / view.scale, out = gap + 3 * px, p0 = G.add(a, G.mul(n, out)), p1 = G.add(b, G.mul(n, out));
+      const slash = G.mul(G.rotate(G.unit(d), -Math.PI / 4), 5 * px);
+      ctx.save();
+      ctx.setLineDash([]); ctx.lineCap = 'butt'; ctx.strokeStyle = INK; ctx.lineWidth = 0.7 * px;
+      for (const [from, to] of [[a, p0], [b, p1]]) { path(ctx, [G.add(from, G.mul(n, Math.min(out, WALL / 2 + 3 * px))), G.add(to, G.mul(n, 4 * px))]); ctx.stroke(); }
+      path(ctx, [p0, p1]); ctx.stroke();
+      ctx.lineWidth = 1.6 * px;
+      for (const end of [p0, p1]) { path(ctx, [G.sub(end, slash), G.add(end, slash)]); ctx.stroke(); }
+      ctx.restore();
+      text(ctx, view, G.add(G.add(a, G.mul(d, along)), G.mul(n, out)), label, { size: 11, color: INK, angle });
+      return;
+    }
     const p = G.add(G.add(a, G.mul(d, along)), G.mul(n, gap));
     text(ctx, view, p, label, { size: 11, color: MUTED, angle });
   }
@@ -851,7 +879,7 @@
     ctx.lineCap = 'butt';
     ctx.lineJoin = 'miter';
     path(ctx, [a[0], a[1], b[1], b[0]], true);
-    ctx.fillStyle = fill;
+    ctx.fillStyle = DRAFT ? '#ffffff' : fill;
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = line;
@@ -920,7 +948,7 @@
     if (length * view.scale < 2) return;
     const u = G.unit(d), tick = G.mul(G.rotate(u, Math.PI / 4), 7 / view.scale);
     ctx.save();
-    ctx.strokeStyle = ACCENT;
+    ctx.strokeStyle = DRAFT ? INK : ACCENT;
     ctx.lineWidth = 1.4 / view.scale;
     ctx.lineCap = 'round';
     path(ctx, [el.a, el.b]); ctx.stroke();
@@ -930,7 +958,7 @@
     if (angle > Math.PI / 2 || angle <= -Math.PI / 2) angle += Math.PI;
     const above = { x: Math.sin(angle), y: -Math.cos(angle) };
     text(ctx, view, G.add(G.mid(el.a, el.b), G.mul(above, 11 / view.scale)),
-      formatLength(length, state.units, state.precision), { size: 13, weight: 600, color: ACCENT, angle });
+      formatLength(length, state.units, state.precision), { size: 13, weight: 600, color: DRAFT ? INK : ACCENT, angle });
   }
 
   /* An arc in a corner with the angle written beside it. */
@@ -1007,7 +1035,7 @@
     ctx.save();
     ctx.globalAlpha *= brush.alpha;
     if (brush.blend) ctx.globalCompositeOperation = brush.blend;
-    ctx.strokeStyle = el.color;
+    ctx.strokeStyle = DRAFT ? INK : el.color;
     ctx.lineCap = ctx.lineJoin = 'round';
     ctx.lineWidth = el.width;
     // curves through the midpoints smooth out hand jitter without moving the line
@@ -1051,11 +1079,10 @@
     ctx.translate(el.c.x, el.c.y);
     ctx.rotate(el.angle);
     if (el.flip) ctx.scale(-1, 1);
+    if (DRAFT) ctx.filter = 'grayscale(1)';
     ctx.drawImage(picture, -el.w / 2, -el.h / 2, el.w, el.h);
     ctx.restore();
   }
-
-  const SURFACE = '#98a1a4';
 
   function drawScene(ctx, state, view, width, height, opts = {}) {
     if (root.Floors) root.Stairs.setCeiling(root.Floors.climb(state, 2.4), root.Floors.drop(state, 2.4));
@@ -1064,7 +1091,7 @@
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.x, view.dpr * view.y);
-    if (opts.grid !== false) drawGrid(ctx, view, width, height, state);
+    if (opts.grid !== false && !DRAFT) drawGrid(ctx, view, width, height, state);
     for (const layer of state.layers) {
       if (!layer.visible) continue;
       ctx.save();
@@ -1121,7 +1148,7 @@
     for (const el of of('room').slice().sort((a, b) => !!a.zone - !!b.zone)) {
       path(ctx, M.outline(el), true);
       ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(el.fill) ? `${el.fill}b3` : ROOM_FILL;
-      ctx.fill();
+      if (!DRAFT) ctx.fill();
       drawFloor(ctx, view, el);
     }
 
@@ -1145,7 +1172,7 @@
     const filling = style === 'outline' ? PAPER : hatching || INK;
     for (const el of of('room').filter((e) => e.zone && !e.space)) { // an open-plan area: no walls, only where it starts and ends
       ctx.save();
-      ctx.strokeStyle = TRANSITIONS[el.transition] || INK;
+      ctx.strokeStyle = (!DRAFT && TRANSITIONS[el.transition]) || INK;
       ctx.lineWidth = line * (el.transition ? 3 : 1.2);
       if (!el.transition) ctx.setLineDash([line * 7, line * 5]);
       path(ctx, M.outline(el), true);
@@ -1213,6 +1240,8 @@
 
     ctx.strokeStyle = INK;
     ctx.lineJoin = 'miter';
+    // in a draft the furniture is drawn finer, so the walls read first
+    const fine = DRAFT ? 0.6 : 0.85;
     // lowest first, so what stands on something is drawn over it
     for (const el of of(...M.BOXED).map((e, i) => [e, i]).sort((a, b) => (a[0].lift || 0) - (b[0].lift || 0) || a[1] - b[1]).map((p) => p[0])) if (!M.isGround(el)) {
       if (el.style === 'floorfill' && !(el.lift > 0)) { // level floor: the room's own shows, merged with it
@@ -1225,9 +1254,9 @@
         continue;
       }
       ctx.strokeStyle = INK;
-      grouped(el, () => drawSymbol(ctx, el, line * WEIGHT * 0.85));
+      grouped(el, () => drawSymbol(ctx, el, line * WEIGHT * fine));
     }
-    unseam(ctx, elements, line * WEIGHT * 0.85);
+    unseam(ctx, elements, line * WEIGHT * fine);
 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -1276,7 +1305,7 @@
     const of = (...types) => elements.filter((e) => types.includes(e.type));
     const show = state.show || {}; // each kind of figure has its own switch
     const lengths = show.inside || show.outside || show.centre;
-    if (show.angles) drawAngles(ctx, view, elements, usual);
+    if (show.angles && !DRAFT) drawAngles(ctx, view, elements, usual);
     const rooms = lengths ? state.elements.filter((e) => e.type === 'room' && !e.zone) : [];
     const all = lengths ? Walls.bodies(state.elements, usual) : [];
     if (lengths) {
@@ -1325,7 +1354,7 @@
       } else if (el.type === 'room') {
         const c = nameSpot(el, state.elements); // clear of any space inside it
         const named = M.nameShown(el, show);
-        if (el.label && named) text(ctx, view, c, el.label, { size: 15, weight: 600 });
+        if (el.label && named) text(ctx, view, c, lettered(el.label), { size: DRAFT ? 13 : 15, weight: 600 });
         if (el.zone && show.area) { // its width by depth, and its floor area
           const box = G.minAreaRect(el.pts), long = (m) => formatLength(m, state.units, state.precision);
           text(ctx, view, { x: c.x, y: c.y + (el.label && named ? 19 / view.scale : 0) },
@@ -1341,7 +1370,7 @@
         }
       } else if (el.showName) {
         const known = el.label || el.item || (el.style && ((root.Library && root.Library.match(el)) || {}).name) || M.TYPE_NAMES[el.type];
-        text(ctx, view, M.center(el), known, { size: 12, weight: 600 });
+        text(ctx, view, M.center(el), lettered(known), { size: 12, weight: 600 });
       } else if (el.label && M.KEYWORDS[el.label.toLowerCase()] !== el.type) {
         // "sofa" written on a sofa symbol adds nothing
         text(ctx, view, M.center(el), el.label, { size: 12, weight: 600 });
@@ -1350,7 +1379,7 @@
   }
 
   root.Render = {
-    marks, drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, setOverhead, setDrawing, floorKind, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
+    marks, drawScene, drawSymbol, drawElements, drawOpening, annotate, setColour, setDraft, setOverhead, setDrawing, floorKind, drawRulers, drawMeasure, drawInk, setPictureListener, strokeElement, path, formatLength, formatArea,
     ACCENT, DANGER, INK, MUTED, WALL,
   };
 })(this);

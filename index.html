@@ -100,6 +100,7 @@
       <button type="button" id="redo" title="Redo (Ctrl+Y)"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg><span>Redo</span></button>
       <button type="button" id="paste" title="Paste what you copied (Ctrl+V)" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-paste"/></svg><span>Paste</span></button>
     </div>
+    <button type="button" id="draft" aria-pressed="false" title="Draft mode: a clean black and white drawing"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg><span>Draft</span></button>
     <button type="button" id="three-open" class="primary" title="Look at the plan in 3D"><svg class="ic" aria-hidden="true"><use href="#i-cube"/></svg><span>3D view</span></button>
     <details id="layers-menu" class="menu">
       <summary><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Layers</span></summary>
@@ -575,6 +576,7 @@
       </div>
       <div class="seg" role="group" aria-label="Level" id="three-levels" hidden></div>
       <label class="three-site">Surroundings <select id="three-site"></select></label>
+      <label class="three-site">Time of year <select id="three-season"></select></label>
       <div class="seg" role="group" aria-label="Style">
         <button type="button" data-look="drawn" aria-pressed="true">Drawn</button>
         <button type="button" data-look="real" aria-pressed="false">Realistic</button>

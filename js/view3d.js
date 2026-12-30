@@ -23,10 +23,20 @@
   const SHADOW_VERTEX = `
     attribute vec3 position; attribute vec3 normal; attribute vec4 colour;
     uniform mat4 lightCamera;
-    void main() { gl_Position = lightCamera * vec4(position, 1.0) + vec4(normal * 0.0, 0.0) + vec4(colour.rgb * 0.0, 0.0); }`;
+    varying vec3 cut; // where on the foliage picture, for a leaf card
+    void main() {
+      float kind = colour.a >= 1.0 ? floor(colour.a - 0.5) : 0.0;
+      cut = vec3(normal.xy, abs(kind - 106.0) < 0.5 ? 1.0 : 0.0);
+      gl_Position = lightCamera * vec4(position, 1.0) + vec4(colour.rgb * 0.0, 0.0);
+    }`;
   const SHADOW_FRAGMENT = `
     precision mediump float;
-    void main() { gl_FragColor = vec4(1.0); }`;
+    varying vec3 cut;
+    uniform sampler2D tFoliage;
+    void main() {
+      if (cut.z > 0.5 && texture2D(tFoliage, cut.xy + vec2(0.0, 0.5)).r < 0.4) discard;
+      gl_FragColor = vec4(1.0);
+    }`;
   /* Light and surface: the sun with soft shadows, sky light from every side, a sky reflection in anything glossy,
      small bumps in boards, tile, stone and cloth, then a film-like tone curve. */
   const FRAGMENT = (derivatives) => `
@@ -67,6 +77,10 @@
       vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
     }
+    uniform float photos;
+    uniform sampler2D tGrass; uniform sampler2D tAsphalt; uniform sampler2D tConcrete; uniform sampler2D tShingle; uniform sampler2D tSoil;
+    uniform sampler2D tGravel; uniform sampler2D tSnow; uniform sampler2D tBark; uniform sampler2D tFoliage;
+    uniform sampler2D tSiding; uniform sampler2D tStone; uniform sampler2D tPlanks;
     float near(float size, float foot) { return clamp(size / max(foot, 1e-5) * 0.8 - 0.3, 0.0, 1.0); }
     vec3 land(float m, vec2 p, float foot, vec3 n) {
       vec3 c = vec3(1.0);
@@ -122,14 +136,71 @@
         }
         c = vec3(1.0) + (mix(vec3(0.66, 0.64, 0.62), vec3(1.34, 1.31, 1.25), id) * mix(0.62, 1.06, smoothstep(0.02, 0.32, d2 - d1)) - 1.0) * near(0.045, foot);
         c *= 1.0 + (vn(p * 0.5) - 0.5) * 0.2 + (vn(p * 4.0) - 0.5) * 0.12;
-      } else if (m == 39.0) { // snow: soft blue hollows and a few glints
-        c = mix(vec3(0.91, 0.94, 0.99), vec3(1.04), smoothstep(0.25, 0.75, vn(p * 0.55) * 0.65 + vn(p * 2.4) * 0.35));
-        c *= 1.0 + (vn(p * 17.0) - 0.5) * 0.07 * near(0.06, foot) + step(0.985, h2(floor(p * 90.0))) * 0.12 * near(0.011, foot);
+      } else if (m == 39.0) { // snow: wind drifts lit on the side facing the sun and blue in their lee, clumps, grain and glints
+        vec2 toSun = normalize(sunDir.xz + vec2(1e-4)) * 0.16;
+        vec2 q = vec2(p.x * 0.8 + p.y * 0.6, (p.y * 0.8 - p.x * 0.6) * 1.9), d = vec2(toSun.x * 0.8 + toSun.y * 0.6, (toSun.y * 0.8 - toSun.x * 0.6) * 1.9);
+        float slope = (vn(q * 0.8) - vn((q + d * 2.0) * 0.8)) * 1.5 + (vn(p * 2.6) - vn((p + toSun) * 2.6)) * 0.8 + (vn(p * 9.0) - vn((p + toSun * 0.3) * 9.0)) * 0.6 * near(0.11, foot);
+        c = mix(vec3(0.76, 0.83, 0.96), vec3(1.03, 1.02, 1.0), clamp(0.62 + slope, 0.0, 1.0));
+        c *= 1.0 + smoothstep(0.66, 0.82, vn(p * 6.5 + 3.0)) * 0.08 * near(0.15, foot) + (vn(p * 34.0) - 0.5) * 0.16 * near(0.03, foot);
+        c -= smoothstep(0.72, 0.86, vn(p * 17.0 + 11.0)) * vec3(0.13, 0.1, 0.05) * near(0.06, foot);
+        c += step(0.982, h2(floor(p * 70.0))) * 0.16 * near(0.014, foot);
+      } else if (m == 41.0) { // bark: furrows running up, plates and pale flecks
+        float u = (where.x + where.z) * 1.0, v = where.y;
+        float furrow = vn(vec2(u * 55.0, v * 7.0));
+        c = vec3(1.0 + (furrow - 0.5) * 0.75 * near(0.018, foot) + (vn(vec2(u * 14.0, v * 3.0)) - 0.5) * 0.3 * near(0.07, foot));
+        c *= 1.0 - 0.45 * smoothstep(0.78, 0.9, vn(vec2(u * 18.0, v * 55.0))) * near(0.02, foot);
       } else if (m == 40.0) { // a crop field: drilled rows, ripening unevenly
         c = mix(vec3(0.84, 0.88, 0.8), vec3(1.14, 1.08, 0.94), smoothstep(0.2, 0.8, vn(p * 0.09) * 0.6 + vn(p * 0.5) * 0.4));
         c *= 1.0 + sin(p.x * 7.0 + vn(p * 0.8) * 2.0) * 0.1 * near(0.45, foot) + (vn(p * 9.0) - 0.5) * 0.3 * near(0.11, foot);
       }
       return c;
+    }
+    /* The colour of an outdoor surface, from a photograph of the real thing, toned to the colour it was given. */
+    vec3 pictured(float m, vec2 p, vec3 n, vec3 tone, float foot) {
+      vec3 wide = vec3(1.0 + (vn(p * 0.13) - 0.5) * 0.22 + (vn(p * 0.9 + 7.0) - 0.5) * 0.1); // so the repeats never show
+      if (m == 32.0 || m == 40.0) { // lawn and fields: two sizes of the same turf laid over one another
+        vec3 a = texture2D(tGrass, p / 1.7).rgb, far = texture2D(tGrass, vec2(p.y, -p.x) / 7.3 + 0.37).rgb;
+        vec3 turf = a * (0.45 + 0.55 * dot(far, vec3(0.333)) / 0.262);
+        vec3 lean = m == 40.0 ? tone / vec3(0.268, 0.359, 0.159) * 0.58 : mix(vec3(1.0), tone / vec3(0.57, 0.67, 0.41), 0.6) * 1.02;
+        turf = mix(vec3(dot(turf, vec3(0.3, 0.6, 0.1))), turf * vec3(1.06, 0.97, 1.0), 0.82); // real lawn is a greyer green than paint
+        return turf * lean * mix(vec3(0.9, 0.95, 0.86), vec3(1.12, 1.08, 0.96), vn(p * 0.31)) * wide;
+      }
+      if (m == 33.0) return mix(vec3(0.355, 0.352, 0.332), texture2D(tAsphalt, p / 3.4).rgb, 0.6) * tone / vec3(0.39) * 0.9 * wide;
+      if (m == 34.0) return tone * mix(vec3(1.0), texture2D(tConcrete, p / 2.2).rgb / vec3(0.524, 0.508, 0.495), 1.3) * 0.85 * wide;
+      if (m == 35.0) { // shingles, laid up the slope of the roof
+        float slope = length(n.xz);
+        vec2 t = slope > 0.02 ? vec2(-n.z, n.x) / slope : vec2(1.0, 0.0);
+        vec3 s = texture2D(tShingle, vec2(dot(p, t), -where.y / max(slope, 0.25)) / 2.0).rgb;
+        return tone * mix(vec3(1.0), s / vec3(0.504), 1.0) * 1.08 * wide;
+      }
+      if (m == 37.0) return texture2D(tSoil, p / 2.4).rgb * tone / vec3(0.6, 0.5, 0.39) * wide;
+      if (m == 38.0) return texture2D(tGravel, p / 1.6).rgb * tone / vec3(0.7, 0.68, 0.62) * 0.84 * wide;
+      if (m == 39.0) { // snow: the photograph's grain over drifts lit from the sun's side
+        vec3 s = texture2D(tSnow, p / 3.1).rgb / 0.65;
+        float drift = vn(p * 0.45) * 0.7 + vn(p * 1.3) * 0.3, lee = vn((p + sunDir.xz * 0.35) * 0.45) * 0.7 + vn((p + sunDir.xz * 0.35) * 1.3) * 0.3;
+        vec3 shape = mix(vec3(0.86, 0.9, 0.98), vec3(1.04, 1.03, 1.02), clamp(0.66 + (drift - lee) * 3.6, 0.0, 1.0));
+        float glint = step(0.985, h2(floor(p * 80.0))) * 0.2 * near(0.012, foot);
+        return tone * mix(vec3(1.0), s, 0.7) * shape * 0.91 + glint;
+      }
+      if (m == 41.0) {
+        float round_ = (where.x + where.z) * 1.4;
+        return tone * mix(vec3(1.0), texture2D(tBark, vec2(round_, where.y * 0.8)).rgb / vec3(0.373, 0.336, 0.25), 0.9);
+      }
+      // up a wall: along it, and up it
+      float along = abs(n.x) > abs(n.z) ? where.z : where.x;
+      if (m == 36.0) { // painted lap siding: the boards and grain of real siding in the house's colour
+        vec3 s = texture2D(tSiding, vec2(along, -(where.y - 0.43)) / 1.4).rgb;
+        return tone * mix(vec3(1.0), s / vec3(0.791, 0.756, 0.617), 0.0) * (1.0 + (dot(s, vec3(0.3, 0.6, 0.1)) / 0.755 - 1.0) * 1.5);
+      }
+      if (m == 13.0) { // stone veneer
+        vec3 s = texture2D(tStone, vec2(along, -where.y) / 1.5).rgb;
+        return s * mix(vec3(1.0), tone / vec3(0.62, 0.59, 0.54), 0.6);
+      }
+      if (m == 4.0) { // fence boards and timber, grain running up
+        vec3 s = texture2D(tPlanks, abs(n.y) > 0.7 ? p.yx / 1.4 : vec2(where.y, along) / 1.4).rgb;
+        return tone * mix(vec3(1.0), s / vec3(0.337, 0.271, 0.21), 0.75);
+      }
+      return tone * land(m, p, foot, n);
     }
     void main() {
       if (clipOn > 0.5 && dot(clipPlane.xyz, where) + clipPlane.w < 0.004) discard;
@@ -141,12 +212,29 @@
         }
         return;
       }
+      bool outdoor = stuff > 63.5;
+      float m0 = floor(stuff + 0.5) - (outdoor ? 64.0 : 0.0);
+      if (outdoor && m0 == 42.0) { // a card of leaves: cut out round them, lit from above and by the sun
+        vec3 leaf = vec3(0.3, 0.38, 0.17);
+        if (photos > 0.5) {
+          if (texture2D(tFoliage, facing.xy + vec2(0.0, 0.5)).r < 0.4) discard;
+          leaf = texture2D(tFoliage, facing.xy).rgb;
+        }
+        vec3 c = leaf * albedo * (photos > 0.5 ? 1.45 : 2.2);
+        c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.78); // leaves outdoors are duller than a scan on white
+        float sun = lit(0.7);
+        c = pow(c, vec3(2.2)) * (vec3(1.5, 1.35, 1.1) * (0.18 + 0.62 * sun) + vec3(0.42, 0.5, 0.6));
+        c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
+        c = mix(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
+        gl_FragColor = vec4(c, 0.965);
+        return;
+      }
       vec3 n = normalize(facing), toEye = normalize(eyeAt - where);
       if (dot(n, toEye) < 0.0) n = -n;
       bool level = abs(n.y) > 0.5;
       // a flat patch of the surface, in metres: along the floor, or up the wall
       vec2 uv = level ? where.xz : (abs(n.x) > abs(n.z) ? vec2(where.z, where.y) : vec2(where.x, where.y));
-      float m = floor(stuff + 0.5), tone = 1.0, gloss = 0.0, relief = 0.0;
+      float m = m0, tone = 1.0, gloss = 0.0, relief = 0.0;
       if (m == 14.0) { // comic finish for people and animals: flat colour in three bands of light
         float ndl0 = max(dot(n, sunDir), 0.0);
         float t = 0.6 * ndl0 * lit(ndl0) + 0.4 * (n.y * 0.5 + 0.5);
@@ -274,15 +362,17 @@
         if (abs(det) > 1e-12) n = normalize(abs(det) * n - sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2) * 3.0);
       }` : ''}
       vec3 grain = vec3(1.0);
-      if (m > 31.5) grain = land(m, where.xz, ${derivatives ? 'length(fwidth(where))' : 'length(eyeAt - where) * 0.0016'}, n);
+      if (m > 31.5 && (!outdoor || photos < 0.5)) grain = land(m, where.xz, ${derivatives ? 'length(fwidth(where))' : 'length(eyeAt - where) * 0.0016'}, n);
       bool glass = stuff < 0.5 && shade.a < 0.999;
       if (glass) gloss = 0.95;
       float metal = m == 6.0 ? 1.0 : 0.0;
       float rough = clamp(1.0 - gloss, 0.06, 0.92);
-      vec3 base = pow(albedo * grain, vec3(2.2)) * tone;
+      vec3 surface = albedo * grain;
+      if (outdoor && photos > 0.5) surface = m > 31.5 || m == 13.0 || m == 4.0 ? pictured(m, where.xz, n, albedo, ${derivatives ? 'length(fwidth(where))' : 'length(eyeAt - where) * 0.0016'}) : albedo;
+      vec3 base = pow(surface, vec3(2.2)) * tone;
       float ndl = max(dot(n, sunDir), 0.0), ndv = max(dot(n, toEye), 0.0);
       float sun = ndl * lit(ndl);
-      if (sketch > 0.5 && !glass) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
+      if (sketch > 0.5 && !glass && !outdoor) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
         float lightv = 0.73 + 0.19 * sun + 0.08 * (n.y * 0.5 + 0.5);
         vec3 flat1 = min(vec3(1.0), albedo * grain * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13);
         flat1 = mix(flat1, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where))); // the ground outside melts into the sky
@@ -327,7 +417,8 @@
           alpha = water ? clamp(alpha + F * 0.5, 0.0, 1.0) : 1.0;
         }
       }
-      if ((m == 11.0 || m == 23.0) && shade.a >= 0.999) alpha = 0.98; // leaves: the finishing pass draws a lighter outline
+      if ((m == 11.0 || m == 23.0) && shade.a >= 0.999) alpha = 0.98;
+      if (outdoor && !glass) alpha = 0.965; // and nothing outside is inked // leaves: the finishing pass draws a lighter outline
       gl_FragColor = vec4(colour, alpha);
     }`;
 
@@ -365,11 +456,22 @@
 varying vec2 uv;
 uniform vec3 right, up, back, sunDir;
 uniform vec2 lens;
+float spot(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float puff(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(spot(i), spot(i + vec2(1.0, 0.0)), f.x), mix(spot(i + vec2(0.0, 1.0)), spot(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void main() {
   vec2 q = uv * 2.0 - 1.0;
   vec3 d = normalize(right * q.x * lens.x * lens.y + up * q.y * lens.y - back);
   vec3 horizon = vec3(0.80, 0.85, 0.90), zenith = vec3(0.38, 0.57, 0.86);
   vec3 c = mix(horizon, zenith, pow(clamp(d.y, 0.0, 1.0), 0.5));
+  if (d.y > 0.0) { // fair-weather cloud, thinning toward the horizon
+    vec2 q2 = d.xz / (d.y + 0.16) * 1.3;
+    float heap = puff(q2) * 0.55 + puff(q2 * 2.3 + 4.0) * 0.28 + puff(q2 * 5.1 + 9.0) * 0.12 + puff(q2 * 11.0) * 0.05;
+    float cloud = smoothstep(0.52, 0.76, heap) * smoothstep(0.0, 0.14, d.y);
+    c = mix(c, mix(vec3(0.83, 0.86, 0.9), vec3(1.0, 0.99, 0.97), smoothstep(0.6, 0.85, heap)), cloud * 0.92);
+  }
   float s = max(dot(d, sunDir), 0.0);
   c += vec3(1.0, 0.86, 0.62) * (pow(s, 12.0) * 0.18 + pow(s, 600.0) * 1.2);
   gl_FragColor = vec4(c, 1.0);
@@ -478,7 +580,8 @@ void main() {
     float an = texture2D(scene, uv + s * pixel).a;
     if (an > 0.5 && an < 0.96) drawn = 1.0;
   }
-  vec3 colour = clean(uv) * mix(1.0, dark, strength * (1.0 - 0.9 * drawn));
+  float outside = a0 >= 0.96 && a0 < 0.97 ? 1.0 : 0.0;
+  vec3 colour = clean(uv) * mix(1.0, dark, mix(strength * (1.0 - 0.9 * drawn), 0.6, outside));
   colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 1.3, drawn)) * mix(0.95, a0 < 0.97 ? 0.0 : 0.2, leafy));
   gl_FragColor = vec4(colour, 1.0);
 }`;
@@ -598,7 +701,8 @@ void main() {
     function sunMatrix() {
       const f = [-SUN[0], -SUN[1], -SUN[2]], right = unit(cross(f, [0, 1, 0])), up = cross(right, f);
       const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-      for (const x of [mesh.min[0], mesh.max[0]]) for (const y of [mesh.min[1], mesh.max[1]]) for (const z of [mesh.min[2], mesh.max[2]]) {
+      const round = mesh.land ? 26 : 0, top = mesh.land ? Math.max(mesh.max[1], 11) : mesh.max[1];
+      for (const x of [mesh.min[0] - round, mesh.max[0] + round]) for (const y of [mesh.min[1], top]) for (const z of [mesh.min[2] - round, mesh.max[2] + round]) {
         [dot(right, [x, y, z]), dot(up, [x, y, z]), dot(f, [x, y, z])].forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
       }
       const pad = 0.4, span = lo.map((v, i) => hi[i] - v + 2 * pad);
@@ -662,6 +766,7 @@ void main() {
         }
       }
       shadowDirty = true;
+      photoState = null;
       for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
     }
 
@@ -671,6 +776,36 @@ void main() {
         gl.bufferData(gl.ARRAY_BUFFER, mesh[key] || new Float32Array(0), gl.STATIC_DRAW);
       }
       shadowDirty = true;
+    }
+
+    /* The photographs of outdoor surfaces, on texture units of their own past the shadow map and mirrors. Until
+       they arrive, or where a machine has too few units, the worked-out textures stand in. */
+    const PHOTOS = ['grass', 'asphalt', 'concrete', 'shingles', 'soil', 'gravel', 'snow', 'bark', 'foliage', 'siding', 'stone', 'planks'];
+    const UNIFORMS = ['tGrass', 'tAsphalt', 'tConcrete', 'tShingle', 'tSoil', 'tGravel', 'tSnow', 'tBark', 'tFoliage', 'tSiding', 'tStone', 'tPlanks'];
+    let photoState = null;
+    function loadPhotos() {
+      if (small || photoState || gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 4 + PHOTOS.length) return;
+      const mine = photoState = { ready: false, left: PHOTOS.length, textures: [] }, context = gl;
+      PHOTOS.forEach((name, i) => {
+        const picture = new Image();
+        picture.onload = () => {
+          if (photoState !== mine || context.isContextLost()) return;
+          const texture = mine.textures[i] = context.createTexture();
+          context.activeTexture(context.TEXTURE4 + i);
+          context.bindTexture(context.TEXTURE_2D, texture);
+          context.texImage2D(context.TEXTURE_2D, 0, context.RGB, context.RGB, context.UNSIGNED_BYTE, picture);
+          context.generateMipmap(context.TEXTURE_2D);
+          context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MIN_FILTER, context.LINEAR_MIPMAP_LINEAR);
+          const sharp = context.getExtension('EXT_texture_filter_anisotropic');
+          if (sharp) context.texParameterf(context.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+          context.activeTexture(context.TEXTURE0);
+          if (--mine.left === 0) { mine.ready = true; shadowDirty = true; redraw(); }
+        };
+        picture.src = `textures/${name}.webp`;
+      });
+    }
+    function usePhotos(which) {
+      UNIFORMS.forEach((name, i) => gl.uniform1i(gl.getUniformLocation(which, name), 4 + i));
     }
 
     const point = () => { gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24); };
@@ -686,6 +821,7 @@ void main() {
       gl.enable(gl.DEPTH_TEST);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(shadowProgram);
+      usePhotos(shadowProgram);
       gl.uniformMatrix4fv(gl.getUniformLocation(shadowProgram, 'lightCamera'), false, shadow.matrix = sunMatrix());
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.5, 3);
@@ -876,7 +1012,7 @@ void main() {
       // well under the surroundings when there are some, so the two never flicker through one another
       const y = Math.min(-0.03, mesh.min[1] - (mesh.land ? 0.7 : 0.02)), cx = (mesh.min[0] + mesh.max[0]) / 2, cz = (mesh.min[2] + mesh.max[2]) / 2, r = 1500;
       const pale = mesh.land ? mesh.land.map((v) => v * (sketchOn ? 1 : 0.8)) : sketchOn ? [0.8, 0.79, 0.77] : [0.62, 0.61, 0.58];
-      const corner = (x, z) => [cx + x, y, cz + z, 0, 1, 0, ...pale, 1];
+      const corner = (x, z) => [cx + x, y, cz + z, 0, 1, 0, ...(mesh.land ? mesh.land : pale), mesh.landStuff || 1];
       gl.bindBuffer(gl.ARRAY_BUFFER, ground);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([corner(-r, -r), corner(r, -r), corner(r, r), corner(-r, -r), corner(r, r), corner(-r, r)].flat()), gl.DYNAMIC_DRAW);
       point();
@@ -963,6 +1099,7 @@ void main() {
         gl.activeTexture(gl.TEXTURE0);
         if (shaded) { gl.bindTexture(gl.TEXTURE_2D, shadow.depth); gl.uniform1i(gl.getUniformLocation(program, 'shadowMap'), 0); gl.uniformMatrix4fv(gl.getUniformLocation(program, 'lightCamera'), false, shadow.matrix); }
         put('hasShadow', shaded ? 1 : 0); put('shadowSize', SHADOW_SIZE);
+        usePhotos(program); put('photos', photoState && photoState.ready ? 1 : 0);
         gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), SUN);
         gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2); gl.uniform1i(gl.getUniformLocation(program, 'reflC'), 3);
         if (outdoors) paintGround();
@@ -1035,6 +1172,9 @@ void main() {
       }
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2); gl.uniform1i(gl.getUniformLocation(program, 'reflC'), 3);
+      if (mesh.land) loadPhotos();
+      usePhotos(program);
+      gl.uniform1f(gl.getUniformLocation(program, 'photos'), photoState && photoState.ready ? 1 : 0);
       gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, overhead ? straightDown(cam, overhead) : matrix(cam, width / height));
       const shaded = !lined && shadow && shadow.ready;
       if (shaded) {

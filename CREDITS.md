@@ -68,3 +68,12 @@ The kitchen, bathroom, bed and sofa models named `q_*` in `models/real/` are fro
 
 The `p_*` models in `models/real/` are CC0 1.0 models from poly.pizza, fetched by `tools/pack_quaternius.py`: the base
 cabinet ("Kitchen Cabinet") by Kay Lousberg and the cooker ("Stove") by CreativeTrio.
+
+## Photographs of outdoor materials (textures/)
+
+All CC0 (public domain dedication), resized to 512 px.
+
+- Poly Haven (polyhaven.com): asphalt_02, asphalt_04, brown_mud_dry, gravel_floor_02, snow_02, bark_brown_02
+- ambientCG (ambientcg.com): Grass001, WoodSiding009, Bricks075A, Planks012, LeafSet014, LeafSet019
+
+textures/shingles.webp is drawn for this project.
