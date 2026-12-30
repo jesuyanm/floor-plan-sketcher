@@ -28,12 +28,13 @@ test('the search tree holds every triangle once, inside its box', () => {
   assert.ok(t.depth <= 30);
 });
 
-test('glass, leaf cards and far things are not traced', () => {
+test('glass is marked; leaf cards and far things are not traced', () => {
   const corner = (x, alpha) => [x, 0, 0, 0, 1, 0, 0.5, 0.5, 0.5, alpha];
   const triangle = (x, alpha) => [...corner(x, alpha), ...corner(x + 1, alpha), ...corner(x, alpha)];
   const list = new Float32Array([...triangle(0, 1), ...triangle(0, 0.3), ...triangle(0, 43), ...triangle(500, 1), ...triangle(2, 5)]);
   const picked = R.gather([list], [0, 1, 0]);
-  assert.equal(picked.count, 2);
+  assert.equal(picked.count, 3);
   assert.equal(picked.rest[12], 0);
-  assert.equal(picked.rest[13 + 12], 4);
+  assert.equal(picked.rest[13 + 12], 640); // glass
+  assert.equal(picked.rest[2 * 13 + 12], 4);
 });

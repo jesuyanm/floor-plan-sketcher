@@ -7964,7 +7964,7 @@
   function renderPhoto() {
     if (!three) return;
     stopTracing();
-    const view = three.shot(), seen = $('three-canvas'), sheet = document.createElement('canvas');
+    const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), sheet = document.createElement('canvas');
     const scale = Math.min(window.devicePixelRatio || 1, 1.5, 1400 / seen.clientWidth, 1100 / seen.clientHeight);
     sheet.width = Math.round(seen.clientWidth * scale);
     sheet.height = Math.round(seen.clientHeight * scale);
@@ -7976,17 +7976,23 @@
     requestAnimationFrame(() => setTimeout(() => {
       if (!sheet.isConnected) return;
       try {
-        tracing = window.Raytrace.start(sheet, { ...view, lamps: [...view.lamps, ...underCabinets()] }, (count, done, wrong) => {
+        const scene = { ...view, lamps: [...view.lamps, ...underCabinets()], fov: Math.atan(Math.tan(view.fov || 0.35) * lens) };
+        const camera = { time: $('render-time').value, lampsAt: +$('render-lamps').value, bright: +$('render-bright').value,
+          aperture: +$('render-blur').value, upright: $('render-upright').checked };
+        tracing = window.Raytrace.start(sheet, scene, (count, done, wrong) => {
           $('three-render-save').disabled = false;
           const took = Math.round((Date.now() - started) / 1000);
-          status.textContent = wrong || (done ? `Finished in ${took} seconds.` : `Clearing up: ${Math.round((count / 220) * 100)}% after ${took} seconds. You can save it at any point.`);
-        });
+          status.textContent = wrong || (done ? `Finished in ${took} seconds.` : `Clearing up: ${Math.round((count / (tracing?.total || 300)) * 100)}% after ${took} seconds. You can save it at any point.`);
+        }, camera);
       } catch (error) {
         status.textContent = error.message;
       }
     }, 30));
   }
   $('three-render').addEventListener('click', renderPhoto);
+  // the camera: brightness is applied to the picture as it is, anything else takes it again
+  $('render-bright').addEventListener('change', () => tracing?.brighten(+$('render-bright').value));
+  for (const id of ['time', 'lamps', 'lens', 'blur', 'upright']) $(`render-${id}`).addEventListener('change', renderPhoto);
   $('three-render-close').addEventListener('click', stopTracing);
   $('three').addEventListener('close', stopTracing);
   $('three-render-save').addEventListener('click', () => photoOfThree($('three-render-stage').querySelector('canvas'), 'photo'));

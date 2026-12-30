@@ -85,9 +85,21 @@
     return { nodes: nodes.subarray(0, count * 8), order, count, depth: deepest };
   }
 
+  /* Metals are told apart by the colours the app draws them in. */
+  const METALS = [
+    [1, ['#c3c5c3', '#aeb0ad', '#b9bec2', '#c4c5c1', '#b9bcbe', '#b4b8bb', '#74767a', '#d8dad9', '#55575a', '#45474a']], // brushed stainless
+    [2, ['#d3d6d8', '#b4babf', '#c4c9cc']], // polished chrome
+    [3, ['#b28a4a', '#b3945c', '#c2a46a', '#b89a5e', '#c9a24b', '#8b6c46']], // brass and bronze
+    [4, ['#2b2b2c', '#3a3a3c', '#34322f', '#2f2e2c']], // blackened iron
+  ];
+  const GLASSY = 5;
+  const metalOf = new Map();
+  for (const [kind, list] of METALS) for (const hex of list) metalOf.set(parseInt(hex.slice(1), 16), kind);
+  const kindOf = (r, g, b) => metalOf.get((Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255)) || 0;
+
   /* The triangles worth tracing, out of the view's lists of corners (ten numbers each: place, normal, colour, and
-     1 + material for solid things). Glass is left out so light passes it; leaf cards are cut-out pictures and are
-     left out too, as is anything a long way off. */
+     1 + material for solid things, or how solid for glass). Leaf cards are cut-out pictures and are left out, as is
+     anything a long way off. The last number kept for each is its material + 128 times its kind (a metal, or glass). */
   function gather(lists, eye, reach = 45) {
     let most = 0;
     for (const v of lists) most += v.length / 30;
@@ -95,32 +107,83 @@
     let n = 0;
     for (const v of lists) {
       for (let i = 0; i + 29 < v.length; i += 30) {
-        const a = v[i + 9];
-        if (a < 0.999) continue;
-        const stuff = Math.floor(a - 0.5);
+        const a = v[i + 9], glass = a < 0.999;
+        if (glass && a > 0.9) continue;
+        const stuff = glass ? 0 : Math.floor(a - 0.5);
         if (stuff % 64 === 42) continue;
         if (Math.hypot(v[i] - eye[0], v[i + 2] - eye[2]) > reach) continue;
         for (let c = 0; c < 3; c++) {
           for (let k = 0; k < 3; k++) { tri[n * 9 + c * 3 + k] = v[i + c * 10 + k]; rest[n * 13 + c * 3 + k] = v[i + c * 10 + 3 + k]; }
         }
-        rest[n * 13 + 9] = v[i + 6]; rest[n * 13 + 10] = v[i + 7]; rest[n * 13 + 11] = v[i + 8]; rest[n * 13 + 12] = stuff;
+        const r = v[i + 6], g = v[i + 7], b = v[i + 8];
+        rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : kindOf(r, g, b));
         n++;
       }
     }
     return { tri: tri.subarray(0, n * 9), rest: rest.subarray(0, n * 13), count: n };
   }
 
+  /* The window panes daylight comes through, so the tracer can aim at them: the biggest upright pieces of glass
+     near the eye, each once however many faces the pane was drawn with. */
+  function portals({ tri, rest, count }, eye, most = 24) {
+    const found = [];
+    for (let i = 0; i < count; i++) {
+      if (Math.floor(rest[i * 13 + 12] / 128) !== GLASSY) continue;
+      const t = tri.subarray(i * 9, i * 9 + 9), e1 = [t[3] - t[0], t[4] - t[1], t[5] - t[2]], e2 = [t[6] - t[0], t[7] - t[1], t[8] - t[2]];
+      const c = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const size = Math.hypot(...c) / 2;
+      if (size < 0.08 || Math.abs(c[1]) > size) continue;
+      const mid = [0, 1, 2].map((k) => (t[k] + t[3 + k] + t[6 + k]) / 3);
+      found.push({ mid, size, from: [t[0], t[1], t[2]], e1, e2, score: size / (1 + (mid[0] - eye[0]) ** 2 + (mid[2] - eye[2]) ** 2) });
+    }
+    found.sort((a, b) => b.score - a.score);
+    const kept = [];
+    for (const f of found) {
+      if (kept.length < most && !kept.some((k) => Math.hypot(k.mid[0] - f.mid[0], k.mid[1] - f.mid[1], k.mid[2] - f.mid[2]) < 0.07)) kept.push(f);
+    }
+    return kept;
+  }
+
+  /* How far along a ray the first solid thing is, for focusing. */
+  function reachOf({ tri, rest, count }, o, d) {
+    let best = 60;
+    for (let i = 0; i < count; i++) {
+      if (rest[i * 13 + 12] >= 640) continue;
+      const a = i * 9;
+      const ax = tri[a], ay = tri[a + 1], az = tri[a + 2], ux = tri[a + 3] - ax, uy = tri[a + 4] - ay, uz = tri[a + 5] - az, vx = tri[a + 6] - ax, vy = tri[a + 7] - ay, vz = tri[a + 8] - az;
+      const px = d[1] * vz - d[2] * vy, py = d[2] * vx - d[0] * vz, pz = d[0] * vy - d[1] * vx, det = ux * px + uy * py + uz * pz;
+      if (det > -1e-10 && det < 1e-10) continue;
+      const sx = o[0] - ax, sy = o[1] - ay, sz = o[2] - az, u = (sx * px + sy * py + sz * pz) / det;
+      if (u < 0 || u > 1) continue;
+      const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
+      if (v < 0 || u + v > 1) continue;
+      const t = (vx * qx + vy * qy + vz * qz) / det;
+      if (t > 0.05 && t < best) best = t;
+    }
+    return best;
+  }
+
+  /* The light of each time of day: where the sun is, its colour, the sky overhead and at the horizon, how much
+     the lamps count and how the camera is balanced. */
+  const TIMES = {
+    morning: { sun: [-0.75, 0.42, 0.5], light: [3.6, 2.9, 2.1], zenith: [0.55, 0.8, 1.35], horizon: [1.5, 1.35, 1.2], lamps: 0.55, balance: [0.97, 1.0, 1.04] },
+    day: { sun: [0.55, 0.8, 0.45], light: [4.2, 3.85, 3.4], zenith: [0.75, 1.05, 1.75], horizon: [1.7, 1.75, 1.85], lamps: 0.7, balance: [0.98, 1.0, 1.04] },
+    evening: { sun: [0.85, 0.22, 0.35], light: [4.4, 2.5, 1.15], zenith: [0.28, 0.38, 0.75], horizon: [1.35, 0.8, 0.55], lamps: 1.0, balance: [0.955, 1.0, 1.09] },
+    night: { sun: [0.3, 0.7, -0.4], light: [0.05, 0.07, 0.12], zenith: [0.012, 0.02, 0.05], horizon: [0.05, 0.07, 0.13], lamps: 1.15, balance: [0.93, 1.0, 1.15] },
+  };
+
   const QUAD = `#version 300 es
 in vec2 position; void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
 
   const TRACE = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-uniform sampler2D uTri, uNode, uPrev;
-uniform vec3 eye, right, up, back, sunDir;
+uniform sampler2D uTri, uNode, uPrev, uNoise;
+uniform vec3 eye, right, up, back, sunDir, sunLight, zenith, horizon;
 uniform vec2 size, lens;
 uniform vec4 lamps[64];
-uniform int lampCount, frameNo, mode;
-uniform float indoors;
+uniform vec3 panes[72]; /* three to a pane: a corner and its two edges */
+uniform int lampCount, paneCount, frameNo, mode, three; /* "three" keeps those loops from being unrolled into copies */
+uniform float lampPower, aperture, focus, upright;
 layout(location = 0) out vec4 first;
 layout(location = 1) out vec4 second;
 uint seed;
@@ -131,12 +194,12 @@ float box(vec3 lo, vec3 hi, vec3 o, vec3 inv, float far) {
   float t0 = max(max(n.x, n.y), max(n.z, 0.0)), t1 = min(min(f.x, f.y), min(f.z, far));
   return t0 <= t1 ? t0 : 1e9;
 }
-/* The nearest triangle along the ray, or with "any" set, whether there is one at all. */
+/* The nearest triangle along the ray, or with "any" set, whether anything that stops light is in the way. */
 bool trace(vec3 o, vec3 d, float far, bool any, out float t, out int hit, out vec2 bary) {
   vec3 inv = 1.0 / (d + vec3(1e-9));
   int stack[32]; int sp = 0, node = 0;
   t = far; hit = -1; bary = vec2(0.0);
-  for (int step = 0; step < 600; step++) {
+  for (int step = 0; step < 700; step++) {
     vec4 a = cell(uNode, node * 2), b = cell(uNode, node * 2 + 1);
     int count = int(b.w), at = int(a.w);
     if (count > 0) {
@@ -154,7 +217,10 @@ bool trace(vec3 o, vec3 d, float far, bool any, out float t, out int hit, out ve
         float v = dot(d, q) * k;
         if (v < -1e-5 || u + v > 1.00001) continue;
         float x = dot(e2, q) * k;
-        if (x > 1e-4 && x < t) { t = x; hit = base; bary = vec2(u, v); if (any) return true; }
+        if (x > 1e-4 && x < t) {
+          if (any) { if (cell(uTri, base + 6).w > 639.0) continue; t = x; hit = base; return true; } // light goes through glass
+          t = x; hit = base; bary = vec2(u, v);
+        }
       }
     } else {
       float l = box(cell(uNode, at * 2).xyz, cell(uNode, at * 2 + 1).xyz, o, inv, t);
@@ -171,89 +237,159 @@ bool trace(vec3 o, vec3 d, float far, bool any, out float t, out int hit, out ve
   return hit >= 0;
 }
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+/* Smooth noise read from a little picture of random dots: far quicker to build than working it out each time. */
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  return textureLod(uNoise, (i + f + 0.5) / 256.0, 0.0).r;
 }
-/* Figure in wood: long streaks of darker and lighter growth, running along y. */
-float grain(vec2 p, float board) {
-  float warp = noise(vec2(p.x * 9.0, p.y * 1.3) + board * 17.0) * 1.8;
-  float rings = sin(p.x * 95.0 + warp * 7.0 + board * 40.0);
-  return 0.9 + 0.17 * noise(vec2(p.x * 38.0 + warp * 3.0, p.y * 1.7 + board * 9.0)) + 0.05 * rings * noise(p * vec2(6.0, 1.0)) + 0.06 * (noise(p * vec2(260.0, 14.0)) - 0.5);
+float fbm(vec2 p) { return 0.5 * noise(p) + 0.3 * noise(p * 2.13 + 7.1) + 0.2 * noise(p * 4.7 + 3.3); }
+/* Sawn oak, growth running along y: broad figure, growth rings and the short dark pores. Returns how light it is,
+   how deep the grain sits and how open the pores are. */
+vec3 oak(vec2 p, float board) {
+  vec2 q = p + vec2(board * 3.1, board * 11.7);
+  float bend = fbm(q * vec2(5.0, 0.9)) * 2.2;
+  float ring = fract(q.x * 17.0 + bend * 1.7 + fbm(q * vec2(2.0, 0.6)) * 2.0);
+  float late = smoothstep(0.0, 0.35, ring) * (1.0 - smoothstep(0.55, 1.0, ring));
+  float pore = smoothstep(0.62, 0.86, noise(q * vec2(420.0, 34.0))) * (0.35 + 0.65 * late);
+  float ray = smoothstep(0.72, 0.9, noise(q * vec2(26.0, 160.0))) * noise(q * vec2(9.0, 4.0));
+  float tone = 0.93 + 0.2 * fbm(q * vec2(11.0, 0.7)) - 0.16 * late - 0.2 * pore + 0.12 * ray;
+  return vec3(tone, late * 0.4 + pore, pore);
 }
-/* What a surface is made of: its colour here, how rough it is and whether it is metal. */
-void stuffOf(int m, vec3 base, vec3 where, vec3 n, out vec3 albedo, out float rough, out float metal) {
-  vec2 uv = abs(n.y) > 0.5 ? where.xz : (abs(n.x) > abs(n.z) ? where.zy : where.xy);
-  float tone = 1.0; rough = 0.8; metal = 0.0;
-  if (m == 1) { // chevron boards
-    float col = floor(uv.x / 0.45), across = uv.x - col * 0.45;
-    float v = uv.y + (mod(col, 2.0) < 0.5 ? across : 0.45 - across), row = floor(v / 0.13), board = hash(vec2(col, row));
-    float seam = (fract(v / 0.13) * 0.13 < 0.0025 || across < 0.0025) ? 1.0 : 0.0;
-    tone = (0.92 + 0.13 * board) * mix(1.0, grain(vec2(v, across), board), 0.7) * (1.0 - 0.25 * seam); rough = 0.22;
-  } else if (m == 15) { // herringbone
-    vec2 p = vec2(uv.x + uv.y, uv.y - uv.x) * 0.7071 / 0.09, c = floor(p), f = fract(p);
-    float k = mod(c.x - c.y, 8.0), flat_ = step(k, 3.5);
-    vec2 board = flat_ > 0.5 ? vec2(c.x - k, c.y) : vec2(c.x, c.y - (7.0 - k) + 101.0);
-    float side = flat_ > 0.5 ? f.y : f.x, end_ = flat_ > 0.5 ? (k < 0.5 ? f.x : 1.0) : (k > 6.5 ? f.y : 1.0);
-    float seam = (side < 0.03 || end_ < 0.03) ? 1.0 : 0.0, pick = hash(board);
-    tone = (0.9 + 0.17 * pick) * mix(1.0, grain((flat_ > 0.5 ? p.yx : p) * 0.09, pick), 0.75) * (1.0 - 0.25 * seam); rough = 0.22;
-  } else if (m == 18) { // long planks
-    float row = floor(uv.x / 0.19), along = uv.y / 1.8 + hash(vec2(row, 3.0)), pick = hash(vec2(row, floor(along)));
-    float seam = (fract(uv.x / 0.19) * 0.19 < 0.0025 || fract(along) * 1.8 < 0.0025) ? 1.0 : 0.0;
-    tone = (0.89 + 0.2 * pick) * grain(uv, pick) * (1.0 - 0.2 * seam); rough = 0.24;
-  } else if (m == 4) { // joinery: grain stands upright on doors and runs along tops
-    tone = grain(uv, floor(uv.x / 0.45) * 0.13); rough = 0.38;
+/* The surface at a point of a flat face, in metres: its colour, its height (for the relief) and its finish. */
+void surface(int m, int kind, vec3 base, vec3 where, vec2 uv, out vec3 albedo, out float height, out float rough, out float metal, out float coat) {
+  float tone = 1.0; vec3 tint = vec3(1.0);
+  height = 0.0; rough = 0.75; metal = 0.0; coat = 0.04;
+  if (kind == 1) { metal = 1.0; rough = 0.3; tone = 0.95 + 0.1 * noise(uv * vec2(900.0, 4.0)); height = 0.00004 * noise(uv * vec2(900.0, 4.0)); }
+  else if (kind == 2) { metal = 1.0; rough = 0.06; }
+  else if (kind == 3) { metal = 1.0; rough = 0.24; tone = 0.94 + 0.1 * noise(uv * 60.0); }
+  else if (kind == 4) { metal = 0.6; rough = 0.42; tone = 0.85 + 0.3 * noise(uv * 40.0); }
+  else if (m == 1 || m == 15 || m == 18) { // timber floors: every board its own piece of the tree
+    vec2 along; float pick, seam;
+    if (m == 1) {
+      float col = floor(uv.x / 0.45), across = uv.x - col * 0.45;
+      float v = uv.y + (mod(col, 2.0) < 0.5 ? across : 0.45 - across), row = floor(v / 0.13);
+      pick = hash(vec2(col, row)); along = vec2(fract(v / 0.13) * 0.13, across);
+      seam = min(min(fract(v / 0.13), 1.0 - fract(v / 0.13)) * 0.13, min(across, 0.45 - across));
+    } else if (m == 15) {
+      vec2 p = vec2(uv.x + uv.y, uv.y - uv.x) * 0.7071 / 0.09, c = floor(p), f = fract(p);
+      float k = mod(c.x - c.y, 8.0), flat_ = step(k, 3.5);
+      vec2 board = flat_ > 0.5 ? vec2(c.x - k, c.y) : vec2(c.x, c.y - (7.0 - k) + 101.0);
+      pick = hash(board); along = (flat_ > 0.5 ? p.yx : p) * 0.09;
+      float side = flat_ > 0.5 ? min(f.y, 1.0 - f.y) : min(f.x, 1.0 - f.x);
+      float end_ = flat_ > 0.5 ? (k < 0.5 ? f.x : k > 2.5 ? 1.0 - f.x : 1.0) : (k > 6.5 ? f.y : k < 4.5 ? 1.0 - f.y : 1.0);
+      seam = min(side, end_) * 0.09;
+    } else {
+      float row = floor(uv.x / 0.19), run = uv.y / 1.8 + hash(vec2(row, 3.0));
+      pick = hash(vec2(row, floor(run))); along = uv;
+      seam = min(min(fract(uv.x / 0.19), 1.0 - fract(uv.x / 0.19)) * 0.19, min(fract(run), 1.0 - fract(run)) * 1.8);
+    }
+    vec3 g = oak(along, pick);
+    float gap = 1.0 - smoothstep(0.0004, 0.0022, seam);
+    tone = (0.86 + 0.26 * pick) * g.x * (1.0 - 0.45 * gap);
+    tint = mix(vec3(1.0), vec3(1.05, 0.98, 0.9), hash(vec2(pick, 4.0)));
+    height = -0.0012 * (1.0 - smoothstep(0.0, 0.005, seam)) - 0.00018 * g.y;
+    rough = 0.2 + 0.16 * g.z + 0.1 * noise(uv * 3.0); coat = 0.05;
+  } else if (m == 4) { // joinery: the grain stands upright on doors and runs along tops
+    vec3 g = oak(uv, hash(vec2(floor(uv.x / 0.4), 5.0)));
+    tone = g.x; height = -0.00022 * g.y; rough = 0.34 + 0.2 * g.z;
   } else if (m == 2 || m == 16 || m == 17) {
     float s = m == 2 ? 0.3 : m == 16 ? 0.6 : 0.8;
     vec2 f = fract(uv / s), id = floor(uv / s);
-    tone = (0.96 + 0.07 * hash(id)) * ((f.x < 0.008 || f.y < 0.008) ? 0.84 : 1.0) + 0.05 * (noise(uv * 7.0) - 0.5);
-    if (m == 17) tone -= 0.12 * smoothstep(0.985, 1.0, abs(sin(uv.x * 2.3 + uv.y * 1.3 + noise(uv * 1.3) * 2.4)));
-    rough = m == 17 ? 0.08 : 0.28;
-  } else if (m == 19) {
-    float warp = noise(uv * 1.6 + where.y * 0.7) * 1.3 + noise(uv * 7.0) * 0.2;
-    tone = 1.0 - 0.24 * smoothstep(0.989, 1.0, abs(sin(uv.x * 2.1 + uv.y * 2.9 + warp * 2.6))) * noise(uv * 3.0 + 4.0) - 0.05 * smoothstep(0.9, 1.0, abs(sin(uv.x * 1.1 - uv.y * 1.7 + warp * 1.8)));
-    rough = 0.1;
-  } else if (m == 3 || m == 5 || m == 12 || m == 23) { tone = 0.93 + 0.14 * noise(uv * 190.0); rough = 0.95; }
-  else if (m == 6) { metal = 1.0; rough = 0.3; tone = 0.96 + 0.08 * noise(uv * vec2(3.0, 300.0)); }
-  else if (m == 7) rough = 0.12;
-  else if (m == 20) { tone = 0.9 + 0.2 * noise(uv * 30.0); rough = 0.45; }
-  else if (m == 44) { tone = 0.95 + 0.1 * noise(uv * 2.2) * noise(uv * 9.0 + 3.0); rough = 0.9; }
-  else if (m >= 32 && m <= 41) tone = 0.82 + 0.36 * noise(uv * 30.0) * noise(uv * 2.0 + 5.0) + 0.1;
-  albedo = clamp(base * tone, 0.0, 0.82);
+    float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * s, grout = 1.0 - smoothstep(0.0015, 0.003, edge);
+    tone = (0.95 + 0.08 * hash(id) + 0.08 * (fbm(uv * 9.0 + hash(id) * 30.0) - 0.5)) * (1.0 - 0.2 * grout);
+    if (m == 17) tone -= 0.14 * smoothstep(0.975, 1.0, abs(sin(uv.x * 2.3 + uv.y * 1.3 + fbm(uv * 1.3 + id) * 5.0)));
+    height = -0.0012 * (1.0 - smoothstep(0.0, 0.006, edge)) + 0.0001 * fbm(uv * 40.0);
+    rough = grout > 0.5 ? 0.8 : m == 17 ? 0.06 : 0.3;
+  } else if (m == 19) { // marble: a few long veins with finer ones branching off
+    float warp = fbm(uv * 1.3 + where.y * 0.7) * 5.0 + fbm(uv * 6.0) * 0.9;
+    float wide = 1.0 - smoothstep(0.0, 0.16, abs(sin(uv.x * 1.3 + uv.y * 2.1 + warp)));
+    float fine = 1.0 - smoothstep(0.0, 0.05, abs(sin(uv.x * 3.7 - uv.y * 2.3 + warp * 1.7)));
+    tone = 1.0 - 0.14 * wide * fbm(uv * 4.0) - 0.22 * fine * noise(uv * 2.5 + 4.0) - 0.04 * fbm(uv * 30.0);
+    rough = 0.07; coat = 0.05;
+  } else if (m == 3 || m == 5 || m == 12 || m == 23) { // cloth and pile: a fine weave
+    float weave = sin(uv.x * 1500.0) * sin(uv.y * 1500.0);
+    tone = 0.92 + 0.12 * fbm(uv * 130.0) + 0.03 * weave;
+    height = 0.0005 * fbm(uv * 150.0) + 0.0001 * weave; rough = 0.95; coat = 0.015;
+  } else if (m == 6) { metal = 1.0; rough = 0.3; tone = 0.95 + 0.1 * noise(uv * vec2(3.0, 300.0)); }
+  else if (m == 7) { rough = 0.09; coat = 0.05; height = 0.00006 * noise(uv * 25.0); }
+  else if (m == 9 || m == 13) { tone = 0.86 + 0.28 * fbm(uv * 14.0); height = 0.002 * fbm(uv * 22.0); }
+  else if (m == 20) { tone = 0.9 + 0.2 * fbm(uv * 60.0); height = 0.00035 * noise(uv * 260.0); rough = 0.42; }
+  else if (m == 44) { tone = 0.95 + 0.1 * fbm(uv * 1.7) * fbm(uv * 7.0 + 3.0); height = 0.0011 * fbm(uv * 14.0) + 0.0003 * noise(uv * 90.0); rough = 0.85; }
+  else if (m >= 32 && m <= 41) { tone = 0.72 + 0.56 * fbm(uv * 28.0) * (0.6 + 0.8 * fbm(uv * 1.6 + 5.0)); height = 0.006 * fbm(uv * 24.0); rough = 0.95; }
+  else { height = 0.00012 * noise(uv * 130.0); rough = 0.6; } // paint: the faint stipple a roller leaves
+  albedo = clamp(base * tone * tint, 0.0, 0.86);
 }
-vec3 sky(vec3 d) {
-  if (d.y < 0.0) return vec3(0.28, 0.27, 0.24);
-  return mix(vec3(0.95, 0.98, 1.02), vec3(0.42, 0.6, 0.95), pow(d.y, 0.55)) * 1.15;
+vec3 skyOf(vec3 d) {
+  if (d.y < 0.0) return horizon * 0.22;
+  vec3 c = mix(horizon, zenith, pow(d.y, 0.45));
+  vec2 q = d.xz / (d.y + 0.18) * 1.2;
+  float cloud = smoothstep(0.52, 0.8, fbm(q) * 0.7 + fbm(q * 3.0 + 9.0) * 0.3) * smoothstep(0.0, 0.2, d.y);
+  return mix(c, horizon * 1.15, cloud * 0.7);
+}
+vec3 ball() { float z = rnd() * 2.0 - 1.0, a = 6.2831853 * rnd(), r = sqrt(1.0 - z * z); return vec3(r * cos(a), r * sin(a), z); }
+mat3 basis(vec3 n) {
+  vec3 t = normalize(abs(n.y) < 0.99 ? cross(vec3(0.0, 1.0, 0.0), n) : cross(vec3(1.0, 0.0, 0.0), n));
+  return mat3(t, cross(n, t), n);
 }
 vec3 around(vec3 n) {
   float a = 6.2831853 * rnd(), r = sqrt(rnd());
-  vec3 t = normalize(abs(n.y) < 0.99 ? cross(vec3(0.0, 1.0, 0.0), n) : cross(vec3(1.0, 0.0, 0.0), n)), b = cross(n, t);
-  return normalize(t * cos(a) * r + b * sin(a) * r + n * sqrt(max(0.0, 1.0 - r * r)));
+  return basis(n) * vec3(cos(a) * r, sin(a) * r, sqrt(max(0.0, 1.0 - r * r)));
 }
-vec3 ball() { float z = rnd() * 2.0 - 1.0, a = 6.2831853 * rnd(), r = sqrt(1.0 - z * z); return vec3(r * cos(a), r * sin(a), z); }
-const vec3 WARM = vec3(1.0, 0.77, 0.54);
-/* How much lamp "l" throws on a point, before anything gets in the way. Weak ones are pot lights, which shine down. */
+/* The GGX model Blender and the rest use: how tightly the tiny facets of a surface are aligned. */
+float facets(float nh, float a) { float d = nh * nh * (a * a - 1.0) + 1.0; return a * a / (3.14159265 * d * d); }
+float shadowing(float nx, float a) { return 2.0 * nx / (nx + sqrt(a * a + (1.0 - a * a) * nx * nx)); }
+vec3 fresnel(vec3 f0, float c) { return f0 + (1.0 - f0) * pow(1.0 - c, 5.0); }
+/* Light going from direction l toward v off the surface, diffuse and shine together, times the cosine. */
+vec3 reflected(vec3 v, vec3 l, vec3 n, vec3 diffuse, vec3 f0, float a) {
+  float nl = dot(n, l), nv = max(dot(n, v), 1e-3);
+  if (nl <= 0.0) return vec3(0.0);
+  vec3 h = normalize(v + l);
+  vec3 F = fresnel(f0, max(dot(v, h), 0.0));
+  float D = facets(max(dot(n, h), 0.0), max(a, 0.02)), G = shadowing(nl, a) * shadowing(nv, a);
+  return diffuse * (1.0 - F) * nl / 3.14159265 + F * min(D * G / (4.0 * nv), 40.0);
+}
+const vec3 WARM = vec3(1.0, 0.76, 0.52);
+/* How much lamp "l" throws toward a point, before anything gets in the way. Weak ones shine only downward. */
 float strength(vec4 l, vec3 p, vec3 n, out vec3 dir, out float dist) {
   vec3 to = l.xyz - p;
   float d2 = dot(to, to);
   dist = sqrt(d2); dir = to / max(dist, 1e-4);
   if (to.y > 3.2 || to.y < -0.5) return 0.0;
-  float cone = l.w < 0.99 ? smoothstep(0.25, 0.9, dir.y) * 1.7 : 1.0;
-  return l.w * cone * max(dot(n, dir), 0.0) / (d2 + 0.12);
+  float cone = l.w < 0.99 ? smoothstep(0.3, 0.92, dir.y) * 1.9 : 1.0;
+  return l.w * cone * max(dot(n, dir) + 0.05, 0.0) / (d2 + 0.09);
 }
-vec3 lampLight(vec3 p, vec3 n) {
+/* Each of these picks somewhere to look for light, and says what it would bring if nothing is in the way. */
+vec3 lampAim(vec3 p, vec3 v, vec3 n, vec3 diffuse, vec3 f0, float a, out vec3 l, out float far) {
   float total = 0.0, chosen = 0.0; int pick = -1;
   vec3 dir; float dist;
+  l = n; far = 0.0;
   for (int i = 0; i < lampCount; i++) {
     float w = strength(lamps[i], p, n, dir, dist);
     total += w;
     if (w > 0.0 && rnd() * total < w) { pick = i; chosen = w; }
   }
   if (pick < 0) return vec3(0.0);
-  vec3 spot = lamps[pick].xyz + ball() * 0.07, to = spot - p;
-  float d = length(to); float t; int hit; vec2 bary;
-  if (d > 0.24 && trace(p, to / d, d - 0.22, true, t, hit, bary)) return vec3(0.0); // the shade round the bulb is let through
-  return WARM * total * 0.62;
+  vec3 to = lamps[pick].xyz + ball() * 0.08 - p;
+  float d = length(to);
+  l = to / d; far = d - 0.22; // the shade round the bulb is let through
+  strength(lamps[pick], p, n, dir, dist);
+  float falls = chosen / max(dot(n, dir) + 0.05, 1e-3);
+  return WARM * reflected(v, l, n, diffuse, f0, a) * falls * (total / chosen) * 2.1 * lampPower;
+}
+/* Daylight, aimed through one of the windows. */
+vec3 paneAim(vec3 p, vec3 v, vec3 n, vec3 diffuse, vec3 f0, float a, out vec3 l, out float far) {
+  l = n; far = 0.0;
+  if (paneCount == 0) return vec3(0.0);
+  int i = min(int(rnd() * float(paneCount)), paneCount - 1) * 3;
+  float r = sqrt(rnd()), s = rnd();
+  vec3 at = panes[i] + panes[i + 1] * (r * (1.0 - s)) + panes[i + 2] * (r * s), face = cross(panes[i + 1], panes[i + 2]);
+  vec3 to = at - p;
+  float d2 = max(dot(to, to), 0.04);
+  l = normalize(to);
+  float solid = min(length(face) * 0.5 * abs(dot(normalize(face), l)) / d2, 2.5);
+  if (dot(n, l) <= 0.0 || solid <= 0.0) return vec3(0.0);
+  far = 200.0;
+  return reflected(v, l, n, diffuse, f0, a) * skyOf(l) * solid * float(paneCount);
 }
 void main() {
   ivec2 pixel = ivec2(gl_FragCoord.xy);
@@ -261,21 +397,37 @@ void main() {
   rnd(); rnd();
   vec2 jitter = mode == 1 ? vec2(0.5) : vec2(rnd(), rnd());
   vec2 q = (floor(gl_FragCoord.xy) + jitter) / size * 2.0 - 1.0;
-  vec3 o = eye, d = normalize(right * q.x * lens.x * lens.y + up * q.y * lens.y - back);
+  vec3 o = eye, d;
+  if (upright > 0.5) { // as an architectural camera does: held level with the lens slid, so walls stand straight
+    vec3 ahead = normalize(vec3(-back.x, 0.0, -back.z));
+    float slide = -back.y / max(length(back.xz), 0.2);
+    d = normalize(ahead + right * q.x * lens.x * lens.y + vec3(0.0, q.y * lens.y + slide, 0.0));
+  } else d = normalize(right * q.x * lens.x * lens.y + up * q.y * lens.y - back);
+  if (aperture > 0.0 && mode == 0) { // a lens with some width: sharp at the focus, soft away from it
+    vec3 aim = o + d * focus;
+    float a = 6.2831853 * rnd(), r = sqrt(rnd()) * aperture;
+    o += right * cos(a) * r + up * sin(a) * r;
+    d = normalize(aim - o);
+  }
   vec3 light = vec3(0.0), through = vec3(1.0);
-  bool sharp = true;
+  bool sharp = true, aimed = false; // "aimed": the windows were already sampled from the last surface
   first = vec4(0.0); second = vec4(1.0);
-  for (int bounce = 0; bounce < 4; bounce++) {
+  int bounce = 0;
+  for (int leg = 0; leg < 12 && bounce < 6; leg++) {
     float t; int hit; vec2 bary;
     bool struck = trace(o, d, 400.0, false, t, hit, bary);
     if (sharp) { // a bulb seen directly, or in a shine
       for (int i = 0; i < lampCount; i++) {
         vec3 to = lamps[i].xyz - o;
         float along = dot(to, d);
-        if (along > 0.0 && along < (struck ? t + 0.02 : 1e9) && dot(to, to) - along * along < (lamps[i].w < 0.99 ? 0.0036 : 0.0025) && lamps[i].w > 0.4) { light += through * WARM * 9.0; break; }
+        if (lamps[i].w > 0.4 && along > 0.0 && along < (struck ? t + 0.02 : 1e9) && dot(to, to) - along * along < (lamps[i].w < 0.99 ? 0.0036 : 0.0022)) { light += through * WARM * 14.0 * lampPower; break; }
       }
     }
-    if (!struck) { light += through * sky(d) * (bounce == 0 ? 1.0 : 1.35); if (mode == 1 && bounce == 0) first = vec4(0.0, 0.0, 0.0, 1000.0); break; }
+    if (!struck) {
+      if (!aimed || sharp) light += through * (skyOf(d) + (sharp ? sunLight * 12.0 * smoothstep(0.9993, 0.9997, dot(d, sunDir)) : vec3(0.0)));
+      if (mode == 1) first = vec4(0.0, 0.0, 0.0, 1000.0);
+      break;
+    }
     vec3 v0 = cell(uTri, hit).xyz, e1 = cell(uTri, hit + 1).xyz, e2 = cell(uTri, hit + 2).xyz;
     vec3 flat_ = normalize(cross(e1, e2));
     vec3 n = normalize(cell(uTri, hit + 3).xyz * (1.0 - bary.x - bary.y) + cell(uTri, hit + 4).xyz * bary.x + cell(uTri, hit + 5).xyz * bary.y);
@@ -283,46 +435,94 @@ void main() {
     if (dot(n, flat_) < 0.0) n = -n;
     vec4 paint = cell(uTri, hit + 6);
     vec3 p = o + d * t;
-    int stuff = int(paint.w + 0.5), m = stuff % 64;
-    vec3 albedo; float rough, metal;
-    stuffOf(m, paint.rgb, p, flat_, albedo, rough, metal);
+    int stuff = int(paint.w + 0.5), kind = stuff / 128, m = stuff % 64;
+    if (kind == 5) { // a pane of glass: most light goes through, some is mirrored
+      float mirrored = 0.07 + 0.93 * pow(1.0 - abs(dot(d, flat_)), 5.0);
+      if (rnd() < mirrored) { d = reflect(d, flat_); o = p + flat_ * 0.002; sharp = true; aimed = false; bounce++; }
+      else { through *= mix(vec3(1.0), paint.rgb, 0.12); o = p + d * 0.002; }
+      continue;
+    }
+    // the patch of surface, and its relief: the slope of its height bends the way it faces
+    vec3 side = abs(flat_.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), flat_));
+    if (abs(flat_.y) <= 0.5 && abs(side.x) + abs(side.z) < 0.5) side = vec3(1.0, 0.0, 0.0);
+    vec3 other = abs(flat_.y) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    vec2 uv = abs(flat_.y) > 0.5 ? p.xz : (abs(flat_.x) > abs(flat_.z) ? p.zy : p.xy);
+    if (abs(flat_.y) <= 0.5) side = abs(flat_.x) > abs(flat_.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+    vec3 albedo = vec3(0.0); float height = 0.0, rough = 0.5, metal = 0.0, coat = 0.04;
+    float rise[2]; rise[0] = 0.0; rise[1] = 0.0;
+    int looks = bounce < 2 ? three : 1;
+    for (int k = 0; k < looks; k++) {
+      vec3 found; float h_, r_, m_, c_;
+      surface(m, kind, paint.rgb, p, uv + (k == 1 ? vec2(0.0012, 0.0) : k == 2 ? vec2(0.0, 0.0012) : vec2(0.0)), found, h_, r_, m_, c_);
+      if (k == 0) { albedo = found; height = h_; rough = r_; metal = m_; coat = c_; }
+      else rise[k - 1] = h_;
+    }
+    if (looks > 1) n = normalize(n - side * clamp((rise[0] - height) / 0.0012, -1.2, 1.2) - other * clamp((rise[1] - height) / 0.0012, -1.2, 1.2));
     bool mirror = distance(paint.rgb, vec3(0.812, 0.839, 0.855)) < 0.004;
     if (mirror) { metal = 1.0; rough = 0.0; albedo = vec3(0.93); }
+    vec3 v = -d;
+    if (dot(n, v) < 0.02) n = normalize(n + v * (0.02 - dot(n, v)));
     vec3 base = pow(albedo, vec3(2.2));
+    vec3 diffuse = base * (1.0 - metal), f0 = mix(vec3(coat), base, metal);
+    float a = max(rough * rough, 0.002);
     float glow = 0.0;
     for (int i = 0; i < lampCount; i++) {
       vec3 to = lamps[i].xyz - p;
       if (lamps[i].w >= 0.99 && dot(to.xz, to.xz) < 0.16 && abs(to.y) < 0.3 && dot(albedo, vec3(0.333)) > 0.62 && abs(flat_.y) < 0.95) glow = 1.0;
     }
     if (mode == 1) { first = vec4(n, t); second = vec4(mirror ? vec3(1.0) : mix(base, vec3(1.0), max(glow, metal)), 1.0); return; }
-    light += through * glow * WARM * vec3(1.25, 1.3, 1.4);
+    light += through * glow * WARM * 2.4 * lampPower;
     vec3 off = p + flat_ * 0.0015;
-    float cosine = clamp(dot(-d, n), 0.0, 1.0);
-    float f0 = mix(0.04, 0.9, metal), fresnel = f0 + (1.0 - f0) * pow(1.0 - cosine, 5.0);
-    float shiny = metal > 0.5 ? 0.85 : clamp(fresnel * (1.0 - rough) * (1.0 - rough) * 1.6, 0.0, 0.9);
-    if (rnd() < shiny) { // the reflection
-      d = normalize(reflect(d, n) + ball() * rough * rough * 1.6);
-      if (dot(d, flat_) <= 0.0) d = reflect(d, flat_);
-      through *= metal > 0.5 ? base * 0.8 + 0.2 : vec3(1.0);
-      sharp = rough < 0.45; o = off;
-      continue;
+    if (rough > 0.025) { // light aimed for: the sun, the lamps and the windows
+      vec3 gathered = vec3(0.0);
+      for (int k = 0; k < three; k++) {
+        vec3 l, brings; float far;
+        if (k == 0) {
+          l = normalize(sunDir + ball() * 0.012); far = 200.0;
+          brings = dot(n, l) > 0.0 ? reflected(v, l, n, diffuse, f0, a) * sunLight : vec3(0.0);
+        } else if (k == 1) brings = lampAim(off, v, n, diffuse, f0, a, l, far);
+        else brings = paneAim(off, v, n, diffuse, f0, a, l, far);
+        if (far > 0.02 && max(brings.r, max(brings.g, brings.b)) > 1e-4) {
+          float st; int sh; vec2 sb;
+          if (!trace(off, l, far, true, st, sh, sb)) gathered += brings;
+        }
+      }
+      light += min(through * gathered, vec3(14.0));
     }
-    vec3 gathered = vec3(0.0);
-    // the sun, if nothing stands between
-    vec3 toSun = normalize(sunDir + ball() * 0.02);
-    float facing = dot(n, toSun);
-    float st; int sh; vec2 sb;
-    if (facing > 0.0 && !trace(off, toSun, 200.0, true, st, sh, sb)) gathered += vec3(3.1, 2.75, 2.3) * facing;
-    gathered += lampLight(off, n);
-    light += min(through * base * gathered, vec3(12.0));
-    through *= base;
-    d = around(n); if (dot(d, flat_) <= 0.0) d = reflect(d, flat_);
-    o = off; sharp = false;
+    // then on to wherever the light came from: off the shine, or off the body of the surface
+    float nv = max(dot(n, v), 1e-3);
+    float shine = metal > 0.5 ? 1.0 : clamp(fresnel(f0, nv).g * (1.0 - rough * 0.6), 0.03, 0.9);
+    if (rnd() < shine) {
+      // a facet picked from the ones that can be seen from here
+      mat3 frame_ = basis(n);
+      vec3 local = transpose(frame_) * v;
+      vec3 vh = normalize(vec3(a * local.x, a * local.y, local.z));
+      float len = dot(vh.xy, vh.xy);
+      vec3 t1 = len > 0.0 ? vec3(-vh.y, vh.x, 0.0) / sqrt(len) : vec3(1.0, 0.0, 0.0), t2 = cross(vh, t1);
+      float r = sqrt(rnd()), phi = 6.2831853 * rnd(), u1 = r * cos(phi), u2 = r * sin(phi), s = 0.5 * (1.0 + vh.z);
+      u2 = (1.0 - s) * sqrt(1.0 - u1 * u1) + s * u2;
+      vec3 nh = u1 * t1 + u2 * t2 + sqrt(max(0.0, 1.0 - u1 * u1 - u2 * u2)) * vh;
+      vec3 h = frame_ * normalize(vec3(a * nh.x, a * nh.y, max(0.0, nh.z)));
+      d = reflect(-v, h);
+      if (dot(d, flat_) <= 0.0) d = reflect(d, flat_);
+      through *= fresnel(f0, max(dot(v, h), 0.0)) * shadowing(max(dot(n, d), 1e-3), a) / shine;
+      sharp = rough < 0.3; aimed = rough > 0.025 && !sharp;
+    } else {
+      d = around(n); if (dot(d, flat_) <= 0.0) d = reflect(d, flat_);
+      through *= diffuse * (1.0 - fresnel(f0, nv)) / (1.0 - shine);
+      sharp = false; aimed = true;
+    }
+    o = off; bounce++;
+    if (bounce > 2) { // dim paths are dropped at random, and the rest counted for more
+      float keep = clamp(max(through.r, max(through.g, through.b)), 0.08, 0.95);
+      if (rnd() > keep) break;
+      through /= keep;
+    }
   }
   if (mode == 1) return;
-  if (any(isnan(light))) light = vec3(0.0);
+  if (any(isnan(light)) || any(isinf(light))) light = vec3(0.0);
   vec4 held = texelFetch(uPrev, pixel, 0);
-  first = vec4(mix(held.rgb, min(light, vec3(24.0)), 1.0 / float(frameNo + 1)), 1.0);
+  first = vec4(mix(held.rgb, min(light, vec3(30.0)), 1.0 / float(frameNo + 1)), 1.0);
   second = vec4(0.0);
 }`;
 
@@ -358,34 +558,52 @@ void main() {
 
   const SHOW = `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform sampler2D uLight; uniform float exposure; uniform vec2 size;
+uniform sampler2D uLight; uniform float exposure; uniform vec2 size; uniform vec3 balance;
 out vec4 colour;
+/* The AgX film curve Blender uses: bright things roll off softly instead of clipping to flat yellow or white. */
+vec3 film(vec3 c) {
+  c = mat3(0.842479, 0.0423282, 0.0423756, 0.0784336, 0.878469, 0.0784336, 0.0792237, 0.0791661, 0.879143) * c;
+  c = clamp((log2(max(c, vec3(1e-10))) + 12.47393) / 16.5, 0.0, 1.0);
+  vec3 c2 = c * c, c4 = c2 * c2;
+  c = 15.5 * c4 * c2 - 40.14 * c4 * c + 31.96 * c4 - 6.868 * c2 * c + 0.4298 * c2 + 0.1191 * c - 0.00232;
+  // the look on top: a touch more contrast and colour, as a finished photograph has
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = pow(max(c, vec3(0.0)), vec3(1.22));
+  c = l + 1.22 * (c - pow(l, 1.22)) + (pow(l, 1.22) - l);
+  c = mat3(1.19687, -0.0528968, -0.0529716, -0.0980208, 1.15190, -0.0980434, -0.0990297, -0.0989611, 1.15107) * c;
+  return clamp(c, 0.0, 1.0);
+}
 void main() {
-  vec3 c = texelFetch(uLight, ivec2(gl_FragCoord.xy), 0).rgb * exposure;
-  // a soft halo round bright lamps, gathered smoothly from their surroundings
+  ivec2 here = ivec2(gl_FragCoord.xy), most = ivec2(size) - 1;
+  vec3 c = texelFetch(uLight, here, 0).rgb;
+  // a soft halo round bright lamps and windows, gathered smoothly from their surroundings
   vec3 glow = vec3(0.0); float total = 0.0;
+  int reach = max(1, int(size.x / 600.0));
   for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) {
-    ivec2 at = clamp(ivec2(gl_FragCoord.xy) + ivec2(i, j) * 2, ivec2(0), ivec2(size) - 1);
     float w = exp(-float(i * i + j * j) * 0.09);
-    glow += max(texelFetch(uLight, at, 0).rgb * exposure - 2.0, 0.0) * w; total += w;
+    glow += max(texelFetch(uLight, clamp(here + ivec2(i, j) * reach * 2, ivec2(0), most), 0).rgb * exposure - 2.0, 0.0) * w; total += w;
   }
-  c += min(glow / total, vec3(3.0)) * 0.22;
-  c *= vec3(0.955, 1.0, 1.085); // white balanced a little toward the lamps, as a camera would
-  c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
-  c = pow(c, vec3(1.0 / 2.2));
-  c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
+  c = c * exposure + min(glow / total, vec3(4.0)) * 0.16;
+  c = film(c * balance);
   vec2 q = gl_FragCoord.xy / size - 0.5;
-  colour = vec4(c * (1.0 - 0.22 * dot(q, q)), 1.0);
+  c *= 1.0 - 0.2 * dot(q, q);
+  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+  colour = vec4(c, 1.0);
 }`;
 
   /* Starts tracing into `canvas` (already sized). `scene` is { lists, lamps, eye, right, up, back, fov, sun }.
      `tell(samples, done)` is called as it goes. Returns { stop }. Throws if the browser cannot do it. */
-  function start(canvas, scene, tell, { samples = 220 } = {}) {
+  function start(canvas, scene, tell, { samples = 300, time = 'evening', lampsAt = 1, bright = 1, aperture = 0, upright = true } = {}) {
     const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!gl || !gl.getExtension('EXT_color_buffer_float')) throw new Error('This browser cannot render photos. Update it, or try Chrome or Safari on a newer device.');
     const picked = gather(scene.lists, scene.eye);
     if (!picked.count) throw new Error('There is nothing to photograph yet. Draw a room first.');
     const boxes = tree(picked.tri);
+    const day = TIMES[time] || TIMES.evening, sunDir = day.sun.map((v) => v / Math.hypot(...day.sun));
+    const windows = portals(picked, scene.eye), paneData = new Float32Array(216);
+    windows.forEach((w, i) => paneData.set([...w.from, ...w.e1, ...w.e2], i * 9));
+    const level = upright && Math.abs(scene.back[1]) < 0.5;
+    const focus = aperture > 0 ? reachOf(picked, scene.eye, scene.back.map((v) => -v)) : 1;
 
     const texture = (w, h, data) => {
       const t = gl.createTexture();
@@ -456,21 +674,40 @@ void main() {
     const lit = [...scene.lamps].sort((a, b) => near(a) - near(b)).slice(0, 64);
     lit.forEach((l, i) => lamps.set(l, i * 4));
 
+    const dots = new Uint8Array(65536);
+    for (let i = 0, n = 12345; i < 65536; i++) { n = (n * 48271) % 2147483647; dots[i] = n & 255; }
+    const speckle = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, speckle);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, dots);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
     const setUp = () => {
       tracer.use();
       bind(tracer, 'uTri', 0, tris);
       bind(tracer, 'uNode', 1, nodes);
+      bind(tracer, 'uNoise', 3, speckle);
       for (const name of ['eye', 'right', 'up', 'back']) gl.uniform3fv(tracer.at(name), scene[name]);
-      gl.uniform3fv(tracer.at('sunDir'), scene.sun);
+      gl.uniform3fv(tracer.at('sunDir'), sunDir);
+      gl.uniform3fv(tracer.at('sunLight'), day.light);
+      gl.uniform3fv(tracer.at('zenith'), day.zenith);
+      gl.uniform3fv(tracer.at('horizon'), day.horizon);
+      gl.uniform3fv(tracer.at('panes[0]'), paneData);
+      gl.uniform1i(tracer.at('paneCount'), windows.length);
+      gl.uniform1i(tracer.at('three'), 3);
+      gl.uniform1f(tracer.at('lampPower'), day.lamps * lampsAt);
+      gl.uniform1f(tracer.at('aperture'), aperture);
+      gl.uniform1f(tracer.at('focus'), focus);
+      gl.uniform1f(tracer.at('upright'), level ? 1 : 0);
       gl.uniform2f(tracer.at('size'), w, h);
       gl.uniform2f(tracer.at('lens'), w / h, Math.tan(scene.fov || 0.35));
       gl.uniform4fv(tracer.at('lamps[0]'), lamps);
       gl.uniform1i(tracer.at('lampCount'), lit.length);
     };
 
-    const TILE = 128, tiles = [];
+    const TILE = 96, tiles = [];
     for (let y = 0; y < h; y += TILE) for (let x = 0; x < w; x += TILE) tiles.push([x, y]);
-    let done = 0, tile = 0, stopped = false, shaped = false, batch = 1, exposure = 0, request = 0;
+    let done = 0, tile = 0, stopped = false, shaped = false, batch = 1, exposure = 0, request = 0, latest = null;
     const one = new Float32Array(4);
     /* Waits for the card to finish, so that no more is asked of it than it can do between two screen frames. */
     const settle = (frame) => { gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, one); };
@@ -480,7 +717,7 @@ void main() {
       gl.viewport(0, 0, w, h);
       smoother.use();
       let from = sums[done % 2].image;
-      const passes = done < 24 ? 5 : done < 96 ? 4 : 3;
+      const passes = done < 24 ? 5 : done < 96 ? 3 : 2;
       for (let i = 0; i < passes; i++) {
         const to = cleaned[i % 2];
         gl.bindFramebuffer(gl.FRAMEBUFFER, to.frame);
@@ -502,14 +739,22 @@ void main() {
           gl.readPixels(Math.floor((w * i) / 10), Math.floor((h * j) / 8), 1, 1, gl.RGBA, gl.FLOAT, one);
           logs.push(Math.log(0.01 + 0.3 * one[0] + 0.6 * one[1] + 0.1 * one[2]));
         }
-        exposure = Math.max(0.25, Math.min(3.5, 0.3 / Math.exp(logs.reduce((a, b) => a + b, 0) / logs.length)));
+        // (night is left a little darker than day, as it is to the eye)
+        exposure = Math.max(0.25, Math.min(4, (time === 'night' ? 0.17 : 0.27) / Math.exp(logs.reduce((a, b) => a + b, 0) / logs.length)));
       }
+      latest = from;
+      show();
+    };
+    /* Draws what has been gathered, at the brightness asked for: that can change without starting again. */
+    const show = () => {
+      gl.disable(gl.SCISSOR_TEST);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, w, h);
       shower.use();
-      bind(shower, 'uLight', 0, from);
-      gl.uniform1f(shower.at('exposure'), exposure);
+      bind(shower, 'uLight', 0, latest);
+      gl.uniform1f(shower.at('exposure'), exposure * bright);
       gl.uniform2f(shower.at('size'), w, h);
+      gl.uniform3fv(shower.at('balance'), day.balance);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
@@ -545,10 +790,11 @@ void main() {
       if (done < samples) request = requestAnimationFrame(step);
     };
     request = requestAnimationFrame(step);
-    return { stop: () => { stopped = true; cancelAnimationFrame(request); gl.getExtension('WEBGL_lose_context')?.loseContext(); }, triangles: picked.count };
+    const brighten = (value) => { bright = value; if (latest && !stopped && !gl.isContextLost()) show(); };
+    return { total: samples, brighten, stop: () => { stopped = true; cancelAnimationFrame(request); gl.getExtension('WEBGL_lose_context')?.loseContext(); }, triangles: picked.count };
   }
 
-  const api = { start, tree, gather };
+  const api = { start, tree, gather, portals, reachOf, TIMES };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Raytrace = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -622,6 +622,14 @@
         <button type="button" id="three-render-save" disabled>Save photo</button>
         <button type="button" id="three-render-close" class="primary">Back to 3D</button>
       </div>
+      <div class="three-render-bar three-camera" role="group" aria-label="Camera">
+        <label>Time <select id="render-time"><option value="morning">Morning</option><option value="day">Midday</option><option value="evening" selected>Evening</option><option value="night">Night</option></select></label>
+        <label>Lamps <select id="render-lamps"><option value="1" selected>On</option><option value="0.4">Dimmed</option><option value="0">Off</option></select></label>
+        <label>Brightness <select id="render-bright"><option value="0.6">Much darker</option><option value="0.8">Darker</option><option value="1" selected>Normal</option><option value="1.3">Brighter</option><option value="1.7">Much brighter</option></select></label>
+        <label>Lens <select id="render-lens"><option value="1.3">Wide</option><option value="1" selected>As framed</option><option value="0.7">Close-up</option></select></label>
+        <label>Background blur <select id="render-blur"><option value="0" selected>Off</option><option value="0.02">Soft</option><option value="0.05">Strong</option></select></label>
+        <label><input type="checkbox" id="render-upright" checked> Straight walls</label>
+      </div>
       <div id="three-render-stage"></div>
     </div>
     <div class="three-zoom" id="three-zoom">
