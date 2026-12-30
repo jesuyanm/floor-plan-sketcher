@@ -1169,6 +1169,130 @@
       area('Leather base', () => pad(0, 0.03, w - 0.08, h - 0.12, 0.17, 0.34, c, { r: 0.04, roll: 0.025, mat: 'leather' }));
       made(k, 0, -hd + 0.13, hd - 0.06, w - 0.12, 0.32, { cover: '#f0ece3', throwC: '#454440' });
     },
+    /* ---------- beds first made for the double mattress ---------- */
+    bedbrass(k) { // an antique brass bed: curved top rails, collared spindles, ball finials and castors
+      const { hw, hd, w, h, rod, pad } = k, T = softAt(k), area = areaIn(k.b3), brass = '#b3945c', x = hw - 0.04;
+      for (const [y, tall] of [[-hd + 0.045, 1.2], [hd - 0.045, 0.82]]) {
+        const top = (u) => tall - 0.05 + 0.13 * Math.cos((u / x) * Math.PI / 2) ** 2;
+        area('Posts', () => { for (const s of [-x, x]) rod([s, y, 0.07], [s, y, tall], 0.026, 0.026, brass); });
+        area('Rails', () => {
+          T.tube(Array.from({ length: 17 }, (_, i) => { const u = -x + (i * x) / 8; return [u, y, top(u)]; }), 0.019, brass, { sides: 12, steps: 48, dome: false });
+          for (const z of [tall - 0.14, 0.46]) rod([-x, y, z], [x, y, z], 0.013, 0.013, brass);
+        });
+        area('Spindles', () => {
+          const n = Math.max(7, Math.round(w / 0.14));
+          for (let i = 1; i < n; i++) {
+            const u = -x + (2 * x * i) / n, up = top(u);
+            rod([u, y, 0.46], [u, y, up], 0.008, 0.008, brass);
+            T.lathe([[0.008, tall - 0.165], [0.018, tall - 0.14], [0.008, tall - 0.115]], brass, { cx: u, cy: y, sides: 10 });
+            T.lathe([[0.008, 0.62], [0.015, 0.64], [0.008, 0.66]], brass, { cx: u, cy: y, sides: 10 });
+          }
+        });
+        area('Finials and collars', () => {
+          for (const s of [-x, x]) {
+            T.lathe([[0.027, tall], [0.04, tall + 0.012], [0.016, tall + 0.028], [0.038, tall + 0.052], [0.043, tall + 0.075], [0.03, tall + 0.096], [0.002, tall + 0.105]], brass, { cx: s, cy: y, sides: 24, inkRows: [1] });
+            for (const z of [0.3, 0.46, tall - 0.14]) T.lathe([[0.027, z - 0.028], [0.037, z - 0.012], [0.037, z + 0.012], [0.027, z + 0.028]], brass, { cx: s, cy: y, sides: 20, inkRows: [1, 2] });
+          }
+        });
+        area('Castors', () => { for (const s of [-x, x]) { rod([s - 0.012, y, 0.03], [s + 0.012, y, 0.03], 0.03, 0.03, '#2d2b29'); rod([s, y, 0.045], [s, y, 0.075], 0.016, 0.022, brass); } });
+      }
+      area('Side rails', () => { for (const s of [-x, x]) rod([s, -hd + 0.045, 0.3], [s, hd - 0.045, 0.3], 0.022, 0.022, brass); });
+      area('Box spring', () => k.pad(0, 0, w - 0.13, h - 0.17, 0.2, 0.31, '#e3ddd0', { r: 0.03, roll: 0.012, mat: 'plain' }));
+      made(k, 0, -hd + 0.08, hd - 0.08, w - 0.12, 0.31, { cover: '#f2eee5', throwC: '#8c6f6a' });
+    },
+    bedspindle(k) { // a turned cherry bed: bobbin posts and spindles under rounded rails
+      const { hw, hd, w, h, box, C } = k, T = softAt(k), area = areaIn(k.b3), wood = '#96543a', x = hw - 0.045;
+      // beads turned one after another between two heights
+      const turned = (cx, cy, z0, z1, thin, fat) => {
+        const n = Math.max(2, Math.round((z1 - z0) / (fat * 2.1))), each = (z1 - z0) / n, profile = [[thin, z0]];
+        for (let i = 0; i < n; i++) for (const [t, r] of [[0.18, 0.78], [0.5, 1], [0.82, 0.78], [1, 0]]) profile.push([r ? fat * r : thin, z0 + each * (i + t)]);
+        T.lathe(profile, wood, { cx, cy, sides: 18, mat: 'grain' });
+      };
+      for (const [y, tall] of [[-hd + 0.05, 1.12], [hd - 0.05, 0.74]]) {
+        area('Posts', () => {
+          for (const s of [-x, x]) {
+            box(s - 0.036, y - 0.036, 0.072, 0.072, 0.2, 0.38, wood);
+            turned(s, y, 0.04, 0.2, 0.02, 0.036); turned(s, y, 0.38, tall - 0.04, 0.02, 0.035);
+            T.lathe([[0.02, 0], [0.03, 0.025], [0.02, 0.04]], wood, { cx: s, cy: y, sides: 18, mat: 'grain' });
+            T.lathe([[0.022, tall - 0.04], [0.042, tall - 0.022], [0.026, tall], [0.04, tall + 0.03], [0.036, tall + 0.055], [0.002, tall + 0.075]], wood, { cx: s, cy: y, sides: 24, mat: 'grain', inkRows: [1] });
+          }
+        });
+        area('Rails', () => {
+          for (const z of [0.46, tall - 0.11]) T.tube([[-x, y, z], [0, y, z], [x, y, z]], 0.024, wood, { sides: 14, steps: 4, mat: 'grain' });
+        });
+        area('Spindles', () => {
+          const n = Math.max(7, Math.round(w / 0.125));
+          for (let i = 1; i < n; i++) turned(-x + (2 * x * i) / n, y, 0.48, tall - 0.13, 0.008, 0.019);
+        });
+      }
+      area('Side rails', () => { for (const s of [-hw + 0.03, hw - 0.07]) box(s, -hd + 0.085, 0.04, h - 0.17, 0.22, 0.36, wood); });
+      area('Box spring', () => k.pad(0, 0, w - 0.13, h - 0.17, 0.2, 0.31, '#e3ddd0', { r: 0.03, roll: 0.012, mat: 'plain' }));
+      made(k, 0, -hd + 0.09, hd - 0.09, w - 0.12, 0.31, { cover: '#efe9dc', throwC: '#46694f' });
+    },
+    bedrattan(k) { // an arched rattan headboard with spokes fanning out like a sunrise, over a reeded base
+      const { hw, hd, w, h, box, rod, taper } = k, T = softAt(k), area = areaIn(k.b3), cane = '#c4945c', bind = '#8f6437';
+      const y = -hd + 0.045, base = 0.42, rise = 0.86, rx = hw - 0.035;
+      const arch = (size, t) => [-Math.cos(t * Math.PI) * rx * size, y, base + Math.sin(t * Math.PI) * rise * size];
+      const curve = (size) => [[-rx * size, y, size === 1 ? 0 : base], ...Array.from({ length: 25 }, (_, i) => arch(size, i / 24)), [rx * size, y, size === 1 ? 0 : base]];
+      area('Arched frame', () => {
+        T.tube(curve(1), 0.028, cane, { sides: 14, steps: 90, mat: 'grain' });
+        T.tube(curve(0.89), 0.015, cane, { sides: 10, steps: 80, mat: 'grain' });
+        T.tube([[-rx, y, base], [0, y, base], [rx, y, base]], 0.022, cane, { sides: 12, steps: 4, mat: 'grain' });
+      });
+      area('Spokes', () => {
+        T.tube(curve(0.3), 0.014, cane, { sides: 10, steps: 40, mat: 'grain' });
+        for (let i = 1; i < 16; i++) rod(arch(0.3, i / 16), arch(0.89, i / 16), 0.009, 0.009, cane);
+      });
+      area('Bindings', () => {
+        // the wraps of peel that tie each piece to the next
+        const wrap = (p, r) => T.lathe([[r * 0.7, p[2] - 0.022], [r, p[2] - 0.012], [r, p[2] + 0.012], [r * 0.7, p[2] + 0.022]], bind, { cx: p[0], cy: p[1], sides: 12, inkRows: [1, 2] });
+        for (const s of [-rx, rx]) for (const z of [0.2, base, base + 0.09]) wrap([s, y, z], 0.036);
+        for (let i = 2; i < 16; i += 2) { const p = arch(0.945, i / 16); rod([p[0], y - 0.022, p[2]], [p[0], y + 0.022, p[2]], 0.02, 0.02, bind); }
+      });
+      area('Base', () => {
+        box(-hw + 0.03, -hd + 0.08, w - 0.06, h - 0.11, 0.14, 0.32, cane);
+        const reed = (a, b) => T.tube([[a, b, 0.15], [a, b, 0.315]], 0.011, cane, { sides: 7, steps: 2, mat: 'grain', dome: false });
+        for (let u = -hw + 0.045; u < hw - 0.04; u += 0.026) reed(u, hd - 0.028);
+        for (let v = -hd + 0.1; v < hd - 0.04; v += 0.026) for (const s of [-hw + 0.028, hw - 0.028]) reed(s, v);
+        for (const z of [0.145, 0.32]) {
+          T.tube([[-hw + 0.025, -hd + 0.08, z], [-hw + 0.025, hd - 0.025, z]], 0.017, bind, { sides: 10, steps: 2 });
+          T.tube([[hw - 0.025, -hd + 0.08, z], [hw - 0.025, hd - 0.025, z]], 0.017, bind, { sides: 10, steps: 2 });
+          T.tube([[-hw + 0.025, hd - 0.025, z], [hw - 0.025, hd - 0.025, z]], 0.017, bind, { sides: 10, steps: 2 });
+        }
+      });
+      area('Legs', () => { for (const a of [-hw + 0.09, hw - 0.09]) for (const b of [-hd + 0.14, hd - 0.1]) taper(a, b, 0.14, bind); });
+      made(k, 0, -hd + 0.09, hd - 0.05, w - 0.1, 0.31, { cover: '#efebe2', throwC: '#a5533a' });
+    },
+    bedscallop(k) { // a scalloped upholstered headboard edged in piping, with a gathered skirt to the floor
+      const { hw, hd, w, h, cloth, pad, b3, world, normal } = k, T = softAt(k), area = areaIn(b3), c = cloth('#c99f9a'), piping = lighten(c, 0.7);
+      const n = 5, each = w / n, back = -hd + 0.01, front = -hd + 0.1;
+      const crest = (i) => 1.0 + 0.16 * Math.sin(((i + 0.5) / n) * Math.PI);
+      const edge = (i) => Array.from({ length: 13 }, (_, j) => { const a = Math.PI * (1 - j / 12); return [-hw + (i + 0.5) * each + Math.cos(a) * each / 2, crest(i) + Math.sin(a) * each * 0.34]; });
+      area('Headboard', () => {
+        for (let i = 0; i < n; i++) {
+          const x0 = -hw + i * each, outline = [[x0, 0.08], ...edge(i), [x0 + each, 0.08]];
+          const face = (y, way) => outline.map(([x, z]) => ({ p: world(x, y, z), n: normal(0, way, 0) }));
+          b3.loft([face(back, -1), face(front, 1)], c, { inked: [], caps: true });
+        }
+      });
+      area('Piping', () => {
+        for (const y of [back + 0.008, front]) {
+          for (let i = 0; i < n; i++) T.tube(edge(i).map(([x, z]) => [x, y, z]), 0.01, piping, { sides: 8, steps: 36 });
+          T.tube([[-hw, y, 0.1], [-hw, y, crest(0)]], 0.01, piping, { sides: 8, steps: 2 });
+          T.tube([[hw, y, 0.1], [hw, y, crest(n - 1)]], 0.01, piping, { sides: 8, steps: 2 });
+        }
+        // the seams between one scallop and the next
+        for (let i = 1; i < n; i++) T.tube([[-hw + i * each, front, 0.36], [-hw + i * each, front, Math.min(crest(i - 1), crest(i))]], 0.007, piping, { sides: 6, steps: 2 });
+      });
+      area('Skirt', () => {
+        const fold = (a, b, i) => T.tube([[a, b, 0.008], [a, b, 0.15], [a, b, 0.29]], i % 2 ? 0.02 : 0.026, c, { sides: 8, steps: 4, dome: false });
+        let i = 0;
+        for (let v = front + 0.03; v < hd - 0.04; v += 0.036, i++) for (const s of [-hw + 0.035, hw - 0.035]) fold(s, v, i);
+        for (let u = -hw + 0.035; u <= hw - 0.03; u += 0.036, i++) fold(u, hd - 0.035, i);
+      });
+      area('Base', () => pad(0, 0.05, w - 0.03, h - 0.11, 0.27, 0.35, c, { r: 0.04, roll: 0.02, mat: 'plain' }));
+      made(k, 0, -hd + 0.11, hd - 0.04, w - 0.09, 0.33, { cover: '#f3efe7', throwC: '#8f9b80' });
+    },
     /* ---------- stools and ottomans ---------- */
     tuftround(k) { tufted(k, { c: '#cdbda0', legs: k.C.wood }); },
     tuftvelvet(k) { tufted(k, { c: '#3f6355', legs: k.C.brass }); },
