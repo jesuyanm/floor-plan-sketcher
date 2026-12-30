@@ -71,7 +71,8 @@
       const face = (pts, colour, inked = true, mat) => b.quad(pts.map((p) => V(...p)), colour, 1, true, inked, mat);
       const line = (p, q, colour = '#6f6b64', wide = 0.014) => limb(V(...p), V(...q), wide, colour);
       const sub = (a, o, na, no) => frame(P(a, o).x, P(a, o).y, ax * na + fx * no, ay * na + fy * no, -ax * no + fx * na, -ay * no + fy * na);
-      return { P, V, rect, box, face, line, sub };
+      const dir = (na, no, ny = 0) => [ax * na + fx * no, ny, ay * na + fy * no]; // a direction in this frame, in space
+      return { P, V, rect, box, face, line, sub, dir };
     };
     const { f, r, cu, v0 } = plot;
     const origin = { x: r.x * cu + f.x * v0, y: r.y * cu + f.y * v0 };
@@ -85,7 +86,7 @@
       const finish = snowed ? 'snow' : mat;
       if (snowed) colour = '#e6eaf0';
       const pieces = plot.rooms.length ? cut(poly, plot.rooms) : null;
-      for (const piece of pieces || [poly]) b.prism(piece, G + y - 0.012, G + y, colour, { flat: true, bare: true, mat: finish });
+      for (const piece of pieces || [poly]) b.prism(piece, G + y - 0.0003, G + y, colour, { flat: true, bare: true, mat: finish });
     };
     /* A round post or trunk, `sides` flats about. */
     const ring = (F, a, o, radius, sides = 8) => Array.from({ length: sides }, (_, i) => F.P(a + Math.cos((i / sides) * 6.2832) * radius, o + Math.sin((i / sides) * 6.2832) * radius));
@@ -206,16 +207,22 @@
       if (winter) blob(F, a, o, size * 1.12, size * 0.72, size * 0.24, '#e8ecf2', { mat: 'snow', rough: 0.2, rows: 5 });
     };
 
-    /* A window in its casing, on the face `o` of a wall, looking out toward +o. */
-    const pane = (F, a, y, wide, high, o, way = 1, trim = '#f3f1ea') => {
-      const out = (d) => o + d * way;
-      F.box(a - wide / 2 - 0.09, out(0), a + wide / 2 + 0.09, out(0.05), y - 0.09, y + high + 0.09, trim);
-      F.box(a - wide / 2, out(0.05), a + wide / 2, out(0.062), y, y + high, '#566b7d', { mat: 'gloss' });
-      F.box(a - 0.022, out(0.062), a + 0.022, out(0.08), y, y + high, trim);
-      F.box(a - wide / 2, out(0.062), a + wide / 2, out(0.08), y + high * 0.66, y + high * 0.66 + 0.04, trim);
-      F.box(a - wide / 2 - 0.12, out(0), a + wide / 2 + 0.12, out(0.11), y - 0.13, y - 0.085, trim);
-      // the light lying across the glass
-      F.line([a - wide * 0.38, out(0.066), y + high * 0.12], [a - wide * 0.1, out(0.066), y + high * 0.52]);
+    /* Glass as it looks from the street: the shader puts the room's curtains or blinds behind it and the sky across it.
+       Each pane carries which way it faces, and a number of its own so no two rooms look alike. */
+    const glaze = (F, a0, a1, y0, y1, o, way = 1) => {
+      const n = F.dir(0, way), turn = Math.atan2(n[2], n[0]), grey = Math.floor(rand() * 255).toString(16).padStart(2, '0');
+      b.card([F.V(a0, o, y0), F.V(a1, o, y0), F.V(a1, o, y1), F.V(a0, o, y1)], [[0, 0], [1, 0], [1, 1], [0, 1]], `#${grey}${grey}${grey}`, 10 + turn, 43);
+    };
+    /* A window in its casing, on the face `o` of a wall, looking out toward +o: the glass set back inside a deep
+       casing with a head above and a sloped sill below, divided into two sashes. */
+    let framing = '#f3f1ea';
+    const pane = (F, a, y, wide, high, o, way = 1, trim = framing) => {
+      const out = (d) => o + d * way, l = a - wide / 2, r = a + wide / 2;
+      glaze(F, l, r, y, y + high, out(0.022), way);
+      for (const [p, q, lo, hi, d] of [[l - 0.1, l, y - 0.02, y + high, 0.075], [r, r + 0.1, y - 0.02, y + high, 0.075], [l - 0.1, r + 0.1, y + high, y + high + 0.11, 0.075],
+        [l - 0.13, r + 0.13, y + high + 0.11, y + high + 0.15, 0.11], [l - 0.13, r + 0.13, y - 0.07, y - 0.02, 0.13], [l - 0.09, r + 0.09, y - 0.14, y - 0.07, 0.07], [l, r, y - 0.02, y, 0.06]]) F.box(p, out(0), q, out(d), lo, hi, trim);
+      F.box(a - 0.03, out(0.022), a + 0.03, out(0.05), y, y + high, trim); // where the two sashes meet
+      for (const [p, q] of [[l, a - 0.03], [a + 0.03, r]]) for (const [x0, x1, lo, hi] of [[p, p + 0.035, y, y + high], [q - 0.035, q, y, y + high], [p, q, y, y + 0.04], [p, q, y + high - 0.035, y + high]]) F.box(x0, out(0.022), x1, out(0.038), lo, hi, trim === '#f3f1ea' ? '#e4e2dc' : '#3a3d41', { quiet: true });
     };
     /* A pitched roof over a0..a1, o0..o1 from the eaves at `y`, its ridge running across (`across`) or front to back. */
     const roof = (F, a0, o0, a1, o1, y, rise, colour, wall, across) => {
@@ -230,6 +237,13 @@
         // fascia and gutter along the eave
         for (const s of [[s0 - over, s1 + over]]) b.beam(...s.map((v) => { const p = F.P(...at(v, e, 0).slice(0, 2)); return { x: p.x, y: p.y, lo: G + low - 0.16, hi: G + low + 0.02 }; }), 0.06, '#e9e7e0');
       }
+      // the boarded underside of the eaves, and the capping along the ridge
+      for (const [edge, sign] of [[t0, -1], [t1, 1]]) {
+        const e = edge + sign * over, low = y - drop - 0.14;
+        F.face([at(s0 - over, edge, low), at(s1 + over, edge, low), at(s1 + over, e, low), at(s0 - over, e, low)], '#dedcd5', true);
+      }
+      const ridge = (s) => { const p = F.P(...at(s, mid, 0).slice(0, 2)); return { x: p.x, y: p.y, lo: G + y + rise - 0.02, hi: G + y + rise + 0.055 }; };
+      b.beam(ridge(s0 - over), ridge(s1 + over), 0.24, winter ? '#e8ecf2' : '#3b3836');
       for (const s of [s0, s1]) {
         F.face([at(s, t0, y), at(s, t1, y), at(s, mid, y + rise)], wall, true, 'siding');
         for (const edge of [t0 - over, t1 + over]) {
@@ -249,11 +263,18 @@
       const wall = stage === 'wrap' ? '#9fc0d8' : stage === 'ply' ? '#c9a878' : colour || COLOURS[Math.floor(rand() * COLOURS.length)];
       const top = roofing || (stage === 'ply' ? '#c9a878' : ROOFS[Math.floor(rand() * ROOFS.length)]);
       const done = stage === 'done';
+      // three ways the front is put together: a gable over the upstairs windows, a bonus room over the garage, or a
+      // craftsman front with stone across its foot
+      const design = simple ? 0 : Math.floor(rand() * 3), accent = ['#f0eee7', '#5d6367', '#8b6f55', '#e2ddd0'][Math.floor(rand() * 4)];
+      framing = rand() < 0.45 ? '#2b2d30' : '#f3f1ea';
       F.box(-hw2, -deep, hw2, 0, 0, 0.45, '#b4b1aa', { mat: 'paving' });
       F.box(-hw2 + 0.02, -deep + 0.02, hw2 - 0.02, -0.02, 0.45, eave, wall, { mat: done ? 'siding' : undefined });
       if (done) {
         for (const a of [-hw2, hw2]) for (const o of [0, -deep]) F.box(a - 0.07, o - 0.07, a + 0.07, o + 0.07, 0.45, eave, '#f3f1ea');
         F.box(-hw2 - 0.04, -deep - 0.04, hw2 + 0.04, 0.04, 3.0, 3.18, '#f3f1ea');
+        F.box(-hw2 - 0.05, -deep - 0.05, hw2 + 0.05, 0.05, eave - 0.24, eave, '#f3f1ea'); // the frieze under the eaves
+        for (const a of [-hw2 - 0.09, hw2 + 0.09]) F.box(a - 0.035, -0.19, a + 0.035, -0.12, 0.12, eave - 0.05, '#dcdad3'); // downpipes
+        for (const a of [-hw2 * 0.45, hw2 * 0.3]) F.box(a, -deep * 0.72, a + 0.34, -deep * 0.72 + 0.34, eave + 0.85, eave + 1.12, '#2f3032', { mat: 'metal' }); // roof vents
       } else if (stage === 'wrap') { // the seams and lettering bands of the house wrap
         for (let y = 1.2; y < eave; y += 0.9) F.line([-hw2, 0.004, y], [hw2, 0.004, y]);
         for (let a = -hw2 + 0.7; a < hw2; a += 1.4) { F.line([a, 0.004, 0.45], [a + 0.25, 0.004, eave]); }
@@ -277,52 +298,68 @@
         const gw = Math.min(5.8, wide - 3.4), ga = side * (hw2 - gw / 2), out = 1.5;
         F.box(ga - gw / 2, -0.02, ga + gw / 2, out, 0, 0.25, '#b4b1aa', { mat: 'paving' });
         F.box(ga - gw / 2 + 0.02, 0, ga + gw / 2 - 0.02, out - 0.02, 0.25, 3.05, wall, { mat: done ? 'siding' : undefined });
-        roof(F, ga - gw / 2, -0.3, ga + gw / 2, out, 3.05, 1.15, top, wall, false);
+        const bonus = design === 1 && done;
+        if (!bonus) roof(F, ga - gw / 2, -0.3, ga + gw / 2, out, 3.05, 1.15, top, wall, false);
+        else {
+          F.box(ga - gw / 2 + 0.02, -0.02, ga + gw / 2 - 0.02, out - 0.3, 3.05, 5.55, wall, { mat: 'siding' });
+          F.box(ga - gw / 2 - 0.06, -0.02, ga + gw / 2 + 0.06, out + 0.06, 3.05, 3.24, '#f3f1ea');
+          F.face([[ga - gw / 2 - 0.1, out + 0.3, 2.82], [ga + gw / 2 + 0.1, out + 0.3, 2.82], [ga + gw / 2 + 0.1, out - 0.3, 3.26], [ga - gw / 2 - 0.1, out - 0.3, 3.26]], winter ? '#e8ecf2' : top, true, winter ? 'snow' : 'shingle');
+          for (const a of [ga - gw / 2 + 0.05, ga + gw / 2 - 0.05]) F.box(a - 0.07, out - 0.37, a + 0.07, out - 0.23, 3.24, 5.55, '#f3f1ea');
+          roof(F, ga - gw / 2, -1.4, ga + gw / 2, out - 0.3, 5.55, 1.45, top, accent, false);
+          for (const k of [-1, 0, 1]) pane(F, ga + k * 0.92, 3.95, 0.72, 1.15, out - 0.3);
+        }
         const dw = gw - 0.9;
         F.box(ga - dw / 2 - 0.12, out - 0.02, ga + dw / 2 + 0.12, out + 0.03, 0.02, 2.55, '#f3f1ea');
         const door = done ? ['#3d3f42', '#f0eee7', '#6a5545'][Math.floor(rand() * 3)] : '#3a3630';
-        F.box(ga - dw / 2, out + 0.03, ga + dw / 2, out + 0.04, 0.04, 2.42, door);
+        F.box(ga - dw / 2, out + 0.03, ga + dw / 2, out + 0.036, 0.04, 2.42, door);
         if (done) {
-          for (let i = 0; i < 4; i++) {
+          for (let i = 0; i < 4; i++) { // four hinged sections, each with raised panels, windows in the top one
             const y = 0.04 + i * 0.595;
-            F.line([ga - dw / 2, out + 0.044, y], [ga + dw / 2, out + 0.044, y]);
+            F.box(ga - dw / 2, out + 0.036, ga + dw / 2, out + 0.05, y + 0.012, y + 0.583, door);
             for (let k = 0; k < 4; k++) {
               const a = ga - dw / 2 + (k + 0.5) * (dw / 4);
-              if (i === 3) F.box(a - dw / 10, out + 0.04, a + dw / 10, out + 0.052, y + 0.14, y + 0.44, '#7f95a6', { mat: 'gloss' });
-              else F.box(a - dw / 10, out + 0.04, a + dw / 10, out + 0.05, y + 0.11, y + 0.47, door);
+              if (i === 3) { F.box(a - dw / 10 - 0.03, out + 0.05, a + dw / 10 + 0.03, out + 0.066, y + 0.11, y + 0.48, door); glaze(F, a - dw / 10, a + dw / 10, y + 0.14, y + 0.45, out + 0.067); }
+              else { F.box(a - dw / 10, out + 0.05, a + dw / 10, out + 0.064, y + 0.12, y + 0.47, door); F.box(a - dw / 10 + 0.05, out + 0.064, a + dw / 10 - 0.05, out + 0.074, y + 0.17, y + 0.42, door); }
             }
           }
-          for (const a of [ga - gw / 2 + 0.22, ga + gw / 2 - 0.22]) { // stone at the foot of each pier, and a lamp above it
-            for (let y = 0.02, row = 0; y < 0.95; y += 0.155, row++) for (let s = -0.24; s < 0.2; s += 0.16) {
-              F.box(a + s + (row % 2) * 0.03, out - 0.02, a + s + 0.15 + (row % 2) * 0.03, out + between(0.045, 0.075), y, y + 0.145, ['#a89f92', '#8f877c', '#bbb2a4', '#9a9085'][Math.floor(rand() * 4)], { mat: 'stone' });
-            }
-            F.box(a - 0.27, out, a + 0.25, out + 0.11, 0.95, 1.02, '#d8d3c8');
-            F.box(a - 0.06, out, a + 0.06, out + 0.09, 1.95, 2.18, '#2e2c2a');
-            F.box(a - 0.04, out + 0.02, a + 0.04, out + 0.1, 2.0, 2.13, '#f4e3b0', { mat: 'gloss' });
+          for (const a of [ga - gw / 2 + 0.22, ga + gw / 2 - 0.22]) { // stone at the foot of each pier, and a lantern above it
+            F.box(a - 0.25, out - 0.02, a + 0.25, out + 0.075, 0.02, 0.98, '#a89f92', { mat: 'stone' });
+            F.box(a - 0.29, out - 0.02, a + 0.29, out + 0.12, 0.98, 1.05, '#d8d3c8', { mat: 'paving' });
+            F.box(a - 0.07, out, a + 0.07, out + 0.02, 1.86, 2.22, '#26262a');
+            F.box(a - 0.055, out + 0.02, a + 0.055, out + 0.13, 1.93, 2.13, '#f4e3b0', { mat: 'gloss' });
+            F.box(a - 0.085, out + 0.01, a + 0.085, out + 0.16, 2.13, 2.18, '#26262a');
           }
+        }
+        if (design === 2 && done) { // stone across the foot of the whole front
+          F.box(-hw2 - 0.02, -0.01, ga - side * (gw / 2), 0.07, 0.02, 1.02, '#a89f92', { mat: 'stone' });
+          F.box(-hw2 - 0.04, -0.01, ga - side * (gw / 2), 0.1, 1.02, 1.08, '#d8d3c8', { mat: 'paving' });
         }
         // the front door under a little roof on posts
         const da = -side * (hw2 - 1.7);
         F.box(da - 1.3, 0, da + 1.3, 1.5, 0, 0.32, '#c4c1ba', { mat: 'paving' });
         F.box(da - 0.9, 1.5, da + 0.9, 1.82, 0, 0.17, '#c4c1ba', { mat: 'paving' });
-        F.box(da - 0.62, 0, da + 0.62, 0.05, 0.32, 2.65, '#f3f1ea');
-        F.box(da - 0.5, 0.05, da + 0.34, 0.07, 0.34, 2.45, done ? ['#a5533a', '#2f4a63', '#46694f', '#2e2c2a'][Math.floor(rand() * 4)] : '#3a3630', { mat: 'grain' });
-        F.box(da + 0.38, 0.05, da + 0.56, 0.065, 0.55, 2.4, '#7f95a6', { mat: 'gloss' });
+        const paint = done ? ['#a5533a', '#2f4a63', '#46694f', '#2e2c2a'][Math.floor(rand() * 4)] : '#3a3630';
+        F.box(da - 0.66, 0, da + 0.66, 0.05, 0.32, 2.68, '#f3f1ea');
+        F.box(da - 0.5, 0.05, da + 0.34, 0.075, 0.34, 2.45, paint, { mat: 'gloss' });
+        glaze(F, da + 0.39, da + 0.57, 0.55, 2.42, 0.058);
         if (done) {
-          for (const [y0, y1] of [[0.55, 1.2], [1.35, 2.25]]) for (const [p0, p1] of [[-0.4, -0.12], [-0.04, 0.24]]) F.box(da + p0, 0.07, da + p1, 0.08, y0, y1, '#e9e7e0', { quiet: true });
-          post(F, da + 0.24, 0.1, 0.028, 1.3, 1.38, '#c9b27a', 'metal');
+          for (const [y0, y1] of [[0.5, 1.05], [1.18, 1.72]]) for (const [p0, p1] of [[-0.41, -0.13], [-0.03, 0.25]]) { F.box(da + p0, 0.075, da + p1, 0.087, y0, y1, paint, { mat: 'gloss' }); F.box(da + p0 + 0.045, 0.087, da + p1 - 0.045, 0.097, y0 + 0.045, y1 - 0.045, paint, { mat: 'gloss' }); }
+          F.box(da - 0.34, 0.075, da + 0.18, 0.09, 1.93, 2.3, '#f3f1ea'); glaze(F, da - 0.3, da + 0.14, 1.97, 2.26, 0.092);
+          F.box(da + 0.21, 0.075, da + 0.26, 0.13, 1.28, 1.33, '#c9b27a', { mat: 'metal' });
+          F.box(da + 0.66, 0.05, da + 0.86, 0.065, 1.75, 1.88, '#26262a'); // the house number
           for (const a of [da - 1.16, da + 1.16]) { F.box(a - 0.13, 1.23, a + 0.13, 1.49, 0.32, 0.95, '#a89f92', { mat: 'stone' }); F.box(a - 0.075, 1.285, a + 0.075, 1.435, 0.95, 2.72, '#f3f1ea'); }
           F.box(da - 1.35, 0, da + 1.35, 1.55, 2.72, 2.92, '#f3f1ea');
           F.face([[da - 1.45, 1.7, 2.9], [da + 1.45, 1.7, 2.9], [da + 1.45, 0, 3.45], [da - 1.45, 0, 3.45]], winter ? '#eef2f5' : top);
         }
         // windows: upstairs across the front, one beside the door, and down both sides
         pane(F, da, 3.85, 1.1, 1.2, 0);
-        pane(F, ga - side * 0.9, 3.85, 1.3, 1.2, 0);
-        pane(F, ga + side * 1.0, 3.85, 1.0, 1.2, 0);
+        if (!bonus) { pane(F, ga - side * 0.9, 3.85, 1.3, 1.2, 0); pane(F, ga + side * 1.0, 3.85, 1.0, 1.2, 0); }
         // the gable over the upstairs windows, boarded and battened
         const half = Math.min(2, gw / 2 + 0.25), g0 = ga - half, g1 = ga + half;
-        roof(F, g0, -1.6, g1, 0.28, 5.55, 1.35, top, done ? '#f0eee7' : wall, false);
-        if (done) for (let a = g0 + 0.3; a < g1; a += 0.3) F.line([a, 0.286, 5.6], [a, 0.286, 5.55 + 1.35 * (1 - Math.abs(a - ga) / half) - 0.08]);
+        if (bonus) { /* the bonus room has its own */ } else {
+          roof(F, g0, -1.6, g1, 0.28, 5.55, 1.35, top, done ? accent : wall, false);
+          if (done) for (let a = g0 + 0.3; a < g1; a += 0.3) F.box(a - 0.022, 0.28, a + 0.022, 0.305, 5.57, 5.55 + 1.35 * (1 - Math.abs(a - ga) / half) - 0.07, '#f3f1ea', { quiet: true }); // battens over the boards
+        }
       }
       if (simple) return;
       for (const s of [-1, 1]) {
@@ -342,8 +379,9 @@
       F.box(-hw2 + 0.04, 0.02, hw2 - 0.04, 1.66, 0, deck - 0.12, '#8d877c', { mat: 'stone' });
       for (let i = 0; i < 3; i++) F.box(door - 0.75, 1.7 + i * 0.28, door + 0.75, 1.98 + i * 0.28, 0, deck - (i + 1) * 0.135, '#c4c1ba', { mat: 'paving' });
       F.box(door - 0.62, 0, door + 0.62, 0.05, deck, 2.9, '#f3f1ea');
-      F.box(door - 0.5, 0.05, door + 0.34, 0.07, deck + 0.02, 2.7, done ? ['#a5533a', '#2f4a63', '#46694f', '#2e2c2a', '#c7a13f'][Math.floor(rand() * 5)] : '#3a3630', { mat: 'grain' });
-      F.box(door + 0.38, 0.05, door + 0.56, 0.065, deck + 0.2, 2.65, '#7f95a6', { mat: 'gloss' });
+      F.box(door - 0.5, 0.05, door + 0.34, 0.07, deck + 0.02, 2.7, done ? ['#a5533a', '#2f4a63', '#46694f', '#2e2c2a', '#c7a13f'][Math.floor(rand() * 5)] : '#3a3630', { mat: 'gloss' });
+      glaze(F, door + 0.38, door + 0.56, deck + 0.2, 2.65, 0.062);
+      if (done) { glaze(F, door - 0.3, door + 0.14, 2.12, 2.5, 0.082); F.box(door + 0.2, 0.07, door + 0.25, 0.12, 1.55, 1.6, '#c9b27a', { mat: 'metal' }); }
       pane(F, big, 1.15, Math.min(2.2, hw2 * 0.7), 1.45, 0);
       for (const a of hw2 > 3.2 ? [-hw2 + 1.5, 0, hw2 - 1.5] : [-hw2 + 1.4, hw2 - 1.4]) pane(F, a, 3.85, 1.0, 1.2, 0);
       if (!done) return;
@@ -380,33 +418,76 @@
         F.box(a - 0.08, o - 0.08, a + 0.08, o + 0.08, tall + 0.1, tall + 0.14, '#8a6844');
       }
     };
-    /* A car seen as its side profile drawn across its width, with glass, wheels and lamps. */
-    const car = (F, a, o, colour) => {
-      const wide = 1.84, side = (s, pts, c) => F.face(pts.map(([v, y]) => [a + s * wide / 2, o + v, y]), c);
-      const skin = (pts, c, inked = true) => pts.forEach(([v, y], i) => {
-        const [v2, y2] = pts[(i + 1) % pts.length];
-        F.face([[a - wide / 2, o + v, y], [a + wide / 2, o + v, y], [a + wide / 2, o + v2, y2], [a - wide / 2, o + v2, y2]], c, inked);
-      });
-      const body = [[-2.25, 0.42], [-2.28, 0.95], [-1.95, 1.08], [-1.2, 1.12], [1.0, 1.05], [1.95, 0.92], [2.3, 0.72], [2.28, 0.42], [1.9, 0.3], [-1.9, 0.3]];
-      const cabin = [[-1.75, 1.08], [-1.45, 1.66], [-0.2, 1.72], [0.35, 1.62], [1.05, 1.05]];
-      skin(body, colour); skin(cabin, colour);
+    /* A car built the way one is shaped: a rounded body lofted along its length with arches over the wheels, a glass
+       house that leans in to a painted roof, tyres on alloy wheels, mirrors, lamps and a grille. Nose toward +o. */
+    const CARS = {
+      sedan: { from: -2.48, to: 2.43, wheels: [-1.41, 1.41], half: 0.92, wheel: 0.33,
+        hood: [[-2.48, 0.74], [-2.34, 0.95], [-1.65, 1.01], [0.95, 0.96], [1.82, 0.85], [2.28, 0.74], [2.43, 0.58]],
+        glass: [[-1.68, 0.99], [-1.0, 1.34], [-0.35, 1.43], [0.25, 1.39], [1.15, 0.96]], roof: [-0.95, 0.25] },
+      suv: { from: -2.3, to: 2.3, wheels: [-1.35, 1.35], half: 0.93, wheel: 0.36,
+        hood: [[-2.3, 0.9], [-2.18, 1.1], [0.95, 1.06], [1.8, 0.96], [2.16, 0.85], [2.3, 0.62]],
+        glass: [[-2.2, 1.08], [-1.98, 1.6], [-0.4, 1.69], [0.4, 1.62], [1.15, 1.05]], roof: [-1.95, 0.4] },
+      truck: { from: -3.02, to: 2.88, wheels: [-1.84, 1.85], half: 1.01, wheel: 0.41,
+        hood: [[-3.02, 1.04], [-2.92, 1.27], [1.1, 1.27], [2.2, 1.21], [2.72, 1.07], [2.88, 0.74]],
+        glass: [[-0.6, 1.27], [-0.47, 1.87], [0.4, 1.95], [1.0, 1.87], [1.66, 1.27]], roof: [-0.45, 0.97] },
+    };
+    const along = (profile, o) => {
+      if (o <= profile[0][0]) return profile[0][1];
+      for (let i = 1; i < profile.length; i++) if (o <= profile[i][0]) { const [p, q] = [profile[i - 1], profile[i]]; return p[1] + ((q[1] - p[1]) * (o - p[0])) / (q[0] - p[0]); }
+      return profile[profile.length - 1][1];
+    };
+    const car = (F, a, o, colour, sort = null) => {
+      const kind = sort || ['sedan', 'suv', 'suv', 'truck'][Math.floor(rand() * 4)], K = CARS[kind];
+      const { half, wheel: R } = K;
+      // cross-sections from one end to the other: [side, height] pairs round the body
+      const ringAt = (v, section) => {
+        const mid = section.reduce((m, p) => [m[0] + p[0] / section.length, m[1] + p[1] / section.length], [0, 0]);
+        return section.map(([s, y]) => { const d = [s - mid[0], (y - mid[1]) * 2], l = Math.hypot(...d) || 1; return { p: F.V(a + s, o + v, y), n: F.dir(d[0] / l, 0, d[1] / l) }; });
+      };
+      const stations = [];
+      for (let v = K.from + 0.11; v < K.to - 0.11; v += 0.11) stations.push(v);
+      stations.unshift(K.from, K.from + 0.03); stations.push(K.to - 0.03, K.to);
+      const sill = (v) => Math.max(0.3, ...K.wheels.map((w) => (Math.abs(v - w) < R + 0.08 ? R + Math.sqrt((R + 0.08) ** 2 - (v - w) ** 2) - 0.02 : 0)));
+      b.loft(stations.map((v) => {
+        const end = Math.min(1, Math.min(v - K.from, K.to - v) / 0.4), w = half * (0.74 + 0.26 * Math.sqrt(end)), top = along(K.hood, v) - 0.05 * (1 - Math.sqrt(end)), low = Math.min(sill(v), top - 0.12), belt = low + (top - low) * 0.62;
+        return ringAt(v, [[-w * 0.9, low], [-w, low + (belt - low) * 0.35], [-w * 1.015, belt], [-w * 0.93, top - 0.07], [-w * 0.78, top], [0, top + 0.035],
+          [w * 0.78, top], [w * 0.93, top - 0.07], [w * 1.015, belt], [w, low + (belt - low) * 0.35], [w * 0.9, low], [0, low]]);
+      }), colour, { mat: 'gloss', caps: true });
+      // the glass, then the roof over it
+      const g0 = K.glass[0][0], g1 = K.glass[K.glass.length - 1][0], cabin = [];
+      for (let i = 0; i <= 18; i++) cabin.push(g0 + ((g1 - g0) * i) / 18);
+      b.loft(cabin.map((v) => {
+        const top = along(K.glass, v), base = along(K.hood, v) - 0.03, up = Math.max(0.02, top - base), lean = half * (0.9 - 0.2 * Math.min(1, up / 0.5));
+        return ringAt(v, [[-half * 0.9, base], [-(half * 0.9 + lean) / 2, base + up * 0.55], [-lean, base + up * 0.94], [-lean * 0.7, base + up], [lean * 0.7, base + up], [lean, base + up * 0.94], [(half * 0.9 + lean) / 2, base + up * 0.55], [half * 0.9, base]]);
+      }), '#1c2730', { mat: 'gloss', caps: true });
+      const roofed = [];
+      for (let i = 0; i <= 8; i++) roofed.push(K.roof[0] + ((K.roof[1] - K.roof[0]) * i) / 8);
+      b.loft(roofed.map((v) => { const y = along(K.glass, v), w = half * 0.71; return ringAt(v, [[-w, y - 0.03], [-w * 0.8, y + 0.025], [0, y + 0.045], [w * 0.8, y + 0.025], [w, y - 0.03], [0, y - 0.04]]); }), colour, { mat: 'gloss', caps: true });
+      const nose = along(K.hood, K.to - 0.14), rump = along(K.hood, K.from + 0.1);
       for (const s of [-1, 1]) {
-        side(s, body, colour); side(s, cabin, colour);
-        side(s * 1.006, [[-1.55, 1.14], [-1.36, 1.56], [-0.55, 1.6], [-0.55, 1.14]], '#43535f');
-        side(s * 1.006, [[-0.45, 1.14], [-0.45, 1.6], [0.25, 1.53], [0.82, 1.12]], '#43535f');
-        for (const v of [-1.45, 1.5]) {
-          for (const [radius, deep2, c] of [[0.36, 0.12, '#26262a'], [0.21, 0.14, '#b9bcbf'], [0.06, 0.155, '#6d7074']]) {
-            const rim = (d) => Array.from({ length: 18 }, (_, i) => { const t = (i / 18) * 6.2832; return { p: F.V(a + s * (wide / 2 - 0.1 + d), o + v + Math.cos(t) * radius, 0.36 + Math.sin(t) * radius), n: [0, Math.sin(t), Math.cos(t)] }; });
-            b.loft([rim(0), rim(deep2)], c, { inked: [1], caps: true });
-          }
+        const pillar = (low, high) => limb(F.V(a + s * half * 0.905, o + low, along(K.hood, low) - 0.02), F.V(a + s * half * 0.7, o + high, along(K.glass, high) - 0.03), 0.05, colour);
+        pillar(g1 - 0.03, K.roof[1]); pillar(g0 + 0.05, K.roof[0]); pillar((K.roof[0] + K.roof[1]) / 2, (K.roof[0] + K.roof[1]) / 2 - 0.02);
+        // wheels: a rounded tyre, a five-spoke alloy and its cap
+        for (const w of K.wheels) {
+          const disc = (d, radius) => Array.from({ length: 22 }, (_, i) => { const t = (i / 22) * 6.2832; return { p: F.V(a + s * (half - 0.14 + d), o + w + Math.cos(t) * radius, R + Math.sin(t) * radius), n: F.dir(s * (radius < R * 0.9 ? 0.8 : 0), Math.cos(t), Math.sin(t)) }; });
+          b.loft([disc(-0.13, R * 0.82), disc(-0.11, R), disc(0.11, R), disc(0.14, R * 0.86), disc(0.145, R * 0.66)], '#1d1d1f', { caps: true });
+          b.loft([disc(0.146, R * 0.64), disc(0.158, R * 0.6)], '#3a3d40', { mat: 'metal', caps: true });
+          for (let k = 0; k < 5; k++) { const t = (k / 5) * 6.2832 + 0.3; limb(F.V(a + s * (half + 0.028), o + w, R - 0.025), F.V(a + s * (half + 0.028), o + w + Math.cos(t) * R * 0.6, R + Math.sin(t) * R * 0.6 - 0.025), 0.05, '#c3c7cb'); }
+          b.loft([disc(0.16, R * 0.17), disc(0.19, R * 0.13)], '#d4d7da', { mat: 'metal', caps: true });
         }
+        // mirrors, handles, head and tail lamps
+        const top = along(K.hood, g1 - 0.15);
+        F.box(a + s * (half + 0.03), o + g1 - 0.24, a + s * (half + 0.2), o + g1 - 0.08, top - 0.03, top + 0.11, colour, { mat: 'gloss' });
+        for (const v of [K.roof[0] + 0.25, (K.roof[0] + K.roof[1]) / 2 + 0.3]) F.box(a + s * (half + 0.012) - 0.012, o + v - 0.09, a + s * (half + 0.012) + 0.012, o + v + 0.09, along(K.hood, v) - 0.17, along(K.hood, v) - 0.13, '#c3c7cb', { mat: 'metal' });
+        F.box(a + s * half * 0.49 - 0.13, o + K.to - 0.04, a + s * half * 0.49 + 0.13, o + K.to + 0.006, nose - 0.14, nose - 0.07, '#eef1ee', { mat: 'gloss' });
+        F.box(a + s * half * 0.55 - 0.09, o + K.from - 0.006, a + s * half * 0.55 + 0.09, o + K.from + 0.04, rump - 0.2, rump - 0.09, '#a02a24', { mat: 'gloss' });
       }
-      F.face([[a - 0.82, o + 1.045, 1.09], [a + 0.82, o + 1.045, 1.09], [a + 0.78, o + 0.4, 1.6], [a - 0.78, o + 0.4, 1.6]], '#43535f');
-      for (const s of [-1, 1]) {
-        F.box(a + s * 0.62 - 0.2, o + 2.26, a + s * 0.62 + 0.2, o + 2.32, 0.66, 0.8, '#f2f0e4', { mat: 'gloss' });
-        F.box(a + s * 0.66 - 0.16, o - 2.31, a + s * 0.66 + 0.16, o - 2.25, 0.78, 0.96, '#9b2f2a', { mat: 'gloss' });
-        F.box(a + s * (wide / 2 + 0.02) - 0.08, o + 0.72, a + s * (wide / 2 + 0.02) + 0.08, o + 0.86, 1.1, 1.24, colour);
-      }
+      F.box(a - half * 0.3, o + K.to - 0.04, a + half * 0.3, o + K.to + 0.006, 0.4, nose - 0.17, '#17181a', { mat: 'metal' });
+      for (const y of [0.43, 0.49]) if (y < nose - 0.2) F.box(a - half * 0.28, o + K.to + 0.006, a + half * 0.28, o + K.to + 0.014, y, y + 0.015, '#a9adb1', { mat: 'metal' });
+      F.box(a - 0.17, o + K.from - 0.018, a + 0.17, o + K.from, rump - 0.34, rump - 0.21, '#e9ebee', { mat: 'gloss' });
+      for (const v of [K.from + 0.05, K.to - 0.05]) F.box(a - half * 0.74, o + v - 0.05, a + half * 0.66, o + v + 0.05, 0.32, 0.4, '#232425');
+      if (kind === 'truck') F.box(a - half * 0.86, o + K.from + 0.14, a + half * 0.86, o - 0.75, 1.27, 1.305, '#202123'); // the bed, covered
+      if (winter) F.box(a - half * 0.62, o + K.roof[0] + 0.08, a + half * 0.62, o + K.roof[1] - 0.08, along(K.glass, K.roof[0] + 0.3) + 0.03, along(K.glass, K.roof[0] + 0.3) + 0.1, '#e8ecf2', { mat: 'snow' });
     };
     const cart = (F, a, o, colour) => {
       F.box(a - 0.3, o - 0.34, a + 0.3, o + 0.34, 0.1, 1.05, colour);
@@ -447,18 +528,21 @@
     };
     /* Grass as it grows: tufts of blades standing on the ground, each a card of photographed-like blades turned its
        own way. `n` are scattered over the patch, except where `skip` says there is paving. */
-    const tufts = (F, a0, o0, a1, o1, n, colours, tall = 0.09, skip = null) => {
+    const laid = [], sown = [];
+    const tufts = (F, a0, o0, a1, o1, n, colours, tall = 0.09, skip = null) => sown.push(() => {
       for (let i = 0; i < n; i++) {
         const a = between(a0, a1), o = between(o0, o1);
         if (a > -hw - 0.1 && a < hw + 0.1 && o > -depth - 0.1 && o < 0.1) continue;
         if (skip && skip(a, o)) continue;
+        const on = F.P(a, o);
+        if (laid.some(([x0, y0, x1, y1]) => on.x > x0 && on.x < x1 && on.y > y0 && on.y < y1)) continue;
         const colour = colours[Math.floor(rand() * colours.length)];
         const t = rand() * 6.2832, half = tall * between(0.8, 1.35), h = tall * between(0.75, 1.3), tip = between(-0.5, 0.5) * h;
         const x = Math.cos(t) * half, z = Math.sin(t) * half;
         const at = (s, up, bend) => F.V(a + x * s - Math.sin(t) * bend, o + z * s + Math.cos(t) * bend, up);
         b.card([at(-1, h, tip), at(1, h, tip), at(1, 0.012, 0), at(-1, 0.012, 0)], [[0.5, 0], [0.75, 0], [0.75, 0.5], [0.5, 0.5]], colour);
       }
-    };
+    });
     const WALK = 8.2, WALK_WIDE = 1.5, CURB = WALK + WALK_WIDE + 1.7, ROAD = 9.4, FAR = CURB + ROAD;
     const laned = kind === 'lane' || kind === 'town';
     const BACK = laned ? -Math.max(depth, 11) - 9 : -depth - 9, LANE = 6;
@@ -497,11 +581,14 @@
 
     /* Concrete broom-finished, with its control joints. */
     const slab = (F, a0, o0, a1, o1, y = 0.03) => {
+      const p = F.P(a0, o0), q = F.P(a1, o1);
+      laid.push([Math.min(p.x, q.x) - 0.08, Math.min(p.y, q.y) - 0.08, Math.max(p.x, q.x) + 0.08, Math.max(p.y, q.y) + 0.08]);
       ground(F, a0, o0, a1, o1, winter ? '#d5d7da' : '#c6c3bc', y, 'paving');
       const n = Math.max(1, Math.round((o1 - o0) / 2.6));
-      for (let i = 0; i <= n; i++) F.line([a0, o0 + ((o1 - o0) * i) / n, y + 0.002], [a1, o0 + ((o1 - o0) * i) / n, y + 0.002]);
-      for (const a of [a0, a1]) F.line([a, o0, y + 0.002], [a, o1, y + 0.002]);
-      if (a1 - a0 > 4) F.line([(a0 + a1) / 2, o0, y + 0.002], [(a0 + a1) / 2, o1, y + 0.002]);
+      const joint = (p, q) => F.line(p, q, winter ? '#b9bcc0' : '#9c9a93', 0.02);
+      for (let i = 0; i <= n; i++) joint([a0, o0 + ((o1 - o0) * i) / n, y], [a1, o0 + ((o1 - o0) * i) / n, y]);
+      for (const a of [a0, a1]) joint([a, o0, y], [a, o1, y]);
+      if (a1 - a0 > 4) joint([(a0 + a1) / 2, o0, y], [(a0 + a1) / 2, o1, y]);
     };
 
     const neighbourhood = (stage) => {
@@ -633,11 +720,8 @@
         hydrant(Y, lotHalf + 0.9, CURB - 0.7);
         mailbox(Y, -lotHalf - 12, WALK + WALK_WIDE + 0.9);
         cart(Y, hw + 0.9, -1.2, '#3b4a3e'); cart(Y, hw + 0.9, -2.2, '#3f5c7a');
-        const parked = (F, a, o, colour) => {
-          car(F, a, o, colour);
-          if (winter) F.box(a - 0.8, o - 1.25, a + 0.8, o - 0.25, 1.7, 1.82, '#e8ecf2', { mat: 'snow' });
-        };
-        if (kind === 'street' && !winter) car(Y, lotHalf + 5.2 + 1.9, 4.4, '#8d2f2a');
+        const parked = (F, a, o, colour) => car(F, a, o, colour);
+        if (kind === 'street' && !winter) car(Y, lotHalf + 5.2 + 1.9, 4.4, '#8d2f2a', 'suv');
         parked(Y.sub(-lotHalf - 3, CURB + 1.4, 0, 1), 0, 0, '#40566b');
         parked(Y.sub(lotHalf + 8, FAR - 1.4, 0, -1), 0, 0, '#d9d7d0');
         if (laned) { parked(Y.sub(lotHalf + 13, CURB + 1.4, 0, 1), 0, 0, '#8d2f2a'); parked(Y.sub(-lotHalf - 16, FAR - 1.4, 0, -1), 0, 0, '#3f4247'); }
@@ -824,6 +908,7 @@
     else if (kind === 'industrial') industrial();
     else if (season === 'build') building();
     else neighbourhood('done');
+    for (const sow of sown) sow();
   }
 
   const OUTDOORS = 64; // added to a material to say it stands outside

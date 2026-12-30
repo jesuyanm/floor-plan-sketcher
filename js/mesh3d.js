@@ -41,7 +41,7 @@
   };
   const matName = (hex) => MAT_OF[String(hex).toLowerCase()];
   // the ground, roofs and walls outdoors, each with a texture of its own
-  Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40, bark: 41, card: 42 });
+  Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40, bark: 41, card: 42, window: 43 });
   const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
 
   /* ---------- the colour areas of a piece ---------- */
@@ -450,9 +450,9 @@
     const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
     /* A four-cornered card showing part of the foliage picture, cut out round its leaves. In place of a normal,
        each corner carries where it falls on the picture. */
-    function card(points, uvs, colour) {
-      const c = rgb(colour), shade = 1 + MATERIAL.card;
-      for (const i of [0, 1, 2, 0, 2, 3]) solid.push(points[i][0], points[i][1], points[i][2], uvs[i][0], uvs[i][1], 2, c[0], c[1], c[2], shade);
+    function card(points, uvs, colour, z = 2, mat = MATERIAL.card) {
+      const c = rgb(colour), shade = 1 + mat;
+      for (const i of [0, 1, 2, 0, 2, 3]) solid.push(points[i][0], points[i][1], points[i][2], uvs[i][0], uvs[i][1], z, c[0], c[1], c[2], shade);
     }
     const api = { pane: '', areas: null, paint: null, role: '', panes: 0, handles: 0, shelves: null, face: null, prism, shell, mesh, verts, beam, loft, leaf, card, stroke, solid, clear, lines, clearLines, trimLines };
     /* Doors and drawers: note how much is drawn, draw the front, then swing or slide what was added. `h` is the

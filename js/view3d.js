@@ -229,6 +229,38 @@
         gl_FragColor = vec4(c, 0.965);
         return;
       }
+      if (outdoor && m0 == 43.0) { // a window: the room behind it, and the sky and street across the glass
+        vec2 w = facing.xy;
+        float turn = facing.z - 10.0, kind = albedo.r;
+        vec3 face = vec3(cos(turn), 0.0, sin(turn)), eye = normalize(eyeAt - where);
+        vec3 room = mix(vec3(0.27, 0.25, 0.22), vec3(0.12, 0.13, 0.15), w.y) * (0.8 + 0.5 * noise(w * 3.0 + kind * 37.0));
+        if (kind < 0.36) { // curtains drawn back to either side, hanging in folds
+          float open_ = 0.2 + 0.16 * fract(kind * 17.0), side_ = min(w.x, 1.0 - w.x);
+          vec3 cloth = mix(vec3(0.78, 0.75, 0.68), vec3(0.55, 0.6, 0.66), step(0.18, kind));
+          room = mix(cloth * (0.72 + 0.28 * sin(side_ * 120.0 + noise(w * 5.0) * 2.0)), room, step(open_ * (1.0 - 0.35 * (1.0 - w.y)), side_));
+        } else if (kind < 0.68) { // a blind of slats, let down part way
+          float down = 1.0 - (0.3 + 0.6 * fract(kind * 29.0));
+          room = mix(room, vec3(0.8, 0.79, 0.75) * (0.62 + 0.38 * smoothstep(0.1, 0.55, fract(w.y * 26.0))), step(down, w.y));
+        } else if (kind < 0.86) { // a roller shade
+          room = mix(room, vec3(0.72, 0.68, 0.6) * (0.86 + 0.14 * w.y), step(0.45 + 0.4 * fract(kind * 41.0), w.y));
+        }
+        // no pane is quite flat, so what it mirrors wavers a little
+        vec3 back = reflect(-eye, normalize(face + 0.035 * vec3(noise(w * 2.3 + kind * 11.0) - 0.5, noise(w * 1.7 + kind * 53.0) - 0.5, 0.0)));
+        back.y += 0.22; // glass leans out a touch in its frame and the street is bright: more sky than ground
+        back = normalize(back);
+        vec3 seen = sky(back);
+        float cloud = smoothstep(0.45, 0.8, noise(back.xz / (abs(back.y) + 0.3) * 3.0) * 0.7 + noise(back.xz * 9.0) * 0.3);
+        seen = mix(seen, vec3(0.93, 0.94, 0.96), cloud * step(0.0, back.y) * 0.7);
+        float line_ = 0.1 + 0.16 * noise(vec2(atan(back.z, back.x) * 5.0, 1.0)) + 0.06 * noise(vec2(atan(back.z, back.x) * 23.0, 2.0)); // the trees and roofs across the way
+        seen = mix(vec3(0.3, 0.33, 0.3) + 0.14 * noise(back.xy * 14.0), seen, smoothstep(line_ - 0.02, line_ + 0.02, back.y));
+        float ndv = max(dot(face, eye), 0.0), mirrored = 0.4 + 0.55 * pow(1.0 - ndv, 3.0);
+        float shaded = smoothstep(0.88, 1.0, w.y) * 0.45 + smoothstep(0.06, 0.0, w.x) * 0.25; // the head and jamb throw a shadow on the glass
+        vec3 c = mix(room * (0.7 + 0.3 * lit(0.6)), seen, mirrored) * (1.0 - shaded);
+        c += vec3(1.0, 0.92, 0.75) * pow(max(dot(back, sunDir), 0.0), 90.0) * 0.6;
+        c = mix(c, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
+        gl_FragColor = vec4(c, 0.965);
+        return;
+      }
       vec3 n = normalize(facing), toEye = normalize(eyeAt - where);
       if (dot(n, toEye) < 0.0) n = -n;
       bool level = abs(n.y) > 0.5;
@@ -581,7 +613,7 @@ void main() {
     if (an > 0.5 && an < 0.96) drawn = 1.0;
   }
   float outside = a0 >= 0.96 && a0 < 0.97 ? 1.0 : 0.0;
-  vec3 colour = clean(uv) * mix(1.0, dark, mix(strength * (1.0 - 0.9 * drawn), 0.6, outside));
+  vec3 colour = clean(uv) * mix(1.0, dark, mix(strength * (1.0 - 0.9 * drawn), 0.6 * (1.0 - smoothstep(14.0, 24.0, d)), outside));
   colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 1.3, drawn)) * mix(0.95, a0 < 0.97 ? 0.0 : 0.2, leafy));
   gl_FragColor = vec4(colour, 1.0);
 }`;
