@@ -7362,13 +7362,21 @@
   const climb = () => Fl.climb(state, wallHeight()); // how far a staircase here has to go
   const drop = () => Fl.drop(state, wallHeight()); // and how far one going down has to drop
   const SHOW_KEY = 'floorplan.floorshow.v1';
+  const SITE_KEY = 'floorplan.site.v1';
+  const siteKind = () => localStorage.getItem(SITE_KEY) || window.Site.DEFAULT;
+  $('three-site').replaceChildren(...window.Site.KINDS.map(([v, name]) => new Option(name, v)));
+  $('three-site').value = siteKind();
+  $('three-site').addEventListener('change', (e) => {
+    localStorage.setItem(SITE_KEY, e.target.value);
+    put3d(true);
+  });
   let inEye = false, shownMesh = null; // standing inside, the floor above is built too
   function put3d(keep) {
     shownMesh = model3d();
     three.show(shownMesh, keep);
   }
   function model3d() {
-    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye };
+    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, site: siteKind() };
     const floors = preview ? previewFloors() : floorsNow(), key = JSON.stringify([floors, state.layers, options]);
     if (lastBuilt.key !== key) lastBuilt = { key, mesh: window.Mesh3D.stack(floors, { ...options, seen: (f) => M.visibleElements(f) }) };
     return lastBuilt.mesh;

@@ -534,8 +534,10 @@ void main() {
     }
 
     function start() {
-      gl = canvas.getContext('webgl', { antialias: !gentle, alpha: !!options.alpha, premultipliedAlpha: true, preserveDrawingBuffer: true });
-      if (!gl) throw new Error('This browser cannot show 3D.');
+      const wanted = { antialias: !gentle, alpha: !!options.alpha, premultipliedAlpha: true, preserveDrawingBuffer: true };
+      // a browser short of graphics memory will sometimes give a plainer surface where it refuses the fine one
+      gl = canvas.getContext('webgl', wanted) || canvas.getContext('webgl', { ...wanted, antialias: false }) || canvas.getContext('experimental-webgl', { ...wanted, antialias: false });
+      if (!gl) throw new Error('Your browser has switched 3D off. Close every browser window and open it again. Still off? In Chrome settings, under System, turn on graphics acceleration.');
       const link = (vertex, fragment) => {
         const compile = (type, source) => {
           const part = gl.createShader(type);
@@ -798,8 +800,9 @@ void main() {
 
     /* A wide plain ground under the whole plan, so it sits on a site instead of floating in a void. */
     function paintGround() {
-      const y = Math.min(-0.03, mesh.min[1] - 0.02), cx = (mesh.min[0] + mesh.max[0]) / 2, cz = (mesh.min[2] + mesh.max[2]) / 2, r = 1500;
-      const pale = sketchOn ? [0.8, 0.79, 0.77] : [0.62, 0.61, 0.58];
+      // well under the surroundings when there are some, so the two never flicker through one another
+      const y = Math.min(-0.03, mesh.min[1] - (mesh.land ? 0.7 : 0.02)), cx = (mesh.min[0] + mesh.max[0]) / 2, cz = (mesh.min[2] + mesh.max[2]) / 2, r = 1500;
+      const pale = mesh.land ? mesh.land.map((v) => v * (sketchOn ? 1 : 0.8)) : sketchOn ? [0.8, 0.79, 0.77] : [0.62, 0.61, 0.58];
       const corner = (x, z) => [cx + x, y, cz + z, 0, 1, 0, ...pale, 1];
       gl.bindBuffer(gl.ARRAY_BUFFER, ground);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([corner(-r, -r), corner(r, -r), corner(r, r), corner(-r, -r), corner(r, r), corner(-r, r)].flat()), gl.DYNAMIC_DRAW);

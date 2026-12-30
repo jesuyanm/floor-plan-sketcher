@@ -13,6 +13,7 @@
   const St = node ? require('./stairs.js') : root.Stairs;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Walk = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.Walk;
+  const Site = typeof module !== 'undefined' && module.exports ? require('./site.js') : root.Site;
   const Doors = node ? require('./doors.js') : root.Doors;
   const Windows = node ? require('./windows.js') : root.Windows;
   const Curtains = node ? require('./curtains.js') : root.Curtains;
@@ -2413,7 +2414,7 @@
   /* Several floors, one above another. The floor being drawn sits at height 0, so walking works on it.
      `show` is 'this' floor, 'up' to this floor, or 'all'. `seen(floor)` gives a floor's visible elements.
      `peek` adds the floor above, to be looked up into from inside. */
-  function stack(floors, { current, show = 'up', usual, peek = false, seen = (f) => f.elements } = {}) {
+  function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements } = {}) {
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
     const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here) || (peek && Math.abs(i - here) === 1));
     const many = floors.length > 1, parts = [];
@@ -2487,7 +2488,19 @@
     }
     if (!Number.isFinite(min[0])) { min = [-3, 0, -3]; max = [3, 0, 3]; }
     const overhead = parts.filter((p) => p.i >= here); // looking up through an opening, you see the ceilings above
-    return { ...mine, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid, clear, lines: join('lines'), clearLines: join('clearLines'), trimLines: join('trimLines'), min, max };
+    // the street and the neighbours, at the level of the ground floor; not seen from a basement, nor under a lone
+    // upper floor. It is left out of the bounds, so the view still frames the house
+    const base = Math.max(0, floors.findIndex((f) => f.id === 'g'));
+    const around = here >= base && shown.includes(base) && Site
+      ? Site.make(seen(floors[base]), site, rise(base) - (many ? Fl.slabOf(floors[base]) : floors[base].slab || 0.08), { builder, cut })
+      : null;
+    const add = (key, mine2) => {
+      if (!around) return mine2;
+      const out = new Float32Array(mine2.length + around[key].length);
+      out.set(mine2, 0); out.set(around[key], mine2.length);
+      return out;
+    };
+    return { ...mine, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid: add('solid', solid), clear: add('clear', clear), lines: add('lines', join('lines')), clearLines: add('clearLines', join('clearLines')), trimLines: add('trimLines', join('trimLines')), min, max, land: around ? around.land : null };
   }
 
   /* The colour areas of one piece, as [{ key, name, hex, mat }], found by drawing it on its own. */
@@ -2506,7 +2519,7 @@
     });
   }
 
-  const Mesh3D = { colourAreas, CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
+  const Mesh3D = { builder, colourAreas, CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;
