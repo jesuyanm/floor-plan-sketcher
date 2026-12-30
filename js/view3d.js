@@ -354,7 +354,7 @@
       vec3 ambient = mix(vec3(0.30, 0.27, 0.24), vec3(0.40, 0.48, 0.62), n.y * 0.5 + 0.5) * open;
       vec3 sunLight = vec3(1.55, 1.36, 1.12);
       if (sketch < 0.5) { // more sun against less fill, and a wall's brightness turns with the way it faces, as by a window
-        sunLight *= 1.18;
+        sunLight *= 1.06;
         ambient *= 0.9 * (1.0 + 0.17 * n.x - 0.11 * n.z);
       }
       vec3 colour = base * (1.0 - 0.85 * metal) * (sunLight * sun + ambient);
@@ -368,7 +368,7 @@
       vec3 env = sky(reflect(-toEye, n));
       vec3 fe = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0) * (1.0 - rough);
       colour += env * fe * (1.0 - rough) * (1.0 - rough) * 0.9 * open;
-      colour *= outdoor ? 0.88 : 0.72; // white rooms keep their shading rather than glaring
+      colour *= outdoor ? 0.88 : (sketch > 0.5 ? 0.72 : 0.64); // white rooms keep their shading rather than glaring
       colour = (colour * (2.51 * colour + 0.03)) / (colour * (2.43 * colour + 0.59) + 0.14);
       colour = pow(clamp(colour, 0.0, 1.0), vec3(1.0 / 2.2));
       // far ground melts into the haze at the horizon
@@ -553,6 +553,7 @@ vec3 develop(vec3 c, vec3 bounce) {
   c += glow * 0.11;
   c = clamp(c, 0.0, 1.0);
   c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);
+  c -= max(c - 0.76, 0.0) * 0.42; // the brightest whites are held back, so their shape still shows
   float l = luma(c);
   float green = clamp((c.g - max(c.r, c.b)) * 4.0, 0.0, 1.0);
   c = mix(vec3(l), c, 1.04 - 0.2 * green);
