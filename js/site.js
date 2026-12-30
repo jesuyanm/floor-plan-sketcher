@@ -66,7 +66,7 @@
       const V = (a, o, y) => { const p = P(a, o); return [p.x, G + y, p.y]; };
       const rect = (a0, o0, a1, o1) => [P(a0, o0), P(a1, o0), P(a1, o1), P(a0, o1)];
       const box = (a0, o0, a1, o1, y0, y1, colour, options = {}) => b.prism(rect(Math.min(a0, a1), Math.min(o0, o1), Math.max(a0, a1), Math.max(o0, o1)), G + y0, G + y1, colour, { flat: true, ...options });
-      const face = (pts, colour, inked = true) => b.quad(pts.map((p) => V(...p)), colour, 1, true, inked);
+      const face = (pts, colour, inked = true, mat) => b.quad(pts.map((p) => V(...p)), colour, 1, true, inked, mat);
       const line = (p, q) => b.line3(V(...p), V(...q));
       const sub = (a, o, na, no) => frame(P(a, o).x, P(a, o).y, ax * na + fx * no, ay * na + fy * no, -ax * no + fx * na, -ay * no + fy * na);
       return { P, V, rect, box, face, line, sub };
@@ -79,8 +79,9 @@
     /* Ground laid flat, `y` above the yard, never covering the floors of the house itself. */
     const ground = (F, a0, o0, a1, o1, colour, y = 0.02, mat) => {
       const poly = F.rect(a0, o0, a1, o1);
+      const finish = winter && (mat === 'lawn' || mat === 'dirt' || mat === 'field') ? 'snow' : mat;
       const pieces = plot.rooms.length ? cut(poly, plot.rooms) : null;
-      for (const piece of pieces || [poly]) b.prism(piece, G + y - 0.012, G + y, colour, { flat: true, bare: true, mat });
+      for (const piece of pieces || [poly]) b.prism(piece, G + y - 0.012, G + y, colour, { flat: true, bare: true, mat: finish });
     };
     /* A round post or trunk, `sides` flats about. */
     const ring = (F, a, o, radius, sides = 8) => Array.from({ length: sides }, (_, i) => F.P(a + Math.cos((i / sides) * 6.2832) * radius, o + Math.sin((i / sides) * 6.2832) * radius));
@@ -97,7 +98,7 @@
       b.loft(rings, colour, { mat, inked, caps: true });
     };
     const limb = (p, q, wide, colour) => b.beam({ x: p[0], y: p[2], lo: p[1], hi: p[1] + wide }, { x: q[0], y: q[2], lo: q[1], hi: q[1] + wide }, wide, colour, { bare: true });
-    const mulch = (F, a, o, radius) => b.prism(ring(F, a, o, radius, 16), G + 0.02, G + 0.05, winter ? '#dfe3e8' : '#6d4f3b', { flat: true, mat: 'stone' });
+    const mulch = (F, a, o, radius) => b.prism(ring(F, a, o, radius, 16), G + 0.02, G + 0.05, winter ? '#dfe3e8' : '#6d4f3b', { flat: true, mat: winter ? 'snow' : 'dirt' });
 
     /* A young boulevard tree: trunk, limbs, and a crown of separate leaves; bare limbs in winter. */
     const tree = (F, a, o, tall = 3.6, colour = '#718a4a') => {
@@ -116,7 +117,7 @@
         const c = F.V(a + Math.cos(turn) * wide, o + Math.sin(turn) * wide, top + tall * 0.13 + lift * tall * 0.25);
         const s = between(0.09, 0.15), t = rand() * 6.2832, tip = between(-0.06, 0.06);
         b.leaf([[c[0] + Math.cos(t) * s, c[1] + tip, c[2] + Math.sin(t) * s], [c[0] - Math.sin(t) * s * 0.5, c[1] + s * 0.4, c[2] + Math.cos(t) * s * 0.5],
-          [c[0] - Math.cos(t) * s, c[1] - tip, c[2] - Math.sin(t) * s], [c[0] + Math.sin(t) * s * 0.5, c[1] - s * 0.4, c[2] - Math.cos(t) * s * 0.5]].map((p) => ({ p })), rand() < 0.5 ? colour : '#86a058');
+          [c[0] - Math.cos(t) * s, c[1] - tip, c[2] - Math.sin(t) * s], [c[0] + Math.sin(t) * s * 0.5, c[1] - s * 0.4, c[2] - Math.cos(t) * s * 0.5]].map((p) => ({ p })), [colour, '#86a058', '#9ab368', '#617c41'][Math.floor(rand() * 4)], false);
       }
     };
     /* A spruce: tiers of boughs, ragged at the edge, narrowing to the tip. */
@@ -129,12 +130,12 @@
           const turn = (i / 22) * 6.2832 + k * 0.4, s = wide * size * (i % 2 ? 0.74 : 1) * between(0.9, 1.1);
           return { p: F.V(a + Math.cos(turn) * s, o + Math.sin(turn) * s, at + (i % 2 ? 0.05 : -0.05) * size), n: [Math.cos(turn) * 0.8, 0.6, Math.sin(turn) * 0.8] };
         });
-        b.loft([rim(y, 1), rim(y + high * 0.55, 0.45), rim(y + high, 0.04)], k % 2 ? '#3f5c46' : '#486650', { inked: [0], caps: true });
+        b.loft([rim(y, 1), rim(y + high * 0.55, 0.45), rim(y + high, 0.04)], k % 2 ? '#3f5c46' : '#486650', { mat: 'leaves', inked: [], caps: true });
         if (winter) b.loft([rim(y + high * 0.5, 0.52), rim(y + high + 0.02, 0.05)], '#eef2f5', { inked: [], caps: true });
       }
     };
     const shrub = (F, a, o, size = 0.4) => {
-      blob(F, a, o, size * 0.75, size, size * 0.8, winter ? '#8a8272' : ['#6c8456', '#7d9460', '#5e7a52'][Math.floor(rand() * 3)], { rough: 0.2 });
+      blob(F, a, o, size * 0.75, size, size * 0.8, winter ? '#5d6650' : ['#6c8456', '#7d9460', '#5e7a52'][Math.floor(rand() * 3)], { mat: 'leaves', rough: 0.2 });
       if (winter) blob(F, a, o, size * 1.45, size * 0.75, size * 0.2, '#eef2f5', { rough: 0.1, rows: 5 });
     };
 
@@ -158,21 +159,12 @@
       const tone = winter ? '#eef2f5' : colour;
       for (const [edge, sign] of [[t0, -1], [t1, 1]]) {
         const e = edge + sign * over, low = y - drop;
-        F.face([at(s0 - over, e, low), at(s1 + over, e, low), at(s1 + over, mid, y + rise), at(s0 - over, mid, y + rise)], tone);
-        // courses of shingles up the slope
-        const n = Math.max(6, Math.round(Math.hypot(mid - e, rise + drop) / 0.28));
-        for (let i = 1; i < n; i++) {
-          const t = e + ((mid - e) * i) / n, h = low + ((y + rise - low) * i) / n + 0.012;
-          F.line(at(s0 - over, t, h), at(s1 + over, t, h));
-          if (!winter && i % 2) for (let s = s0 - over + between(0.1, 0.5); s < s1 + over; s += between(0.55, 0.9)) {
-            F.line(at(s, t, h), at(s, t + (mid - e) / n, h + (y + rise - low) / n));
-          }
-        }
+        F.face([at(s0 - over, e, low), at(s1 + over, e, low), at(s1 + over, mid, y + rise), at(s0 - over, mid, y + rise)], tone, true, winter ? 'snow' : 'shingle');
         // fascia and gutter along the eave
         for (const s of [[s0 - over, s1 + over]]) b.beam(...s.map((v) => { const p = F.P(...at(v, e, 0).slice(0, 2)); return { x: p.x, y: p.y, lo: G + low - 0.16, hi: G + low + 0.02 }; }), 0.06, '#e9e7e0');
       }
       for (const s of [s0, s1]) {
-        F.face([at(s, t0, y), at(s, t1, y), at(s, mid, y + rise)], wall);
+        F.face([at(s, t0, y), at(s, t1, y), at(s, mid, y + rise)], wall, true, 'siding');
         for (const edge of [t0 - over, t1 + over]) {
           const end = s === s0 ? s0 - over : s1 + over, p = F.P(...at(end, edge, 0).slice(0, 2)), q = F.P(...at(end, mid, 0).slice(0, 2));
           b.beam({ x: p.x, y: p.y, lo: G + y - drop - 0.16, hi: G + y - drop + 0.03 }, { x: q.x, y: q.y, lo: G + y + rise - 0.16, hi: G + y + rise + 0.03 }, 0.07, '#f3f1ea');
@@ -190,13 +182,9 @@
       const wall = stage === 'wrap' ? '#9fc0d8' : stage === 'ply' ? '#c9a878' : colour || COLOURS[Math.floor(rand() * COLOURS.length)];
       const top = roofing || (stage === 'ply' ? '#c9a878' : ROOFS[Math.floor(rand() * ROOFS.length)]);
       const done = stage === 'done';
-      F.box(-hw2, -deep, hw2, 0, 0, 0.45, '#b4b1aa', { mat: 'slab' });
-      F.box(-hw2 + 0.02, -deep + 0.02, hw2 - 0.02, -0.02, 0.45, eave, wall);
+      F.box(-hw2, -deep, hw2, 0, 0, 0.45, '#b4b1aa', { mat: 'paving' });
+      F.box(-hw2 + 0.02, -deep + 0.02, hw2 - 0.02, -0.02, 0.45, eave, wall, { mat: done ? 'siding' : undefined });
       if (done) {
-        for (let y = 0.62; y < eave - 0.05; y += 0.19) { // lap siding
-          F.line([-hw2, 0.004, y], [hw2, 0.004, y]);
-          for (const a of [-hw2 - 0.004, hw2 + 0.004]) F.line([a, -deep, y], [a, 0, y]);
-        }
         for (const a of [-hw2, hw2]) for (const o of [0, -deep]) F.box(a - 0.07, o - 0.07, a + 0.07, o + 0.07, 0.45, eave, '#f3f1ea');
         F.box(-hw2 - 0.04, -deep - 0.04, hw2 + 0.04, 0.04, 3.0, 3.18, '#f3f1ea');
       } else if (stage === 'wrap') { // the seams and lettering bands of the house wrap
@@ -218,8 +206,8 @@
       } else roof(F, -hw2, -deep, hw2, 0, eave, 1.9, top, wall, true);
       // the garage, out in front on one side, under its own gable
       const gw = Math.min(5.8, wide - 3.4), ga = side * (hw2 - gw / 2), out = 1.5;
-      F.box(ga - gw / 2, -0.02, ga + gw / 2, out, 0, 0.25, '#b4b1aa', { mat: 'slab' });
-      F.box(ga - gw / 2 + 0.02, 0, ga + gw / 2 - 0.02, out - 0.02, 0.25, 3.05, wall);
+      F.box(ga - gw / 2, -0.02, ga + gw / 2, out, 0, 0.25, '#b4b1aa', { mat: 'paving' });
+      F.box(ga - gw / 2 + 0.02, 0, ga + gw / 2 - 0.02, out - 0.02, 0.25, 3.05, wall, { mat: done ? 'siding' : undefined });
       roof(F, ga - gw / 2, -0.3, ga + gw / 2, out, 3.05, 1.15, top, wall, false);
       const dw = gw - 0.9;
       F.box(ga - dw / 2 - 0.12, out - 0.02, ga + dw / 2 + 0.12, out + 0.03, 0.02, 2.55, '#f3f1ea');
@@ -246,8 +234,8 @@
       }
       // the front door under a little roof on posts
       const da = -side * (hw2 - 1.7);
-      F.box(da - 1.3, 0, da + 1.3, 1.5, 0, 0.32, '#c4c1ba', { mat: 'slab' });
-      F.box(da - 0.9, 1.5, da + 0.9, 1.82, 0, 0.17, '#c4c1ba', { mat: 'slab' });
+      F.box(da - 1.3, 0, da + 1.3, 1.5, 0, 0.32, '#c4c1ba', { mat: 'paving' });
+      F.box(da - 0.9, 1.5, da + 0.9, 1.82, 0, 0.17, '#c4c1ba', { mat: 'paving' });
       F.box(da - 0.62, 0, da + 0.62, 0.05, 0.32, 2.65, '#f3f1ea');
       F.box(da - 0.5, 0.05, da + 0.34, 0.07, 0.34, 2.45, done ? ['#a5533a', '#2f4a63', '#46694f', '#2e2c2a'][Math.floor(rand() * 4)] : '#3a3630', { mat: 'grain' });
       F.box(da + 0.38, 0.05, da + 0.56, 0.065, 0.55, 2.4, '#7f95a6', { mat: 'gloss' });
@@ -336,7 +324,7 @@
     };
     /* A community mailbox on its pad, as on every new Canadian street. */
     const mailbox = (F, a, o) => {
-      F.box(a - 0.75, o - 0.45, a + 0.75, o + 0.45, 0, 0.1, '#c4c1ba', { mat: 'slab' });
+      F.box(a - 0.75, o - 0.45, a + 0.75, o + 0.45, 0, 0.1, '#c4c1ba', { mat: 'paving' });
       for (const s of [-0.35, 0.35]) {
         for (const p of [-0.12, 0.12]) post(F, a + s + p, o, 0.025, 0.1, 0.55, '#8f9396', 'metal');
         F.box(a + s - 0.28, o - 0.2, a + s + 0.28, o + 0.2, 0.55, 1.62, '#7d8489', { mat: 'metal' });
@@ -351,17 +339,18 @@
     const walkAt = plot.entry ? { a: plot.entry.u, from: plot.entry.v + 0.1 } : { a: drive ? Math.min(hw - 0.8, Math.max(-hw + 0.8, -drive.a)) : 0, from: 0 };
 
     const stripes = (F, a0, o0, a1, o1, one, two, step = 0.7) => {
-      for (let a = a0, i = 0; a < a1 - 0.01; a += step, i++) ground(F, a, o0, Math.min(a1, a + step), o1, i % 2 ? one : two, 0.02, 'grass');
+      for (let a = a0, i = 0; a < a1 - 0.01; a += step, i++) ground(F, a, o0, Math.min(a1, a + step), o1, i % 2 ? one : two, 0.02, 'lawn');
     };
     /* Loose tufts, so grass seen close is not a flat sheet. */
-    const tufts = (F, a0, o0, a1, o1, n, colours, tall = 0.09) => {
+    const tufts = (F, a0, o0, a1, o1, n, colours, tall = 0.09, skip = null) => {
       for (let i = 0; i < n; i++) {
         const a = between(a0, a1), o = between(o0, o1);
         if (a > -hw - 0.1 && a < hw + 0.1 && o > -depth - 0.1 && o < 0.1) continue;
+        if (skip && skip(a, o)) continue;
         const colour = colours[Math.floor(rand() * colours.length)];
         for (let k = 0; k < 3; k++) {
           const t = rand() * 6.2832, lean = between(0.02, 0.07), h = between(tall * 0.6, tall * 1.4);
-          b.quad([F.V(a - 0.012, o, 0.02), F.V(a + 0.012, o, 0.02), F.V(a + Math.cos(t) * lean, o + Math.sin(t) * lean, h)], colour, 1, false, false);
+          b.quad([F.V(a - 0.012, o, 0.02), F.V(a + 0.012, o, 0.02), F.V(a + Math.cos(t) * lean, o + Math.sin(t) * lean, h)], colour, 1, false, false, 'leaves'); // shaded as foliage, so no dark edge is drawn round each
         }
       }
     };
@@ -374,11 +363,11 @@
 
     const streetBed = () => {
       const road = winter ? '#8d9096' : '#64666a', walk = winter ? '#dfe1e4' : '#cbc8c0';
-      ground(Y, -REACH, CURB, REACH, FAR, road, 0.012, 'slab');
-      for (const o of [CURB, FAR]) Y.box(-REACH, o - 0.12, REACH, o + 0.12, 0, 0.13, '#bbb8b0', { mat: 'slab' });
+      ground(Y, -REACH, CURB, REACH, FAR, road, 0.012, 'asphalt');
+      for (const o of [CURB, FAR]) Y.box(-REACH, o - 0.12, REACH, o + 0.12, 0, 0.13, '#bbb8b0', { mat: 'paving' });
       for (let a = -REACH; a < REACH; a += 6) Y.box(a, CURB + ROAD / 2 - 0.06, a + 3, CURB + ROAD / 2 + 0.06, 0.012, 0.018, '#d9b343', { bare: true });
       for (const o of [WALK, FAR + 1.8]) {
-        ground(Y, -REACH, o, REACH, o + WALK_WIDE, walk, 0.035, 'slab');
+        ground(Y, -REACH, o, REACH, o + WALK_WIDE, walk, 0.035, 'paving');
         for (let a = -REACH; a <= REACH; a += 1.5) Y.line([a, o, 0.037], [a, o + WALK_WIDE, 0.037]);
         for (const e of [o, o + WALK_WIDE]) Y.line([-REACH, e, 0.037], [REACH, e, 0.037]);
       }
@@ -389,7 +378,7 @@
 
     /* Concrete broom-finished, with its control joints. */
     const slab = (F, a0, o0, a1, o1, y = 0.03) => {
-      ground(F, a0, o0, a1, o1, winter ? '#d5d7da' : '#c6c3bc', y, 'slab');
+      ground(F, a0, o0, a1, o1, winter ? '#d5d7da' : '#c6c3bc', y, 'paving');
       const n = Math.max(1, Math.round((o1 - o0) / 2.6));
       for (let i = 0; i <= n; i++) F.line([a0, o0 + ((o1 - o0) * i) / n, y + 0.002], [a1, o0 + ((o1 - o0) * i) / n, y + 0.002]);
       for (const a of [a0, a1]) F.line([a, o0, y + 0.002], [a, o1, y + 0.002]);
@@ -403,11 +392,15 @@
       const yard = built ? grass : earth;
       streetBed();
       // lawns, or graded earth
-      const lay = (a0, o0, a1, o1) => { if (built) stripes(Y, a0, o0, a1, o1, ...yard); else ground(Y, a0, o0, a1, o1, yard[0], 0.02, 'slab'); };
+      const lay = (a0, o0, a1, o1) => { if (built) stripes(Y, a0, o0, a1, o1, ...yard); else ground(Y, a0, o0, a1, o1, yard[0], 0.02, 'dirt'); };
       lay(-REACH, BACK - 24, REACH, WALK);
-      ground(Y, -REACH, WALK + WALK_WIDE, REACH, CURB - 0.12, built ? grass[1] : earth[1], 0.022, built ? 'grass' : 'slab');
-      ground(Y, -REACH, FAR + 0.12, REACH, FAR + 1.8, built ? grass[1] : earth[1], 0.022, built ? 'grass' : 'slab');
-      ground(Y, -REACH, FAR + 3.3, REACH, FAR + 30, yard[0], 0.02, built ? 'grass' : 'slab');
+      ground(Y, -REACH, WALK + WALK_WIDE, REACH, CURB - 0.12, built ? grass[1] : earth[1], 0.022, built ? 'lawn' : 'dirt');
+      ground(Y, -REACH, FAR + 0.12, REACH, FAR + 1.8, built ? grass[1] : earth[1], 0.022, built ? 'lawn' : 'dirt');
+      ground(Y, -REACH, FAR + 3.3, REACH, FAR + 30, yard[0], 0.02, built ? 'lawn' : 'dirt');
+
+      // blades standing up out of this lot's lawn, clear of the paving
+      if (built && !winter) tufts(Y, -lotHalf, 0.1, lotHalf, WALK - 0.1, 1100, ['#93b062', '#a9c270', '#7f9d52', '#b7c27c'], 0.065,
+        (a) => Math.abs(a - walkAt.a) < 0.75 || (drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.08));
 
       // this house: its walk, its drive and the planting along the front
       const w = walkAt;
@@ -415,7 +408,7 @@
       if (drive) slab(Y, drive.a - drive.wide / 2, drive.from, drive.a + drive.wide / 2, CURB - 0.12, 0.036);
       if (built) {
         const clear = (a) => Math.abs(a - w.a) > 1.1 && !(drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.5);
-        for (let a = -hw + 0.5; a < hw - 0.3; a += 0.85) if (clear(a)) { ground(Y, a - 0.43, 0.02, a + 0.43, 0.95, winter ? '#e3e7eb' : '#7a5a46', 0.03, 'stone'); shrub(Y, a, 0.5, between(0.24, 0.38)); }
+        for (let a = -hw + 0.5; a < hw - 0.3; a += 0.85) if (clear(a)) { ground(Y, a - 0.43, 0.02, a + 0.43, 0.95, winter ? '#e3e7eb' : '#7a5a46', 0.03, 'dirt'); shrub(Y, a, 0.5, between(0.24, 0.38)); }
         for (const a of [-lotHalf + 1.2, lotHalf - 1.2]) if (clear(a)) tree(Y, a, 4.4, between(3.4, 4.2));
         for (let a = -REACH + 5; a < REACH; a += 9.5) {
           if (!(drive && Math.abs(a - drive.a) < drive.wide / 2 + 0.8) && Math.abs(a - w.a) > 1.2) tree(Y, a, WALK + WALK_WIDE + 0.8, between(3.2, 3.9), '#6c8548');
@@ -474,7 +467,7 @@
         for (const s of [-0.55, 0.55]) for (let t = 0; t < long; t += 0.28) Y.line([a + t, o + s + t * turn, 0.024], [a + t + 0.12, o + s + (t + 0.12) * turn, 0.024]);
       }
       const heap = (a, o, size, colour) => {
-        blob(Y, a, o, size * 0.18, size, size * 0.62, colour, { mat: 'slab', rough: 0.22, rows: 8, around: 20 });
+        blob(Y, a, o, size * 0.18, size, size * 0.62, colour, { mat: winter ? 'snow' : 'dirt', rough: 0.22, rows: 8, around: 20 });
         for (let i = 0; i < 18; i++) blob(Y, a + between(-1, 1) * size * 1.2, o + between(-1, 1) * size * 1.2, 0.05, between(0.06, 0.16), 0.08, colour, { rows: 4, around: 7, rough: 0.3 });
       };
       heap(-hw - 3.2, BACK + 3, 2.1, '#8a7157'); heap(hw + 2.6, BACK + 2, 1.4, '#a8a39a'); heap(-lotHalf - 17, 5, 1.8, '#8a7157');
@@ -515,16 +508,16 @@
 
     const acreage = () => {
       const meadow = ['#93a862', '#9db06a'];
-      for (let a = -70; a < 70; a += 5) ground(Y, a, -depth - 60, a + 5, 26, meadow[Math.abs(Math.round(a / 5)) % 2], 0.02, 'grass');
+      for (let a = -70; a < 70; a += 5) ground(Y, a, -depth - 60, a + 5, 26, meadow[Math.abs(Math.round(a / 5)) % 2], 0.02, 'lawn');
       stripes(Y, -hw - 8, -depth - 8, hw + 8, 8, '#8ea965', '#98b36f');
-      tufts(Y, -hw - 14, -depth - 14, hw + 14, 16, 900, ['#7f9b57', '#b9b672', '#6f8a4c', '#c6b97a'], 0.17);
+      tufts(Y, -hw - 14, -depth - 14, hw + 14, 16, 900, ['#7f9b57', '#b9b672', '#6f8a4c', '#c6b97a'], 0.17, (a, o) => o > 0 && Math.abs(a - (drive ? drive.a : walkAt.a)) < (drive ? drive.wide : 3.2) / 2 + 0.1);
       // fields to the horizon: canola in flower and ripening wheat
-      ground(Y, -110, 26, -14, 120, '#d8c04a', 0.015, 'grass'); ground(Y, -12, 26, 110, 120, '#cdb06a', 0.015, 'grass');
-      ground(Y, -110, -depth - 130, 110, -depth - 60, '#b7a266', 0.015, 'grass');
+      ground(Y, -110, 26, -14, 120, '#d8c04a', 0.015, 'field'); ground(Y, -12, 26, 110, 120, '#cdb06a', 0.015, 'field');
+      ground(Y, -110, -depth - 130, 110, -depth - 60, '#b7a266', 0.015, 'field');
       // gravel drive out to the range road
       const a = drive ? drive.a : walkAt.a, from = drive ? drive.from : walkAt.from, wide = drive ? drive.wide : 3.2;
-      ground(Y, a - wide / 2, from, a + wide / 2, 24, '#bdb3a0', 0.035, 'stone');
-      ground(Y, -70, 22, 70, 27, '#b3a892', 0.036, 'stone');
+      ground(Y, a - wide / 2, from, a + wide / 2, 24, '#bdb3a0', 0.035, 'gravel');
+      ground(Y, -70, 22, 70, 27, '#b3a892', 0.036, 'gravel');
       for (let i = 0; i < 700; i++) { const o = between(from, 26), x = o > 22 ? between(-30, 30) : a + between(-wide / 2, wide / 2); Y.box(x, o, x + between(0.03, 0.08), o + between(0.03, 0.08), 0.035, 0.05, rand() < 0.5 ? '#a89e8c' : '#d0c7b5', { bare: true }); }
       // a post and rail fence along the road, open at the drive
       for (let x = -44; x < 44; x += 2.6) {
@@ -564,9 +557,9 @@
     };
 
     const industrial = () => {
-      ground(Y, -80, -depth - 70, 80, 9, '#b4ada0', 0.02, 'stone');
-      ground(Y, -80, 9, 80, 19, '#66686c', 0.022, 'slab');
-      ground(Y, -80, 19, 80, 70, '#aaa396', 0.02, 'stone');
+      ground(Y, -80, -depth - 70, 80, 9, '#b4ada0', 0.02, 'gravel');
+      ground(Y, -80, 9, 80, 19, '#66686c', 0.022, 'asphalt');
+      ground(Y, -80, 19, 80, 70, '#aaa396', 0.02, 'gravel');
       for (let x = -70; x < 70; x += 6) Y.box(x, 13.94, x + 3, 14.06, 0.022, 0.028, '#d9b343', { bare: true });
       for (let i = 0; i < 900; i++) { const x = between(-30, 30), o = between(-depth - 25, 8.6); if (x > -hw - 0.2 && x < hw + 0.2 && o > -depth - 0.2 && o < 0.2) continue; Y.box(x, o, x + between(0.04, 0.11), o + between(0.04, 0.11), 0.02, 0.04, rand() < 0.5 ? '#948d81' : '#cac3b6', { bare: true }); }
       slab(Y, (drive ? drive.a : walkAt.a) - 2, drive ? drive.from : walkAt.from, (drive ? drive.a : walkAt.a) + 2, 9);

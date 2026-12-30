@@ -60,6 +60,77 @@
       }
       return seen / 25.0;
     }
+    /* Outdoor surfaces, worked out where they lie, so they never repeat. Each comes back as a tint about 1, and its
+       finer grain fades as it gets too small to see, so nothing sparkles far off. */
+    float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float vn(vec2 p) {
+      vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float near(float size, float foot) { return clamp(size / max(foot, 1e-5) * 0.8 - 0.3, 0.0, 1.0); }
+    vec3 land(float m, vec2 p, float foot, vec3 n) {
+      vec3 c = vec3(1.0);
+      if (m == 32.0) { // lawn: patches of deeper and yellower green, clumps, blades leaning every way, straw
+        float patch_ = vn(p * 0.23) * 0.6 + vn(p * 1.3) * 0.4;
+        c = mix(vec3(0.87, 0.93, 0.83), vec3(1.11, 1.07, 0.95), smoothstep(0.2, 0.8, patch_));
+        c *= 1.0 + (vn(p * 7.0) - 0.5) * 0.34 * near(0.14, foot) + (vn(p * 2.7 + 9.0) - 0.5) * 0.14;
+        vec2 q = vec2(p.x * 0.87 + p.y * 0.5, p.y * 0.87 - p.x * 0.5), r = vec2(p.x * 0.34 - p.y * 0.94, p.x * 0.94 + p.y * 0.34);
+        float blade = max(vn(q * vec2(120.0, 26.0)), vn(r * vec2(110.0, 24.0) + 3.0));
+        float fine = near(0.016, foot), mid = near(0.05, foot);
+        c *= 1.0 + (blade - 0.64) * 1.05 * fine;
+        c *= 1.0 + (max(vn(q * vec2(42.0, 13.0)), vn(r * vec2(38.0, 11.0))) - 0.64) * 0.5 * mid;
+        c = mix(c, vec3(1.35, 1.2, 0.8), smoothstep(0.74, 0.9, vn(q * vec2(30.0, 9.0) + 21.0)) * 0.65 * mid);
+        c *= 1.0 - 0.14 * smoothstep(0.68, 0.82, vn(p * 3.3 + 5.0));
+      } else if (m == 33.0) { // asphalt: stones in tar, patched shades, the odd crack
+        c = vec3(1.0 + (vn(p * 0.45) - 0.5) * 0.2 + (vn(p * 4.0) - 0.5) * 0.14 * near(0.25, foot));
+        float grit = h2(floor(p * 65.0));
+        c *= 1.0 + ((grit - 0.5) * 0.5 + step(0.93, grit) * 0.45) * near(0.015, foot);
+        c *= 1.0 + (vn(p * 22.0) - 0.5) * 0.24 * near(0.045, foot);
+        float a = vn(p * 0.8) + vn(p * 2.6) * 0.35;
+        c *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.014, abs(a - 0.72))) * step(0.56, vn(p * 0.17 + 4.0)) * near(0.03, foot);
+      } else if (m == 34.0) { // concrete: broom marks, pitting and weather stains
+        c = vec3(1.0 + (vn(p * 0.7) - 0.5) * 0.14 + (vn(p * 6.0) - 0.5) * 0.09 * near(0.17, foot));
+        c *= 1.0 + (h2(floor(p * 110.0)) - 0.5) * 0.2 * near(0.009, foot) + (vn(vec2(p.x * 150.0, p.y * 4.0)) - 0.5) * 0.14 * near(0.008, foot);
+        c *= mix(vec3(1.0), vec3(0.94, 0.93, 0.91), smoothstep(0.6, 0.95, vn(p * 1.2 + 3.0) * 0.75 + vn(p * 4.0) * 0.25));
+        c *= 1.0 - 0.3 * smoothstep(0.82, 0.92, vn(p * 38.0 + 7.0)) * near(0.03, foot);
+      } else if (m == 35.0) { // asphalt shingles: staggered tabs, each its own shade, shadowed by the course above
+        float slope = length(n.xz);
+        vec2 t = slope > 0.02 ? vec2(-n.z, n.x) / slope : vec2(1.0, 0.0);
+        float u = dot(p, t), v = where.y / max(slope, 0.25);
+        float row = floor(v / 0.14), f = fract(v / 0.14), along = u / 0.3 + h2(vec2(row, 3.0)) * 5.0;
+        float shade_ = near(0.12, foot);
+        c = vec3(1.0 + (h2(vec2(floor(along), row)) - 0.5) * 0.42 * shade_ + (vn(vec2(u, v) * 0.9) - 0.5) * 0.14);
+        c *= 1.0 - (0.42 * (1.0 - smoothstep(0.0, 0.24, f)) + 0.24 * step(fract(along), 0.045)) * shade_;
+        c *= 1.0 + (h2(floor(vec2(u, v) * 85.0)) - 0.5) * 0.42 * near(0.012, foot);
+      } else if (m == 36.0) { // lap siding: each board throws a shadow on the one below, its grain running along
+        float u = p.x + where.z * step(0.5, abs(n.x)), f = fract((where.y - 0.43) / 0.19), shade_ = near(0.11, foot);
+        c = vec3(1.0 + (0.07 * (0.5 - f) - 0.3 * smoothstep(0.83, 1.0, f) + 0.1 * (1.0 - smoothstep(0.0, 0.08, f))) * shade_);
+        c *= 1.0 + (vn(vec2(u * 4.0, where.y * 70.0)) - 0.5) * 0.11 * near(0.015, foot) + (vn(vec2(u * 0.6, where.y * 1.5)) - 0.5) * 0.06;
+      } else if (m == 37.0) { // turned earth: clods, damper patches and pebbles
+        float patch_ = vn(p * 0.3) * 0.65 + vn(p * 1.5) * 0.35;
+        c = mix(vec3(0.76, 0.72, 0.7), vec3(1.2, 1.16, 1.09), smoothstep(0.2, 0.8, patch_));
+        float clod = vn(p * 6.0);
+        c *= 1.0 + (clod - 0.5) * 0.45 * near(0.16, foot) + (vn(p * 19.0) - 0.5) * 0.34 * near(0.05, foot);
+        c *= 1.0 + (step(0.9, h2(floor(p * 24.0))) * 0.4 - step(0.93, h2(floor(p * 17.0) + 3.0)) * 0.3) * near(0.042, foot);
+      } else if (m == 38.0) { // gravel: separate stones with dark between them
+        vec2 g = p * 22.0, i = floor(g), f = fract(g);
+        float d1 = 9.0, d2 = 9.0, id = 0.0;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+          vec2 o = vec2(float(x), float(y)), at = o + vec2(h2(i + o), h2(i + o + 19.0)) - f;
+          float d = dot(at, at);
+          if (d < d1) { d2 = d1; d1 = d; id = h2(i + o + 41.0); } else if (d < d2) d2 = d;
+        }
+        c = vec3(1.0) + (mix(vec3(0.66, 0.64, 0.62), vec3(1.34, 1.31, 1.25), id) * mix(0.62, 1.06, smoothstep(0.02, 0.32, d2 - d1)) - 1.0) * near(0.045, foot);
+        c *= 1.0 + (vn(p * 0.5) - 0.5) * 0.2 + (vn(p * 4.0) - 0.5) * 0.12;
+      } else if (m == 39.0) { // snow: soft blue hollows and a few glints
+        c = mix(vec3(0.91, 0.94, 0.99), vec3(1.04), smoothstep(0.25, 0.75, vn(p * 0.55) * 0.65 + vn(p * 2.4) * 0.35));
+        c *= 1.0 + (vn(p * 17.0) - 0.5) * 0.07 * near(0.06, foot) + step(0.985, h2(floor(p * 90.0))) * 0.12 * near(0.011, foot);
+      } else if (m == 40.0) { // a crop field: drilled rows, ripening unevenly
+        c = mix(vec3(0.84, 0.88, 0.8), vec3(1.14, 1.08, 0.94), smoothstep(0.2, 0.8, vn(p * 0.09) * 0.6 + vn(p * 0.5) * 0.4));
+        c *= 1.0 + sin(p.x * 7.0 + vn(p * 0.8) * 2.0) * 0.1 * near(0.45, foot) + (vn(p * 9.0) - 0.5) * 0.3 * near(0.11, foot);
+      }
+      return c;
+    }
     void main() {
       if (clipOn > 0.5 && dot(clipPlane.xyz, where) + clipPlane.w < 0.004) discard;
       if (plain > 0.5 || finish < 0.5) {
@@ -202,16 +273,18 @@
         float det = dot(px, r1);
         if (abs(det) > 1e-12) n = normalize(abs(det) * n - sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2) * 3.0);
       }` : ''}
+      vec3 grain = vec3(1.0);
+      if (m > 31.5) grain = land(m, where.xz, ${derivatives ? 'length(fwidth(where))' : 'length(eyeAt - where) * 0.0016'}, n);
       bool glass = stuff < 0.5 && shade.a < 0.999;
       if (glass) gloss = 0.95;
       float metal = m == 6.0 ? 1.0 : 0.0;
       float rough = clamp(1.0 - gloss, 0.06, 0.92);
-      vec3 base = pow(albedo, vec3(2.2)) * tone;
+      vec3 base = pow(albedo * grain, vec3(2.2)) * tone;
       float ndl = max(dot(n, sunDir), 0.0), ndv = max(dot(n, toEye), 0.0);
       float sun = ndl * lit(ndl);
       if (sketch > 0.5 && !glass) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
         float lightv = 0.73 + 0.19 * sun + 0.08 * (n.y * 0.5 + 0.5);
-        vec3 flat1 = min(vec3(1.0), albedo * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13);
+        vec3 flat1 = min(vec3(1.0), albedo * grain * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13);
         flat1 = mix(flat1, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where))); // the ground outside melts into the sky
         gl_FragColor = vec4(flat1, shade.a < 0.999 ? 1.0 : (m == 11.0 ? 0.98 : (m == 23.0 ? 0.962 : 1.0)));
         return;

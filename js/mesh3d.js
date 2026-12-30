@@ -40,6 +40,8 @@
     [C.rug]: 'rug', '#7a5a43': 'grain', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'veined', [C.brass]: 'metal', '#ae916d': 'grain', [C.leather]: 'leather', [C.charcoal]: 'motif', [C.moss]: 'wave',
   };
   const matName = (hex) => MAT_OF[String(hex).toLowerCase()];
+  // the ground, roofs and walls outdoors, each with a texture of its own
+  Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40 });
   const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
 
   /* ---------- the colour areas of a piece ---------- */
@@ -435,14 +437,14 @@
       for (const i of ribs) for (let r = 0; r + 1 < rings.length; r++) edge(pen, rings[r][i].p, rings[r + 1][i].p);
     }
     /* A flat leaf, its outline inked; seen from both sides. */
-    function leaf(points, colour) {
+    function leaf(points, colour, inked = true) {
       const [dyed, dyedMat] = dye(colour, 'leaves');
       const c = rgb(dyed), shade = 1 + matId(dyed, dyedMat);
       const centre = [0, 1, 2].map((k) => points.reduce((s, v) => s + v.p[k], 0) / points.length);
       points.forEach((v, i) => {
         const w = points[(i + 1) % points.length];
         for (const p of [centre, v.p, w.p]) solid.push(p[0], p[1], p[2], 0, 1, 0, c[0], c[1], c[2], shade);
-        edge(lines, v.p, w.p);
+        if (inked) edge(lines, v.p, w.p);
       });
     }
     const stroke = (a, b) => edge(lines, a, b); // one outline on its own, between two points in space
@@ -476,11 +478,11 @@
       });
     };
     /* A flat face with corners anywhere in space, such as a pitched ceiling; its edges are drawn. */
-    api.quad = (pts, colour, alpha = 1, up = false, inked = true) => {
+    api.quad = (pts, colour, alpha = 1, up = false, inked = true, mat) => {
       const [a, b, c] = pts, p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], l = Math.hypot(...n) || 1;
       const nn = n.map((x) => (x / l) * ((up ? n[1] < 0 : n[1] > 0) ? -1 : 1)); // ceilings face down, roofs up
-      for (let i = 1; i + 1 < pts.length; i++) tri(alpha < 1 ? clear : solid, pts[0], pts[i], pts[i + 1], nn, rgb(colour), alpha < 1 ? alpha : 1 + matId(colour));
+      for (let i = 1; i + 1 < pts.length; i++) tri(alpha < 1 ? clear : solid, pts[0], pts[i], pts[i + 1], nn, rgb(colour), alpha < 1 ? alpha : 1 + matId(colour, mat));
       if (inked) pts.forEach((x, i) => edge(alpha < 1 ? clearLines : lines, x, pts[(i + 1) % pts.length]));
     };
     api.line3 = (a, b) => edge(lines, a, b);
