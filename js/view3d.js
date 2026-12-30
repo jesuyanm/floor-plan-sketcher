@@ -437,7 +437,7 @@ void main() {
     let gl = null, sky = null, ground = null, post = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
     const orbit = { target: [0, 0, 0], turn: 0, tilt: 0.85, far: 10 };
     /* Standing inside the plan: a spot on the floor, which way you face, and how high your eyes are. */
-    const eye = { x: 0, z: 0, yaw: 0, pitch: 0, height: 1.55 };
+    const eye = { x: 0, z: 0, yaw: 0, pitch: 0, height: 1.55, foot: 0, lift: 0 }; // foot: the step stood on; lift follows it smoothly
     let mode = 'orbit', tour = null, held = {}, last = 0, running = false;
     /* At eye level you can follow a person walking about (default) or see through their eyes. */
     let follow = false; // eye level means through your own eyes unless asked otherwise
@@ -506,11 +506,17 @@ void main() {
       return { target: [focus.x - bx, aim, focus.z - bz], turn: eye.yaw, tilt: Math.atan2(high - aim, level), far: Math.hypot(high - aim, level), near: 0.1, end: 400, fov: 0.6 };
     }
     const firstPerson = () => ({ target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.52 });
-    const camera = () => (mode === 'eye' && follow
-      ? behind()
-      : mode === 'eye'
-      ? firstPerson()
-      : orbit);
+    let liftedAt = 0;
+    const raised = (cam) => ({ ...cam, target: [cam.target[0], cam.target[1] + eye.lift, cam.target[2]] });
+    const camera = () => {
+      if (mode !== 'eye') return orbit;
+      // the view rises and falls with the stairs rather than jolting a step at a time
+      const now = performance.now(), dt = Math.min(0.1, (now - liftedAt) / 1000);
+      liftedAt = now;
+      eye.lift += (eye.foot - eye.lift) * Math.min(1, dt * 12);
+      if (Math.abs(eye.foot - eye.lift) > 0.004) redraw(); else eye.lift = eye.foot;
+      return raised(follow ? behind() : firstPerson());
+    };
 
     const SUN = unit([0.7, 0.8, 0.45]);
     const SHADOW_SIZE = 2048;
@@ -817,6 +823,7 @@ void main() {
       walk.lx = eye.x; walk.lz = eye.z;
       if (moved > 1e-4) { walk.phase += moved * 4.2; walk.amp = Math.min(0.65, walk.amp + 0.25); } else walk.amp = 0;
       figure = window.Walker.build({ x: eye.x, z: eye.z }, { height: eye.height / 0.94, phase: walk.phase, amp: walk.amp, yaw: heading, who });
+      if (eye.lift) for (const data of [figure.solid, figure.clear]) for (let i = 1; i < data.length; i += 10) data[i] += eye.lift; // up on the stairs
       gl.bindBuffer(gl.ARRAY_BUFFER, buffers.walker); gl.bufferData(gl.ARRAY_BUFFER, figure.solid, gl.DYNAMIC_DRAW);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffers.walkerClear); gl.bufferData(gl.ARRAY_BUFFER, figure.clear, gl.DYNAMIC_DRAW);
     }
@@ -1175,8 +1182,19 @@ void main() {
       const x = eye.x + -Math.sin(eye.yaw) * ahead + Math.cos(eye.yaw) * aside;
       const z = eye.z + -Math.cos(eye.yaw) * ahead - Math.sin(eye.yaw) * aside;
       // a wall stops you, and you slide along it, however big the step
-      const [to, on] = mesh.walk ? mesh.walk.move(eye.x, eye.z, x, z, 0.12) : [x, z];
-      Object.assign(eye, { x: to, z: on });
+      const [to, on, foot] = mesh.walk ? mesh.walk.move(eye.x, eye.z, x, z, 0.12, eye.foot) : [x, z, 0];
+      Object.assign(eye, { x: to, z: on, foot });
+      // at the head or the foot of a flight the next floor takes over, and heights are measured from it
+      const walk3 = mesh.walk;
+      if (walk3 && options.onFloor) {
+        const lowest = Math.min(0, ...walk3.treads.map((t) => t.y));
+        const way = walk3.up > 0 && foot >= walk3.up - 0.03 ? 1 : walk3.down > 0 && foot < -0.05 && foot <= Math.max(lowest, -walk3.down) + 0.3 ? -1 : 0;
+        if (way) {
+          const by = way > 0 ? walk3.up : -walk3.down;
+          eye.foot -= by; eye.lift -= by;
+          options.onFloor(way);
+        }
+      }
       redraw();
     }
     const SPEED = 1.4; // a walking pace, metres a second
@@ -1230,6 +1248,7 @@ void main() {
     function stand(high, at) {
       walk.lx = null;
       if (high > 0) eye.height = high;
+      eye.foot = eye.lift = 0;
       if (at) { stopMoving(); Object.assign(eye, { x: at.x, z: at.z, yaw: at.yaw, pitch: 0 }); mode = 'eye'; } // looking straight ahead
       else if (mode !== 'eye') {
         const first = (mesh.spots && mesh.spots[0]) || [(mesh.min[0] + mesh.max[0]) / 2, (mesh.min[2] + mesh.max[2]) / 2];

@@ -1778,7 +1778,7 @@
   const CEILINGS = ['flat', 'tray', 'coffered', 'diamond', 'beams', 'panelled', 'boards', 'rose', 'gable', 'none'];
   const OUTSIDE = ['grass', 'deck', 'water'];
   /* How a room is roofed inside: its own choice, else flat indoors and open to the sky outdoors. */
-  const ceilingOf = (el, kind) => (CEILINGS.includes(el.ceiling) ? el.ceiling : OUTSIDE.includes(kind) ? 'none' : 'flat');
+  const ceilingOf = (el) => (CEILINGS.includes(el.ceiling) ? el.ceiling : 'flat'); // every room has one until None is picked
   const without = (pts) => pts.filter((p, i) => G.dist(p, pts[(i + 1) % pts.length]) > 1e-6);
 
   /* The parts of a line from `a` along `u` that lie inside a polygon, as [from, to] distances. */
@@ -2176,7 +2176,7 @@
   /* ---------- the whole plan ---------- */
 
   /* `elements` are those to show, `usual` the project's wall thickness. */
-  function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0, flights = [] } = {}) {
+  function build(elements, { height = 2.4, usual = W.DEFAULT, slab = 0.08, holes = [], rims = holes, above = [], under = false, upper = null, open = [], shaft = 0, flights = [], lids = [], lidTop = 0 } = {}) {
     const b3 = builder(), up = builder();
     elements = Kitchen.flush(elements); // cabinets nearly in line are drawn flush
     const met = Kitchen.joins(elements, height); // which cabinets share a countertop, and where a sink is set in one
@@ -2262,6 +2262,15 @@
       b3.line(p, q, -shaft);
     }
     for (const step of wells) b3.prism(step, -shaft - 0.04, -shaft - 0.02, C.ground, { flat: true, bare: true });
+    // over stairs that climb to nothing drawn, the well is walled and closed, so no sky shows; part of the ceiling
+    for (const [p, q] of outlineOf(lids)) {
+      const u = G.unit(G.sub(q, p)), n = { x: -u.y * 0.02, y: u.x * 0.02 };
+      const out = inAny(G.add(G.mid(p, q), n), lids) ? G.mul(n, -1) : n;
+      up.prism([p, q, G.add(q, out), G.add(p, out)], height, lidTop, C.wall, { bare: true });
+      up.line(p, q, height);
+      up.line(p, q, lidTop);
+    }
+    for (const step of lids) up.prism(step, lidTop, lidTop + 0.02, C.ceiling, { flat: true, bare: true });
     b3.face = null;
     for (const el of openings) { b3.pane = el.glass || ''; filling(b3, el, height, hostOf(el, elements, usual)); }
     b3.pane = '';
@@ -2390,11 +2399,23 @@
     return !!b3.sawTop;
   }
 
+  /* The steps of these flights as places to stand: each one's outline on the plan and its height off the floor
+     being walked. `from` is the height of the floor they stand on; `climb` what a flight going up there rises. */
+  function treadsOf(elements, from, climb) {
+    return elements.filter((el) => el.type !== 'room' && el.c && St && St.is(el)).flatMap((el) => {
+      const plan = St.layout(climb > 0 && !(el.tall > 0) && !(el.stair && el.stair.down) ? { ...el, tall: climb } : el);
+      const flip = el.flip ? -1 : 1, cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
+      const foot = from - (el.stair && el.stair.down ? plan.height : 0);
+      return plan.steps.map((s) => ({ y: foot + s.k * plan.rise, ring: s.poly.map((p) => ({ x: el.c.x + p.x * flip * cos - p.y * sin, y: el.c.y + p.x * flip * sin + p.y * cos })) }));
+    });
+  }
+
   /* Several floors, one above another. The floor being drawn sits at height 0, so walking works on it.
-     `show` is 'this' floor, 'up' to this floor, or 'all'. `seen(floor)` gives a floor's visible elements. */
-  function stack(floors, { current, show = 'up', usual, seen = (f) => f.elements } = {}) {
+     `show` is 'this' floor, 'up' to this floor, or 'all'. `seen(floor)` gives a floor's visible elements.
+     `peek` adds the floor above, to be looked up into from inside. */
+  function stack(floors, { current, show = 'up', usual, peek = false, seen = (f) => f.elements } = {}) {
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
-    const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here));
+    const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here) || (peek && Math.abs(i - here) === 1));
     const many = floors.length > 1, parts = [];
     let mine = null;
     for (const i of shown) {
@@ -2407,7 +2428,12 @@
       const next = floors[i + 1], over = next ? seen(next) : [];
       const below = i > 0 ? seen(floors[i - 1]).filter((e) => e.c && St.is(e) && !(e.stair && e.stair.down))
         .map((el) => ({ el, climb: Fl.climbIn(floors, floors[i - 1].id) })) : [];
-      const built = build(elements, { height: floor.height, usual, flights: below,
+      // stair openings in this ceiling with no room shown over them
+      const rooms = next && shown.includes(i + 1) ? over.filter((e) => e.type === 'room').map((e) => M.ring(e)) : [];
+      const lids = i < here ? [] : closeUp([...stairHoles(elements, false), ...stairHoles(over, true)], flatExtensions(over))
+        .filter((ring) => { const mid = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length }; return !rooms.some((r) => within(mid, r)); });
+      const lidTop = floor.height + (next ? Fl.slabOf(next) + next.height : Fl.SLAB.upper + floor.height);
+      const built = build(elements, { height: floor.height, usual, flights: below, lids, lidTop,
         holes: [...cuts, ...voids.flatMap((r) => triangulate(r))], rims: [...cuts, ...voids], open: voids,
         above: ((below) => closeUp(below, flatExtensions(over, below)))([...stairHoles(elements, false), ...voidHoles(over), ...stairHoles(over, true)]),
         upper: next ? { slab: Fl.slabOf(next), height: next.height, covered: (room) => {
@@ -2426,6 +2452,22 @@
       }
     }
     St.setCeiling(Fl.climbIn(floors, floors[here].id), Fl.dropIn(floors, floors[here].id));
+    // the stairs to be walked from this floor: its own, the ones arriving from below and any coming down from above
+    const rise = (i) => at[i] - at[here], steps = mine.walk.treads;
+    steps.length = 0;
+    steps.push(...treadsOf(seen(floors[here]), 0, Fl.climbIn(floors, floors[here].id)));
+    if (here > 0) {
+      St.setCeiling(Fl.climbIn(floors, floors[here - 1].id), Fl.dropIn(floors, floors[here - 1].id));
+      steps.push(...treadsOf(seen(floors[here - 1]).filter((e) => !(e.stair && e.stair.down)), rise(here - 1), Fl.climbIn(floors, floors[here - 1].id)));
+    }
+    if (floors[here + 1]) {
+      St.setCeiling(Fl.climbIn(floors, floors[here + 1].id), Fl.dropIn(floors, floors[here + 1].id));
+      steps.push(...treadsOf(seen(floors[here + 1]).filter((e) => e.stair && e.stair.down), rise(here + 1)));
+    }
+    St.setCeiling(Fl.climbIn(floors, floors[here].id), Fl.dropIn(floors, floors[here].id));
+    // the floors that can be walked to, and how far up or down each is
+    mine.walk.up = floors[here + 1] ? rise(here + 1) : 0;
+    mine.walk.down = here > 0 ? -rise(here - 1) : 0;
     const join = (key, list = parts) => {
       const out = new Float32Array(list.reduce((n, p) => n + p.built[key].length, 0));
       let from = 0;

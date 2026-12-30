@@ -2692,7 +2692,7 @@
   $('three-doors').addEventListener('click', () => {
     allDoors($('three-doors').textContent === 'Open all doors');
     doorsLabel();
-    three.show(model3d(), true);
+    put3d(true);
   });
 
   /* The selected doors that can be set together: all of one kind of measure. */
@@ -7362,8 +7362,13 @@
   const climb = () => Fl.climb(state, wallHeight()); // how far a staircase here has to go
   const drop = () => Fl.drop(state, wallHeight()); // and how far one going down has to drop
   const SHOW_KEY = 'floorplan.floorshow.v1';
+  let inEye = false, shownMesh = null; // standing inside, the floor above is built too
+  function put3d(keep) {
+    shownMesh = model3d();
+    three.show(shownMesh, keep);
+  }
   function model3d() {
-    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness };
+    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye };
     const floors = preview ? previewFloors() : floorsNow(), key = JSON.stringify([floors, state.layers, options]);
     if (lastBuilt.key !== key) lastBuilt = { key, mesh: window.Mesh3D.stack(floors, { ...options, seen: (f) => M.visibleElements(f) }) };
     return lastBuilt.mesh;
@@ -7382,6 +7387,8 @@
     $('three-height').value = near[1];
     $('three-show-row').hidden = state.floors.length < 2;
     $('three-show').value = localStorage.getItem(SHOW_KEY) || 'up';
+    levelButtons();
+    inEye = false;
     $('three').showModal();
     // a big plan takes a moment to build, so the window and its notice are put on screen first
     $('three-wait').hidden = false;
@@ -7398,7 +7405,7 @@
       setLook(saved);
       $('three-ceiling').value = localStorage.getItem(CEILING_KEY) || 'inside';
       three.ceilings($('three-ceiling').value);
-      three.show(model3d());
+      put3d();
       if (!state.person) standAtStart();
       showView('house'); // needs the model, to know how big the house is; also the view to step back to
       if (state.person && !preview) showView('eye');
@@ -7417,15 +7424,53 @@
   });
   $('three-show').addEventListener('change', (e) => {
     localStorage.setItem(SHOW_KEY, e.target.value);
-    three.show(model3d());
+    put3d();
     showView('house');
+    levelButtons();
   });
+  /* One button for each level, and one for the whole stack. */
+  function levelButtons() {
+    const seg = $('three-levels'), floors = preview ? [] : floorsNow(), all = $('three-show').value === 'all';
+    seg.hidden = floors.length < 2;
+    const button = (text, on, id) => {
+      const b = control('button', { type: 'button', textContent: text });
+      b.setAttribute('aria-pressed', String(on));
+      b.addEventListener('click', () => showLevel(id));
+      return b;
+    };
+    seg.replaceChildren(...floors.map((f) => button(f.name.replace(/ floor$/i, ''), !all && f.id === (state.floor || Fl.GROUND), f.id)), button('All levels', all, null));
+  }
+  /* Looks at another level: it becomes the floor being drawn, so it can be walked through and edited. */
+  function showLevel(id) {
+    if ($('three-edit').getAttribute('aria-pressed') === 'true') $('three-edit').click();
+    const inside = three.inside(), view = $('three').querySelector('[data-view][aria-pressed="true"]').dataset.view;
+    leaveInside(); // remembers where they stood
+    if (!id) $('three-show').value = 'all';
+    else {
+      if (id !== (state.floor || Fl.GROUND)) goFloor(Fl.switchTo(state, id, wallHeight()));
+      if ($('three-show').value === 'all') $('three-show').value = 'up';
+    }
+    localStorage.setItem(SHOW_KEY, $('three-show').value);
+    heightChoice();
+    levelButtons();
+    put3d();
+    if (inside && id) {
+      // somewhere with a floor under their feet on this level
+      const at = state.person;
+      if (!at || !visible().some((e) => e.type === 'room' && G.pointInPolygon(at, M.ring(e)))) standAtStart();
+      showView('eye');
+    } else showView(id ? view === 'eye' ? 'house' : view : 'house');
+  }
+  function heightChoice() {
+    const near = HEIGHTS[state.units].reduce((best, c) => (Math.abs(c[1] - wallHeight()) < Math.abs(best[1] - wallHeight()) ? c : best));
+    $('three-height').value = near[1];
+  }
   $('three-height').addEventListener('change', (e) => {
     state.wallHeight = Number(e.target.value);
     // what hangs from the ceiling moves up or down with it
     state.elements = state.elements.map((el) => (el.hung ? { ...el, lift: Math.max(0, +(wallHeight() - heightOf(el)).toFixed(3)) } : el.reach ? reaching(el) : keepStair(el)));
     save();
-    three.show(model3d(), true);
+    put3d(true);
   });
   const STYLE_KEY = 'floorplan.style3d.v1';
   const pressed = (attribute, value) => {
@@ -7493,6 +7538,8 @@
   $('three').addEventListener('close', leaveInside);
   /* The button filled in is always the view on screen. Tapping it again puts the camera back. */
   function showView(name) {
+    inEye = name === 'eye';
+    if (model3d() !== shownMesh) put3d(true);
     if (name === 'eye') {
       pressed('view', 'eye');
       goInside(state.person && { x: state.person.x, z: state.person.y, yaw: state.person.yaw });
@@ -7570,6 +7617,17 @@
   /* ---------- changing things in the 3D view ---------- */
 
   const editHooks = {
+    // walked to the head or foot of a flight: that floor becomes the one stood on
+    onFloor: (way) => {
+      const floors = floorsNow(), next = floors[floors.findIndex((f) => f.id === (state.floor || Fl.GROUND)) + way];
+      if (!next || preview) return;
+      state.person = { x: three.eye.x, y: three.eye.z, yaw: three.eye.yaw };
+      goFloor(Fl.switchTo(state, next.id, wallHeight()));
+      if ($('three-show').value === 'all') $('three-show').value = 'up';
+      heightChoice();
+      levelButtons();
+      put3d(true);
+    },
     onTap: (x, y) => edit3d && edit3d.tap(x, y),
     onGrab: (x, y) => edit3d && edit3d.grab(x, y),
     onPaint: () => edit3d && edit3d.painted(),
@@ -7718,7 +7776,7 @@
     },
     act: actInThree,
     moveTo: moveInThree,
-    rebuild: () => { if (three && $('three').open) three.show(model3d(), true); },
+    rebuild: () => { if (three && $('three').open) put3d(true); },
     mode: (on) => {
       if (on) { // only this floor can be changed, so it is the only one shown
         floorsShown = $('three-show').value;
@@ -7730,7 +7788,8 @@
         borrowInspector(false);
         if (floorsShown) $('three-show').value = floorsShown;
       }
-      three.show(model3d(), true);
+      levelButtons();
+      put3d(true);
     },
   });
 

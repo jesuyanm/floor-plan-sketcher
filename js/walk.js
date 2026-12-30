@@ -33,6 +33,22 @@
     });
   }
 
+  /* Stairs under a walker. `treads` are {ring, y}: a step's outline on the plan and its height off this floor.
+     Gives the height to stand at, on the spot (x, y), for someone now standing at `foot`, or null where they
+     cannot get to from there: a step too high to take, or the edge of an open stairwell. */
+  const STEP = 0.45, HEADROOM = 1.9;
+  const onRing = (ring, x, y) => ring.reduce((odd, a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    return (a.y > y) !== (b.y > y) && x < a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x) ? !odd : odd;
+  }, false);
+  function footing(treads, x, y, foot) {
+    const here = treads.filter((t) => onRing(t.ring, x, y)).map((t) => t.y);
+    // the floor itself, unless it is cut away for stairs going down, or a flight is too low to walk under
+    if (!here.some((h) => h < -0.05 || (h > 0.05 && h < HEADROOM))) here.push(0);
+    const best = here.sort((a, b) => Math.abs(a - foot) - Math.abs(b - foot))[0];
+    return best !== undefined && Math.abs(best - foot) <= STEP ? best : null;
+  }
+
   function make(elements, usual = 0.15) {
     const walls = M.wallSegments(elements).map((s) => ({ a: s.a, b: s.b, half: (s.t || usual) / 2 }));
     const doors = elements.filter((e) => THROUGH.includes(e.type) && e.a && e.b);
@@ -65,15 +81,19 @@
     /* Closer than `body` only if that is no closer than you already are, so nobody gets stuck in a wall. */
     const may = (x, y, nx, ny, body) => !wall(nx, ny, body) || gap(nx, ny, body) >= gap(x, y, body) - 1e-9;
     /* Where a step ends up: taken a little at a time so a long one cannot jump a wall, sliding along what it meets. */
-    const move = (x, y, tx, ty, body = BODY) => {
+    const move = (x, y, tx, ty, body = BODY, foot = 0) => {
+      const treads = out.treads;
+      // up or down the stairs the furniture is on another level; standing somewhere odd, any way out will do
+      const rises = (nx, ny) => (!treads.length ? 0 : footing(treads, nx, ny, foot) ?? (footing(treads, x, y, foot) === null ? foot : null));
       const n = Math.max(1, Math.ceil(Math.hypot(tx - x, ty - y) / 0.04)), dx = (tx - x) / n, dy = (ty - y) / n;
-      const can = (nx, ny) => may(x, y, nx, ny, body) && !bumps(x, y, nx, ny, body);
+      const can = (nx, ny) => may(x, y, nx, ny, body) && !(Math.abs(foot) < 0.5 && bumps(x, y, nx, ny, body)) && rises(nx, ny) !== null;
       for (let i = 0; i < n; i++) {
         if (can(x + dx, y + dy)) { x += dx; y += dy; } else if (dx && can(x + dx, y)) x += dx;
         else if (dy && can(x, y + dy)) y += dy;
         else break;
+        if (treads.length) foot = rises(x, y) ?? foot;
       }
-      return [x, y];
+      return [x, y, foot];
     };
     /* How far you get along a straight line before a wall. */
     const reach = (x, y, tx, ty, body = BODY) => {
@@ -87,6 +107,9 @@
       return long;
     };
     const solid = things.flatMap(parts);
+    const stairs = (e) => e.type === 'stairs' || e.style === 'lstairs' || e.style === 'winder';
+    // stairs are climbed, not bumped into; the walk-through still goes round them
+    const feet = things.filter((e) => !stairs(e)).flatMap(parts);
     /* How far inside a piece a spot is, counting your own width; 0 or less is clear of it. */
     const depth = (r, x, y, body) => {
       const dx = x - r.x, dy = y - r.y;
@@ -94,7 +117,7 @@
     };
     const thing = (x, y, body = BODY * 0.8) => solid.some((r) => depth(r, x, y, body) > 0);
     /* A step may not take you into a piece of furniture; someone already inside one can walk out. */
-    const bumps = (x, y, nx, ny, body) => solid.some((r) => depth(r, nx, ny, body) > 0 && !(depth(r, x, y, body) > 0));
+    const bumps = (x, y, nx, ny, body) => feet.some((r) => depth(r, nx, ny, body) > 0 && !(depth(r, x, y, body) > 0));
 
     const points = [...walls.flatMap((w) => [w.a, w.b]), ...things.map((e) => e.c)];
     if (!points.length) points.push({ x: -3, y: -3 }, { x: 3, y: 3 });
@@ -212,10 +235,11 @@
       return route;
     }
 
-    return { wall, thing, path, stops, move, reach };
+    const out = { wall, thing, path, stops, move, reach, treads: [] };
+    return out;
   }
 
-  const Walk = { make };
+  const Walk = { make, footing };
   if (typeof module !== 'undefined' && module.exports) module.exports = Walk;
   else root.Walk = Walk;
 })(this);
