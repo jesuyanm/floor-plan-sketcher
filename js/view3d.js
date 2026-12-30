@@ -1595,7 +1595,12 @@ void main() {
       return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / depth + 1) * (w / 2), (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / depth) * (h / 2)];
     };
 
-    return { ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
+    /* What is being looked at, for tracing a photograph of it. */
+    const shot = () => {
+      const cam = camera();
+      return { lists: mode === 'eye' ? [mesh.solid, mesh.ceiling || new Float32Array(0)] : [mesh.solid], lamps: mesh.lamps || [], ...frame(cam), fov: cam.fov || 0.35, sun: SUN, standing: mode === 'eye' };
+    };
+    return { shot, ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
       if (on && !follow) { heading = eye.yaw; Object.assign(focus, { x: eye.x, z: eye.z }); } else if (!on && follow) eye.yaw = heading; // look the way they were facing
       follow = !!on; walk.lx = null; shown = Infinity; close = false; redraw();
     } };

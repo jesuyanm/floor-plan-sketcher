@@ -7919,10 +7919,11 @@
     return { x: three.eye.x - Math.sin(three.eye.yaw) * 2, y: three.eye.z - Math.cos(three.eye.yaw) * 2 };
   }
   /* The 3D view as a picture, to keep or send: shared where the device can (iPad), downloaded otherwise. */
-  async function photoOfThree() {
+  async function photoOfThree(picture, kind) {
     if (!three) return;
-    three.paintNow(); // the drawing is only there to be read straight after it is made
-    const from = $('three-canvas'), sheet = document.createElement('canvas');
+    const traced = picture instanceof HTMLCanvasElement ? picture : null;
+    if (!traced) three.paintNow(); // the drawing is only there to be read straight after it is made
+    const from = traced || $('three-canvas'), sheet = document.createElement('canvas');
     sheet.width = from.width;
     sheet.height = from.height;
     const pen = sheet.getContext('2d');
@@ -7931,7 +7932,7 @@
     pen.drawImage(from, 0, 0);
     const url = sheet.toDataURL('image/png'); // not toBlob: iPad only shares while the tap still counts
     const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
-    const name = `${(projects.current().name || 'floor plan').replace(/[\\/:*?"<>|]+/g, ' ').trim()} 3D.png`;
+    const name = `${(projects.current().name || 'floor plan').replace(/[\\/:*?"<>|]+/g, ' ').trim()} ${traced ? kind : '3D'}.png`;
     const file = new File([bytes], name, { type: 'image/png' });
     const touch = window.matchMedia('(pointer: coarse)').matches;
     if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -7941,6 +7942,54 @@
     say('Picture saved.');
   }
   $('three-photo').addEventListener('click', photoOfThree);
+
+  /* A lifelike still of the 3D view, traced on this device. */
+  let tracing = null;
+  const stopTracing = () => { if (tracing) tracing.stop(); tracing = null; $('three-render-view').hidden = true; $('three-render-stage').replaceChildren(); };
+  /* The strip lights a kitchen has under its wall cupboards, which the live view does not draw. */
+  function underCabinets() {
+    const out = [];
+    for (const el of M.visibleElements(floorsNow().find((f) => f.id === state.floor))) {
+      if (!el.c || !/^(wallcab|glasscab|reededcab)$/.test(el.style || '')) continue;
+      const off = window.Mesh3D.offFloor(el, wallHeight());
+      if (!off || off.low < 0.9) continue;
+      const turn = el.angle || 0, count = Math.max(1, Math.round(el.w / 0.45));
+      for (let i = 0; i < count; i++) {
+        const along = ((i + 0.5) / count - 0.5) * el.w;
+        out.push([el.c.x + Math.cos(turn) * along, off.low - 0.04, el.c.y + Math.sin(turn) * along, 0.22]);
+      }
+    }
+    return out;
+  }
+  function renderPhoto() {
+    if (!three) return;
+    stopTracing();
+    const view = three.shot(), seen = $('three-canvas'), sheet = document.createElement('canvas');
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5, 1400 / seen.clientWidth, 1100 / seen.clientHeight);
+    sheet.width = Math.round(seen.clientWidth * scale);
+    sheet.height = Math.round(seen.clientHeight * scale);
+    const status = $('three-render-status'), started = Date.now();
+    status.textContent = 'Preparing the photo…';
+    $('three-render-save').disabled = true;
+    $('three-render-stage').append(sheet);
+    $('three-render-view').hidden = false;
+    requestAnimationFrame(() => setTimeout(() => {
+      if (!sheet.isConnected) return;
+      try {
+        tracing = window.Raytrace.start(sheet, { ...view, lamps: [...view.lamps, ...underCabinets()] }, (count, done, wrong) => {
+          $('three-render-save').disabled = false;
+          const took = Math.round((Date.now() - started) / 1000);
+          status.textContent = wrong || (done ? `Finished in ${took} seconds.` : `Clearing up: ${Math.round((count / 220) * 100)}% after ${took} seconds. You can save it at any point.`);
+        });
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    }, 30));
+  }
+  $('three-render').addEventListener('click', renderPhoto);
+  $('three-render-close').addEventListener('click', stopTracing);
+  $('three').addEventListener('close', stopTracing);
+  $('three-render-save').addEventListener('click', () => photoOfThree($('three-render-stage').querySelector('canvas'), 'photo'));
   let floorsShown = null;
   edit3d = window.Edit3D.create({
     view: () => three,

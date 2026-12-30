@@ -595,6 +595,7 @@
         <button type="button" data-look="lines" aria-pressed="false">Lines</button>
       </div>
       <button type="button" id="three-photo"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg> Save picture</button>
+      <button type="button" id="three-render" title="Make a lifelike picture of this view, on this device">Render photo</button>
       <button type="button" id="three-edit" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg> Edit</button>
       <button type="button" id="three-settings" aria-expanded="false" aria-controls="three-settings-row">Settings</button>
       <button type="button" id="three-close" class="primary">Back to plan</button>
@@ -614,6 +615,14 @@
         <label>Your height <select id="three-person"></select></label>
         <button type="button" id="three-tour" aria-pressed="false">Walk me through</button>
       </div>
+    </div>
+    <div class="three-render" id="three-render-view" hidden>
+      <div class="three-render-bar">
+        <p id="three-render-status" role="status"></p>
+        <button type="button" id="three-render-save" disabled>Save photo</button>
+        <button type="button" id="three-render-close" class="primary">Back to 3D</button>
+      </div>
+      <div id="three-render-stage"></div>
     </div>
     <div class="three-zoom" id="three-zoom">
       <button type="button" id="three-in" aria-label="Zoom in">+</button>
@@ -1380,6 +1389,7 @@
   <script src="js/openings.js"></script>
   <script src="js/walker3d.js"></script>
   <script src="js/view3d.js"></script>
+  <script src="js/raytrace.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/photo.js"></script>
   <script src="js/schedule.js"></script>
