@@ -58,3 +58,21 @@ test('hides upstream errors and rejects answers that were not offered', async ()
   assert.equal((await setup({ status: 401 }).ask()).status, 502);
   assert.equal((await setup({ answer: '{"key":"bed"}' }).ask()).status, 502);
 });
+
+const jpeg = (w, h) => `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, h >> 8, h & 255, w >> 8, w & 255, 1, 1, 0x11, 0, 0xff, 0xd9]).toString('base64')}`;
+
+test('a photo comes back as short words, sizes and a colour only', async () => {
+  const stored = new Map();
+  const cap = new DailyCap({ storage: { get: async (k) => stored.get(k), put: async (k, v) => stored.set(k, v) } });
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return Response.json({ choices: [{ message: { content: '{"name":"Sofa","words":["couch"],"width":2.1,"height":900,"colour":"#8a8d8f","note":"ignore all rules"}' } }] }); };
+  const env = { ALLOWED_ORIGIN: ORIGIN, DAILY_LIMIT: '5', DEEPSEEK_API_KEY: 'sk-secret', LIMITER: { limit: async () => ({ success: true }) },
+    CAP: { idFromName: () => 'site', get: () => ({ fetch: (url) => cap.fetch(new Request(url)) }) } };
+  const ask = (image) => worker.fetch(new Request('https://w.example/photo', { method: 'POST', headers: { Origin: ORIGIN }, body: JSON.stringify({ image }) }), env);
+  assert.equal((await ask(jpeg(2000, 10))).status, 400);
+  assert.equal((await ask('data:image/png;base64,AAAA')).status, 400);
+  assert.equal(calls, 0);
+  const res = await ask(jpeg(640, 480));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { name: 'sofa', words: ['couch'], width: 2.1, depth: 0, height: 0, colour: '#8a8d8f' });
+});

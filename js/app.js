@@ -4137,25 +4137,26 @@
   /* The model an item is drawn from, if any: a model of its own, or the real model that stands in for a built-in shape. */
   const shownModel = (entry) => (entry.picture ? { model: entry.model, picture: entry.picture } : entry.real ? { model: entry.real.model, picture: entry.real.picture } : null);
 
-  function placeItem(entry, at, waited = false) {
+  function placeItem(entry, at, waited = false, change = null) {
     if (entry.type === 'set' && !waited) { // fetch every model in it first, so heights and surfaces are known
       const wanted = [...new Set(L.build(entry, at, state.wallThickness).map((p) => p.model).filter((m) => m && !Mo.isLoaded(m)))];
       if (wanted.length) {
         say(`Fetching ${entry.name}…`);
-        Promise.all(wanted.map((m) => Mo.ensure(m).catch(() => null))).then(() => placeItem(entry, at, true));
+        Promise.all(wanted.map((m) => Mo.ensure(m).catch(() => null))).then(() => placeItem(entry, at, true, change));
         return;
       }
     }
     const shown = shownModel(entry);
     if (shown && !Mo.isLoaded(shown.model)) { // wait for the model to arrive, so it never shows as an empty box
       say(`Fetching ${entry.name}…`);
-      Mo.ensure(shown.model).then((m) => { if (m) placeItem(entry, at); else say(`${entry.name} could not be loaded. Check the connection and try again.`); });
+      Mo.ensure(shown.model).then((m) => { if (m) placeItem(entry, at, false, change); else say(`${entry.name} could not be loaded. Check the connection and try again.`); });
       return;
     }
     noteRecent(entry.name);
     if (entry.type === 'set') { placeSet(entry, at); return; }
     let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(at, 0.05)) });
     element = keepStair(element);
+    if (change) element = change(element);
     element = M.BOXED.includes(element.type) ? settle(element, visible(), 0, true) : E.snapToWall(element, visible(), 0.6);
     element = restOn(element, visible());
     // ceiling lights and fans hang from the ceiling, whatever the wall height
@@ -4182,10 +4183,11 @@
     const mesh = window.Mesh3D.build(parts, { height: 2.4, usual: state.wallThickness || 0.1 });
     if (!mesh.solid.length && !mesh.clear.length) return null;
     thumbGl.show(mesh, false, true);
+    thumbGl.orbit.far *= 1.07; // a little room round it, so long pieces are not cut off at the sides
     if (tilt) thumbGl.orbit.tilt = tilt;
     thumbGl.paintNow();
     const out = into || document.createElement('canvas');
-    if (!into) out.width = out.height = 112;
+    if (!into) out.width = out.height = 192;
     const c = out.getContext('2d');
     c.clearRect(0, 0, out.width, out.height);
     c.drawImage(thumbGlCanvas, 0, 0, out.width, out.height);
@@ -4275,23 +4277,58 @@
   /* Items drawn from a downloaded model have their pictures made ahead (tools/make_thumbs.js), so the library shows
      the real shape without fetching the model. If a picture is missing the older stand-in takes its place. */
   const pictureName = (entry) => `${entry.name} ${shownModel(entry).model}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  /* Trim a preview's blank margins, so the item fills its card. Never more than four times larger, or it goes soft. */
+  function framed(canvas) {
+    const w = canvas.width, h = canvas.height, c = canvas.getContext('2d');
+    const d = c.getImageData(0, 0, w, h).data;
+    let left = w, top = h, right = -1, bottom = -1;
+    for (let y = 0, i = 0; y < h; y++) {
+      for (let x = 0; x < w; x++, i += 4) {
+        // anything that is neither clear nor the paper colour in the corner
+        if (Math.abs(d[i + 3] - d[3]) < 12 && (d[i + 3] < 12 || Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) < 12)) continue;
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        bottom = y;
+      }
+    }
+    if (right < 0) return canvas;
+    const bw = right - left + 1, bh = bottom - top + 1, k = Math.min(4, (w * 0.92) / bw, (h * 0.92) / bh);
+    if (k < 1.05) return canvas;
+    const copy = control('canvas', { width: w, height: h });
+    copy.getContext('2d').drawImage(canvas, 0, 0);
+    if (d[3] < 12) c.clearRect(0, 0, w, h);
+    else { c.fillStyle = `rgb(${d[0]},${d[1]},${d[2]})`; c.fillRect(0, 0, w, h); }
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(copy, left, top, bw, bh, (w - bw * k) / 2, (h - bh * k) / 2, bw * k, bh * k);
+    return canvas;
+  }
+
   function madeThumbnail(entry, view) {
     const out = document.createElement('canvas');
-    out.width = out.height = 224;
+    out.width = out.height = 192;
     out.setAttribute('aria-hidden', 'true');
     const image = new Image();
-    image.onload = () => out.getContext('2d').drawImage(image, 0, 0, out.width, out.height);
-    image.onerror = () => out.replaceWith(thumbnail2d(entry));
+    image.onload = () => { out.getContext('2d').drawImage(image, 0, 0, out.width, out.height); framed(out); };
+    image.onerror = () => out.replaceWith(framed(thumbnail2d(entry, 96)));
     image.src = `models/thumbs/${pictureName(entry)}-${view}.webp`;
     return out;
   }
   const thumbnail = (entry) => {
     if (shownModel(entry)) return madeThumbnail(entry, libraryView === '3d' ? '3d' : 'top');
-    return (libraryView === '3d' && thumbnail3d(entry)) || thumbnail2d(entry);
+    const view = libraryView;
+    const make = () => framed((view === '3d' && thumbnail3d(entry)) || thumbnail2d(entry, 96));
+    if (entry.type !== 'set') return make();
+    // a set drawn before its models have arrived shows crossed-out boxes where they go: wait for them
+    const wanted = [...new Set(L.build(entry, { x: 0, y: 0 }).map((p) => p.model).filter((m) => m && !Mo.isLoaded(m)))];
+    if (!wanted.length) return make();
+    const out = control('canvas', { width: 192, height: 192, 'aria-hidden': 'true' });
+    Promise.all(wanted.map((m) => Mo.ensure(m).catch(() => null))).then(() => out.getContext('2d').drawImage(make(), 0, 0, out.width, out.height));
+    return out;
   };
 
-  function thumbnail2d(entry) {
-    const size = 56, out = document.createElement('canvas');
+  function thumbnail2d(entry, size = 56) {
+    const out = document.createElement('canvas');
     out.width = out.height = size * 2;
     if (shownModel(entry)) { // a model that ships with the app has its small plan view ready made
       const image = new Image();
@@ -4300,13 +4337,16 @@
         c.drawImage(image, (out.width - image.width * k) / 2, (out.height - image.height * k) / 2, image.width * k, image.height * k);
         const data = c.getImageData(0, 0, out.width, out.height);
         if (!shownModel(entry).toon && Mo.tone(entry.name, data.data)) c.putImageData(data, 0, 0);
+        if (size > 56) framed(out);
       };
       image.src = shownModel(entry).picture;
       out.setAttribute('aria-hidden', 'true');
       return out;
     }
     if (entry.type === 'set') {
-      const elements = L.build(entry, { x: 0, y: 0 }).map((part, i) => ({ id: `t${i}`, layer: 't', ...part, label: '' }));
+      // what hangs from the ceiling would be drawn over the furniture under it
+      const elements = L.build(entry, { x: 0, y: 0 }).filter((part) => !HANGS.test(part.item || ''))
+        .map((part, i) => ({ id: `t${i}`, layer: 't', ...part, label: '' }));
       const fit = (size - 4) / (Math.max(entry.w, entry.h) + 0.3);
       R.drawScene(out.getContext('2d'), { elements, layers: [{ id: 't', visible: true, opacity: 1 }], images: {}, units: 'm' },
         { x: size / 2, y: size / 2, scale: fit, dpr: 2 }, size, size, { grid: false });
@@ -4716,6 +4756,107 @@
     Mo.stage(m);
     paintImport();
   }
+  /* Add from a photo: the AI names what it sees, you pick the closest piece, and it takes the photo's size and colour. */
+  const Ph = window.Photo;
+  let photoSaid = Ph.tidy(null), photoAsk = null;
+  function photoChange(entry) {
+    const size = $('photo-size').checked ? Ph.sizeFor(entry, photoSaid) : {};
+    const colour = $('photo-colour').checked ? photoSaid.colour : '';
+    return (element) => {
+      let next = element;
+      if (M.BOXED.includes(next.type) && !window.Stairs.is(next)) {
+        next = { ...next, ...(size.w ? { w: size.w } : {}), ...(size.h && !next.round ? { h: size.h } : {}), ...(size.tall ? { tall: size.tall } : {}) };
+        if (next.round && size.w) next.h = size.w;
+        const kind = window.Redrawn.own(next) || (next.type === 'sofa' ? 'sofa' : next.style);
+        if (colour && window.Redrawn.SOFT.includes(kind)) next = { ...next, upholstery: colour }; // sofas and soft chairs: the cloth
+        else if (colour && next.style !== 'model' && window.Mesh3D) {
+          try {
+            const main = window.Mesh3D.colourAreas(next)[0];
+            if (main) next = P.patch(next, main.key, { fill: colour });
+          } catch (err) { console.warn(err); }
+        }
+      } else if (size.w && next.a && next.b) { // a door or window: as wide as in the photo
+        const mid = (next.a.x + next.b.x) / 2;
+        next = { ...next, a: { ...next.a, x: mid - size.w / 2 }, b: { ...next.b, x: mid + size.w / 2 } };
+      }
+      return next;
+    };
+  }
+  function photoChoices() {
+    const phrases = $('photo-what').value.trim() ? [$('photo-what').value, ...($('photo-what').value.toLowerCase() === photoSaid.name ? photoSaid.words : [])] : [];
+    const found = Ph.suggest(L.ITEMS.filter(L.listed), phrases, photoSaid);
+    $('photo-choices').replaceChildren(...found.map((entry) => {
+      const button = control('button', { type: 'button' });
+      const picture = thumbnail3d(entry);
+      if (picture) button.append(framed(picture));
+      button.append(control('span', { textContent: entry.name }));
+      button.addEventListener('click', () => {
+        const layer = activeLayer();
+        if (!layer.visible || layer.locked) { say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`); return; }
+        const change = photoChange(entry);
+        $('photo-add').close();
+        showLibrary(false);
+        placeItem(entry, centreOfView(), false, change);
+      });
+      return button;
+    }));
+    if (!found.length && phrases.length) $('photo-choices').replaceChildren(control('p', { textContent: 'Nothing in the library by that name. Try a simpler word.' }));
+  }
+  /* A copy of the photo small enough to send. */
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const address = URL.createObjectURL(file), image = new Image();
+      image.onload = () => {
+        const k = Math.min(1, 640 / Math.max(image.width, image.height));
+        const canvasCopy = control('canvas', { width: Math.max(1, Math.round(image.width * k)), height: Math.max(1, Math.round(image.height * k)) });
+        const ctx = canvasCopy.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvasCopy.width, canvasCopy.height);
+        ctx.drawImage(image, 0, 0, canvasCopy.width, canvasCopy.height);
+        URL.revokeObjectURL(address);
+        resolve(canvasCopy.toDataURL('image/jpeg', 0.82));
+      };
+      image.onerror = () => { URL.revokeObjectURL(address); reject(new Error('That file is not a picture this browser can read.')); };
+      image.src = address;
+    });
+  }
+  async function readPhoto(file) {
+    if (photoAsk) photoAsk.abort();
+    const mine = photoAsk = new AbortController();
+    photoSaid = Ph.tidy(null);
+    $('photo-what').value = '';
+    $('photo-choices').replaceChildren();
+    $('photo-preview').removeAttribute('src');
+    $('photo-status').textContent = 'Reading the photo…';
+    if (!$('photo-add').open) $('photo-add').showModal();
+    try {
+      const small = await shrinkPhoto(file);
+      if (mine.signal.aborted) return;
+      $('photo-preview').src = small;
+      if (!window.AI.enabled()) { $('photo-status').textContent = 'AI suggestions are off, so type what it is.'; return; }
+      $('photo-status').textContent = 'Looking at the photo…';
+      const said = Ph.tidy(await window.AI.photo(small, mine.signal));
+      if (mine.signal.aborted) return;
+      photoSaid = said;
+      if (!$('photo-what').value) $('photo-what').value = said.name;
+      const long = (m) => U.formatLength(m, state.units, state.precision);
+      const about = [said.width && `about ${long(said.width)} wide`, said.height && `${long(said.height)} tall`].filter(Boolean).join(', ');
+      $('photo-status').textContent = said.name ? `Looks like: ${said.name}${about ? `, ${about}` : ''}. Tap the closest one.` : 'Could not tell what it is. Type what it is.';
+      photoChoices();
+    } catch (err) {
+      if (!mine.signal.aborted) $('photo-status').textContent = `${err.message} Type what it is instead.`;
+    }
+  }
+  $('library-photo').addEventListener('click', () => $('photo-file').click());
+  $('photo-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) readPhoto(file);
+  });
+  $('photo-what').addEventListener('input', photoChoices);
+  $('photo-close').addEventListener('click', () => $('photo-add').close());
+  $('photo-add').addEventListener('close', () => { if (photoAsk) photoAsk.abort(); });
+
   $('library-import').addEventListener('click', () => $('library-file').click());
   $('library-file').addEventListener('change', async (e) => {
     const files = [...e.target.files];

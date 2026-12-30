@@ -278,6 +278,18 @@
     <p class="note" id="projects-status" role="status"></p>
   </dialog>
 
+  <dialog id="photo-add" class="sheet wide" aria-labelledby="photo-title">
+    <h2 id="photo-title">Add from a photo</h2>
+    <img id="photo-preview" alt="Your photo">
+    <p id="photo-status" role="status"></p>
+    <label>What is it? <input type="text" id="photo-what" maxlength="40" placeholder="sofa, vanity, fireplace…" autocomplete="off"></label>
+    <label class="row"><input type="checkbox" id="photo-size" checked> Use the size from the photo</label>
+    <label class="row"><input type="checkbox" id="photo-colour" checked> Use the colour from the photo</label>
+    <div id="photo-choices"></div>
+    <div class="actions"><button type="button" id="photo-close">Close</button></div>
+    <p class="note">With AI suggestions on, a small copy of the photo is sent to DeepSeek to name what is in it. Switch them off under Options to keep photos on this device. The size is a guess: check it before you rely on it.</p>
+  </dialog>
+
   <dialog id="setup" class="sheet" aria-labelledby="setup-title">
     <form id="setup-form" autocomplete="off">
       <h2 id="setup-title">New project</h2>
@@ -807,6 +819,8 @@
           <button type="button" id="library-2d" aria-pressed="true">2D</button>
           <button type="button" id="library-3d" aria-pressed="false">3D</button>
         </div>
+        <button type="button" id="library-photo" title="Take or choose a photo and add the closest piece">From a photo…</button>
+        <input type="file" id="photo-file" accept="image/*" hidden>
         <button type="button" id="library-import" title="Bring in an OBJ, glTF or GLB file from this iPad">Import 3D…</button>
         <input type="file" id="library-file" accept=".obj,.mtl,.gltf,.glb,.bin,.dae,.zip,.kmz" multiple hidden>
         <button type="button" id="library-close" aria-label="Close the library">&#215;</button>
@@ -1364,6 +1378,7 @@
   <script src="js/walker3d.js"></script>
   <script src="js/view3d.js"></script>
   <script src="js/ai.js"></script>
+  <script src="js/photo.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/electric.js"></script>
   <script src="js/checks.js"></script>
