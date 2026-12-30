@@ -301,7 +301,7 @@
   f('Plaster hood fireplace, Mediterranean', 'hoodfire', 1.9, 0.7, 'plaster fireplace|mediterranean fireplace|adobe fireplace');
   f('Plaster fireplace with a lit niche', 'nichefire', 1.8, 0.45, 'niche fireplace');
   f('Plaster fireplace, timber mantel and shelves', 'beamfire', 3.0, 0.6, 'timber mantel fireplace');
-  f('Plaster fireplace with mantel ledge and arched oak built-in', 'archbuiltin', 3.0, 0.55, 'arched built in fireplace|plaster fireplace with arch');
+  f('Plaster fireplace with mantel ledge and arched oak built-ins', 'archbuiltin', 4.3, 0.55, 'arched built in fireplace|plaster fireplace with arch');
   f('Fluted plaster fireplace with floating shelves', 'flutedshelves', 3.4, 0.55, 'fluted fireplace with shelves');
   f('Grey plaster fireplace with raised hearth and benches', 'benchfire', 3.6, 0.75, 'fireplace with benches|raised hearth fireplace');
   f('Framed plaster fireplace, electric', 'framefire', 1.6, 0.3, 'electric fireplace|moulded fireplace');

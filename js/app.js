@@ -2329,7 +2329,8 @@
     return ['wallcab', 'glasscab', 'kpantry', 'pantry', 'ktower', 'walloven', 'larder4', 'openlarder', 'larderwall', 'pantrywall', 'ovenwall', 'bookshelf', 'builtinshelves'].includes(el.style);
   };
   const RODS = ['mudwall', 'mudwardrobe', 'mudbench', 'wardrobe', 'mirrorrobe', 'closetlit', 'opencloset', 'kidwardrobe'];
-  const THINGS = ['mudwall', 'mudshelf', 'mudwardrobe', 'mudbench', 'mudlockers', 'closedlockers', 'shoewall', 'shoecupboard', 'broomcab', 'wardrobe', 'mirrorrobe', 'closetlit', 'opencloset', 'kidwardrobe'];
+  const THINGS = ['mudwall', 'mudshelf', 'mudwardrobe', 'mudbench', 'mudlockers', 'closedlockers', 'shoewall', 'shoecupboard', 'broomcab', 'wardrobe', 'mirrorrobe', 'closetlit', 'opencloset', 'kidwardrobe', 'archbuiltin', 'flutedshelves', 'benchfire', 'archshelves'];
+  const DRESSED = ['archbuiltin', 'flutedshelves', 'benchfire', 'archshelves']; // their things are ornaments, not clothes
   function refreshInside3(el) {
     const style = el && (el.type === 'wardrobe' ? 'wardrobe' : el.style);
     // a closet unit of shelves or drawers has no rod to move
@@ -2337,6 +2338,7 @@
     $('sel-closet-row').hidden = !rods;
     $('sel-closet-out-row').hidden = !(rods && style !== 'mudbench');
     $('sel-things-row').hidden = !THINGS.includes(style);
+    $('sel-things-name').textContent = DRESSED.includes(style) ? 'Vases, books, lights and pictures' : 'Clothes, shoes and baskets inside';
     $('sel-split-run').hidden = style !== 'mudwall';
     if (rods) {
       $('sel-closet-name').textContent = style === 'mudbench' ? 'Hook height' : style === 'mudwall' ? 'Rod and hook height' : 'Closet rod height';

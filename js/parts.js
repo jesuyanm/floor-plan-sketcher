@@ -38,7 +38,7 @@
   const isStair = (el) => typeof el !== 'string' && !!Stairs() && Stairs().is(el);
   const entry = (el) => (isStair(el) ? Stairs().PIECES : CATALOG[keyOf(el)]);
 
-  const MATERIALS = [['', 'As drawn'], ['plain', 'Painted'], ['grain', 'Wood grain'], ['stone', 'Stone'], ['metal', 'Metal'], ['gloss', 'Glass or gloss'], ['weave', 'Fabric']];
+  const MATERIALS = [['', 'As drawn'], ['plain', 'Painted'], ['grain', 'Wood grain'], ['stone', 'Stone'], ['metal', 'Metal'], ['gloss', 'Glass or gloss'], ['weave', 'Fabric'], ['plaster', 'Plaster']];
 
   /* a real model's pieces are its colour groups, once the model has arrived */
   const modelOf = (el) => (el && el.style === 'model' && !(root.Redrawn && root.Redrawn.own(el)) && root.Models && root.Models.get ? root.Models.get(el.model) : null);

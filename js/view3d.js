@@ -229,6 +229,11 @@
         gl_FragColor = vec4(c, 0.965);
         return;
       }
+      if (m0 == 45.0) { // a flame: its own light, hottest where you look into it
+        float ndv_ = abs(dot(normalize(facing), normalize(eyeAt - where)));
+        gl_FragColor = vec4(min(vec3(1.0), shade.rgb * (0.82 + 0.4 * ndv_)), 0.965);
+        return;
+      }
       if (outdoor && m0 == 43.0) { // a window: the room behind it, and the sky and street across the glass
         vec2 w = facing.xy;
         float turn = facing.z - 10.0, kind = albedo.r;
@@ -386,6 +391,10 @@
         relief = 0.0006 * noise(uv * 30.0);
         gloss = 0.55;
       }
+      if (m == 44.0) { // trowelled plaster: soft clouds of tone and a faint skin
+        tone = 0.945 + 0.075 * noise(uv * 2.6 + where.y * 0.7) + 0.035 * noise(uv * 11.0) + 0.012 * noise(uv * 60.0);
+        relief = 0.0009 * noise(uv * 26.0) + 0.0016 * noise(uv * 7.0);
+      }
       ${derivatives ? `
       if (relief != 0.0) { // bumps: lean the surface the way the relief slopes
         vec3 px = dFdx(where), py = dFdy(where);
@@ -404,7 +413,7 @@
       vec3 base = pow(surface, vec3(2.2)) * tone;
       float ndl = max(dot(n, sunDir), 0.0), ndv = max(dot(n, toEye), 0.0);
       float sun = ndl * lit(ndl);
-      if (sketch > 0.5 && !glass && !outdoor) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
+      if (sketch > 0.5 && !glass && !outdoor && m != 44.0) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
         float lightv = 0.73 + 0.19 * sun + 0.08 * (n.y * 0.5 + 0.5);
         vec3 flat1 = min(vec3(1.0), albedo * grain * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13);
         flat1 = mix(flat1, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where))); // the ground outside melts into the sky
@@ -450,7 +459,7 @@
         }
       }
       if ((m == 11.0 || m == 23.0) && shade.a >= 0.999) alpha = 0.98;
-      if (outdoor && !glass) alpha = 0.965; // and nothing outside is inked // leaves: the finishing pass draws a lighter outline
+      if ((outdoor || m == 44.0) && !glass) alpha = 0.965; // and nothing outside is inked // leaves: the finishing pass draws a lighter outline
       gl_FragColor = vec4(colour, alpha);
     }`;
 

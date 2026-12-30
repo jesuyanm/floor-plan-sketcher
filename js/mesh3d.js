@@ -41,7 +41,7 @@
   };
   const matName = (hex) => MAT_OF[String(hex).toLowerCase()];
   // the ground, roofs and walls outdoors, each with a texture of its own
-  Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40, bark: 41, card: 42, window: 43 });
+  Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40, bark: 41, card: 42, window: 43, plaster: 44, flame: 45 });
   const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
 
   /* ---------- the colour areas of a piece ---------- */
