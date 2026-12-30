@@ -70,8 +70,6 @@
       }
       return seen / 25.0;
     }
-    /* Outdoor surfaces, worked out where they lie, so they never repeat. Each comes back as a tint about 1, and its
-       finer grain fades as it gets too small to see, so nothing sparkles far off. */
     float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     float vn(vec2 p) {
       vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -82,79 +80,10 @@
     uniform sampler2D tGravel; uniform sampler2D tSnow; uniform sampler2D tBark; uniform sampler2D tFoliage;
     uniform sampler2D tSiding; uniform sampler2D tStone; uniform sampler2D tPlanks;
     float near(float size, float foot) { return clamp(size / max(foot, 1e-5) * 0.8 - 0.3, 0.0, 1.0); }
-    vec3 land(float m, vec2 p, float foot, vec3 n) {
-      vec3 c = vec3(1.0);
-      if (m == 32.0) { // lawn: patches of deeper and yellower green, clumps, blades leaning every way, straw
-        float patch_ = vn(p * 0.23) * 0.6 + vn(p * 1.3) * 0.4;
-        c = mix(vec3(0.87, 0.93, 0.83), vec3(1.11, 1.07, 0.95), smoothstep(0.2, 0.8, patch_));
-        c *= 1.0 + (vn(p * 7.0) - 0.5) * 0.34 * near(0.14, foot) + (vn(p * 2.7 + 9.0) - 0.5) * 0.14;
-        vec2 q = vec2(p.x * 0.87 + p.y * 0.5, p.y * 0.87 - p.x * 0.5), r = vec2(p.x * 0.34 - p.y * 0.94, p.x * 0.94 + p.y * 0.34);
-        float blade = max(vn(q * vec2(120.0, 26.0)), vn(r * vec2(110.0, 24.0) + 3.0));
-        float fine = near(0.016, foot), mid = near(0.05, foot);
-        c *= 1.0 + (blade - 0.64) * 1.05 * fine;
-        c *= 1.0 + (max(vn(q * vec2(42.0, 13.0)), vn(r * vec2(38.0, 11.0))) - 0.64) * 0.5 * mid;
-        c = mix(c, vec3(1.35, 1.2, 0.8), smoothstep(0.74, 0.9, vn(q * vec2(30.0, 9.0) + 21.0)) * 0.65 * mid);
-        c *= 1.0 - 0.14 * smoothstep(0.68, 0.82, vn(p * 3.3 + 5.0));
-      } else if (m == 33.0) { // asphalt: stones in tar, patched shades, the odd crack
-        c = vec3(1.0 + (vn(p * 0.45) - 0.5) * 0.2 + (vn(p * 4.0) - 0.5) * 0.14 * near(0.25, foot));
-        float grit = h2(floor(p * 65.0));
-        c *= 1.0 + ((grit - 0.5) * 0.5 + step(0.93, grit) * 0.45) * near(0.015, foot);
-        c *= 1.0 + (vn(p * 22.0) - 0.5) * 0.24 * near(0.045, foot);
-        float a = vn(p * 0.8) + vn(p * 2.6) * 0.35;
-        c *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.014, abs(a - 0.72))) * step(0.56, vn(p * 0.17 + 4.0)) * near(0.03, foot);
-      } else if (m == 34.0) { // concrete: broom marks, pitting and weather stains
-        c = vec3(1.0 + (vn(p * 0.7) - 0.5) * 0.14 + (vn(p * 6.0) - 0.5) * 0.09 * near(0.17, foot));
-        c *= 1.0 + (h2(floor(p * 110.0)) - 0.5) * 0.2 * near(0.009, foot) + (vn(vec2(p.x * 150.0, p.y * 4.0)) - 0.5) * 0.14 * near(0.008, foot);
-        c *= mix(vec3(1.0), vec3(0.94, 0.93, 0.91), smoothstep(0.6, 0.95, vn(p * 1.2 + 3.0) * 0.75 + vn(p * 4.0) * 0.25));
-        c *= 1.0 - 0.3 * smoothstep(0.82, 0.92, vn(p * 38.0 + 7.0)) * near(0.03, foot);
-      } else if (m == 35.0) { // asphalt shingles: staggered tabs, each its own shade, shadowed by the course above
-        float slope = length(n.xz);
-        vec2 t = slope > 0.02 ? vec2(-n.z, n.x) / slope : vec2(1.0, 0.0);
-        float u = dot(p, t), v = where.y / max(slope, 0.25);
-        float row = floor(v / 0.14), f = fract(v / 0.14), along = u / 0.3 + h2(vec2(row, 3.0)) * 5.0;
-        float shade_ = near(0.12, foot);
-        c = vec3(1.0 + (h2(vec2(floor(along), row)) - 0.5) * 0.42 * shade_ + (vn(vec2(u, v) * 0.9) - 0.5) * 0.14);
-        c *= 1.0 - (0.42 * (1.0 - smoothstep(0.0, 0.24, f)) + 0.24 * step(fract(along), 0.045)) * shade_;
-        c *= 1.0 + (h2(floor(vec2(u, v) * 85.0)) - 0.5) * 0.42 * near(0.012, foot);
-      } else if (m == 36.0) { // lap siding: each board throws a shadow on the one below, its grain running along
-        float u = p.x + where.z * step(0.5, abs(n.x)), f = fract((where.y - 0.43) / 0.19), shade_ = near(0.11, foot);
-        c = vec3(1.0 + (0.07 * (0.5 - f) - 0.3 * smoothstep(0.83, 1.0, f) + 0.1 * (1.0 - smoothstep(0.0, 0.08, f))) * shade_);
-        c *= 1.0 + (vn(vec2(u * 4.0, where.y * 70.0)) - 0.5) * 0.11 * near(0.015, foot) + (vn(vec2(u * 0.6, where.y * 1.5)) - 0.5) * 0.06;
-      } else if (m == 37.0) { // turned earth: clods, damper patches and pebbles
-        float patch_ = vn(p * 0.3) * 0.65 + vn(p * 1.5) * 0.35;
-        c = mix(vec3(0.76, 0.72, 0.7), vec3(1.2, 1.16, 1.09), smoothstep(0.2, 0.8, patch_));
-        float clod = vn(p * 6.0);
-        c *= 1.0 + (clod - 0.5) * 0.45 * near(0.16, foot) + (vn(p * 19.0) - 0.5) * 0.34 * near(0.05, foot);
-        c *= 1.0 + (step(0.9, h2(floor(p * 24.0))) * 0.4 - step(0.93, h2(floor(p * 17.0) + 3.0)) * 0.3) * near(0.042, foot);
-      } else if (m == 38.0) { // gravel: separate stones with dark between them
-        vec2 g = p * 22.0, i = floor(g), f = fract(g);
-        float d1 = 9.0, d2 = 9.0, id = 0.0;
-        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-          vec2 o = vec2(float(x), float(y)), at = o + vec2(h2(i + o), h2(i + o + 19.0)) - f;
-          float d = dot(at, at);
-          if (d < d1) { d2 = d1; d1 = d; id = h2(i + o + 41.0); } else if (d < d2) d2 = d;
-        }
-        c = vec3(1.0) + (mix(vec3(0.66, 0.64, 0.62), vec3(1.34, 1.31, 1.25), id) * mix(0.62, 1.06, smoothstep(0.02, 0.32, d2 - d1)) - 1.0) * near(0.045, foot);
-        c *= 1.0 + (vn(p * 0.5) - 0.5) * 0.2 + (vn(p * 4.0) - 0.5) * 0.12;
-      } else if (m == 39.0) { // snow: wind drifts lit on the side facing the sun and blue in their lee, clumps, grain and glints
-        vec2 toSun = normalize(sunDir.xz + vec2(1e-4)) * 0.16;
-        vec2 q = vec2(p.x * 0.8 + p.y * 0.6, (p.y * 0.8 - p.x * 0.6) * 1.9), d = vec2(toSun.x * 0.8 + toSun.y * 0.6, (toSun.y * 0.8 - toSun.x * 0.6) * 1.9);
-        float slope = (vn(q * 0.8) - vn((q + d * 2.0) * 0.8)) * 1.5 + (vn(p * 2.6) - vn((p + toSun) * 2.6)) * 0.8 + (vn(p * 9.0) - vn((p + toSun * 0.3) * 9.0)) * 0.6 * near(0.11, foot);
-        c = mix(vec3(0.76, 0.83, 0.96), vec3(1.03, 1.02, 1.0), clamp(0.62 + slope, 0.0, 1.0));
-        c *= 1.0 + smoothstep(0.66, 0.82, vn(p * 6.5 + 3.0)) * 0.08 * near(0.15, foot) + (vn(p * 34.0) - 0.5) * 0.16 * near(0.03, foot);
-        c -= smoothstep(0.72, 0.86, vn(p * 17.0 + 11.0)) * vec3(0.13, 0.1, 0.05) * near(0.06, foot);
-        c += step(0.982, h2(floor(p * 70.0))) * 0.16 * near(0.014, foot);
-      } else if (m == 41.0) { // bark: furrows running up, plates and pale flecks
-        float u = (where.x + where.z) * 1.0, v = where.y;
-        float furrow = vn(vec2(u * 55.0, v * 7.0));
-        c = vec3(1.0 + (furrow - 0.5) * 0.75 * near(0.018, foot) + (vn(vec2(u * 14.0, v * 3.0)) - 0.5) * 0.3 * near(0.07, foot));
-        c *= 1.0 - 0.45 * smoothstep(0.78, 0.9, vn(vec2(u * 18.0, v * 55.0))) * near(0.02, foot);
-      } else if (m == 40.0) { // a crop field: drilled rows, ripening unevenly
-        c = mix(vec3(0.84, 0.88, 0.8), vec3(1.14, 1.08, 0.94), smoothstep(0.2, 0.8, vn(p * 0.09) * 0.6 + vn(p * 0.5) * 0.4));
-        c *= 1.0 + sin(p.x * 7.0 + vn(p * 0.8) * 2.0) * 0.1 * near(0.45, foot) + (vn(p * 9.0) - 0.5) * 0.3 * near(0.11, foot);
-      }
-      return c;
-    }
+    /* Stands in for the moment before the photographs of outdoor surfaces arrive. It is kept tiny on purpose: drawing
+       each surface from scratch here made the whole shader take seconds longer to build, long enough on a laptop's
+       built-in graphics for the browser to give up and switch 3D off. */
+    vec3 land(vec2 p) { return vec3(0.92 + 0.16 * vn(p * 1.3)); }
     /* The colour of an outdoor surface, from a photograph of the real thing, toned to the colour it was given. */
     vec3 pictured(float m, vec2 p, vec3 n, vec3 tone, float foot) {
       vec3 wide = vec3(1.0 + (vn(p * 0.13) - 0.5) * 0.22 + (vn(p * 0.9 + 7.0) - 0.5) * 0.1); // so the repeats never show
@@ -200,7 +129,7 @@
         vec3 s = texture2D(tPlanks, abs(n.y) > 0.7 ? p.yx / 1.4 : vec2(where.y, along) / 1.4).rgb;
         return tone * mix(vec3(1.0), s / vec3(0.337, 0.271, 0.21), 0.75);
       }
-      return tone * land(m, p, foot, n);
+      return tone; // glass, flames and leaf cards keep their own colour
     }
     void main() {
       if (clipOn > 0.5 && dot(clipPlane.xyz, where) + clipPlane.w < 0.004) discard;
@@ -403,7 +332,7 @@
         if (abs(det) > 1e-12) n = normalize(abs(det) * n - sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2) * 3.0);
       }` : ''}
       vec3 grain = vec3(1.0);
-      if (m > 31.5 && (!outdoor || photos < 0.5)) grain = land(m, where.xz, ${derivatives ? 'length(fwidth(where))' : 'length(eyeAt - where) * 0.0016'}, n);
+      if (m > 31.5 && m < 42.5 && outdoor && photos < 0.5) grain = land(where.xz);
       bool glass = stuff < 0.5 && shade.a < 0.999;
       if (glass) gloss = 0.95;
       float metal = m == 6.0 ? 1.0 : 0.0;
@@ -443,15 +372,15 @@
       float alpha = glass ? clamp(shade.a + (fe.r) * 0.6, 0.0, 1.0) : shade.a;
       if (glass && reflOn > 0.5) {
         vec2 suv = gl_FragCoord.xy / viewSize;
-        for (int k = 0; k < 3; k++) {
-          vec4 pl = k == 0 ? planeA : (k == 1 ? planeB : planeC);
-          if (pl.w > 1e5) continue;
-          if (abs(dot(pl.xyz, where) + pl.w) > 0.03 || abs(dot(pl.xyz, n)) < 0.93) continue;
-          bool water = abs(pl.y) > 0.5;
-          if (!water && distance(shade.rgb, vec3(0.812, 0.839, 0.855)) > 0.03) continue; // only mirror reflects, not glass that shares its wall
+        // which of the three mirrors this is, if any (one picture each, with no loop: far quicker to build)
+        float hitA = step(abs(dot(planeA.xyz, where) + planeA.w), 0.03) * step(0.93, abs(dot(planeA.xyz, n)));
+        float hitB = (1.0 - hitA) * step(abs(dot(planeB.xyz, where) + planeB.w), 0.03) * step(0.93, abs(dot(planeB.xyz, n)));
+        float hitC = (1.0 - hitA - hitB) * step(abs(dot(planeC.xyz, where) + planeC.w), 0.03) * step(0.93, abs(dot(planeC.xyz, n)));
+        bool water = abs(planeA.y * hitA + planeB.y * hitB + planeC.y * hitC) > 0.5;
+        if (hitA + hitB + hitC > 0.5 && (water || distance(shade.rgb, vec3(0.812, 0.839, 0.855)) <= 0.03)) { // only mirror reflects, not glass that shares its wall
           vec2 q = suv;
           if (water) q += (vec2(noise(where.xz * 7.0), noise(where.xz * 7.0 + 9.7)) - 0.5) * 0.012;
-          vec3 seen = k == 0 ? texture2D(reflA, q).rgb : (k == 1 ? texture2D(reflB, q).rgb : texture2D(reflC, q).rgb);
+          vec3 seen = texture2D(reflA, q).rgb * hitA + texture2D(reflB, q).rgb * hitB + texture2D(reflC, q).rgb * hitC;
           float F = water ? 0.2 + 0.75 * pow(1.0 - ndv, 4.0) : 0.9;
           seen = water ? seen * vec3(0.86, 0.95, 1.0) : seen * vec3(0.94, 0.97, 0.98);
           colour = mix(colour, seen, F);
@@ -755,7 +684,7 @@ void main() {
       const wanted = { antialias: !gentle, alpha: !!options.alpha, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' };
       // a browser short of graphics memory will sometimes give a plainer surface where it refuses the fine one
       gl = canvas.getContext('webgl', wanted) || canvas.getContext('webgl', { ...wanted, antialias: false }) || canvas.getContext('experimental-webgl', { ...wanted, antialias: false });
-      if (!gl) throw new Error('Your browser has switched 3D off. Close every browser window and open it again. Still off? In Chrome settings, under System, turn on graphics acceleration.');
+      if (!gl) throw new Error('Your browser has switched 3D off. Restart it completely: in Chrome type chrome://restart in the address bar; on iPad swipe Safari away. Closing the windows may not be enough.');
       const link = (vertex, fragment) => {
         const compile = (type, source) => {
           const part = gl.createShader(type);
