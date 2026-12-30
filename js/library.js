@@ -1513,6 +1513,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   stove('Electric range, glass top with back panel', 0.76, 'electric', { hob: 'glass', look: 'back' });
   stove('Electric range, coil, white', 0.76, 'electric|coil', { hob: 'coil', look: 'back', finish: 'white' });
   stove('Gas range, slide-in', 0.76, 'gas', { hob: 'gas' });
+  stove('Electric range, 24 in, glass top', 0.61, '24 inch|24 in|apartment range|apartment package', { hob: 'glass' });
   stove('Gas range with back panel', 0.76, 'gas', { hob: 'gas', look: 'back' });
   stove('Pro range, 36 in, red knobs', 0.91, 'professional|gas', { hob: 'gas', look: 'pro', knobs: 'red' });
   stove('Pro range, 48 in, two ovens', 1.22, 'professional|gas', { hob: 'gas', look: 'pro' });
@@ -1693,6 +1694,16 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   for (const [colour, finish] of [['cream', 'cream'], ['mint', 'mint'], ['red', 'red'], ['pale blue', 'blue'], ['black', 'black']]) cool(`Retro fridge, ${colour}`, 0.6, 0.65, 'retro fridge|vintage fridge', { type: 'retro', finish }, 1.55);
   cool('Glass door fridge, one door', 0.61, 0.65, 'glass fridge|display fridge', { type: 'glass', finish: 'black' }, 1.95);
   cool('Glass door fridge, two doors', 1.2, 0.65, 'glass fridge|display fridge', { type: 'glass' }, 1.95);
+  // the slim 24 inch fridges sold for apartments and small kitchens
+  for (const [name, words, unit, d, tall] of [
+    ['24 in bottom freezer fridge, counter depth', 'counter depth', { type: 'bottom', finish: 'silver', grip: 'rail', cut: 0.42 }, 0.62, 1.87],
+    ['24 in top freezer fridge, silver', 'top freezer', { type: 'top', finish: 'silver', grip: 'groove', cut: 0.68 }, 0.65, 1.68],
+    ['24 in bottom freezer fridge, slate', 'slate|grey fridge', { type: 'bottom', finish: 'slate', grip: 'groove', cut: 0.37, feet: true }, 0.65, 1.83],
+    ['24 in French door fridge, two freezer drawers', 'french door|control panel', { type: 'french4', finish: 'steel', grip: 'groove', low: 0.3, cut: 0.5, panel: true }, 0.65, 1.9],
+    ['24 in bottom freezer fridge, rounded doors', 'bright stainless', { type: 'bottom', finish: 'bright', grip: 'none', curve: true, cut: 0.44 }, 0.63, 1.86],
+    ['24 in top freezer fridge, stainless', 'top freezer|apartment package', { type: 'top', finish: 'steel', grip: 'groove', cut: 0.68 }, 0.65, 1.68],
+  ]) cool(name, 0.61, d, `24 inch|24 in|apartment fridge|narrow fridge|${words}`, unit, tall);
+  fit('24 in dishwasher, black control strip', 'kbase', 0.61, 0.6, 'dishwasher|24 inch|apartment package', { type: 'dishwasher', finish: 'steel', look: 'pocket', strip: 'black' });
   cool('Compact fridge', 0.5, 0.52, 'mini fridge|bar fridge', { type: 'mini' }, 0.85);
   cool('Under-counter fridge drawers', 0.6, 0.6, 'fridge drawer', { type: 'drawers' }, 0.86);
   for (const [name, finish] of [['Dishwasher, stainless, under counter', 'steel'], ['Dishwasher, cabinet front', 'panel'], ['Dishwasher, black, under counter', 'black']]) fit(name, 'kbase', 0.6, 0.6, 'dishwasher', { type: 'dishwasher', finish });
@@ -2173,6 +2184,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const put = (name, x, y, turn = 0, lift = 0, more = null) => ({ name, x, y, turn, lift, more });
   const kitchenSet = (name, w, h, parts) => SETS.push({ group: 'Kitchen sets', name, type: 'set', w, h, walls: false, grouped: true, parts });
   // the sink under a window: full-height marble, and open shelves to each side of where the window goes
+  kitchenSet('24 in appliances: fridge, range and dishwasher', 1.9, 0.66, [
+    put('24 in top freezer fridge, stainless', 0.31, 0.33), put('Electric range, 24 in, glass top', 0.95, 0.33), put('24 in dishwasher, black control strip', 1.59, 0.3),
+  ]);
   kitchenSet('Sink wall with open shelves each side', 2.7, 0.62, [
     put('Full-height backsplash, marble slab, 2.7 m', 1.35, 0.01), put('Three-drawer base, 90 cm', 0.45, 0.31), put('Sink cabinet, white farmhouse', 1.35, 0.31), put('Cabinet, drawers, any width', 2.25, 0.31),
     put('Three oak shelves on oak corbels, 45 cm', 0.3, 0.14), put('Three oak shelves on oak corbels, 45 cm', 2.4, 0.14),

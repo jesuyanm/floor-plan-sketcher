@@ -540,7 +540,7 @@
   }
 
   /* ---------- dishwashers: the door you see, and what is behind it ---------- */
-  const DISH = { steel: STEEL, black: DARKSTEEL, blacksteel: '#45474a', white: ENAMEL, cream: '#e9dfc4', mint: '#a9cbb8', red: RED, blue: '#8aa7c2' };
+  const DISH = { steel: STEEL, black: DARKSTEEL, blacksteel: '#45474a', white: ENAMEL, cream: '#e9dfc4', mint: '#a9cbb8', red: RED, blue: '#8aa7c2', silver: '#b4b8bb', slate: '#74767a', bright: '#d8dad9' };
   function dishwasher(t, z0, z1) {
     const { s, w, hw, hd, box, front, shell, rod, round, C } = t;
     const yf = hd - PROUD, finish = s.finish || 'steel', look = s.look || 'front', panel = finish === 'panel';
@@ -586,11 +586,11 @@
       pull(z1 - 0.07);
     } else {
       slab(z0, z1 - 0.11);
-      const strip = finish === 'black' ? BLACKPAINT : face;
+      const strip = finish === 'black' || s.strip === 'black' ? BLACKPAINT : face;
       box(-hw + 0.006, yf, hw - 0.006, yf + 0.022, z1 - 0.1, z1, strip);
       if (look === 'pocket') { box(-hw + 0.09, yf + 0.022, hw - 0.09, yf + 0.024, z1 - 0.165, z1 - 0.12, BLACKPAINT); box(-hw + 0.09, yf + 0.022, hw - 0.09, yf + 0.034, z1 - 0.122, z1 - 0.11, metal); }
       else pull(z1 - 0.14);
-      for (let i = 0; i < 5; i++) round(-0.08 + i * 0.04, yf + 0.022, 0.006, 0.003, z1 - 0.064, z1 - 0.05, BLACKPAINT);
+      for (let i = 0; i < 5; i++) round(-0.08 + i * 0.04, yf + 0.022, 0.006, 0.003, z1 - 0.064, z1 - 0.05, strip === BLACKPAINT ? CHROME : BLACKPAINT);
       box(hw - 0.14, yf + 0.022, hw - 0.06, yf + 0.024, z1 - 0.072, z1 - 0.038, '#8fe0c4', { quiet: true });
     }
   }
@@ -1095,8 +1095,9 @@
       // the angled control panel over the door
       const lo = H - 0.115;
       for (let i = 0; i < 3; i++) box(-hw, yf - 0.01, hw, yf + 0.052 - i * 0.012, lo + (i * 0.103) / 3, lo + ((i + 1) * 0.103) / 3, f.body, { bare: i > 0 });
-      box(-0.13, yf + 0.03, 0.13, yf + 0.042, lo + 0.03, lo + 0.085, GLASS, { mat: 'gloss' });
-      for (const x of [-hw + 0.065, -hw + 0.14, -hw + 0.215, hw - 0.14, hw - 0.065]) dial(t, x, yf + 0.04, lo + 0.052, 0.024, f.knob);
+      const small = w < 0.66;
+      if (!small) box(-0.13, yf + 0.03, 0.13, yf + 0.042, lo + 0.03, lo + 0.085, GLASS, { mat: 'gloss' });
+      for (const x of small ? [-2, -1, 0, 1, 2].map((i) => i * (w - 0.13) / 4) : [-hw + 0.065, -hw + 0.14, -hw + 0.215, hw - 0.14, hw - 0.065]) dial(t, x, yf + 0.04, lo + 0.052, 0.024, f.knob);
       hobTop(t, hob, -hw, yb, hw, yf + 0.04, H - 0.012, f);
       if (hob !== 'gas') for (let x = -hw + 0.12; x < hw - 0.12; x += 0.03) box(x, yb + 0.012, x + 0.018, yb + 0.03, H, H + 0.001, BLACKPAINT, { bare: true });
     }
@@ -1464,7 +1465,7 @@
   }
 
   /* ---------- fridges, every usual arrangement of doors ---------- */
-  const FRIDGE = { steel: STEEL, black: BLACKPAINT, blacksteel: DARKSTEEL, white: ENAMEL, cream: '#e9dfc4', mint: '#a9cbb8', red: RED, blue: '#8aa7c2' };
+  const FRIDGE = { steel: STEEL, black: BLACKPAINT, blacksteel: DARKSTEEL, white: ENAMEL, cream: '#e9dfc4', mint: '#a9cbb8', red: RED, blue: '#8aa7c2', silver: '#b4b8bb', slate: '#74767a', bright: '#d8dad9' };
   const FRIDGE_TALL = { mini: 0.85, drawers: 0.86, column: 2.13, twin: 2.13, retro: 1.55, glass: 1.95, top: 1.7 };
   const CRATE = '#b08a5a';
   /* Jars, baskets and boxes standing along one shelf, a different run of them for each `seed`. */
@@ -1510,7 +1511,9 @@
   function fridge(t) {
     const { el, s, w, h, hw, hd, box, rod, round, line, C } = t;
     const type = s.type || 'french', finish = s.finish || (type === 'retro' ? 'cream' : type === 'panel' ? 'panel' : 'steel');
-    const colour = finish === 'panel' ? C.wood : /^#/.test(finish) ? finish : FRIDGE[finish] || STEEL, metal = finish === 'panel' ? C.brass : finish === 'steel' || finish === 'white' ? DARKSTEEL : CHROME;
+    const colour = finish === 'panel' ? C.wood : /^#/.test(finish) ? finish : FRIDGE[finish] || STEEL, metal = finish === 'panel' ? C.brass : ['steel', 'white', 'silver', 'bright'].includes(finish) ? DARKSTEEL : CHROME;
+    // bar handles down the doors, finger grooves, one bar across the freezer, or nothing to see
+    const grip = s.grip || 'bar';
     const usual = FRIDGE_TALL[type] || 1.78, H = s.surround ? Math.min(usual, el.tall > 0 ? el.tall - 0.35 : usual) : el.tall > 0 ? el.tall : usual;
     const side = s.surround ? 0.04 : 0, x0 = -hw + side + (side ? 0.006 : 0), x1 = -x0, mid = (x0 + x1) / 2;
     const face = hd - 0.012, yf = face - 0.055; // doors stand in front of the cabinet box
@@ -1532,7 +1535,7 @@
       }
     };
     /* A door from a to b, hinged on its left or right; swung out square when it is open. */
-    const door = (a, b, z0, z1, hinge, grip = true) => {
+    const door = (a, b, z0, z1, hinge, withPull = true) => {
       if (open) {
         const x = hinge === 'left' ? a : b - 0.05, reach = Math.min(b - a, 0.55);
         box(x, face, x + 0.05, face + reach, z0, z1, colour);
@@ -1540,14 +1543,25 @@
         for (let z = z0 + 0.12; z < z1 - 0.25; z += 0.32) { box(inner, face + 0.05, inner + 0.1, face + reach - 0.04, z, z + 0.012, ENAMEL); box(hinge === 'left' ? inner + 0.094 : inner, face + 0.05, hinge === 'left' ? inner + 0.1 : inner + 0.006, face + reach - 0.04, z + 0.012, z + 0.08, C.glass, { alpha: 0.4 }); }
         return;
       }
-      box(a + 0.003, yf, b - 0.003, face, z0 + 0.003, z1 - 0.003, colour);
-      if (grip) { const x = hinge === 'left' ? b - 0.035 : a + 0.035, tall = Math.min(0.75, (z1 - z0) * 0.62), from = z1 - z0 > 1.3 ? 0.75 : (z0 + z1 - tall) / 2; pull(x, Math.max(z0 + 0.05, from), Math.max(z0 + 0.05, from) + tall); }
+      leafOf(a + 0.003, b - 0.003, z0 + 0.003, z1 - 0.003, yf, face);
+      if (withPull && grip === 'bar') { const x = hinge === 'left' ? b - 0.035 : a + 0.035, tall = Math.min(0.75, (z1 - z0) * 0.62), from = z1 - z0 > 1.3 ? 0.75 : (z0 + z1 - tall) / 2; pull(x, Math.max(z0 + 0.05, from), Math.max(z0 + 0.05, from) + tall); }
+    };
+    /* A finger groove: a dark slot let into the edge of a door, with a thin lip under it. */
+    const groove = (a, b, z, y = face) => { box(a, y, b, y + 0.003, z, z + 0.028, BLACKPAINT); box(a, y, b, y + 0.009, z - 0.007, z, colour); };
+    /* A door front, bowed a little where the fridge has soft rounded doors. */
+    const leafOf = (a, b, z0, z1, y0, y1) => {
+      if (!s.curve) { box(a, y0, b, y1, z0, z1, colour); return; }
+      const bow = (x) => y1 + 0.02 * (1 - ((x - mid) / ((x1 - x0) / 2)) ** 2), ring = [];
+      for (let i = 0; i <= 8; i++) { const x = b - ((b - a) * i) / 8; ring.push([x, bow(x)]); }
+      ring.push([a, y0], [b, y0]);
+      t.prism(ring, z0, z1, colour);
     };
     const drawer = (a, b, z0, z1) => {
       const out = open ? 0.3 : 0;
       if (open) { box(a + 0.03, yf, b - 0.03, face + out, z0 + 0.03, z0 + 0.04, ENAMEL); for (const x of [a + 0.03, b - 0.042]) box(x, yf, x + 0.012, face + out, z0 + 0.04, z1 - 0.06, ENAMEL); chilled(t, a + 0.06, b - 0.06, yf, face + out, z0 + 0.04, z1 - z0 - 0.1, 2); }
-      box(a + 0.003, yf + out, b - 0.003, face + out, z0 + 0.003, z1 - 0.003, colour);
-      across(a + (b - a) * 0.12, b - (b - a) * 0.12, z1 - 0.07, face + out);
+      leafOf(a + 0.003, b - 0.003, z0 + 0.003, z1 - 0.003, yf + out, face + out);
+      if (grip === 'groove') groove(a + (b - a) * 0.14, b - (b - a) * 0.14, z1 - 0.045, face + out);
+      else if (grip !== 'none') across(a + (b - a) * 0.12, b - (b - a) * 0.12, z1 - 0.07, face + out);
     };
     /* The box itself: hollow where a door is open over it. */
     const cabinet = (z0, z1) => {
@@ -1590,19 +1604,20 @@
       for (let i = 0; i < 2; i++) drawer(x0, x1, 0.08 + i * ((H - 0.08) / 2), 0.08 + (i + 1) * ((H - 0.08) / 2));
       box(x0 + 0.02, -hd + 0.04, x1 - 0.02, yf - 0.03, 0, 0.02, BLACKPAINT, { quiet: true });
     } else {
-      box(x0 + 0.02, -hd + 0.04, x1 - 0.02, yf - 0.03, 0, 0.05, BLACKPAINT, { quiet: true });
+      if (s.feet) for (const x of [x0 + 0.05, x1 - 0.05]) for (const y of [-hd + 0.07, yf - 0.05]) rod([x, y, 0], [x, y, 0.05], 0.022, 0.016, BLACKPAINT, { sides: 8 });
+      else box(x0 + 0.02, -hd + 0.04, x1 - 0.02, yf - 0.03, 0, 0.05, BLACKPAINT, { quiet: true });
       cabinet(0.05, H);
       const two = (cut, z0, z1) => { door(x0, cut, z0, z1, 'left'); door(cut, x1, z0, z1, 'right'); inner(x0, cut, z0, z1, true); inner(cut, x1, z0, z1, false); if (open) box(cut - 0.006, -hd + 0.04, cut + 0.006, yf, z0, z1, ENAMEL); };
-      if (type === 'top') { const cut = H * 0.7; door(x0, x1, 0.05, cut, 'left'); door(x0, x1, cut, H, 'left'); inner(x0, x1, 0.05, cut, false); inner(x0, x1, cut, H, true); }
-      else if (type === 'bottom') { const cut = H * 0.34; drawer(x0, x1, 0.05, cut); door(x0, x1, cut, H, 'left'); inner(x0, x1, cut, H, false); }
+      if (type === 'top') { const cut = H * (s.cut || 0.7); door(x0, x1, 0.05, cut, 'left'); door(x0, x1, cut, H, 'left'); if (grip === 'groove' && !open) groove(x0 + 0.05, x1 - 0.12, cut + 0.012); inner(x0, x1, 0.05, cut, false); inner(x0, x1, cut, H, true); }
+      else if (type === 'bottom') { const cut = H * (s.cut || 0.34); drawer(x0, x1, 0.05, cut); door(x0, x1, cut, H, 'left'); inner(x0, x1, cut, H, false); }
       else if (type === 'french') { const cut = H * 0.36; drawer(x0, x1, 0.05, cut); two(mid, cut, H); }
-      else if (type === 'french4') { const low = H * 0.24, cut = H * 0.44; drawer(x0, x1, 0.05, low); drawer(x0, x1, low, cut); two(mid, cut, H); }
+      else if (type === 'french4') { const low = H * (s.low || 0.24), cut = H * (s.cut || 0.44); drawer(x0, x1, 0.05, low); drawer(x0, x1, low, cut); two(mid, cut, H); }
       else if (type === 'side') two(x0 + (x1 - x0) * 0.42, 0.05, H);
       else if (type === 'twin') { two(mid, 0.05, H - 0.1); for (let i = 0; i < 9; i++) box(x0 + 0.03, yf, x1 - 0.03, yf + 0.012 + (i % 2) * 0.006, H - 0.09 + i * 0.009, H - 0.085 + i * 0.009, metal); }
       else { door(x0, x1, 0.05, H, 'left'); inner(x0, x1, 0.05, H, false); } // a single door: a column, or a small one
       // the hinge covers on top, and the grille across the toe
       for (const x of [x0 + 0.02, x1 - 0.11]) box(x, yf - 0.06, x + 0.09, face - 0.006, H, H + 0.022, DARKSTEEL);
-      for (let i = 0; i < 3; i++) box(x0 + 0.07, yf - 0.03, x1 - 0.07, yf - 0.026, 0.01 + i * 0.012, 0.015 + i * 0.012, DARKSTEEL, { quiet: true });
+      if (!s.feet) for (let i = 0; i < 3; i++) box(x0 + 0.07, yf - 0.03, x1 - 0.07, yf - 0.026, 0.01 + i * 0.012, 0.015 + i * 0.012, DARKSTEEL, { quiet: true });
       // on the right hand door: a touch screen, or a dark glass panel that lights to show what is inside
       if ((s.screen || s.window) && !open) {
         const a = mid + 0.05, b = x1 - 0.085, z0 = s.window ? H * 0.5 : H * 0.55, z1 = s.window ? H - 0.1 : H * 0.55 + 0.52;
@@ -1621,6 +1636,11 @@
             for (let n = 0, x = a + 0.035; x < b - 0.06; n++, x += 0.062) box(x, face + 0.007, x + 0.04, face + 0.008, z + 0.006, z + 0.006 + each * (0.4 + ((n + i) % 3) * 0.16), ['#5d7f96', '#8a6a4c', '#6f8a5f', '#9a5d55'][(n + i) % 4], { quiet: true });
           }
         }
+      }
+      if (s.panel && !open) { // a narrow black control panel near the top of the right hand door
+        const a = mid + 0.022, y = face + (s.curve ? 0.02 : 0);
+        box(a, y, a + 0.042, y + 0.004, H - 0.4, H - 0.13, BLACKPAINT);
+        for (let i = 0; i < 6; i++) box(a + 0.012, y + 0.004, a + 0.03, y + 0.006, H - 0.37 + i * 0.038, H - 0.358 + i * 0.038, i === 5 ? '#8fe0c4' : '#e8ecee', { quiet: true });
       }
       if (s.water && !open) { // the dispenser set into the left hand door
         const cx = type === 'side' ? x0 + (x1 - x0) * 0.21 : type === 'french' || type === 'french4' || type === 'twin' ? x0 + (mid - x0) * 0.52 : mid;

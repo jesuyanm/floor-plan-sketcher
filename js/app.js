@@ -3052,7 +3052,8 @@
     const s = (chosen[0] && chosen[0].unit) || {};
     if (all('kfridge')) {
       $('fridge-finish').value = s.finish || 'steel';
-      for (const key of ['surround', 'water', 'open']) $(`fridge-${key}`).checked = !!s[key];
+      $('fridge-grip').value = s.grip || 'bar';
+      for (const key of ['surround', 'water', 'open', 'panel', 'curve']) $(`fridge-${key}`).checked = !!s[key];
     }
     if (all('kpantry')) $('pantry-open').checked = !!s.open;
     $('sel-shelf-row').hidden = !all('kshelf');
@@ -3074,12 +3075,12 @@
     if (value === undefined || value === '' || value === false) delete set[key]; else set[key] = value;
     return { ...el, [field]: set };
   }));
-  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket']]) {
+  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['fridge-grip', 'unit', 'grip'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
   $('shelf-count').addEventListener('change', (e) => { setPiece('unit', 'count', Number(e.target.value)); refreshInspector(); });
   for (const [id, field] of [['unit-drawers', 'unit'], ['isle-drawers', 'isle']]) $(id).addEventListener('change', (e) => setPiece(field, 'drawers', Number(e.target.value)));
-  for (const [id, field, key] of [['unit-ovens', 'unit', 'ovens'], ['unit-open', 'unit', 'open'], ['isle-sink', 'isle', 'sink'], ['isle-hob', 'isle', 'hob'], ['isle-open', 'isle', 'open'], ['fridge-surround', 'unit', 'surround'], ['fridge-water', 'unit', 'water'], ['fridge-open', 'unit', 'open'], ['pantry-open', 'unit', 'open'], ['dish-open', 'unit', 'open']]) {
+  for (const [id, field, key] of [['unit-ovens', 'unit', 'ovens'], ['unit-open', 'unit', 'open'], ['isle-sink', 'isle', 'sink'], ['isle-hob', 'isle', 'hob'], ['isle-open', 'isle', 'open'], ['fridge-surround', 'unit', 'surround'], ['fridge-water', 'unit', 'water'], ['fridge-open', 'unit', 'open'], ['fridge-panel', 'unit', 'panel'], ['fridge-curve', 'unit', 'curve'], ['pantry-open', 'unit', 'open'], ['dish-open', 'unit', 'open']]) {
     $(id).addEventListener('change', (e) => setPiece(field, key, e.target.checked));
   }
   for (const [id, key] of [['sink-width', 'sinkW'], ['sink-depth', 'sinkD']]) {
