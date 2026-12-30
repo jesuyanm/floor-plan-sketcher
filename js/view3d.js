@@ -426,7 +426,7 @@
       vec3 env = sky(reflect(-toEye, n));
       vec3 fe = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0) * (1.0 - rough);
       colour += env * fe * (1.0 - rough) * (1.0 - rough) * 0.9 * open;
-      colour *= 0.88;
+      colour *= outdoor ? 0.88 : 0.72; // white rooms keep their shading rather than glaring
       colour = (colour * (2.51 * colour + 0.03)) / (colour * (2.43 * colour + 0.59) + 0.14);
       colour = pow(clamp(colour, 0.0, 1.0), vec3(1.0 / 2.2));
       // far ground melts into the haze at the horizon
@@ -614,7 +614,7 @@ void main() {
   }
   float outside = a0 >= 0.96 && a0 < 0.97 ? 1.0 : 0.0;
   vec3 colour = clean(uv) * mix(1.0, dark, mix(strength * (1.0 - 0.9 * drawn), 0.6 * (1.0 - smoothstep(14.0, 24.0, d)), outside));
-  colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 1.3, drawn)) * mix(0.95, a0 < 0.97 ? 0.0 : 0.2, leafy));
+  colour = mix(colour, vec3(0.07, 0.065, 0.065), ink(uv, mix(1.0, 1.3, drawn)) * mix(0.95, a0 < 0.97 ? 0.0 : 0.2, leafy) * step(0.5, sketch));
   gl_FragColor = vec4(colour, 1.0);
 }`;
 
@@ -731,7 +731,7 @@ void main() {
     let shadow = null, shadowDirty = true, shadowProgram = null, derivs = null;
     /* The matrix that looks along the sun's rays and fits the whole plan in view, for the shadow map. */
     function sunMatrix() {
-      const f = [-SUN[0], -SUN[1], -SUN[2]], right = unit(cross(f, [0, 1, 0])), up = cross(right, f);
+      const f = [-sunNow[0], -sunNow[1], -sunNow[2]], right = unit(cross(f, [0, 1, 0])), up = cross(right, f);
       const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
       const round = mesh.land ? 26 : 0, top = mesh.land ? Math.max(mesh.max[1], 11) : mesh.max[1];
       for (const x of [mesh.min[0] - round, mesh.max[0] + round]) for (const y of [mesh.min[1], top]) for (const z of [mesh.min[2] - round, mesh.max[2] + round]) {
@@ -743,7 +743,7 @@ void main() {
     }
 
     function start() {
-      const wanted = { antialias: !gentle, alpha: !!options.alpha, premultipliedAlpha: true, preserveDrawingBuffer: true };
+      const wanted = { antialias: !gentle, alpha: !!options.alpha, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' };
       // a browser short of graphics memory will sometimes give a plainer surface where it refuses the fine one
       gl = canvas.getContext('webgl', wanted) || canvas.getContext('webgl', { ...wanted, antialias: false }) || canvas.getContext('experimental-webgl', { ...wanted, antialias: false });
       if (!gl) throw new Error('Your browser has switched 3D off. Close every browser window and open it again. Still off? In Chrome settings, under System, turn on graphics acceleration.');
@@ -891,7 +891,7 @@ void main() {
     }
 
     /* Crease shading from the depth picture, then the scene with that shading and smoothed edges, onto the screen. */
-    function finishPicture(width, height, cam) {
+    function finishPicture(width, height, cam, share = 1) {
       const near = cam.near || Math.max(0.05, cam.far / 200), end = cam.end || cam.far * 6 + 100;
       const lens = [width / height, Math.tan(cam.fov || 0.35)];
       gl.disable(gl.DEPTH_TEST);
@@ -923,7 +923,9 @@ void main() {
       put(post.compose, 'clip', near, end);
       put(post.compose, 'strength', sketchOn ? 0.16 : 0.9);
       put(post.compose, 'sketch', sketchOn ? 1 : 0);
+      if (share < 1) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, share); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.BLEND);
       gl.activeTexture(gl.TEXTURE0);
       gl.enableVertexAttribArray(1);
       gl.enableVertexAttribArray(2);
@@ -1149,14 +1151,27 @@ void main() {
       });
     }
 
-    function paint() {
+    /* A realistic picture goes on improving while nothing moves: each further frame is drawn a fraction of a pixel
+       to one side, with the sun a shade elsewhere across its own disc, and averaged into what is there. Edges come
+       smooth and shadows soften the further they fall, as in a photograph. */
+    const STILL = 24;
+    let still = 0, waiting = 0, strayed = false, sunNow = SUN;
+    const halton = (i, base) => { let f = 1, r = 0; while (i > 0) { f /= base; r += f * (i % base); i = Math.floor(i / base); } return r; };
+    const settle = () => { if (!queued) paint(true); };
+    function paint(more) {
       queued = false;
+      cancelAnimationFrame(waiting);
+      still = more === true ? still + 1 : 0;
       if (!gl || !mesh || gl.isContextLost()) return;
       const dpr = gentle ? 1 : Math.min(2, window.devicePixelRatio || 1);
       const width = Math.round(canvas.clientWidth * dpr), height = Math.round(canvas.clientHeight * dpr);
       if (!width || !height) return;
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       const lined = drawing === 'lines';
+      const round = halton(still, 5) * 2 * Math.PI, out = Math.sqrt(halton(still, 7)) * 0.022;
+      sunNow = still ? unit([SUN[0] + Math.cos(round) * out, SUN[1], SUN[2] + Math.sin(round) * out]) : SUN;
+      if (still || strayed) shadowDirty = true;
+      strayed = still > 0;
       if (!lined && shadowDirty) castShadows();
       const cam = overhead ? { target: [overhead.x, 0, overhead.z], turn: 0, tilt: Math.PI / 2 - 1e-4, far: 30 } : camera();
       if (!lined && post) sizePost(width, height);
@@ -1207,7 +1222,12 @@ void main() {
       if (mesh.land) loadPhotos();
       usePhotos(program);
       gl.uniform1f(gl.getUniformLocation(program, 'photos'), photoState && photoState.ready ? 1 : 0);
-      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, overhead ? straightDown(cam, overhead) : matrix(cam, width / height));
+      const view = overhead ? straightDown(cam, overhead) : matrix(cam, width / height);
+      if (still) { // the picture, nudged less than a pixel
+        const dx = (halton(still, 2) - 0.5) * (2 / width), dy = (halton(still, 3) - 0.5) * (2 / height);
+        for (const c of [0, 4, 8, 12]) { view[c] += dx * view[c + 3]; view[c + 1] += dy * view[c + 3]; }
+      }
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, 'camera'), false, view);
       const shaded = !lined && shadow && shadow.ready;
       if (shaded) {
         gl.activeTexture(gl.TEXTURE0);
@@ -1217,7 +1237,7 @@ void main() {
       }
       gl.uniform1f(gl.getUniformLocation(program, 'hasShadow'), shaded ? 1 : 0);
       gl.uniform1f(gl.getUniformLocation(program, 'shadowSize'), SHADOW_SIZE);
-      gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), SUN);
+      gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), sunNow);
       const plain = gl.getUniformLocation(program, 'plain'), paint = gl.getUniformLocation(program, 'paint');
       gl.uniform1f(gl.getUniformLocation(program, 'finish'), lined ? 0 : 1);
       gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), frame(cam).eye);
@@ -1272,8 +1292,9 @@ void main() {
       gl.depthMask(false);
       draw('clear');
       if (follow && !close) drawFigure('walkerClear');
-      if (finishing) finishPicture(width, height, cam);
+      if (finishing) finishPicture(width, height, cam, still ? 1 / (still + 1) : 1);
       if (options.onPaint) options.onPaint();
+      if (finishing && !sketchOn && !gentle && !small && still < STILL - 1) waiting = requestAnimationFrame(settle);
     }
 
     const redraw = () => {
