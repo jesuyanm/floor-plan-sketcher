@@ -2048,7 +2048,10 @@
       const group = [end];
       done.add(end);
       for (const other of ends) if (!done.has(other) && other.r !== end.r && G.dist(end.r[end.k], other.r[other.k]) < near) { group.push(other); done.add(other); }
-      const here = end.r[end.k], stair = fixed.filter((p) => G.dist(p, here) < near).sort((p, q) => G.dist(p, here) - G.dist(q, here))[0];
+      // a stair's newel a little way on in the line of the run takes it too, so no gap or second post is left beside it
+      const here = end.r[end.k], back = end.r[end.k === 'a' ? 'b' : 'a'], on = G.unit(G.sub(here, back));
+      const ahead = (p) => { const v = G.sub(p, here), far = G.dot(v, on); return far > 0 && far < 0.65 && Math.abs(G.cross(on, v)) < 0.1; };
+      const stair = fixed.filter((p) => G.dist(p, here) < near || ahead(p)).sort((p, q) => G.dist(p, here) - G.dist(q, here))[0];
       let at = stair ? { x: stair.x, y: stair.y } : here;
       if (!stair && group.length > 1) { // where the two lines cross, so neither run is skewed
         const [m, n] = group, d = G.sub(m.r.b, m.r.a), e = G.sub(n.r.b, n.r.a), across = G.cross(d, e);

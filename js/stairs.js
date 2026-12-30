@@ -967,14 +967,16 @@
         for (const p of posts(pts)) {
           // a boxed newel: a wider base block, the shaft, a collar and a flat stepped cap
           const i = pts.indexOf(p), turning = i > 0 && i < pts.length - 1;
-          // a post at a turn holds the winding treads, so it stands on the floor, not on the step
-          const foot = floor(turning ? (p.z < 1.9 ? 0 : p.z - rise - 0.3) : p.z - rise), top = p.z + RAIL + 0.13, black = o.style === 'bars' || o.style === 'cable';
+          // low on a flight a newel runs down to the floor, as a real one does, so it never hangs beside the steps
+          // and the guard rail can join into it; higher up it drops just below what it holds
+          const foot = floor(p.z < 1.9 ? 0 : p.z - rise - (turning ? 0.3 : 0)), top = p.z + RAIL + 0.13, black = o.style === 'bars' || o.style === 'cable';
           if (kit.post && !kit.post(p, foot, top)) continue; // another post already stands there
           const square = (r) => [P(p.x - r, p.y - r), P(p.x + r, p.y - r), P(p.x + r, p.y + r), P(p.x - r, p.y + r)];
           const wood = (r, y0, y1) => prism(square(r), y0, y1, black ? C.black : C.wood, black ? {} : { mat: 'grain' });
           if (black) { wood(0.03, foot, top - 0.06); wood(0.037, top - 0.06, top - 0.045); continue; }
-          wood(0.062, foot, foot + rise + 0.2);
-          wood(0.05, foot + rise + 0.2, top);
+          const base = Math.max(foot + rise, p.z) + 0.2; // the boxed base comes up past the step it serves
+          wood(0.062, foot, base);
+          wood(0.05, base, top);
           wood(0.06, top - 0.09, top - 0.07);
           wood(0.068, top, top + 0.022);
           wood(0.052, top + 0.022, top + 0.04);
