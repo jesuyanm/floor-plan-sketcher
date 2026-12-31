@@ -68,7 +68,7 @@
       if (space.use === 'outdoor' || space.pts.length < 25) continue;
       const say = (rule, text) => out.push({ rule, text: `${space.name}: ${text}`, at: { x: at.x, y: at.y }, level: 'tip', ids: [], room: space.id });
       if (!lights.length) { say('light-none', 'no light fitting is drawn.'); continue; }
-      const low = space.zones.map((z) => ({ z, avg: Lighting.lux(z.pts, lights, s.height, z.pts.length * 0.04).avg, want: Lighting.TARGET[z.use] ?? 120 }))
+      const low = space.zones.map((z) => ({ z, avg: Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04).avg, want: Lighting.TARGET[z.use] ?? 120 }))
         .filter((x) => x.avg < x.want * 0.6);
       if (low.length) say('light-low', `about ${Math.round(low[0].avg)} lux${space.open ? ` in the ${(Analysis.USES[low[0].z.use] || 'open').toLowerCase()} part` : ''}, under the ${low[0].want} usually wanted.`);
       if (!s.elements.some((e) => e.c && OF.controls(e) && Controls.served(e, s.rooms) === space.room) && space.ways.length) say('switch-none', 'it has lights but no switch.');
@@ -95,7 +95,7 @@
         out.watts += watts;
         out.kwh += (watts * (Lighting.HOURS[space.use] ?? 2) * 365) / 1000;
         // an open room counts once, and only if each part of it is lit
-        const lit = space.zones.every((z) => Lighting.lux(z.pts, lights, s.height, z.pts.length * 0.04).avg >= (Lighting.TARGET[z.use] ?? 120) * 0.7);
+        const lit = space.zones.every((z) => Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04).avg >= (Lighting.TARGET[z.use] ?? 120) * 0.7);
         out.rooms += 1;
         out.lit += lit ? 1 : 0;
       }
@@ -104,13 +104,46 @@
     return out;
   }
 
+  /* Everything electrical on the plan, room by room, one line per kind of fitting: what a supplier or electrician is
+     asked to price. `added` are the ids of pieces only suggested, so they are told apart from what is drawn. */
+  function schedule(floors, usual, prefs = {}, added = new Set()) {
+    const costs = { ...COSTS, ...(prefs.costs || {}) }, rows = [];
+    floors.forEach((floor, index) => {
+      const s = survey(floors, index, usual), done = new Set();
+      const take = (name, pieces, light) => {
+        const lines = new Map();
+        for (const e of pieces) {
+          const system = Object.keys(OF).find((k) => OF[k](e));
+          if (!system) continue;
+          done.add(e.id);
+          const item = e.item || e.name || e.style, status = added.has(e.id) ? 'Suggested' : 'On the plan', key = `${system}|${item}|${status}`;
+          const line = lines.get(key) || lines.set(key, { floor: floor.name, room: name, system: SYSTEMS[system], item, status, quantity: 0, each: costOf(e, costs), cost: 0, lux: '', wanted: '' }).get(key);
+          line.quantity += 1;
+          line.cost += line.each;
+          if (system === 'lighting' && light) Object.assign(line, light);
+        }
+        rows.push(...[...lines.values()].sort((a, b) => a.system.localeCompare(b.system) || a.item.localeCompare(b.item)));
+      };
+      for (const space of s.spaces) {
+        const here = s.elements.filter((e) => inSpace(s, space)(e) && !done.has(e.id)), lights = here.filter((e) => Lighting.spec(e));
+        const light = space.pts.length >= 25 && space.use !== 'outdoor' ? {
+          lux: Math.round(Lighting.lux(space.pts, lights, s.height, space.pts.length * 0.04).avg),
+          wanted: Math.max(...space.zones.map((z) => Lighting.TARGET[z.use] ?? 120)),
+        } : null;
+        take(space.name, here, light);
+      }
+      take('Outside or on a wall line', s.elements.filter((e) => e.c && !done.has(e.id)));
+    });
+    return rows;
+  }
+
   /* Estimated light over one floor, for drawing: [{ x, y, lux, want }]. */
   function lightMap(floors, index, usual) {
     const s = survey(floors, index, usual);
     return s.spaces.filter((x) => x.use !== 'outdoor').flatMap((space) => {
       const lights = s.elements.filter(inSpace(s, space)).filter((e) => Lighting.spec(e));
       return space.zones.flatMap((z) => {
-        const want = Lighting.TARGET[z.use] ?? 120, { values } = Lighting.lux(z.pts, lights, s.height, z.pts.length * 0.04);
+        const want = Lighting.TARGET[z.use] ?? 120, { values } = Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04);
         return z.pts.map((p, i) => ({ x: p.x, y: p.y, lux: values[i], want }));
       });
     });
@@ -156,19 +189,20 @@
         for (const space of s.spaces) {
           if (space.use === 'outdoor') continue;
           const here = base.filter(inSpace(s, space)), have = here.filter((e) => Lighting.spec(e));
-          const add = [], why = [], before = [], after = [];
-          for (const zone of space.zones) {
-            // in an open room each area is lit by its own fittings, not by what spills from the next
-            const zoneHave = [...have, ...add].filter((e) => !space.open || zone.pts.some((q) => G.dist(q, e.c) < 0.45)), blocked = [...s.stairs, ...here.filter((e) => e.type === 'column' || (e.tall > 1.7 && !Lighting.spec(e)))];
-            const got = Lighting.layout({ room: space.room, zone, height: s.height, tier, prefs, have: zoneHave, blocked, elements: s.elements, usual: s.usual, runs: space.runs });
+          const add = [], why = [], before = [], after = [], wants = [];
+          const area = space.pts.length * 0.04, blocked = [...s.stairs, ...here.filter((e) => e.type === 'column' || (e.tall > 1.7 && !Lighting.spec(e)))];
+          // the parts where work is done come first and walkways last, so light spilling from one is counted in the next
+          const zones = [...space.zones].sort((a, b) => (Lighting.TARGET[b.use] ?? 120) - (Lighting.TARGET[a.use] ?? 120));
+          for (const zone of zones) {
+            const got = Lighting.layout({ room: space.room, zone, area, open: space.open, height: s.height, tier, prefs, have: [...have, ...add], blocked, elements: s.elements, usual: s.usual });
             // an open room is switched area by area
             add.push(...(space.open ? got.add.map((e) => ({ ...e, light: { ...e.light, group: `${e.light.group}-${zone.use}` } })) : got.add));
             why.push(...got.why);
-            if (got.target) {
-              const area = zone.pts.length * 0.04;
-              before.push(Lighting.lux(zone.pts, have, s.height, area).avg);
-              after.push({ lux: Lighting.lux(zone.pts, [...have, ...add], s.height, area).avg, want: got.target });
-            }
+            if (got.target) wants.push({ zone, want: got.target });
+          }
+          for (const { zone, want } of wants) {
+            before.push(Lighting.lux(zone.pts, have, s.height, area).avg);
+            after.push({ lux: Lighting.lux(zone.pts, [...have, ...add], s.height, area).avg, want });
           }
           planned.push(...add);
           const avg = (list) => Math.round(list.reduce((a, b) => a + b, 0) / Math.max(1, list.length));
@@ -231,7 +265,7 @@
     return out;
   }
 
-  const Design = { TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, lightMap };
+  const Design = { TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, schedule, lightMap };
   if (typeof module !== 'undefined' && module.exports) module.exports = Design;
   else root.Design = Design;
 })(this);

@@ -47,7 +47,7 @@
     precision mediump float;
     #endif
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
-    uniform float sketch; uniform float standing; uniform vec4 lamps[24]; uniform float shine; uniform float plain; uniform float tinted; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
+    uniform float sketch; uniform float standing; uniform vec4 lamps[LAMP_ROOM]; uniform int lampCount; uniform float shine; uniform float plain; uniform float tinted; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
     uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
     uniform vec4 clipPlane; uniform float clipOn; uniform sampler2D reflA; uniform sampler2D reflB; uniform sampler2D reflC; uniform vec4 planeA; uniform vec4 planeB; uniform vec4 planeC; uniform vec2 viewSize; uniform float reflOn;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -365,7 +365,8 @@
         sunLight *= 0.5;
         ambient *= vec3(0.76, 0.74, 0.71);
         float total = 0.0;
-        for (int i = 0; i < 24; i++) {
+        for (int i = 0; i < LAMP_ROOM; i++) {
+          if (i >= lampCount) break;
           vec3 to = lamps[i].xyz - where;
           float d2 = dot(to, to) + 1e-4;
           float under = step(-0.45, to.y) * step(to.y, 3.1); // a light does not reach the floors above or below
@@ -643,6 +644,8 @@ void main() {
 }`;
 
   function create(canvas, options = {}) {
+    let lampRoom = 24, told = '', inReach = [];
+    const LAMP_REACH = 12;
     const small = !!options.small; // little pictures: no shadows
     const gentle = !!options.plain; // after a graphics crash: none of the costly effects
     let gl = null, sky = null, ground = null, post = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
@@ -767,8 +770,12 @@ void main() {
         return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
       };
       derivs = gl.getExtension('OES_standard_derivatives');
-      program = derivs ? link(VERTEX, FRAGMENT(true)) : null;
-      if (!program) { derivs = null; program = link(VERTEX, FRAGMENT(false)); }
+      // as many lamps as this graphics chip has room for: a house fully planned has dozens on a floor
+      const lit = (rough) => FRAGMENT(rough).split('LAMP_ROOM').join(String(lampRoom));
+      lampRoom = gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= 221 ? 64 : 24;
+      program = derivs ? link(VERTEX, lit(true)) : null;
+      if (!program) { derivs = null; program = link(VERTEX, lit(false)); }
+      if (!program && lampRoom > 24) { lampRoom = 24; program = link(VERTEX, lit(false)); }
       if (!program) throw new Error('This browser cannot show 3D.');
       buffers = { ceiling: gl.createBuffer(), ceilingLines: gl.createBuffer(), solid: gl.createBuffer(), clear: gl.createBuffer(), lines: gl.createBuffer(), clearLines: gl.createBuffer(), trimLines: gl.createBuffer(), walker: gl.createBuffer(), walkerClear: gl.createBuffer() };
       shadow = null;
@@ -1222,12 +1229,18 @@ void main() {
       const standing = mode === 'eye' && !overhead;
       gl.uniform1f(gl.getUniformLocation(program, 'standing'), standing ? 1 : 0);
       gl.uniform1f(gl.getUniformLocation(program, 'shine'), standing && chosen.length && chosen[0].floor ? 1 : 0);
-      if (standing && mesh.lamps) { // the two dozen lights nearest to where you are
+      if (standing && mesh.lamps) { // the lights nearest to where you are
         const from = frame(cam).eye, near = (l) => Math.hypot(l[0] - from[0], (l[1] - from[1]) * 2, l[2] - from[2]) - l[3];
-        const list = new Float32Array(96);
-        [...mesh.lamps].sort((a, b) => near(a) - near(b)).slice(0, 24).forEach((l, i) => list.set(l, i * 4));
+        // a lamp far off or floors away adds nothing that can be seen, and every one counted slows each dot of the picture
+        inReach = mesh.lamps.filter((l) => l[1] - from[1] < 3.5 && from[1] - l[1] < 4 && Math.hypot(l[0] - from[0], l[2] - from[2]) < LAMP_REACH);
+        const list = new Float32Array(lampRoom * 4), shown = Math.min(lampRoom, inReach.length);
+        inReach.sort((a, b) => near(a) - near(b)).slice(0, lampRoom).forEach((l, i) => list.set(l, i * 4));
         gl.uniform4fv(gl.getUniformLocation(program, 'lamps[0]'), list);
+        gl.uniform1i(gl.getUniformLocation(program, 'lampCount'), shown);
       }
+      // never let a lit house pass for a complete picture of itself when some lamps are left out
+      const short = standing && inReach.length > lampRoom ? `Lit by the ${lampRoom} nearest of ${inReach.length} lamps around you.` : '';
+      if (options.onLamps && short !== told) options.onLamps((told = short));
       gl.uniform1f(gl.getUniformLocation(program, 'reflOn'), chosen.length ? 1 : 0);
       gl.uniform2f(gl.getUniformLocation(program, 'viewSize'), width, height);
       for (let i = 0; i < 3; i++) {

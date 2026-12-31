@@ -44,7 +44,8 @@
   const HOURS = { kitchen: 4, living: 4, dining: 2, bedroom: 2, bathroom: 2, office: 4, hall: 3, closet: 0.3, laundry: 1, mechanical: 0.2, garage: 0.5, outdoor: 4, other: 1, '': 1 };
 
   const PLANE = 0.8;
-  /* The estimated light at each point. `area` is the floor the bounced light spreads over. */
+  /* The estimated light at each point. `area` is the floor of the whole room the light bounces round in, not only the
+     part being measured, and `fixtures` are all that shine in it. */
   function lux(points, fixtures, height, area) {
     const lights = fixtures.map((el) => {
       const s = spec(el), lift = el.lift > 0 ? el.lift : s.kind === 'tablelamp' ? 1.1 : s.kind === 'lamp' ? 1.5 : height - 0.05;
@@ -94,12 +95,35 @@
   const CEILING = {
     recessed: 'Recessed light', flush: 'Flush mount, frosted dome, builder basic',
   };
-  /* The fittings for one zone of a room. `have` are the lights already in it. Returns { add, why: [], target }. */
-  function layout({ room, zone, height, tier, prefs, have, blocked, elements, usual, runs }) {
-    const use = zone.use, factor = { budget: 0.9, balanced: 1, premium: 1.15 }[tier], target = (TARGET[use] ?? 120) * factor;
+  // general light should not leave corners much dimmer than the rest: darkest spot against the average
+  const EVEN = 0.45;
+  // the estimate is no finer than this, so a level this close to the target is left alone
+  const NEAR = 0.8;
+  /* Which ceiling fitting suits a zone. Recessed costs more fittings for the same light, so Balanced keeps it for the
+     rooms where the look matters and are large enough to carry it. */
+  function surfaceFor(use, tier, prefs, area) {
+    if (prefs.ceilingLights === 'flush' || prefs.ceilingLights === 'recessed') return prefs.ceilingLights;
+    if (tier === 'budget' || ['closet', 'laundry', 'mechanical', 'garage'].includes(use)) return 'flush';
+    if (tier === 'premium') return area >= 4 ? 'recessed' : 'flush'; // a lone can does not light a small room
+    return ['kitchen', 'living', 'dining', 'office'].includes(use) && area >= 6 ? 'recessed' : 'flush';
+  }
+
+  /* A place on the room's own wall nearest to a basin, and the way that wall faces. */
+  function overBasin(item, room, elements, usual) {
+    let best = null;
+    for (const f of S.facesNear(room, elements, usual)) {
+      const { point } = G.projectOnSegment(item.c, f.a, f.b), at = G.add(point, G.mul(f.n, 0.08)), d = G.dist(item.c, point);
+      if (d < 1 && (!best || d < best.d) && S.roomOf(at, [room])) best = { at, n: f.n, d };
+    }
+    return best;
+  }
+
+  /* The fittings for one zone of a room. `have` are all the lights already in the room, `area` its whole floor.
+     Returns { add, why: [], target }. */
+  function layout({ room, zone, area = zone.pts.length * 0.04, open = false, height, tier, prefs, have, blocked, elements, usual }) {
+    const use = zone.use, factor = tier === 'premium' ? 1.15 : 1, target = (TARGET[use] ?? 120) * factor;
     const add = [], why = [];
     const pts = zone.pts.filter((p) => !blocked.some((b) => S.away(p, b) < 0.15));
-    const area = zone.pts.length * 0.04;
     if (use === 'outdoor' || pts.length < 5) return { add, why, target: 0 };
     const near = (p, d = 0.6) => [...have, ...add].some((e) => G.dist(e.c, p) < d);
     const put = (name, c, more = {}) => { const e = S.make(name, c, more); add.push({ ...e, light: { group: more.group || spec(e).group } }); return e; };
@@ -124,8 +148,8 @@
     }
     if (use === 'bathroom' || use === 'closet') {
       for (const item of zone.items.filter((e) => e.type === 'sink' || /vanity|^basin|pedestal/.test(e.style || ''))) {
-        const back = S.local(item, 0, -item.h / 2 + 0.06);
-        if (use === 'bathroom' && !near(back, 0.8)) { put('Vanity light bar, three glass shades', back, { lift: 1.9, angle: item.angle || 0, group: 'task' }); why.push('light at the mirror, on your face rather than behind your head'); }
+        const wall = use === 'bathroom' && overBasin(item, room, elements, usual);
+        if (wall && !near(wall.at, 0.8)) { put('Vanity light bar, three glass shades', wall.at, { lift: 1.9, angle: Math.atan2(-wall.n.x, wall.n.y), group: 'task' }); why.push('light at the mirror, on your face rather than behind your head'); }
       }
     }
     if (tier === 'premium' && use === 'bedroom') {
@@ -138,22 +162,33 @@
       if (add.some((e) => spec(e).kind === 'sconce')) why.push('a reading light each side of the bed');
     }
 
-    // then enough general light to reach the level wanted, counting what is already there
-    const surface = prefs.ceilingLights === 'flush' || prefs.ceilingLights === 'recessed' ? prefs.ceilingLights
-      : tier === 'budget' || ['bedroom', 'closet', 'laundry', 'mechanical', 'garage', ''].includes(use) && tier !== 'premium' ? 'flush' : 'recessed';
+    // then enough general light to reach the level wanted, counting everything that shines in the room
+    const surface = surfaceFor(use, tier, prefs, zone.pts.length * 0.04);
     const name = use === 'garage' || use === 'mechanical' ? 'Fluorescent light' : CEILING[surface];
-    const level = () => lux(zone.pts, [...have, ...add], height, area).avg;
-    if (use === 'dining' && has('pendant') && tier === 'budget') return { add, why, target };
-    if (level() < target * 0.8) { // near enough is left alone
-      // the smallest tidy arrangement that reaches the level
-      const limit = Math.max(2, Math.ceil(area / (surface === 'recessed' ? 1.3 : 3)));
-      let placed = [];
-      for (const grid of grids(pts, limit)) {
-        placed = spread(pts, grid).filter((p) => !near(p, 0.5)).map((p) => S.make(name, p, { lift: height - 0.02 }));
-        if (lux(zone.pts, [...have, ...add, ...placed], height, area).avg >= target * 0.9) break;
+    const mine = (e) => !open || zone.pts.some((q) => G.dist(q, e.c) < 0.45);
+    const corners = zone.pts.filter((p) => p.clear >= 0.3);
+    const rate = (more) => {
+      const all = [...have, ...add, ...more], got = lux(zone.pts, all, height, area);
+      // an activity has to work with the areas beside it switched off
+      const own = !open || use === 'hall' || lux(zone.pts, all.filter(mine), height, area).avg >= target * 0.6;
+      const dim = lux(corners.length ? corners : zone.pts, all, height, area).min;
+      return { enough: got.avg >= target * NEAR && own, even: dim >= got.avg * EVEN };
+    };
+    const start = rate([]);
+    if (!start.enough) {
+      // the fewest in a tidy arrangement that reach the level; a few more only if that leaves it patchy
+      let chosen = null, first = 0;
+      for (const grid of grids(pts, Math.max(4, Math.ceil(area / (surface === 'recessed' ? 1.3 : 3))))) {
+        const placed = spread(pts, grid).filter((p) => !near(p, 0.5)).map((p) => S.make(name, p, { lift: height - 0.02 }));
+        if (first && placed.length > first * 1.5) break;
+        const got = rate(placed);
+        if (!first) chosen = placed;
+        if (!got.enough) continue;
+        if (!first) [first, chosen] = [placed.length, placed];
+        if (got.even) { chosen = placed; break; }
       }
-      for (const e of placed) add.push({ ...e, light: { group: 'general' } });
-      if (placed.length) why.push(`${placed.length} ${surface === 'recessed' && name === 'Recessed light' ? 'recessed' : 'ceiling'} fitting${placed.length > 1 ? 's' : ''} spread evenly for about ${Math.round(target)} lux`);
+      for (const e of chosen || []) add.push({ ...e, light: { group: 'general' } });
+      if (chosen && chosen.length) why.push(`${chosen.length} ${surface === 'recessed' && name === 'Recessed light' ? 'recessed' : 'ceiling'} fitting${chosen.length > 1 ? 's' : ''} spread evenly for about ${Math.round(target)} lux`);
     }
     // a hall or stair needs no dark stretch, however bright on average
     if (use === 'hall' && pts.length) { // open rooms' walkways and entries too
@@ -170,7 +205,7 @@
     return { add, why: [...new Set(why)], target };
   }
 
-  const Lighting = { KINDS, TARGET, HOURS, spec, lux, grids, spread, layout };
+  const Lighting = { KINDS, TARGET, HOURS, EVEN, NEAR, spec, lux, grids, spread, layout };
   if (typeof module !== 'undefined' && module.exports) module.exports = Lighting;
   else root.Lighting = Lighting;
 })(this);

@@ -53,3 +53,21 @@ test('3D lamps follow the lighting setting', () => {
   assert.strictEqual(actual, 0);
   assert.strictEqual(auto, bare + 1);
 });
+
+test('the schedule lists every fitting once, room by room, and tells suggestions apart', () => {
+  const floors = HOUSES.family[1](), opts = { usual: 0.1397 };
+  const d = A.clean({ facts });
+  const Rules = require('../js/rules.js');
+  const ops = A.propose(floors, Rules.evaluate(floors, d, opts), d, opts).list.filter((p) => !p.arch && !p.statement && !p.conflicts).flatMap((p) => p.ops);
+  const after = A.carry(floors, ops), added = new Set(ops.filter((o) => o.op === 'add').map((o) => o.element.id));
+  const rows = D.schedule(after, 0.1397, {}, added), done = D.measure(after, 0.1397);
+  const count = (system) => rows.filter((r) => r.system === system).reduce((n, r) => n + r.quantity, 0);
+  assert.strictEqual(count('Lighting'), done.lighting);
+  assert.strictEqual(count('Switches'), done.controls);
+  assert.strictEqual(count('Outlets'), done.outlets);
+  assert.strictEqual(count('Alarms'), done.alarms);
+  assert.strictEqual(rows.reduce((n, r) => n + r.cost, 0), done.cost);
+  assert.ok(rows.every((r) => r.status === 'Suggested'), 'the sample house had nothing drawn');
+  assert.ok(rows.some((r) => r.room === 'Kitchen' && r.lux > 0 && r.wanted === 300));
+  assert.ok(D.schedule(floors, 0.1397).length === 0);
+});
