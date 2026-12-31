@@ -62,8 +62,8 @@ def lay(boards, maps, metres, random):
         along = (np.arange(long) + random.integers(n)) % n
         across = (np.arange(wide) + random.integers(n)) % n
         cut = [m[np.ix_(across, along)].copy() for m in small]
-        tone = 1 + random.normal(0, 0.075)
-        warmth = random.normal(0, 0.018)
+        tone = 1 + random.normal(0, 0.042)
+        warmth = random.normal(0, 0.012)
         cut[0] *= tone * np.array([1 + warmth, 1, 1 - warmth], np.float32)
         cut[2] += random.normal(0, 7)
         # the joint: a hair of shadow, and the edge eased so that it catches the light

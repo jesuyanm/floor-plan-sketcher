@@ -221,7 +221,7 @@
       if (long < 1e-12) continue; // no area
       flat = flat.map((x) => x / long);
       let painted = shade.factor;
-      if (lit.length && long < 0.01 && PALE.includes(stuff) && !metal && (rest[r + 9] + rest[r + 10] + rest[r + 11]) / 3 > 0.8) {
+      if (lit.length && long < 0.01 && PALE.includes(stuff) && !metal && (rest[r + 9] + rest[r + 10] + rest[r + 11]) / 3 > (stuff === 7 ? 0.62 : 0.8)) {
         const mid = [0, 1, 2].map((c) => (p[0][c] + p[1][c] + p[2][c]) / 3);
         const near = lit.find((s) => Math.hypot(mid[0] - s.at[0], mid[2] - s.at[2]) < s.reach && Math.abs(mid[1] - s.at[1]) < s.tall);
         if (near) { g = glowing(materials, groups, known, `lamp.shade.${near.kelvin}`, near.kelvin, SHADE_CDM2, 0.35); at = g.material; painted = [0.85, 0.83, 0.8]; }
