@@ -261,8 +261,8 @@
     const spots = Array.from({ length: n }, (_, i) => (n === 2 ? (i ? 1 : -1) * wide * 0.235 : 0));
     // from the headboard forward: the large squares, the sleeping pillows, then a small cushion
     const squares = wide > 1.75 ? [-wide * 0.31, 0, wide * 0.31] : spots, across = wide > 1.75 ? wide * 0.3 : pw * 0.94;
-    area('Large pillows', () => squares.forEach((x, i) => T.pillow(x, -half + 0.11, z + 0.165, across, 0.46, 0.13, '#e9e4d9', { lean: 0.22, seed: seed + 7 + i, flange: 0.025, around: 28, rings: 12 })));
-    area('Pillows', () => spots.forEach((x, i) => T.pillow(x, -half + 0.3, z + 0.175, pw * 0.97, 0.34, 0.15, '#faf8f3', { lean: 0.95, seed: seed + i, around: 28, rings: 12 })));
+    area('Large pillows', () => squares.forEach((x, i) => T.pillow(x, -half + 0.11, z + 0.165, across, 0.46, 0.13, '#e9e4d9', { lean: 0.22, seed: seed + 7 + i, flange: 0.025, around: 40, rings: 24 })));
+    area('Pillows', () => spots.forEach((x, i) => T.pillow(x, -half + 0.3, z + 0.175, pw * 0.97, 0.34, 0.15, '#faf8f3', { lean: 0.95, seed: seed + i, around: 40, rings: 24 })));
     area('Small cushion', () => T.pillow(0, -half + 0.52, z + 0.2, Math.min(wide > 1.75 ? 0.98 : 0.62, wide * (wide > 1.75 ? 0.52 : 0.44)), 0.24, 0.11, throwC || '#b9a991', { lean: 0.62, seed: seed + 11, flange: 0.012, around: 24, rings: 10 }));
   }
 

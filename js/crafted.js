@@ -171,11 +171,11 @@
     };
 
     /* A bed pillow: two faces bulging between pinched corners, leaning back against what is behind it. */
-    const pillow = (cx, cy, z0, wide, tall, thick, colour, { lean = 0.32, turn = 0, mat = 'plain', seed = 3, flange = 0, around, rings } = {}) => {
+    const pillow = (cx, cy, z0, wide, tall, thick, colour, { lean = 0.32, turn = 0, mat = 'plain', seed = 3, flange = 0, around = 44, rings = 24 } = {}) => {
       cushion([cx, cy, z0 + (tall / 2) * Math.cos(lean)], [wide / 2, thick / 2, tall / 2], colour, {
-        boxy: 0.5, edge: 0.75, turn, mat, seed, crease: 0.05, seam: false, around, rings,
+        boxy: 0.3, edge: 0.75, turn, mat, seed, crease: 0.018, seam: false, around, rings,
         shape: (x, y, z) => {
-          const u = x / (wide / 2), v = z / (tall / 2), pinch = 0.9 + 0.1 * Math.abs(u * v);
+          const u = x / (wide / 2), v = z / (tall / 2), pinch = 0.945 + 0.055 * Math.abs(u * v);
           const fat = 1 - 0.55 * Math.max(Math.abs(u), Math.abs(v)) ** 4;
           const zz = z * pinch;
           return [x * pinch, y * fat - zz * Math.sin(lean), zz];
@@ -183,7 +183,7 @@
       });
       const c = Math.cos(turn), s = Math.sin(turn), edge = 0.93 + flange;
       path(range(33, (i) => { // the piped seam round its face
-        const a = (i / 32) * TAU, u = power(Math.cos(a), 0.45) * edge, v = power(Math.sin(a), 0.45) * edge, pinch = 0.9 + 0.1 * Math.abs(u * v);
+        const a = (i / 32) * TAU, u = power(Math.cos(a), 0.3) * edge, v = power(Math.sin(a), 0.3) * edge, pinch = 0.945 + 0.055 * Math.abs(u * v);
         const x = u * (wide / 2) * pinch, zz = v * (tall / 2) * pinch, y = thick * 0.2 - zz * Math.sin(lean);
         return [cx + x * c - y * s, cy + x * s + y * c, z0 + (tall / 2) * Math.cos(lean) + zz];
       }));
@@ -238,8 +238,8 @@
       pad(0, 0.14, mw * 2 + 0.09, h - 0.55, 0.32, 0.575, print, { r: 0.1, roll: 0.08, mat: 'plain' });
       pad(0, h * 0.3, mw * 2 + 0.11, h * 0.34, 0.24, 0.585, white, { r: 0.1, roll: 0.09, mat: 'plain' });
       T.turnback(mw + 0.04, -hd + 0.56, 0.575, 0.22, white, { long: 0.26 });
-      for (const s of [-1, 1]) T.pillow(s * mw * 0.48, -hd + 0.31, 0.48, mw * 0.9, 0.36, 0.17, white, { lean: 0.42, seed: s + 4, around: 20, rings: 9 });
-      T.pillow(0, -hd + 0.45, 0.5, mw * 1.0, 0.28, 0.13, print, { lean: 0.55, seed: 9, around: 20, rings: 9 });
+      for (const s of [-1, 1]) T.pillow(s * mw * 0.48, -hd + 0.31, 0.48, mw * 0.9, 0.36, 0.17, white, { lean: 0.42, seed: s + 4, around: 32, rings: 18 });
+      T.pillow(0, -hd + 0.45, 0.5, mw * 1.0, 0.28, 0.13, print, { lean: 0.55, seed: 9, around: 32, rings: 18 });
     },
 
     /* A deep upholstered king: winged headboard with a padded top rail, thick base, a cloud of a duvet turned
