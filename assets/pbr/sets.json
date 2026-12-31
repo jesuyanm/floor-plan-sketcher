@@ -1,39 +1,48 @@
 {
  "oakfloor": {
   "id": "WoodFloor051",
-  "average": "#9b7b5e"
+  "average": "#9b7b5e",
+  "mean": 0.82
  },
  "wood": {
   "id": "Wood049",
-  "average": "#7b634e"
+  "average": "#7b634e",
+  "mean": 0.82
  },
  "marble": {
   "id": "Marble012",
-  "average": "#adadb6"
+  "average": "#adadb6",
+  "mean": 0.82
  },
  "fabric": {
   "id": "Fabric030",
-  "average": "#5b5b5b"
+  "average": "#5b5b5b",
+  "mean": 0.82
  },
  "plaster": {
   "id": "Plaster001",
-  "average": "#d7d3d0"
+  "average": "#d7d3d0",
+  "mean": 0.819
  },
  "grass": {
   "id": "Grass001",
-  "average": "#445c28"
+  "average": "#445c28",
+  "mean": 0.82
  },
  "concrete": {
   "id": "Concrete034",
-  "average": "#b8b8b8"
+  "average": "#b8b8b8",
+  "mean": 0.82
  },
  "siding": {
   "id": "WoodSiding009",
-  "average": "#cac19d"
+  "average": "#cac19d",
+  "mean": 0.82
  },
  "roof": {
   "id": "RoofingTiles013A",
-  "average": "#313035"
+  "average": "#313035",
+  "mean": 0.819
  },
  "foliage": {
   "id": "LeafSet014, LeafSet019",
@@ -45,7 +54,8 @@
   "author": "Poly Haven",
   "evidence": "tools/make_surfaces.py",
   "metres": 1.0,
-  "average": "#a98a71"
+  "average": "#a98a71",
+  "mean": 0.823
  },
  "floor_planks": {
   "id": "oak_veneer_05",
@@ -53,7 +63,8 @@
   "author": "Poly Haven",
   "evidence": "tools/make_surfaces.py",
   "metres": 4.0,
-  "average": "#a68870"
+  "average": "#a68870",
+  "mean": 0.818
  },
  "floor_herringbone": {
   "id": "oak_veneer_05",
@@ -61,12 +72,14 @@
   "author": "Poly Haven",
   "evidence": "tools/make_surfaces.py",
   "metres": 2.16,
-  "average": "#a78970"
+  "average": "#a78970",
+  "mean": 0.819
  },
  "quartz": {
   "id": "Marble001",
   "evidence": "tools/make_surfaces.py",
   "metres": 1.8,
-  "average": "#e0ddd7"
+  "average": "#e0ddd7",
+  "mean": 0.817
  }
 }

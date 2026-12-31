@@ -119,7 +119,8 @@ test('exporting changes nothing in the plan, and an old plan without the new fie
   const old = [{ id: 'g', name: 'Ground floor', elements: [{ id: 'r', type: 'room', pts: [P(0, 0), P(3, 0), P(3, 3), P(0, 3)] }] }];
   const { mesh, scene } = make(old);
   const count = scene.meshes.reduce((n, g) => n + g.positions.length / 9, 0);
-  assert.strictEqual(count, Ray.gather([mesh.solid, mesh.clear], [2.5, 1.5, 3], 200, true).count);
+  const discs = scene.lights.filter((l) => l.type === 'downlight').length * 20; // each recessed light is drawn
+  assert.strictEqual(count - discs, Ray.gather([mesh.solid, mesh.clear], [2.5, 1.5, 3], 200, true).count);
 });
 
 test('the glTF holds every triangle, with standard headers', () => {

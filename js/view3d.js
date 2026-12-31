@@ -1599,7 +1599,9 @@ void main() {
     /* What is being looked at, for tracing a photograph of it. */
     const shot = () => {
       const cam = camera();
-      return { lists: mode === 'eye' ? [mesh.solid, mesh.ceiling || new Float32Array(0)] : [mesh.solid], lamps: mesh.lamps || [], ...frame(cam), fov: cam.fov || 0.35, sun: SUN, standing: mode === 'eye' };
+      return { lists: mode === 'eye' ? [mesh.solid, mesh.ceiling || new Float32Array(0)] : [mesh.solid], lamps: mesh.lamps || [], ...frame(cam), fov: cam.fov || 0.35, sun: SUN, standing: mode === 'eye',
+        // the land beyond what is modelled, for renderers that need it as a surface
+        ground: mesh.land ? { colour: mesh.land, stuff: mesh.landStuff - 1, y: Math.min(-0.03, mesh.min[1] - 0.7) } : null };
     };
     return { shot, ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
       if (on && !follow) { heading = eye.yaw; Object.assign(focus, { x: eye.x, z: eye.z }); } else if (!on && follow) eye.yaw = heading; // look the way they were facing

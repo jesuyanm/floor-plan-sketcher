@@ -163,7 +163,7 @@
     }));
   }
   const PALE = [0, 5, 7, 23]; // the view's numbers for paint, fabric, glaze and soft fabric
-  const SHADE_CDM2 = 420; // how bright an opal globe or a lit fabric shade is
+  const SHADE_CDM2 = 190; // how bright an opal globe or a lit fabric shade is
 
   /* A material that gives out light of its own. `cdm2` is its brightness. */
   function glowing(materials, groups, known, name, kelvin, cdm2, roughness) {
@@ -318,7 +318,7 @@
     for (const m of scene.materials) {
       const set = m.cutout ? 'foliage' : m.texture;
       const out = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: m.metalness, roughnessFactor: m.roughness }, doubleSided: true };
-      const colour = set && textures(set, 'color'), normal = set && textures(set, 'normal'), rough = set && textures(set, 'rough');
+      const colour = set && textures(set, m.cutout ? 'color' : 'tint'), normal = set && textures(set, 'normal'), rough = set && textures(set, 'rough');
       if (colour) out.pbrMetallicRoughness.baseColorTexture = picture(colour);
       if (normal) out.normalTexture = { ...picture(normal), scale: m.bump };
       if (rough) { out.pbrMetallicRoughness.metallicRoughnessTexture = picture(rough); out.pbrMetallicRoughness.roughnessFactor = 1; }

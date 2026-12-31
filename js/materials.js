@@ -5,14 +5,15 @@
 (function (root) {
   'use strict';
 
-  /* texture sets (assets/pbr): the average colour of each picture (sRGB) and the metres one copy covers;
-     `turn` lays the pattern at an angle to the house. The boards, veneer and quartz come from tools/make_surfaces.py. */
+  /* texture sets (assets/pbr). `tint.jpg` in each is the photograph made neutral, `mean` how bright it is on average
+     (linear light; tools/make_surfaces.py): a chosen colour divided by it comes out as that colour. `tile` is the
+     metres one copy covers; `turn` lays the pattern at an angle to the house. */
   const TEXTURES = {
-    floor_planks: { tile: 4.0, average: '#a5886f' }, floor_herringbone: { tile: 2.16, average: '#a78970', turn: 45 },
-    veneer: { tile: 1.0, average: '#a98a71' }, quartz: { tile: 1.8, average: '#e0ddd7' },
-    oakfloor: { tile: 2.0, average: '#9b7b5e' }, wood: { tile: 1.2, average: '#7b634e' }, marble: { tile: 1.6, average: '#adadb6' },
-    fabric: { tile: 0.5, average: '#5b5b5b' }, plaster: { tile: 2.5, average: '#d7d3d0' }, grass: { tile: 2.0, average: '#445c28' },
-    concrete: { tile: 2.2, average: '#b8b8b8' }, siding: { tile: 2.4, average: '#cac19d' }, roof: { tile: 2.0, average: '#313035' },
+    floor_planks: { tile: 4.0, mean: 0.818 }, floor_herringbone: { tile: 2.16, mean: 0.819, turn: 45 },
+    veneer: { tile: 1.0, mean: 0.823 }, quartz: { tile: 1.8, mean: 0.817 },
+    oakfloor: { tile: 2.0, mean: 0.82 }, wood: { tile: 1.2, mean: 0.82 }, marble: { tile: 1.6, mean: 0.82 },
+    fabric: { tile: 0.5, mean: 0.82 }, plaster: { tile: 2.5, mean: 0.819 }, grass: { tile: 2.0, mean: 0.82 },
+    concrete: { tile: 2.2, mean: 0.82 }, siding: { tile: 2.4, mean: 0.82 }, roof: { tile: 2.0, mean: 0.819 },
   };
 
   /* view number -> [name, texture, roughness, metalness, extras]. Extras: `bevel` is the radius in metres an edge is
@@ -58,8 +59,8 @@
       const grey = 0.2126 * factor[0] + 0.7152 * factor[1] + 0.0722 * factor[2];
       factor = factor.map((v) => (grey + (v - grey) * 0.86) * 0.86);
     }
-    // the factor multiplies the texture, so that on average the surface comes out the colour it was given
-    if (set) factor = factor.map((v, i) => Math.min(1, v / Math.max(0.02, linear(parts(set.average)[i]))));
+    // the factor multiplies the neutral texture, so that on average the surface comes out the colour it was given
+    if (set) factor = factor.map((v) => Math.min(1, v / set.mean));
     if (extra.cutout) factor = colour.map((v) => Math.min(1, linear(v) * 2.2)); // the leaf picture is darker than the colour given
     if (name === 'mirror') factor = [0.93, 0.93, 0.93];
     return {

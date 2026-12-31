@@ -7986,7 +7986,8 @@
 
   /* A lifelike still of the 3D view, traced on this device. */
   let tracing = null;
-  const stopTracing = () => { if (tracing) tracing.stop(); tracing = null; $('three-render-view').hidden = true; $('three-render-stage').replaceChildren(); };
+  let studioJob = null; // a picture Blender is taking for us
+  const stopTracing = () => { if (studioJob) studioJob.cancel(); studioJob = null; if (tracing) tracing.stop(); tracing = null; $('three-render-view').hidden = true; $('three-render-stage').replaceChildren(); };
   /* The strip lights a kitchen has under its wall cupboards, which the live view does not draw. */
   function underCabinets() {
     const out = [];
@@ -8022,6 +8023,7 @@
     $('three-render-save').disabled = true;
     $('three-render-stage').append(sheet);
     $('three-render-view').hidden = false;
+    window.Studio.available().then((yes) => { $('three-render-studio').hidden = !yes; });
     requestAnimationFrame(() => setTimeout(async () => {
       const photos = await loadRenderPhotos();
       if (!sheet.isConnected) return;
@@ -8040,6 +8042,35 @@
     }, 30));
   }
   $('three-render').addEventListener('click', renderPhoto);
+  /* The same view taken by Blender, through the studio program on this computer. */
+  async function studioPhoto() {
+    if (!three) return;
+    if (studioJob) studioJob.cancel();
+    if (tracing) tracing.stop(); // the graphics card is Blender's now
+    tracing = null;
+    const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), status = $('three-render-status');
+    const aspect = seen.clientWidth / seen.clientHeight, width = aspect >= 1 ? 1920 : Math.round(1920 * aspect);
+    const height = Math.round(width / aspect);
+    $('three-render-save').disabled = true;
+    const job = (studioJob = window.Studio.photo({ ...view, fov: Math.atan(Math.tan(view.fov || 0.35) * lens) },
+      { under: underCabinets(), width, height, want: { time: $('render-time').value, lamps: +$('render-lamps').value, bright: +$('render-bright').value } },
+      (message) => { if (studioJob === job) status.textContent = message; }));
+    try {
+      const picture = await job.done;
+      if (studioJob !== job || !picture) return;
+      const sheet = document.createElement('canvas');
+      sheet.width = picture.width;
+      sheet.height = picture.height;
+      sheet.getContext('2d').drawImage(picture, 0, 0);
+      $('three-render-stage').replaceChildren(sheet);
+      $('three-render-save').disabled = false;
+      status.textContent = 'Studio photo finished.';
+    } catch (error) {
+      if (studioJob === job) status.textContent = error.message;
+    }
+    if (studioJob === job) studioJob = null;
+  }
+  $('three-render-studio').addEventListener('click', studioPhoto);
   // the camera: brightness is applied to the picture as it is, anything else takes it again
   $('render-bright').addEventListener('change', () => tracing?.brighten(+$('render-bright').value));
   for (const id of ['time', 'lamps', 'lens', 'blur', 'upright']) $(`render-${id}`).addEventListener('change', renderPhoto);

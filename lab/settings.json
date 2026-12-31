@@ -24,8 +24,8 @@
   }
  },
  "cycles": {
-  "skyLux": 5500,
-  "whiteAdapt": 0.85,
+  "skyLux": 4000,
+  "whiteAdapt": 0.78,
   "key": 0.4,
   "look": "AgX - Medium High Contrast"
  }

@@ -28,7 +28,8 @@
    "files": [
     "assets/pbr/concrete/color.jpg",
     "assets/pbr/concrete/normal.jpg",
-    "assets/pbr/concrete/rough.jpg"
+    "assets/pbr/concrete/rough.jpg",
+    "assets/pbr/concrete/tint.jpg"
    ]
   },
   {
@@ -44,7 +45,8 @@
    "files": [
     "assets/pbr/fabric/color.jpg",
     "assets/pbr/fabric/normal.jpg",
-    "assets/pbr/fabric/rough.jpg"
+    "assets/pbr/fabric/rough.jpg",
+    "assets/pbr/fabric/tint.jpg"
    ]
   },
   {
@@ -60,7 +62,8 @@
    "files": [
     "assets/pbr/floor_herringbone/color.jpg",
     "assets/pbr/floor_herringbone/normal.jpg",
-    "assets/pbr/floor_herringbone/rough.jpg"
+    "assets/pbr/floor_herringbone/rough.jpg",
+    "assets/pbr/floor_herringbone/tint.jpg"
    ]
   },
   {
@@ -76,7 +79,8 @@
    "files": [
     "assets/pbr/floor_planks/color.jpg",
     "assets/pbr/floor_planks/normal.jpg",
-    "assets/pbr/floor_planks/rough.jpg"
+    "assets/pbr/floor_planks/rough.jpg",
+    "assets/pbr/floor_planks/tint.jpg"
    ]
   },
   {
@@ -106,7 +110,8 @@
    "files": [
     "assets/pbr/grass/color.jpg",
     "assets/pbr/grass/normal.jpg",
-    "assets/pbr/grass/rough.jpg"
+    "assets/pbr/grass/rough.jpg",
+    "assets/pbr/grass/tint.jpg"
    ]
   },
   {
@@ -122,7 +127,8 @@
    "files": [
     "assets/pbr/marble/color.jpg",
     "assets/pbr/marble/normal.jpg",
-    "assets/pbr/marble/rough.jpg"
+    "assets/pbr/marble/rough.jpg",
+    "assets/pbr/marble/tint.jpg"
    ]
   },
   {
@@ -138,7 +144,8 @@
    "files": [
     "assets/pbr/oakfloor/color.jpg",
     "assets/pbr/oakfloor/normal.jpg",
-    "assets/pbr/oakfloor/rough.jpg"
+    "assets/pbr/oakfloor/rough.jpg",
+    "assets/pbr/oakfloor/tint.jpg"
    ]
   },
   {
@@ -154,7 +161,8 @@
    "files": [
     "assets/pbr/plaster/color.jpg",
     "assets/pbr/plaster/normal.jpg",
-    "assets/pbr/plaster/rough.jpg"
+    "assets/pbr/plaster/rough.jpg",
+    "assets/pbr/plaster/tint.jpg"
    ]
   },
   {
@@ -170,7 +178,8 @@
    "files": [
     "assets/pbr/quartz/color.jpg",
     "assets/pbr/quartz/normal.jpg",
-    "assets/pbr/quartz/rough.jpg"
+    "assets/pbr/quartz/rough.jpg",
+    "assets/pbr/quartz/tint.jpg"
    ]
   },
   {
@@ -186,7 +195,8 @@
    "files": [
     "assets/pbr/roof/color.jpg",
     "assets/pbr/roof/normal.jpg",
-    "assets/pbr/roof/rough.jpg"
+    "assets/pbr/roof/rough.jpg",
+    "assets/pbr/roof/tint.jpg"
    ]
   },
   {
@@ -202,7 +212,8 @@
    "files": [
     "assets/pbr/siding/color.jpg",
     "assets/pbr/siding/normal.jpg",
-    "assets/pbr/siding/rough.jpg"
+    "assets/pbr/siding/rough.jpg",
+    "assets/pbr/siding/tint.jpg"
    ]
   },
   {
@@ -218,7 +229,8 @@
    "files": [
     "assets/pbr/veneer/color.jpg",
     "assets/pbr/veneer/normal.jpg",
-    "assets/pbr/veneer/rough.jpg"
+    "assets/pbr/veneer/rough.jpg",
+    "assets/pbr/veneer/tint.jpg"
    ]
   },
   {
@@ -234,7 +246,8 @@
    "files": [
     "assets/pbr/wood/color.jpg",
     "assets/pbr/wood/normal.jpg",
-    "assets/pbr/wood/rough.jpg"
+    "assets/pbr/wood/rough.jpg",
+    "assets/pbr/wood/tint.jpg"
    ]
   },
   {

@@ -11,6 +11,7 @@ PBR = os.path.join(ROOT, 'assets', 'pbr')
 UA = {'User-Agent': 'floor-plan-sketcher asset fetcher'}
 VENEER, STONE = 'oak_veneer_05', 'Marble001'
 SIZE = 2048
+MEAN = 0.82  # how bright a tintable picture is: paler choices than this do not occur in real materials
 
 
 def fetch(url, to):
@@ -134,6 +135,27 @@ def stone(downloads, about):
     return save('quartz', pick('_Color.jpg', 'RGB'), flat_normal(SIZE, SIZE), pick('_Roughness.jpg', 'L') * 0.25 + 20, about)
 
 
+def linear(a):
+    a = a / 255.0
+    return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+
+
+def tint(name):
+    """The picture a chosen colour is multiplied into. A tint can only darken, so the picture is made neutral and
+    bright: then a colour comes out, on average, the colour chosen, and the photograph gives only its grain. Every
+    set is as bright (`MEAN`, linear light), so a pale choice stays pale; a contrasty photograph has its contrast
+    eased until its highlights fit."""
+    light = linear(np.asarray(Image.open(os.path.join(PBR, name, 'color.jpg')).convert('RGB'), np.float32))
+    detail = light / light.reshape(-1, 3).mean(axis=0)  # each channel about 1: the photograph's own hue is taken out
+    detail = detail @ np.array([0.2126, 0.7152, 0.0722])
+    reach = float(np.percentile(detail, 99.3)) - 1
+    detail = 1 + (detail - 1) * min(1.0, (1 / MEAN - 1) / max(reach, 1e-6))
+    out = np.clip(detail * MEAN, 0, 1)
+    coded = np.where(out <= 0.0031308, out * 12.92, 1.055 * out ** (1 / 2.4) - 0.055) * 255
+    Image.fromarray((coded + 0.5).astype(np.uint8)).save(os.path.join(PBR, name, 'tint.jpg'), quality=93)
+    return round(float(linear(np.asarray(Image.open(os.path.join(PBR, name, 'tint.jpg')), np.float32)).mean()), 3)
+
+
 def main(downloads):
     os.makedirs(downloads, exist_ok=True)
     maps = veneer(downloads)
@@ -144,6 +166,10 @@ def main(downloads):
     sets['floor_planks'] = planks(maps, wood)
     sets['floor_herringbone'] = herringbone(maps, wood)
     sets['quartz'] = stone(downloads, {'id': STONE, 'evidence': 'tools/make_surfaces.py', 'metres': 1.8})
+    for name, about in sets.items():
+        if name != 'foliage':  # leaf cards keep their own colour
+            about['mean'] = tint(name)
+            print(name, 'tint mean', about['mean'])
     with open(os.path.join(PBR, 'sets.json'), 'w', encoding='utf8') as f:
         json.dump(sets, f, indent=1)
 

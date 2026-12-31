@@ -97,7 +97,7 @@ for m in bpy.data.materials:
 lamps = []
 for i, lamp in enumerate(side['lights']):
     omni = lamp['beam'] >= 360
-    intensity = lamp['lumens'] / LUMENS_PER_WATT / (4 * math.pi if omni else 2 * math.pi * (1 - math.cos(math.radians(lamp['beam']) / 2)))
+    intensity = lamp['lumens'] * float(opt.get('lamps', 1)) / LUMENS_PER_WATT / (4 * math.pi if omni else 2 * math.pi * (1 - math.cos(math.radians(lamp['beam']) / 2)))
     data = bpy.data.lights.new(f"{lamp['type']} {i}", 'POINT' if omni else 'SPOT')
     data.energy = 4 * math.pi * intensity
     data.color = lamp['colour']
@@ -139,7 +139,7 @@ env.image.pixels.foreach_get(pixels)
 radiance = pixels.reshape(h, w, 4)[::-1, :, :3] @ LUMA  # top row first
 theta = (np.arange(h) + 0.5) / h * math.pi
 open_ground = float((radiance.sum(axis=1) * np.sin(theta) * np.maximum(np.cos(theta), 0)).sum() * (math.pi / h) * (2 * math.pi / w))
-sky_strength = photo['skyLux'] / LUMENS_PER_WATT / open_ground
+sky_strength = float(opt.get('skyLux', photo['skyLux'])) / LUMENS_PER_WATT / open_ground
 background = tree.nodes['Background']
 tint = tree.nodes.new('ShaderNodeVectorMath')
 tint.operation = 'MULTIPLY'
@@ -180,9 +180,10 @@ def meter():
     layer.use_pass_diffuse_direct = layer.use_pass_diffuse_indirect = layer.use_pass_diffuse_color = True
     to = os.path.join(tempfile.mkdtemp(prefix='meter'), 'meter.exr')
     settings = scene.render.image_settings
-    settings.media_type = 'MULTI_LAYER_IMAGE'
+    if hasattr(settings, 'media_type'):  # Blender 5 and on
+        settings.media_type = 'MULTI_LAYER_IMAGE'
     settings.file_format = 'OPEN_EXR_MULTILAYER'
-    scene.render.resolution_x, scene.render.resolution_y = 384, 216
+    scene.render.resolution_x, scene.render.resolution_y = 384, round(384 * c['height'] / c['width'])
     cy.samples, cy.time_limit, cy.use_adaptive_sampling, cy.use_denoising = 64, 0, False, False
     scene.render.filepath = to
     bpy.ops.render.render(write_still=True)
@@ -196,13 +197,13 @@ def meter():
         part += 1
     reader.close()
 
-    def passes(label):
-        found = [next((v for key, v in channels.items() if label in key and key.endswith('.' + x)), None) for x in 'RGB']
+    def passes(*labels):  # Blender 4 and 5 spell them differently
+        found = [next((v for key, v in channels.items() for label in labels if f'{label}.{x}' in key), None) for x in 'RGB']
         if any(f is None for f in found):
-            raise RuntimeError(f'no {label} pass among {list(channels)[:12]}')
+            raise RuntimeError(f'no {labels[0]} pass among {list(channels)}')
         return np.stack(found, axis=-1)
 
-    lit, surface = passes('Diffuse Direct') + passes('Diffuse Indirect'), passes('Diffuse Color')
+    lit, surface = passes('Diffuse Direct', 'DiffDir') + passes('Diffuse Indirect', 'DiffInd'), passes('Diffuse Color', 'DiffCol')
     seen = lit[surface.sum(axis=-1) > 0.02]
     brightness = seen @ LUMA
     low, high = np.percentile(brightness, [5, 92])  # leave out the deepest shade and the pools under lamps
@@ -220,16 +221,17 @@ for bsdf in glowers:  # light the surfaces give out is balanced with the rest
     into = bsdf.inputs['Emission Color']
     if not into.links:
         into.default_value = tuple(float(v * k) for v, k in zip(into.default_value[:3], neutral)) + (1,)
-exposure = photo['key'] / max(middle, 1e-4)
+exposure = photo['key'] * float(opt.get('brighten', 1)) / max(middle, 1e-4)
 
 # ---------- the picture ----------
 layer = scene.view_layers[0]
 layer.use_pass_diffuse_direct = layer.use_pass_diffuse_indirect = layer.use_pass_diffuse_color = False
 settings = scene.render.image_settings
-settings.media_type = 'IMAGE'
+if hasattr(settings, 'media_type'):
+    settings.media_type = 'IMAGE'
 settings.file_format = 'PNG'
 settings.color_depth = '8'
-scene.render.resolution_x, scene.render.resolution_y = width, width * 9 // 16
+scene.render.resolution_x, scene.render.resolution_y = width, round(width * c['height'] / c['width'])
 cy.samples, cy.time_limit = samples, seconds
 cy.use_adaptive_sampling, cy.adaptive_threshold = True, 0.015
 cy.use_denoising, cy.denoiser = True, 'OPENIMAGEDENOISE'

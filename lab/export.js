@@ -74,8 +74,7 @@ const cameras = cameraFile ? JSON.parse(fs.readFileSync(cameraFile, 'utf8')) : [
       const shot = view.shot();
       if (cam.fovY) shot.fov = (cam.fovY * Math.PI) / 360;
       let t = performance.now();
-      const ground = mesh.land ? { colour: mesh.land, stuff: mesh.landStuff - 1, y: Math.min(-0.03, mesh.min[1] - 0.7) } : null;
-      const scene = window.RenderScene.from(shot, { under: under(), width: 1920, height: 1080, ground });
+      const scene = window.RenderScene.from(shot, { under: under(), width: 1920, height: 1080, ground: shot.ground });
       const sets = { foliage: { color: '../../assets/pbr/foliage/color.png' } };
       const glb = window.RenderScene.glb(scene, (set, map) => (sets[set] ? sets[set][map] || null : `../../assets/pbr/${set}/${map}.jpg`));
       const made = Math.round(performance.now() - t);
