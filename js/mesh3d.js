@@ -199,7 +199,9 @@
     function dye(colour, mat) {
       if (!api.areas || !/^#[0-9a-f]{6}$/i.test(colour)) return [colour, mat];
       const hex = colour.toLowerCase(), area = areaOf(api.areas, hex, api.role);
-      const own = api.paint && api.paint[area.key];
+      let own = api.paint && api.paint[area.key];
+      // a part that has since been given a name keeps the colour chosen for it when it was only known by its shade
+      if (!own && api.paint && area.role) own = api.paint[Object.keys(api.paint).find((k) => k.startsWith('k:') && shadeOf(hex, k.slice(2)))];
       if (!own) return [colour, mat];
       const fill = /^#[0-9a-f]{6}$/i.test(own.fill) ? tint(own.fill, light(hex) / (light(area.base) || 1)) : null;
       // a new colour keeps what the surface was made of

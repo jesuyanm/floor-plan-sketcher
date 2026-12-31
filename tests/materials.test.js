@@ -32,3 +32,19 @@ test('each component of a piece keeps the colour chosen for it, through to the r
   const top = areas.find((a) => a.hex === '#c6a57c');
   assert.ok(top && seen.has(rgb('#c6a57c').map((v) => v.toFixed(2)).join()), 'the table top is untouched');
 });
+
+test('a dining set’s parts are chosen one by one, and a colour saved before the parts were named still applies', () => {
+  const piece = { id: 't', type: 'furniture', style: 'dine', dine: { base: 'fluted', top: 'oak', chair: 'curved', seats: 4 }, c: { x: 0, y: 0 }, w: 1.82, h: 1.82, angle: 0 };
+  const names = Mesh3D.colourAreas(piece).map((a) => a.name);
+  for (const name of ['Table top', 'Table base', 'Seat', 'Backrest', 'Chair frame']) assert.ok(names.includes(name), `${name} in ${names.join()}`);
+  const colours = (parts) => {
+    const built = Mesh3D.build([{ ...piece, parts }], {}), seen = new Set();
+    for (let i = 0; i < built.solid.length; i += 10) seen.add([6, 7, 8].map((k) => built.solid[i + k].toFixed(2)).join());
+    return seen;
+  };
+  const red = rgb('#b03020').map((v) => v.toFixed(2)).join(), cream = rgb('#e6ded0').map((v) => v.toFixed(2)).join();
+  const seat = colours({ 'r:Seat': { fill: '#b03020' } });
+  assert.ok(seat.has(red) && seat.has(cream), 'only the seat changed: the backrest is still cream');
+  const old = colours({ 'k:#e6ded0': { fill: '#b03020' } });
+  assert.ok(old.has(red) && !old.has(cream), 'the old choice still covers seat and back');
+});

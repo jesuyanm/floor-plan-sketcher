@@ -87,8 +87,11 @@
       b3.loft(rings, colour, { alpha, mat, inked, ribs: ribs || (lobes ? Array.from({ length: lobes }, (_, i) => i * 4) : [0, n / 2]) });
     };
 
+    /* What is drawn inside `part` can be given its own colour and material, under that name. */
+    const part = (name, draw) => { const before = b3.role; b3.role = name; try { return draw(); } finally { b3.role = before; } };
+
     /* ----- the table ----- */
-    if (o.base) {
+    if (o.base) part('Table base', () => {
       const top = el.tall > 0 ? el.tall : 0.76, glass = o.top === 'glass', thick = glass ? 0.016 : 0.038, under = top - thick;
       const [topColour, topMat] = PAINT[o.top];
       const usual = o.base === 'egg' ? 'stone' : o.base === 'tulip' ? 'white' : o.base === 'star' || o.base === 'cross' ? 'walnut' : glass || /marble/.test(o.top) ? 'walnut' : o.top;
@@ -98,7 +101,13 @@
       const round = (a, far, z) => [Math.cos(a) * far, Math.sin(a) * far, z];
       const thin = (z, s) => [z, s / r]; // a radius given in metres rather than as a share of the top's
 
-      if (o.base === 'fluted') { foot([[0, 0.44], [under - 0.03, 0.44]], { lobes: 26, deep: 0.09, inked: [0, 1] }); foot([[under - 0.03, 0.5], [under, 0.5]], { inked: [0, 1] }); }
+      if (o.base === 'fluted') { // a drum faced with half-round reeds, on a recessed plinth, under a collar
+        const at = 0.43 * r, reeds = Math.max(24, Math.round((TAU * at) / 0.034)), thick = (TAU * at) / reeds / 2;
+        foot([[0, 0.41], [0.03, 0.41]], { inked: [0] });
+        foot([[0.03, 0.43], [under - 0.03, 0.43]], { inked: [] });
+        for (let i = 0; i < reeds; i++) leg(round((i / reeds) * TAU, at, 0.03), round((i / reeds) * TAU, at, under - 0.03), thick * 0.94);
+        foot([[under - 0.03, 0.5], [under, 0.5]], { inked: [0, 1] });
+      }
       else if (o.base === 'tulip') foot([[0, 0.58], [0.018, 0.56], [0.05, 0.24], thin(0.15, 0.06), thin(under * 0.55, 0.048), thin(under - 0.1, 0.07), [under, 0.24]], { inked: [0, 2] });
       else if (o.base === 'cone') foot([[0, 0.52], [0.015, 0.52], [under, 0.2]], { inked: [0, 1, 2] });
       else if (o.base === 'egg') foot([[0, 0.28], [0.08, 0.44], [0.24, 0.52], [0.4, 0.48], [0.56, 0.34], [under - 0.06, 0.2], [under, 0.17]], { inked: [0, 6] });
@@ -121,18 +130,20 @@
         leg([0, 0, under * 0.4], [0, 0, under * 0.72], 0.05);
       } else for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + TAU / 8; leg(round(a, r * 0.74, 0), round(a, r * 0.66, under), 0.022, 0.038); }
 
+      part('Table top', () => {
       if (glass) for (const s of [-1, 1]) turned(s * r * 0.24, 0, [[under - 0.012, 0.04], [under, 0.04]], '#b3945c', { mat: 'metal', inked: [] });
       const edge = 0.012 / r;
       turned(0, 0, [[under, 1 - edge], [under + thick * 0.3, 1], [top - 0.004, 1], [top, 1 - edge * 0.4]], topColour,
-        { ax: rx, ay: ry, sides: 56, mat: topMat, alpha: glass ? 0.3 : 1, inked: [1, 2], ribs: [] });
-    }
+        { ax: rx, ay: ry, sides: 96, mat: topMat, alpha: glass ? 0.3 : 1, inked: [1, 2], ribs: [] });
+      });
+    });
 
     /* ----- the chairs ----- */
     for (const place of places) {
       const cos = Math.cos(place.turn), sin = Math.sin(place.turn);
       const T = (x, y, z) => [place.x + (x * cos - y * sin) * size, place.y + (x * sin + y * cos) * size, z];
-      const stick = (a, b, r0, r1, c, m) => rod(T(...a), T(...b), r0 * size, r1 * size, c, { mat: m, sides: 8 });
-      const soft = (x, y, wide, deep, z0, z1, c, more = {}) => { const at = T(x, y, 0); pad(at[0], at[1], wide * size, deep * size, z0, z1, c, { turn: place.turn, ...more }); };
+      const stick = (a, b, r0, r1, c, m) => part('Chair frame', () => rod(T(...a), T(...b), r0 * size, r1 * size, c, { mat: m, sides: 16 }));
+      const soft = (x, y, wide, deep, z0, z1, c, more = {}) => part(z0 < 0.47 && z1 <= 0.62 ? 'Seat' : 'Backrest', () => { const at = T(x, y, 0); pad(at[0], at[1], wide * size, deep * size, z0, z1, c, { turn: place.turn, ...more }); });
       /* A back bent round the rear of the seat, from angle `from` to `to`, leaning back by `lean` at the top. */
       const bent = (radius, z0, z1, thick, c, { from = 1.04, to = 1.96, lean = 0.03, mat: m, roll = 0.025, inked = true, ry: deep = radius } = {}) => {
         const t2 = thick / 2, q = Math.min(roll, t2 * 0.95, (z1 - z0) * 0.45), n = 22;
@@ -144,7 +155,7 @@
             n: normal((ux * cos - uy * sin) * no, (ux * sin + uy * cos) * no, up),
           }));
         });
-        b3.loft(rings, c, { mat: m, inked: inked ? [0, n] : [], ribs: inked ? [1, 3, 6] : [] });
+        part('Backrest', () => b3.loft(rings, c, { mat: m, inked: inked ? [0, n] : [], ribs: inked ? [1, 3, 6] : [] }));
       };
       const legs = (dx, dy, tall, c, { splay = 0.035, r0 = 0.013, r1 = 0.022, mat: m = 'grain' } = {}) => {
         for (const sx of [-1, 1]) for (const sy of [-1, 1]) stick([sx * (dx + splay), sy * (dy + splay), 0], [sx * dx, sy * dy, tall], r0, r1, c, m);
