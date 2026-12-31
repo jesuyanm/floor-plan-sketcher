@@ -67,10 +67,25 @@ test('every surface has a named material, and UVs measured in metres', () => {
     assert.ok(m.name && !m.name.startsWith('unknown'), m.name);
     assert.strictEqual(g.uvs.length / 2, g.positions.length / 3);
     assert.strictEqual(g.normals.length, g.positions.length);
+    assert.strictEqual(g.colours.length, g.positions.length);
   }
-  const oak = scene.meshes.find((g) => scene.materials[g.material].kind === 'floor.oak');
+  const oak = scene.meshes.find((g) => scene.materials[g.material].name === 'floor.oak');
   const tile = scene.materials[oak.material].tile;
   for (let i = 0; i < oak.positions.length / 3; i++) if (Math.abs(oak.normals[i * 3 + 1]) > 0.9) assert.ok(Math.abs(oak.uvs[i * 2] * tile - oak.positions[i * 3]) < 1e-3);
+});
+
+test('every triangle is wound to agree with its normals', () => {
+  const { scene } = make();
+  for (const g of scene.meshes) {
+    if (scene.materials[g.material].cutout) continue;
+    const p = g.positions;
+    for (let i = 0; i < p.length; i += 9) {
+      const u = [0, 1, 2].map((k) => p[i + 3 + k] - p[i + k]), v = [0, 1, 2].map((k) => p[i + 6 + k] - p[i + k]);
+      const f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const n = [0, 1, 2].map((k) => g.normals[i + k] + g.normals[i + 3 + k] + g.normals[i + 6 + k]);
+      assert.ok(f[0] * n[0] + f[1] * n[1] + f[2] * n[2] > 0, scene.materials[g.material].name);
+    }
+  }
 });
 
 test('lights are fixtures, taken from the plan item where it says', () => {
@@ -101,4 +116,5 @@ test('the glTF holds every triangle, with standard headers', () => {
   const corners = json.meshes.reduce((n, m) => n + json.accessors[m.primitives[0].attributes.POSITION].count, 0);
   assert.strictEqual(corners, scene.meshes.reduce((n, g) => n + g.positions.length / 3, 0));
   assert.strictEqual(json.materials.length, scene.materials.length);
+  assert.strictEqual(new Set(scene.materials.map((m) => m.name)).size, scene.materials.length);
 });

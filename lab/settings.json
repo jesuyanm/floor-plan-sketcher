@@ -1,0 +1,12 @@
+{
+  "note": "Shared by every engine. lightScale turns candela into scene units so that lamps and the sky photograph sit together. balance is the camera's white balance, a gain on every light.",
+  "lightScale": 0.012,
+  "skyIntensity": 1.0,
+  "bounces": 8,
+  "lampRadius": 0.05,
+  "spotBlend": 0.3,
+  "views": {
+    "kitchen": { "exposure": 2.2, "balance": [0.84, 1.0, 1.24] },
+    "outside": { "exposure": 1.0, "balance": [1.0, 1.0, 1.0] }
+  }
+}

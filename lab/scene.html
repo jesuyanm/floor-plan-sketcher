@@ -1,0 +1,92 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Renderer comparison</title>
+<style>body { margin: 0; background: #222 } canvas { display: block }</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/webgpu": "./node_modules/three/build/three.webgpu.js",
+  "three/tsl": "./node_modules/three/build/three.tsl.js",
+  "three/addons/": "./node_modules/three/examples/jsm/",
+  "three/examples/": "./node_modules/three/examples/",
+  "three-mesh-bvh": "./node_modules/three-mesh-bvh/src/index.js",
+  "three-mesh-bvh/webgpu": "./node_modules/three-mesh-bvh/src/webgpu/index.js",
+  "xatlas-web": "data:text/javascript,export default null"
+} }
+</script>
+<script type="module">
+/* ?engine=webgl|webgpu &view=kitchen|outside   Sets window.state as it goes; lab/bench.js reads it. */
+import { build } from './common.js';
+const q = new URLSearchParams(location.search), engine = q.get('engine'), view = q.get('view');
+const state = (window.state = { engine, view, stages: {}, samples: 0, lost: null, error: null });
+const t0 = performance.now();
+let last = t0;
+const stage = (name) => { const now = performance.now(); state.stages[name] = (now - last) / 1000; last = now; };
+try {
+  const THREE = await import(engine === 'webgpu' ? 'three/webgpu' : 'three');
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js');
+  const PT = await import(engine === 'webgpu' ? './node_modules/three-gpu-pathtracer/src/webgpu/index.js' : './node_modules/pt-webgl/src/index.js');
+  stage('code');
+  const made = await build(THREE, { GLTFLoader, HDRLoader }, view, { PhysicalSpotLight: engine === 'webgl' ? PT.PhysicalSpotLight : null });
+  stage('load');
+  let renderer, tracer, step;
+  if (engine === 'webgpu') {
+    renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', requiredLimits: {} });
+    await renderer.init();
+    if (!renderer.backend.isWebGPUBackend) throw new Error('WebGPU is not available here');
+    renderer.backend.device.lost.then((i) => { state.lost = i.message || i.reason; });
+    renderer.backend.device.addEventListener('uncapturederror', (e) => { state.error = e.error.message.slice(0, 500); });
+  } else {
+    renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    renderer.domElement.addEventListener('webglcontextlost', () => { state.lost = 'webgl context lost'; });
+  }
+  renderer.setPixelRatio(1);
+  renderer.setSize(1920, 1080);
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = made.exposure;
+  document.body.append(renderer.domElement);
+  state.triangles = 0;
+  made.scene.traverse((o) => { if (o.isMesh) state.triangles += o.geometry.attributes.position.count / 3; });
+  if (engine === 'webgpu') {
+    tracer = new PT.WebGPUPathTracer(renderer);
+    tracer.maxBounces = made.shared.bounces;
+    await tracer.setScene(made.scene, made.camera);
+    stage('build');
+    step = () => tracer.renderSample();
+    state.count = async () => (await tracer.getSampleCountsAsync()).avg;
+  } else {
+    tracer = new PT.WebGLPathTracer(renderer);
+    tracer.bounces = made.shared.bounces;
+    tracer.transmissiveBounces = 10;
+    tracer.filterGlossyFactor = 0.5;
+    tracer.renderDelay = 0;
+    tracer.fadeDuration = 0;
+    tracer.minSamples = 1;
+    tracer.dynamicLowRes = false;
+    tracer.tiles.set(4, 4); // small pieces, so the graphics driver does not give up on a frame
+    tracer.setScene(made.scene, made.camera);
+    stage('build');
+    step = () => tracer.renderSample();
+    state.count = async () => tracer.samples;
+  }
+  let first = true, running = true;
+  state.stop = () => { running = false; };
+  state.picture = () => renderer.domElement.toDataURL('image/png');
+  const frame = () => {
+    if (!running || state.lost) return;
+    step();
+    requestAnimationFrame(async () => {
+      if (first) {
+        state.samples = await state.count();
+        if (state.samples > 0.01) { first = false; stage('first'); }
+      }
+      frame();
+    });
+  };
+  state.ready = true;
+  frame();
+} catch (error) {
+  state.error = String(error && error.stack || error).slice(0, 1500);
+}
+</script>

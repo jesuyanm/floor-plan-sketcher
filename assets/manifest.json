@@ -2,6 +2,178 @@
  "note": "Written by tools/make_manifest.js. Not legal advice.",
  "assets": [
   {
+   "id": "assets/hdri/sky.hdr",
+   "kind": "sky",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven kloofendal_48d_partly_cloudy_puresky",
+   "author": "Poly Haven",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/hdri/sky.hdr"
+   ]
+  },
+  {
+   "id": "assets/pbr/concrete",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Concrete034",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/concrete/color.jpg",
+    "assets/pbr/concrete/normal.jpg",
+    "assets/pbr/concrete/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/fabric",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Fabric030",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/fabric/color.jpg",
+    "assets/pbr/fabric/normal.jpg",
+    "assets/pbr/fabric/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/foliage",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG LeafSet014, LeafSet019",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/foliage/color.png"
+   ]
+  },
+  {
+   "id": "assets/pbr/grass",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Grass001",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/grass/color.jpg",
+    "assets/pbr/grass/normal.jpg",
+    "assets/pbr/grass/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble012",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/marble/color.jpg",
+    "assets/pbr/marble/normal.jpg",
+    "assets/pbr/marble/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/oakfloor",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG WoodFloor051",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/oakfloor/color.jpg",
+    "assets/pbr/oakfloor/normal.jpg",
+    "assets/pbr/oakfloor/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/plaster",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Plaster001",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/plaster/color.jpg",
+    "assets/pbr/plaster/normal.jpg",
+    "assets/pbr/plaster/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/roof",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG RoofingTiles013A",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/roof/color.jpg",
+    "assets/pbr/roof/normal.jpg",
+    "assets/pbr/roof/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/siding",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG WoodSiding009",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/siding/color.jpg",
+    "assets/pbr/siding/normal.jpg",
+    "assets/pbr/siding/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/wood",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Wood049",
+   "author": "ambientCG",
+   "evidence": "tools/get_render_assets.py",
+   "files": [
+    "assets/pbr/wood/color.jpg",
+    "assets/pbr/wood/normal.jpg",
+    "assets/pbr/wood/rough.jpg"
+   ]
+  },
+  {
    "id": "built/baby",
    "kind": "model",
    "source": "made for this project",

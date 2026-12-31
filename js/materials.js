@@ -1,14 +1,15 @@
 /* What each surface of the 3D view is called and how it behaves in light, for renderers outside the live view.
    The live view knows a surface by a number (Mesh3D.MATERIAL) and its colour; here those become named materials
-   with physical values. Colours the person chose stay: a photographed texture is only tinted toward them. */
+   with physical values. The colour is kept as a tint (`factor`) on each corner, so colours the person chose stay:
+   a photographed texture is only tinted toward them. */
 (function (root) {
   'use strict';
 
   /* texture sets (assets/pbr), with the average colour of each picture (sRGB) and the metres one copy covers */
   const TEXTURES = {
-    oakfloor: { tile: 2.0, average: '#808080' }, wood: { tile: 1.2, average: '#808080' }, marble: { tile: 1.6, average: '#808080' },
-    fabric: { tile: 0.5, average: '#808080' }, plaster: { tile: 2.5, average: '#808080' }, grass: { tile: 2.0, average: '#808080' },
-    concrete: { tile: 2.2, average: '#808080' }, siding: { tile: 2.4, average: '#808080' }, roof: { tile: 2.0, average: '#808080' },
+    oakfloor: { tile: 2.0, average: '#9b7b5e' }, wood: { tile: 1.2, average: '#7b634e' }, marble: { tile: 1.6, average: '#adadb6' },
+    fabric: { tile: 0.5, average: '#5b5b5b' }, plaster: { tile: 2.5, average: '#d7d3d0' }, grass: { tile: 2.0, average: '#445c28' },
+    concrete: { tile: 2.2, average: '#b8b8b8' }, siding: { tile: 2.4, average: '#cac19d' }, roof: { tile: 2.0, average: '#313035' },
   };
 
   /* view number -> [name, texture, roughness, metalness, extras] */
@@ -44,9 +45,10 @@
     let factor = colour.map(linear);
     // the factor multiplies the texture, so that on average the surface comes out the colour it was given
     if (set) factor = factor.map((v, i) => Math.min(1, v / Math.max(0.02, linear(parts(set.average)[i]))));
+    if (extra.cutout) factor = colour.map((v) => Math.min(1, linear(v) * 2.2)); // the leaf picture is darker than the colour given
     if (name === 'mirror') factor = [0.93, 0.93, 0.93];
     return {
-      name: `${name}${chosen}`, kind: name, colour: chosen, factor, texture: texture || null, tile: set ? set.tile : 1, roughness, metalness,
+      name, colour: chosen, factor, texture: texture || null, tile: set ? set.tile : 1, roughness, metalness,
       ior: extra.glass ? 1.5 : 1.45, transmission: extra.glass ? 1 : 0, thin: !!extra.thin || !!extra.glass, cutout: !!extra.cutout, emission: extra.emit || 0,
     };
   }

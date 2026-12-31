@@ -1,0 +1,42 @@
+{
+ "oakfloor": {
+  "id": "WoodFloor051",
+  "average": "#9b7b5e"
+ },
+ "wood": {
+  "id": "Wood049",
+  "average": "#7b634e"
+ },
+ "marble": {
+  "id": "Marble012",
+  "average": "#adadb6"
+ },
+ "fabric": {
+  "id": "Fabric030",
+  "average": "#5b5b5b"
+ },
+ "plaster": {
+  "id": "Plaster001",
+  "average": "#d7d3d0"
+ },
+ "grass": {
+  "id": "Grass001",
+  "average": "#445c28"
+ },
+ "concrete": {
+  "id": "Concrete034",
+  "average": "#b8b8b8"
+ },
+ "siding": {
+  "id": "WoodSiding009",
+  "average": "#cac19d"
+ },
+ "roof": {
+  "id": "RoofingTiles013A",
+  "average": "#313035"
+ },
+ "foliage": {
+  "id": "LeafSet014, LeafSet019",
+  "average": "#808080"
+ }
+}

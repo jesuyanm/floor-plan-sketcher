@@ -11,8 +11,8 @@ const list = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true
   .flatMap((f) => (f.isDirectory() ? list(`${dir}/${f.name}`) : [`${dir}/${f.name}`]));
 
 /* the folders and files that hold assets; index.json lists are our own data and are rewritten by the build */
-const PLACES = ['models', 'textures', 'vendor'];
-const assetFiles = () => [...PLACES.flatMap(list), 'icon-180.png'].filter((f) => !/^models\/[^/]+\/index\.json$/.test(f)).sort();
+const PLACES = ['models', 'textures', 'vendor', 'assets/pbr', 'assets/hdri'];
+const assetFiles = () => [...PLACES.flatMap(list), 'icon-180.png'].filter((f) => !/^(models\/[^/]+\/index|assets\/pbr\/sets)\.json$/.test(f)).sort();
 
 const CC0 = { licence: 'CC0 1.0', attribution: null, redistribution: 'allowed', status: 'verified' };
 const OURS = { source: 'made for this project', author: 'this project', licence: 'project\'s own work', attribution: null, redistribution: 'allowed', status: 'verified' };
@@ -66,8 +66,15 @@ function build() {
     models.push({ key: `${pack}/${id}`, slug: `${pack === 'furniture' ? 'furn' : pack}-${id}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') });
   }
   models.sort((a, b) => b.slug.length - a.slug.length);
+  const sets = read('assets/pbr/sets.json');
   for (const file of files) {
     const [top, second, third] = file.split('/');
+    if (top === 'assets') { // the renderer comparison's materials and sky (tools/get_render_assets.py)
+      if (second === 'pbr' && sets[third]) add(`assets/pbr/${third}`, 'texture', file, { ...CC0, source: `ambientCG ${sets[third].id}`, author: 'ambientCG', evidence: 'tools/get_render_assets.py' });
+      else if (file === 'assets/hdri/sky.hdr') add(file, 'sky', file, { ...CC0, source: 'Poly Haven kloofendal_48d_partly_cloudy_puresky', author: 'Poly Haven', evidence: 'tools/get_render_assets.py' });
+      else add(file, 'unknown', file, { ...UNKNOWN, evidence: 'no rule covers this asset' });
+      continue;
+    }
     if (top === 'models' && second === 'thumbs') { // a picture of a model may be passed on only if the model may
       const stem = third.replace(/-(3d|top)\.webp$/, '');
       const of = models.find((m) => stem.endsWith(`-${m.slug}`));
