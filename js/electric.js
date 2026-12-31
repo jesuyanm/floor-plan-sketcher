@@ -186,13 +186,13 @@
     const beds = rooms.filter(bedroom);
     if (rooms.length && !smoke.length) warn('This storey needs a smoke alarm.', G.centroid((rooms.find((r) => hall(r)) || rooms[0]).ring), null, 'code', null, 'smoke-storey');
     // fuel-burning equipment or an attached garage is what calls for a carbon monoxide alarm
-    const garaged = facts.garage === 'yes' || rooms.some(garage), needsCo = facts.fuel === 'yes' || garaged;
+    const garaged = facts.garage === 'yes' || rooms.some((r) => garage(r) && S.attachedGarage(r, rooms)), needsCo = facts.fuel === 'yes' || garaged;
     const noCo = facts.fuel === 'no' && facts.garage === 'no' && !garaged;
     for (const r of beds) {
       const mid = S.heart(r, rooms), inside = (e) => roomOf(e.c, rooms) === r;
       if (!smoke.some(inside)) say('smoke-bedroom', 'every bedroom needs a smoke alarm.', mid);
-      const doors = S.doorways(r, rooms, elements, usual).map((w) => w.mid);
-      if (noCo || co.some((e) => inside(e) || doors.some((d) => G.dist(e.c, d) <= 5))) continue;
+      const ways = S.doorways(r, rooms, elements, usual);
+      if (noCo || co.some((e) => inside(e) || ways.some((w) => S.servesDoor(e.c, w, rooms, usual, 5)))) continue;
       const at = G.add(mid, { x: 0.25, y: 0 }), none = `no carbon monoxide alarm in this bedroom or within 16′ (5 m) of its door.`;
       if (needsCo) say('co-bedroom', none, at);
       else say('co-bedroom', `${none} Whether one is needed is not known: say whether the house burns fuel or has an attached garage.`, at, 'info');

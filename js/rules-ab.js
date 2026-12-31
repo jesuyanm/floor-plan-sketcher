@@ -110,6 +110,7 @@
     tidy('outlets')('duplicate-device', 'No device drawn twice', 'Two devices of one kind within 5 cm.', { has: any(is(/^(outlet|outlet2|gfci|outlet240|switch|switch3|dimmer|smoke|codetector|datajack|tvjack)$/)) }),
     tidy('lighting')('light-none', 'Every room has a light', 'A light fitting inside the room.', { has: (floor) => floor.rooms.length > 0 }),
     tidy('lighting')('light-low', 'Light levels suit what the room is for', 'Estimated average light on a surface 0.8 m up, against a usual design level.', { has: (floor) => floor.rooms.length > 0 }),
+    tidy('alarms')('alarm-place', 'Alarms are where they can work', 'Clear of tall pieces, ceiling fans and the stove. Follow the maker’s instructions for the exact distances.', { has: any(is(/^(smoke|codetector)$/)) }),
     tidy('controls')('switch-none', 'Lit rooms have a switch', 'A switch inside a room that has lights and a doorway.', { has: (floor) => floor.rooms.length > 0 }),
     tidy('controls')('switch-cover', 'Every fixed light has a switch', 'Each fixed light is linked to a switch that names it, or to one for its layer of light in its room.', { has: (floor) => floor.rooms.length > 0 }),
     tidy('controls')('switch-idle', 'Every switch works a light', 'A switch with no light linked to it.', { has: any(is(/^(switch|switch3|dimmer)$/)) }),

@@ -61,6 +61,8 @@
 
   const inSpace = (s, space) => (e) => e.c && S.roomOf(e.c, s.rooms) === space.room;
 
+  const inSpaceOf = (s, el) => (space) => S.roomOf(el.c, s.rooms) === space.room;
+
   /* Is each space lit and switched? For the review. */
   function audit(floors, index, usual) {
     const s = survey(floors, index, usual), out = [];
@@ -75,6 +77,7 @@
       if (!s.elements.some((e) => e.c && OF.controls(e) && Controls.served(e, s.rooms) === space.room) && space.ways.length) say('switch-none', 'it has lights but no switch.');
     }
     switching(floors, index, s, out);
+    for (const v of Alarms.judge({ spaces: s.spaces, elements: s.elements, height: s.height })) out.push({ rule: 'alarm-place', text: `An alarm is badly placed: ${v.why}.`, at: { x: v.el.c.x, y: v.el.c.y }, level: 'tip', ids: [v.el.id], room: null });
     return out;
   }
 
@@ -300,7 +303,14 @@
 
       if (wanted('alarms')) {
         const given = s.spaces.map((x) => ({ ...x, pts: x.pts }));
-        for (const got of Alarms.layout({ spaces: given, rooms: s.rooms, elements: base, planned, facts, height: s.height })) {
+        // an alarm drawn where it cannot do its work is offered a better place, approved on its own
+        for (const v of mode === 'audit' ? Alarms.judge({ spaces: given, elements: base, height: s.height }) : []) {
+          if (!v.to) continue;
+          const space = s.spaces.find(inSpaceOf(s, v.el));
+          push('alarms', space, [], { key: `alarms:fix:${floor.id}:${v.el.id}`, at: v.el.c, title: `${space ? space.name : 'Alarm'}: move an alarm`, change: 'Move the alarm to a clear place on the ceiling.',
+            ops: [{ op: 'move', floor: floor.id, id: v.el.id, to: { c: { x: v.to.x, y: v.to.y } } }], card: { why: [v.why], gap: `An alarm on the plan is badly placed: ${v.why}.`, own: true } });
+        }
+        for (const got of Alarms.layout({ spaces: given, rooms: s.rooms, elements: base, planned, facts, height: s.height, usual: s.usual })) {
           planned.push(...got.add);
           push('alarms', got.space, got.add, { card: { why: got.why }, assumptions: got.notes });
         }

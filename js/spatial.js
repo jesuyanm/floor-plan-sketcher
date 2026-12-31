@@ -239,7 +239,27 @@
     return { ...d, c: G.add(p, G.mul(n, d.h / 2)), angle: Math.atan2(-n.x, n.y) };
   };
 
-  const Spatial = { STEP, local, away, builtIn, isCounter, isWallCab, isSink, roomOf, faces, facesNear, runs, along, furthest, ground, heart, doorways, kindOf, zones, make, onWall, openingsOf, windowsOf };
+  /* Whether a garage is part of the house: one of its sides runs along a room that is lived in. */
+  function attachedGarage(garage, rooms) {
+    const inside = rooms.filter((r) => r !== garage && !/garage/i.test(r.use || r.name || '') && !/deck|patio|porch|yard|balcony|garden|drive|outdoor/i.test(r.use || r.name || ''));
+    return garage.ring.some((a, i) => {
+      const b = garage.ring[(i + 1) % garage.ring.length];
+      return [0.1, 0.3, 0.5, 0.7, 0.9].some((k) => {
+        const p = G.add(a, G.mul(G.sub(b, a), k));
+        return inside.some((r) => r.ring.some((c, j) => G.dist(p, G.projectOnSegment(p, c, r.ring[(j + 1) % r.ring.length]).point) <= 0.45));
+      });
+    });
+  }
+
+  /* Whether a detector serves a bedroom: in it, or within `reach` of a doorway of it, on the far side of that doorway.
+     A straight line through a wall does not count. */
+  function servesDoor(at, way, rooms, usual, reach) {
+    if (G.dist(at, way.mid) > reach) return false;
+    const beyond = roomOf(G.add(way.mid, G.mul(way.n, -(usual / 2 + 0.2))), rooms);
+    return !!beyond && roomOf(at, rooms) === beyond;
+  }
+
+  const Spatial = { attachedGarage, servesDoor, STEP, local, away, builtIn, isCounter, isWallCab, isSink, roomOf, faces, facesNear, runs, along, furthest, ground, heart, doorways, kindOf, zones, make, onWall, openingsOf, windowsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = Spatial;
   else root.Spatial = Spatial;
 })(this);
