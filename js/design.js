@@ -13,15 +13,17 @@
   const Controls = need('./controls.js', 'Controls');
   const Stairs = need('./stairs.js', 'Stairs');
   const Alarms = need('./alarms.js', 'Alarms');
+  const Network = need('./network.js', 'Network');
   const Electric = need('./electric.js', 'Electric');
 
   const TIERS = { budget: 'Economical', balanced: 'Balanced', premium: 'Premium' };
   // rough allowances for a fitting installed, in dollars: placeholders to replace with real quotes, never a price
   const COSTS = { recessed: 130, flush: 110, pendant: 220, island: 380, chandelier: 500, under: 150, vanity: 180, sconce: 170, panel: 160, track: 220, flood: 150, lamp: 90, tablelamp: 60,
-    switch: 70, switch3: 110, dimmer: 110, smart: 190, sensor: 140, outlet: 80, outlet2: 100, gfci: 120, outlet240: 300, flooroutlet: 250, smoke: 90, codetector: 130 };
-  const SYSTEMS = { lighting: 'Lighting', controls: 'Switches', outlets: 'Outlets', alarms: 'Alarms' };
+    switch: 70, switch3: 110, dimmer: 110, smart: 190, sensor: 140, datajack: 120, tvjack: 120, accesspoint: 250, netcabinet: 300, doorbell: 220, camera: 300, outlet: 80, outlet2: 100, gfci: 120, outlet240: 300, flooroutlet: 250, smoke: 90, codetector: 130 };
+  const SYSTEMS = { lighting: 'Lighting', controls: 'Switches', outlets: 'Outlets', alarms: 'Alarms', network: 'Network and low voltage' };
   const OF = { lighting: (e) => !!Lighting.spec(e) && !['lamp', 'tablelamp'].includes(Lighting.spec(e).kind), controls: (e) => /^(switch|switch3|dimmer)$/.test(e.style || ''),
-    outlets: (e) => /^(outlet|outlet2|gfci|outlet240|flooroutlet)$/.test(e.style || ''), alarms: (e) => Alarms.isSmoke(e) || Alarms.isCo(e) };
+    outlets: (e) => /^(outlet|outlet2|gfci|outlet240|flooroutlet)$/.test(e.style || ''), alarms: (e) => Alarms.isSmoke(e) || Alarms.isCo(e),
+    network: (e) => Network.DEVICE.test(e.style || '') };
   const costOf = (e, costs) => { const spec = Lighting.spec(e), key = spec ? spec.kind : e.smart ? 'smart' : e.sensor ? 'sensor' : e.dim ? 'dimmer' : e.style; return costs[key] ?? COSTS[key] ?? 0; };
 
   const nameOf = (room, i) => room.name || (room.use ? Analysis.USES[room.use] : room.open ? 'Open area' : `Room ${i + 1}`);
@@ -114,7 +116,7 @@
   /* What a set of floors has in it, for comparing one design with another. */
   function measure(floors, usual, prefs = {}) {
     const costs = { ...COSTS, ...(prefs.costs || {}) };
-    const out = { lighting: 0, controls: 0, outlets: 0, alarms: 0, cost: 0, watts: 0, kwh: 0, rooms: 0, lit: 0 };
+    const out = { lighting: 0, controls: 0, outlets: 0, alarms: 0, network: 0, cost: 0, watts: 0, kwh: 0, rooms: 0, lit: 0 };
     floors.forEach((floor, index) => {
       const s = survey(floors, index, usual);
       for (const e of s.elements) {
@@ -197,7 +199,7 @@
     const out = [];
     floors.forEach((floor, index) => {
       if (opts.floors && !opts.floors.includes(floor.id)) return;
-      const s = survey(floors, index, usual), wanted = (k) => !opts.systems || opts.systems.includes(k);
+      const s = survey(floors, index, usual), wanted = (k) => (opts.systems ? opts.systems.includes(k) : k !== 'network'); // networking is only offered when asked for
       // a redesign starts from the house without the system being redrawn
       const redo = mode === 'redesign';
       const base = redo ? s.elements.filter((e) => !Object.keys(OF).some((k) => wanted(k) && OF[k](e))) : s.elements;
@@ -321,6 +323,22 @@
         for (const got of Alarms.layout({ spaces: given, rooms: s.rooms, elements: base, planned, facts, height: s.height, usual: s.usual })) {
           planned.push(...got.add);
           push('alarms', got.space, got.add, { card: { why: got.why }, assumptions: got.notes });
+        }
+      }
+
+      if (wanted('network')) {
+        // one cabinet for the house: on the lowest floor that has a room for it
+        const home = floors.findIndex((f, i) => survey(floors, i, usual).spaces.some((x) => ['mechanical', 'laundry', 'closet', 'garage', 'office'].includes(x.use)));
+        const has = floors.some((f) => f.elements.some((e) => e.style === 'netcabinet'));
+        const outsideDoors = floor.id !== 'g' ? [] : S.openingsOf(s.elements).filter((d) => d.type === 'door' && d.style !== 'garage').flatMap((d) => {
+          const u = G.unit(G.sub(d.b, d.a)), n = { x: -u.y, y: u.x }, mid = G.mid(d.a, d.b);
+          const sides = [1, -1].map((k) => S.roomOf(G.add(mid, G.mul(n, k * (s.usual / 2 + 0.2))), s.rooms));
+          const k = sides[0] && !sides[1] ? -1 : sides[1] && !sides[0] ? 1 : 0;
+          return k ? [{ door: d, mid, n: G.mul(n, k), room: sides[k > 0 ? 1 : 0], usual: s.usual }] : [];
+        });
+        for (const got of Network.layout({ spaces: s.spaces, rooms: s.rooms, elements: base, planned, height: s.height, tier, cabinet: !has && index === home, outsideDoors })) {
+          planned.push(...got.add);
+          push('network', got.space, got.add, { card: { why: got.why, convenience: true }, assumptions: got.notes });
         }
       }
 

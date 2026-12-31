@@ -3,8 +3,8 @@
 (function (root) {
   'use strict';
 
-  const SYSTEMS = ['lighting', 'controls', 'outlets', 'alarms', 'space'];
-  const SHORT = { lighting: 'Lighting', controls: 'Switches', outlets: 'Outlets', alarms: 'Alarms', code: 'Other checks', space: 'Space' };
+  const SYSTEMS = ['lighting', 'controls', 'outlets', 'alarms', 'space', 'services', 'network'];
+  const SHORT = { lighting: 'Lighting', controls: 'Switches', outlets: 'Outlets', alarms: 'Alarms', code: 'Other checks', space: 'Space', services: 'Plumbing and mechanical', network: 'Network and low voltage' };
   // the worst first
   const ORDER = ['violation', 'possible', 'missing', 'professional', 'recommendation', 'meets', 'passed', 'not-applicable', 'not-assessed'];
   const QUIET = ['meets', 'passed', 'not-applicable', 'not-assessed'];
@@ -30,7 +30,7 @@
     const money = (n) => `$${Math.round(n).toLocaleString('en-CA')}`;
 
     const panel = $('assist'), setup = $('assist-setup'), results = $('assist-results'), status = $('assist-status');
-    const view = { tab: '', scope: 'building', room: '', only: '', systems: new Set(SYSTEMS), after: true, light: false, focus: '', open: new Set() };
+    const view = { tab: '', scope: 'building', room: '', only: '', systems: new Set(SYSTEMS.filter((id) => id !== 'network')), sheets: new Set(['architectural', 'electrical', 'lighting', 'plumbing', 'lowvoltage']), after: true, light: false, focus: '', open: new Set() };
     let found = null, compared = null, run = 0, timer, drawn = null;
 
     const design = () => Advice.clean(host.design());
@@ -74,7 +74,7 @@
       parts.push(el('details', { open: view.open.has('systems'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('systems') },
         el('summary', { textContent: 'Systems to design' }),
         ...SYSTEMS.map((id) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.systems.has(id), onchange: (e) => { view.systems[e.target.checked ? 'add' : 'delete'](id); refresh(); } }), SHORT[id])),
-        note('Networking, plumbing and mechanical are not built yet.')));
+        note('Network and low voltage is off until you tick it.')));
       const costs = p.costs || {};
       parts.push(el('details', { open: view.open.has('prefs'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('prefs') },
         el('summary', { textContent: 'My preferences (kept for every plan)' }),
@@ -194,7 +194,7 @@
     }
 
     function review() {
-      const out = [button('Print report (or save as PDF)', printReport)];
+      const out = [button('Print report (or save as PDF)', printReport), drawingSet()];
       const old = Advice.outdated(found.floors, found.design);
       if (old.length) out.push(el('h3', { textContent: `Check again: ${plural(old.length, 'accepted item')}` }),
         el('ul', {}, ...old.slice(0, 8).map((o) => el('li', {}, button(`${floorName(o.floor)}: something round this item changed after you accepted it.`, () => go(o.floor, o.at))))));
@@ -357,6 +357,35 @@
       window.print();
     }
 
+    /* ---------- the drawing set ---------- */
+
+    function printDrawings() {
+      const d = root.Sheets.build(found.floors, { sets: [...view.sheets], usual: host.options().usual, len: host.options().len, area: host.area, prefs: prefs() });
+      if (!d.length) { host.say('There is nothing to draw for the sets ticked.'); return; }
+      const sheet = document.getElementById('print-sheet'), day = new Date().toLocaleDateString('en-CA');
+      const table = (heads, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { textContent: h })))),
+        el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((v) => el('td', { textContent: v }))))));
+      sheet.replaceChildren(...d.map((page) => {
+        // the drawing is built by this app, with every name from the plan escaped
+        const picture = el('div', { className: 'sheet-drawing' });
+        picture.innerHTML = page.svg;
+        return el('section', { className: 'drawing-page' },
+          el('h1', { textContent: page.title }),
+          el('p', { textContent: `Printed ${day}. A planning drawing, not a construction document or a code approval.` }), picture,
+          page.legend.length ? table(['Mark', 'Means', 'Count'], page.legend) : null,
+          ...page.tables.map((t) => table(t.heads, t.rows)),
+          page.notes.length ? el('ul', {}, ...page.notes.map((t) => el('li', { textContent: t }))) : null);
+      }));
+      document.body.classList.add('printing-sheet');
+      window.print();
+    }
+
+    const drawingSet = () => el('div', {},
+      el('h3', { textContent: 'Drawing set' }),
+      note('One sheet for each ticked set on each floor, with a legend and schedule. It draws what is on the plan now, so accept suggestions first. To keep a copy, choose “Save as PDF” in the print window.'),
+      ...Object.entries(root.Sheets.SETS).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.sheets.has(id), onchange: (e) => { view.sheets[e.target.checked ? 'add' : 'delete'](id); } }), label)),
+      el('div', { className: 'assist-actions' }, button('Print drawings', printDrawings, { className: 'primary' })));
+
     /* ---------- the schedule, as a spreadsheet ---------- */
 
     function saveSchedule() {
@@ -435,6 +464,13 @@
       const ideas = found.list.filter((p) => p.module === 'space');
       if (ideas.length) out.push(button(`See ${plural(ideas.length, 'alternative')} on the plan`, () => show('recommend'), { className: 'primary' }));
       else out.push(note('No rearrangement found that improves on what is drawn and passes the checks.'));
+      out.push(el('h3', { textContent: 'Plumbing and mechanical' }));
+      const services = root.Services.report(found.floors, host.options().usual);
+      for (const f of services.floors.filter((x) => x.notes.length || x.wet.fixtures)) {
+        out.push(el('p', {}, el('b', { textContent: f.name }), ` ${plural(f.wet.fixtures, 'plumbing fixture')}${f.wet.fixtures ? ` backing onto ${plural(f.wet.walls, 'wall line')}` : ''}.`));
+        if (f.notes.length) out.push(el('ul', {}, ...f.notes.map((n) => el('li', {}, n.text, n.at ? button('Show', () => { view.focus = ''; go(f.id, n.at); }) : null))));
+      }
+      out.push(el('ul', {}, ...services.house.map((t) => el('li', { textContent: t }))));
       return out;
     }
 
@@ -452,6 +488,8 @@
       if (s === 'outlet240') return ['#c0392b', '240'];
       if (/outlet/.test(s)) return ['#1f6fd1', 'O'];
       if (/switch|dimmer/.test(s)) return ['#7b3fb5', s === 'switch3' ? 'S3' : s === 'dimmer' ? 'D' : 'S'];
+      if (/^(datajack|tvjack|accesspoint|netcabinet|router|doorbell|camera)$/.test(s)) return ['#555', { datajack: 'DJ', tvjack: 'TV', accesspoint: 'AP', netcabinet: 'NC', router: 'R', doorbell: 'DB', camera: 'CAM' }[s]];
+      if (s !== 'smoke' && s !== 'codetector') return ['#8a6d3b', 'EQ'];
       return ['#178a4a', s === 'smoke' ? 'SA' : 'CO'];
     };
 

@@ -13,13 +13,14 @@
   const Controls = need('./controls.js', 'Controls');
   const Lighting = need('./lighting.js', 'Lighting');
   const Space = need('./space.js', 'Space');
+  const Services = need('./services.js', 'Services');
 
   const MODULES = [['alarms', 'Smoke and CO alarms', true], ['outlets', 'Electrical outlets', true], ['lighting', 'Lighting', true], ['controls', 'Switches', true],
-    ['code', 'Building code review', true], ['space', 'Space', true], ['network', 'Networking and low voltage', false], ['services', 'Plumbing and mechanical', false]];
+    ['code', 'Building code review', true], ['space', 'Space', true], ['network', 'Networking and low voltage', true], ['services', 'Plumbing and mechanical', true]];
   const MODES = { audit: 'Improve what I have', complete: 'Only add what is missing', redesign: 'Redesign the chosen systems' };
   const PROFILES = Design.TIERS;
   const LEVELS = { required: 'Required by code', code: 'Likely required by code (not verified)', recommended: 'Recommended', optional: 'Optional', verify: 'Needs confirming' };
-  const RANK = { code: 0, alarms: 0, outlets: 1, lighting: 2, controls: 3, space: 5 };
+  const RANK = { code: 0, alarms: 0, outlets: 1, lighting: 2, controls: 3, network: 4, services: 5, space: 6 };
   // what holds the house up or shapes it: never changed along with other things
   const BUILDING = ['wall', 'room', 'curve', 'door', 'sliding', 'opening', 'window', 'column', 'stairs', 'lift', 'floorover'];
   const STAIR = /^(lstairs|winder)$/;
@@ -95,6 +96,7 @@
     controls: { gap: 'Its lights have no switch where you would reach for one.', why: 'You should never cross a dark room to turn a light on.', pros: 'Lights are worked from the way in.', cons: 'Every extra switch adds wire and labour.' },
     outlets: { gap: 'Outlets are missing for the walls, counters or appliances here.', why: 'Avoids extension cords and keeps water and power apart.', pros: 'Power where furniture and appliances go.', cons: 'Every outlet adds cost, and each one in an outside wall has to be sealed.' },
     alarms: { gap: 'An alarm is missing where people sleep or on this storey.', why: 'An alarm is what wakes you in a fire or a gas leak.', pros: 'Early warning.', cons: 'Needs power, testing and replacement about every ten years.' },
+    network: { gap: 'No cable or device is drawn for this.', why: 'Cable is cheap to run while the walls are open and dear afterwards.', pros: 'A dependable connection where it is used.', cons: 'More to buy and terminate. Wireless alone may be enough for you.' },
   };
   const joined = (list) => (list && list.length ? `${list.join('; ')}.` : '');
 
@@ -186,6 +188,17 @@
     }));
   }
 
+  /* A mechanical room rearranged so its equipment can be worked on. */
+  function equipment(floors, design, opts) {
+    return Services.proposals(floors, { usual: opts.usual, only: opts.floors }).map((p) => ({
+      ...p, kind: 'service', target: null, finding: '', statement: false, redo: false, provisional: false, exists: p.gap,
+      locked: p.ops.some((o) => (find(floors, o.floor, o.id) || {}).locked),
+      basis: { rule: 'Design practice', status: 'guideline', article: '', source: 'Planning clearances. The maker’s instructions and the codes decide.' },
+      cost: 'Not known: get a price for moving the connections.', costValue: 0, energy: 'No change.', watts: 0, kwh: 0, count: 0,
+      fp: context(floors, p.floor, p.room, design, null),
+    }));
+  }
+
   function propose(floors, findings, design, opts = {}) {
     const all = new Map();
     const push = (finding, kind, target, more) => {
@@ -229,6 +242,7 @@
     for (const p of layouts(floors, findings, design, opts)) all.set(p.key, p); // beside the fixes, the layouts
     if (!opts.systems || opts.systems.includes('controls')) for (const p of plainer(floors, design, opts)) all.set(p.key, p);
     if (!opts.systems || opts.systems.includes('space')) for (const p of arrangements(floors, design, opts)) all.set(p.key, p);
+    if (!opts.systems || opts.systems.includes('services')) for (const p of equipment(floors, design, opts)) all.set(p.key, p);
     const rejected = new Set(design.rejected);
     let list = [...all.values()].filter((p) => !rejected.has(p.key));
     let withheld = 0;

@@ -14,7 +14,8 @@
   const GROUPS = { general: 'main lights', task: 'work lights', accent: 'accent lights' };
   const AREAS = { kitchen: 'kitchen', dining: 'dining', living: 'living area', hall: 'walkway', office: 'desk area', bedroom: 'sleeping area' };
   const layerOf = (group) => group.split('-')[0];
-  const nameOf = (group) => `${group.includes('-') ? `${AREAS[group.split('-')[1]] || 'other'} ` : ''}${GROUPS[layerOf(group)]}`;
+  const oneName = (group) => `${group.includes('-') ? `${AREAS[group.split('-')[1]] || 'other'} ` : ''}${GROUPS[layerOf(group)]}`;
+  const nameOf = (groups) => [...new Set(groups.split(',').map(oneName))].join(' and ');
 
   /* Which lighting controls a person wants. Left unset, only Premium suggests any upgrade, and only a few. */
   const PREFS = { '': 'Default: standard switches (Premium adds selective dimmers)', standard: 'Standard switches only', selective: 'Selective dimmers', wherever: 'Dimmers wherever appropriate', smart: 'Smart lighting controls', custom: 'Custom' };
@@ -129,10 +130,16 @@
     const rank = (g) => Object.keys(GROUPS).indexOf(layerOf(g));
     const layers = [...new Set(lights.map((e) => Lighting.spec(e).group))].filter((g) => GROUPS[layerOf(g)]).sort((a, b) => rank(a) - rank(b));
     const open = layers.some((g) => g.includes('-'));
-    // economical: one switch for a room's lights; balanced: work lights apart; premium: each layer apart
+    /* Every switch is wire and labour, so as few as still work well. Economical: one for a room, or one for each area
+       of an open room. Balanced: work lights apart, and in an open room one switch for all of them, with each area's
+       main lights on its own. Premium: every layer apart. */
     const join = (list) => list.filter(Boolean).join(',');
-    const groups = open || tier === 'premium' ? layers : tier === 'budget' ? [join(layers)]
-      : [join(layers.filter((g) => g !== 'task')), join(layers.filter((g) => g === 'task'))].filter(Boolean);
+    const of = (layer) => join(layers.filter((g) => layerOf(g) === layer));
+    const areas = [...new Set(layers.map((g) => g.split('-')[1] || ''))];
+    const groups = (tier === 'premium' ? layers
+      : tier === 'budget' ? (open ? areas.map((a) => join(layers.filter((g) => (g.split('-')[1] || '') === a))) : [join(layers)])
+        : open ? [...layers.filter((g) => layerOf(g) === 'general'), of('task'), of('accent')]
+          : [join(layers.filter((g) => layerOf(g) !== 'task')), of('task')]).filter(Boolean);
     // the doors that swing, then plain openings; the widest way in first
     const sorted = ways.slice().sort((a, b) => (b.door.type === 'door') - (a.door.type === 'door'));
     const stairsHere = items.some((e) => e.type === 'stairs');
@@ -154,8 +161,8 @@
 
     for (const group of groups) {
       // the walkway of an open room, or a room's main lights, from every way in; the rest from the nearest one
-      const through = open ? group === 'general-hall' : layerOf(group) === 'general' || !layers.includes('general');
       const set = group.split(',');
+      const through = open ? set.includes('general-hall') : set.includes('general') || !layers.includes('general');
       const mine = lights.filter((e) => set.includes(Lighting.spec(e).group));
       const mid = mine.length ? G.centroid(mine.map((e) => e.c).concat(mine.length < 3 ? mine.map((e) => e.c) : [])) : places[0].p;
       const near = places.map((q, i) => i).sort((a, b) => G.dist(places[a].p, mid) - G.dist(places[b].p, mid));
@@ -167,7 +174,7 @@
       wanted.forEach((index, n) => { // switches end up side by side at each way in
         const place = places[index];
         // a stair is switched from both floors, so its switch is three-way even when it is the only one here
-        const name = at.length > 1 || (stairsHere && (through || (n === 0 && group === (groups.includes('general-hall') ? 'general-hall' : groups[0])))) ? 'Three-way switch' : 'Switch';
+        const name = at.length > 1 || (stairsHere && (through || (n === 0 && group === (groups.find((g) => g.split(',').includes('general-hall')) || groups[0])))) ? 'Three-way switch' : 'Switch';
         const side = place.way ? place.way.jambs.find((j) => G.dist(j.p, place.p) < 0.9) : null;
         const step = side ? side.out : { x: -place.n.y, y: place.n.x };
         const home = S.roomOf(G.add(place.p, G.mul(place.n, 0.1)), rooms);
@@ -182,7 +189,7 @@
         taken.push(G.add(p, G.mul(place.n, 0.1)));
         const d = S.onWall(name, p, place.n, { lift: 1.2 });
         const layer = set.includes('general') ? 'general' : layerOf(group);
-        const kind = n === 0 ? upgradeFor({ prefs, tier, use: open ? group.split('-')[1] || use : use, layer, primary }) : '';
+        const kind = n === 0 ? upgradeFor({ prefs, tier, use: open ? set[0].split('-')[1] || use : use, layer, primary }) : '';
         add.push({ ...d, controls: group, lights: mine.map((l) => l.id), ...(place.outside ? { serves: room.id } : {}), ...(kind ? { upgrade: kind } : {}) });
         if (place.outside) notes.push('No dry wall inside is 1 m from the bath or shower, so the switch is just outside the door.');
         if (n === 0) why.push(at.length > 1 ? `the ${nameOf(group)} switched from ${at.length} ways in` : `a switch for the ${nameOf(group)} by the ${open ? 'nearest ' : ''}way in`);
