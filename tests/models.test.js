@@ -174,3 +174,20 @@ test('a finely meshed model keeps its long edges and drops loose little dashes',
   const edges = Models.featureEdges(Float32Array.from(pos), { w: 1, h: 0.2, d: 1 });
   assert.equal(edges.length / 6, 200);
 });
+
+test('glTF: material colours are read as linear light, and a texture gives each triangle its colour', () => {
+  const positions = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), coords = new Float32Array([0.6, 0.1, 0.9, 0.1, 0.6, 0.4]);
+  const buffer = new ArrayBuffer(60);
+  new Float32Array(buffer, 0, 9).set(positions);
+  new Float32Array(buffer, 36, 6).set(coords);
+  const make = (pbr) => ({
+    nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0, TEXCOORD_0: 1 }, material: 0 }] }], materials: [{ pbrMetallicRoughness: pbr }],
+    textures: [{ source: 0 }], accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' }, { bufferView: 1, componentType: 5126, count: 3, type: 'VEC2' }],
+    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 36 }, { buffer: 0, byteOffset: 36, byteLength: 24 }], buffers: [{ byteLength: 60 }],
+  });
+  const two = { w: 2, h: 1, data: new Uint8ClampedArray([255, 0, 0, 255, 150, 110, 60, 255]) }; // red half, wood half
+  const colour = (pbr, pictures) => [...Models.parseGltf(make(pbr), { 0: buffer }, pictures).col];
+  assert.deepEqual(colour({ baseColorFactor: [0.2158605, 0.2158605, 0.2158605, 1] }, []), [128, 128, 128]);
+  assert.deepEqual(colour({ baseColorTexture: { index: 0 } }, [two]), [150, 110, 60]);
+  assert.deepEqual(colour({ baseColorTexture: { index: 0 } }, []), [204, 204, 204], 'a picture that cannot be opened');
+});

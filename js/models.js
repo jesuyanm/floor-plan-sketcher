@@ -65,7 +65,12 @@
     ];
   };
 
-  function parseGltf(json, binaries) {
+  // glTF keeps a material's colour in linear light; a model's colours here are the ones seen on a screen
+  const toScreen = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+  const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+
+  /* `pictures` are the file's images already opened, by their number: { w, h, data }, where this device can open them. */
+  function parseGltf(json, binaries, pictures = []) {
     if ((json.extensionsRequired || []).some((e) => /draco|meshopt/i.test(e))) throw new Error('This model is compressed in a way that cannot be read here. Export it again without compression.');
     const buffers = (json.buffers || []).map((b, i) => {
       if (binaries[i]) return binaries[i];
@@ -86,12 +91,15 @@
       void Type;
       return out;
     };
-    const colourOf = (m) => {
+    const lookOf = (m) => {
       const material = json.materials && json.materials[m];
       const pbr = material && material.pbrMetallicRoughness;
-      const f = (pbr && pbr.baseColorFactor) || [1, 1, 1, 1];
-      const plain = f[0] > 0.97 && f[1] > 0.97 && f[2] > 0.97 && pbr && pbr.baseColorTexture;
-      return plain ? GREY : [0, 1, 2].map((i) => Math.round(Math.min(1, Math.max(0, f[i])) * 255));
+      const factor = (pbr && pbr.baseColorFactor) || [1, 1, 1, 1], texture = pbr && pbr.baseColorTexture;
+      const picture = texture && pictures[json.textures?.[texture.index]?.source];
+      const flat = (rgb) => rgb.map((v) => Math.round(toScreen(Math.min(1, Math.max(0, v))) * 255));
+      // a textured surface whose picture cannot be opened is left grey rather than guessed white
+      const unread = texture && !picture && factor[0] > 0.97 && factor[1] > 0.97 && factor[2] > 0.97;
+      return { factor, picture, set: texture?.texCoord || 0, colour: unread ? GREY : flat(factor.slice(0, 3)), flat };
     };
     const pos = [], col = [];
     const walk = (index, parent) => {
@@ -100,13 +108,24 @@
         for (const prim of json.meshes[node.mesh].primitives) {
           if ((prim.mode ?? 4) !== 4 || prim.attributes.POSITION == null) continue;
           const p = read(prim.attributes.POSITION), ids = prim.indices != null ? read(prim.indices) : Array.from({ length: p.length / 3 }, (_, i) => i);
-          const colour = colourOf(prim.material);
+          const look = lookOf(prim.material);
+          const coords = look.picture && prim.attributes[`TEXCOORD_${look.set}`] != null ? read(prim.attributes[`TEXCOORD_${look.set}`]) : null;
+          const bits = coords ? { 5121: 255, 5123: 65535 }[json.accessors[prim.attributes[`TEXCOORD_${look.set}`]].componentType] || 1 : 1;
+          /* the picture's colour in the middle of a triangle, tinted as the material says */
+          const painted = (corners) => {
+            const mean = (k) => corners.reduce((sum, i) => sum + coords[i * 2 + k] / bits, 0) / 3, { w, h, data } = look.picture;
+            const wrap = (v) => ((v % 1) + 1) % 1;
+            const px = (Math.min(h - 1, Math.floor(wrap(mean(1)) * h)) * w + Math.min(w - 1, Math.floor(wrap(mean(0)) * w))) * 4;
+            return look.flat([0, 1, 2].map((k) => toLinear(data[px + k] / 255) * look.factor[k]));
+          };
           const at = (i) => {
             const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
             return [world[0] * x + world[4] * y + world[8] * z + world[12], world[1] * x + world[5] * y + world[9] * z + world[13], world[2] * x + world[6] * y + world[10] * z + world[14]];
           };
           for (let t = 0; t + 2 < ids.length; t += 3) {
-            for (const i of [ids[t], ids[t + 1], ids[t + 2]]) pos.push(...at(i));
+            const corners = [ids[t], ids[t + 1], ids[t + 2]];
+            for (const i of corners) pos.push(...at(i));
+            const colour = coords ? painted(corners) : look.colour;
             col.push(colour[0], colour[1], colour[2]);
           }
           if (pos.length / 9 > MAX_TRIANGLES) throw new Error(tooBig(pos.length / 9));
@@ -121,7 +140,8 @@
     return { pos: Float32Array.from(pos), col: Uint8Array.from(col) };
   }
 
-  function parseGlb(buffer) {
+  /* A GLB file's two halves: the description and the numbers. */
+  function openGlb(buffer) {
     const head = new DataView(buffer);
     if (head.getUint32(0, true) !== 0x46546c67) throw new Error('That is not a GLB file.');
     let at = 12, json = null, bin = null;
@@ -133,7 +153,11 @@
       at += 8 + length + ((4 - (length % 4)) % 4);
     }
     if (!json) throw new Error('That GLB file has no model in it.');
-    return parseGltf(json, bin ? { 0: bin } : {});
+    return { json, binaries: bin ? { 0: bin } : {} };
+  }
+  function parseGlb(buffer, pictures) {
+    const { json, binaries } = openGlb(buffer);
+    return parseGltf(json, binaries, pictures);
   }
 
 
@@ -332,6 +356,38 @@
   const text = (file) => file.text();
   const bytes = (file) => file.arrayBuffer();
 
+  /* A picture opened for reading its colours, at most 1024 across; nothing where this device cannot. */
+  async function picture(data, type) {
+    if (!(root.document && root.createImageBitmap)) return undefined;
+    try {
+      const bmp = await root.createImageBitmap(new Blob([data], type ? { type } : {})), size = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+      const cv = root.document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(bmp.width * size));
+      cv.height = Math.max(1, Math.round(bmp.height * size));
+      const cx = cv.getContext('2d', { willReadFrequently: true });
+      cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+      return { w: cv.width, h: cv.height, data: cx.getImageData(0, 0, cv.width, cv.height).data };
+    } catch (_) { return undefined; } // a picture that will not open leaves its flat colour
+  }
+  /* The images of a glTF file, wherever it keeps them: inside its numbers, in the text, or in files chosen with it. */
+  async function gltfPictures(json, binaries, list) {
+    const out = [];
+    for (const image of json.images || []) {
+      let data = null;
+      if (image.bufferView != null) {
+        const view = json.bufferViews[image.bufferView], buffer = binaries[view.buffer];
+        if (buffer) data = buffer.slice(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+      } else if (String(image.uri || '').startsWith('data:')) {
+        data = Uint8Array.from(atob(image.uri.slice(image.uri.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
+      } else {
+        const wanted = String(image.uri || '').split('/').pop().toLowerCase(), file = list.find((f) => f.name.toLowerCase() === wanted);
+        if (file) data = await bytes(file);
+      }
+      out.push(data ? await picture(data, image.mimeType) : undefined);
+    }
+    return out;
+  }
+
   /* Files chosen together: a model and, when it needs them, its .mtl or .bin. Returns { name, pos, col }. */
   async function readFiles(files) {
     let list = Array.from(files);
@@ -349,27 +405,20 @@
     let raw;
     if (kind === 'dae') {
       const pictures = new Map();
-      if (root.document && root.createImageBitmap) {
-        for (const f of list.filter((f) => ['jpg', 'jpeg', 'png'].includes(ext(f.name)))) {
-          try {
-            const bmp = await root.createImageBitmap(new Blob([await bytes(f)])), size = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
-            const cv = root.document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * size)); cv.height = Math.max(1, Math.round(bmp.height * size));
-            const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(bmp, 0, 0, cv.width, cv.height);
-            pictures.set(f.name.toLowerCase(), { w: cv.width, h: cv.height, data: cx.getImageData(0, 0, cv.width, cv.height).data });
-          } catch (_) { /* a picture that will not open leaves its flat colour */ }
-        }
-      }
+      for (const f of list.filter((f) => ['jpg', 'jpeg', 'png'].includes(ext(f.name)))) pictures.set(f.name.toLowerCase(), await picture(await bytes(f)));
       raw = parseDae(await text(main), (name) => pictures.get(name));
     } else if (kind === 'obj') {
       const source = await text(main), mtls = {};
       for (const file of list.filter((f) => ext(f.name) === 'mtl')) Object.assign(mtls, parseMtl(await text(file)));
       raw = parseObj(source, mtls);
     } else if (kind === 'glb') {
-      raw = parseGlb(await bytes(main));
+      const whole = await bytes(main), { json, binaries } = openGlb(whole);
+      raw = parseGltf(json, binaries, await gltfPictures(json, binaries, list));
     } else {
       const binaries = {};
       for (const file of list.filter((f) => ext(f.name) === 'bin')) binaries[file.name.toLowerCase()] = await bytes(file);
-      raw = parseGltf(JSON.parse(await text(main)), binaries);
+      const json = JSON.parse(await text(main));
+      raw = parseGltf(json, binaries, await gltfPictures(json, binaries, list));
     }
     if (!raw.pos.length) throw new Error('There is nothing solid in that file.');
     return { name: stem(main.name), ...raw };
