@@ -109,7 +109,8 @@ test('lights are fixtures, taken from the plan item where it says', () => {
   assert.deepStrictEqual([pendant.lumens, pendant.kelvin, pendant.group, pendant.source, pendant.assumed], [975, 2400, 'island', 'p', false]);
   const pots = scene.lights.filter((l) => l.type === 'downlight');
   assert.ok(pots.length > 3 && pots.every((l) => l.lumens === 600 && l.beam === 100 && l.assumed));
-  assert.ok(pots.some((l) => l.group === 'Kitchen'));
+  // a room with a fitting of its own overhead gets no spread of recessed lights added to it
+  assert.ok(!pots.some((l) => l.group === 'Kitchen'));
 });
 
 test('exporting changes nothing in the plan, and an old plan without the new fields exports', () => {
