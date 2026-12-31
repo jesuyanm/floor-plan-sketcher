@@ -125,7 +125,7 @@
     ['code', 'Plumbing code, zoning, lot grading and the site'],
     ['outlets', 'Arc-fault protection, circuits, wire sizing, EV charging and service capacity'], ['controls', 'Wiring of switch circuits'],
     ['alarms', 'Alarms in secondary suites and where each is fixed'], ['space', 'Storage capacity, kitchen work zones and closet layout'],
-    ['lighting', 'Glare, colour rendering and daylight'], ['network', 'Networking and low voltage'], ['services', 'Plumbing and mechanical coordination'],
+    ['lighting', 'Glare, colour rendering and daylight'], ['network', 'Wireless coverage, cable routes and low-voltage power'], ['services', 'Pipe, duct and equipment sizing, venting and gas'],
   ];
 
   const Pack = { id: 'ab-part9', name: 'Alberta, new Part 9 homes', editions: [NBC.edition, CEC.edition], RULES, NOT_ASSESSED };
