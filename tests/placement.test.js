@@ -100,3 +100,23 @@ test('a mirror hung over a vanity does not cost the basin its outlet', () => {
   const { list } = Advice.propose(floors, Rules.evaluate(floors, design), design, { systems: ['outlets'] });
   assert.ok(added(list).some((e) => /GFCI/.test(e.item)), added(list).map((e) => e.item).join());
 });
+
+test('a rule with anything it rests on unanswered never reads as passed', () => {
+  const floors = [floor([room('Bedroom', 0, 0, 4, 3), door(1, 3, 1.9, 3), thing('Smoke and CO alarm, combination', 2, 1.5, { lift: 2.65 })])];
+  for (const facts of [{ fuel: 'yes' }, { garage: 'no' }, {}]) {
+    const got = Rules.evaluate(floors, Advice.clean({ facts }));
+    for (const rule of Rules.pack.RULES.filter((r) => r.inputs.some((k) => !facts[k] && ['fuel', 'garage', 'suite'].includes(k)))) {
+      assert.deepStrictEqual(got.filter((f) => f.rule === rule.id && ['passed', 'meets'].includes(f.result)).map((f) => f.rule), [], JSON.stringify(facts));
+    }
+  }
+});
+
+test('an open-plan, L-shaped room gets every fitting inside it', () => {
+  const l = { ...room('Kitchen and living', 0, 0, 1, 1), pts: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 6 }, { x: 0, y: 6 }] };
+  const floors = [floor([l, door(0.5, 6, 1.4, 6), thing('Shaker base cabinet, 100 cm', 1, 0.31), thing('Three-seat sofa', 1.5, 4.5)])];
+  const design = Advice.clean({ facts: { fuel: 'no', garage: 'no', suite: 'no' } });
+  const { list } = Advice.propose(floors, Rules.evaluate(floors, design), design, { systems: ['lighting'] });
+  const got = list.filter((p) => p.room).flatMap((p) => p.ops.filter((o) => o.op === 'add').map((o) => o.element));
+  assert.ok(got.length > 0);
+  for (const e of got) assert.ok(!(e.c.x > 3 && e.c.y > 3), `${e.item} outside at ${e.c.x}, ${e.c.y}`);
+});
