@@ -126,7 +126,8 @@
   const above = (p, elements, d = 0.3) => elements.some((e) => e.c && !spec(e) && (e.type === 'bed' || e.type === 'table' || e.type === 'counter' || e.type === 'bath' || SURFACE.test(e.style || '')) && S.away(p, e) < d);
 
   /* Light that fills the room, as against light over one worktop or table's edge: what an island pendant gives is not it. */
-  const ambient = (fixtures, elements) => fixtures.filter((e) => ['general', 'lamp'].includes(spec(e).group)
+  // a bar at a mirror lights a bathroom all round, so it counts
+  const ambient = (fixtures, elements) => fixtures.filter((e) => (['general', 'lamp'].includes(spec(e).group) || spec(e).kind === 'vanity')
     && !(HUNG.includes(spec(e).kind) && elements.some((x) => x.c && !spec(x) && /island|^waterfall$/.test(x.style || '') && S.away(e.c, x) < 0.2)));
   // at least this share of the wanted level has to come from light that fills the room
   const FILL = 0.5;
@@ -180,7 +181,10 @@
     const add = [], why = [];
     const Fit = fit(), confirm = [];
     const spot = (p) => Fit.ceilingSpot(p, { elements, ceiling: height, room });
-    const pts = zone.pts.filter((p) => !blocked.some((b) => S.away(p, b) < 0.15) && spot(p).ok);
+    // new fittings stand well off tall pieces; where a room is too tight for that, just clear of them
+    const free = zone.pts.filter((p) => !blocked.some((b) => S.away(p, b) < 0.15));
+    const wide = free.filter((p) => Fit.ceilingSpot(p, { elements, ceiling: height, room, margin: 0.35 }).ok && p.clear >= 0.45);
+    const pts = wide.length >= 20 ? free.filter((p) => Fit.ceilingSpot(p, { elements, ceiling: height, room, margin: 0.35 }).ok) : free.filter((p) => spot(p).ok);
     if (use === 'outdoor' || zone.pts.length < 5) return { add, why, confirm, target: 0 };
     // a fitting wanted over a table or island: placed only where the ceiling above it is open
     const overhead = (name, c, what) => {
@@ -208,7 +212,8 @@
     // strips only where an upper cabinet has a worktop under it, fixed at that cabinet's own underside
     if (tier !== 'budget' && use === 'kitchen') {
       for (const { cab, underside } of Fit.underCabinet(elements, height)) {
-        if (!zone.items.includes(cab) || [...have, ...add].some((e) => spec(e).kind === 'under' && S.away(e.c, cab) < 0.3)) continue;
+        // a cabinet hung on the wall counts to the part of the room it is beside, listed there or not
+        if (!(zone.items.includes(cab) || zone.pts.some((p) => S.away(p, cab) < 0.35)) || [...have, ...add].some((e) => spec(e).kind === 'under' && S.away(e.c, cab) < 0.3)) continue;
         put('Under-cabinet light strip', cab.c, { lift: +(underside - 0.03).toFixed(3), angle: cab.angle || 0, w: Math.min(cab.w, 1.2), group: 'task' });
         why.push('strips under the wall cabinets that have a worktop below, so you do not work in your own shadow');
       }

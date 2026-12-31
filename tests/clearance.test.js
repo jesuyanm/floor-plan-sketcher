@@ -116,3 +116,10 @@ test('the pieces that light a room are told apart from the ones that only light 
   const island = thing('Island', 2, 2), over = thing('Pendant, opal globe', 2, 2), away = thing('Pendant, opal globe', 0.5, 0.5);
   assert.deepStrictEqual(Lighting.ambient([over, away], [island, over, away]).map((e) => e.id), [away.id]);
 });
+
+test('new fittings stand well off full-height units where the room allows', () => {
+  const unit = thing('Larder wall, full-height pantry cabinets', 4.0, 1.8, { angle: Math.PI / 2 });
+  const got = ceilingAdds(run(kitchen(unit)).list);
+  assert.ok(got.length > 0);
+  for (const light of got) assert.ok(gap(light.c, unit) >= 0.35, `${gap(light.c, unit)}`);
+});

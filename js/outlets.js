@@ -19,10 +19,11 @@
   const APPLIANCE = /^(range|krange|stove|dryer|washer|washstack|washtower|washpair|washpedestal|washcentre|dryertop|kfridge|fridgesurround|fridge|dishwasher|kdishwasher)$/;
   const appliance = (e) => APPLIANCE.test(s(e)) || e.type === 'fridge' || e.type === 'stove';
 
-  /* The tall pieces an outlet at `lift` on the wall face at `p` would be shut behind. */
+  /* The tall pieces standing on the floor that an outlet at `lift` on the wall face at `p` would be shut behind.
+     A mirror or a shallow cupboard hung above a vanity has its outlets beside or through it, so it does not count. */
   function shutBehind(p, n, lift, elements) {
     return Fit.wallSpot(p, n, { elements: elements.filter((e) => !appliance(e)), low: lift - 0.06, high: lift + 0.06 })
-      .by.filter((b) => Fit.envelope(b.el).high >= 1.4);
+      .by.filter((b) => { const env = Fit.envelope(b.el); return env.low <= 0.2 && env.high >= 1.4; });
   }
 
   /* Outlets already drawn that cannot be got at: [{ el, why, to }]. */

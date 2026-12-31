@@ -93,3 +93,10 @@ test('one piece of a suggestion can be left out or swapped, and taken back', () 
   const done = Advice.apply(floors, [p], design);
   assert.ok(done.ok, `${done.reason} ${(done.added || []).map((f) => f.text).join(" ")}`);
 });
+
+test('a mirror hung over a vanity does not cost the basin its outlet', () => {
+  const floors = [floor([room('Bathroom', 0, 0, 2.6, 2), door(1.6, 2, 2.4, 2), thing('Basin', 1, 0.3), thing('Wall mirror', 1, 0.03, { w: 1.4, lift: 1 })])];
+  const design = Advice.clean({ facts: { fuel: 'no', garage: 'no', suite: 'no' } });
+  const { list } = Advice.propose(floors, Rules.evaluate(floors, design), design, { systems: ['outlets'] });
+  assert.ok(added(list).some((e) => /GFCI/.test(e.item)), added(list).map((e) => e.item).join());
+});
