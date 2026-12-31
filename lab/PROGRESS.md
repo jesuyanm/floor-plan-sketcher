@@ -36,7 +36,8 @@ Branch `render-lab`. Nothing here is published. Measurements are in `BENCHMARKS.
   `{lib: id}` beside its colour and kind; the id travels in the geometry's alpha (above 128) to every renderer,
   so nothing is guessed from colour. Ids are permanent (`tests/matlib-ids.txt`). Checked by `lab/pick_check.js`.
   `node lab/materials_scene.js` renders a sample. Floors: 29 entries from 20 photographs, chosen
-  per room under Floor and trim. Still to do: worktop stones, wall and cabinet faces, plank direction per room,
+  per room under Floor and trim. Cabinets take any entry
+  too (Cabinet moulding section). Still to do: worktop stones, wall paint, plank direction per room,
   apply to every matching part, compare side by side.
 - Own drawings replace the restricted models in Floorplan A: counter stool, barrel chair, clothes rail (the
   peace lily was already ours). The saved chair colour carries over. `lab/piece_shots.js` pictures them.

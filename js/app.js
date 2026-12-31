@@ -2829,7 +2829,7 @@
       const rod = (el, key, usual) => (el.unit && el.unit.curtain && el.unit.curtain[key]) || usual;
       for (const [id, key, usual] of [['sel-rod', 'finial', 'ball'], ['sel-rod-colour', 'metal', 'brass']]) $(id).value = chosen.every((el) => rod(el, key, usual) === rod(chosen[0], key, usual)) ? rod(chosen[0], key, usual) : '';
     }
-    if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-cab-colour').value = same('cabColour'); }
+    if (!$('sel-cab-row').hidden) { $('sel-cab').value = same('cab'); $('sel-cab-colour').value = same('cabColour'); showCabLib(same('cabLib')); }
     if (!$('sel-styled-row').hidden) $('sel-styled').checked = chosen.every((el) => el.styled !== false);
     if (!$('sel-leaf-row').hidden) $('sel-leaf').value = same('leaf');
     refreshHardware(chosen);
@@ -3118,8 +3118,21 @@
     if (!selected.has(el.id)) return el;
     const next = { ...el };
     if (value === '' || value === undefined) delete next[key]; else next[key] = value;
+    if (key === 'cabColour' || key === 'cabMat') delete next.cabLib; // a plain colour or texture takes over
     return next;
   }));
+  const showCabLib = (id) => {
+    const entry = id && window.MatLib.get(id);
+    $('sel-cab-lib').textContent = entry ? entry.name : 'Choose cabinet material from library…';
+    $('sel-cab-lib').setAttribute('aria-label', `Cabinet material from the library${entry ? `: ${entry.name}` : ''}`);
+  };
+  /* A cabinet finish from the material library; its colour and nearest texture are kept too, for older copies. */
+  $('sel-cab-lib').addEventListener('click', () => {
+    const first = state.elements.find((el) => selected.has(el.id));
+    window.MatPick.open({ current: first?.cabLib || '', title: 'Cabinet material',
+      onPick: (entry) => commit(state.elements.map((el) => (selected.has(el.id)
+        ? { ...el, cabColour: entry.colour, cabMat: entry.kind, cabLib: entry.id } : el))) });
+  });
   $('sel-cloth').replaceChildren(...window.Redrawn.UPHOLSTERY.map(([value, name]) => new Option(name, value)));
   $('sel-cloth').addEventListener('change', (e) => setFinish('upholstery', e.target.value));
   $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));

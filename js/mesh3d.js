@@ -2243,7 +2243,8 @@
     for (let el of elements) {
       b3.pane = el.type === 'room' ? '' : el.glass || '';
       const wood = /^#[0-9a-f]{6}$/i.test(el.cabColour) ? el.cabColour : C.wood; // a sunk panel and fluting are shades of it
-      b3.face = el.cabMat ? { mat: el.cabMat, colours: new Set([1, 0.94, 0.95].map((q) => (q === 1 ? wood : `#${[1, 3, 5].map((i) => Math.round(parseInt(wood.slice(i, i + 2), 16) * q).toString(16).padStart(2, '0')).join('')}`))) } : null;
+      const laid = el.cabLib && Lib.get(el.cabLib) ? `lib:${el.cabLib}` : el.cabMat; // a library material wins
+      b3.face = laid ? { mat: laid, colours: new Set([1, 0.94, 0.95].map((q) => (q === 1 ? wood : `#${[1, 3, 5].map((i) => Math.round(parseInt(wood.slice(i, i + 2), 16) * q).toString(16).padStart(2, '0')).join('')}`))) } : null;
       if (el.type === 'room' && !el.zone) {
         const corners = M.ring(el);
         const f = W.faces(corners, usual);

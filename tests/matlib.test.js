@@ -100,3 +100,11 @@ test('a room given a library floor is laid with it in the renders, and keeps a b
   assert.ok(names({ ...room, floorLib: 'floor.gone' }).some((m) => m.name === 'floor.herringbone'));
   for (const e of Lib.list.filter((e) => e.category === 'Flooring')) assert.ok(e.plan && e.shows, e.id);
 });
+
+test('a cabinet given a library material has it on its fronts, through saving', () => {
+  const cab = { id: 'c', layer: 'l', ...L.make(L.ITEMS.find((i) => i.style === 'kbase'), { x: 0, y: 0 }) };
+  const e = Lib.get('veneer.teak.satin');
+  const found = names(JSON.parse(JSON.stringify({ ...cab, cabColour: e.colour, cabMat: e.kind, cabLib: e.id })));
+  assert.ok(found.some((m) => m.name === e.id), found.map((m) => m.name).join());
+  assert.ok(!names({ ...cab, cabLib: 'veneer.gone' }).some((m) => m.name === e.id));
+});
