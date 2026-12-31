@@ -22,11 +22,14 @@ const DONE = /Finished|could not|classic|no WebGPU|stopped|lost/i;
     const page = await (await chrome.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' })).newPage(), problems = [];
     page.on('pageerror', (e) => problems.push(e.message));
     await page.route(/^https:/, (r) => r.abort());
+    // the worker's graphics device is kept hold of, so that it can be taken away
+    await page.route(/\/js\/photo-worker\.js$/, (r) => r.fulfill({ contentType: 'text/javascript', body: `self.__devices = [];
+      const ask = self.GPUAdapter && GPUAdapter.prototype.requestDevice;
+      if (ask) GPUAdapter.prototype.requestDevice = async function (...a) { const d = await ask.apply(this, a); self.__devices = [d]; return d; };
+      ${require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'photo-worker.js'), 'utf8')}` }));
     await page.addInitScript((s) => {
       localStorage.setItem('floorplan.reset', '2026-12-02');
       localStorage.setItem('floorplan.v1', s);
-      window.__devices = []; // kept so one can be taken away
-      if (window.GPUAdapter) { const ask = GPUAdapter.prototype.requestDevice; GPUAdapter.prototype.requestDevice = async function (...a) { const d = await ask.apply(this, a); window.__devices = [d]; return d; }; }
     }, JSON.stringify(plan));
     await page.goto(server.url);
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
@@ -62,16 +65,18 @@ const DONE = /Finished|could not|classic|no WebGPU|stopped|lost/i;
       await page.waitForTimeout(1500 + i * 900);
       await close();
     }
+    console.log(`photo workers left after five cancels: ${page.workers().filter((w) => /photo-worker/.test(w.url())).length}`);
     const after = await one();
     await close();
     console.log(`after five cancels: ${after.seconds} s, script memory ${await heap()} MB, graphics memory ${graphicsMB()} MB | ${after.said}`);
     await page.click('#three-render');
     await page.waitForFunction(() => /Painting/.test(document.querySelector('#three-render-status').textContent), null, { timeout: 180000 }).catch(() => problems.push('never started painting'));
-    const taken = await page.evaluate(() => { const d = window.__devices[window.__devices.length - 1]; if (d) d.destroy(); return window.__devices.length; });
+    const worker = page.workers().filter((w) => /photo-worker/.test(w.url())).pop();
+    const taken = worker ? await worker.evaluate(() => { self.__devices.forEach((d) => d.destroy()); return self.__devices.length; }) : 0;
     const from = Date.now();
     await page.waitForTimeout(3000);
     while (!DONE.test(await status()) && Date.now() - from < 120000) await page.waitForTimeout(1000);
-    console.log(`device taken away (${taken} had been made): after ${Math.round((Date.now() - from) / 1000)} s it says | ${(await status()).slice(0, 200)}`);
+    console.log(`device taken away (${taken} in the worker): after ${Math.round((Date.now() - from) / 1000)} s it says | ${(await status()).slice(0, 200)}`);
     await close();
     const recovered = await one();
     console.log(`next render: ${recovered.seconds} s | ${recovered.said}`);

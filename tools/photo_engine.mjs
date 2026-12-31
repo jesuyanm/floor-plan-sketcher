@@ -21,8 +21,8 @@ const stopped = (signal) => { if (signal && signal.aborted) throw new DOMExcepti
 const nextFrame = () => new Promise((ok) => { // a hidden tab gets no frames; carry on slowly there
   let done = false;
   const go = () => { if (!done) { done = true; ok(); } };
-  requestAnimationFrame(go);
-  setTimeout(go, 250);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
+  setTimeout(go, typeof requestAnimationFrame === 'function' ? 250 : 16);
 });
 
 /* How much light the sky picture throws on open ground, per unit of its brightness. */
@@ -243,11 +243,11 @@ function take(job, hooks) {
   return Promise.race([paint(job, hooks, (why) => lose(new Error(why))), gone]);
 }
 
-async function paint(job, { show = () => {}, tell = () => {}, signal }, onLost) {
+async function paint(job, { show = () => {}, last = show, tell = () => {}, signal }, onLost) {
   const t0 = performance.now(), stages = {};
   let mark = t0;
   const stage = (name) => { const now = performance.now(); stages[name] = Math.round(now - mark) / 1000; mark = now; };
-  const canvas = document.createElement('canvas');
+  const canvas = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas'); // a worker has no page
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   let tracer = null, denoiser = null, made = null, lost = null, over = false, finished = false;
   try {
@@ -345,7 +345,7 @@ async function paint(job, { show = () => {}, tell = () => {}, signal }, onLost) 
       }
     }
     tracer.renderSample();
-    show(canvas);
+    last(canvas);
     stage('render');
     finished = true;
     return { width, height, rate: Math.round(rate), samples: Math.round(samples), seconds: Math.round(performance.now() - t0) / 1000, stages, meter: read, unclean };

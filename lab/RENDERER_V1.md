@@ -13,10 +13,10 @@ been used, so nothing is claimed for them.
 | Denoising that keeps detail | Partly | Open Image Denoise with colour and normal guides; fine grain still softens |
 | Adaptive quality | Done here | Draft steps down to a smaller size on a slow chip |
 | Responsiveness while rendering | Partly | the page pauses about 1.3 s while the scene is built; needs a worker |
-| Cancel | Done | five cancels in a row, then a normal picture (`lab/stability.js`) |
-| Memory | Partly | no script leak: 205 MB after clearing up, steady. Peak during a Draft about 800-900 MB (RTX), 350-440 MB (Intel). Graphics memory rose about 10 MB a picture over 16 pictures (whole-card reading); cause not found |
+| Cancel | Done | the photo runs in a worker (`js/photo-worker.js`) that is shut down on cancel; five cancels leave no worker running |
+| Memory | Partly | page script memory 68 MB after a picture, steady (was 205 MB before the worker). Graphics memory of the test browser still rises: 327 to 663 MB over 50 Drafts (RTX), about 7 MB a picture, down from 16. Not caused by bare devices, buffers or canvases, nor by differing shader code; it starts when the path tracer builds its scene. Sharing one device was far worse (120 MB of script memory a picture). Not solved |
 | Device loss and recovery | Done here | device destroyed mid-picture: classic renderer in 5-9 s, next photo normal. It used to hang for ever |
-| Repeated rendering | Done for 16 | ten in a row plus five cancels, both chips (five on Intel) |
+| Repeated rendering | Done on RTX | 50 in a row plus cancels, device loss and recovery, no page errors (`lab/stability.js --times 50`). Intel: five only, before the worker |
 | Fallback without WebGPU | Done | `photo_check.js --nogpu 1` |
 | Export (saving the picture) | Done | saved files are named; added light is named in the file |
 | Larger furnished houses | Partly | 500,000-triangle plan and a 174-object generated house render; the 464-object house is measured for editing and 3D, not for photos |
@@ -36,6 +36,10 @@ on a real 8 GB machine and a 16 GB one, and Render photo on an iPad.
 
 1. Run on a real iPad and one 8 GB laptop (needs the devices).
 2. Edge and Safari.
-3. Build the scene off the main thread.
-4. Trace the graphics memory rise over a long session (50+ pictures, per-process reading).
+3. The path tracer's build now runs in the worker. Turning the plan into the scene (`RenderScene.from` and `glb`) still runs on the page: move it too.
+4. Find the rest of the graphics memory rise.
 5. Photo and Best on the large generated house, with memory recorded.
+
+Where a worker cannot use WebGPU the page takes the picture itself, as before (checked by blocking the worker).
+Intel UHD through the worker: five Drafts of 20 s, cancels, device loss and recovery, all passed. Not yet
+checked: Safari, Edge.
