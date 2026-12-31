@@ -702,14 +702,27 @@
       <button type="button" id="assist-close" class="quiet">Close</button>
     </header>
     <div class="assist-scroll">
-      <details id="assist-fold" open><summary>What to look at</summary><div id="assist-setup"></div></details>
-      <div class="assist-tabs" role="group" aria-label="Actions">
-        <button type="button" data-tab="analyze" aria-pressed="false">Analyze design</button>
-        <button type="button" data-tab="recommend" aria-pressed="false">Recommendations</button>
-        <button type="button" data-tab="review" aria-pressed="false">Review plan</button>
+      <div class="assist-start">
+        <button type="button" id="assist-check">Check my house</button>
+        <button type="button" id="assist-make" class="primary">Design my house</button>
       </div>
-      <label class="row"><input type="checkbox" id="assist-preview" checked> Show suggested changes on the plan</label>
+      <details id="assist-fold" open><summary>Settings</summary><div id="assist-setup"></div></details>
+      <div class="assist-tabs" role="group" aria-label="What to see">
+        <button type="button" data-tab="analyze" aria-pressed="false">Overview</button>
+        <button type="button" data-tab="recommend" aria-pressed="false">Suggestions</button>
+        <button type="button" data-tab="compare" aria-pressed="false">Compare</button>
+        <button type="button" data-tab="review" aria-pressed="false">Review</button>
+      </div>
+      <div class="assist-view">
+        <div class="assist-switch" role="group" aria-label="What the plan shows">
+          <button type="button" data-after="no" aria-pressed="false">Before</button>
+          <button type="button" data-after="yes" aria-pressed="true">After</button>
+        </div>
+        <label class="row"><input type="checkbox" id="assist-light"> Light levels</label>
+      </div>
+      <p id="assist-key" hidden><span class="k-dark">Too dim</span><span class="k-low">A bit dim</span><span class="k-good">About right</span><span class="k-high">Brighter than needed</span></p>
       <p id="assist-status" class="note" role="status"></p>
+      <progress id="assist-progress" max="1" value="0" hidden></progress>
       <div id="assist-results"></div>
     </div>
   </aside>
@@ -1422,13 +1435,13 @@
   <script src="js/photo.js"></script>
   <script src="js/schedule.js"></script>
   <script src="js/electric.js"></script>
+  <script src="js/analysis.js"></script>
   <script src="js/lighting.js"></script>
   <script src="js/outlets.js"></script>
   <script src="js/controls.js"></script>
   <script src="js/alarms.js"></script>
   <script src="js/design.js"></script>
   <script src="js/checks.js"></script>
-  <script src="js/analysis.js"></script>
   <script src="js/rules-ab.js"></script>
   <script src="js/rules.js"></script>
   <script src="js/advice.js"></script>

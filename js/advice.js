@@ -29,6 +29,7 @@
       profile: PROFILES[d.profile] ? d.profile : { code: 'budget', luxury: 'premium' }[d.profile] || 'balanced', mode: MODES[d.mode] ? d.mode : 'audit',
       facts: { fuel: answer(facts.fuel), garage: answer(facts.garage), suite: answer(facts.suite) },
       permitDate: /^\d{4}-\d{2}-\d{2}$/.test(d.permitDate) ? d.permitDate : '',
+      lights: ['auto', 'actual'].includes(d.lights) ? d.lights : 'hybrid', // which lights the 3D view shows
       rejected: Array.isArray(d.rejected) ? d.rejected.filter((k) => typeof k === 'string').slice(0, 500) : [],
     };
   }
@@ -282,7 +283,20 @@
     return findings.filter((f) => f.floor === scope.floor && (f.room === room.id || f.ids.some((id) => mine.has(id))));
   }
 
-  const Advice = { MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
+  /* The plan as it is beside each design level carried out in full, measured the same way. */
+  function compare(floors, design, opts = {}) {
+    const faultsIn = (found) => found.filter((f) => ['violation', 'possible'].includes(f.result) && f.module !== 'space').length;
+    const out = [{ id: 'now', name: 'Your plan now', ...Design.measure(floors, opts.usual, opts.prefs), faults: faultsIn(Rules.evaluate(floors, design, opts)), added: 0 }];
+    for (const [id, name] of Object.entries(PROFILES)) {
+      const d = { ...design, profile: id, rejected: [] };
+      const list = propose(floors, Rules.evaluate(floors, d, opts), d, opts).list.filter((p) => !p.arch && !p.statement && !p.conflicts);
+      const next = carry(floors, list.flatMap((p) => p.ops));
+      out.push({ id, name, ...Design.measure(next, opts.usual, opts.prefs), faults: faultsIn(Rules.evaluate(next, d, opts)), added: list.reduce((n, p) => n + (p.costValue || 0), 0) });
+    }
+    return out;
+  }
+
+  const Advice = { compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
   if (typeof module !== 'undefined' && module.exports) module.exports = Advice;
   else root.Advice = Advice;
 })(this);

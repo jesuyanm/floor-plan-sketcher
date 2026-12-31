@@ -76,8 +76,46 @@
     return out;
   }
 
-  const count = (list, one, many = `${one}s`) => (list.length ? `${list.length} ${list.length === 1 ? one : many}` : '');
-  const listed = (parts) => parts.filter(Boolean).join(', ');
+  /* What a set of floors has in it, for comparing one design with another. */
+  function measure(floors, usual, prefs = {}) {
+    const costs = { ...COSTS, ...(prefs.costs || {}) };
+    const out = { lighting: 0, controls: 0, outlets: 0, alarms: 0, cost: 0, watts: 0, kwh: 0, rooms: 0, lit: 0 };
+    floors.forEach((floor, index) => {
+      const s = survey(floors, index, usual);
+      for (const e of s.elements) {
+        const system = e.c && Object.keys(OF).find((k) => OF[k](e));
+        if (!system) continue;
+        out[system] += 1;
+        out.cost += costOf(e, costs);
+      }
+      for (const space of s.spaces) {
+        if (space.use === 'outdoor' || space.pts.length < 25) continue;
+        const lights = s.elements.filter(inSpace(s, space)).filter((e) => Lighting.spec(e));
+        const watts = lights.reduce((n, e) => n + Lighting.spec(e).watts, 0);
+        out.watts += watts;
+        out.kwh += (watts * (Lighting.HOURS[space.use] ?? 2) * 365) / 1000;
+        // an open room counts once, and only if each part of it is lit
+        const lit = space.zones.every((z) => Lighting.lux(z.pts, lights, s.height, z.pts.length * 0.04).avg >= (Lighting.TARGET[z.use] ?? 120) * 0.7);
+        out.rooms += 1;
+        out.lit += lit ? 1 : 0;
+      }
+    });
+    out.kwh = Math.round(out.kwh);
+    return out;
+  }
+
+  /* Estimated light over one floor, for drawing: [{ x, y, lux, want }]. */
+  function lightMap(floors, index, usual) {
+    const s = survey(floors, index, usual);
+    return s.spaces.filter((x) => x.use !== 'outdoor').flatMap((space) => {
+      const lights = s.elements.filter(inSpace(s, space)).filter((e) => Lighting.spec(e));
+      return space.zones.flatMap((z) => {
+        const want = Lighting.TARGET[z.use] ?? 120, { values } = Lighting.lux(z.pts, lights, s.height, z.pts.length * 0.04);
+        return z.pts.map((p, i) => ({ x: p.x, y: p.y, lux: values[i], want }));
+      });
+    });
+  }
+
   function describe(add) {
     const tally = new Map();
     for (const e of add) tally.set(e.item, (tally.get(e.item) || 0) + 1);
@@ -193,7 +231,7 @@
     return out;
   }
 
-  const Design = { TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, listed, count };
+  const Design = { TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, lightMap };
   if (typeof module !== 'undefined' && module.exports) module.exports = Design;
   else root.Design = Design;
 })(this);

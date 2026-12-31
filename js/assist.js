@@ -1,10 +1,16 @@
-/* The Design Assistant's panel: what to look at, what was found, and each suggestion shown on the plan before it is
-   approved. It changes the plan only through `host`, so every approval is one step to undo. */
+/* The Design Assistant's panel: check the house, design it, look at each suggestion on the plan, compare the three
+   levels and approve. It changes the plan only through `host`, so every approval is one step to undo. */
 (function (root) {
   'use strict';
 
+  const SYSTEMS = ['lighting', 'controls', 'outlets', 'alarms'];
+  const SHORT = { lighting: 'Lighting', controls: 'Switches', outlets: 'Outlets', alarms: 'Alarms', code: 'Other checks', space: 'Space' };
+  // the worst first
+  const ORDER = ['violation', 'possible', 'missing', 'professional', 'recommendation', 'meets', 'passed', 'not-applicable', 'not-assessed'];
+  const QUIET = ['meets', 'passed', 'not-applicable', 'not-assessed'];
+
   function mount(host) {
-    const { Advice, Rules, Analysis } = root;
+    const { Advice, Rules, Analysis, Design, Lighting, Controls } = root;
     const $ = (id) => document.getElementById(id);
     const el = (tag, props = {}, ...kids) => {
       const node = Object.assign(document.createElement(tag), props);
@@ -18,50 +24,67 @@
       return node;
     };
     const field = (label, control) => el('label', { className: 'assist-field' }, el('span', { textContent: label }), control);
+    const note = (text) => el('p', { className: 'note', textContent: text });
+    const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+    const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+    const money = (n) => `$${Math.round(n).toLocaleString('en-CA')}`;
 
     const panel = $('assist'), setup = $('assist-setup'), results = $('assist-results'), status = $('assist-status');
-    const view = { tab: '', scope: 'floor', floors: new Set(), room: '', modules: new Set(Advice.MODULES.map(([id]) => id)), preview: true, focus: '' };
-    let found = null, run = 0, timer;
+    const view = { tab: '', scope: 'building', room: '', only: '', systems: new Set(SYSTEMS), after: true, light: false, focus: '', open: new Set() };
+    let found = null, compared = null, run = 0, timer, drawn = null;
 
     const design = () => Advice.clean(host.design());
     const setDesign = (change) => { host.setDesign({ ...design(), ...change }); refresh(); };
+    const prefs = () => host.prefs();
+    const setPrefs = (change) => { host.savePrefs({ ...prefs(), ...change }); refresh(); };
     const floorNow = () => host.floors().find((f) => f.id === host.floorId());
-    const roomsNow = () => { const floors = host.floors(); return Analysis.floorModel(floors, floors.findIndex((f) => f.id === host.floorId()), host.options().usual).rooms; };
+    const roomsNow = () => { const floors = host.floors(); return Design.survey(floors, floors.findIndex((f) => f.id === host.floorId()), host.options().usual).spaces; };
+    const options = () => ({ ...host.options(), prefs: prefs(), systems: [...view.systems], floors: view.scope === 'building' ? undefined : [host.floorId()] });
 
     /* ---------- settings ---------- */
 
     function renderSetup() {
-      const d = design(), floors = host.floors(), rooms = roomsNow();
+      const d = design(), p = prefs(), rooms = roomsNow();
       const picked = host.selected().find((id) => rooms.some((r) => r.id === id));
       if (picked) view.room = picked;
       if (!rooms.some((r) => r.id === view.room)) view.room = rooms.length ? rooms[0].id : '';
       const room = rooms.find((r) => r.id === view.room);
       const parts = [
-        field('Look at', select(view.scope, { room: 'One room', floor: 'This floor', floors: 'Chosen floors', building: 'The whole building' }, (v) => { view.scope = v; refresh(); })),
+        field('Design level', select(d.profile, Advice.PROFILES, (profile) => setDesign({ profile }))),
+        note('Alarms are the same at every level. Levels change fittings, switching and convenience.'),
+        field('What may change', select(d.mode, Advice.MODES, (mode) => setDesign({ mode }))),
+        field('Look at', select(view.scope, { building: 'The whole house', floor: 'This floor', room: 'One room' }, (v) => { view.scope = v; view.only = ''; refresh(); })),
       ];
-      if (view.scope === 'floors') {
-        if (!view.floors.size) view.floors.add(host.floorId());
-        parts.push(el('fieldset', {}, el('legend', { textContent: 'Floors' }), ...floors.map((f) => el('label', { className: 'row' },
-          el('input', { type: 'checkbox', checked: view.floors.has(f.id), onchange: (e) => { view.floors[e.target.checked ? 'add' : 'delete'](f.id); refresh(); } }), f.name))));
-      }
       if (view.scope === 'room') {
-        parts.push(field('Room', select(view.room, Object.fromEntries(rooms.map((r, i) => [r.id, r.name || `Room ${i + 1}`])), (v) => { view.room = v; refresh(); })));
-        if (room) parts.push(field('This room is used as', select(room.el.use || '', { '': room.from === 'unknown' ? 'Not known' : `Automatic (${Analysis.USES[room.use]})`, ...Analysis.USES },
-          (v) => host.modify([room.id], (e) => { const { use, ...rest } = e; return v ? { ...rest, use: v } : rest; }))));
+        parts.push(field('Room', select(view.room, Object.fromEntries(rooms.map((r) => [r.id, r.name])), (v) => { view.room = v; refresh(); })));
       }
-      parts.push(
-        field('Mode', select(d.mode, Advice.MODES, (mode) => setDesign({ mode }))),
-        field('Design profile', select(d.profile, Advice.PROFILES, (profile) => setDesign({ profile }))),
-        el('p', { className: 'note', textContent: 'For now the profile only hides comfort ideas under “Code minimum”. It never changes what a rule asks.' }),
-        el('details', {}, el('summary', { textContent: 'Modules' }), ...Advice.MODULES.map(([id, name, built]) => el('label', { className: 'row' },
-          el('input', { type: 'checkbox', checked: view.modules.has(id), onchange: (e) => { view.modules[e.target.checked ? 'add' : 'delete'](id); refresh(); } }),
-          built ? name : `${name} (not yet assessed)`))),
-      );
+      if (room) {
+        parts.push(el('details', { open: view.open.has('use'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('use') },
+          el('summary', { textContent: 'What is each room used as?' }),
+          ...rooms.map((r) => field(`${r.name}${r.use ? '' : ' (use not known)'}`, select(r.room.el.use || '', { '': r.use ? `Automatic (${Analysis.USES[r.use]})` : r.open ? 'Automatic (open plan)' : 'Not known', ...Analysis.USES },
+            (v) => host.modify([r.id], (e) => { const { use, ...rest } = e; return v ? { ...rest, use: v } : rest; }))))));
+      }
       const answers = { unknown: 'Not known', yes: 'Yes', no: 'No' };
       const fact = (key, label) => field(label, select(d.facts[key], answers, (v) => setDesign({ facts: { ...d.facts, [key]: v } })));
-      parts.push(el('details', {}, el('summary', { textContent: 'About this house' }),
+      const unanswered = d.facts.fuel === 'unknown' || d.facts.garage === 'unknown';
+      parts.push(el('details', { open: unanswered }, el('summary', { textContent: 'About this house' }),
         fact('fuel', 'Fuel-burning equipment (gas or wood)'), fact('garage', 'Attached garage'), fact('suite', 'Separate suite'),
-        field('Building permit date', el('input', { type: 'date', value: d.permitDate, onchange: (e) => setDesign({ permitDate: e.target.value }) }))));
+        field('Building permit date', el('input', { type: 'date', value: d.permitDate, onchange: (e) => setDesign({ permitDate: e.target.value }) })),
+        unanswered ? note('Carbon monoxide alarms cannot be planned until the first two are answered.') : null));
+      parts.push(el('details', { open: view.open.has('systems'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('systems') },
+        el('summary', { textContent: 'Systems to design' }),
+        ...SYSTEMS.map((id) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.systems.has(id), onchange: (e) => { view.systems[e.target.checked ? 'add' : 'delete'](id); refresh(); } }), SHORT[id])),
+        note('Networking, plumbing and mechanical are not built yet.')));
+      const costs = p.costs || {};
+      parts.push(el('details', { open: view.open.has('prefs'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('prefs') },
+        el('summary', { textContent: 'My preferences (kept for every plan)' }),
+        field('Ceiling lights', select(p.ceilingLights || '', { '': 'Choose for me', recessed: 'Recessed where it suits', flush: 'Surface mounted' }, (v) => setPrefs({ ceilingLights: v }))),
+        field('Budget for lighting and electrical ($)', el('input', { type: 'number', min: 0, step: 500, value: p.budget || '', onchange: (e) => setPrefs({ budget: +e.target.value || 0 }) })),
+        field('3D view shows', select(d.lights, { hybrid: 'My fittings; temporary lights elsewhere', actual: 'Only fittings on the plan', auto: 'Temporary lights everywhere' }, (lights) => setDesign({ lights }))),
+        el('details', {}, el('summary', { textContent: 'Cost allowances, installed' }),
+          note('Rough placeholders, not prices. Change them to your supplier’s.'),
+          ...[['recessed', 'Recessed light'], ['flush', 'Ceiling fitting'], ['pendant', 'Pendant'], ['under', 'Under-cabinet strip'], ['vanity', 'Vanity light'], ['switch', 'Switch'], ['outlet', 'Outlet'], ['gfci', 'GFCI outlet'], ['smoke', 'Smoke alarm'], ['codetector', 'Combination or CO alarm']]
+            .map(([key, label]) => field(label, el('input', { type: 'number', min: 0, value: costs[key] ?? Design.COSTS[key], onchange: (e) => setPrefs({ costs: { ...costs, [key]: +e.target.value || 0 } }) }))))));
       const chosen = host.selected();
       if (chosen.length) {
         const pieces = floorNow().elements.filter((e) => chosen.includes(e.id)), locked = pieces.every((e) => e.locked);
@@ -75,107 +98,151 @@
     /* ---------- working it out ---------- */
 
     function analyse(done) {
-      const mine = ++run, floors = host.floors(), d = design(), options = host.options();
-      const work = Rules.steps(floors, d, options);
-      status.textContent = 'Checking…';
-      const slice = () => { // a floor at a time, so the plan stays quick to draw on
+      const mine = ++run, floors = host.floors(), d = design(), opts = options();
+      const work = Rules.steps(floors, d, opts);
+      const bar = (text, part) => { status.textContent = text; $('assist-progress').hidden = part === null; if (part !== null) $('assist-progress').value = part; };
+      bar('Checking…', 0);
+      let n = 0;
+      const slice = () => { // a floor at a time, so the screen keeps answering
         if (mine !== run) return;
         const step = work.next();
-        if (!step.done) { status.textContent = `Checked ${floors.find((f) => f.id === step.value).name}…`; setTimeout(slice, 0); return; }
-        const model = Analysis.build(floors, { usual: options.usual });
-        const scope = { kind: view.scope, floor: host.floorId(), floors: [...view.floors], room: view.room };
-        const all = Advice.within(step.value, scope, model).filter((f) => view.modules.has(f.module));
-        const made = Advice.propose(floors, step.value, d), keys = new Set(all.map((f) => f.key));
-        found = { floors, model, findings: all, scope, ...made, list: made.list.filter((p) => keys.has(p.finding)) };
-        status.textContent = '';
+        if (!step.done) {
+          bar(`Checked ${floors.find((f) => f.id === step.value).name}…`, (n += 1) / (floors.length + 1));
+          setTimeout(slice, 30);
+          return;
+        }
+        const model = Analysis.build(floors, { usual: opts.usual });
+        const scope = { kind: view.scope, floor: host.floorId(), room: view.room };
+        const all = Advice.within(step.value, scope, model);
+        const made = Advice.propose(floors, step.value, d, opts);
+        const inScope = (p) => (view.scope === 'building' ? true : p.floor === host.floorId() && (view.scope !== 'room' || p.room === view.room));
+        found = { floors, findings: all, ...made, list: made.list.filter((p) => inScope(p) && (p.module === 'code' || view.systems.has(p.module))), design: d };
+        drawn = null;
+        compared = null;
+        bar('', null);
         done();
       };
-      setTimeout(slice, 0);
+      setTimeout(slice, 30);
     }
 
     function show(tab) {
       view.tab = tab;
+      view.focus = '';
       $('assist-fold').open = false; // the answers get the room
       for (const b of panel.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
-      analyse(render);
+      if (found) render();
+      else analyse(render);
     }
+    // the two big buttons always look afresh
+    const start = (tab) => { found = null; view.only = ''; show(tab); };
 
     /* ---------- what was found ---------- */
 
     const floorName = (id) => (found.floors.find((f) => f.id === id) || {}).name || '';
-    const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1);
     const go = (floor, at) => { if (at) host.show(floor, at); };
+    const shortRoom = (floor, room) => {
+      const i = found.floors.findIndex((f) => f.id === floor);
+      const space = i >= 0 && Design.survey(found.floors, i, host.options().usual).spaces.find((x) => x.id === room);
+      return space ? space.name : '';
+    };
 
-    function summary() {
-      const d = design(), out = [];
-      const floors = found.model.floors.filter((f) => (found.scope.kind === 'building' ? true : found.scope.kind === 'floors' ? view.floors.has(f.id) : f.id === host.floorId()));
-      for (const f of floors) {
-        const rooms = f.rooms.filter((r) => found.scope.kind !== 'room' || r.id === view.room);
-        out.push(el('h3', { textContent: `${f.name}: ${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'}` }));
-        out.push(el('ul', {}, ...rooms.map((r) => el('li', {}, button(`${r.name || 'Unnamed room'}: ${r.use ? `${Analysis.USES[r.use]} (from ${r.from === 'chosen' ? 'your choice' : r.from})` : 'use not known'}, ${host.area(r.area)}, ${r.items.length} items`,
-          () => go(f.id, r.ring[0]))))));
-        const unknown = [];
-        if (rooms.some((r) => !r.use)) unknown.push('Some rooms have no known use. Choose one under “One room”.');
-        if (f.unclear.length) unknown.push(`${f.unclear.length} items sit on a wall line, so which room they serve is not known.`);
-        if (f.hidden) unknown.push(`${f.hidden} items are on hidden layers. They are checked like the rest.`);
-        out.push(...unknown.map((text) => el('p', { className: 'note', textContent: text })));
+    function overview() {
+      const out = [], d = found.design;
+      const problems = found.findings.filter((f) => ['violation', 'possible'].includes(f.result) && f.module !== 'space');
+      out.push(el('h3', { textContent: problems.length ? `${plural(problems.length, 'thing')} to sort out first` : 'No likely code problem found in what is checked' }));
+      // alike problems are said once, with where
+      const groups = new Map();
+      for (const f of problems) {
+        const rule = Rules.get(f.rule), g = groups.get(f.rule) || groups.set(f.rule, { title: rule.title, list: [] }).get(f.rule);
+        g.list.push(f);
       }
-      const asked = Object.entries(d.facts).filter(([, v]) => v === 'unknown').map(([k]) => ({ fuel: 'fuel-burning equipment', garage: 'an attached garage', suite: 'a separate suite' }[k]));
-      if (asked.length) out.push(el('p', { className: 'note', textContent: `Not yet answered under “About this house”: ${asked.join(', ')}.` }));
+      const rank = (id) => ['smoke-bedroom', 'co-bedroom', 'smoke-storey', 'outlet-basin', 'outlet-gfci', 'switch-bath', 'outlet-240'].indexOf(id);
+      const sorted = [...groups].sort(([a], [b]) => (rank(a) < 0 ? 99 : rank(a)) - (rank(b) < 0 ? 99 : rank(b)));
+      out.push(el('ul', {}, ...sorted.slice(0, 6).map(([, g]) => el('li', { className: 'assist-possible' },
+        button(`${g.title} (${g.list.length})`, () => go(g.list[0].floor, g.list[0].at))))));
+      if (sorted.length > 6) out.push(note(`And ${plural(sorted.length - 6, 'more kind')}, listed under Review.`));
+
+      out.push(el('h3', { textContent: 'By system' }));
+      const rows = SYSTEMS.map((id) => {
+        const open = found.list.filter((p) => p.module === id).length;
+        return el('tr', {}, el('th', { textContent: SHORT[id] }), el('td', { textContent: !view.systems.has(id) ? 'Not included' : open ? `${plural(open, 'suggestion')} waiting` : 'Nothing to add' }));
+      });
+      rows.push(...['Networking', 'Plumbing and mechanical'].map((name) => el('tr', {}, el('th', { textContent: name }), el('td', { textContent: 'Not assessed: not built yet' }))));
+      out.push(el('table', {}, el('tbody', {}, ...rows)));
+
+      out.push(el('h3', { textContent: 'Room by room' }));
+      for (const floor of found.floors) {
+        const spaces = Design.survey(found.floors, found.floors.indexOf(floor), host.options().usual).spaces
+          .filter((x) => view.scope === 'building' || (floor.id === host.floorId() && (view.scope !== 'room' || x.id === view.room)));
+        if (!spaces.length) continue;
+        out.push(el('h4', { textContent: floor.name }));
+        out.push(el('ul', {}, ...spaces.map((x) => {
+          const waiting = found.list.filter((p) => p.floor === floor.id && p.room === x.id).length;
+          const use = x.use ? Analysis.USES[x.use] : x.open ? 'Open plan' : 'Use not known';
+          return el('li', {}, button(`${x.name}: ${waiting ? plural(waiting, 'suggestion') : 'nothing waiting'} · ${use}, ${host.area(x.room.area)}`,
+            () => { view.only = `${floor.id}/${x.id}`; go(floor.id, x.pts[Math.floor(x.pts.length / 2)]); show('recommend'); }));
+        })));
+      }
+      if (d.facts.fuel === 'unknown' || d.facts.garage === 'unknown') out.push(note('Say under “About this house” whether it burns fuel and has an attached garage. Until then carbon monoxide alarms are not planned.'));
+      out.push(note('This is a planning aid. No rule has been verified against the code text, and it is not a permit approval.'));
       return out;
     }
 
     function review() {
       const out = [];
-      const old = Advice.outdated(found.floors, design());
-      if (old.length) out.push(el('h3', { textContent: `Check again: ${old.length} accepted ${old.length === 1 ? 'item' : 'items'}` }),
-        el('ul', {}, ...old.map((o) => el('li', {}, button(`${floorName(o.floor)}: something round this item changed after you accepted it.`, () => go(o.floor, o.at))))));
-      for (const [result, title] of Object.entries(Rules.RESULTS)) {
+      const old = Advice.outdated(found.floors, found.design);
+      if (old.length) out.push(el('h3', { textContent: `Check again: ${plural(old.length, 'accepted item')}` }),
+        el('ul', {}, ...old.slice(0, 8).map((o) => el('li', {}, button(`${floorName(o.floor)}: something round this item changed after you accepted it.`, () => go(o.floor, o.at))))));
+      for (const result of ORDER) {
         const list = found.findings.filter((f) => f.result === result);
         if (!list.length) continue;
-        const items = el('ul', {}, ...list.map((f) => {
-          return el('li', { className: `assist-${result}` }, f.at ? button('', () => go(f.floor, f.at)) : el('div', {}));
+        // the same words about several places are one line
+        const same = new Map();
+        for (const f of list) { const key = QUIET.includes(result) ? f.rule : f.text; (same.get(key) || same.set(key, []).get(key)).push(f); }
+        const items = el('ul', {}, ...[...same.values()].map((group) => {
+          const f = group[0], rule = Rules.get(f.rule), one = !QUIET.includes(result);
+          const words = [el('span', { textContent: `${f.floor && one && found.floors.length > 1 ? `${floorName(f.floor)}: ` : ''}${sentence(f.text)}${one && group.length > 1 ? ` (${group.length} places)` : ''}` }),
+            el('small', { textContent: `${Rules.CATEGORIES[f.category]}${rule && rule.article ? `, article ${rule.article}` : ''}` })];
+          return el('li', { className: `assist-${result}` }, f.at ? el('button', { type: 'button', onclick: () => go(f.floor, f.at) }, ...words) : el('div', {}, ...words));
         }));
-        [...items.children].forEach((li, i) => {
-          const f = list[i], rule = Rules.get(f.rule);
-          li.firstChild.append(el('span', { textContent: (f.floor && found.floors.length > 1 ? `${floorName(f.floor)}: ` : '') + sentence(f.text) }),
-            el('small', { textContent: `${Rules.CATEGORIES[f.category]}${rule && rule.article ? `, article ${rule.article}` : ''}` }));
-        });
-        const head = `${title} (${list.length})`;
-        if (['meets', 'passed', 'not-applicable', 'not-assessed'].includes(result)) out.push(el('details', {}, el('summary', { textContent: head }), items));
+        const head = `${Rules.RESULTS[result]} (${same.size})`;
+        if (QUIET.includes(result)) out.push(el('details', {}, el('summary', { textContent: head }), items));
         else out.push(el('h3', { textContent: head }), items);
       }
-      out.push(el('p', { className: 'note', textContent: `Checked against unverified summaries of the ${Rules.pack.editions.join(' and the ')}. No rule here has been verified against the code text. This is a planning aid, not a code review or a permit approval.` }));
+      out.push(note(`Checked against unverified summaries of the ${Rules.pack.editions.join(' and the ')}. No rule here has been verified against the code text. This is a planning aid, not a code review or a permit approval.`));
       return out;
     }
 
-    function accept(proposals, options) {
+    /* ---------- suggestions ---------- */
+
+    function accept(proposals, opts) {
       const d = design();
-      let got = Advice.apply(host.floors(), proposals, d, { ...options, evaluate: host.options() });
-      if (!got.ok && got.added && !options.bulk && root.confirm(`This would add:\n\n${got.added.map((f) => `• ${sentence(f.text)}`).join('\n')}\n\nAccept it anyway?`)) {
-        got = Advice.apply(host.floors(), proposals, d, { ...options, allowNew: true, evaluate: host.options() });
+      let got = Advice.apply(host.floors(), proposals, d, { ...opts, evaluate: host.options() });
+      if (!got.ok && got.added && !opts.bulk && root.confirm(`This would add:\n\n${got.added.map((f) => `• ${sentence(f.text)}`).join('\n')}\n\nAccept it anyway?`)) {
+        got = Advice.apply(host.floors(), proposals, d, { ...opts, allowNew: true, evaluate: host.options() });
       }
       if (!got.ok) {
-        host.say(got.added ? `Nothing was changed. This would cause: ${sentence(got.added[0].text)}` : got.skipped.length && !got.applied.length && proposals.length === got.skipped.length ? 'Those need approving one at a time.' : got.reason);
+        host.say(got.added ? `Nothing was changed. This would cause: ${sentence(got.added[0].text)}` : got.skipped.length && proposals.length === got.skipped.length ? 'Those need approving one at a time.' : got.reason);
         return;
       }
       view.focus = '';
       host.apply(got.floors);
       const left = got.skipped.length ? ` ${got.skipped.length} left for you to approve one at a time.` : '';
-      host.say(`${got.applied.length === 1 ? 'Accepted' : `Accepted ${got.applied.length} changes`}. Undo puts it back.${left}`);
+      host.say(`${got.applied.length === 1 ? 'Accepted' : `Accepted ${got.applied.length} suggestions`}. Undo puts it back.${left}`);
     }
 
     function approve(p) {
       if (p.locked && !root.confirm('This item is locked. Change it anyway?')) return;
       if (p.arch && !p.locked && !root.confirm(`This changes the building itself: ${p.title.toLowerCase()}. Approve it?`)) return;
+      if (p.redo && !root.confirm(`This takes out what is drawn there and places a new layout. Approve it?`)) return;
       accept([p], { allowLocked: p.locked });
     }
 
     function card(p) {
-      const line = (label, text) => el('p', {}, el('b', { textContent: `${label}: ` }), text);
-      const tags = [Advice.LEVELS[p.level], p.provisional && 'Provisional', p.arch && 'Changes the building', p.locked && 'Locked', p.conflicts && 'Pick one'].filter(Boolean);
+      const line = (label, text) => (text ? el('p', {}, el('b', { textContent: `${label}: ` }), text) : null);
+      const tags = [Advice.LEVELS[p.level], p.arch && 'Changes the building', p.locked && 'Locked', p.conflicts && 'Pick one', p.redo && 'Replaces what is drawn'].filter(Boolean);
       const actions = el('div', { className: 'assist-actions' },
-        button('Show on plan', () => { view.focus = p.key; view.preview = true; $('assist-preview').checked = true; go(p.floor, p.at); host.draw(); }),
+        button('Show', () => { view.focus = view.focus === p.key ? '' : p.key; view.after = true; marks(); go(p.floor, p.at); }),
         button(p.statement ? 'Yes, it is protected' : p.arch ? 'Approve' : 'Accept', () => approve(p), { className: 'primary' }),
         button('Reject', () => setDesign({ rejected: [...design().rejected, p.key] })));
       if (p.adjust) {
@@ -190,66 +257,159 @@
           host.draw();
         })));
       }
+      const where = p.roomName ? `${p.floorName}, ${p.roomName}` : `${floorName(p.floor)}${p.room ? `, ${shortRoom(p.floor, p.room)}` : ''}`;
       return el('li', { className: 'assist-card' },
         el('h4', { textContent: p.title }),
         el('p', { className: 'assist-tags' }, ...tags.map((t) => el('span', { textContent: t }))),
-        line('Now', sentence(p.exists)), line('Gap', p.gap), line('Change', p.change), line('Why', p.why),
-        el('details', {}, el('summary', { textContent: 'Basis, trade-offs and cost' }),
-          line('Based on', `${p.basis.rule} (${p.basis.status === 'guideline' ? 'design guideline' : p.basis.status})${p.basis.article ? `, article ${p.basis.article}` : ''}. ${p.basis.source}`),
-          line('In favour', p.pros), line('Against', p.cons), line('Cost', p.cost), line('Energy', p.energy)),
+        line('Change', p.change), line('Why', p.why),
+        el('details', {}, el('summary', { textContent: 'Details' }),
+          line('Where', where), line('Now', sentence(p.exists)), line('Problem', p.gap),
+          line('Assumed', (p.assumptions || []).join(' ')), line('Drawbacks', p.cons), line('In favour', p.pros), line('Cost', p.cost), line('Energy', p.energy),
+          line('Based on', `${p.basis.rule} (${p.basis.status === 'guideline' ? 'design guideline' : p.basis.status})${p.basis.article ? `, article ${p.basis.article}` : ''}. ${p.basis.source}`)),
         actions);
     }
+
+    const bulk = (some) => some.filter((p) => !p.arch && !p.statement && !p.locked && !p.conflicts && !p.redo);
 
     function recommend() {
       const out = [];
       if (found.note) out.push(el('p', { textContent: found.note }));
-      const list = found.list;
-      if (!list.length && !found.note) out.push(el('p', { textContent: 'Nothing to suggest from the checks built so far. Layout ideas arrive with each module.' }));
-      if (found.withheld) out.push(el('p', { className: 'note', textContent: `${found.withheld} ideas would change what is already drawn, so “Complete missing components” leaves them out.` }));
-      const bulk = (some) => some.filter((p) => !p.arch && !p.statement && !p.locked && !p.conflicts);
-      if (bulk(list).length > 1) out.push(button(`Accept all ${bulk(list).length}`, () => accept(list, { bulk: true }), { className: 'primary' }));
-      for (const [id, name] of Advice.MODULES) {
-        const mine = list.filter((p) => p.module === id);
-        if (!mine.length) continue;
-        out.push(el('h3', { textContent: `${name} (${mine.length})` }));
-        if (bulk(mine).length > 1) out.push(button(`Accept these ${bulk(mine).length}`, () => accept(mine, { bulk: true })));
-        out.push(el('ul', {}, ...mine.map(card)));
+      let list = found.list;
+      if (view.only) {
+        const [floor, room] = view.only.split('/');
+        list = list.filter((p) => p.floor === floor && p.room === room);
+        out.push(el('p', {}, el('b', { textContent: `Showing ${shortRoom(floor, room)}. ` }), button('Show every room', () => { view.only = ''; render(); })));
+      }
+      if (!list.length) out.push(el('p', { textContent: 'Nothing to suggest here. What is checked is already covered.' }));
+      if (found.withheld) out.push(note(`${plural(found.withheld, 'idea')} would change what is already drawn, so “Only add what is missing” leaves them out.`));
+      if (bulk(list).length > 1) {
+        const total = bulk(list).reduce((n, p) => n + (p.costValue || 0), 0);
+        out.push(button(`Accept all ${bulk(list).length}`, () => accept(list, { bulk: true }), { className: 'primary' }));
+        out.push(note(`About ${money(total)} of fittings at your allowances.`));
+        const by = SYSTEMS.map((id) => [id, bulk(list.filter((p) => p.module === id))]).filter(([, some]) => some.length);
+        if (by.length > 1) out.push(el('div', { className: 'assist-actions' }, ...by.map(([id, some]) => button(`${SHORT[id]} only (${some.length})`, () => accept(some, { bulk: true })))));
+      }
+      // room by room, so a room is judged as a whole
+      const rooms = new Map();
+      for (const p of list) { const key = `${p.floor}/${p.room || ''}`; (rooms.get(key) || rooms.set(key, []).get(key)).push(p); }
+      const order = (key) => found.floors.findIndex((f) => f.id === key.split('/')[0]);
+      for (const [key, mine] of [...rooms].sort(([a], [b]) => order(a) - order(b))) {
+        const p = mine[0], name = p.roomName || shortRoom(p.floor, p.room) || 'Elsewhere';
+        const urgent = mine.some((x) => x.level === 'code');
+        const box = el('details', { open: view.open.has(key) || rooms.size <= 2, ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete'](key) },
+          el('summary', {}, el('b', { textContent: `${floorName(p.floor)}: ${name}` }), ` · ${mine.map((x) => SHORT[x.module].toLowerCase()).filter((v, i, all) => all.indexOf(v) === i).join(', ')}${urgent ? ' · likely required' : ''}`));
+        if (bulk(mine).length > 1) box.append(button('Accept this room', () => accept(mine, { bulk: true })));
+        box.append(el('ul', {}, ...mine.map(card)));
+        out.push(box);
       }
       const rejected = design().rejected.length;
       if (rejected) out.push(button(`Bring back ${rejected} rejected`, () => setDesign({ rejected: [] }), { className: 'quiet' }));
       return out;
     }
 
+    /* ---------- the three levels side by side ---------- */
+
+    function comparison() {
+      if (!compared) {
+        const mine = run;
+        setTimeout(() => {
+          if (mine !== run || view.tab !== 'compare') return;
+          compared = Advice.compare(found.floors, found.design, { ...options(), floors: undefined });
+          render();
+        }, 60);
+        return [note('Working out all three levels…')];
+      }
+      const rows = [['Light fittings', 'lighting'], ['Switches', 'controls'], ['Outlets', 'outlets'], ['Alarms', 'alarms'], ['Rooms well lit', 'lit'], ['Likely code problems', 'faults'], ['Lighting load (W)', 'watts'], ['Energy (kWh a year)', 'kwh'], ['Added cost, about', 'added']];
+      const shown = (c, key) => (key === 'lit' ? `${c.lit} of ${c.rooms}` : key === 'added' ? money(c.added) : String(c[key]));
+      const budget = prefs().budget;
+      const table = el('table', { className: 'assist-compare' },
+        el('thead', {}, el('tr', {}, el('th', {}), ...compared.map((c) => el('th', { textContent: c.id === 'now' ? 'Now' : c.name })))),
+        el('tbody', {}, ...rows.map(([label, key]) => el('tr', {}, el('th', { textContent: label }), ...compared.map((c) => el('td', { textContent: shown(c, key) }))))));
+      const uses = el('div', { className: 'assist-actions' }, ...compared.slice(1).map((c) => button(`Use ${c.name.toLowerCase()}`, () => { setDesign({ profile: c.id }); view.tab = 'recommend'; start('recommend'); }, { className: found.design.profile === c.id ? 'primary' : '' })));
+      const out = [el('h3', { textContent: 'The whole house' }), table, uses,
+        note('Economical: the fewest fittings that cover safety and the work you do. Balanced: task light where you need it and outlets where you will want them. Premium: layered light, dimmers and bedside lights.')];
+      if (budget) {
+        const over = compared.slice(1).map((c) => `${c.name} ${c.added <= budget ? 'fits' : `is ${money(c.added - budget)} over`}`);
+        out.push(el('p', { textContent: `Against your budget of ${money(budget)}: ${over.join('; ')}.` }));
+      }
+      out.push(note('What is left after a level needs doors or walls changed, which you approve one at a time. Costs use your allowances and are not quotes. Energy assumes usual daily hours for each room.'));
+      return out;
+    }
+
     function render() {
       if (!found) return;
-      results.replaceChildren(...(view.tab === 'analyze' ? summary() : view.tab === 'recommend' ? recommend() : review()));
-      host.draw();
+      const top = results.parentElement.scrollTop;
+      results.replaceChildren(...(view.tab === 'analyze' ? overview() : view.tab === 'recommend' ? recommend() : view.tab === 'compare' ? comparison() : review()));
+      results.parentElement.scrollTop = top;
+      marks();
     }
 
     /* ---------- on the plan ---------- */
 
-    /* Suggested changes on the floor being drawn: what goes in red dashes, what comes in green. */
+    function marks() {
+      for (const b of panel.querySelectorAll('[data-after]')) b.setAttribute('aria-pressed', String((b.dataset.after === 'yes') === view.after));
+      host.draw();
+    }
+
+    const MARK = (e) => {
+      const s = e.style || '';
+      if (Lighting.spec(e)) return ['#c98500', 'L'];
+      if (s === 'gfci') return ['#c0392b', 'G'];
+      if (s === 'outlet240') return ['#c0392b', '240'];
+      if (/outlet/.test(s)) return ['#1f6fd1', 'O'];
+      if (/switch|dimmer/.test(s)) return ['#7b3fb5', s === 'switch3' ? 'S3' : s === 'dimmer' ? 'D' : 'S'];
+      return ['#178a4a', s === 'smoke' ? 'SA' : 'CO'];
+    };
+
+    /* What is on this floor once the suggestions shown are carried out, worked out once. */
+    function preview() {
+      const here = host.floorId(), key = `${here}|${view.focus}|${view.only}|${view.after}`;
+      if (drawn && drawn.key === key) return drawn;
+      const list = !view.after || view.tab === 'review' ? [] : found.list.filter((p) => (view.focus ? p.key === view.focus : !view.only || `${p.floor}/${p.room}` === view.only));
+      const ops = list.filter((p) => !p.conflicts).flatMap((p) => p.ops).filter((o) => o.floor === here);
+      const floors = ops.length ? Advice.carry(found.floors, ops) : found.floors;
+      const index = floors.findIndex((f) => f.id === here);
+      if (index < 0) return null;
+      const survey = Design.survey(floors, index, host.options().usual);
+      drawn = { key, ops, floors, index, links: Controls.links(survey.elements, survey.rooms), heat: null };
+      return drawn;
+    }
+
     function paint(ctx, px) {
-      if (panel.hidden || view.tab !== 'recommend' || !view.preview || !found) return;
-      const here = host.floorId();
-      const floor = found.floors.find((f) => f.id === here);
-      if (!floor) return;
+      if (panel.hidden || !view.tab || !found) return;
+      const got = preview();
+      if (!got) return;
+      const floor = found.floors.find((f) => f.id === host.floorId());
       ctx.save();
-      for (const p of found.list) {
-        if (view.focus && p.key !== view.focus) continue;
-        for (const o of p.ops) {
-          if (o.floor !== here) continue;
-          const old = o.id && floor.elements.find((e) => e.id === o.id);
-          const next = o.op === 'add' || o.op === 'replace' ? o.element : o.op === 'move' ? { ...old, ...o.to } : o.op === 'modify' ? { ...old, ...o.set } : null;
-          if (old && o.op !== 'modify') { ctx.setLineDash([6 * px, 4 * px]); host.stroke(ctx, old, '#c0392b', 2.5 * px); }
-          if (next) { ctx.setLineDash([]); host.stroke(ctx, next, '#2e7d4f', 3 * px); }
+      if (view.light) { // red is short of light, green about right, yellow more than needed
+        got.heat = got.heat || Design.lightMap(got.floors, got.index, host.options().usual);
+        for (const p of got.heat) {
+          const k = p.want ? p.lux / p.want : 1;
+          ctx.fillStyle = k < 0.35 ? 'rgba(192,57,43,0.34)' : k < 0.7 ? 'rgba(230,126,34,0.3)' : k < 1.8 ? 'rgba(46,125,79,0.26)' : 'rgba(241,196,15,0.34)';
+          ctx.fillRect(p.x - 0.1, p.y - 0.1, 0.2, 0.2);
         }
-        ctx.setLineDash([]);
+      }
+      ctx.lineWidth = 1.2 * px;
+      ctx.strokeStyle = '#7b3fb5';
+      ctx.setLineDash([5 * px, 4 * px]);
+      for (const [a, b] of got.links) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      ctx.setLineDash([]);
+      for (const o of got.ops) {
+        const old = o.id && floor.elements.find((e) => e.id === o.id);
+        const next = o.op === 'add' || o.op === 'replace' ? o.element : o.op === 'move' ? { ...old, ...o.to } : o.op === 'modify' ? { ...old, ...o.set } : null;
+        if (old && o.op !== 'modify') { ctx.setLineDash([6 * px, 4 * px]); host.stroke(ctx, old, '#c0392b', 2.5 * px); ctx.setLineDash([]); }
+        if (!next) continue;
+        if (!next.c) { host.stroke(ctx, next, '#2e7d4f', 3 * px); continue; }
+        const [colour, letters] = MARK(next), r = Math.max(8 * px, 0.09);
+        ctx.fillStyle = colour;
         ctx.beginPath();
-        ctx.arc(p.at.x, p.at.y, 13 * px, 0, Math.PI * 2);
-        ctx.strokeStyle = '#2e7d4f';
-        ctx.lineWidth = 2 * px;
-        ctx.stroke();
+        ctx.arc(next.c.x, next.c.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${r * (letters.length > 1 ? 0.95 : 1.2)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(letters, next.c.x, next.c.y);
       }
       ctx.restore();
     }
@@ -261,12 +421,15 @@
       renderSetup();
       if (view.tab) { clearTimeout(timer); timer = setTimeout(() => analyse(render), 150); }
     }
-    function open() { panel.hidden = false; renderSetup(); if (view.tab) show(view.tab); host.draw(); }
+    function open() { panel.hidden = false; renderSetup(); if (view.tab) { found = null; show(view.tab); } host.draw(); }
     function close() { panel.hidden = true; run++; host.draw(); }
 
     for (const b of panel.querySelectorAll('[data-tab]')) b.addEventListener('click', () => show(b.dataset.tab));
+    for (const b of panel.querySelectorAll('[data-after]')) b.addEventListener('click', () => { view.after = b.dataset.after === 'yes'; view.focus = ''; marks(); });
+    $('assist-check').addEventListener('click', () => { view.scope = 'building'; renderSetup(); start('analyze'); });
+    $('assist-make').addEventListener('click', () => { view.scope = 'building'; renderSetup(); start('recommend'); });
     $('assist-close').addEventListener('click', close);
-    $('assist-preview').addEventListener('change', (e) => { view.preview = e.target.checked; host.draw(); });
+    $('assist-light').addEventListener('change', (e) => { view.light = e.target.checked; $('assist-key').hidden = !view.light; host.draw(); });
 
     let seen = '';
     return {

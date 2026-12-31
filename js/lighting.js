@@ -63,23 +63,28 @@
   const bounds = (pts) => ({ x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)) });
   const nearest = (pts, p) => pts.reduce((best, q) => (G.dist(q, p) < G.dist(best, p) ? q : best), pts[0]);
 
-  /* `count` places spread evenly over a zone, clear of walls. */
-  function spread(pts, count) {
+  /* Places in even rows over a zone, clear of walls: the tidy grids of `nx` by `ny`, fewest fittings first. */
+  function grids(pts, limit) {
+    const { x0, x1, y0, y1 } = bounds(pts), wide = x1 - x0 + 0.2, deep = y1 - y0 + 0.2;
+    const all = [];
+    for (let nx = 1; nx <= limit; nx++) {
+      for (let ny = 1; nx * ny <= limit; ny++) {
+        // cells near enough to square, or a single row down a narrow space
+        const shape = Math.abs(Math.log(wide / nx / (deep / ny)));
+        if (shape < 0.75 || (nx === 1 && wide < 2) || (ny === 1 && deep < 2)) all.push({ nx, ny, shape });
+      }
+    }
+    return all.sort((a, b) => a.nx * a.ny - b.nx * b.ny || a.shape - b.shape).filter((g, i, list) => !i || g.nx * g.ny !== list[i - 1].nx * list[i - 1].ny);
+  }
+  function spread(pts, grid) {
     let usable = pts.filter((p) => p.clear >= 0.45);
     if (!usable.length) usable = pts.filter((p) => p.clear >= Math.min(0.25, Math.max(...pts.map((q) => q.clear))));
-    if (!usable.length || count < 1) return [];
+    if (!usable.length) return [];
     const { x0, x1, y0, y1 } = bounds(pts), wide = x1 - x0 + 0.2, deep = y1 - y0 + 0.2;
-    // the rows and columns whose cells come nearest to square
-    let best = null;
-    for (let nx = 1; nx <= count; nx++) {
-      const ny = Math.ceil(count / nx), odd = Math.abs(Math.log(wide / nx / (deep / ny))) + (nx * ny - count) * 0.3;
-      if (!best || odd < best.odd) best = { nx, ny, odd };
-    }
     const out = [];
-    for (let j = 0; j < best.ny; j++) {
-      const row = Math.min(best.nx, count - out.length);
-      for (let i = 0; i < row; i++) {
-        const p = nearest(usable, { x: x0 - 0.1 + (wide * (i + 0.5)) / row, y: y0 - 0.1 + (deep * (j + 0.5)) / best.ny });
+    for (let j = 0; j < grid.ny; j++) {
+      for (let i = 0; i < grid.nx; i++) {
+        const p = nearest(usable, { x: x0 - 0.1 + (wide * (i + 0.5)) / grid.nx, y: y0 - 0.1 + (deep * (j + 0.5)) / grid.ny });
         if (!out.some((q) => G.dist(p, q) < 0.5)) out.push({ x: p.x, y: p.y });
       }
     }
@@ -140,11 +145,11 @@
     const level = () => lux(zone.pts, [...have, ...add], height, area).avg;
     if (use === 'dining' && has('pendant') && tier === 'budget') return { add, why, target };
     if (level() < target * 0.8) { // near enough is left alone
-      // one more at a time until the level is reached
-      const limit = Math.max(2, Math.ceil(area / (surface === 'recessed' ? 1.4 : 3)));
+      // the smallest tidy arrangement that reaches the level
+      const limit = Math.max(2, Math.ceil(area / (surface === 'recessed' ? 1.3 : 3)));
       let placed = [];
-      for (let count = 1; count <= limit; count++) {
-        placed = spread(pts, count).filter((p) => !near(p, 0.5)).map((p) => S.make(name, p, { lift: height - 0.02 }));
+      for (const grid of grids(pts, limit)) {
+        placed = spread(pts, grid).filter((p) => !near(p, 0.5)).map((p) => S.make(name, p, { lift: height - 0.02 }));
         if (lux(zone.pts, [...have, ...add, ...placed], height, area).avg >= target * 0.9) break;
       }
       for (const e of placed) add.push({ ...e, light: { group: 'general' } });
@@ -165,7 +170,7 @@
     return { add, why: [...new Set(why)], target };
   }
 
-  const Lighting = { KINDS, TARGET, HOURS, spec, lux, spread, layout };
+  const Lighting = { KINDS, TARGET, HOURS, spec, lux, grids, spread, layout };
   if (typeof module !== 'undefined' && module.exports) module.exports = Lighting;
   else root.Lighting = Lighting;
 })(this);

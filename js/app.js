@@ -163,7 +163,7 @@
   /* ---------- history ---------- */
 
   const snapshot = () => JSON.stringify({ elements: state.elements, layers: state.layers,
-    floors: state.floors, floor: state.floor, wallHeight: state.wallHeight });
+    floors: state.floors, floor: state.floor, wallHeight: state.wallHeight, design: state.design });
 
   function commit(next, layers = state.layers, floors = null) {
     history.past.push(snapshot());
@@ -192,6 +192,7 @@
     state.floors = data.floors || [];
     state.floor = data.floor || Fl.GROUND;
     state.wallHeight = data.wallHeight;
+    if (data.design) state.design = data.design;
     state.layers = data.layers.map((l) => {
       const c = now.get(l.id);
       return c ? { ...l, visible: c.visible, locked: c.locked, opacity: c.opacity } : l;
@@ -6086,9 +6087,12 @@
   /* Only the elements of the floors that changed are written back, all in one step to undo. */
   function takeFloors(next) {
     const here = state.floor || Fl.GROUND;
-    const elements = (next.find((f) => f.id === here) || {}).elements || state.elements;
-    const floors = state.floors.map((f) => (f.id === here ? f : { ...f, elements: (next.find((n) => n.id === f.id) || f).elements }));
-    commit(elements, state.layers, { floors });
+    const now = next.find((f) => f.id === here) || {};
+    const floors = state.floors.map((f) => {
+      const found = f.id !== here && next.find((n) => n.id === f.id);
+      return found ? { ...f, elements: found.elements, layers: found.layers } : f;
+    });
+    commit(now.elements || state.elements, now.layers || state.layers, { floors });
   }
   assist = window.Assist.mount({
     floors: () => floorsNow(),
@@ -6100,6 +6104,8 @@
       preset: window.Efficiency.PRESETS[prefs().use] || prefs().custom || window.Efficiency.PRESETS.starter }),
     area: (m2) => U.formatArea(m2, state.units),
     apply: takeFloors,
+    prefs: () => prefs().design || {},
+    savePrefs: (design) => savePrefs({ design }),
     modify: (ids, change) => commit(state.elements.map((el) => (ids.includes(el.id) ? change(el) : el))),
     stroke: (ctx2, el, colour, width) => R.strokeElement(ctx2, el, colour, width),
     draw,
@@ -6538,8 +6544,7 @@
       selected.clear();
       Object.assign(state.images, plan.images);
       state.active = plan.active;
-      state.design = plan.design;
-      commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight });
+      commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight, design: plan.design });
       $('backups').close();
       fit();
     } catch {
@@ -7590,7 +7595,7 @@
     three.show(shownMesh, keep);
   }
   function model3d() {
-    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, site: `${siteKind().kind}:${siteKind().season}` };
+    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, lights: (state.design || {}).lights, site: `${siteKind().kind}:${siteKind().season}` };
     const floors = preview ? previewFloors() : floorsNow(), key = JSON.stringify([floors, state.layers, options]);
     if (lastBuilt.key !== key) lastBuilt = { key, mesh: window.Mesh3D.stack(floors, { ...options, seen: (f) => M.visibleElements(f) }) };
     return lastBuilt.mesh;
@@ -7990,7 +7995,9 @@
   /* The strip lights a kitchen has under its wall cupboards, which the live view does not draw. */
   function underCabinets() {
     const out = [];
-    for (const el of M.visibleElements(floorsNow().find((f) => f.id === state.floor))) {
+    const here = M.visibleElements(floorsNow().find((f) => f.id === state.floor));
+    if (here.some((el) => { const s = window.Lighting.spec(el); return s && s.kind === 'under'; })) return out;
+    for (const el of here) {
       if (!el.c || !/^(wallcab|glasscab|reededcab)$/.test(el.style || '')) continue;
       const off = window.Mesh3D.offFloor(el, wallHeight());
       if (!off || off.low < 0.9) continue;
