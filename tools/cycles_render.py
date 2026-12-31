@@ -67,6 +67,19 @@ def thin_glass(m):
     links.new(mix.outputs[0], output.inputs['Surface'])
 
 
+def frosted_glass(m):
+    """An etched sheet: light comes through spread out, so shapes behind it cannot be made out, under a soft shine."""
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    output = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
+    through, shine, mix = nodes.new('ShaderNodeBsdfTranslucent'), nodes.new('ShaderNodeBsdfGlossy'), nodes.new('ShaderNodeMixShader')
+    through.inputs['Color'].default_value = (0.82, 0.85, 0.84, 1)
+    shine.inputs['Roughness'].default_value = 0.25
+    mix.inputs['Fac'].default_value = 0.08
+    links.new(through.outputs[0], mix.inputs[1])
+    links.new(shine.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], output.inputs['Surface'])
+
+
 def sheer_cloth(m, bsdf, opacity):
     """Thin cloth: daylight passes through its threads, and some of the view through the gaps between them."""
     nodes, links = m.node_tree.nodes, m.node_tree.links
@@ -93,6 +106,9 @@ glowers = []
 for m in bpy.data.materials:
     spec = about.get(m.name.split('.0')[0]) or about.get(m.name)
     if not spec:
+        continue
+    if spec['name'] == 'glass.frosted':
+        frosted_glass(m)
         continue
     if spec['name'].startswith('glass'):
         thin_glass(m)
@@ -287,6 +303,12 @@ bpy.app.handlers.render_stats.append(watch)
 bpy.ops.render.render(write_still=True)
 spent['total'] = time.time() - started
 spent['render'] = spent['total'] - spent['setup']
-print('RESULT ' + json.dumps({'engine': 'cycles', 'view': name, 'width': width, 'samples': samples, 'reached': reached[0], 'limit': seconds,
+result = {'engine': 'cycles', 'view': name, 'width': width, 'samples': samples, 'reached': reached[0], 'limit': seconds,
                               'exposure': round(exposure, 3), 'light': [round(float(v), 3) for v in light], 'gain': [round(float(v), 3) for v in neutral],
-                              'blender': bpy.app.version_string, 'device': used, 'threads': scene.render.threads, **{k: round(v, 1) for k, v in spent.items()}}))
+                              'blender': bpy.app.version_string, 'device': used, 'threads': scene.render.threads, **{k: round(v, 1) for k, v in spent.items()}}
+# what the camera chose, for other renderers to take the same
+result.update(skyStrength=sky_strength)
+if not calibrate:
+    with open(os.path.join(ROOT, 'lab', 'out', name + '.meter.json'), 'w', encoding='utf8') as f:
+        json.dump(result, f)
+print('RESULT ' + json.dumps(result))

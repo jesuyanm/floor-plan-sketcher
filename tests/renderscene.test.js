@@ -151,10 +151,11 @@ test('faces lying on one another are stood apart, faces side by side are left al
 
 test('glass and sheer cloth in the see-through list are both exported, each as what it is', () => {
   const tri = (colour, alpha) => [[0, 0, 0], [1, 0, 0], [0, 1, 0]].flatMap((p) => [...p, 0, 0, 1, ...colour, alpha]);
-  const scene = RenderScene.from({ lists: [new Float32Array(0)], clear: new Float32Array([...tri([0.81, 0.89, 0.9], 0.2), ...tri([0.93, 0.9, 0.84], 0.6)]),
+  const scene = RenderScene.from({ lists: [new Float32Array(0)], clear: new Float32Array([...tri([0.81, 0.89, 0.9], 0.2), ...tri([0.93, 0.9, 0.84], 0.6), ...tri([0.9, 0.93, 0.92], 0.86), ...tri([0.81, 0.84, 0.85], 0.95)]),
     lamps: [], eye: [0, 1, 2], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1], fov: 0.5 }, { width: 800, height: 450 });
   const named = new Map(scene.materials.map((m) => [m.name, m]));
   assert.ok(named.get('glass').transmission === 1);
   assert.strictEqual(named.get('sheer.60').opacity, 0.6);
-  assert.strictEqual(scene.meshes.length, 2);
+  assert.ok(named.get('glass.frosted').roughness > 0.3 && named.get('mirror.pane').metalness === 1);
+  assert.strictEqual(scene.meshes.length, 4);
 });

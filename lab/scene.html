@@ -11,11 +11,13 @@
   "three/examples/": "./node_modules/three/examples/",
   "three-mesh-bvh": "./node_modules/three-mesh-bvh/src/index.js",
   "three-mesh-bvh/webgpu": "./node_modules/three-mesh-bvh/src/webgpu/index.js",
+  "oidn-webgpu": "./node_modules/oidn-webgpu/dist/oidn.js",
   "xatlas-web": "data:text/javascript,export default null"
 } }
 </script>
 <script type="module">
-/* ?engine=webgl|webgpu &view=kitchen|outside   Sets window.state as it goes; lab/bench.js reads it. */
+/* ?engine=webgl|webgpu &view=kitchen|outside [&samples=64 &weights=rt_hdr_alb_nrm_small]   With samples (webgpu), it stops
+   there and cleans the noise off with Open Image Denoise, whose weights are kept in lab/weights. Sets window.state as it goes; lab/bench.js reads it. */
 import { build } from './common.js';
 const q = new URLSearchParams(location.search), engine = q.get('engine'), view = q.get('view');
 const state = (window.state = { engine, view, stages: {}, samples: 0, lost: null, error: null });
@@ -42,7 +44,8 @@ try {
     renderer.domElement.addEventListener('webglcontextlost', () => { state.lost = 'webgl context lost'; });
   }
   renderer.setPixelRatio(1);
-  renderer.setSize(1920, 1080);
+  const width = Number(q.get('width')) || 1920;
+  renderer.setSize(width, Math.round((width * 9) / 16));
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = made.exposure;
   document.body.append(renderer.domElement);
@@ -52,6 +55,13 @@ try {
     tracer = new PT.WebGPUPathTracer(renderer);
     tracer.maxBounces = made.shared.bounces;
     await tracer.setScene(made.scene, made.camera);
+    if (q.get('samples')) {
+      const { initUNetFromURL } = await import('oidn-webgpu');
+      tracer.maxSamples = Number(q.get('samples'));
+      const denoiser = new PT.OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: `./weights/${q.get('weights') || 'rt_hdr_alb_nrm_small'}.tza` });
+      denoiser.addEventListener('error', (e) => { state.error = String(e.error && e.error.message).slice(0, 500); });
+      tracer.setDenoiser(denoiser);
+    }
     stage('build');
     step = () => tracer.renderSample();
     state.count = async () => (await tracer.getSampleCountsAsync()).avg;
@@ -76,6 +86,7 @@ try {
   const frame = () => {
     if (!running || state.lost) return;
     step();
+    if (tracer.complete && !state.stages.done) stage('done');
     requestAnimationFrame(async () => {
       if (first) {
         state.samples = await state.count();

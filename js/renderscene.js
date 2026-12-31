@@ -192,39 +192,47 @@
     }
   }
 
-  /* The view's see-through list holds both glass, which is bluish, and thin cloth such as a sheer curtain. */
+  /* The view's see-through list holds panes of glass, which are bluish, and thin cloth such as a sheer curtain. How
+     solid the view drew a pane says which glass it is: clear, frosted or mirrored. */
   function seeThrough(list) {
-    const glass = [], cloth = [];
+    const glass = [], frosted = [], mirror = [], cloth = [];
     for (let i = 0; i + 29 < list.length; i += 30) {
       const [r, g, b, a] = [list[i + 6], list[i + 7], list[i + 8], list[i + 9]];
-      const to = r >= 0.6 && g > r && b > r ? glass : a < 0.9 ? cloth : null;
+      const bluish = r >= 0.6 && g > r && b > r;
+      const to = bluish ? (a > 0.92 ? mirror : a > 0.7 ? frosted : glass) : a < 0.9 ? cloth : null;
       if (to) for (let k = 0; k < 30; k++) to.push(list[i + k]);
     }
-    return { glass, cloth };
+    return { glass, frosted, mirror, cloth };
   }
 
-  /* Thin cloth: it lets some of what is behind it through, as much as its opacity leaves. */
-  function sheers(cloth, materials, groups, known) {
-    for (let i = 0; i < cloth.length; i += 30) {
-      const opacity = Math.round(cloth[i + 9] * 20) / 20, name = `sheer.${Math.round(opacity * 100)}`;
-      const shade = Mat.describe(0, 0, [cloth[i + 6], cloth[i + 7], cloth[i + 8]]);
+  /* Flat surfaces out of the see-through list, as a material of their own. `own` says what it is, given a corner. */
+  function sheets(list, materials, groups, known, own) {
+    for (let i = 0; i < list.length; i += 30) {
+      const { name, factor, ...props } = own(list, i);
       let at = known.get(name);
       if (at === undefined) {
-        const { colour: _, factor: __, ...material } = shade;
+        const { colour: _, factor: __, ...plain } = Mat.describe(0, 0, [0.9, 0.9, 0.9]);
         at = materials.length;
         known.set(name, at);
-        materials.push({ ...material, name, texture: null, roughness: 0.9, bevel: 0, opacity });
+        materials.push({ ...plain, name, texture: null, bevel: 0, ...props });
         groups.push({ material: at, positions: [], normals: [], uvs: [], colours: [] });
       }
       const g = groups[at];
       for (let c = 0; c < 30; c += 10) {
-        g.positions.push(cloth[i + c], cloth[i + c + 1], cloth[i + c + 2]);
-        g.normals.push(cloth[i + c + 3], cloth[i + c + 4], cloth[i + c + 5]);
-        g.colours.push(...shade.factor);
+        g.positions.push(list[i + c], list[i + c + 1], list[i + c + 2]);
+        g.normals.push(list[i + c + 3], list[i + c + 4], list[i + c + 5]);
+        g.colours.push(...factor);
         g.uvs.push(0, 0);
       }
     }
   }
+  const GLASS_TINT = [0.95, 0.97, 0.96]; // what one sheet of glass lets through
+  const sheer = (list, i) => { // thin cloth: what is behind shows through as much as its opacity leaves
+    const opacity = Math.round(list[i + 9] * 20) / 20;
+    return { name: `sheer.${Math.round(opacity * 100)}`, factor: Mat.describe(0, 0, [list[i + 6], list[i + 7], list[i + 8]]).factor, roughness: 0.9, opacity };
+  };
+  const frosted = () => ({ name: 'glass.frosted', factor: GLASS_TINT, roughness: 0.45, transmission: 1, thin: true, ior: 1.5 });
+  const mirrored = () => ({ name: 'mirror.pane', factor: [0.93, 0.93, 0.93], roughness: 0, metalness: 1 });
 
   /* `shot` is what the view hands the tracer: { lists, lamps, eye, right, up, back, fov }.
      `under` are the under-cabinet strips, which the view does not draw; `shot.clear` is its glass. */
@@ -255,7 +263,8 @@
       const long = Math.hypot(...flat);
       if (long < 1e-12) continue; // no area
       flat = flat.map((x) => x / long);
-      let painted = shade.factor;
+      // a sheet of glass lets light through almost untinted, whatever pale colour the view draws it in
+      let painted = shade.name.startsWith('glass') ? GLASS_TINT : shade.factor;
       if (lit.length && long < 0.01 && PALE.includes(stuff) && !metal && (rest[r + 9] + rest[r + 10] + rest[r + 11]) / 3 > (stuff === 7 ? 0.62 : 0.8)) {
         const mid = [0, 1, 2].map((c) => (p[0][c] + p[1][c] + p[2][c]) / 3);
         const near = lit.find((s) => Math.hypot(mid[0] - s.at[0], mid[2] - s.at[2]) < s.reach && Math.abs(mid[1] - s.at[1]) < s.tall);
@@ -285,7 +294,9 @@
     }
     const lights = [...(shot.lamps || []).map((l) => light(l, false)), ...under.map((l) => light(l, true))];
     fittings(lights, materials, groups, known);
-    sheers(see.cloth, materials, groups, known);
+    sheets(see.cloth, materials, groups, known, sheer);
+    sheets(see.frosted, materials, groups, known, frosted);
+    sheets(see.mirror, materials, groups, known, mirrored);
     separate(groups.filter((g) => !materials[g.material].cutout));
     // boards run the long way of the house; some patterns are laid at an angle to it
     const lengthways = max[2] - min[2] > max[0] - min[0] ? 90 : 0;
@@ -359,6 +370,9 @@
       if (normal) out.normalTexture = { ...picture(normal), scale: m.bump };
       if (rough) { out.pbrMetallicRoughness.metallicRoughnessTexture = picture(rough); out.pbrMetallicRoughness.roughnessFactor = 1; }
       if (m.cutout) { out.alphaMode = 'MASK'; out.alphaCutoff = 0.5; }
+      // thin cloth, seen through as much as Cycles sees through it
+      if (m.opacity) { out.alphaMode = 'BLEND'; out.pbrMetallicRoughness.baseColorFactor = [1, 1, 1, m.opacity * 0.45]; }
+      if (m.sheen) { out.extensions = { KHR_materials_sheen: { sheenColorFactor: [m.sheen, m.sheen, m.sheen], sheenRoughnessFactor: 0.4 } }; uses('KHR_materials_sheen'); }
       if (m.transmission) {
         out.extensions = { KHR_materials_transmission: { transmissionFactor: m.transmission }, KHR_materials_ior: { ior: m.ior } };
         uses('KHR_materials_transmission'); uses('KHR_materials_ior');
