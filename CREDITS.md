@@ -77,3 +77,13 @@ All CC0 (public domain dedication), resized to 512 px.
 - ambientCG (ambientcg.com): Grass001, WoodSiding009, Bricks075A, Planks012, LeafSet014, LeafSet019
 
 textures/shingles.webp is drawn for this project.
+
+## Photo renderer (vendor/photo/)
+
+The "Render photo" button runs these in the browser, bundled by `tools/build_photo.js`. Their licences are in
+`vendor/photo/LICENSES.txt`.
+
+- [three.js](https://github.com/mrdoob/three.js), [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer),
+  [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) and [oidn-webgpu](https://github.com/pissang/oidn-webgpu): MIT.
+- Denoiser weights from [Intel Open Image Denoise](https://github.com/RenderKit/oidn-weights): Apache 2.0
+  (`vendor/photo/weights-LICENSE.txt`).

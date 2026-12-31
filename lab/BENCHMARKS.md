@@ -61,4 +61,16 @@ The exposure was then lowered (`settings.json`, browser) to keep the approved lo
 ## Not yet measured
 
 iPad Safari; a computer with less than 8 GB of memory; phones; browsers other than Chrome and Chromium.
-The browser renderer still lives in `lab/`; it is not yet in the app.
+## In the app ("Render photo", plain files, no studio program), 2026-12-31
+
+Ground floor of Floorplan A from eye height, midday, 1280 x 800 window, Chromium, cold start.
+
+| Quality | Chip | Picture | Samples | Time | Page held up, longest |
+|---|---|---|---|---|---|
+| Draft | RTX 4060 | 1280 x 608 | 32 | 9 s | 1.9 s |
+| Photo | RTX 4060 | 1920 x 912 | 128 | 47 to 49 s | 1.9 to 3.1 s |
+| Photo | Intel UHD | 1280 x 608 | 43 | 95 s | 1.8 s |
+| Photo, tall window (820 x 1180) | RTX 4060 | 1781 x 1920 | 121 | 81 s | 1.8 s |
+
+The width is chosen from the real picture: the widest is tried first and dropped if a few seconds show it cannot
+get enough samples in the time.

@@ -85,6 +85,11 @@ function build() {
       const name = second.replace(/\.webp$/, ''), photo = PHOTOS[name];
       add(file, 'texture', file, photo ? { ...CC0, source: `${photo[0]} ${photo[1]}`, author: photo[0], evidence: 'CREDITS.md' }
         : name === 'shingles' ? { ...OURS, evidence: 'CREDITS.md' } : { ...UNKNOWN, evidence: 'no rule covers this asset' });
+    } else if (top === 'vendor' && second === 'photo') { // the photo renderer, built by tools/build_photo.js
+      if (/\.tza$|^weights-/.test(third)) add('vendor/photo/denoiser-weights', 'library', file, { source: 'https://github.com/RenderKit/oidn-weights', author: 'Intel Open Image Denoise', licence: 'Apache-2.0',
+        attribution: 'keep weights-LICENSE.txt', redistribution: 'allowed', status: 'verified', evidence: 'vendor/photo/weights-LICENSE.txt' });
+      else add('vendor/photo/renderer', 'library', file, { source: 'three.js, three-gpu-pathtracer, three-mesh-bvh, oidn-webgpu (npm)', author: 'their authors, named in the licences', licence: 'MIT',
+        attribution: 'keep LICENSES.txt', redistribution: 'allowed', status: 'verified', evidence: 'vendor/photo/LICENSES.txt' });
     } else if (top === 'vendor') {
       add('vendor/pdfjs', 'library', file, { source: 'https://github.com/mozilla/pdf.js', author: 'Mozilla', licence: 'Apache-2.0 (fonts and wasm carry their own notices in their folders)',
         attribution: 'keep the LICENSE files', redistribution: 'allowed', status: 'verified', evidence: 'vendor/pdfjs/LICENSE' });

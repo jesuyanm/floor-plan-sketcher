@@ -11,6 +11,8 @@ export async function build(THREE, addons, view, { PhysicalSpotLight, glassy, ne
   /* A window pane or a globe is one thin sheet. Drawn as glass that bends light, it stands in the way of every
      straight path to the sky or a lamp, so daylight is only found by chance and the picture stays speckled. Drawn
      as a sheet that is nearly all see-through, light passes straight to the room, as it does in Cycles. */
+  // clear glass throws no shadow, as in Blender
+  gltf.scene.traverse((o) => { if (o.material && /^glass(\.window|\.curved)?$/.test(o.material.name)) o.visibleToShadowRays = false; });
   if (glassy !== 'bent') gltf.scene.traverse((o) => {
     const m = o.material;
     if (!m || !/^glass(\.window)?$/.test(m.name)) return;

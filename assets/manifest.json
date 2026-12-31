@@ -16059,6 +16059,37 @@
     "vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js",
     "vendor/pdfjs/wasm/qcms_bg.wasm"
    ]
+  },
+  {
+   "id": "vendor/photo/denoiser-weights",
+   "kind": "library",
+   "source": "https://github.com/RenderKit/oidn-weights",
+   "author": "Intel Open Image Denoise",
+   "licence": "Apache-2.0",
+   "attribution": "keep weights-LICENSE.txt",
+   "redistribution": "allowed",
+   "status": "verified",
+   "evidence": "vendor/photo/weights-LICENSE.txt",
+   "files": [
+    "vendor/photo/clean-small.tza",
+    "vendor/photo/clean.tza",
+    "vendor/photo/weights-LICENSE.txt"
+   ]
+  },
+  {
+   "id": "vendor/photo/renderer",
+   "kind": "library",
+   "source": "three.js, three-gpu-pathtracer, three-mesh-bvh, oidn-webgpu (npm)",
+   "author": "their authors, named in the licences",
+   "licence": "MIT",
+   "attribution": "keep LICENSES.txt",
+   "redistribution": "allowed",
+   "status": "verified",
+   "evidence": "vendor/photo/LICENSES.txt",
+   "files": [
+    "vendor/photo/LICENSES.txt",
+    "vendor/photo/photo.js"
+   ]
   }
  ]
 }

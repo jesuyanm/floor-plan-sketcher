@@ -8001,7 +8001,8 @@
   /* A lifelike still of the 3D view, traced on this device. */
   let tracing = null;
   let studioJob = null; // a picture Blender is taking for us
-  const stopTracing = () => { if (studioJob) studioJob.cancel(); studioJob = null; if (tracing) tracing.stop(); tracing = null; $('three-render-view').hidden = true; $('three-render-stage').replaceChildren(); };
+  let photoJob = null; // a picture the photo renderer is taking
+  const stopTracing = () => { if (photoJob) photoJob.cancel(); photoJob = null; $('render-progress').hidden = true; if (studioJob) studioJob.cancel(); studioJob = null; if (tracing) tracing.stop(); tracing = null; $('three-render-view').hidden = true; $('three-render-stage').replaceChildren(); };
   /* The strip lights a kitchen has under its wall cupboards, which the live view does not draw. */
   function underCabinets() {
     const out = [];
@@ -8030,16 +8031,67 @@
   function renderPhoto() {
     if (!three) return;
     stopTracing();
+    $('three-render-view').hidden = false;
+    window.Studio.available().then((yes) => { $('three-render-studio').hidden = !yes; });
+    if ($('render-quality').value === 'classic') { classicPhoto(); return; }
+    $('three-render-save').disabled = true;
+    window.PhotoRender.supported().then((info) => {
+      if ($('three-render-view').hidden || photoJob) return;
+      if (info) newPhoto();
+      else classicPhoto('This browser cannot run the photo renderer, so the classic one is used.');
+    });
+  }
+  /* The photo renderer: path traced and cleaned of noise, in the browser. */
+  async function newPhoto() {
+    const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), sheet = document.createElement('canvas');
+    const status = $('three-render-status'), bar = $('render-progress');
+    const shown = () => {
+      if (!sheet.isConnected) $('three-render-stage').replaceChildren(sheet);
+    };
+    bar.hidden = false;
+    bar.value = 0;
+    const job = window.PhotoRender.render({ ...view, lamps: [...view.lamps], fov: Math.atan(Math.tan(view.fov || 0.35) * lens) }, {
+      under: underCabinets(),
+      aspect: seen.clientWidth / seen.clientHeight,
+      want: { quality: $('render-quality').value, size: $('render-size').value, time: $('render-time').value, lamps: +$('render-lamps').value,
+        bright: +$('render-bright').value, upright: $('render-upright').checked, blur: +$('render-blur').value },
+      show: (from) => {
+        if (photoJob !== job) return;
+        if (sheet.width !== from.width || sheet.height !== from.height) { sheet.width = from.width; sheet.height = from.height; }
+        sheet.getContext('2d').drawImage(from, 0, 0);
+        shown();
+      },
+      tell: (stage, done) => { if (photoJob === job) { status.textContent = `${stage}…`; bar.value = done; } },
+    });
+    photoJob = job;
+    try {
+      const made = await job.done;
+      if (photoJob !== job) return;
+      shown();
+      $('three-render-save').disabled = false;
+      sheet.dataset.made = JSON.stringify(made);
+      status.textContent = `Finished in ${Math.round(made.seconds)} seconds, ${made.width} × ${made.height}.${made.unclean ? ' The picture could not be cleaned of its grain.' : ''}`;
+    } catch (error) {
+      if (photoJob !== job || error.name === 'AbortError') return;
+      console.warn('photo renderer:', error);
+      photoJob = null;
+      bar.hidden = true;
+      classicPhoto('The photo renderer could not finish on this device, so the classic one is used.');
+      return;
+    }
+    bar.hidden = true;
+    photoJob = null;
+  }
+  /* The app's first tracer, which needs no WebGPU. */
+  function classicPhoto(note = '') {
     const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), sheet = document.createElement('canvas');
     const scale = Math.min(window.devicePixelRatio || 1, 1.5, 1400 / seen.clientWidth, 1100 / seen.clientHeight);
     sheet.width = Math.round(seen.clientWidth * scale);
     sheet.height = Math.round(seen.clientHeight * scale);
     const status = $('three-render-status'), started = Date.now();
-    status.textContent = 'Preparing the photo…';
+    status.textContent = note || 'Preparing the photo…';
     $('three-render-save').disabled = true;
-    $('three-render-stage').append(sheet);
-    $('three-render-view').hidden = false;
-    window.Studio.available().then((yes) => { $('three-render-studio').hidden = !yes; });
+    $('three-render-stage').replaceChildren(sheet);
     requestAnimationFrame(() => setTimeout(async () => {
       const photos = await loadRenderPhotos();
       if (!sheet.isConnected) return;
@@ -8050,7 +8102,7 @@
         tracing = window.Raytrace.start(sheet, scene, (count, done, wrong) => {
           $('three-render-save').disabled = false;
           const took = Math.round((Date.now() - started) / 1000);
-          status.textContent = wrong || (done ? `Finished in ${took} seconds.` : `Clearing up: ${Math.round((count / (tracing?.total || 300)) * 100)}% after ${took} seconds. You can save it at any point.`);
+          status.textContent = (note ? `${note} ` : '') + (wrong || (done ? `Finished in ${took} seconds.` : `Clearing up: ${Math.round((count / (tracing?.total || 300)) * 100)}% after ${took} seconds. You can save it at any point.`));
         }, { ...camera, photos });
       } catch (error) {
         status.textContent = error.message;
@@ -8064,6 +8116,9 @@
     if (studioJob) studioJob.cancel();
     if (tracing) tracing.stop(); // the graphics card is Blender's now
     tracing = null;
+    if (photoJob) photoJob.cancel();
+    photoJob = null;
+    $('render-progress').hidden = true;
     const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), status = $('three-render-status');
     const aspect = seen.clientWidth / seen.clientHeight, width = aspect >= 1 ? 1920 : Math.round(1920 * aspect);
     const height = Math.round(width / aspect);
@@ -8088,8 +8143,8 @@
   }
   $('three-render-studio').addEventListener('click', studioPhoto);
   // the camera: brightness is applied to the picture as it is, anything else takes it again
-  $('render-bright').addEventListener('change', () => tracing?.brighten(+$('render-bright').value));
-  for (const id of ['time', 'lamps', 'lens', 'blur', 'upright']) $(`render-${id}`).addEventListener('change', renderPhoto);
+  $('render-bright').addEventListener('change', () => (tracing ? tracing.brighten(+$('render-bright').value) : renderPhoto()));
+  for (const id of ['quality', 'size', 'time', 'lamps', 'lens', 'blur', 'upright']) $(`render-${id}`).addEventListener('change', renderPhoto);
   $('three-render-close').addEventListener('click', stopTracing);
   $('three').addEventListener('close', stopTracing);
   $('three-render-save').addEventListener('click', () => photoOfThree($('three-render-stage').querySelector('canvas'), 'photo'));

@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const Plants = require('../js/plants.js'); // draws the house plants itself, from the listed name and size only
-const SITE = ['index.html', 'privacy.html', 'styles.css', '.nojekyll', 'CREDITS.md', 'icon-180.png', 'js', 'textures', 'vendor', 'models'];
+const SITE = ['index.html', 'privacy.html', 'styles.css', '.nojekyll', 'CREDITS.md', 'icon-180.png', 'js', 'textures', 'vendor', 'models', 'assets'];
 
 function files(dir) {
   const at = path.join(ROOT, dir);
@@ -23,7 +23,7 @@ function plan(manifest = require(path.join(ROOT, 'assets', 'manifest.json'))) {
     const list = /^models\/([^/]+)\/index\.json$/.exec(f);
     if (list) {
       lists[f] = JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')).map((e) => (owner.get(`models/${list[1]}/${e.id}.bin`)?.status === 'verified' || Plants.has(`furn-${e.id}`) ? e : { id: e.id, name: e.name, w: e.w, d: e.d, h: e.h, missing: true }));
-    } else if (/^(models|textures|vendor)\/|^icon/.test(f)) {
+    } else if (/^(models|textures|vendor|assets\/hdri)\/|^assets\/pbr\/[^/]+\/|^icon/.test(f)) {
       if (owner.get(f)?.status === 'verified') copy.push(f); // unlisted files are left out too
     } else copy.push(f);
   }
