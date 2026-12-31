@@ -81,3 +81,29 @@ test('a stair with a switch at one end only is reported on the other floor', () 
   const got = found(two, 'switch-landing');
   assert.deepStrictEqual(got.map((f) => f.floor), ['u']);
 });
+
+test('every suggestion can be accepted on its own, and switches and lights in either order', () => {
+  const { HOUSES } = require('./scenes/houses.js');
+  for (const [key, [, make]] of Object.entries(HOUSES)) {
+    const floors = make(), design = Advice.clean({ facts });
+    const { list } = Advice.propose(floors, Rules.evaluate(floors, design), design, {});
+    const blocked = list.filter((p) => !Advice.apply(floors, [p], design).ok).map((p) => `${p.title}: ${Advice.apply(floors, [p], design).reason}`);
+    assert.deepStrictEqual(blocked, [], key);
+  }
+});
+
+test('lights accepted after their switch are linked to it', () => {
+  let floors = kitchen();
+  const only = (module) => {
+    const { list, design } = run(floors);
+    const done = Advice.apply(floors, list.filter((p) => p.module === module && !p.own), design, { bulk: true });
+    assert.ok(done.ok, done.reason);
+    floors = done.floors;
+  };
+  const before = run(floors);
+  const first = Advice.apply(floors, before.list.filter((p) => p.module === 'controls'), before.design, { bulk: true });
+  assert.ok(first.ok, first.reason);
+  floors = first.floors;
+  only('lighting');
+  assert.deepStrictEqual(found(floors, 'switch-cover').map((f) => f.text), []);
+});

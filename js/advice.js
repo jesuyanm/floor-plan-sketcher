@@ -10,6 +10,8 @@
   const Electric = need('./electric.js', 'Electric');
   const Design = need('./design.js', 'Design');
   const S = need('./spatial.js', 'Spatial');
+  const Controls = need('./controls.js', 'Controls');
+  const Lighting = need('./lighting.js', 'Lighting');
   const Space = need('./space.js', 'Space');
 
   const MODULES = [['alarms', 'Smoke and CO alarms', true], ['outlets', 'Electrical outlets', true], ['lighting', 'Lighting', true], ['controls', 'Switches', true],
@@ -294,6 +296,27 @@
   const FAULTS = ['violation', 'possible', 'recommendation', 'professional'];
   const COMFORT = ['light-none', 'light-low', 'switch-none'];
 
+  /* Lights and switches can be accepted in either order. A light added after its switch joins it: a switch the
+     assistant placed, in the same room and for the same layer of light, when no switch names the light yet. */
+  function join(next, ops) {
+    const fresh = new Set(ops.filter((o) => o.op === 'add').map((o) => o.element.id));
+    if (!fresh.size) return next;
+    return next.map((floor, index) => {
+      if (!ops.some((o) => o.floor === floor.id && o.op === 'add')) return floor;
+      const s = Design.survey(next, index);
+      const switches = s.elements.filter((e) => e.c && /^(switch|switch3|dimmer)$/.test(e.style || ''));
+      const named = new Set(switches.flatMap((e) => e.lights || []));
+      const lights = s.elements.filter((e) => fresh.has(e.id) && Controls.wired(e) && !named.has(e.id));
+      if (!lights.length) return floor;
+      return { ...floor, elements: floor.elements.map((sw) => {
+        if (!switches.some((x) => x.id === sw.id) || !sw.lights || !(sw.design || fresh.has(sw.id))) return sw;
+        const room = Controls.served(sw, s.rooms), set = (sw.controls || 'general').split(',');
+        const mine = room ? lights.filter((l) => S.roomOf(l.c, s.rooms) === room && set.includes(Lighting.spec(l).group)) : [];
+        return mine.length ? { ...sw, lights: [...sw.lights, ...mine.map((l) => l.id)] } : sw;
+      }) };
+    });
+  }
+
   /* Carries out proposals together. `bulk` is for "accept all": building changes, locked pieces, statements
      about the house and either-or choices are left out, to be approved one at a time. Nothing is applied if any proposal is out of date,
      two clash, or the result has a problem the plan did not have; `allowNew` lets one approval through anyway. */
@@ -317,7 +340,7 @@
     if (clash.length) return no('Two of these change the same thing. Choose one.', { clashes: clash.map(([a, b]) => [a.key, b.key]) });
     const ops = chosen.flatMap((p) => p.ops);
     let next;
-    try { next = carry(floors, ops); } catch (error) { return no(`Could not apply: ${error.message}.`); }
+    try { next = join(carry(floors, ops), ops); } catch (error) { return no(`Could not apply: ${error.message}.`); }
     // the same problem in the same room is not new because a wall moved it a little: counted, not placed
     const sign = (f) => `${f.rule}|${f.floor}|${f.ids.length ? [...f.ids].sort().join('+') : f.room || ''}`;
     const before = new Map();
@@ -325,7 +348,7 @@
     // outlets are planned after furniture, so their unverified spacing does not hold a rearrangement back
     const later = chosen.every((p) => p.module === 'space') ? ['outlet-wall', 'outlet-hall', 'outlet-counter'] : [];
     // a room or door with no light is only checked once the floor has one: adding pieces cannot cause it
-    const onlyAdds = ops.every((o) => o.op === 'add'), ABSENT = ['light-required', 'light-garage', 'light-entrance'];
+    const onlyAdds = ops.every((o) => o.op === 'add'), ABSENT = ['light-required', 'light-garage', 'light-entrance', 'switch-idle', 'switch-cover']; // or its light or switch is still to come
     const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !COMFORT.includes(f.rule) && !(onlyAdds && ABSENT.includes(f.rule)) && !later.includes(f.rule) && !(before.get(sign(f)) > 0 && before.set(sign(f), before.get(sign(f)) - 1)));
     if (added.length && !(allowNew && !bulk)) return no('This would cause a new problem.', { added });
     return { ok: true, floors: stamp(floors, next, chosen, design), applied: chosen.map((p) => p.key), skipped, added };
