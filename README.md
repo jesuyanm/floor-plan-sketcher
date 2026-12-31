@@ -20,7 +20,14 @@ Select a room to choose its **baseboard**, **crown moulding**, **wall trim** (pi
 
 ## Design Assistant
 
-**Design** in the top bar checks the plan (a room, a floor, chosen floors or the whole building), lists suggestions drawn on the plan before anything changes, and reviews it. Each approval is one step to undo. Changes to the building, locked items and either-or choices are approved one at a time. No rule in it has been verified against the code text: it is a planning aid, not a code review.
+**Design** in the top bar plans lighting, switches, outlets and smoke and carbon monoxide alarms for a room, a floor or the whole house.
+
+- **Check my house** lists what needs sorting out in what is drawn. **Design my house** suggests a layout, drawn on the plan before anything changes.
+- **Suggestions** are accepted one at a time, by room, by system or all together. Each acceptance is one step to undo. Changes to the building and locked items are approved one at a time.
+- **Compare** puts your plan beside Economical, Balanced and Premium: fittings, rooms lit, likely problems, energy and cost allowances. Alarms are the same at every level.
+- **Review** lists every finding, including what was not assessed. **Light levels** colours the plan by estimated light.
+
+No rule in it has been verified against the code text: it is a planning aid, not a code review or a permit approval. Light levels are estimates and costs are placeholders. It does no circuit or load sizing, and networking, plumbing and mechanical are not built.
 
 ## Run it
 
