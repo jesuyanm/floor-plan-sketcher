@@ -2427,6 +2427,8 @@
      `peek` adds the floor above, to be looked up into from inside. */
   /* Where the lights are, for the realistic look: every lamp, pendant and chandelier on the plan, and a spread of
      pot lights in each ceiling. Each is [x, height, z, strength]; a strength under 1 marks a pot light. */
+  // each lamp remembers the plan item it came from, for renderers that describe it as a fixture
+  const fixture = (lamp, from) => Object.assign(lamp, { from });
   const LIT = /pendant|chandelier|lamp|sconce|light bar|vanity light|flush|ceiling light/i;
   function lampsOf(elements, height, rise) {
     const out = [];
@@ -2434,7 +2436,7 @@
       if (e.c && LIT.test(`${e.item || ''} ${e.style === 'model' ? '' : e.style || ''}`)) {
         const tall = e.tall > 0 ? e.tall : 0.4;
         const y = e.lift > 0 ? e.lift + tall * 0.35 : /floor/i.test(e.item || '') ? 1.45 : /table|desk|bedside/i.test(e.item || '') ? 0.95 : height - 0.45;
-        out.push([e.c.x, rise + Math.min(y, height - 0.15), e.c.y, 1.25]);
+        out.push(fixture([e.c.x, rise + Math.min(y, height - 0.15), e.c.y, 1.25], e));
       }
       if (e.type !== 'room' || ceilingOf(e) === 'none') continue;
       const ring = M.ring(e);
@@ -2445,7 +2447,7 @@
       for (let i = 0; i < nx; i++) {
         for (let j = 0; j < ny; j++) {
           const p = { x: x0 + (wide * (i + 0.5)) / nx, y: y0 + (deep * (j + 0.5)) / ny };
-          if (within(p, ring)) out.push([p.x, rise + height - 0.03, p.y, 0.6]);
+          if (within(p, ring)) out.push(fixture([p.x, rise + height - 0.03, p.y, 0.6], e));
         }
       }
     }

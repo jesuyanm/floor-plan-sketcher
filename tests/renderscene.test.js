@@ -1,0 +1,104 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const Mesh3D = require('../js/mesh3d.js');
+const Ray = require('../js/raytrace.js');
+const RenderScene = require('../js/renderscene.js');
+
+const P = (x, y) => ({ x, y });
+const house = () => [
+  { id: 'g', name: 'Ground floor', height: 2.7, elev: 0.9144, elements: [
+    { id: 'r', type: 'room', name: 'Kitchen', pts: [P(0, 0), P(5, 0), P(5, 4), P(0, 4)] },
+    { id: 'w', type: 'window', a: P(1.5, 0), b: P(3.5, 0) },
+    { id: 'd', type: 'door', a: P(2, 4), b: P(2.9, 4) },
+    { id: 'p', type: 'furniture', style: 'pendant', item: 'Pendant light', c: P(2.5, 2), w: 0.4, h: 0.4, lift: 1.8, light: { lumens: 975, kelvin: 2400, group: 'island' } },
+  ] },
+  { id: 'f', name: 'First floor', height: 2.4, elements: [{ id: 'r2', type: 'room', pts: [P(0, 0), P(5, 0), P(5, 4), P(0, 4)] }] },
+];
+const shotOf = (mesh) => ({ lists: [mesh.solid, mesh.clear], lamps: mesh.lamps, eye: [2.5, 1.5, 3], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1], fov: 0.5 });
+const make = (floors = house()) => {
+  const mesh = Mesh3D.stack(floors, { current: 'g', show: 'all', site: 'none' });
+  return { mesh, scene: RenderScene.from(shotOf(mesh), { width: 800, height: 450 }) };
+};
+/* distances along +x, +y or -z at which surfaces of a given kind are crossed */
+function hits(scene, origin, dir, keep = () => true) {
+  const out = [];
+  for (const g of scene.meshes) {
+    const m = scene.materials[g.material];
+    if (!keep(m)) continue;
+    const p = g.positions;
+    for (let i = 0; i < p.length; i += 9) {
+      const e1 = [p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2]], e2 = [p[i + 6] - p[i], p[i + 7] - p[i + 1], p[i + 8] - p[i + 2]];
+      const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const h = c(dir, e2), det = d(e1, h);
+      if (Math.abs(det) < 1e-9) continue;
+      const s = [origin[0] - p[i], origin[1] - p[i + 1], origin[2] - p[i + 2]], u = d(s, h) / det, q = c(s, e1), v = d(dir, q) / det, t = d(e2, q) / det;
+      if (u >= 0 && v >= 0 && u + v <= 1 && t > 1e-6) out.push(t);
+    }
+  }
+  return out.sort((a, b) => a - b);
+}
+
+test('the exported scene has the plan\'s size and floor heights', () => {
+  const { mesh, scene } = make();
+  // every corner the view draws, entry steps included (the view's own min and max leave those out, to frame the house)
+  for (const k of [0, 1, 2]) {
+    let lo = Infinity, hi = -Infinity;
+    for (const list of [mesh.solid, mesh.clear]) for (let i = k; i < list.length; i += 10) { lo = Math.min(lo, list[i]); hi = Math.max(hi, list[i]); }
+    assert.ok(Math.abs(scene.bounds.min[k] - lo) < 0.02, `min ${k}: ${scene.bounds.min[k]} ${lo}`);
+    assert.ok(Math.abs(scene.bounds.max[k] - hi) < 0.02, `max ${k}: ${scene.bounds.max[k]} ${hi}`);
+  }
+  assert.ok(Math.abs(scene.bounds.min[0] + 0.1) < 0.2 && Math.abs(scene.bounds.max[0] - 5.1) < 0.2, 'the 5 m room, with its walls');
+  assert.ok(Math.abs(scene.bounds.min[1] + 0.9144) < 0.02, 'the yard is 36 inches below the ground floor');
+  const floor = hits(scene, [1, 1, 1], [0, -1, 0])[0];
+  assert.ok(Math.abs(floor - 1) < 0.02, `floor surface at ${1 - floor}`);
+});
+
+test('windows stay open: only glass stands in the middle of one', () => {
+  const { scene } = make();
+  const through = (m) => !m.transmission;
+  assert.strictEqual(hits(scene, [2.2, 1.45, 1], [0, 0, -1], through).filter((t) => t < 1.4).length, 0);
+  assert.ok(hits(scene, [0.6, 1.45, 1], [0, 0, -1], through).some((t) => t < 1.4), 'the wall beside it is solid');
+});
+
+test('every surface has a named material, and UVs measured in metres', () => {
+  const { scene } = make();
+  for (const g of scene.meshes) {
+    const m = scene.materials[g.material];
+    assert.ok(m.name && !m.name.startsWith('unknown'), m.name);
+    assert.strictEqual(g.uvs.length / 2, g.positions.length / 3);
+    assert.strictEqual(g.normals.length, g.positions.length);
+  }
+  const oak = scene.meshes.find((g) => scene.materials[g.material].kind === 'floor.oak');
+  const tile = scene.materials[oak.material].tile;
+  for (let i = 0; i < oak.positions.length / 3; i++) if (Math.abs(oak.normals[i * 3 + 1]) > 0.9) assert.ok(Math.abs(oak.uvs[i * 2] * tile - oak.positions[i * 3]) < 1e-3);
+});
+
+test('lights are fixtures, taken from the plan item where it says', () => {
+  const { scene } = make();
+  const pendant = scene.lights.find((l) => l.type === 'pendant');
+  assert.deepStrictEqual([pendant.lumens, pendant.kelvin, pendant.group, pendant.source, pendant.assumed], [975, 2400, 'island', 'p', false]);
+  const pots = scene.lights.filter((l) => l.type === 'downlight');
+  assert.ok(pots.length > 3 && pots.every((l) => l.lumens === 600 && l.beam === 100 && l.assumed));
+  assert.ok(pots.some((l) => l.group === 'Kitchen'));
+});
+
+test('exporting changes nothing in the plan, and an old plan without the new fields exports', () => {
+  const floors = house(), before = JSON.stringify(floors);
+  make(floors);
+  assert.strictEqual(JSON.stringify(floors), before);
+  const old = [{ id: 'g', name: 'Ground floor', elements: [{ id: 'r', type: 'room', pts: [P(0, 0), P(3, 0), P(3, 3), P(0, 3)] }] }];
+  const { mesh, scene } = make(old);
+  const count = scene.meshes.reduce((n, g) => n + g.positions.length / 9, 0);
+  assert.strictEqual(count, Ray.gather([mesh.solid, mesh.clear], [2.5, 1.5, 3], 200, true).count);
+});
+
+test('the glTF holds every triangle, with standard headers', () => {
+  const { scene } = make();
+  const bytes = RenderScene.glb(scene), view = new DataView(bytes.buffer);
+  assert.strictEqual(view.getUint32(0, true), 0x46546c67);
+  assert.strictEqual(view.getUint32(8, true), bytes.length);
+  const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + view.getUint32(12, true))));
+  const corners = json.meshes.reduce((n, m) => n + json.accessors[m.primitives[0].attributes.POSITION].count, 0);
+  assert.strictEqual(corners, scene.meshes.reduce((n, g) => n + g.positions.length / 3, 0));
+  assert.strictEqual(json.materials.length, scene.materials.length);
+});
