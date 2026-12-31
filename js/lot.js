@@ -10,6 +10,7 @@
   const G = need('./geometry.js', 'Geo');
   const M = need('./model.js', 'Model');
   const Fl = need('./floors.js', 'Floors');
+  const Roof = need('./roof.js', 'Roof');
   const Merge = need('./merge.js', 'Merge');
 
   const SIDES = { front: 'Front (street)', rear: 'Rear', side: 'Side', flank: 'Side on a street' };
@@ -119,11 +120,11 @@
     return value;
   }
 
-  /* From the grade outside to the highest ceiling and its floor above: the roof is not modelled, so not counted. */
-  function heightOf(floors) {
+  /* From the grade outside to the top of the roof, or to the highest ceiling where no roof has been chosen. */
+  function heightOf(floors, usual = 0.14) {
     if (!floors.length) return 0;
     const at = Fl.levels(floors), top = floors.length - 1;
-    return Math.round((at[top] + floors[top].height) * 1000) / 1000;
+    return Math.round(Math.max(at[top] + floors[top].height, Roof.build(floors, floors.roof, usual).top) * 1000) / 1000;
   }
 
   /* Basement windows below the grade, each with the well it needs outside it, in plan coordinates. */
@@ -209,7 +210,7 @@
     const buildings = lot.items.filter((e) => KINDS[e.kind].covers);
     const otherArea = buildings.reduce((sum, e) => sum + e.w * e.d, 0);
     const coverage = ((houseArea + otherArea) / lotArea) * 100;
-    const height = heightOf(floors);
+    const height = heightOf(floors, usual);
     const sides = edges(lot);
     const clearances = {};
     for (const side of Object.keys(SIDES)) {
@@ -230,7 +231,7 @@
       `${coverage.toFixed(1)}%: house ${sq(houseArea)}, other buildings ${sq(otherArea)}, of ${sq(lotArea)}${lot.rules.coverage === null ? '' : `; your figure is ${lot.rules.coverage}%`}. Bylaws differ in what they count.`);
     if (house.length) {
       say(lot.rules.height === null ? 'info' : height > lot.rules.height + 0.005 ? 'over' : 'ok', 'Height',
-        `${len(height)} from grade to the highest ceiling, roof not included${lot.rules.height === null ? '' : `; your figure is ${len(lot.rules.height)}`}.`);
+        `${len(height)} from grade to ${floors.roof ? 'the top of the roof' : 'the highest ceiling, no roof chosen'}${lot.rules.height === null ? '' : `; your figure is ${len(lot.rules.height)}`}.`);
     }
     for (const item of lot.items.filter((e) => e.kind !== 'easement')) {
       const shape = rect(item);
@@ -270,7 +271,7 @@
   // a compass bearing as a direction on the lot drawing, where north is `north` degrees clockwise from up
   const heading = (lot, bearing) => { const a = rad(lot.north + bearing); return { x: Math.sin(a), y: -Math.cos(a) }; };
 
-  /* The ground a building of this height shades, ignoring the roof, the slope and the neighbours. */
+  /* The ground a building of this height shades, taking it as flat on top, the slope and the neighbours. */
   function shadow(lot, outline, height, at) {
     if (at.altitude <= 2) return [];
     const dir = heading(lot, at.bearing), far = Math.min(height / Math.tan(rad(at.altitude)), 120);

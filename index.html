@@ -129,6 +129,7 @@
         <button type="button" id="floor-delete" class="danger" hidden>Delete this floor</button>
         <hr>
         <button type="button" id="site-open">Site plan</button>
+        <button type="button" id="roof-open">Roof</button>
       </div>
     </details>
     <details id="menu" class="menu">
@@ -309,6 +310,18 @@
         <button type="submit" value="off" class="quiet">Keep it off</button>
         <button type="submit" value="allow" class="primary">Send when needed</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="roof-dialog" class="sheet" aria-labelledby="roof-title">
+    <form method="dialog">
+      <h2 id="roof-title">Roof</h2>
+      <label>Shape <select id="roof-type"><option value="">No roof</option><option value="hip">Hip: slopes on every side</option><option value="gable">Gable: two slopes and end walls</option><option value="flat">Flat</option></select></label>
+      <label>Slope <select id="roof-pitch"></select></label>
+      <label>Eaves stick out <select id="roof-eave"></select></label>
+      <p id="roof-said" role="status"></p>
+      <p class="note">Drawn over the rooms of each storey. In 3D it shows when all floors are shown. It is a shape for planning: framing, snow load, drainage and attic venting need a designer.</p>
+      <div class="actions"><button type="submit" class="primary">Done</button></div>
     </form>
   </dialog>
 
@@ -624,6 +637,7 @@
       <div id="three-settings-row" class="three-row" hidden>
         <label id="three-show-row" hidden>Floors shown <select id="three-show">
           <option value="this">This floor</option><option value="up" selected>Up to this floor</option><option value="all">All floors</option></select></label>
+        <label class="row" id="three-roof-row" hidden><input type="checkbox" id="three-roof" checked> Roof</label>
         <label>Wall height <select id="three-height"></select></label>
         <label>Ceiling <select id="three-ceiling"><option value="inside">From inside</option><option value="always">Always show</option><option value="never">Hide</option></select></label>
         <button type="button" id="three-doors">Open all doors</button>
@@ -1451,6 +1465,7 @@
   <script src="js/redrawn.js"></script>
   <script src="js/walk.js"></script>
   <script src="js/site.js"></script>
+  <script src="js/roof.js"></script>
   <script src="js/mesh3d.js"></script>
   <script src="js/openings.js"></script>
   <script src="js/walker3d.js"></script>

@@ -24,11 +24,15 @@ labelled as such; drawings are planning drawings until a professional verifies t
   garages, drives, yard items, easements, grades and window wells; setbacks, coverage and height compared with the
   owner's own figures; sun and shadow; comparison of designs kept as separate projects; printed sheet.
 - Drawings from the model: four exterior elevations, two building sections and interior wall elevations with floor
-  levels, ceiling heights, openings and dimensions, as optional sheets. Conceptual; no roof is modelled.
+  levels, ceiling heights, openings and dimensions, as optional sheets. Conceptual.
+- Roofs: hip, gable or flat over square-cornered storeys, with slope and eaves; lower wings fall away from the house.
+  Shown in 3D (all floors, not from above), elevations, sections and the height check. Planning shape only.
 - External AI is off until switched on, asks before the first send, and is separate from the on-device features.
   Server-decided owner, tester and public levels are still to do (PRODUCT.md, "Who gets what").
 
 ## Next, in order
+
+0. Roofs: angled walls, shed roofs, a chosen direction for gables, roof colour and material, per-wing choices.
 
 1. Code: read the STANDATA bulletins (the listing site was failing on 2026-12-31), then the plumbing code once readable.
 2. Drawings: room-by-room dimensions and fixture schedules; choose where sections are cut.
