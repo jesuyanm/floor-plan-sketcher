@@ -41,7 +41,6 @@ What a piece drawn by us must satisfy before it replaces a downloaded model or i
 ## Known departures (measured 2026-12-31)
 | Drawing | Departure | Why it is left |
 |---|---|---|
-| `bunk`, `highsleeper`, `widebunk`, `towerbunk` | Height differs from the catalogue by -61 to +17 cm | Built to fixed heights; fitting them would change how placed beds look. Your choice. |
 | `towerbunk` | 6 cm wider | The tower roof overhangs. |
 | `curtain` | 13 cm wider | The folds flare past the track. |
 | `branchglobes` | 7 to 11 cm narrower | Globe spread differs from the model it replaced. |

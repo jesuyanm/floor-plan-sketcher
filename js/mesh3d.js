@@ -1311,6 +1311,7 @@
     for (const i of [0, 1]) for (let n = from[i] + 1; n < lists[i].length; n += 10) { foot = Math.min(foot, lists[i].data[n]); top = Math.max(top, lists[i].data[n]); }
     return { foot, top };
   }
+  const BUILT_HIGH = ['bunk', 'highsleeper', 'widebunk', 'towerbunk'];
   const OWNTALL = ['kunit', 'wallcab', 'glasscab', 'kcorner', 'kpantry', 'pantry', 'ktower'];
   /* Stretch what was added since `from`, from its own foot, until its top is at `target`. */
   function stretchTo(lists, from, target) {
@@ -1330,6 +1331,8 @@
     [b3.areas, b3.paint, b3.role] = outer;
     if (el.cab === 'stacked' && /^(mud|closedlockers|shoewall|shoecupboard|broomcab)/.test(el.style || '')) return; // its top cupboard already reaches up
     if (el.reach) { stretchTo(lists, from, ceiling); return; }
+    // the bunks drawn in place of a model are built to their own heights, so the plan's height is applied to them
+    if (el.tall > 0 && BUILT_HIGH.includes(R.own(el))) { stretchTo(lists, from, (el.lift > 0 ? el.lift : 0) + el.tall); return; }
     if (el.style === 'kshelf') return; // its height is the span of the boards; what stands on them rises above that
     if (String(el.style || '').startsWith('splash')) return; // a backsplash works out its own height
     // cupboards keep the height of their body, with the moulding above it, so neighbours of one height line up;

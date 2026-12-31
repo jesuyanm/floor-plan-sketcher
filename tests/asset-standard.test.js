@@ -9,7 +9,7 @@ const listed = (model) => {
   return (Array.isArray(list) ? list : list.models || Object.values(list)).find((m) => m.id === rest.join('-') || m.id === model);
 };
 /* Known departures, each written up in the standard: [axis, drawing] with axes width, height, depth. */
-const EXCEPT = new Set(['0 curtain', '2 branchglobes', '0 branchglobes', '1 bunk', '1 highsleeper', '1 widebunk', '1 towerbunk', '0 towerbunk', '2 stove']);
+const EXCEPT = new Set(['0 curtain', '2 branchglobes', '0 branchglobes', '0 towerbunk', '2 stove']);
 const MOST = 45000; // triangles in one piece
 
 test('each own drawing fills its catalogue size, stands on the floor and keeps to the triangle budget', () => {
@@ -26,4 +26,16 @@ test('each own drawing fills its catalogue size, stands on the floor and keeps t
     seen++;
   }
   assert.ok(seen >= 15);
+});
+
+test('a bunk bed is drawn to the height the plan gives it, typed or from the catalogue', () => {
+  for (const [model, name] of Object.entries(Redrawn.OWN).filter(([, n]) => /bunk|sleeper/.test(n))) {
+    const m = listed(model);
+    for (const tall of [m.h, 1.7]) {
+      const { solid } = Mesh.build([{ id: 'p', layer: 'l', type: 'furniture', style: 'model', model, c: { x: 0, y: 0 }, angle: 0, w: m.w, h: m.d, tall }], {});
+      let top = -9;
+      for (let i = 1; i < solid.length; i += 10) top = Math.max(top, solid[i]);
+      assert.ok(Math.abs(top - tall) < 0.03, `${name}: ${top.toFixed(3)} for ${tall}`);
+    }
+  }
 });
