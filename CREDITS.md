@@ -92,3 +92,7 @@ The "Render photo" button runs these in the browser, bundled by `tools/build_pho
 
 Veneers, plywood, fabrics, leathers and floors (parquet, plank, laminate, tile, slate) from [Poly Haven](https://polyhaven.com), CC0 (public domain,
 https://polyhaven.com/license), fetched by `tools/get_library_assets.py`; `assets/pbr/sets.json` names each one.
+
+Granite-effect, marble-effect, onyx-effect, travertine-effect and terrazzo worktop surfaces from
+[ambientCG](https://ambientcg.com), CC0. They are computer-made, not photographs of a particular stone, and the
+size one copy covers is our estimate.

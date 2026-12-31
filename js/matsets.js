@@ -1,4 +1,4 @@
-/* Written by tools/get_library_assets.py: the library's photographed surfaces. `tile` is the metres one copy of the
+/* Written by tools/get_library_assets.py: the library's pictured surfaces. `tile` is the metres one copy of the
    picture covers, `average` its colour to the eye and `light` the same in linear light. */
 (function (root) {
   'use strict';
@@ -50,6 +50,36 @@
     patterned_terracotta_tiling: { tile: 2.152, average: '#633723', light: [0.1242, 0.038, 0.017] },
     mixed_stone_tiles: { tile: 1.8, average: '#8a785f', light: [0.2522, 0.1862, 0.1143] },
     square_tiles_02: { tile: 2.4, average: '#544d44', light: [0.0895, 0.0733, 0.0586] },
+    granite_sand: { tile: 0.6, average: '#ae9b8a', light: [0.4211, 0.3272, 0.2555] },
+    granite_salt: { tile: 0.6, average: '#bab6b2', light: [0.491, 0.4686, 0.4453] },
+    granite_blue: { tile: 0.6, average: '#a6a2a1', light: [0.3801, 0.359, 0.3567] },
+    granite_brown: { tile: 0.6, average: '#96856f', light: [0.306, 0.2349, 0.1592] },
+    granite_mauve: { tile: 0.6, average: '#a49c9d', light: [0.3736, 0.3315, 0.3358] },
+    granite_red: { tile: 0.6, average: '#8e6145', light: [0.2721, 0.1185, 0.0598] },
+    granite_gold: { tile: 0.6, average: '#8d7a5f', light: [0.2647, 0.1949, 0.114] },
+    marble_cloud: { tile: 1.5, average: '#e4e8eb', light: [0.7792, 0.8096, 0.8271] },
+    marble_black: { tile: 1.5, average: '#202020', light: [0.0147, 0.0146, 0.0142] },
+    marble_taupe: { tile: 1.5, average: '#917c6c', light: [0.2835, 0.2022, 0.1491] },
+    marble_beige: { tile: 1.5, average: '#d1c4b2', light: [0.6394, 0.5514, 0.4431] },
+    marble_cream: { tile: 1.5, average: '#d8cebc', light: [0.6899, 0.6169, 0.5] },
+    marble_charcoal: { tile: 1.5, average: '#424443', light: [0.0544, 0.0577, 0.0561] },
+    marble_fine_white: { tile: 1.5, average: '#eaeaea', light: [0.8235, 0.8253, 0.8244] },
+    marble_fine_beige: { tile: 1.5, average: '#b2a396', light: [0.4467, 0.367, 0.3046] },
+    marble_bright: { tile: 1.5, average: '#f4f2f0', light: [0.9013, 0.8904, 0.8729] },
+    marble_blue: { tile: 1.5, average: '#5e6369', light: [0.1118, 0.1261, 0.1407] },
+    onyx_grey: { tile: 1.6, average: '#a19c93', light: [0.3561, 0.3309, 0.2908] },
+    onyx_amber: { tile: 1.6, average: '#ab9983', light: [0.4095, 0.3199, 0.2264] },
+    onyx_blue: { tile: 1.6, average: '#797f82', light: [0.19, 0.213, 0.2219] },
+    onyx_red: { tile: 1.6, average: '#957c71', light: [0.3008, 0.2008, 0.1665] },
+    onyx_white: { tile: 1.6, average: '#ceccc9', light: [0.6192, 0.6011, 0.5835] },
+    travertine_beige: { tile: 1.2, average: '#a69a83', light: [0.3828, 0.3229, 0.2285] },
+    travertine_gold: { tile: 1.2, average: '#856231', light: [0.236, 0.1222, 0.0307] },
+    travertine_ivory: { tile: 1.2, average: '#e0cbac', light: [0.7422, 0.5995, 0.4144] },
+    terrazzo_grey: { tile: 0.8, average: '#c2bfc1', light: [0.5424, 0.5219, 0.533] },
+    terrazzo_black: { tile: 0.8, average: '#4b4b4f', light: [0.0706, 0.0704, 0.0774] },
+    terrazzo_multi: { tile: 0.8, average: '#d1cac4', light: [0.6354, 0.5931, 0.5503] },
+    terrazzo_white: { tile: 0.8, average: '#dbd6d0', light: [0.7076, 0.6724, 0.6287] },
+    terrazzo_warm: { tile: 0.8, average: '#ccc6c0', light: [0.6063, 0.5641, 0.5252] },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = MatSets;
   else root.MatSets = MatSets;

@@ -457,5 +457,275 @@
   "evidence": "tools/get_library_assets.py",
   "metres": 2.4,
   "average": "#544d44"
+ },
+ "granite_sand": {
+  "id": "Granite001A",
+  "source": "ambientCG Granite001A",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.6,
+  "metres_from": "estimate",
+  "average": "#ae9b8a"
+ },
+ "granite_salt": {
+  "id": "Granite002A",
+  "source": "ambientCG Granite002A",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.6,
+  "metres_from": "estimate",
+  "average": "#bab6b2"
+ },
+ "granite_blue": {
+  "id": "Granite003A",
+  "source": "ambientCG Granite003A",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.6,
+  "metres_from": "estimate",
+  "average": "#a6a2a1"
+ },
+ "granite_brown": {
+  "id": "Granite004A",
+  "source": "ambientCG Granite004A",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.6,
+  "metres_from": "estimate",
+  "average": "#96856f"
+ },
+ "granite_mauve": {
+  "id": "Granite005A",
+  "source": "ambientCG Granite005A",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.6,
+  "metres_from": "estimate",
+  "average": "#a49c9d"
+ },
+ "granite_red": {
+  "id": "Granite006A",
+  "source": "ambientCG Granite006A",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.6,
+  "metres_from": "estimate",
+  "average": "#8e6145"
+ },
+ "granite_gold": {
+  "id": "Granite007A",
+  "source": "ambientCG Granite007A",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.6,
+  "metres_from": "estimate",
+  "average": "#8d7a5f"
+ },
+ "marble_cloud": {
+  "id": "Marble005",
+  "source": "ambientCG Marble005",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#e4e8eb"
+ },
+ "marble_black": {
+  "id": "Marble006",
+  "source": "ambientCG Marble006",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#202020"
+ },
+ "marble_taupe": {
+  "id": "Marble007",
+  "source": "ambientCG Marble007",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#917c6c"
+ },
+ "marble_beige": {
+  "id": "Marble014",
+  "source": "ambientCG Marble014",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#d1c4b2"
+ },
+ "marble_cream": {
+  "id": "Marble015",
+  "source": "ambientCG Marble015",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#d8cebc"
+ },
+ "marble_charcoal": {
+  "id": "Marble016",
+  "source": "ambientCG Marble016",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#424443"
+ },
+ "marble_fine_white": {
+  "id": "Marble019",
+  "source": "ambientCG Marble019",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#eaeaea"
+ },
+ "marble_fine_beige": {
+  "id": "Marble020",
+  "source": "ambientCG Marble020",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#b2a396"
+ },
+ "marble_bright": {
+  "id": "Marble021",
+  "source": "ambientCG Marble021",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#f4f2f0"
+ },
+ "marble_blue": {
+  "id": "Marble023",
+  "source": "ambientCG Marble023",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "metres_from": "estimate",
+  "average": "#5e6369"
+ },
+ "onyx_grey": {
+  "id": "Onyx001",
+  "source": "ambientCG Onyx001",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.6,
+  "metres_from": "estimate",
+  "average": "#a19c93"
+ },
+ "onyx_amber": {
+  "id": "Onyx003",
+  "source": "ambientCG Onyx003",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.6,
+  "metres_from": "estimate",
+  "average": "#ab9983"
+ },
+ "onyx_blue": {
+  "id": "Onyx006",
+  "source": "ambientCG Onyx006",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.6,
+  "metres_from": "estimate",
+  "average": "#797f82"
+ },
+ "onyx_red": {
+  "id": "Onyx010",
+  "source": "ambientCG Onyx010",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.6,
+  "metres_from": "estimate",
+  "average": "#957c71"
+ },
+ "onyx_white": {
+  "id": "Onyx015",
+  "source": "ambientCG Onyx015",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.6,
+  "metres_from": "estimate",
+  "average": "#ceccc9"
+ },
+ "travertine_beige": {
+  "id": "Travertine001",
+  "source": "ambientCG Travertine001",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.2,
+  "metres_from": "estimate",
+  "average": "#a69a83"
+ },
+ "travertine_gold": {
+  "id": "Travertine006",
+  "source": "ambientCG Travertine006",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.2,
+  "metres_from": "estimate",
+  "average": "#856231"
+ },
+ "travertine_ivory": {
+  "id": "Travertine009",
+  "source": "ambientCG Travertine009",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.2,
+  "metres_from": "estimate",
+  "average": "#e0cbac"
+ },
+ "terrazzo_grey": {
+  "id": "Terrazzo001",
+  "source": "ambientCG Terrazzo001",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.8,
+  "metres_from": "estimate",
+  "average": "#c2bfc1"
+ },
+ "terrazzo_black": {
+  "id": "Terrazzo003",
+  "source": "ambientCG Terrazzo003",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.8,
+  "metres_from": "estimate",
+  "average": "#4b4b4f"
+ },
+ "terrazzo_multi": {
+  "id": "Terrazzo009",
+  "source": "ambientCG Terrazzo009",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.8,
+  "metres_from": "estimate",
+  "average": "#d1cac4"
+ },
+ "terrazzo_white": {
+  "id": "Terrazzo013",
+  "source": "ambientCG Terrazzo013",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.8,
+  "metres_from": "estimate",
+  "average": "#dbd6d0"
+ },
+ "terrazzo_warm": {
+  "id": "Terrazzo018",
+  "source": "ambientCG Terrazzo018",
+  "author": "ambientCG",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.8,
+  "metres_from": "estimate",
+  "average": "#ccc6c0"
  }
 }

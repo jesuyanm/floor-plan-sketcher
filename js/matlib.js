@@ -188,6 +188,40 @@
         pebble | leather_white | Grained Leather — Pebble Grey  |;
         cream  | leather_white | Grained Leather — Cream        | #d9d0bc`, (key, set, name, colour) => photo(`hide.${key}`, name, 'Leather', set, colour, 'leather', { rough: 0.48, bevel: 0.006 }));
 
+  /* computer-made stone (ambientCG, CC0), for worktops and floors: each name says "effect", for none is a photograph */
+  each(`granite-effect.sand | granite_sand | Sand Speckled Granite-Effect;
+        granite-effect.salt-pepper | granite_salt | Salt and Pepper Granite-Effect;
+        granite-effect.blue-grey | granite_blue | Blue-Grey Granite-Effect;
+        granite-effect.brown | granite_brown | Brown Granite-Effect;
+        granite-effect.mauve | granite_mauve | Mauve-Grey Granite-Effect;
+        granite-effect.red | granite_red | Red Granite-Effect;
+        granite-effect.gold | granite_gold | Gold-Brown Granite-Effect;
+        marble-effect.cloud | marble_cloud | Cloud White Marble-Effect;
+        marble-effect.black-brown | marble_black | Black Marble-Effect with Brown Veins;
+        marble-effect.taupe | marble_taupe | Taupe Marble-Effect;
+        marble-effect.beige | marble_beige | Beige Veined Marble-Effect;
+        marble-effect.cream | marble_cream | Plain Cream Marble-Effect;
+        marble-effect.charcoal | marble_charcoal | Charcoal Fine-Veined Marble-Effect;
+        marble-effect.fine-white | marble_fine_white | White Fine-Veined Marble-Effect;
+        marble-effect.fine-beige | marble_fine_beige | Beige Fine-Veined Marble-Effect;
+        marble-effect.bright | marble_bright | Bright White Faint-Veined Marble-Effect;
+        marble-effect.blue-grey | marble_blue | Blue-Grey Veined Marble-Effect;
+        onyx-effect.grey | onyx_grey | Grey Banded Onyx-Effect;
+        onyx-effect.amber | onyx_amber | Amber Banded Onyx-Effect;
+        onyx-effect.blue | onyx_blue | Blue Banded Onyx-Effect;
+        onyx-effect.red | onyx_red | Red-Brown Banded Onyx-Effect;
+        onyx-effect.white | onyx_white | White Banded Onyx-Effect;
+        travertine-effect.beige | travertine_beige | Beige Banded Travertine-Effect;
+        travertine-effect.golden | travertine_gold | Golden Brown Travertine-Effect;
+        travertine-effect.ivory | travertine_ivory | Ivory Travertine-Effect;
+        terrazzo.fine-grey | terrazzo_grey | Fine Grey Terrazzo;
+        terrazzo.black | terrazzo_black | Black Terrazzo;
+        terrazzo.multicolour | terrazzo_multi | Multicolour Terrazzo;
+        terrazzo.white | terrazzo_white | White Terrazzo with Dark Chips;
+        terrazzo.warm | terrazzo_warm | Warm Large-Chip Terrazzo`, (key, set, name) => {
+    for (const [finish, label, rough] of STONE) photo(`stone.${key}.${finish}`, `${name} — ${label}`, 'Stone', set, '', /^(marble|onyx|travertine)/.test(key) ? 'veined' : 'slab', { rough, bump: 0.25, bevel: 0.003, shows: 0.6 });
+  });
+
   const get = (id) => known.get(id) || null;
   /* a number for the geometry to carry; 0 is none. Worked out afresh each visit, so it is never saved */
   const code = (id) => list.indexOf(known.get(id)) + 1;

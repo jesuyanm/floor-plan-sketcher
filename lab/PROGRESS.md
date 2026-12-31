@@ -35,7 +35,7 @@ library addition with `node lab/perf.js --check 1`.
   `vendor/photo/` by `node tools/build_photo.js`): Draft / Photo / Best / Classic, size, progress bar, cancel,
   background blur, and the classic renderer where there is no WebGPU or the new one fails. Checked end to end on
   plain files by `node lab/photo_check.js <plan> [--gpu intel] [--time night] [--cancel 1] [--nogpu 1]`.
-- **Material library** (`js/matlib.js`, 222 entries, 48 of them on Poly Haven photographs at their true size; browser `js/matpick.js`): a part saves
+- **Material library** (`js/matlib.js`, 282 entries: 48 on Poly Haven photographs at their true size, 60 stone worktop finishes on ambientCG computer-made surfaces (sizes estimated); browser `js/matpick.js`): a part saves
   `{lib: id}` beside its colour and kind; the id travels in the geometry's alpha (above 128) to every renderer,
   so nothing is guessed from colour. Ids are permanent (`tests/matlib-ids.txt`). Checked by `lab/pick_check.js`.
   `node lab/materials_scene.js` renders a sample. Floors: 29 entries from 20 photographs, chosen

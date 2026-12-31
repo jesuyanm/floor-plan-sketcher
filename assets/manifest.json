@@ -293,6 +293,111 @@
    ]
   },
   {
+   "id": "assets/pbr/granite_blue",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Granite003A",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/granite_blue/color.jpg",
+    "assets/pbr/granite_blue/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/granite_brown",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Granite004A",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/granite_brown/color.jpg",
+    "assets/pbr/granite_brown/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/granite_gold",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Granite007A",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/granite_gold/color.jpg",
+    "assets/pbr/granite_gold/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/granite_mauve",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Granite005A",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/granite_mauve/color.jpg",
+    "assets/pbr/granite_mauve/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/granite_red",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Granite006A",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/granite_red/color.jpg",
+    "assets/pbr/granite_red/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/granite_salt",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Granite002A",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/granite_salt/color.jpg",
+    "assets/pbr/granite_salt/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/granite_sand",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Granite001A",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/granite_sand/color.jpg",
+    "assets/pbr/granite_sand/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/granite_tile",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -507,6 +612,156 @@
    ]
   },
   {
+   "id": "assets/pbr/marble_beige",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble014",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_beige/color.jpg",
+    "assets/pbr/marble_beige/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_black",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble006",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_black/color.jpg",
+    "assets/pbr/marble_black/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_blue",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble023",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_blue/color.jpg",
+    "assets/pbr/marble_blue/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_bright",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble021",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_bright/color.jpg",
+    "assets/pbr/marble_bright/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_charcoal",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble016",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_charcoal/color.jpg",
+    "assets/pbr/marble_charcoal/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_cloud",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble005",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_cloud/color.jpg",
+    "assets/pbr/marble_cloud/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_cream",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble015",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_cream/color.jpg",
+    "assets/pbr/marble_cream/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_fine_beige",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble020",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_fine_beige/color.jpg",
+    "assets/pbr/marble_fine_beige/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_fine_white",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble019",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_fine_white/color.jpg",
+    "assets/pbr/marble_fine_white/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_taupe",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble007",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_taupe/color.jpg",
+    "assets/pbr/marble_taupe/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/mixed_stone_tiles",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -581,6 +836,81 @@
    "files": [
     "assets/pbr/olive/color.jpg",
     "assets/pbr/olive/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/onyx_amber",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Onyx003",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/onyx_amber/color.jpg",
+    "assets/pbr/onyx_amber/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/onyx_blue",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Onyx006",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/onyx_blue/color.jpg",
+    "assets/pbr/onyx_blue/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/onyx_grey",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Onyx001",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/onyx_grey/color.jpg",
+    "assets/pbr/onyx_grey/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/onyx_red",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Onyx010",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/onyx_red/color.jpg",
+    "assets/pbr/onyx_red/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/onyx_white",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Onyx015",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/onyx_white/color.jpg",
+    "assets/pbr/onyx_white/normal.jpg"
    ]
   },
   {
@@ -844,6 +1174,126 @@
    "files": [
     "assets/pbr/teak/color.jpg",
     "assets/pbr/teak/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/terrazzo_black",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Terrazzo003",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/terrazzo_black/color.jpg",
+    "assets/pbr/terrazzo_black/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/terrazzo_grey",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Terrazzo001",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/terrazzo_grey/color.jpg",
+    "assets/pbr/terrazzo_grey/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/terrazzo_multi",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Terrazzo009",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/terrazzo_multi/color.jpg",
+    "assets/pbr/terrazzo_multi/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/terrazzo_warm",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Terrazzo018",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/terrazzo_warm/color.jpg",
+    "assets/pbr/terrazzo_warm/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/terrazzo_white",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Terrazzo013",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/terrazzo_white/color.jpg",
+    "assets/pbr/terrazzo_white/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/travertine_beige",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Travertine001",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/travertine_beige/color.jpg",
+    "assets/pbr/travertine_beige/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/travertine_gold",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Travertine006",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/travertine_gold/color.jpg",
+    "assets/pbr/travertine_gold/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/travertine_ivory",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Travertine009",
+   "author": "ambientCG",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/travertine_ivory/color.jpg",
+    "assets/pbr/travertine_ivory/normal.jpg"
    ]
   },
   {
