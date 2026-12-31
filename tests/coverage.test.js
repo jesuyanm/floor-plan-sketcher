@@ -12,7 +12,7 @@ const run = (floors, more = {}, prefs = {}) => {
   const design = Advice.clean({ facts, ...more }), opts = { prefs };
   return { design, floors, list: Advice.propose(floors, Rules.evaluate(floors, design, opts), design, { ...opts, systems: ['lighting', 'controls'] }).list };
 };
-const found = (floors, rule) => Rules.evaluate(floors, Advice.clean({ facts })).filter((f) => f.rule === rule && f.result !== 'passed' && f.result !== 'not-applicable');
+const found = (floors, rule) => Rules.evaluate(floors, Advice.clean({ facts })).filter((f) => f.rule === rule && !['passed', 'meets', 'not-applicable'].includes(f.result));
 const added = (list, module) => list.filter((p) => p.module === module).flatMap((p) => p.ops.filter((o) => o.op === 'add').map((o) => o.element));
 const wired = (e) => /light|lamp|pendant|sconce|strip|chandelier/i.test(e.item || '') && !/floor lamp|table lamp/i.test(e.item || '') && !/switch/i.test(e.item || '');
 const kitchen = (...more) => [floor([room('Kitchen', 0, 0, 4.2, 3.6), door(1.6, 3.6, 2.5, 3.6), thing('Shaker base cabinet, 100 cm', 0.7, 0.31), thing('Shaker wall cabinet, 110 cm', 0.7, 0.18), thing('Island', 2.1, 1.9, { w: 1.6, h: 0.9 }), ...more], { id: 'g' })];

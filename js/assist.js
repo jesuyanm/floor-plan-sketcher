@@ -71,6 +71,8 @@
       const fact = (key, label) => field(label, select(d.facts[key], answers, (v) => setDesign({ facts: { ...d.facts, [key]: v } })));
       const unanswered = d.facts.fuel === 'unknown' || d.facts.garage === 'unknown';
       parts.push(el('details', { open: unanswered }, el('summary', { textContent: 'About this house' }),
+        field('Where the house is', select(d.jurisdiction, Rules.pack.JURISDICTIONS, (jurisdiction) => setDesign({ jurisdiction }))),
+        d.jurisdiction === 'other' ? note('The code rules here are Alberta’s. Elsewhere they are shown as guidance only.') : null,
         fact('fuel', 'Fuel-burning equipment (gas or wood)'), fact('garage', 'Attached garage'), fact('suite', 'Separate suite'),
         field('Building permit date', el('input', { type: 'date', value: d.permitDate, onchange: (e) => setDesign({ permitDate: e.target.value }) })),
         unanswered ? note('Carbon monoxide alarms cannot be planned until the first two are answered.') : null));
@@ -212,12 +214,39 @@
         })));
       }
       if (d.facts.fuel === 'unknown' || d.facts.garage === 'unknown') out.push(note('Say under “About this house” whether it burns fuel and has an attached garage. Until then carbon monoxide alarms are not planned.'));
-      out.push(note('This is a planning aid. Building rules were checked against the Alberta code; electrical rules were not. It is not a code review or a permit approval, and finding nothing does not mean the house complies.'));
+      out.push(note(d.jurisdiction === 'other' ? 'This is a planning aid. The rules are Alberta’s and are guidance only where the house is. It is not a code review or a permit approval.'
+        : 'This is a planning aid. Building rules were checked against the Alberta code; electrical rules were not. It is not a code review or a permit approval, and finding nothing does not mean the house complies.'));
       return out;
     }
 
+    /* Sources and status, filled only when opened: eighty rules need not be drawn on every edit. */
+    function register(jurisdiction) {
+      const words = { read: 'Read', guide: 'From a guide, not the code', 'not-read': 'Not read' };
+      const body = el('div', {});
+      const link = (url) => (url ? el('a', { href: url, target: '_blank', rel: 'noopener', textContent: 'Source' }) : null);
+      const fill = () => {
+        if (body.childElementCount) return;
+        const rows = Rules.register(jurisdiction);
+        body.append(el('h4', { textContent: 'Codes that bear on a new house' }),
+          el('ul', {}, ...Rules.pack.SOURCES.map((x) => el('li', {}, el('div', {}, el('span', { textContent: `${x.name}: ${words[x.standing]}` }),
+            el('small', { textContent: `${x.inForce ? `In force: ${x.inForce}. ` : ''}${x.note}` }), link(x.url))))),
+          note(`Looked up ${Rules.pack.CHECKED}. Codes change: confirm the current edition with the permit office.`),
+          ...Object.entries(Rules.STANDING).map(([status, title]) => {
+            const mine = rows.filter((r) => r.status === status);
+            if (!mine.length) return null;
+            return el('details', {}, el('summary', { textContent: `${title} (${mine.length})` }),
+              el('ul', {}, ...mine.map((r) => el('li', {}, el('div', {}, el('span', { textContent: r.title }),
+                el('small', { textContent: [r.article && `Article ${r.article}`, r.edition, r.verifiedOn && `read ${r.verifiedOn}`].filter(Boolean).join(', ') || 'No code article' }),
+                el('small', { textContent: `How it is checked: ${r.method}` }),
+                r.applies ? el('small', { textContent: `Applies to: ${r.applies}. Exceptions: ${r.exceptions}` }) : null,
+                r.caveat ? el('small', { textContent: `Not covered: ${r.caveat}` }) : null)))));
+          }).filter(Boolean));
+      };
+      return el('details', { className: 'assist-register', ontoggle: (e) => { if (e.target.open) fill(); } }, el('summary', { textContent: 'Rules, sources and what has been checked' }), body);
+    }
+
     function review() {
-      const out = [button('Print report (or save as PDF)', printReport), drawingSet()];
+      const out = [button('Print report (or save as PDF)', printReport), drawingSet(), register(found.design.jurisdiction)];
       const old = Advice.outdated(found.floors, found.design);
       if (old.length) out.push(el('h3', { textContent: `Check again: ${plural(old.length, 'accepted item')}` }),
         el('ul', {}, ...old.slice(0, 8).map((o) => el('li', {}, button(`${floorName(o.floor)}: something round this item changed after you accepted it.`, () => go(o.floor, o.at))))));
@@ -402,7 +431,7 @@
       const table = (heads, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { textContent: h })))),
         el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((v) => el('td', { textContent: v }))))));
       const out = [el('h1', { textContent: 'Design review: planning report' }),
-        el('p', { textContent: `Printed ${new Date().toLocaleDateString('en-CA')}. A planning aid for a new house in Edmonton. It is not a code review or a permit approval, and finding nothing does not mean the house complies.` }),
+        el('p', { textContent: `Printed ${new Date().toLocaleDateString('en-CA')}. A planning aid for a new house. Location: ${Rules.pack.JURISDICTIONS[found.design.jurisdiction]}. It is not a code review or a permit approval, and finding nothing does not mean the house complies.` }),
         el('p', { textContent: `Verified requirements were read in the ${r.editions[0]} (second printing, April 2026 amendments); their article numbers are shown. Electrical guidance has not been verified against the ${r.editions[1]}. STANDATA bulletins, the plumbing code and city bylaws are not covered. Only what is drawn is measured.` })];
       for (const s of r.sections) {
         if (!s.rows.length) continue;
@@ -410,6 +439,9 @@
       }
       if (r.clean.length) out.push(el('h2', { textContent: 'Verified checks that found nothing' }), table(['Check', 'Article', 'What it does not cover'], r.clean.map((x) => [x.title, x.article, x.caveat])));
       out.push(el('h2', { textContent: 'Not assessed' }), el('ul', {}, ...r.unchecked.map((text) => el('li', { textContent: text }))));
+      out.push(el('h2', { textContent: 'Codes and how far each was checked' }), table(['Code', 'In force', 'Checked'],
+        Rules.pack.SOURCES.map((x) => [x.name, x.inForce, `${{ read: 'Read', guide: 'From a guide only', 'not-read': 'Not read' }[x.standing]}. ${x.note}`])));
+      if (found.design.jurisdiction === 'other') out.splice(2, 0, el('p', { textContent: 'This house is outside Alberta: every rule below is guidance only.' }));
       sheet.replaceChildren(...out);
       document.body.classList.add('printing-sheet');
       window.print();

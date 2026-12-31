@@ -14,11 +14,13 @@ labelled as such; drawings are planning drawings until a professional verifies t
 - Plumbing and mechanical review; mechanical room equipment layout with working space, way out and possible routes.
 - Drawing set: architectural, electrical, lighting, plumbing and mechanical, low voltage.
 - Performance benchmarks, budgets and a regression test.
+- Drawings: overall dimensions, door and window schedules, revision table.
+- Code: where the house is (rules are guidance only outside Alberta) and a rules, sources and status view.
 
 ## Next, in order
 
-1. Drawings: dimensions on the plan sheets, door and window schedules, revision table.
-2. Code: a sources-and-status view, jurisdiction choice, STANDATA bulletins, then plumbing code once readable.
+1. Code: read the STANDATA bulletins (the listing site was failing on 2026-12-31), then the plumbing code once readable.
+2. Drawings: room-by-room dimensions and fixture schedules.
 3. Performance: reuse unchanged floors, load the assistant and 3D on first use, measure edit latency.
 4. Lighting: line rows up with windows and counters; symmetry about islands and tables in open rooms.
 5. Mechanical: compare arrangements side by side; routes between floors.

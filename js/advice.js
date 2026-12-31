@@ -36,6 +36,7 @@
       profile: PROFILES[d.profile] ? d.profile : { code: 'budget', luxury: 'premium' }[d.profile] || 'balanced', mode: MODES[d.mode] ? d.mode : 'audit',
       facts: { fuel: answer(facts.fuel), garage: answer(facts.garage), suite: answer(facts.suite) },
       permitDate: /^\d{4}-\d{2}-\d{2}$/.test(d.permitDate) ? d.permitDate : '',
+      jurisdiction: Rules.pack.JURISDICTIONS[d.jurisdiction] ? d.jurisdiction : 'edmonton',
       lights: ['auto', 'actual'].includes(d.lights) ? d.lights : 'hybrid', // which lights the 3D view shows
       // what changed at each issue of the drawings
       revisions: (Array.isArray(d.revisions) ? d.revisions : []).filter((r) => r && typeof r.note === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)).slice(-20).map((r) => ({ date: r.date, note: r.note.slice(0, 200) })),
@@ -72,7 +73,9 @@
     // a whole floor is written out once, however many suggestions rest on it
     const beside = [floors[i - 1], floors[i + 1]].map((f) => (f ? [f.height, f.slab || 0, written(f.elements)] : null));
     const own = here === floor.elements ? written(here) : hash(JSON.stringify(here.map(plain)));
-    return hash(JSON.stringify([floor.height, floor.slab || 0, own, beside, design.facts, design.permitDate, Rules.pack.editions]));
+    return hash(JSON.stringify([floor.height, floor.slab || 0, own, beside, design.facts, design.permitDate, Rules.pack.editions,
+      // added only when not the usual place, so what was accepted before is not called stale
+      ...(design.jurisdiction === 'other' ? ['other'] : [])]));
   }
 
   /* ---------- what to suggest ---------- */
@@ -207,6 +210,8 @@
   /* The layouts drawn by the design modules, worded as suggestions. */
   function layouts(floors, findings, design, opts) {
     const got = Design.packages(floors, { usual: opts.usual, prefs: opts.prefs, tier: design.profile, mode: design.mode, facts: design.facts, systems: opts.systems, floors: opts.floors });
+    // outside Alberta nothing read here is known to be required
+    if (design.jurisdiction === 'other') for (const p of got) for (const o of p.ops) if (o.need && o.need.level === 'required') o.need = { ...o.need, level: 'likely' };
     return got.map((p) => {
       const words = WORDS[p.module];
       const faults = findings.filter((f) => f.module === p.module && f.floor === p.floor && f.room === p.room && (f.result === 'possible' || f.result === 'violation'));

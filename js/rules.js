@@ -14,7 +14,7 @@
   const Design = need('./design.js', 'Design');
 
   const RESULTS = { violation: 'Does not meet the code, as drawn', possible: 'Possible code issue (not verified)', recommendation: 'Design recommendation', professional: 'Needs professional review',
-    missing: 'Missing information', passed: 'Nothing found by a verified check', meets: 'Meets our unverified check', 'not-applicable': 'Not applicable', 'not-assessed': 'Not yet assessed' };
+    missing: 'Missing information', passed: 'Nothing found by a verified check', meets: 'Meets our own check (not verified code)', 'not-applicable': 'Not applicable', 'not-assessed': 'Not yet assessed' };
   const CATEGORIES = { verified: 'Verified requirement', unverified: 'Unverified code guidance', design: 'Design recommendation', preference: 'Personal preference', professional: 'Professional review' };
   const FACTS = { fuel: 'whether the house has fuel-burning equipment', garage: 'whether there is an attached garage' };
   const CATEGORY = { verified: 'verified', unverified: 'unverified', guideline: 'design', professional: 'professional' };
@@ -25,6 +25,10 @@
   const byId = new Map(Pack.RULES.map((r) => [r.id, r]));
   // a permit from before a rule's edition came in is judged by an older one, which is not held here
   const early = (rule, design) => !!(rule.effective && design.permitDate && design.permitDate < rule.effective);
+
+  // a rule read in Alberta's code proves nothing for a house built somewhere else
+  const standing = (rule, design) => (design.jurisdiction === 'other' && rule.status === 'verified' ? 'unverified' : rule.status);
+  const stated = (result, rule, design) => (result === 'violation' && standing(rule, design) !== 'verified' ? 'possible' : result);
 
   const describe = (el) => ({ name: el.item || M.TYPE_NAMES[el.type] || el.type, group: (L.match(el) || {}).group || '' });
   const metres = (m) => `${m.toFixed(2)} m`;
@@ -55,8 +59,8 @@
       if (!rule) continue;
       hit.add(rule.id);
       const room = w.room || (Analysis.roomAt(floor.rooms, w.at) || {}).id || null;
-      const result = w.level === 'info' ? 'missing' : early(rule, design) ? 'professional' : w.as ? w.as : w.level === 'tip' && rule.status !== 'guideline' ? 'recommendation' : FAULT[rule.status];
-      const finding = { rule: rule.id, module: rule.module, category: result === 'recommendation' ? 'design' : CATEGORY[rule.status], result,
+      const result = w.level === 'info' ? 'missing' : early(rule, design) ? 'professional' : w.as ? stated(w.as, rule, design) : w.level === 'tip' && rule.status !== 'guideline' ? 'recommendation' : FAULT[standing(rule, design)];
+      const finding = { rule: rule.id, module: rule.module, category: result === 'recommendation' ? 'design' : CATEGORY[standing(rule, design)], result,
         text: w.text, at: w.at, floor: floor.id, room, ids: w.ids || [], ...(w.fix ? { fix: w.fix } : {}) };
       finding.key = keyOf(finding);
       out.push(finding);
@@ -69,8 +73,8 @@
       else if (rule.partial) { result = 'not-assessed'; text = `${rule.title}: ${rule.partial}`; }
       else if (lacking.length) { result = 'missing'; text = `${rule.title}: say ${lacking.map((k) => FACTS[k]).join(' and ')}.`; }
       else if (early(rule, design)) { result = 'professional'; text = `${rule.title}: the permit date is before this edition.`; }
-      else { result = rule.status === 'unverified' ? 'meets' : 'passed'; text = `${rule.title}: nothing found.${rule.caveat ? ` ${rule.caveat}` : ''}`; }
-      out.push({ rule: rule.id, module: rule.module, category: CATEGORY[rule.status], result, text, at: null, floor: floor.id, room: null, ids: [], key: `${rule.id}|${floor.id}|` });
+      else { result = standing(rule, design) === 'verified' ? 'passed' : 'meets'; text = `${rule.title}: nothing found.${rule.caveat ? ` ${rule.caveat}` : ''}`; }
+      out.push({ rule: rule.id, module: rule.module, category: CATEGORY[standing(rule, design)], result, text, at: null, floor: floor.id, room: null, ids: [], key: `${rule.id}|${floor.id}|` });
     }
     return out;
   }
@@ -93,8 +97,8 @@
     out.push(...wishes(floors, opts.preset, model.usual, opts.len || metres));
     // said once for the whole house
     for (const w of Codecheck.building(model, design.facts)) {
-      const rule = byId.get(w.rule), result = early(rule, design) ? 'professional' : w.as;
-      out.push({ rule: w.rule, module: rule.module, category: CATEGORY[rule.status], result, text: w.text, at: null, floor: null, room: null, ids: [], key: `${w.rule}|house` });
+      const rule = byId.get(w.rule), result = early(rule, design) ? 'professional' : stated(w.as, rule, design);
+      out.push({ rule: w.rule, module: rule.module, category: CATEGORY[standing(rule, design)], result, text: w.text, at: null, floor: null, room: null, ids: [], key: `${w.rule}|house` });
     }
     for (const [module, text] of Pack.NOT_ASSESSED) out.push({ rule: 'not-assessed', module, category: 'professional', result: 'not-assessed', text, at: null, floor: null, room: null, ids: [], key: `not-assessed|${text}` });
     return out;
@@ -131,7 +135,17 @@
     return { sections, clean, unchecked, editions: Pack.editions };
   }
 
-  const Rules = { report, RESULTS, CATEGORIES, get: (id) => byId.get(id), list: () => Pack.RULES, pack: Pack, steps, evaluate, keyOf };
+  /* Every rule with where it comes from and how far it has been checked, for reading rather than for testing. */
+  const STANDING = { verified: 'Read in the code', unverified: 'Not verified against the code', guideline: 'Design practice, not code', professional: 'For a professional' };
+  function register(jurisdiction) {
+    return Pack.RULES.map((r) => {
+      const status = standing(r, { jurisdiction });
+      return { id: r.id, module: r.module, title: r.title, status, standing: STANDING[status], edition: r.edition, article: r.article,
+        applies: r.status === 'guideline' ? '' : r.applies, exceptions: r.status === 'guideline' ? '' : r.exceptions, method: r.method, caveat: r.caveat || '', verifiedOn: status === 'verified' ? r.verifiedOn : '' };
+    });
+  }
+
+  const Rules = { register, STANDING, report, RESULTS, CATEGORIES, get: (id) => byId.get(id), list: () => Pack.RULES, pack: Pack, steps, evaluate, keyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(this);

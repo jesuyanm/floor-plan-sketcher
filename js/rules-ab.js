@@ -128,7 +128,20 @@
     ['lighting', 'Glare, colour rendering and daylight'], ['network', 'Wireless coverage, cable routes and low-voltage power'], ['services', 'Pipe, duct and equipment sizing, venting and gas'],
   ];
 
-  const Pack = { id: 'ab-part9', name: 'Alberta, new Part 9 homes', editions: [NBC.edition, CEC.edition], RULES, NOT_ASSESSED };
+  /* Where the house is. The verified rules are Alberta's: anywhere else they are only guidance. */
+  const JURISDICTIONS = { edmonton: 'Edmonton, Alberta', alberta: 'Elsewhere in Alberta', other: 'Outside Alberta' };
+
+  /* The codes that bear on a new house here, and how much of each has been read. 'read' means the text itself. */
+  const GOV = 'https://www.alberta.ca/';
+  const SOURCES = [
+    { name: NBC.edition, inForce: 'May 1, 2024', standing: 'read', note: 'Second printing, with its April 2026 amendments. Only the articles listed below.', url: NBC.source },
+    { name: CEC.edition, inForce: 'April 1, 2025', standing: 'guide', note: 'The code itself has not been read; electrical checks come from a homeowners guide.', url: `${GOV}electrical-codes-and-standards` },
+    { name: 'National Plumbing Code of Canada 2020', inForce: 'April 1, 2023', standing: 'not-read', note: 'Nothing is checked against it.', url: `${GOV}plumbing-codes-and-standards` },
+    { name: 'Alberta STANDATA bulletins, interpretations and variances', inForce: 'With the 2023 code', standing: 'not-read', note: 'These can change how an article applies.', url: `${GOV}building-standata` },
+    { name: 'City zoning, lot grading and other bylaws', inForce: '', standing: 'not-read', note: 'Nothing is checked against them.', url: '' },
+  ];
+
+  const Pack = { id: 'ab-part9', name: 'Alberta, new Part 9 homes', editions: [NBC.edition, CEC.edition], RULES, NOT_ASSESSED, JURISDICTIONS, SOURCES, CHECKED };
   if (typeof module !== 'undefined' && module.exports) module.exports = Pack;
   else root.RulesAB = Pack;
 })(this);
