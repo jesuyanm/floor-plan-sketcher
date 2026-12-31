@@ -197,7 +197,8 @@
      `below` is the floor underneath, { elements, climb, slab }, for headroom over its stairs. Returns [{ text, at }]. */
   function warnings(elements, { usual = W.DEFAULT, describe, len, below, climb, drop, electric, facts }) {
     // a walled-off space answers for its own ground before the room around it does
-    const rooms = elements.filter((e) => e.type === 'room' && (!e.zone || e.space)).sort((a, b) => !!b.space - !!a.space)
+    // the smallest first, so a closet drawn inside a floor's outline is the closet
+    const rooms = elements.filter((e) => e.type === 'room' && (!e.zone || e.space)).sort((a, b) => !!b.space - !!a.space || G.polygonArea(M.ring(a)) - G.polygonArea(M.ring(b)))
       .map((r) => ({ ring: M.ring(r), name: r.label || '', use: r.use || '', id: r.id }));
     const things = elements.flatMap((el) => {
       if (OPENINGS.includes(el.type) || !el.c) return [];
@@ -356,7 +357,7 @@
     }
     // outlets and alarms are checked once any are drawn, or when asked for
     const E = need('./electric.js', 'Electric');
-    if (electric === true || (electric !== false && elements.some(E.is))) E.check(elements, { rooms, wet, len, warn, roomOf, stairs: St.is, facts });
+    if (electric === true || (electric !== false && elements.some(E.is))) E.check(elements, { rooms, wet, len, warn, roomOf, stairs: St.is, usual, facts });
     return out.filter((w, i) => out.findIndex((o) => o.text === w.text && G.dist(o.at, w.at) < 0.3) === i);
   }
 

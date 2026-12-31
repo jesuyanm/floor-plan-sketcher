@@ -8,13 +8,14 @@
   const Analysis = need('./analysis.js', 'Analysis');
   const Rules = need('./rules.js', 'Rules');
   const Electric = need('./electric.js', 'Electric');
+  const Design = need('./design.js', 'Design');
 
-  const MODULES = [['lighting', 'Lighting layout', false], ['outlets', 'Electrical outlets', true], ['controls', 'Switches and controls', true], ['alarms', 'Smoke and CO alarms', true],
-    ['network', 'Networking and low voltage', false], ['services', 'Plumbing and mechanical', false], ['code', 'Building code review', true], ['space', 'Space efficiency', true]];
-  const MODES = { audit: 'Audit and optimize', complete: 'Complete missing components', redesign: 'Redesign the chosen system' };
-  const PROFILES = { code: 'Code minimum', budget: 'Budget residential', balanced: 'Balanced residential', premium: 'Premium or show home', luxury: 'Luxury residential', custom: 'My own preferences' };
-  const LEVELS = { required: 'Required', recommended: 'Recommended', optional: 'Optional', verify: 'Needs confirming' };
-  const RANK = { code: 0, alarms: 0, outlets: 1, controls: 1, space: 5 };
+  const MODULES = [['alarms', 'Smoke and CO alarms', true], ['outlets', 'Electrical outlets', true], ['lighting', 'Lighting', true], ['controls', 'Switches', true],
+    ['code', 'Building code review', true], ['space', 'Space', true], ['network', 'Networking and low voltage', false], ['services', 'Plumbing and mechanical', false]];
+  const MODES = { audit: 'Improve what I have', complete: 'Only add what is missing', redesign: 'Redesign the chosen systems' };
+  const PROFILES = Design.TIERS;
+  const LEVELS = { required: 'Required', code: 'Likely required by code (not verified)', recommended: 'Recommended', optional: 'Optional', verify: 'Needs confirming' };
+  const RANK = { code: 0, alarms: 0, outlets: 1, lighting: 2, controls: 3, space: 5 };
   // what holds the house up or shapes it: never changed along with other things
   const BUILDING = ['wall', 'room', 'curve', 'door', 'sliding', 'opening', 'window', 'column', 'stairs', 'lift', 'floorover'];
   const STAIR = /^(lstairs|winder)$/;
@@ -25,7 +26,7 @@
     const d = data && typeof data === 'object' ? data : {}, facts = d.facts || {};
     const answer = (v) => (v === 'yes' || v === 'no' ? v : 'unknown');
     return {
-      profile: PROFILES[d.profile] ? d.profile : 'balanced', mode: MODES[d.mode] ? d.mode : 'audit',
+      profile: PROFILES[d.profile] ? d.profile : { code: 'budget', luxury: 'premium' }[d.profile] || 'balanced', mode: MODES[d.mode] ? d.mode : 'audit',
       facts: { fuel: answer(facts.fuel), garage: answer(facts.garage), suite: answer(facts.suite) },
       permitDate: /^\d{4}-\d{2}-\d{2}$/.test(d.permitDate) ? d.permitDate : '',
       rejected: Array.isArray(d.rejected) ? d.rejected.filter((k) => typeof k === 'string').slice(0, 500) : [],
@@ -43,6 +44,9 @@
   const plain = (el) => { const { design, ...rest } = el; return rest; };
   const touches = (a, ring) => [a.a, a.b].some((p) => p && M.distanceToEdges(p, ring, true) < 0.25);
 
+  const marks = new WeakMap();
+  const written = (elements) => marks.get(elements) || marks.set(elements, hash(JSON.stringify(elements.map(plain)))).get(elements);
+
   /* Everything that advice about a room rests on: the room, what is in it and on its walls, the floors above and
      below, what is known of the house and which code applies. With no room, or for the building itself, the floor. */
   function context(floors, floorId, roomId, design, target) {
@@ -54,8 +58,10 @@
       const ring = M.ring(room);
       here = floor.elements.filter((e) => e === room || e.id === target || (e.c && e.type !== 'room' && G.pointInPolygon(e.c, ring)) || (e.a && touches(e, ring)));
     }
-    const beside = [floors[i - 1], floors[i + 1]].map((f) => (f ? [f.height, f.slab || 0, f.elements.map(plain)] : null));
-    return hash(JSON.stringify([floor.height, floor.slab || 0, here.map(plain), beside, design.facts, design.permitDate, Rules.pack.editions]));
+    // a whole floor is written out once, however many suggestions rest on it
+    const beside = [floors[i - 1], floors[i + 1]].map((f) => (f ? [f.height, f.slab || 0, written(f.elements)] : null));
+    const own = here === floor.elements ? written(here) : hash(JSON.stringify(here.map(plain)));
+    return hash(JSON.stringify([floor.height, floor.slab || 0, own, beside, design.facts, design.permitDate, Rules.pack.editions]));
   }
 
   /* ---------- what to suggest ---------- */
@@ -79,9 +85,40 @@
 
   const outletPiece = (el) => ({ ...el, style: 'gfci', gfci: 'yes', lift: Electric.height(el), ...(el.item ? { item: 'GFCI outlet' } : {}) });
 
-  /* Proposals for what the findings can be put right with today. Returns { list, withheld, note }. */
-  function propose(floors, findings, design) {
-    if (design.mode === 'redesign') return { list: [], withheld: 0, note: 'No module can draw a complete alternative layout yet. Each gains it in its own phase.' };
+  const WORDS = {
+    lighting: { gap: 'This room needs more light, or light in the right place.', why: 'So you can see what you are doing, without dark corners.', pros: 'Comfortable, even light where it is used.', cons: 'More fittings to buy, wire and keep clean. Recessed lights need room above the ceiling and careful air sealing under an attic.' },
+    controls: { gap: 'Its lights have no switch where you would reach for one.', why: 'You should never cross a dark room to turn a light on.', pros: 'Lights are worked from the way in.', cons: 'Every extra switch adds wire and labour.' },
+    outlets: { gap: 'Outlets are missing for the walls, counters or appliances here.', why: 'Avoids extension cords and keeps water and power apart.', pros: 'Power where furniture and appliances go.', cons: 'Every outlet adds cost, and each one in an outside wall has to be sealed.' },
+    alarms: { gap: 'An alarm is missing where people sleep or on this storey.', why: 'An alarm is what wakes you in a fire or a gas leak.', pros: 'Early warning.', cons: 'Needs power, testing and replacement about every ten years.' },
+  };
+  const joined = (list) => (list && list.length ? `${list.join('; ')}.` : '');
+
+  /* The layouts drawn by the design modules, worded as suggestions. */
+  function layouts(floors, findings, design, opts) {
+    const got = Design.packages(floors, { usual: opts.usual, prefs: opts.prefs, tier: design.profile, mode: design.mode, facts: design.facts, systems: opts.systems, floors: opts.floors });
+    return got.map((p) => {
+      const words = WORDS[p.module];
+      const faults = findings.filter((f) => f.module === p.module && f.floor === p.floor && f.room === p.room && (f.result === 'possible' || f.result === 'violation'));
+      const moving = p.ops.every((o) => o.op === 'move');
+      const coded = !moving && (faults.length > 0 || p.module === 'alarms');
+      const level = coded ? 'code' : p.room ? 'recommended' : 'optional';
+      const why = joined(p.why);
+      return {
+        key: p.key, kind: 'layout', module: p.module, floor: p.floor, room: p.room, roomName: p.roomName, floorName: p.floorName, at: p.at, target: null, finding: faults.length ? faults[0].key : '',
+        level, title: p.title, gap: moving ? 'A switch is awkward to reach where it is.' : words.gap, change: p.change,
+        why: why ? `${why.charAt(0).toUpperCase()}${why.slice(1)} ${words.why}` : words.why, pros: words.pros, cons: words.cons,
+        exists: faults.length ? faults.slice(0, 2).map((f) => f.text).join(' ') : p.luxWanted ? `About ${p.luxBefore} lux now; ${p.luxWanted} is usually wanted; about ${p.luxAfter} after.` : moving ? 'The switch is behind the door.' : 'None drawn yet.',
+        basis: { rule: coded ? (p.module === 'alarms' ? 'Alarm placement' : 'Outlet and switch checks') : 'Design practice', status: coded ? 'unverified' : 'guideline', article: '',
+          source: coded ? 'Unverified summary of the code; confirm with your electrician or inspector.' : 'Common residential design practice.' },
+        assumptions: p.assumptions, provisional: coded, arch: false, locked: p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked), statement: false, redo: !!p.redo,
+        cost: p.cost ? `About $${p.cost.toLocaleString('en-CA')} installed, from rough allowances you can change. Not a quote.` : 'No new fittings.', costValue: p.cost,
+        energy: p.watts ? `${p.watts} W of LED light, about ${p.kwh} kWh a year at usual hours.` : 'No change worth counting.', watts: p.watts, kwh: p.kwh, ops: p.ops, count: p.count,
+        fp: context(floors, p.floor, p.room, design, null),
+      };
+    });
+  }
+
+  function propose(floors, findings, design, opts = {}) {
     const all = new Map();
     const push = (finding, kind, target, more) => {
       const el = find(floors, finding.floor, target), key = `${finding.module}:${kind}:${target}`;
@@ -121,6 +158,7 @@
           why: 'It would be counted and bought twice.', pros: 'Correct quantities.', cons: 'None, unless two were meant side by side.', ops: [{ op: 'remove', floor: f.floor, id: f.ids[0] }] });
       }
     }
+    for (const p of layouts(floors, findings, design, opts)) all.set(p.key, p); // beside the fixes, the layouts
     const rejected = new Set(design.rejected);
     let list = [...all.values()].filter((p) => !rejected.has(p.key));
     let withheld = 0;
@@ -129,7 +167,6 @@
       withheld = list.length - keep.length;
       list = keep;
     }
-    if (design.profile === 'code') list = list.filter((p) => p.basis.status !== 'guideline');
     list.sort((a, b) => (RANK[a.module] ?? 3) - (RANK[b.module] ?? 3));
     for (const [a, b] of clashes(list)) {
       a.conflicts = [...(a.conflicts || []), b.key];
@@ -163,7 +200,17 @@
       const at = floor.elements.findIndex((e) => e.id === o.id);
       if (o.op !== 'add' && at < 0) throw new Error('that piece is gone');
       const list = floor.elements.slice();
-      if (o.op === 'add') list.push({ ...clone(o.element), layer: o.element.layer || floor.active || (floor.layers[0] || {}).id });
+      if (o.op === 'add') {
+        // lights and electrical pieces go on layers of their own, made when first needed
+        const { layerName, ...element } = clone(o.element);
+        let layer = element.layer;
+        if (layerName) {
+          let named = (floor.layers || []).find((l) => l.name === layerName);
+          if (!named) { named = { id: `layer-${layerName.toLowerCase()}-${floor.id}`, name: layerName, visible: true, locked: false, opacity: 1 }; floor.layers = [...(floor.layers || []), named]; }
+          layer = named.id;
+        }
+        list.push({ ...element, layer: layer || floor.active || ((floor.layers || [])[0] || {}).id });
+      }
       else if (o.op === 'remove') list.splice(at, 1);
       else if (o.op === 'replace') list[at] = { ...clone(o.element), id: o.id, layer: list[at].layer };
       else if (o.op === 'move') list[at] = { ...list[at], ...clone(o.to) };
@@ -175,7 +222,9 @@
   }
 
   const lockedBy = (floors, p) => p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked);
+  // what a change must not bring about; comfort ideas do not stop it
   const FAULTS = ['violation', 'possible', 'recommendation', 'professional'];
+  const COMFORT = ['light-none', 'light-low', 'switch-none'];
 
   /* Carries out proposals together. `bulk` is for "accept all": building changes, locked pieces, statements
      about the house and either-or choices are left out, to be approved one at a time. Nothing is applied if any proposal is out of date,
@@ -186,6 +235,7 @@
       const why = bulk && p.arch ? 'changes the building: approve it on its own'
         : bulk && p.statement ? 'a statement about your house: confirm it on its own'
           : bulk && p.conflicts ? 'one of two answers: choose it on its own'
+          : bulk && p.redo ? 'it takes out what you drew: approve it on its own'
           : lockedBy(floors, p) && (bulk || !allowLocked) ? 'the piece is locked: approve it on its own' : '';
       if (why) skipped.push({ key: p.key, why });
       return !why;
@@ -200,7 +250,7 @@
     let next;
     try { next = carry(floors, ops); } catch (error) { return no(`Could not apply: ${error.message}.`); }
     const before = new Set(Rules.evaluate(floors, design, evaluate).filter((f) => FAULTS.includes(f.result)).map((f) => f.key));
-    const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !before.has(f.key));
+    const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !COMFORT.includes(f.rule) && !before.has(f.key));
     if (added.length && !(allowNew && !bulk)) return no('This would cause a new problem.', { added });
     return { ok: true, floors: stamp(floors, next, chosen, design), applied: chosen.map((p) => p.key), skipped, added };
   }

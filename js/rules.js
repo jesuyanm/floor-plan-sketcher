@@ -10,6 +10,7 @@
   const Efficiency = need('./efficiency.js', 'Efficiency');
   const Analysis = need('./analysis.js', 'Analysis');
   const Pack = need('./rules-ab.js', 'RulesAB');
+  const Design = need('./design.js', 'Design');
 
   const RESULTS = { violation: 'Code violation', possible: 'Possible code issue (not verified)', recommendation: 'Design recommendation', professional: 'Needs professional review',
     missing: 'Missing information', passed: 'Passed', meets: 'Meets our unverified check', 'not-applicable': 'Not applicable', 'not-assessed': 'Not yet assessed' };
@@ -38,10 +39,10 @@
   }
 
   /* Everything found on one floor, and for each rule with nothing found, why that is. */
-  function onFloor(floor, model, design, { describe: name = describe, len = metres } = {}) {
+  function onFloor(floors, floor, model, design, { describe: name = describe, len = metres } = {}) {
     const found = [...Checks.warnings(floor.elements, {
       usual: model.usual, describe: name, len, below: floor.below, climb: floor.climb, drop: floor.drop, electric: true, facts: design.facts,
-    }), ...duplicates(floor)];
+    }), ...duplicates(floor), ...Design.audit(floors, floor.index, model.usual)];
     const out = [], hit = new Set();
     for (const w of found) {
       const rule = byId.get(w.rule);
@@ -80,7 +81,7 @@
     const model = Analysis.build(floors, { usual: opts.usual });
     const out = [];
     for (const floor of model.floors) {
-      out.push(...onFloor(floor, model, design, opts));
+      out.push(...onFloor(floors, floor, model, design, opts));
       yield floor.id;
     }
     out.push(...wishes(floors, opts.preset, model.usual, opts.len || metres));

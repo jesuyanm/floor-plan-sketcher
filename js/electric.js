@@ -6,12 +6,11 @@
   'use strict';
   const need = (file, name) => (typeof require === 'function' && typeof module !== 'undefined' ? require(file) : root[name]);
   const G = need('./geometry.js', 'Geo');
+  const S = need('./spatial.js', 'Spatial'); // measured on the finished faces of walls, not their centre lines
 
   const RECEPTACLE = /^(outlet|outlet2|gfci|flooroutlet)$/, GFCI = /^gfci$/, SWITCH = /^(switch|switch3|dimmer)$/;
   const ALL = /^(outlet|outlet2|gfci|flooroutlet|outlet240|switch|switch3|dimmer|datajack|tvjack|smoke|codetector|panel|router|netcabinet|accesspoint)$/;
   const HEIGHT = { outlet: 0.3, outlet2: 0.3, gfci: 1.1, flooroutlet: 0, outlet240: 0.3 };
-  const BASE = /^(kbase|ksink|kcorner|basecab|drawerbase|sinkbase|doublesink|hobbase)$/;
-  const SINK = /^(ksink|sinkbase|doublesink|drainsink|laundrysink|lsink|builtinvanity|builtinvanityl|floatvanity|cornervanity|vanitytower|legvanity|roundvanity|slabvanity|vanity|drawervanity)$|^(basin|pedestal|cornersink)/;
   const ISLAND = /^(kisland|shakerisland|island|turnisland)$/;
   const BUILT_IN = /^(kbase|ksink|kcorner|krange|ktower|kpantry|kfridge|kunit|basecab|cornercab|drawerbase|sinkbase|hobbase|doublesink|pantry|larder4|openlarder|larderwall|pantrywall|ovenwall|oventower|fridgesurround|builtinshelves|closetlit|mirrorrobe)$/;
   const DRYER = /^(dryer|washstack|washtower|washpair|washpedestal|washcentre|dryertop)$/;
@@ -81,20 +80,21 @@
   /* `rooms` are { ring, name, use }; `warn(text, at, room, level, fix, rule, ids)`; `len(m)` writes a length;
      `stairs(el)` tells a staircase; `facts` is what is known of the house: fuel and garage, each yes, no or unknown.
      A piece only counts for the room it is in: nothing through a wall does. */
-  function check(elements, { rooms, wet, len, warn, roomOf, stairs, facts = {} }) {
+  function check(elements, { rooms, wet, len, warn, roomOf, stairs, usual, facts = {} }) {
     const things = elements.filter((e) => e.c);
     const openings = elements.filter((e) => ['door', 'sliding', 'opening'].includes(e.type) && e.a && e.b);
     const inRoom = (r, list) => list.filter((e) => roomOf(e.c, rooms) === r);
     const outlets = things.filter((e) => RECEPTACLE.test(style(e)));
     const power = things.filter((e) => style(e) === 'outlet240');
     const switches = things.filter((e) => SWITCH.test(style(e)));
-    const isSink = (e) => e.type === 'sink' || SINK.test(style(e));
+    const isSink = S.isSink;
     const isBath = (e) => e.type === 'bath' || e.type === 'shower';
     const sinks = things.filter(isSink), baths = things.filter(isBath);
     const named = (r, words) => words.test(r.use || r.name); // a chosen use answers before the name
     const holds = (r, test) => inRoom(r, things).some(test);
     const bathroom = (r) => (r.use ? r.use === 'bathroom' : wet.includes(r) || named(r, /bath|powder|ensuite|washroom|\bwc\b/i));
-    const closet = (r) => named(r, /closet|pantry|w\.?i\.?c\b|storage/i);
+    // an unnamed space under 1.5 square metres is a cupboard, not a room to plug things in
+    const closet = (r) => named(r, /closet|pantry|w\.?i\.?c\b|storage/i) || (!r.use && !r.name && G.polygonArea(r.ring) < 1.5);
     const hall = (r) => named(r, /hall|corridor/i);
     const garage = (r) => named(r, /garage/i);
     const laundry = (r) => named(r, /laundry/i) && !named(r, /closet/i);
@@ -115,15 +115,12 @@
         const cars = Math.max(1, inRoom(r, things).filter((e) => /^(car|truck|suv|van|golfcart)$/.test(style(e))).length);
         if (inRoom(r, outlets).length < cars) say('outlet-garage', `a garage needs an outlet for each car space (${cars}).`, G.centroid(r.ring));
       } else if (!bathroom(r) && !closet(r) && !outdoors(r) && !named(r, /stair|mechanical|furnace/i) && !laundry(r)) {
-        const built = inRoom(r, things).filter((e) => BUILT_IN.test(style(e)) || ['counter', 'wardrobe', 'fridge', 'stove'].includes(e.type));
-        const w = walk(r.ring, openings, built), marks = own.map((o) => w.where(o.c)).filter((s) => s !== null && s !== false);
-        const stretches = w.free || [[0, w.total]];
-        for (const [a, b] of stretches) {
-          if (b - a < 0.9) continue;
-          const mine = marks.map((s) => (s < a ? s + w.total : s)).filter((s) => s >= a - 0.05 && s <= b + 0.05);
-          const far = furthest(a, b, mine, !w.free);
-          if (far.d <= 1.82) continue;
-          say('outlet-wall', mine.length ? `part of this wall is more than 6′ (1.8 m) from an outlet. Add one near here.` : `this stretch of wall (${len(b - a)}) has no outlet. Walls 3′ (900 mm) or wider need one.`, inwards(r, w.at(far.s)));
+        for (const run of S.runs(r, rooms, elements, usual)) {
+          if (run.length < 0.9) continue;
+          const mine = own.map((o) => S.along(run, o.c)).filter((m) => m !== null);
+          const far = S.furthest(run, mine);
+          if (mine.length && far.d <= 1.82) continue;
+          say('outlet-wall', mine.length ? `part of this wall is more than 6′ (1.8 m) from an outlet. Add one near here.` : `this stretch of wall (${len(run.length)}) has no outlet. Walls 3′ (900 mm) or wider need one.`, G.add(far.p, G.mul(far.p.n, 0.2)));
         }
       }
       if (laundry(r) && inRoom(r, outlets).length < 2) say('outlet-laundry', 'a laundry room needs an outlet for the washer and at least one more.', G.centroid(r.ring));
@@ -137,7 +134,7 @@
         }
       }
       // counters: nowhere along one more than 900 mm from an outlet above it
-      const counters = inRoom(r, things).filter((e) => (BASE.test(style(e)) || e.type === 'counter') && !ISLAND.test(style(e)) && !bathroom(r) && !laundry(r));
+      const counters = inRoom(r, things).filter((e) => S.isCounter(e) && !ISLAND.test(style(e)) && !bathroom(r) && !laundry(r));
       const above = inRoom(r, outlets).filter((o) => height(o) >= 0.9 && height(o) <= 1.5);
       for (const c of counters.filter((e) => !isSink(e))) {
         const n = Math.max(1, Math.round(c.w / 0.2)), bare = Array.from({ length: n }, (_, i) => local(c, -c.w / 2 + (c.w * (i + 0.5)) / n, -c.h / 2))
@@ -192,9 +189,9 @@
     const garaged = facts.garage === 'yes' || rooms.some(garage), needsCo = facts.fuel === 'yes' || garaged;
     const noCo = facts.fuel === 'no' && facts.garage === 'no' && !garaged;
     for (const r of beds) {
-      const mid = G.centroid(r.ring), inside = (e) => roomOf(e.c, rooms) === r;
+      const mid = S.heart(r, rooms), inside = (e) => roomOf(e.c, rooms) === r;
       if (!smoke.some(inside)) say('smoke-bedroom', 'every bedroom needs a smoke alarm.', mid);
-      const doors = openings.filter((o) => r.ring.some((a, i) => onEdge(G.mid(o.a, o.b), a, r.ring[(i + 1) % r.ring.length]).d <= 0.25)).map((o) => G.mid(o.a, o.b));
+      const doors = S.doorways(r, rooms, elements, usual).map((w) => w.mid);
       if (noCo || co.some((e) => inside(e) || doors.some((d) => G.dist(e.c, d) <= 5))) continue;
       const at = G.add(mid, { x: 0.25, y: 0 }), none = `no carbon monoxide alarm in this bedroom or within 16′ (5 m) of its door.`;
       if (needsCo) say('co-bedroom', none, at);

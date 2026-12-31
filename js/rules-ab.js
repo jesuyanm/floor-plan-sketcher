@@ -70,15 +70,18 @@
     alarm('co-bedroom', 'Carbon monoxide alarms for sleeping rooms', 'An alarm in the bedroom or within 5 m of its door, when the house burns fuel or has an attached garage.', { has: rooms('bedroom'), inputs: ['fuel', 'garage'] }),
 
     tidy('outlets')('duplicate-device', 'No device drawn twice', 'Two devices of one kind within 5 cm.', { has: any(is(/^(outlet|outlet2|gfci|outlet240|switch|switch3|dimmer|smoke|codetector|datajack|tvjack)$/)) }),
+    tidy('lighting')('light-none', 'Every room has a light', 'A light fitting inside the room.', { has: (floor) => floor.rooms.length > 0 }),
+    tidy('lighting')('light-low', 'Light levels suit what the room is for', 'Estimated average light on a surface 0.8 m up, against a usual design level.', { has: (floor) => floor.rooms.length > 0 }),
+    tidy('controls')('switch-none', 'Lit rooms have a switch', 'A switch inside a room that has lights and a doorway.', { has: (floor) => floor.rooms.length > 0 }),
   ];
 
   /* What the assistant does not look at yet, said rather than left out. */
   const NOT_ASSESSED = [
     ['code', 'Room sizes, ceiling heights and hallway widths'], ['code', 'Bedroom escape windows and basement exits'], ['code', 'Handrails, glazing safety and ventilation'],
     ['code', 'Fire separations, garage separation and structure'], ['code', 'Energy efficiency, plumbing code, zoning and site'],
-    ['outlets', 'Exterior outlets, arc-fault protection, dedicated circuits, EV charging and service capacity'], ['controls', 'Switches at room entrances and which lights each one controls'],
-    ['alarms', 'Hallway and sleeping-area alarm placement, interconnection, power and secondary suites'], ['space', 'Storage capacity, kitchen work zones and closet layout'],
-    ['lighting', 'Lighting layout and light levels'], ['network', 'Networking and low voltage'], ['services', 'Plumbing and mechanical coordination'],
+    ['outlets', 'Arc-fault protection, circuits, wire sizing, EV charging and service capacity'], ['controls', 'Wiring of switch circuits'],
+    ['alarms', 'Alarm interconnection, power supply and secondary suites'], ['space', 'Storage capacity, kitchen work zones and closet layout'],
+    ['lighting', 'Glare, colour rendering and daylight'], ['network', 'Networking and low voltage'], ['services', 'Plumbing and mechanical coordination'],
   ];
 
   const Pack = { id: 'ab-part9', name: 'Alberta, new Part 9 homes', editions: [NBC.edition, CEC.edition], RULES, NOT_ASSESSED };
