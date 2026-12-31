@@ -17,11 +17,11 @@
   const TIERS = { budget: 'Economical', balanced: 'Balanced', premium: 'Premium' };
   // rough allowances for a fitting installed, in dollars: placeholders to replace with real quotes, never a price
   const COSTS = { recessed: 130, flush: 110, pendant: 220, island: 380, chandelier: 500, under: 150, vanity: 180, sconce: 170, panel: 160, track: 220, flood: 150, lamp: 90, tablelamp: 60,
-    switch: 70, switch3: 110, dimmer: 110, outlet: 80, outlet2: 100, gfci: 120, outlet240: 300, flooroutlet: 250, smoke: 90, codetector: 130 };
+    switch: 70, switch3: 110, dimmer: 110, smart: 190, sensor: 140, outlet: 80, outlet2: 100, gfci: 120, outlet240: 300, flooroutlet: 250, smoke: 90, codetector: 130 };
   const SYSTEMS = { lighting: 'Lighting', controls: 'Switches', outlets: 'Outlets', alarms: 'Alarms' };
   const OF = { lighting: (e) => !!Lighting.spec(e) && !['lamp', 'tablelamp'].includes(Lighting.spec(e).kind), controls: (e) => /^(switch|switch3|dimmer)$/.test(e.style || ''),
     outlets: (e) => /^(outlet|outlet2|gfci|outlet240|flooroutlet)$/.test(e.style || ''), alarms: (e) => Alarms.isSmoke(e) || Alarms.isCo(e) };
-  const costOf = (e, costs) => { const spec = Lighting.spec(e), key = spec ? spec.kind : e.style; return costs[key] ?? COSTS[key] ?? 0; };
+  const costOf = (e, costs) => { const spec = Lighting.spec(e), key = spec ? spec.kind : e.smart ? 'smart' : e.sensor ? 'sensor' : e.dim ? 'dimmer' : e.style; return costs[key] ?? COSTS[key] ?? 0; };
 
   const nameOf = (room, i) => room.name || (room.use ? Analysis.USES[room.use] : room.open ? 'Open area' : `Room ${i + 1}`);
 
@@ -214,10 +214,27 @@
       if (wanted('controls')) {
         for (const space of s.spaces) {
           const items = base.filter(inSpace(s, space));
-          const ctx = { room: space.room, rooms: s.rooms, elements: base, usual: s.usual, use: space.use, tier, items, planned, runs: space.runs, ways: space.ways };
+          // the primary bedroom is the one so named, or else the largest
+          const beds = s.spaces.filter((x) => x.use === 'bedroom');
+          const primary = space.use === 'bedroom' && (beds.some((x) => /primary|master/i.test(x.name)) ? /primary|master/i.test(space.name) : beds.every((x) => x.pts.length <= space.pts.length));
+          const ctx = { room: space.room, rooms: s.rooms, elements: base, usual: s.usual, use: space.use, tier, items, planned, runs: space.runs, ways: space.ways, prefs, primary };
           const got = Controls.layout(ctx);
-          planned.push(...got.add);
-          push('controls', space, got.add, { card: { why: got.why }, assumptions: got.notes });
+          // the card adds standard switches; an upgrade is offered beside them, on only if it was asked for
+          const swaps = {}, kinds = new Set();
+          let extra = 0;
+          const plain = got.add.map(({ upgrade, ...piece }) => {
+            if (!upgrade) return piece;
+            const better = Controls.upgraded(piece, upgrade);
+            swaps[piece.id] = { off: piece, on: better };
+            kinds.add({ dimmer: 'a dimmer', smart: 'a smart switch', sensor: 'an occupancy sensor' }[upgrade]);
+            extra += costOf(better, costs) - costOf(piece, costs);
+            return piece;
+          });
+          planned.push(...plain);
+          const upgrade = kinds.size ? { label: `${[...kinds].join(' and ')} in place of the standard switch`, cost: extra, chosen: !!prefs.controls && prefs.controls !== 'standard', swaps } : null;
+          // the code asks for a wall switch in these rooms; dimming is never part of that
+          const asked = ['kitchen', 'bedroom', 'living', 'dining', 'bathroom', 'hall', 'laundry', 'mechanical'].includes(space.use);
+          push('controls', space, plain, { card: { why: got.why, upgrade, required: asked ? 'A wall switch for a light in this room (NBC Alberta 9.34.2.2). The rest is convenience.' : '' }, assumptions: got.notes });
           if (mode === 'audit') {
             for (const m of Controls.moves(ctx)) {
               push('controls', space, [], { key: `controls:move:${m.el.id}`, title: `${space.name}: move a switch`, change: 'Move the switch to the handle side of the door.', at: m.el.c,

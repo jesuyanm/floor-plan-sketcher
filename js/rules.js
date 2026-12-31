@@ -10,14 +10,16 @@
   const Efficiency = need('./efficiency.js', 'Efficiency');
   const Analysis = need('./analysis.js', 'Analysis');
   const Pack = need('./rules-ab.js', 'RulesAB');
+  const Codecheck = need('./codecheck.js', 'Codecheck');
   const Design = need('./design.js', 'Design');
 
-  const RESULTS = { violation: 'Code violation', possible: 'Possible code issue (not verified)', recommendation: 'Design recommendation', professional: 'Needs professional review',
-    missing: 'Missing information', passed: 'Passed', meets: 'Meets our unverified check', 'not-applicable': 'Not applicable', 'not-assessed': 'Not yet assessed' };
+  const RESULTS = { violation: 'Does not meet the code, as drawn', possible: 'Possible code issue (not verified)', recommendation: 'Design recommendation', professional: 'Needs professional review',
+    missing: 'Missing information', passed: 'Nothing found by a verified check', meets: 'Meets our unverified check', 'not-applicable': 'Not applicable', 'not-assessed': 'Not yet assessed' };
   const CATEGORIES = { verified: 'Verified requirement', unverified: 'Unverified code guidance', design: 'Design recommendation', preference: 'Personal preference', professional: 'Professional review' };
   const FACTS = { fuel: 'whether the house has fuel-burning equipment', garage: 'whether there is an attached garage' };
   const CATEGORY = { verified: 'verified', unverified: 'unverified', guideline: 'design', professional: 'professional' };
   const FAULT = { verified: 'violation', unverified: 'possible', guideline: 'recommendation', professional: 'professional' };
+  const HOUSE = ['smoke-wiring', 'garage-separation', 'suite-separation', 'limiting-distance', 'foundation', 'energy-windows', 'energy-insulation', 'ventilation-fan'];
   const DEVICE = /^(outlet|outlet2|gfci|outlet240|switch|switch3|dimmer|smoke|codetector|datajack|tvjack)$/;
 
   const byId = new Map(Pack.RULES.map((r) => [r.id, r]));
@@ -38,32 +40,36 @@
     });
   }
 
+  // the plan marks these too, but here the fuller check speaks for them
+  const COVERED = ['stair-geometry', 'platform-guard'];
+
   /* Everything found on one floor, and for each rule with nothing found, why that is. */
   function onFloor(floors, floor, model, design, { describe: name = describe, len = metres } = {}) {
+    const ground = Math.max(0, floors.findIndex((f) => f.id === Codecheck.GROUND));
     const found = [...Checks.warnings(floor.elements, {
       usual: model.usual, describe: name, len, below: floor.below, climb: floor.climb, drop: floor.drop, electric: true, facts: design.facts,
-    }), ...duplicates(floor), ...Design.audit(floors, floor.index, model.usual)];
+    }).filter((w) => !COVERED.includes(w.rule)), ...Codecheck.onFloor(floors, floor, model, design.facts, ground), ...duplicates(floor), ...Design.audit(floors, floor.index, model.usual)];
     const out = [], hit = new Set();
     for (const w of found) {
       const rule = byId.get(w.rule);
       if (!rule) continue;
       hit.add(rule.id);
       const room = w.room || (Analysis.roomAt(floor.rooms, w.at) || {}).id || null;
-      const result = w.level === 'info' ? 'missing' : early(rule, design) ? 'professional' : w.level === 'tip' && rule.status !== 'guideline' ? 'recommendation' : FAULT[rule.status];
+      const result = w.level === 'info' ? 'missing' : early(rule, design) ? 'professional' : w.as ? w.as : w.level === 'tip' && rule.status !== 'guideline' ? 'recommendation' : FAULT[rule.status];
       const finding = { rule: rule.id, module: rule.module, category: result === 'recommendation' ? 'design' : CATEGORY[rule.status], result,
         text: w.text, at: w.at, floor: floor.id, room, ids: w.ids || [], ...(w.fix ? { fix: w.fix } : {}) };
       finding.key = keyOf(finding);
       out.push(finding);
     }
     for (const rule of Pack.RULES) {
-      if (hit.has(rule.id)) continue;
+      if (hit.has(rule.id) || HOUSE.includes(rule.id)) continue;
       const lacking = rule.inputs.filter((k) => design.facts[k] === 'unknown');
       let result, text;
       if (!rule.has(floor)) { result = 'not-applicable'; text = `${rule.title}: nothing of this kind is drawn on this floor.`; }
       else if (rule.partial) { result = 'not-assessed'; text = `${rule.title}: ${rule.partial}`; }
       else if (lacking.length === rule.inputs.length && lacking.length) { result = 'missing'; text = `${rule.title}: say ${lacking.map((k) => FACTS[k]).join(' and ')}.`; }
       else if (early(rule, design)) { result = 'professional'; text = `${rule.title}: the permit date is before this edition.`; }
-      else { result = rule.status === 'unverified' ? 'meets' : 'passed'; text = `${rule.title}: nothing found.`; }
+      else { result = rule.status === 'unverified' ? 'meets' : 'passed'; text = `${rule.title}: nothing found.${rule.caveat ? ` ${rule.caveat}` : ''}`; }
       out.push({ rule: rule.id, module: rule.module, category: CATEGORY[rule.status], result, text, at: null, floor: floor.id, room: null, ids: [], key: `${rule.id}|${floor.id}|` });
     }
     return out;
@@ -85,6 +91,11 @@
       yield floor.id;
     }
     out.push(...wishes(floors, opts.preset, model.usual, opts.len || metres));
+    // said once for the whole house
+    for (const w of Codecheck.building(model, design.facts)) {
+      const rule = byId.get(w.rule), result = early(rule, design) ? 'professional' : w.as;
+      out.push({ rule: w.rule, module: rule.module, category: CATEGORY[rule.status], result, text: w.text, at: null, floor: null, room: null, ids: [], key: `${w.rule}|house` });
+    }
     for (const [module, text] of Pack.NOT_ASSESSED) out.push({ rule: 'not-assessed', module, category: 'professional', result: 'not-assessed', text, at: null, floor: null, room: null, ids: [], key: `not-assessed|${text}` });
     return out;
   }
@@ -96,7 +107,31 @@
     return step.value;
   }
 
-  const Rules = { RESULTS, CATEGORIES, get: (id) => byId.get(id), list: () => Pack.RULES, pack: Pack, steps, evaluate, keyOf };
+  /* The findings arranged for printing: verified, unverified, unknown and unchecked are never mixed. */
+  function report(findings, floorName = () => '') {
+    const rows = (result) => {
+      const same = new Map();
+      for (const f of findings.filter((x) => x.result === result)) {
+        const rule = byId.get(f.rule), where = f.floor ? floorName(f.floor) : 'Whole house';
+        const key = `${where}|${f.text}`, row = same.get(key);
+        if (row) row.places += 1;
+        else same.set(key, { where, text: f.text, article: rule && rule.status === 'verified' ? rule.article : '', places: 1 });
+      }
+      return [...same.values()];
+    };
+    const sections = [['violation', 'Does not meet a verified requirement, as drawn'], ['possible', 'Possible issues from unverified guidance'],
+      ['missing', 'Missing information'], ['professional', 'Needs a person to check'], ['recommendation', 'Design recommendations (not code)']]
+      .map(([result, title]) => ({ result, title, rows: rows(result) }));
+    // a verified rule is listed as clean only when it found nothing anywhere and applied somewhere
+    const clean = Pack.RULES.filter((r) => {
+      const mine = findings.filter((f) => f.rule === r.id && f.result !== 'not-applicable');
+      return r.status === 'verified' && mine.length && mine.every((f) => f.result === 'passed');
+    }).map((r) => ({ title: r.title, article: r.article, caveat: r.caveat || '' }));
+    const unchecked = [...new Set(findings.filter((f) => f.result === 'not-assessed').map((f) => f.text))];
+    return { sections, clean, unchecked, editions: Pack.editions };
+  }
+
+  const Rules = { report, RESULTS, CATEGORIES, get: (id) => byId.get(id), list: () => Pack.RULES, pack: Pack, steps, evaluate, keyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(this);

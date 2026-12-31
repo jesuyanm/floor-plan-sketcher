@@ -859,7 +859,7 @@ div.palette .dropper svg { width: 18px; height: 18px; fill: none; stroke: curren
 .assist-field select, .assist-field input { display: block; width: 100%; margin-top: 2px; font-size: 16px; }
 .assist-start { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; }
 .assist-start button, .assist-tabs button, .assist-switch button { min-height: 40px; justify-content: center; }
-.assist-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 0 6px; }
+.assist-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0 6px; }
 .assist-tabs button { padding: 0 4px; font-size: 13px; }
 .assist-tabs button[aria-pressed="true"], .assist-switch button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .assist-view { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; }

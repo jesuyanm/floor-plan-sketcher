@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
 
-  const SYSTEMS = ['lighting', 'controls', 'outlets', 'alarms'];
+  const SYSTEMS = ['lighting', 'controls', 'outlets', 'alarms', 'space'];
   const SHORT = { lighting: 'Lighting', controls: 'Switches', outlets: 'Outlets', alarms: 'Alarms', code: 'Other checks', space: 'Space' };
   // the worst first
   const ORDER = ['violation', 'possible', 'missing', 'professional', 'recommendation', 'meets', 'passed', 'not-applicable', 'not-assessed'];
@@ -39,7 +39,7 @@
     const setPrefs = (change) => { host.savePrefs({ ...prefs(), ...change }); refresh(); };
     const floorNow = () => host.floors().find((f) => f.id === host.floorId());
     const roomsNow = () => { const floors = host.floors(); return Design.survey(floors, floors.findIndex((f) => f.id === host.floorId()), host.options().usual).spaces; };
-    const options = () => ({ ...host.options(), prefs: prefs(), systems: [...view.systems], floors: view.scope === 'building' ? undefined : [host.floorId()] });
+    const options = () => ({ ...host.options(), area: host.area, prefs: prefs(), systems: [...view.systems], floors: view.scope === 'building' ? undefined : [host.floorId()] });
 
     /* ---------- settings ---------- */
 
@@ -78,12 +78,17 @@
       const costs = p.costs || {};
       parts.push(el('details', { open: view.open.has('prefs'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('prefs') },
         el('summary', { textContent: 'My preferences (kept for every plan)' }),
+        field('Lighting controls', select(p.controls || '', Controls.PREFS, (v) => setPrefs({ controls: v }))),
+        p.controls === 'custom' ? el('div', {},
+          ...[['dimRooms', 'Dimmers in', Controls.ROOMS], ['sensorRooms', 'Occupancy sensors in', Controls.SENSORS]].flatMap(([key, title, names]) => [el('p', { textContent: title }),
+            ...Object.entries(names).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: (p[key] || []).includes(id),
+              onchange: (e) => setPrefs({ [key]: e.target.checked ? [...(p[key] || []), id] : (p[key] || []).filter((x) => x !== id) }) }), label))])) : null,
         field('Ceiling lights', select(p.ceilingLights || '', { '': 'Choose for me', recessed: 'Recessed where it suits', flush: 'Surface mounted' }, (v) => setPrefs({ ceilingLights: v }))),
         field('Budget for lighting and electrical ($)', el('input', { type: 'number', min: 0, step: 500, value: p.budget || '', onchange: (e) => setPrefs({ budget: +e.target.value || 0 }) })),
         field('3D view shows', select(d.lights, { hybrid: 'My fittings; temporary lights elsewhere', actual: 'Only fittings on the plan', auto: 'Temporary lights everywhere' }, (lights) => setDesign({ lights }))),
         el('details', {}, el('summary', { textContent: 'Cost allowances, installed' }),
           note('Rough placeholders, not prices. Change them to your supplier’s.'),
-          ...[['recessed', 'Recessed light'], ['flush', 'Ceiling fitting'], ['pendant', 'Pendant'], ['under', 'Under-cabinet strip'], ['vanity', 'Vanity light'], ['switch', 'Switch'], ['outlet', 'Outlet'], ['gfci', 'GFCI outlet'], ['smoke', 'Smoke alarm'], ['codetector', 'Combination or CO alarm']]
+          ...[['recessed', 'Recessed light'], ['flush', 'Ceiling fitting'], ['pendant', 'Pendant'], ['under', 'Under-cabinet strip'], ['vanity', 'Vanity light'], ['switch', 'Switch'], ['dimmer', 'Dimmer switch'], ['smart', 'Smart switch'], ['sensor', 'Occupancy sensor'], ['outlet', 'Outlet'], ['gfci', 'GFCI outlet'], ['smoke', 'Smoke alarm'], ['codetector', 'Combination or CO alarm']]
             .map(([key, label]) => field(label, el('input', { type: 'number', min: 0, value: costs[key] ?? Design.COSTS[key], onchange: (e) => setPrefs({ costs: { ...costs, [key]: +e.target.value || 0 } }) }))))));
       const chosen = host.selected();
       if (chosen.length) {
@@ -156,7 +161,7 @@
         const rule = Rules.get(f.rule), g = groups.get(f.rule) || groups.set(f.rule, { title: rule.title, list: [] }).get(f.rule);
         g.list.push(f);
       }
-      const rank = (id) => ['smoke-bedroom', 'co-bedroom', 'smoke-storey', 'outlet-basin', 'outlet-gfci', 'switch-bath', 'outlet-240'].indexOf(id);
+      const rank = (id) => ['egress-window', 'smoke-bedroom', 'co-bedroom', 'smoke-storey', 'stair-headroom', 'stair-handrail', 'garage-door-bedroom', 'outlet-basin', 'outlet-gfci', 'switch-bath', 'outlet-240'].indexOf(id);
       const sorted = [...groups].sort(([a], [b]) => (rank(a) < 0 ? 99 : rank(a)) - (rank(b) < 0 ? 99 : rank(b)));
       out.push(el('ul', {}, ...sorted.slice(0, 6).map(([, g]) => el('li', { className: 'assist-possible' },
         button(`${g.title} (${g.list.length})`, () => go(g.list[0].floor, g.list[0].at))))));
@@ -184,12 +189,12 @@
         })));
       }
       if (d.facts.fuel === 'unknown' || d.facts.garage === 'unknown') out.push(note('Say under “About this house” whether it burns fuel and has an attached garage. Until then carbon monoxide alarms are not planned.'));
-      out.push(note('This is a planning aid. No rule has been verified against the code text, and it is not a permit approval.'));
+      out.push(note('This is a planning aid. Building rules were checked against the Alberta code; electrical rules were not. It is not a code review or a permit approval, and finding nothing does not mean the house complies.'));
       return out;
     }
 
     function review() {
-      const out = [];
+      const out = [button('Print report (or save as PDF)', printReport)];
       const old = Advice.outdated(found.floors, found.design);
       if (old.length) out.push(el('h3', { textContent: `Check again: ${plural(old.length, 'accepted item')}` }),
         el('ul', {}, ...old.slice(0, 8).map((o) => el('li', {}, button(`${floorName(o.floor)}: something round this item changed after you accepted it.`, () => go(o.floor, o.at))))));
@@ -202,14 +207,14 @@
         const items = el('ul', {}, ...[...same.values()].map((group) => {
           const f = group[0], rule = Rules.get(f.rule), one = !QUIET.includes(result);
           const words = [el('span', { textContent: `${f.floor && one && found.floors.length > 1 ? `${floorName(f.floor)}: ` : ''}${sentence(f.text)}${one && group.length > 1 ? ` (${group.length} places)` : ''}` }),
-            el('small', { textContent: `${Rules.CATEGORIES[f.category]}${rule && rule.article ? `, article ${rule.article}` : ''}` })];
+            el('small', { textContent: `${Rules.CATEGORIES[f.category]}${rule && rule.article ? `, ${rule.status === 'verified' ? 'NBC Alberta ' : ''}article ${rule.article}` : ''}` })];
           return el('li', { className: `assist-${result}` }, f.at ? el('button', { type: 'button', onclick: () => go(f.floor, f.at) }, ...words) : el('div', {}, ...words));
         }));
         const head = `${Rules.RESULTS[result]} (${same.size})`;
         if (QUIET.includes(result)) out.push(el('details', {}, el('summary', { textContent: head }), items));
         else out.push(el('h3', { textContent: head }), items);
       }
-      out.push(note(`Checked against unverified summaries of the ${Rules.pack.editions.join(' and the ')}. No rule here has been verified against the code text. This is a planning aid, not a code review or a permit approval.`));
+      out.push(note(`Verified requirements were read in the ${Rules.pack.editions[0]} (second printing, April 2026 amendments). Electrical guidance for the ${Rules.pack.editions[1]} has not been checked against that code. STANDATA bulletins, the plumbing code and city bylaws are not covered. Only what is drawn is measured: this is not a code review or a permit approval.`));
       return out;
     }
 
@@ -240,7 +245,7 @@
 
     function card(p) {
       const line = (label, text) => (text ? el('p', {}, el('b', { textContent: `${label}: ` }), text) : null);
-      const tags = [Advice.LEVELS[p.level], p.arch && 'Changes the building', p.locked && 'Locked', p.conflicts && 'Pick one', p.redo && 'Replaces what is drawn'].filter(Boolean);
+      const tags = [Advice.LEVELS[p.level], p.arch && 'Changes the building', p.locked && 'Locked', p.conflicts && 'Pick one', p.redo && 'Replaces what is drawn', p.own && !p.arch && 'Changes your furniture'].filter(Boolean);
       const actions = el('div', { className: 'assist-actions' },
         button('Show', () => { view.focus = view.focus === p.key ? '' : p.key; view.after = true; marks(); go(p.floor, p.at); }),
         button(p.statement ? 'Yes, it is protected' : p.arch ? 'Approve' : 'Accept', () => approve(p), { className: 'primary' }),
@@ -261,7 +266,9 @@
       return el('li', { className: 'assist-card' },
         el('h4', { textContent: p.title }),
         el('p', { className: 'assist-tags' }, ...tags.map((t) => el('span', { textContent: t }))),
-        line('Change', p.change), line('Why', p.why),
+        line('Change', p.change), line('Why', p.why), line('Required by code', p.required),
+        p.upgrade ? el('label', { className: 'row assist-upgrade' }, el('input', { type: 'checkbox', checked: p.upgrade.chosen, onchange: (e) => { Advice.withUpgrade(p.ops, p.upgrade, e.target.checked); view.focus = p.key; render(); } }),
+          `Optional upgrade${!p.upgrade.chosen && design().profile === 'premium' ? ' (suggested)' : ''}: ${p.upgrade.label}, about ${money(p.upgrade.cost)} more. Not a code requirement.`) : null,
         el('details', {}, el('summary', { textContent: 'Details' }),
           line('Where', where), line('Now', sentence(p.exists)), line('Problem', p.gap),
           line('Assumed', (p.assumptions || []).join(' ')), line('Drawbacks', p.cons), line('In favour', p.pros), line('Cost', p.cost), line('Energy', p.energy),
@@ -269,7 +276,7 @@
         actions);
     }
 
-    const bulk = (some) => some.filter((p) => !p.arch && !p.statement && !p.locked && !p.conflicts && !p.redo);
+    const bulk = (some) => some.filter((p) => !p.arch && !p.statement && !p.locked && !p.conflicts && !p.redo && !p.own);
 
     function recommend() {
       const out = [];
@@ -295,9 +302,9 @@
       const order = (key) => found.floors.findIndex((f) => f.id === key.split('/')[0]);
       for (const [key, mine] of [...rooms].sort(([a], [b]) => order(a) - order(b))) {
         const p = mine[0], name = p.roomName || shortRoom(p.floor, p.room) || 'Elsewhere';
-        const urgent = mine.some((x) => x.level === 'code');
+        const urgent = mine.some((x) => x.level === 'code' || x.level === 'required'), proven = mine.some((x) => x.level === 'required');
         const box = el('details', { open: view.open.has(key) || rooms.size <= 2, ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete'](key) },
-          el('summary', {}, el('b', { textContent: `${floorName(p.floor)}: ${name}` }), ` · ${mine.map((x) => SHORT[x.module].toLowerCase()).filter((v, i, all) => all.indexOf(v) === i).join(', ')}${urgent ? ' · likely required' : ''}`));
+          el('summary', {}, el('b', { textContent: `${floorName(p.floor)}: ${name}` }), ` · ${mine.map((x) => SHORT[x.module].toLowerCase()).filter((v, i, all) => all.indexOf(v) === i).join(', ')}${proven ? ' · required by code' : urgent ? ' · likely required' : ''}`));
         if (bulk(mine).length > 1) box.append(button('Accept this room', () => accept(mine, { bulk: true })));
         box.append(el('ul', {}, ...mine.map(card)));
         out.push(box);
@@ -307,10 +314,30 @@
       return out;
     }
 
+    /* ---------- the review, on paper ---------- */
+
+    function printReport() {
+      const r = Rules.report(found.findings, floorName), sheet = document.getElementById('print-sheet');
+      const table = (heads, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { textContent: h })))),
+        el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((v) => el('td', { textContent: v }))))));
+      const out = [el('h1', { textContent: 'Design review: planning report' }),
+        el('p', { textContent: `Printed ${new Date().toLocaleDateString('en-CA')}. A planning aid for a new house in Edmonton. It is not a code review or a permit approval, and finding nothing does not mean the house complies.` }),
+        el('p', { textContent: `Verified requirements were read in the ${r.editions[0]} (second printing, April 2026 amendments); their article numbers are shown. Electrical guidance has not been verified against the ${r.editions[1]}. STANDATA bulletins, the plumbing code and city bylaws are not covered. Only what is drawn is measured.` })];
+      for (const s of r.sections) {
+        if (!s.rows.length) continue;
+        out.push(el('h2', { textContent: s.title }), table(['Floor', 'Finding', 'Article'], s.rows.map((x) => [x.where, `${sentence(x.text)}${x.places > 1 ? ` (${x.places} places)` : ''}`, x.article])));
+      }
+      if (r.clean.length) out.push(el('h2', { textContent: 'Verified checks that found nothing' }), table(['Check', 'Article', 'What it does not cover'], r.clean.map((x) => [x.title, x.article, x.caveat])));
+      out.push(el('h2', { textContent: 'Not assessed' }), el('ul', {}, ...r.unchecked.map((text) => el('li', { textContent: text }))));
+      sheet.replaceChildren(...out);
+      document.body.classList.add('printing-sheet');
+      window.print();
+    }
+
     /* ---------- the schedule, as a spreadsheet ---------- */
 
     function saveSchedule() {
-      const ops = found.list.filter((x) => !x.conflicts && !x.arch && !x.statement).flatMap((x) => x.ops);
+      const ops = found.list.filter((x) => !x.conflicts && !x.arch && !x.statement && !x.own).flatMap((x) => x.ops);
       const floors = view.after && ops.length ? Advice.carry(found.floors, ops) : found.floors;
       const added = new Set(view.after ? ops.filter((o) => o.op === 'add').map((o) => o.element.id) : []);
       const rows = Design.schedule(floors, host.options().usual, prefs(), added);
@@ -319,7 +346,7 @@
       // a name that starts like a formula must not run in a spreadsheet
       const cell = (v) => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
       const text = [columns.map(([label]) => cell(label)).join(','), ...rows.map((r) => columns.map(([, key]) => cell(r[key])).join(',')),
-        cell('Allowances are placeholders, not quotes. Light levels are estimates. No code rule has been verified.')].join('\r\n');
+        cell('Allowances are placeholders, not quotes. Light levels are estimates. Not a code review.')].join('\r\n');
       const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/csv' }));
       Object.assign(document.createElement('a'), { download: 'electrical-schedule.csv', href: url }).click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -346,7 +373,7 @@
       const uses = el('div', { className: 'assist-actions' }, ...compared.slice(1).map((c) => button(`Use ${c.name.toLowerCase()}`, () => { setDesign({ profile: c.id }); view.tab = 'recommend'; start('recommend'); }, { className: found.design.profile === c.id ? 'primary' : '' })));
       const out = [el('h3', { textContent: 'The whole house' }), table, uses,
         el('div', { className: 'assist-actions' }, button('Download schedule (spreadsheet)', saveSchedule)),
-        note('Economical: the fewest fittings that cover safety and the work you do. Balanced: task light where you need it and outlets where you will want them. Premium: layered light, dimmers and bedside lights.')];
+        note('Economical: the fewest fittings that cover safety and the work you do. Balanced: task light where you need it and outlets where you will want them. Premium: layered light, bedside lights, and dimmers offered where they help.')];
       if (budget) {
         const over = compared.slice(1).map((c) => `${c.name} ${c.added <= budget ? 'fits' : `is ${money(c.added - budget)} over`}`);
         out.push(el('p', { textContent: `Against your budget of ${money(budget)}: ${over.join('; ')}.` }));
@@ -364,9 +391,28 @@
         return;
       }
       const top = results.parentElement.scrollTop;
-      results.replaceChildren(...(view.tab === 'analyze' ? overview() : view.tab === 'recommend' ? recommend() : view.tab === 'compare' ? comparison() : review()));
+      results.replaceChildren(...(view.tab === 'analyze' ? overview() : view.tab === 'recommend' ? recommend() : view.tab === 'compare' ? comparison() : view.tab === 'space' ? spaceUse() : review()));
       results.parentElement.scrollTop = top;
       marks();
+    }
+
+    /* ---------- how the floor area is used ---------- */
+
+    function spaceUse() {
+      const len = host.options().len, rows = root.Space.report(found.floors, host.options().usual, { len, area: host.area }).filter((f) => f.rooms.length);
+      const line = (label, value) => el('tr', {}, el('th', { textContent: label }), el('td', { textContent: value }));
+      const out = [el('p', { textContent: 'Where the floor area goes, and what would use it better. Comfortable sizes are preferences, not code.' })];
+      for (const f of rows) {
+        out.push(el('h3', { textContent: f.name }), el('table', {}, el('tbody', {},
+          line('Inside rooms', host.area(f.total)), line('Halls and stairs', `${host.area(f.circulation)} (${Math.round(f.share * 100)}%)`),
+          line('Storage fronts drawn', len(f.storageRun)), f.underStair > 0.8 ? line('Usable under the stairs', host.area(f.underStair)) : null)));
+        if (f.notes.length) out.push(el('ul', {}, ...f.notes.map((n) => el('li', { textContent: n }))));
+        out.push(el('details', {}, el('summary', { textContent: 'Room areas' }), el('table', {}, el('tbody', {}, ...f.rooms.map((r) => line(r.name, host.area(r.area)))))));
+      }
+      const ideas = found.list.filter((p) => p.module === 'space');
+      if (ideas.length) out.push(button(`See ${plural(ideas.length, 'alternative')} on the plan`, () => show('recommend'), { className: 'primary' }));
+      else out.push(note('No rearrangement found that improves on what is drawn and passes the checks.'));
+      return out;
     }
 
     /* ---------- on the plan ---------- */
