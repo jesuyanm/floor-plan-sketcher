@@ -11,7 +11,11 @@ test('nothing unverified is called a violation or a pass', () => {
   const found = run([room('Bathroom', 0, 0, 2.4, 2), thing('Basin', 0.4, 0.25), door(2.4, 0.5, 2.4, 1.0)]);
   assert.ok(found.some((f) => f.result === 'possible'));
   for (const f of found.filter((x) => x.category === 'unverified')) assert.ok(!['violation', 'passed'].includes(f.result), `${f.rule} ${f.result}`);
-  for (const rule of Rules.list()) assert.notStrictEqual(rule.status, 'verified', rule.id);
+  // a verified rule says which article and when it was read; an electrical rule from a guide is never one
+  for (const rule of Rules.list()) {
+    if (rule.status === 'verified') assert.ok(/^9\.\d+/.test(rule.article) && rule.verifiedOn && /2023 Alberta/.test(rule.edition), rule.id);
+    if (/Electrical Code/.test(rule.edition)) assert.strictEqual(rule.status, 'unverified', rule.id);
+  }
 });
 
 test('every rule carries its record', () => {
@@ -42,8 +46,8 @@ test('carbon monoxide: unknown is missing, none is not a fault, fuel makes it an
   const plan = [room('Bedroom', 0, 0, 3, 3)];
   const co = (facts) => of(run(plan, { facts }), 'co-bedroom').map((f) => f.result);
   assert.deepStrictEqual(co(), ['missing']);
-  assert.deepStrictEqual(co({ fuel: 'no', garage: 'no' }), ['meets']);
-  assert.deepStrictEqual(co({ fuel: 'yes', garage: 'no' }), ['possible']);
+  assert.deepStrictEqual(co({ fuel: 'no', garage: 'no' }), ['passed']);
+  assert.deepStrictEqual(co({ fuel: 'yes', garage: 'no' }), ['violation']);
   assert.ok(!of(run(plan, { facts: { fuel: 'no' } }), 'co-bedroom').some((f) => ['passed', 'meets'].includes(f.result)));
 });
 

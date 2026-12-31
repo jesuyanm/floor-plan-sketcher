@@ -156,7 +156,7 @@
         const rule = Rules.get(f.rule), g = groups.get(f.rule) || groups.set(f.rule, { title: rule.title, list: [] }).get(f.rule);
         g.list.push(f);
       }
-      const rank = (id) => ['smoke-bedroom', 'co-bedroom', 'smoke-storey', 'outlet-basin', 'outlet-gfci', 'switch-bath', 'outlet-240'].indexOf(id);
+      const rank = (id) => ['egress-window', 'smoke-bedroom', 'co-bedroom', 'smoke-storey', 'stair-headroom', 'stair-handrail', 'garage-door-bedroom', 'outlet-basin', 'outlet-gfci', 'switch-bath', 'outlet-240'].indexOf(id);
       const sorted = [...groups].sort(([a], [b]) => (rank(a) < 0 ? 99 : rank(a)) - (rank(b) < 0 ? 99 : rank(b)));
       out.push(el('ul', {}, ...sorted.slice(0, 6).map(([, g]) => el('li', { className: 'assist-possible' },
         button(`${g.title} (${g.list.length})`, () => go(g.list[0].floor, g.list[0].at))))));
@@ -184,7 +184,7 @@
         })));
       }
       if (d.facts.fuel === 'unknown' || d.facts.garage === 'unknown') out.push(note('Say under “About this house” whether it burns fuel and has an attached garage. Until then carbon monoxide alarms are not planned.'));
-      out.push(note('This is a planning aid. No rule has been verified against the code text, and it is not a permit approval.'));
+      out.push(note('This is a planning aid. Building rules were checked against the Alberta code; electrical rules were not. It is not a code review or a permit approval, and finding nothing does not mean the house complies.'));
       return out;
     }
 
@@ -202,14 +202,14 @@
         const items = el('ul', {}, ...[...same.values()].map((group) => {
           const f = group[0], rule = Rules.get(f.rule), one = !QUIET.includes(result);
           const words = [el('span', { textContent: `${f.floor && one && found.floors.length > 1 ? `${floorName(f.floor)}: ` : ''}${sentence(f.text)}${one && group.length > 1 ? ` (${group.length} places)` : ''}` }),
-            el('small', { textContent: `${Rules.CATEGORIES[f.category]}${rule && rule.article ? `, article ${rule.article}` : ''}` })];
+            el('small', { textContent: `${Rules.CATEGORIES[f.category]}${rule && rule.article ? `, ${rule.status === 'verified' ? 'NBC Alberta ' : ''}article ${rule.article}` : ''}` })];
           return el('li', { className: `assist-${result}` }, f.at ? el('button', { type: 'button', onclick: () => go(f.floor, f.at) }, ...words) : el('div', {}, ...words));
         }));
         const head = `${Rules.RESULTS[result]} (${same.size})`;
         if (QUIET.includes(result)) out.push(el('details', {}, el('summary', { textContent: head }), items));
         else out.push(el('h3', { textContent: head }), items);
       }
-      out.push(note(`Checked against unverified summaries of the ${Rules.pack.editions.join(' and the ')}. No rule here has been verified against the code text. This is a planning aid, not a code review or a permit approval.`));
+      out.push(note(`Verified requirements were read in the ${Rules.pack.editions[0]} (second printing, April 2026 amendments). Electrical guidance for the ${Rules.pack.editions[1]} has not been checked against that code. STANDATA bulletins, the plumbing code and city bylaws are not covered. Only what is drawn is measured: this is not a code review or a permit approval.`));
       return out;
     }
 
@@ -295,9 +295,9 @@
       const order = (key) => found.floors.findIndex((f) => f.id === key.split('/')[0]);
       for (const [key, mine] of [...rooms].sort(([a], [b]) => order(a) - order(b))) {
         const p = mine[0], name = p.roomName || shortRoom(p.floor, p.room) || 'Elsewhere';
-        const urgent = mine.some((x) => x.level === 'code');
+        const urgent = mine.some((x) => x.level === 'code' || x.level === 'required'), proven = mine.some((x) => x.level === 'required');
         const box = el('details', { open: view.open.has(key) || rooms.size <= 2, ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete'](key) },
-          el('summary', {}, el('b', { textContent: `${floorName(p.floor)}: ${name}` }), ` · ${mine.map((x) => SHORT[x.module].toLowerCase()).filter((v, i, all) => all.indexOf(v) === i).join(', ')}${urgent ? ' · likely required' : ''}`));
+          el('summary', {}, el('b', { textContent: `${floorName(p.floor)}: ${name}` }), ` · ${mine.map((x) => SHORT[x.module].toLowerCase()).filter((v, i, all) => all.indexOf(v) === i).join(', ')}${proven ? ' · required by code' : urgent ? ' · likely required' : ''}`));
         if (bulk(mine).length > 1) box.append(button('Accept this room', () => accept(mine, { bulk: true })));
         box.append(el('ul', {}, ...mine.map(card)));
         out.push(box);
@@ -319,7 +319,7 @@
       // a name that starts like a formula must not run in a spreadsheet
       const cell = (v) => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
       const text = [columns.map(([label]) => cell(label)).join(','), ...rows.map((r) => columns.map(([, key]) => cell(r[key])).join(',')),
-        cell('Allowances are placeholders, not quotes. Light levels are estimates. No code rule has been verified.')].join('\r\n');
+        cell('Allowances are placeholders, not quotes. Light levels are estimates. Not a code review.')].join('\r\n');
       const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/csv' }));
       Object.assign(document.createElement('a'), { download: 'electrical-schedule.csv', href: url }).click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);

@@ -14,7 +14,7 @@
     ['code', 'Building code review', true], ['space', 'Space', true], ['network', 'Networking and low voltage', false], ['services', 'Plumbing and mechanical', false]];
   const MODES = { audit: 'Improve what I have', complete: 'Only add what is missing', redesign: 'Redesign the chosen systems' };
   const PROFILES = Design.TIERS;
-  const LEVELS = { required: 'Required', code: 'Likely required by code (not verified)', recommended: 'Recommended', optional: 'Optional', verify: 'Needs confirming' };
+  const LEVELS = { required: 'Required by code', code: 'Likely required by code (not verified)', recommended: 'Recommended', optional: 'Optional', verify: 'Needs confirming' };
   const RANK = { code: 0, alarms: 0, outlets: 1, lighting: 2, controls: 3, space: 5 };
   // what holds the house up or shapes it: never changed along with other things
   const BUILDING = ['wall', 'room', 'curve', 'door', 'sliding', 'opening', 'window', 'column', 'stairs', 'lift', 'floorover'];
@@ -101,17 +101,20 @@
       const words = WORDS[p.module];
       const faults = findings.filter((f) => f.module === p.module && f.floor === p.floor && f.room === p.room && (f.result === 'possible' || f.result === 'violation'));
       const moving = p.ops.every((o) => o.op === 'move');
+      // a fault found by a verified rule carries its article; anything else coded stays provisional
+      const proven = moving ? null : faults.find((f) => f.result === 'violation'), rule = proven && Rules.get(proven.rule);
       const coded = !moving && (faults.length > 0 || p.module === 'alarms');
-      const level = coded ? 'code' : p.room ? 'recommended' : 'optional';
+      const level = proven ? 'required' : coded ? 'code' : p.room ? 'recommended' : 'optional';
       const why = joined(p.why);
       return {
         key: p.key, kind: 'layout', module: p.module, floor: p.floor, room: p.room, roomName: p.roomName, floorName: p.floorName, at: p.at, target: null, finding: faults.length ? faults[0].key : '',
         level, title: p.title, gap: moving ? 'A switch is awkward to reach where it is.' : words.gap, change: p.change,
         why: why ? `${why.charAt(0).toUpperCase()}${why.slice(1)} ${words.why}` : words.why, pros: words.pros, cons: words.cons,
         exists: faults.length ? faults.slice(0, 2).map((f) => f.text).join(' ') : p.luxWanted ? `About ${p.luxBefore} lux now; ${p.luxWanted} is usually wanted; about ${p.luxAfter} after.` : moving ? 'The switch is behind the door.' : 'None drawn yet.',
-        basis: { rule: coded ? (p.module === 'alarms' ? 'Alarm placement' : 'Outlet and switch checks') : 'Design practice', status: coded ? 'unverified' : 'guideline', article: '',
-          source: coded ? 'Unverified summary of the code; confirm with your electrician or inspector.' : 'Common residential design practice.' },
-        assumptions: p.assumptions, provisional: coded, arch: false, locked: p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked), statement: false, redo: !!p.redo,
+        basis: rule ? { rule: rule.title, status: rule.status, article: rule.article, source: rule.edition }
+          : { rule: coded ? (p.module === 'alarms' ? 'Alarm placement' : 'Outlet and switch checks') : 'Design practice', status: coded ? 'unverified' : 'guideline', article: '',
+            source: coded ? 'Unverified summary of the code; confirm with your electrician or inspector.' : 'Common residential design practice.' },
+        assumptions: p.assumptions, provisional: coded && !proven, arch: false, locked: p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked), statement: false, redo: !!p.redo,
         cost: p.cost ? `About $${p.cost.toLocaleString('en-CA')} installed, from rough allowances you can change. Not a quote.` : 'No new fittings.', costValue: p.cost,
         energy: p.watts ? `${p.watts} W of LED light, about ${p.kwh} kWh a year at usual hours.` : 'No change worth counting.', watts: p.watts, kwh: p.kwh, ops: p.ops, count: p.count,
         fp: context(floors, p.floor, p.room, design, null),
@@ -136,8 +139,8 @@
       if (f.rule === 'door-width' && f.fix) {
         const door = find(floors, f.floor, f.fix.id), floor = floors.find((x) => x.id === f.floor);
         const next = door && widened(floor.elements, door, f.fix.inches);
-        if (next) push(f, 'widen', door.id, { level: 'recommended', title: `Make this door ${f.fix.inches} in wide`, gap: 'The door is narrower than the width we check for.',
-          change: `Widen the opening so the door is ${f.fix.inches} in.`, why: 'An easier way through, and it passes our unverified width check.', pros: 'Room for furniture and people.',
+        if (next) push(f, 'widen', door.id, { level: f.result === 'violation' ? 'required' : 'recommended', title: `Make this door ${f.fix.inches} in wide`, gap: 'The door is narrower than the width we check for.',
+          change: `Widen the opening so the door is ${f.fix.inches} in.`, why: 'An easier way through, at the minimum width the code asks for.', pros: 'Room for furniture and people.',
           cons: 'Takes more wall; framing and the door order change.', adjust: { inches: f.fix.inches },
           ops: [{ op: 'modify', floor: f.floor, id: door.id, set: { a: next.a, b: next.b } }] });
       }

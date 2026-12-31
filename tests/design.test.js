@@ -124,7 +124,7 @@ test('rejecting a suggestion never clears what the review says is missing', () =
   const got = run(HOUSES.starter[1]()), alarm = got.list.find((p) => p.module === 'alarms');
   const design = Advice.clean({ facts, rejected: [alarm.key] });
   assert.ok(!Advice.propose(got.floors, got.found, design).list.some((p) => p.key === alarm.key));
-  assert.ok(Rules.evaluate(got.floors, design).some((f) => f.module === 'alarms' && f.result === 'possible'));
+  assert.ok(Rules.evaluate(got.floors, design).some((f) => f.module === 'alarms' && f.result === 'violation'));
 });
 
 test('lights and devices go on layers of their own, and the file still reads', () => {
