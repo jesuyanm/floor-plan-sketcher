@@ -349,6 +349,10 @@ kbd {
 .three-bar label { display: flex; align-items: center; gap: 6px; }
 .three-bar button, .three-bar select { min-height: 44px; min-width: 44px; font-size: 16px; }
 .three canvas { flex: 1; min-height: 0; width: 100%; touch-action: none; }
+.three-note { position: absolute; left: 12px; bottom: calc(30px + env(safe-area-inset-bottom)); margin: 0; font-size: 13px; padding: 4px 10px;
+  background: var(--accent); color: #fff; border-radius: 8px; pointer-events: none; }
+.three-short { bottom: calc(64px + env(safe-area-inset-bottom)); }
+.three-note:empty, .three-note[hidden] { display: none; }
 .three-hint { position: absolute; left: 12px; bottom: max(8px, env(safe-area-inset-bottom)); margin: 0; font-size: 12px;
   color: var(--muted); pointer-events: none; }
 
@@ -860,6 +864,7 @@ div.palette .dropper svg { width: 18px; height: 18px; fill: none; stroke: curren
 .assist-tabs button[aria-pressed="true"], .assist-switch button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .assist-view { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; }
 .assist-switch { display: flex; gap: 4px; }
+#assist-3d { min-height: 40px; }
 #assist-key { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 12px; }
 #assist-key[hidden] { display: none; }
 #assist-key span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; border-radius: 3px; vertical-align: -1px; }

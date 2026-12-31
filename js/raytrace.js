@@ -689,6 +689,8 @@ void main() {
     if (!picked.count) throw new Error('There is nothing to photograph yet. Draw a room first.');
     const boxes = tree(picked.tri);
     const day = TIMES[time] || TIMES.evening, sunDir = day.sun.map((v) => v / Math.hypot(...day.sun));
+    // every lamp of a planned house if the graphics chip has room for them
+    const room = Math.max(64, Math.min(128, gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) - 96));
     const windows = portals(picked, scene.eye), paneData = new Float32Array(216);
     windows.forEach((w, i) => paneData.set([...w.from, ...w.e1, ...w.e2], i * 9));
     const level = upright && Math.abs(scene.back[1]) < 0.5;
@@ -739,7 +741,7 @@ void main() {
       const where = new Map();
       return { use: () => gl.useProgram(p), at: (name) => { if (!where.has(name)) where.set(name, gl.getUniformLocation(p, name)); return where.get(name); } };
     };
-    const tracer = program(TRACE), smoother = program(SMOOTH), shower = program(SHOW);
+    const tracer = program(TRACE.replace('lamps[64]', `lamps[${room}]`)), smoother = program(SMOOTH), shower = program(SHOW);
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -758,9 +760,9 @@ void main() {
     const sums = [target([plane(), plane()]), target([plane(), plane()])], look = target([plane(), plane()]), cleaned = [target([plane()]), target([plane()])];
     const bind = (program_, name, unit, image) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, image); gl.uniform1i(program_.at(name), unit); };
 
-    const lamps = new Float32Array(256);
+    const lamps = new Float32Array(room * 4);
     const near = (l) => Math.hypot(l[0] - scene.eye[0], (l[1] - scene.eye[1]) * 2, l[2] - scene.eye[2]);
-    const lit = [...scene.lamps].sort((a, b) => near(a) - near(b)).slice(0, 64);
+    const lit = [...scene.lamps].sort((a, b) => near(a) - near(b)).slice(0, room);
     lit.forEach((l, i) => lamps.set(l, i * 4));
 
     const dots = new Uint8Array(65536);

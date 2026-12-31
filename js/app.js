@@ -6104,6 +6104,7 @@
       preset: window.Efficiency.PRESETS[prefs().use] || prefs().custom || window.Efficiency.PRESETS.starter }),
     area: (m2) => U.formatArea(m2, state.units),
     apply: takeFloors,
+    look3d,
     prefs: () => prefs().design || {},
     savePrefs: (design) => savePrefs({ design }),
     modify: (ids, change) => commit(state.elements.map((el) => (ids.includes(el.id) ? change(el) : el))),
@@ -7590,13 +7591,20 @@
     put3d(true);
   });
   let inEye = false, shownMesh = null; // standing inside, the floor above is built too
+  let proposed = null; // the plan with suggestions carried out, to look at in 3D before any is accepted
+  function look3d(floors) {
+    proposed = floors;
+    $('three-edit').hidden = true; // what is not accepted cannot be edited
+    $('three-proposed').hidden = false;
+    $('three-open').click();
+  }
   function put3d(keep) {
     shownMesh = model3d();
     three.show(shownMesh, keep);
   }
   function model3d() {
     const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, lights: (state.design || {}).lights, site: `${siteKind().kind}:${siteKind().season}` };
-    const floors = preview ? previewFloors() : floorsNow(), key = JSON.stringify([floors, state.layers, options]);
+    const floors = proposed || (preview ? previewFloors() : floorsNow()), key = JSON.stringify([floors, state.layers, options]);
     if (lastBuilt.key !== key) lastBuilt = { key, mesh: window.Mesh3D.stack(floors, { ...options, seen: (f) => M.visibleElements(f) }) };
     return lastBuilt.mesh;
   }
@@ -7625,7 +7633,7 @@
     if (!$('three').open) return;
     try {
       if ($('three-canvas').dataset.lost) renewCanvas();
-      if (!three) three = window.View3D.create($('three-canvas'), { plain: plain3d, ...editHooks });
+      if (!three) three = window.View3D.create($('three-canvas'), { plain: plain3d, onLamps: (text) => { $('three-lamps').textContent = text; }, ...editHooks });
       // in colour, at eye level where the person stands on the plan, each time it opens
       let saved = 'drawn';
       try { saved = localStorage.getItem('floorplan.style3d.v1') === 'real' ? 'real' : 'drawn'; } catch { /* default */ }
@@ -7763,6 +7771,7 @@
     draw();
   };
   $('three').addEventListener('close', leaveInside);
+  $('three').addEventListener('close', () => { proposed = null; $('three-edit').hidden = false; $('three-proposed').hidden = true; });
   /* The button filled in is always the view on screen. Tapping it again puts the camera back. */
   function showView(name) {
     inEye = name === 'eye';
@@ -7995,7 +8004,7 @@
   /* The strip lights a kitchen has under its wall cupboards, which the live view does not draw. */
   function underCabinets() {
     const out = [];
-    const here = M.visibleElements(floorsNow().find((f) => f.id === state.floor));
+    const here = M.visibleElements((proposed || floorsNow()).find((f) => f.id === state.floor));
     if (here.some((el) => { const s = window.Lighting.spec(el); return s && s.kind === 'under'; })) return out;
     for (const el of here) {
       if (!el.c || !/^(wallcab|glasscab|reededcab)$/.test(el.style || '')) continue;

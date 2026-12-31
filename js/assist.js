@@ -420,6 +420,16 @@
       ctx.restore();
     }
 
+    /* The whole plan with everything suggested, in 3D, with nothing accepted. */
+    function see3d() {
+      const go3d = () => {
+        const ops = found.list.filter((x) => !x.conflicts && !x.arch && !x.statement && (!view.only || `${x.floor}/${x.room}` === view.only)).flatMap((x) => x.ops);
+        host.look3d(ops.length ? Advice.carry(found.floors, ops) : found.floors);
+      };
+      if (found) go3d();
+      else analyse(go3d);
+    }
+
     /* ---------- opening, closing, keeping up ---------- */
 
     function refresh() {
@@ -435,6 +445,7 @@
     $('assist-check').addEventListener('click', () => { view.scope = 'building'; renderSetup(); start('analyze'); });
     $('assist-make').addEventListener('click', () => { view.scope = 'building'; renderSetup(); start('recommend'); });
     $('assist-close').addEventListener('click', close);
+    $('assist-3d').addEventListener('click', see3d);
     $('assist-light').addEventListener('change', (e) => { view.light = e.target.checked; $('assist-key').hidden = !view.light; host.draw(); });
 
     let seen = '';
