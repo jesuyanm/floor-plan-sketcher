@@ -1,0 +1,612 @@
+{
+ "note": "Where each downloaded SketchUp model came from. \"site\" is read from the download record Windows keeps with the file.",
+ "downloads": {
+  "01bedroom.zip": "3dwarehouse",
+  "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae": "3dwarehouse",
+  "1st+fl+bedroom.zip": "3dwarehouse",
+  "3+F(+主卧）Saota.zip": "3dwarehouse",
+  "3543534523423.zip": "3dwarehouse",
+  "3d+people+sitting.zip": "3dwarehouse",
+  "4cfc38e8-866f-4330-95aa-ecdeff389af7.zip": "3dwarehouse",
+  "ADAM+BED.zip": "3dwarehouse",
+  "B36CD50SNS_tradeCAD.zip": "3dwarehouse",
+  "BEDROOM (1).zip": "3dwarehouse",
+  "BED_02.zip": "3dwarehouse",
+  "Bathroon.zip": "3dwarehouse",
+  "Bedroom,,,.dae": "3dwarehouse",
+  "Beliche-Estudo.zip": "3dwarehouse",
+  "Costela.zip": "3dwarehouse",
+  "Dining+Table.zip": "3dwarehouse",
+  "Egg+Chair (1).zip": "3dwarehouse",
+  "Egg+chair.zip": "3dwarehouse",
+  "Fridge.zip": "3dwarehouse",
+  "Furniture_Armchairs_Egg.zip": "3dwarehouse",
+  "GROUP+of+3d+PEOPLE.zip": "3dwarehouse",
+  "Harper+Chair+Egg+Shell+Fabric+by+Modloft.dae": "3dwarehouse",
+  "Indike.zip": "3dwarehouse",
+  "KID+BED+02.zip": "3dwarehouse",
+  "KID+BED+04.zip": "3dwarehouse",
+  "KITCHEN+01.zip": "3dwarehouse",
+  "KOYKETA+.zip": "3dwarehouse",
+  "Kid+Bed.dae": "3dwarehouse",
+  "Kitchen_Singh.zip": "3dwarehouse",
+  "LIVING+001.zip": "3dwarehouse",
+  "M-03X.zip": "3dwarehouse",
+  "Nhatay-Combo+Bed-Modern+stylist+(54).dae": "3dwarehouse",
+  "Oturma+Odası.zip": "3dwarehouse",
+  "Plant.zip": "3dwarehouse",
+  "ROOM.zip": "3dwarehouse",
+  "Refridgerator.zip": "3dwarehouse",
+  "SK+012 (1).zip": "3dwarehouse",
+  "SK+012.zip": "3dwarehouse",
+  "SWIVEL+CHAIR+BRICE+by+Eichholtz.dae": "3dwarehouse",
+  "Untitled (1).zip": "3dwarehouse",
+  "Untitled (2).zip": "3dwarehouse",
+  "baietm.zip": "3dwarehouse",
+  "bathroom.zip": "3dwarehouse",
+  "bedroom.dae": "3dwarehouse",
+  "bucatarie+andreea+hamami.zip": "3dwarehouse",
+  "egg+chair+11.zip": "3dwarehouse",
+  "egg+chair+mesh.zip": "3dwarehouse",
+  "fridge (1).zip": "3dwarehouse",
+  "ganjan+city.skp+s.zip": "3dwarehouse",
+  "kidbed.zip": "3dwarehouse",
+  "kids+bed.zip": "3dwarehouse",
+  "kitchen (2).zip": "3dwarehouse",
+  "kitchen.zip": "3dwarehouse",
+  "my+platform+bed.zip": "3dwarehouse",
+  "pro+up.zip": "3dwarehouse",
+  "river+house+room.zip": "3dwarehouse",
+  "tapacirani+namještaj++krevet+1.zip": "3dwarehouse",
+  "一米八—休闲沙发茶几吊灯休闲椅组合.zip": "3dwarehouse",
+  "客厅.zip": "3dwarehouse",
+  "沙发001.zip": "3dwarehouse"
+ },
+ "models": {
+  "furniture/kit_board_chop": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_bottle_beer": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_bottles_wine": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_cab_base20": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_base40": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_base60": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_base80": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_base80_drawer": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_isl100": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_isl45": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_oven": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_tall50": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_wall110": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cab_wall70": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_cooktop_77": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_fridge_alu": [
+   "fridge (1).zip"
+  ],
+  "furniture/kit_fridge_bosch": [
+   "B36CD50SNS_tradeCAD.zip"
+  ],
+  "furniture/kit_fridge_display": [
+   "ganjan+city.skp+s.zip"
+  ],
+  "furniture/kit_fridge_grey": [
+   "Refridgerator.zip"
+  ],
+  "furniture/kit_fridge_panasonic": [
+   "4cfc38e8-866f-4330-95aa-ecdeff389af7.zip"
+  ],
+  "furniture/kit_fridge_steel": [
+   "4cfc38e8-866f-4330-95aa-ecdeff389af7.zip"
+  ],
+  "furniture/kit_fridge_white": [
+   "Fridge.zip"
+  ],
+  "furniture/kit_glass_pint": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_hob_gas": [
+   "ganjan+city.skp+s.zip"
+  ],
+  "furniture/kit_hood_angled": [
+   "ganjan+city.skp+s.zip"
+  ],
+  "furniture/kit_hood_flat": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_islA_body": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_islA_stool": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_islB_body": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_islB_chair": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_island_3m": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_kitchen_run_island": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_oven_column": [
+   "ganjan+city.skp+s.zip"
+  ],
+  "furniture/kit_pan_sauce": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_plate_meat": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_pot_orange": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_set_cutlery": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_set_glass": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_set_plate": [
+   "179++2+Islas+Cocina+-+2+Kitchen+Islands+-+HB+.dae"
+  ],
+  "furniture/kit_stool_chrome": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_tap_pull": [
+   "ganjan+city.skp+s.zip"
+  ],
+  "furniture/kit_tap_spring": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_top_island3m": [
+   "bucatarie+andreea+hamami.zip"
+  ],
+  "furniture/kit_tray_cruet": [
+   "kitchen.zip"
+  ],
+  "furniture/kit_tray_oilherb": [
+   "kitchen.zip"
+  ],
+  "furniture/kit_tray_oilolive": [
+   "kitchen.zip"
+  ],
+  "furniture/kit_tray_pepper": [
+   "kitchen.zip"
+  ],
+  "furniture/kit_tray_rosemary": [
+   "kitchen.zip"
+  ],
+  "furniture/kit_tray_round": [
+   "kitchen.zip"
+  ],
+  "furniture/kit_tray_salt": [
+   "kitchen.zip"
+  ],
+  "furniture/rm_antelope_head": [
+   "一米八—休闲沙发茶几吊灯休闲椅组合.zip"
+  ],
+  "furniture/rm_arc_floor_lamp": [
+   "客厅.zip"
+  ],
+  "furniture/rm_armchair_grey_curved": [
+   "客厅.zip"
+  ],
+  "furniture/rm_basin_countertop_rect": [
+   "Bedroom,,,.dae"
+  ],
+  "furniture/rm_basin_round_wall_tap": [
+   "bathroom.zip"
+  ],
+  "furniture/rm_basin_tap_tall": [
+   "baietm.zip"
+  ],
+  "furniture/rm_basket_wire": [
+   "LIVING+001.zip"
+  ],
+  "furniture/rm_bathroom_tray_toiletries": [
+   "1st+fl+bedroom.zip"
+  ],
+  "furniture/rm_bathtub_freestanding_oval": [
+   "3+F(+主卧）Saota.zip"
+  ],
+  "furniture/rm_bed_king_beige_upholstered": [
+   "my+platform+bed.zip"
+  ],
+  "furniture/rm_bicycle_old": [
+   "LIVING+001.zip"
+  ],
+  "furniture/rm_bistro_table_wood": [
+   "BEDROOM (1).zip",
+   "bedroom.dae"
+  ],
+  "furniture/rm_blossom_vase_candles": [
+   "1st+fl+bedroom.zip"
+  ],
+  "furniture/rm_books_stack_white": [
+   "1st+fl+bedroom.zip"
+  ],
+  "furniture/rm_bunk_bed_dark_wood_stairs": [
+   "kidbed.zip"
+  ],
+  "furniture/rm_bunk_bed_oak_ladder": [
+   "KOYKETA+.zip"
+  ],
+  "furniture/rm_bunk_set_tower_slide": [
+   "Beliche-Estudo.zip"
+  ],
+  "furniture/rm_canisters": [
+   "Untitled (1).zip"
+  ],
+  "furniture/rm_ceiling_fan_grey_blades": [
+   "river+house+room.zip"
+  ],
+  "furniture/rm_chair_boucle_dark_wood": [
+   "01bedroom.zip"
+  ],
+  "furniture/rm_chair_boucle_round_back": [
+   "KID+BED+02.zip"
+  ],
+  "furniture/rm_chandelier_branch_globes": [
+   "Oturma+Odası.zip"
+  ],
+  "furniture/rm_chandelier_capiz_shells": [
+   "tapacirani+namještaj++krevet+1.zip"
+  ],
+  "furniture/rm_chandelier_five_globes": [
+   "一米八—休闲沙发茶几吊灯休闲椅组合.zip"
+  ],
+  "furniture/rm_chandelier_ring": [
+   "SK+012.zip"
+  ],
+  "furniture/rm_clothes_rail_hangers": [
+   "BEDROOM (1).zip",
+   "bedroom.dae"
+  ],
+  "furniture/rm_coffee_table_marble_frame": [
+   "客厅.zip"
+  ],
+  "furniture/rm_coffee_table_oval_white": [
+   "SK+012 (1).zip"
+  ],
+  "furniture/rm_coffee_table_round_gold": [
+   "1st+fl+bedroom.zip"
+  ],
+  "furniture/rm_cot_white_canopy": [
+   "3543534523423.zip"
+  ],
+  "furniture/rm_cushion_beige_long": [
+   "沙发001.zip"
+  ],
+  "furniture/rm_cushion_orange": [
+   "1st+fl+bedroom.zip"
+  ],
+  "furniture/rm_cushion_teal": [
+   "沙发001.zip"
+  ],
+  "furniture/rm_desktop_computer": [
+   "KID+BED+04.zip"
+  ],
+  "furniture/rm_dining_chair_walnut_patterned": [
+   "Harper+Chair+Egg+Shell+Fabric+by+Modloft.dae"
+  ],
+  "furniture/rm_double_trough_basin": [
+   "Costela.zip"
+  ],
+  "furniture/rm_double_vanity_white_mirrors": [
+   "Untitled (2).zip"
+  ],
+  "furniture/rm_dracaena_silver_pot": [
+   "river+house+room.zip"
+  ],
+  "furniture/rm_dried_grass_fern_black_bottle": [
+   "bathroom.zip"
+  ],
+  "furniture/rm_egg_chair_brown_leather": [
+   "Egg+Chair (1).zip"
+  ],
+  "furniture/rm_egg_chair_hanging_stand": [
+   "Egg+chair.zip",
+   "Nhatay-Combo+Bed-Modern+stylist+(54).dae"
+  ],
+  "furniture/rm_egg_chair_patterned_footstool": [
+   "Furniture_Armchairs_Egg.zip"
+  ],
+  "furniture/rm_egg_chair_red_wire": [
+   "egg+chair+mesh.zip"
+  ],
+  "furniture/rm_egg_chair_wicker": [
+   "egg+chair+11.zip",
+   "river+house+room.zip"
+  ],
+  "furniture/rm_eiffel_tower_books": [
+   "KID+BED+02.zip"
+  ],
+  "furniture/rm_fiddle_leaf_fig_tree": [
+   "Bathroon.zip"
+  ],
+  "furniture/rm_floor_lamp_jointed": [
+   "一米八—休闲沙发茶几吊灯休闲椅组合.zip"
+  ],
+  "furniture/rm_floor_mirror_tall_silver": [
+   "tapacirani+namještaj++krevet+1.zip"
+  ],
+  "furniture/rm_fridge_column": [
+   "KITCHEN+01.zip"
+  ],
+  "furniture/rm_fridge_dispenser": [
+   "kitchen (2).zip"
+  ],
+  "furniture/rm_glass_cloche": [
+   "一米八—休闲沙发茶几吊灯休闲椅组合.zip"
+  ],
+  "furniture/rm_headboard_curved_woven": [
+   "tapacirani+namještaj++krevet+1.zip"
+  ],
+  "furniture/rm_headboard_tall_rattan": [
+   "BEDROOM (1).zip",
+   "bedroom.dae"
+  ],
+  "furniture/rm_hob_gas_51": [
+   "Kitchen_Singh.zip"
+  ],
+  "furniture/rm_hob_gas_72": [
+   "kitchen (2).zip"
+  ],
+  "furniture/rm_hob_gas_76": [
+   "Untitled (1).zip"
+  ],
+  "furniture/rm_hood_steel_box": [
+   "Untitled (1).zip"
+  ],
+  "furniture/rm_jar_wood_lid": [
+   "Untitled (1).zip"
+  ],
+  "furniture/rm_kids_alcove_bed_arched": [
+   "kids+bed.zip"
+  ],
+  "furniture/rm_kids_bed_scalloped_moon_stars": [
+   "Kid+Bed.dae"
+  ],
+  "furniture/rm_kids_teepee_bed": [
+   "Indike.zip"
+  ],
+  "furniture/rm_lilies_glass_vase": [
+   "1st+fl+bedroom.zip"
+  ],
+  "furniture/rm_lounge_chair_ottoman_woven": [
+   "Costela.zip"
+  ],
+  "furniture/rm_low_cabinet_marble_top": [
+   "BED_02.zip"
+  ],
+  "furniture/rm_magazine_rack": [
+   "SK+012.zip"
+  ],
+  "furniture/rm_magazines_stack": [
+   "一米八—休闲沙发茶几吊灯休闲椅组合.zip"
+  ],
+  "furniture/rm_microwave": [
+   "kitchen (2).zip"
+  ],
+  "furniture/rm_mirror_round_strap": [
+   "BEDROOM (1).zip",
+   "bedroom.dae"
+  ],
+  "furniture/rm_mirror_standing": [
+   "LIVING+001.zip"
+  ],
+  "furniture/rm_mirror_wall_large": [
+   "SK+012.zip"
+  ],
+  "furniture/rm_mirror_wood_frame_large": [
+   "Oturma+Odası.zip"
+  ],
+  "furniture/rm_nightstand_rose_gold": [
+   "ROOM.zip"
+  ],
+  "furniture/rm_office_chair_white_swivel": [
+   "KID+BED+04.zip"
+  ],
+  "furniture/rm_oven_unit": [
+   "KITCHEN+01.zip"
+  ],
+  "furniture/rm_palm_white_pot": [
+   "KITCHEN+01.zip"
+  ],
+  "furniture/rm_pendant_cord_dome": [
+   "Untitled (1).zip"
+  ],
+  "furniture/rm_pendant_glass": [
+   "Kitchen_Singh.zip"
+  ],
+  "furniture/rm_pendant_layered_white_globe": [
+   "river+house+room.zip"
+  ],
+  "furniture/rm_pendant_rattan": [
+   "LIVING+001.zip"
+  ],
+  "furniture/rm_pendants_wire": [
+   "KITCHEN+01.zip"
+  ],
+  "furniture/rm_plant_broad_leaf_glass_pot": [
+   "baietm.zip"
+  ],
+  "furniture/rm_plant_concrete_pot": [
+   "LIVING+001.zip"
+  ],
+  "furniture/rm_plant_gold_stand": [
+   "SK+012.zip"
+  ],
+  "furniture/rm_plant_small_black_pot": [
+   "SK+012 (1).zip"
+  ],
+  "furniture/rm_plant_white_pot": [
+   "LIVING+001.zip"
+  ],
+  "furniture/rm_plant_wood_stand": [
+   "pro+up.zip"
+  ],
+  "furniture/rm_potted_tree_orange_flowers": [
+   "SK+012 (1).zip"
+  ],
+  "furniture/rm_pouf_green_velvet": [
+   "ADAM+BED.zip"
+  ],
+  "furniture/rm_pouf_round_yellow": [
+   "egg+chair+11.zip",
+   "river+house+room.zip"
+  ],
+  "furniture/rm_reed_diffuser": [
+   "01bedroom.zip"
+  ],
+  "furniture/rm_shower_column_rain": [
+   "bathroom.zip"
+  ],
+  "furniture/rm_shower_door_glass_85": [
+   "3+F(+主卧）Saota.zip"
+  ],
+  "furniture/rm_side_table_black_cube": [
+   "客厅.zip"
+  ],
+  "furniture/rm_side_table_gold_pedestal": [
+   "tapacirani+namještaj++krevet+1.zip"
+  ],
+  "furniture/rm_side_table_marble": [
+   "SK+012.zip"
+  ],
+  "furniture/rm_side_table_plant": [
+   "pro+up.zip"
+  ],
+  "furniture/rm_side_table_stone_gold_decor": [
+   "1st+fl+bedroom.zip"
+  ],
+  "furniture/rm_side_table_wood_drum": [
+   "01bedroom.zip"
+  ],
+  "furniture/rm_sink_corner": [
+   "KITCHEN+01.zip"
+  ],
+  "furniture/rm_sink_double_spring": [
+   "kitchen (2).zip"
+  ],
+  "furniture/rm_sink_single_spring": [
+   "Kitchen_Singh.zip"
+  ],
+  "furniture/rm_soap_dispenser_pump": [
+   "bathroom.zip"
+  ],
+  "furniture/rm_sofa_green_velvet_low": [
+   "1st+fl+bedroom.zip"
+  ],
+  "furniture/rm_sofa_grey_three_seat": [
+   "客厅.zip"
+  ],
+  "furniture/rm_stool_black_round": [
+   "SK+012 (1).zip"
+  ],
+  "furniture/rm_storage_box_teal": [
+   "BEDROOM (1).zip",
+   "bedroom.dae"
+  ],
+  "furniture/rm_swivel_armchair_boucle": [
+   "SWIVEL+CHAIR+BRICE+by+Eichholtz.dae"
+  ],
+  "furniture/rm_table_lamp_orange_globe": [
+   "KID+BED+02.zip"
+  ],
+  "furniture/rm_tall_palm_stone_planter": [
+   "Plant.zip"
+  ],
+  "furniture/rm_tap_swan": [
+   "KITCHEN+01.zip"
+  ],
+  "furniture/rm_tissue_box_square": [
+   "bathroom.zip"
+  ],
+  "furniture/rm_toilet_close_coupled": [
+   "bathroom.zip"
+  ],
+  "furniture/rm_towel_radiator_ladder": [
+   "bathroom.zip"
+  ],
+  "furniture/rm_towel_rail_white_towels": [
+   "Bedroom,,,.dae"
+  ],
+  "furniture/rm_tray_mugs": [
+   "pro+up.zip"
+  ],
+  "furniture/rm_tub_chair_blue_velvet_cantilever": [
+   "ROOM.zip"
+  ],
+  "furniture/rm_tub_chair_green_boucle": [
+   "Dining+Table.zip"
+  ],
+  "furniture/rm_vanity_wall_wood_top": [
+   "bathroom.zip"
+  ],
+  "furniture/rm_vase_black_round": [
+   "Oturma+Odası.zip"
+  ],
+  "furniture/rm_vase_blossom_branch": [
+   "Egg+Chair (1).zip"
+  ],
+  "furniture/rm_vases_tall": [
+   "KITCHEN+01.zip"
+  ],
+  "furniture/rm_vases_white_flowers": [
+   "BEDROOM (1).zip",
+   "bedroom.dae"
+  ],
+  "furniture/rm_wall_lamp_swing_white": [
+   "BEDROOM (1).zip",
+   "bedroom.dae"
+  ],
+  "furniture/rm_wall_light_gold_globes": [
+   "tapacirani+namještaj++krevet+1.zip"
+  ],
+  "furniture/rm_wall_tap_brass": [
+   "Costela.zip"
+  ],
+  "furniture/rm_wingback_chair_green": [
+   "1st+fl+bedroom.zip"
+  ]
+ },
+ "packs": {
+  "crowd": [
+   "3d+people+sitting.zip",
+   "GROUP+of+3d+PEOPLE.zip",
+   "M-03X.zip"
+  ]
+ }
+}
