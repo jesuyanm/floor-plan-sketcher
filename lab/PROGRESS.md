@@ -43,6 +43,8 @@ Branch `render-lab`. Nothing here is published. Measurements are in `BENCHMARKS.
 - Every named room is pictured by `node lab/rooms.js <plan.json>`. Views no lamp or window reaches (closet,
   mudroom corner, bathroom) came out black or white; they now get a soft fill light and the app says so.
   Zero light no longer balances every lamp to nothing.
+- Asset standard written (`lab/ASSET_STANDARD.md`) and tested on all 19 own drawings; departures listed there
+  (bunk bed heights are the one that matters). Pillows are smoother.
 - Clear glass no longer shadows the lamps and sky (it drew large round shadows on walls and curtain).
 
 ## Open

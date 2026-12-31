@@ -1939,7 +1939,7 @@
     return !changed.length || (TAKES_COLOURS.includes(name) && !changed.some((v) => v.off)) ? name : null;
   }
 
-  const Redrawn = { detail, own, made, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
+  const Redrawn = { detail, own, made, OWN, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
   if (typeof module !== 'undefined' && module.exports) module.exports = Redrawn;
   else root.Redrawn = Redrawn;
 })(this);
