@@ -10,7 +10,7 @@
   const QUIET = ['meets', 'passed', 'not-applicable', 'not-assessed'];
 
   function mount(host) {
-    const { Advice, Rules, Analysis, Design, Lighting, Controls } = root;
+    const { Advice, Rules, Analysis, Design, Lighting, Controls, Mechroom } = root;
     const $ = (id) => document.getElementById(id);
     const el = (tag, props = {}, ...kids) => {
       const node = Object.assign(document.createElement(tag), props);
@@ -42,7 +42,7 @@
     const setPrefs = (change) => { host.savePrefs({ ...prefs(), ...change }); refresh(); };
     const floorNow = () => host.floors().find((f) => f.id === host.floorId());
     const roomsNow = () => { const floors = host.floors(); return Design.survey(floors, floors.findIndex((f) => f.id === host.floorId()), host.options().usual).spaces; };
-    const options = () => ({ ...host.options(), area: host.area, prefs: prefs(), systems: [...view.systems], floors: view.scope === 'building' ? undefined : [host.floorId()] });
+    const options = () => ({ ...host.options(), area: host.area, prefs: prefs(), variant: view.variant || 0, systems: [...view.systems], floors: view.scope === 'building' ? undefined : [host.floorId()] });
 
     /* ---------- settings ---------- */
 
@@ -79,6 +79,11 @@
         ...SYSTEMS.map((id) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.systems.has(id), onchange: (e) => { view.systems[e.target.checked ? 'add' : 'delete'](id); refresh(); } }), SHORT[id])),
         note('Network and low voltage is off until you tick it.')));
       const costs = p.costs || {};
+      parts.push(el('details', { open: view.open.has('mech'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('mech') },
+        el('summary', { textContent: 'Mechanical room' }),
+        note('Answer what you know and the equipment is laid out for you to look at. No sizes or capacities are chosen.'),
+        field('Room', select(d.mechRoom, Object.fromEntries([['', 'The mechanical room, if one is named'], ...host.floors().flatMap((f, i) => Design.survey(host.floors(), i, host.options().usual).spaces.map((x) => [x.id, `${f.name}: ${x.name}`]))]), (mechRoom) => setDesign({ mechRoom }))),
+        ...Object.entries(Mechroom.QUESTIONS).map(([key, q]) => field(q.label, select(d.mech[key], q.answers, (v) => setDesign({ mech: { ...d.mech, [key]: v } }))))));
       parts.push(el('details', { open: view.open.has('prefs'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('prefs') },
         el('summary', { textContent: 'My preferences (kept for every plan)' }),
         field('Lighting controls', select(p.controls || '', Controls.PREFS, (v) => setPrefs({ controls: v }))),
@@ -323,6 +328,8 @@
         el('h4', { textContent: p.title }),
         el('p', { className: 'assist-tags' }, ...tags.map((t) => el('span', { textContent: t }))),
         line('Change', p.change), line('Why', p.why), line('Required by code', p.required), items(p), other(p),
+        p.routes ? button('Show another arrangement', () => { view.variant = ((view.variant || 0) + 1) % 3; view.focus = p.key; moved.clear(); found = null; show('recommend'); }) : null,
+        p.routes && p.routes.length ? el('p', { className: 'note', textContent: `Dotted lines on the plan are possible routes, not designed ones: ${[...new Set(p.routes.map((r) => r.what))].join(', ')}.` }) : null,
         p.upgrade ? el('label', { className: 'row assist-upgrade' }, el('input', { type: 'checkbox', checked: p.upgrade.chosen, onchange: (e) => { Advice.withUpgrade(p.ops, p.upgrade, e.target.checked); view.focus = p.key; render(); } }),
           `Optional upgrade${!p.upgrade.chosen && design().profile === 'premium' ? ' (suggested)' : ''}: ${p.upgrade.label}, about ${money(p.upgrade.cost)} more. Not a code requirement.`) : null,
         el('details', {}, el('summary', { textContent: 'Details' }),
@@ -332,7 +339,7 @@
         actions);
     }
 
-    const bulk = (some) => some.filter((p) => !p.arch && !p.statement && !p.locked && !p.conflicts && !p.redo && !p.own);
+    const bulk = (some) => some.filter((p) => !p.alone && !p.arch && !p.statement && !p.locked && !p.conflicts && !p.redo && !p.own);
 
     function recommend() {
       const out = [];
@@ -526,7 +533,8 @@
       if (/outlet/.test(s)) return ['#1f6fd1', 'O'];
       if (/switch|dimmer/.test(s)) return ['#7b3fb5', s === 'switch3' ? 'S3' : s === 'dimmer' ? 'D' : 'S'];
       if (/^(datajack|tvjack|accesspoint|netcabinet|router|doorbell|camera)$/.test(s)) return ['#555', { datajack: 'DJ', tvjack: 'TV', accesspoint: 'AP', netcabinet: 'NC', router: 'R', doorbell: 'DB', camera: 'CAM' }[s]];
-      if (s !== 'smoke' && s !== 'codetector') return ['#8a6d3b', 'EQ'];
+      const plant = { panel: 'EP', shutoff: 'MS', furnace: 'F', heater: 'WH', tankless: 'TWH', hrv: 'HRV', softener: 'WS', laundrysink: 'US', sump: 'SP', drain: 'FD' };
+      if (s !== 'smoke' && s !== 'codetector') return ['#8a6d3b', s === 'furnace' && e.item === 'Air handler' ? 'AH' : plant[s] || 'EQ'];
       return ['#178a4a', s === 'smoke' ? 'SA' : 'CO'];
     };
 
@@ -540,7 +548,7 @@
       const index = floors.findIndex((f) => f.id === here);
       if (index < 0) return null;
       const survey = Design.survey(floors, index, host.options().usual);
-      drawn = { key, ops, floors, index, links: Controls.links(survey.elements, survey.rooms), heat: null };
+      drawn = { key, ops, floors, index, links: Controls.links(survey.elements, survey.rooms), heat: null, routes: list.filter((p) => p.floor === here).flatMap((p) => p.routes || []) };
       return drawn;
     }
 
@@ -562,6 +570,10 @@
       ctx.strokeStyle = '#7b3fb5';
       ctx.setLineDash([5 * px, 4 * px]);
       for (const [a, b] of got.links) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      ctx.setLineDash([2 * px, 5 * px]);
+      ctx.strokeStyle = '#0b7285';
+      ctx.lineWidth = 2 * px;
+      for (const r of got.routes) { ctx.beginPath(); ctx.moveTo(r.a.x, r.a.y); ctx.lineTo(r.b.x, r.b.y); ctx.stroke(); }
       ctx.setLineDash([]);
       for (const o of got.ops) {
         const old = o.id && floor.elements.find((e) => e.id === o.id);

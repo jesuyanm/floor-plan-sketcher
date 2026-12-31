@@ -704,6 +704,9 @@
   add('dryrack', (k) => { k.rect(k.x, k.y, k.w, k.h); rows(k, k.x, k.y, k.w, k.h, 5); });
   add('heater', (k) => circleSymbol(k, 'WH', 0.3));
   add('softener', (k) => circleSymbol(k, 'WS', 0.3));
+  add('tankless', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); k.mark('TWH', k.h * 0.45); });
+  add('hrv', (k) => { k.rect(k.x, k.y, k.w, k.h, 0.03); line(k, k.x, k.y, -k.x, -k.y); k.mark('HRV', k.h * 0.3); });
+  add('shutoff', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, k.y, -k.x, -k.y); line(k, k.x, -k.y, -k.x, k.y); });
   add('sump', (k) => { circleSymbol(k); k.mark('SP', k.s * 0.34); dashed(k, () => k.ctx.strokeRect(k.x, k.y, k.w, k.h)); });
 
   /* ---------- heating and cooling ---------- */

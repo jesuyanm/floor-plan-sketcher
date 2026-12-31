@@ -15,6 +15,7 @@
   const Space = need('./space.js', 'Space');
   const Services = need('./services.js', 'Services');
   const Fit = need('./fit.js', 'Fit');
+  const Mechroom = need('./mechroom.js', 'Mechroom');
 
   const MODULES = [['alarms', 'Smoke and CO alarms', true], ['outlets', 'Electrical outlets', true], ['lighting', 'Lighting', true], ['controls', 'Switches', true],
     ['code', 'Building code review', true], ['space', 'Space', true], ['network', 'Networking and low voltage', true], ['services', 'Plumbing and mechanical', true]];
@@ -36,6 +37,7 @@
       facts: { fuel: answer(facts.fuel), garage: answer(facts.garage), suite: answer(facts.suite) },
       permitDate: /^\d{4}-\d{2}-\d{2}$/.test(d.permitDate) ? d.permitDate : '',
       lights: ['auto', 'actual'].includes(d.lights) ? d.lights : 'hybrid', // which lights the 3D view shows
+      mech: Mechroom.clean(d.mech), mechRoom: typeof d.mechRoom === 'string' ? d.mechRoom : '',
       rejected: Array.isArray(d.rejected) ? d.rejected.filter((k) => typeof k === 'string').slice(0, 500) : [],
     };
   }
@@ -241,11 +243,14 @@
 
   /* A mechanical room rearranged so its equipment can be worked on. */
   function equipment(floors, design, opts) {
-    return Services.proposals(floors, { usual: opts.usual, only: opts.floors }).map((p) => ({
+    // a layout is only offered once something has been said about the equipment
+    const asked = design.mechRoom || Object.values(design.mech || {}).some((v) => v !== 'unknown');
+    const laid = asked ? Mechroom.proposals(floors, { usual: opts.usual, mech: design.mech, room: design.mechRoom, variant: opts.variant, only: opts.floors }) : [];
+    return [...laid, ...Services.proposals(floors, { usual: opts.usual, only: opts.floors })].map((p) => ({
       ...p, kind: 'service', target: null, finding: '', statement: false, redo: false, provisional: false, exists: p.gap,
-      locked: p.ops.some((o) => (find(floors, o.floor, o.id) || {}).locked),
+      locked: p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked),
       basis: { rule: 'Design practice', status: 'guideline', article: '', source: 'Planning clearances. The maker’s instructions and the codes decide.' },
-      cost: 'Not known: get a price for moving the connections.', costValue: 0, energy: 'No change.', watts: 0, kwh: 0, count: 0,
+      cost: p.alone ? 'Not known: equipment and installation need quotes.' : 'Not known: get a price for moving the connections.', costValue: 0, energy: 'No change.', watts: 0, kwh: 0, count: 0,
       fp: context(floors, p.floor, p.room, design, null),
     }));
   }
@@ -389,6 +394,7 @@
     const skipped = [];
     const chosen = proposals.filter((p) => {
       const why = bulk && p.arch ? 'changes the building: approve it on its own'
+        : bulk && p.alone ? 'a layout to look at first: approve it on its own'
         : bulk && p.statement ? 'a statement about your house: confirm it on its own'
           : bulk && p.conflicts ? 'one of two answers: choose it on its own'
           : bulk && p.redo ? 'it takes out what you drew: approve it on its own'

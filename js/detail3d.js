@@ -1555,6 +1555,9 @@
       condenser: () => { box(-hw, -front, w, h, 0, 0.75, C.grey); round(0, 0, rad * 0.76, rad * 0.76, 0.75, 0.78, C.black); for (let i = -1; i <= 1; i++) box(-0.2, i * 0.1 - 0.005, 0.4, 0.01, 0.78, 0.8, C.metal); },
       heater: () => { round(0, 0, rad, rad, 0, top, C.white); round(0, 0, rad * 0.15, rad * 0.15, top, top + 0.15, C.metal); box(-0.04, rad - 0.04, 0.08, 0.04, 0.25, 0.4, C.black); },
       softener: () => { round(-w * 0.15, 0, rad * 0.55, rad * 0.55, 0, 1.1, C.fabric); box(w * 0.1, -h * 0.3, w * 0.35, h * 0.6, 0, 0.5, C.black); },
+      tankless: () => { box(-hw, -front, w, h, 0, 0.7, C.white); box(-0.08, front - 0.005, 0.16, 0.01, 0.12, 0.2, C.black); pole(-w * 0.25, 0, 0.05, 0.7, 1.0, C.metal); },
+      hrv: () => { box(-hw, -front, w, h, 0, 0.45, C.metal); for (const x of [-w * 0.28, w * 0.28]) for (const y of [-h * 0.2, h * 0.2]) pole(x, y, 0.07, 0.45, 0.7, C.grey); },
+      shutoff: () => { box(-0.02, -front, 0.04, 0.04, -0.3, 0.3, C.metal); round(0, -front + 0.09, 0.08, 0.02, -0.01, 0.01, C.black); },
       sump: () => { round(0, 0, rad, rad, 0, 0.02, C.grey); round(0, 0, rad * 0.8, rad * 0.8, 0.02, 0.04, C.black); },
       ironing: () => { // a padded board with a pointed nose, crossed legs and an iron rest
         const d = h * 0.42;
