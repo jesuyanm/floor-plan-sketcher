@@ -1595,18 +1595,70 @@
       return;
     }
     if (el.type === 'shower' || style === 'walkin' || style === 'roundshower') {
-      const top = high(2);
-      whole(0, 0.08, C.white); // the tray
-      whole(0.08, top, C.glass, { alpha: 0.18 });
-      const post = 0.03;
-      for (const x of [-w / 2, w / 2 - post]) for (const y of [-h / 2, h / 2 - post]) box(x, y, post, post, 0.08, top, C.metal);
-      box(-w / 2, -h / 2, w, post, top - 0.03, top, C.metal);
-      if (style === 'bench') { // a slatted teak seat across one end
-        for (let i = 0; i < 5; i++) box(w / 2 - 0.42 + i * 0.078, -h / 2 + 0.04, 0.066, h - 0.08, 0.44, 0.475, C.wood);
-        for (const y of [-h / 2 + 0.07, h / 2 - 0.12]) box(w / 2 - 0.4, y, 0.36, 0.05, 0.08, 0.44, C.darkwood);
+      // each kind takes the shape its plan symbol shows: walls stand where there is no glass
+      const top = high(2), x0 = -w / 2, y0 = -h / 2, x1 = w / 2, y1 = h / 2;
+      let tray = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], glass = [[x0, y0], [x0, y1], [x1, y1], [x1, y0]];
+      let head = [0, y0 + 0.2], door = [[x0, y1], [x1, y1]], posts = null;
+      if (style === 'corner') { // a curved front between two walls
+        const curve = Array.from({ length: 13 }, (_, n) => {
+          const t = n / 12, u = 1 - t, p = [[1, 0.42], [1, 0.76], [0.76, 1], [0.42, 1]], f = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+          return [x0 + w * p.reduce((s, q, m) => s + q[0] * f[m], 0), y0 + h * p.reduce((s, q, m) => s + q[1] * f[m], 0)];
+        });
+        tray = [[x0, y0], [x1, y0], ...curve, [x0, y1]];
+        glass = [[x1, y0], ...curve, [x0, y1]];
+        door = [curve[3], curve[9]]; posts = [glass[0], curve[0], curve[6], curve[12], glass[glass.length - 1]];
+        head = [x0 + w * 0.2, y0 + h * 0.2];
+      } else if (style === 'neo') { // two walls and a glass door across the corner
+        glass = [[x1, y0], [x1, y0 + h * 0.55], [x0 + w * 0.55, y1], [x0, y1]];
+        tray = [[x0, y0], ...glass];
+        door = [glass[1], glass[2]];
+        head = [-w * 0.08, y0 + 0.2];
+      } else if (style === 'roundshower') {
+        const ring = (from, to, n) => Array.from({ length: n + 1 }, (_, m) => {
+          const a = from + ((to - from) * m) / n;
+          return [(w / 2) * Math.cos(a), (h / 2) * Math.sin(a)];
+        });
+        tray = ring(0, Math.PI * 2, 40).slice(0, -1);
+        glass = ring(-Math.PI * 0.2, Math.PI * 1.2, 28); // open at the back, to walk in beside the riser
+        door = null; posts = [glass[0], glass[glass.length - 1]];
+        head = [0, -h * 0.2];
+      } else if (style === 'walkin') { // one fixed screen, open at the end
+        glass = [[x0, y1], [x0 + w * 0.62, y1]];
+        door = null;
       }
-      box(-0.03, -h / 2 + 0.03, 0.06, 0.18, 1.95, 1.98, C.metal); // the shower head and its arm
-      round(0, -h / 2 + 0.2, 0.08, 0.08, 1.9, 1.95, C.metal);
+      const spot = ([x, y]) => at(x, y);
+      b3.prism(tray.map(spot), base, base + 0.07, C.white);
+      /* A thin upright piece along a to b, between two heights. */
+      const along = (a, b, from, to, thick, colour, options) => {
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 0.005) return;
+        const nx = ((b[1] - a[1]) / l) * (thick / 2), ny = ((a[0] - b[0]) / l) * (thick / 2);
+        b3.prism([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]].map(spot), base + from, base + to, colour, options);
+      };
+      for (let n = 0; n + 1 < glass.length; n++) {
+        along(glass[n], glass[n + 1], 0.085, top - 0.03, 0.01, C.glass, { alpha: 0.2, quiet: true });
+        along(glass[n], glass[n + 1], 0.07, 0.085, 0.028, C.metal, { quiet: true });
+        along(glass[n], glass[n + 1], top - 0.03, top, 0.028, C.metal, { quiet: true });
+      }
+      for (const [x, y] of posts || glass) box(x - 0.014, y - 0.014, 0.028, 0.028, 0.07, top, C.metal);
+      if (door) { // a bar handle on the outside of the door
+        const [a, b] = door, l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l;
+        const ox = -dy * 0.025, oy = dx * 0.025, side = Math.sign((a[0] + ox) * ox + (a[1] + oy) * oy) || 1;
+        const t = l * 0.7, px = a[0] + dx * t + ox * side, py = a[1] + dy * t + oy * side;
+        box(px - 0.011, py - 0.011, 0.022, 0.022, 0.92, 1.22, C.metal);
+      }
+      if (style === 'bench') { // a slatted teak seat across one end
+        for (let n = 0; n < 5; n++) box(x1 - 0.42 + n * 0.078, y0 + 0.04, 0.066, h - 0.08, 0.44, 0.475, C.wood);
+        for (const y of [y0 + 0.07, y1 - 0.12]) box(x1 - 0.4, y, 0.36, 0.05, 0.07, 0.44, C.darkwood);
+      }
+      // the drain, then the rain head on its arm and riser
+      if (style === 'walkin') box(-w * 0.28, y0 + 0.06, w * 0.56, 0.07, 0.07, 0.074, C.metal);
+      else round(0, h * 0.08, 0.05, 0.05, 0.07, 0.074, C.metal);
+      const back = style === 'roundshower' ? y0 + 0.04 : y0 + 0.01;
+      box(head[0] - 0.012, back, 0.024, 0.024, 1.1, 2.02, C.metal);
+      box(head[0] - 0.012, back, 0.024, head[1] - back, 1.996, 2.02, C.metal);
+      round(head[0], head[1], 0.11, 0.11, 1.975, 1.996, C.metal);
+      box(head[0] - 0.045, back, 0.09, 0.035, 1.05, 1.11, C.metal);
       return;
     }
     if (el.type === 'sink' || /^basin|^pedestal|^cornersink/.test(style)) {

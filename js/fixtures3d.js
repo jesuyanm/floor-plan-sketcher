@@ -113,9 +113,18 @@
         slab(thick, lift, lift + 0.09, C.white); // the bottom of the tub
         slab(thick + 0.02, rim - 0.12, rim - 0.115, C.water, { alpha: 0.55 });
         if (style === 'slipper') { // one end sweeps up higher than the other
-          const back = outline(0, 0, L / 2, B / 2, edge).map(([p, q]) => u(p, q)).filter(([x, y]) => (long ? x : y) < -L * 0.12);
-          const inner = outline(0, 0, L / 2 - thick, B / 2 - thick, edge).map(([p, q]) => u(p, q)).filter(([x, y]) => (long ? x : y) < -L * 0.12);
-          if (back.length === inner.length && back.length > 2) b3.shell(pts(back), pts(inner), base + rim, base + rim + 0.2, C.white, { closed: false });
+          const out = outline(0, 0, L / 2, B / 2, edge, 64), inner = outline(0, 0, L / 2 - thick, B / 2 - thick, edge, 64);
+          const origin = at(0, 0);
+          const place = (p, q, z) => { const a = at(...u(p, q)); return [a.x, base + z, a.y]; };
+          const facing = (p, q, up) => { const a = at(...u(p, q)), x = a.x - origin.x, z = a.y - origin.y, l = Math.hypot(x, z) || 1; return [(x / l) * (1 - up), up, (z / l) * (1 - up)]; };
+          const rings = [];
+          out.forEach(([p, q], i) => {
+            if (p > -L * 0.1) return; // the points on the raised end run one after another
+            const t = Math.min(1, (-p - L * 0.1) / (L * 0.38)), top = rim + 0.022 + 0.19 * t * t * (3 - 2 * t), [ip, iq] = inner[i];
+            rings.push([{ p: place(p, q, rim - 0.01), n: facing(p, q, 0) }, { p: place(p, q, top), n: facing(p, q, 0.5) },
+              { p: place(ip, iq, top), n: facing(-ip, -iq, 0.5) }, { p: place(ip, iq, rim - 0.01), n: facing(-ip, -iq, 0) }]);
+          });
+          if (rings.length > 2) b3.loft(rings, C.white, { inked: [], ribs: [1, 2] });
         }
         if (style === 'claw' || style === 'free' || style === 'slipper' || style === 'double' || style === 'soak') {
           ring(-0.012, 0, 0.032, rim, rim + 0.025, C.white); // the rolled rim
@@ -225,8 +234,10 @@
         return true;
       }
       // a basin on a pedestal
-      round(0, -h * 0.12, Math.max(0.05, w * 0.12), Math.max(0.05, h * 0.12), 0, top - 0.14, C.white);
-      round(0, -h * 0.1, w * 0.2, h * 0.2, top - 0.18, top - 0.1, C.white);
+      // a pedestal with a spread foot and a narrow waist, flaring up into the basin
+      for (const [wide, long, from, to] of [[0.25, 0.27, 0, 0.035], [0.2, 0.22, 0.035, 0.1], [0.155, 0.18, 0.1, top - 0.34], [0.19, 0.22, top - 0.34, top - 0.25], [0.26, 0.3, top - 0.25, top - 0.19], [0.36, 0.38, top - 0.19, top - 0.15]]) {
+        solid(0, -h * 0.1, w * wide, h * long, 2, from, to, C.white, { quiet: from > 0 && to < top - 0.15 });
+      }
       solid(0, 0, rx, ry, e, top - 0.15, top - 0.132, C.white);
       wall(0, 0, rx, ry, e, 0.035, top - 0.132, top, C.white);
       bowl(0, 0, rx - 0.035, ry - 0.035, e, top, 0.12);
