@@ -245,7 +245,7 @@
 
     function card(p) {
       const line = (label, text) => (text ? el('p', {}, el('b', { textContent: `${label}: ` }), text) : null);
-      const tags = [Advice.LEVELS[p.level], p.arch && 'Changes the building', p.locked && 'Locked', p.conflicts && 'Pick one', p.redo && 'Replaces what is drawn', p.own && !p.arch && 'Changes your furniture'].filter(Boolean);
+      const tags = [Advice.LEVELS[p.level], p.arch && 'Changes the building', p.locked && 'Locked', p.conflicts && 'Pick one', p.redo && 'Replaces what is drawn', p.own && !p.arch && 'Changes what you placed'].filter(Boolean);
       const actions = el('div', { className: 'assist-actions' },
         button('Show', () => { view.focus = view.focus === p.key ? '' : p.key; view.after = true; marks(); go(p.floor, p.at); }),
         button(p.statement ? 'Yes, it is protected' : p.arch ? 'Approve' : 'Accept', () => approve(p), { className: 'primary' }),

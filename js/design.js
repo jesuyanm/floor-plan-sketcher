@@ -188,16 +188,30 @@
       if (wanted('lighting')) {
         for (const space of s.spaces) {
           if (space.use === 'outdoor') continue;
-          const here = base.filter(inSpace(s, space)), have = here.filter((e) => Lighting.spec(e));
+          const here = base.filter(inSpace(s, space)), drawn = here.filter((e) => Lighting.spec(e));
+          // the lights already there are judged first: the layout counts them as they should end up
+          const verdicts = redo ? [] : Lighting.judge({ lights: drawn, elements: s.elements, pts: space.pts, height: s.height, room: space.room });
+          const fixed = new Map(verdicts.filter((v) => v.verdict === 'move' || v.verdict === 'remove').map((v) => [v.el, v]));
+          const have = drawn.flatMap((e) => { const v = fixed.get(e); return !v ? [e] : v.verdict === 'move' ? [{ ...e, ...v.to }] : []; });
+          for (const v of mode === 'complete' ? [] : fixed.values()) {
+            const what = (v.el.item || v.el.style || 'light').split(',')[0].toLowerCase();
+            push('lighting', space, [], { key: `lighting:fix:${floor.id}:${v.el.id}`, at: v.el.c, title: `${space.name}: ${v.verdict === 'move' ? 'move' : 'take out'} a ${what}`,
+              change: v.verdict === 'move' ? `Move the ${what} to where it can do its work.` : `Take out the ${what}.`,
+              ops: [v.verdict === 'move' ? { op: 'move', floor: floor.id, id: v.el.id, to: v.to } : { op: 'remove', floor: floor.id, id: v.el.id }],
+              card: { why: [v.why], gap: `The ${what} on the plan cannot work well where it is: ${v.why}.`, own: true } });
+          }
+          const unsure = verdicts.filter((v) => v.verdict === 'confirm').map((v) => `Confirm the ${(v.el.item || v.el.style || 'light').split(',')[0].toLowerCase()} on the plan: ${v.why}.`);
           const add = [], why = [], before = [], after = [], wants = [];
-          const area = space.pts.length * 0.04, blocked = [...s.stairs, ...here.filter((e) => e.type === 'column' || (e.tall > 1.7 && !Lighting.spec(e)))];
+          const area = space.pts.length * 0.04, blocked = [...s.stairs, ...here.filter((e) => e.type === 'column')];
           // the parts where work is done come first and walkways last, so light spilling from one is counted in the next
+          const kept = verdicts.filter((v) => v.verdict === 'keep' || v.verdict === 'confirm').length;
           const zones = [...space.zones].sort((a, b) => (Lighting.TARGET[b.use] ?? 120) - (Lighting.TARGET[a.use] ?? 120));
           for (const zone of zones) {
             const got = Lighting.layout({ room: space.room, zone, area, open: space.open, height: s.height, tier, prefs, have: [...have, ...add], blocked, elements: s.elements, usual: s.usual });
             // an open room is switched area by area
             add.push(...(space.open ? got.add.map((e) => ({ ...e, light: { ...e.light, group: `${e.light.group}-${zone.use}` } })) : got.add));
             why.push(...got.why);
+            unsure.push(...got.confirm || []);
             if (got.target) wants.push({ zone, want: got.target });
           }
           for (const { zone, want } of wants) {
@@ -207,7 +221,7 @@
           planned.push(...add);
           const avg = (list) => Math.round(list.reduce((a, b) => a + b, 0) / Math.max(1, list.length));
           push('lighting', space, add, { card: { luxBefore: avg(before), luxAfter: avg(after.map((a) => a.lux)), luxWanted: avg(after.map((a) => a.want)) },
-            assumptions: [`Light levels assume usual LED fittings and a ${s.height.toFixed(2)} m ceiling; they are estimates, not a photometric study.`] });
+            assumptions: [...new Set(unsure), ...(kept ? [`Keeps ${kept} light${kept > 1 ? 's' : ''} already drawn.`] : []), `Light levels assume usual LED fittings and a ${s.height.toFixed(2)} m ceiling; they are estimates, not a photometric study.`] });
         }
       }
 
@@ -268,7 +282,7 @@
           const sides = [1, -1].map((k) => S.roomOf(G.add(mid, G.mul(n, k * (s.usual / 2 + 0.2))), s.rooms));
           const k = sides[0] && !sides[1] ? -1 : sides[1] && !sides[0] ? 1 : 0;
           return k ? [{ d, u, n: G.mul(n, k) }] : [];
-        }).slice(0, 2);
+        });
         const lit = [], powered = [];
         for (const { d, u, n } of outside) {
           const face = G.add(d.b, G.mul(n, s.usual / 2));

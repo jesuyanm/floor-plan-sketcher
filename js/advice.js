@@ -136,9 +136,9 @@
       const why = joined(p.why);
       return {
         key: p.key, kind: 'layout', module: p.module, floor: p.floor, room: p.room, roomName: p.roomName, floorName: p.floorName, at: p.at, target: null, finding: faults.length ? faults[0].key : '',
-        level, title: p.title, gap: moving ? 'A switch is awkward to reach where it is.' : words.gap, change: p.change,
+        level, title: p.title, own: !!p.own, gap: p.gap || (moving ? 'A switch is awkward to reach where it is.' : words.gap), change: p.change,
         why: why ? `${why.charAt(0).toUpperCase()}${why.slice(1)} ${words.why}` : words.why, pros: words.pros, cons: words.cons,
-        exists: faults.length ? faults.slice(0, 2).map((f) => f.text).join(' ') : p.luxWanted ? `About ${p.luxBefore} lux now; ${p.luxWanted} is usually wanted; about ${p.luxAfter} after.` : moving ? 'The switch is behind the door.' : 'None drawn yet.',
+        exists: faults.length ? faults.slice(0, 2).map((f) => f.text).join(' ') : p.luxWanted ? `About ${p.luxBefore} lux now; ${p.luxWanted} is usually wanted; about ${p.luxAfter} after.` : p.gap ? p.gap : moving ? 'The switch is behind the door.' : 'None drawn yet.',
         basis: rule ? { rule: rule.title, status: rule.status, article: rule.article, source: rule.edition }
           : { rule: coded ? (p.module === 'alarms' ? 'Alarm placement' : 'Outlet and switch checks') : 'Design practice', status: coded ? 'unverified' : 'guideline', article: '',
             source: coded ? 'Unverified summary of the code; confirm with your electrician or inspector.' : 'Common residential design practice.' },
@@ -281,7 +281,7 @@
         : bulk && p.statement ? 'a statement about your house: confirm it on its own'
           : bulk && p.conflicts ? 'one of two answers: choose it on its own'
           : bulk && p.redo ? 'it takes out what you drew: approve it on its own'
-          : bulk && p.own ? 'it changes your furniture: approve it on its own'
+          : bulk && p.own ? 'it changes something you placed: approve it on its own'
           : lockedBy(floors, p) && (bulk || !allowLocked) ? 'the piece is locked: approve it on its own' : '';
       if (why) skipped.push({ key: p.key, why });
       return !why;

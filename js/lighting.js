@@ -118,13 +118,76 @@
     return best;
   }
 
+  // Fit reads the fixtures' kinds from here, so it is found when first used
+  const fit = () => (typeof require === 'function' && typeof module !== 'undefined' ? require('./fit.js') : root.Fit);
+  const CEILING_KINDS = ['recessed', 'flush', 'panel', 'track', 'pendant', 'chandelier', 'island'];
+  const HUNG = ['pendant', 'chandelier', 'island'];
+  const SURFACE = /island|^waterfall$|^dine|diningset|table|desk|^bed|tub|counter/i;
+  const above = (p, elements, d = 0.3) => elements.some((e) => e.c && !spec(e) && (e.type === 'bed' || e.type === 'table' || e.type === 'counter' || e.type === 'bath' || SURFACE.test(e.style || '')) && S.away(p, e) < d);
+
+  /* Light that fills the room, as against light over one worktop or table's edge: what an island pendant gives is not it. */
+  const ambient = (fixtures, elements) => fixtures.filter((e) => ['general', 'lamp'].includes(spec(e).group)
+    && !(HUNG.includes(spec(e).kind) && elements.some((x) => x.c && !spec(x) && /island|^waterfall$/.test(x.style || '') && S.away(e.c, x) < 0.2)));
+  // at least this share of the wanted level has to come from light that fills the room
+  const FILL = 0.5;
+
+  /* What to do with each light already there: { el, verdict: 'keep'|'move'|'remove'|'confirm', to, why }.
+     `pts` are the room's floor points. */
+  function judge({ lights, elements, pts, height, room = null }) {
+    const Fit = fit(), out = [], standing = [];
+    const inRoom = (p) => !room || S.roomOf(p, [room]);
+    const open = (p) => pts.filter((q) => q.clear >= 0.45 && G.dist(q, p) <= 1.8 && Fit.ceilingSpot(q, { elements, ceiling: height, room }).ok
+      && ![...lights, ...standing].some((l) => G.dist(l.c, q) < 0.6));
+    const under = Fit.underCabinet(elements, height).filter((u) => inRoom(u.cab.c));
+    const fitted = (cab) => lights.some((l) => spec(l).kind === 'under' && S.away(l.c, cab) < 0.3);
+    for (const el of lights) {
+      const kind = spec(el).kind, say = (verdict, why, to) => out.push({ el, verdict, why, ...(to ? { to } : {}) });
+      if (kind === 'under') {
+        const cab = elements.find((e) => e.c && S.isWallCab(e) && S.away(el.c, e) < 0.3);
+        const env = cab && Fit.envelope(cab, height), lift = el.lift > 0 ? el.lift : 0;
+        if (!cab) {
+          const spare = under.find((u) => !fitted(u.cab));
+          if (spare) say('move', 'there is no upper cabinet above it, and this one has a worktop below and no strip', { c: { ...spare.cab.c }, lift: +(spare.underside - 0.03).toFixed(3), angle: spare.cab.angle || 0 });
+          else say('remove', 'there is no upper cabinet above it to fix it to');
+        } else if (!env) say('confirm', 'the height of the cabinet above it is not known');
+        else if (lift > env.low + 0.02 || lift < env.low - 0.2) say('move', `it is at ${lift.toFixed(2)} m and the underside of the cabinet is at ${env.low.toFixed(2)} m`, { lift: +(env.low - 0.03).toFixed(3) });
+        else if (!under.some((u) => u.cab === cab)) say('confirm', 'there is no worktop under its cabinet for it to light');
+        else say('keep', 'it is under an upper cabinet with a worktop below');
+        continue;
+      }
+      if (!CEILING_KINDS.includes(kind)) { say('keep', 'it is a wall or standing light'); continue; }
+      const spot = Fit.ceilingSpot(el.c, { elements, ceiling: height, room });
+      const twin = standing.find((l) => G.dist(l.c, el.c) < 0.25);
+      if (!spot.ok) {
+        const free = open(el.c);
+        if (free.length) { const to = nearest(free, el.c); standing.push({ ...el, c: to }); say('move', spot.by[0].why, { c: { x: to.x, y: to.y } }); } else say('remove', `${spot.by[0].why}, and there is no open ceiling near it`);
+        continue;
+      }
+      if (twin) { say('remove', 'it is all but on top of another fitting'); continue; }
+      standing.push(el);
+      if (spot.unsure.length) { say('confirm', spot.unsure[0].why); continue; }
+      const env = HUNG.includes(kind) && Fit.envelope(el, height);
+      if (env && env.low < 2.03 && !above(el.c, elements)) say('confirm', `it hangs down to ${env.low.toFixed(2)} m with no table, island or bed under it, low enough to walk into`);
+      else say('keep', 'it is clear of cabinets and in a usable place');
+    }
+    return out;
+  }
+
   /* The fittings for one zone of a room. `have` are all the lights already in the room, `area` its whole floor.
      Returns { add, why: [], target }. */
   function layout({ room, zone, area = zone.pts.length * 0.04, open = false, height, tier, prefs, have, blocked, elements, usual }) {
     const use = zone.use, factor = tier === 'premium' ? 1.15 : 1, target = (TARGET[use] ?? 120) * factor;
     const add = [], why = [];
-    const pts = zone.pts.filter((p) => !blocked.some((b) => S.away(p, b) < 0.15));
-    if (use === 'outdoor' || pts.length < 5) return { add, why, target: 0 };
+    const Fit = fit(), confirm = [];
+    const spot = (p) => Fit.ceilingSpot(p, { elements, ceiling: height, room });
+    const pts = zone.pts.filter((p) => !blocked.some((b) => S.away(p, b) < 0.15) && spot(p).ok);
+    if (use === 'outdoor' || zone.pts.length < 5) return { add, why, confirm, target: 0 };
+    // a fitting wanted over a table or island: placed only where the ceiling above it is open
+    const overhead = (name, c, what) => {
+      const got = spot(c);
+      if (!got.ok) confirm.push(`No light is placed over the ${what}: ${got.by[0].why}.`);
+      return got.ok;
+    };
     const near = (p, d = 0.6) => [...have, ...add].some((e) => G.dist(e.c, p) < d);
     const put = (name, c, more = {}) => { const e = S.make(name, c, more); add.push({ ...e, light: { group: more.group || spec(e).group } }); return e; };
     const ceiling = (name, c) => put(name, c, { lift: height - (name === 'Recessed light' ? 0.02 : 0.13) });
@@ -133,23 +196,29 @@
     // light where the work is done comes first
     for (const item of zone.items) {
       const s = item.style || '';
-      if (use === 'kitchen' && /^(kisland|shakerisland)$|island/.test(s) && item.w >= 1 && !near(item.c, 1)) {
+      if (use === 'kitchen' && /^(kisland|shakerisland|waterfall)$|island/.test(s) && item.w >= 1 && !near(item.c, 1) && overhead('pendant', item.c, 'island')) {
         put(item.w >= 1.4 && tier !== 'budget' ? 'Island pendants, three black domes' : 'Pendant, opal globe', item.c, { lift: 1.65, angle: item.angle || 0, group: 'task' });
         why.push('light over the island, where food is prepared and people sit');
       }
-      if (use === 'dining' && /^(dine|diningset)/.test(s) && !near(item.c, 1)) {
+      if (use === 'dining' && /^(dine|diningset)/.test(s) && !near(item.c, 1) && overhead('pendant', item.c, 'table')) {
         put(tier === 'premium' ? 'Chandelier, two lit halo rings' : 'Pendant, opal globe', item.c, { lift: 1.6 });
         why.push('a fitting centred on the table rather than on the room');
       }
-      if (tier !== 'budget' && use === 'kitchen' && S.isWallCab(item) && !near(item.c, 0.5)) {
-        put('Under-cabinet light', item.c, { lift: 1.35, angle: item.angle || 0, w: Math.min(item.w, 1.2), group: 'task' });
-        why.push('strips under the wall cabinets, so you do not work in your own shadow');
+    }
+    // strips only where an upper cabinet has a worktop under it, fixed at that cabinet's own underside
+    if (tier !== 'budget' && use === 'kitchen') {
+      for (const { cab, underside } of Fit.underCabinet(elements, height)) {
+        if (!zone.items.includes(cab) || [...have, ...add].some((e) => spec(e).kind === 'under' && S.away(e.c, cab) < 0.3)) continue;
+        put('Under-cabinet light strip', cab.c, { lift: +(underside - 0.03).toFixed(3), angle: cab.angle || 0, w: Math.min(cab.w, 1.2), group: 'task' });
+        why.push('strips under the wall cabinets that have a worktop below, so you do not work in your own shadow');
       }
     }
     if (use === 'bathroom' || use === 'closet') {
       for (const item of zone.items.filter((e) => e.type === 'sink' || /vanity|^basin|pedestal/.test(e.style || ''))) {
         const wall = use === 'bathroom' && overBasin(item, room, elements, usual);
-        if (wall && !near(wall.at, 0.8)) { put('Vanity light bar, three glass shades', wall.at, { lift: 1.9, angle: Math.atan2(-wall.n.x, wall.n.y), group: 'task' }); why.push('light at the mirror, on your face rather than behind your head'); }
+        const clear = wall && Fit.wallSpot(wall.at, wall.n, { elements: elements.filter((e) => e !== item), ceiling: height, low: 1.85, high: 2.0 });
+        if (clear && !clear.ok) confirm.push(`No light bar is placed at the basin: ${clear.by[0].why}.`);
+        if (clear && clear.ok && !near(wall.at, 0.8)) { put('Vanity light bar, three glass shades', wall.at, { lift: 1.9, angle: Math.atan2(-wall.n.x, wall.n.y), group: 'task' }); why.push('light at the mirror, on your face rather than behind your head'); }
       }
     }
     if (tier === 'premium' && use === 'bedroom') {
@@ -172,7 +241,8 @@
       // an activity has to work with the areas beside it switched off
       const own = !open || use === 'hall' || lux(zone.pts, all.filter(mine), height, area).avg >= target * 0.6;
       const dim = lux(corners.length ? corners : zone.pts, all, height, area).min;
-      return { enough: got.avg >= target * NEAR && own, even: dim >= got.avg * EVEN };
+      const fill = lux(zone.pts, ambient(all, elements), height, area).avg >= target * FILL;
+      return { enough: got.avg >= target * NEAR && own && fill, even: dim >= got.avg * EVEN };
     };
     const start = rate([]);
     if (!start.enough) {
@@ -202,10 +272,21 @@
         dark = lux(pts, [...have, ...add], height, area);
       }
     }
-    return { add, why: [...new Set(why)], target };
+    // worktop with no upper cabinet over it gets its light from the ceiling, over its front edge
+    if (use === 'kitchen' && tier !== 'budget' && surface === 'recessed') {
+      const uppers = elements.filter((e) => e.c && S.isWallCab(e));
+      for (const item of zone.items.filter((e) => S.isCounter(e) && !/island/.test(e.style || '') && !uppers.some((u) => S.away(u.c, e) < 0.2))) {
+        const c = S.local(item, 0, item.h / 2 - 0.05);
+        if (near(c, 0.7) || !spot(c).ok || lux([c], [...have, ...add], height, area).avg >= target * NEAR) continue;
+        put('Recessed light', { x: c.x, y: c.y }, { lift: height - 0.02, group: 'task' });
+        why.push('a light over worktop that has no cabinet above it');
+      }
+    }
+    for (const e of add) if (CEILING_KINDS.includes(spec(e).kind)) for (const u of spot(e.c).unsure) confirm.push(`Check the ceiling fittings on site: ${u.why}.`);
+    return { add, why: [...new Set(why)], confirm: [...new Set(confirm)], target };
   }
 
-  const Lighting = { KINDS, TARGET, HOURS, EVEN, NEAR, spec, lux, grids, spread, layout };
+  const Lighting = { KINDS, TARGET, HOURS, EVEN, NEAR, FILL, CEILING_KINDS, spec, lux, grids, spread, layout, judge, ambient };
   if (typeof module !== 'undefined' && module.exports) module.exports = Lighting;
   else root.Lighting = Lighting;
 })(this);
