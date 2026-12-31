@@ -26,6 +26,38 @@
     network: (e) => Network.DEVICE.test(e.style || '') };
   const costOf = (e, costs) => { const spec = Lighting.spec(e), key = spec ? spec.kind : e.smart ? 'smart' : e.sensor ? 'sensor' : e.dim ? 'dimmer' : e.style; return costs[key] ?? COSTS[key] ?? 0; };
 
+  /* How much each suggested piece matters, one by one: 'required' only where a requirement read in the code asks for
+     it, 'likely' where an unverified summary of the code does, then 'recommended' and 'optional'. */
+  const NEEDS = { required: 'Required', likely: 'Likely required, not verified', recommended: 'Recommended', optional: 'Optional' };
+  const LIT = ['kitchen', 'bedroom', 'living', 'laundry', 'dining', 'bathroom', 'hall', 'mechanical', 'garage']; // NBC Alberta 9.34.2
+  function needs(system, add, { space, lit = false, switched = false, convenience = false }) {
+    const out = new Map(), is = (level, why) => ({ level, why });
+    const rooms = space ? [space.use, ...space.zones.map((z) => z.use)] : [], asked = rooms.some((u) => LIT.includes(u));
+    let first = false;
+    // the fitting that carries a required room is a ceiling one where there is one
+    const main = system === 'lighting' && space && asked && !lit ? add.find((e) => Lighting.spec(e).group === 'general') || add.find((e) => Lighting.spec(e).kind !== 'under') : null;
+    for (const e of add) {
+      let got = is('recommended', 'Good practice, not a code requirement.');
+      if (convenience) got = is('optional', 'For convenience.');
+      else if (system === 'alarms') got = is('required', 'NBC Alberta 9.10.19 (smoke) and 9.32.3.9 (carbon monoxide).');
+      else if (system === 'lighting') {
+        if (!space) got = is('required', 'A light at each entrance (NBC Alberta 9.34.2.1).');
+        else if (e === main) got = is('required', 'This room needs a light (NBC Alberta 9.34.2).');
+        else if (Lighting.spec(e).group.startsWith('accent')) got = is('optional', 'Extra light for atmosphere or reading.');
+        else got = is('recommended', 'Brings the room up to a comfortable level. The code does not set one.');
+      } else if (system === 'controls') {
+        const general = (e.controls || 'general').split(',').some((g) => g.startsWith('general') || g.startsWith('task'));
+        if (!space) got = is('required', 'The entrance light is switched from inside (NBC Alberta 9.34.2).');
+        else if (asked && !switched && !first && general) { first = true; got = is('required', 'A wall switch for this room’s light (NBC Alberta 9.34.2).'); }
+        else if (e.style === 'switch3' && space.kinds.includes('hall')) got = is('likely', 'Stair and hall lights switched from both ends. Not verified.');
+        else got = is('recommended', 'Saves walking across the room. Not a code requirement.');
+      } else if (system === 'outlets') got = is('likely', 'Outlet spacing and protection come from an unverified summary of the electrical code.');
+      else if (system === 'network') got = is('optional', 'For convenience.');
+      out.set(e.id, got);
+    }
+    return out;
+  }
+
   const nameOf = (room, i) => room.name || (room.use ? Analysis.USES[room.use] : room.open ? 'Open area' : `Room ${i + 1}`);
 
   const surveys = new WeakMap(); // one look at a floor serves the review and every suggestion for it
@@ -207,8 +239,11 @@
       const push = (system, space, add, more = {}) => {
         const gone = redo && space ? s.elements.filter((e) => OF[system](e) && inSpace(s, space)(e)) : [];
         if (!add.length && !gone.length && !more.ops) return;
+        const here = space ? s.elements.filter(inSpace(s, space)) : [];
+        const need = needs(system, add, { space, convenience: !!(more.card && more.card.convenience),
+          lit: here.some((e) => Lighting.spec(e) && !['lamp', 'tablelamp', 'under'].includes(Lighting.spec(e).kind) && !gone.includes(e)), switched: here.some((e) => OF.controls(e) && !gone.includes(e)) });
         const ops = more.ops || [...gone.map((e) => ({ op: 'remove', floor: floor.id, id: e.id })),
-          ...add.map((e) => ({ op: 'add', floor: floor.id, element: { ...e, layerName: system === 'lighting' ? 'Lighting' : 'Electrical' } }))];
+          ...add.map((e) => ({ op: 'add', floor: floor.id, element: { ...e, layerName: system === 'lighting' ? 'Lighting' : 'Electrical' }, need: need.get(e.id) }))];
         const watts = add.reduce((n, e) => n + (Lighting.spec(e) ? Lighting.spec(e).watts : 0), 0);
         const hours = space ? Lighting.HOURS[space.use] ?? 2 : 4, cost = add.reduce((n, e) => n + costOf(e, costs), 0);
         const at = (add[0] && add[0].c) || more.at || (space && space.pts[Math.floor(space.pts.length / 2)]);
@@ -368,7 +403,7 @@
     return out;
   }
 
-  const Design = { TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, schedule, lightMap };
+  const Design = { NEEDS, needs, TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, schedule, lightMap };
   if (typeof module !== 'undefined' && module.exports) module.exports = Design;
   else root.Design = Design;
 })(this);

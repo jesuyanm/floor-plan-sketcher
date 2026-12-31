@@ -246,18 +246,22 @@
     /* Each piece of a suggestion, to be left out or swapped before accepting. */
     function items(p) {
       const adds = (p.all || p.ops).filter((o) => o.op === 'add');
-      if (adds.length < 2 && !(adds[0] && Advice.swapsFor(adds[0].element.item))) return null;
+      if (!adds.length) return null;
       const again = () => { view.focus = p.key; view.after = true; render(); };
       return el('details', { open: view.items === p.key, ontoggle: (e) => { if (e.target.open) view.items = p.key; else if (view.items === p.key) view.items = ''; } },
         el('summary', { textContent: `Choose items (${p.ops.length} of ${(p.all || p.ops).length})` }),
+        adds.some((o) => o.need && o.need.level !== 'required') && adds.some((o) => o.need && o.need.level === 'required')
+          ? button('Keep only what is required', () => { for (const o of adds) Advice.choose(p, o.element.id, { skip: o.need.level !== 'required' }); again(); }) : null,
         ...adds.map((o, i) => {
           const piece = o.element, others = Advice.swapsFor(piece.item), short = (name) => name.split(',')[0];
           return el('label', { className: 'row assist-item' },
             el('input', { type: 'checkbox', checked: !(p.skip && p.skip.has(piece.id)), onchange: (e) => { Advice.choose(p, piece.id, { skip: !e.target.checked }); again(); } }),
             others ? select(piece.item, Object.fromEntries(others.map((name) => [name, `${i + 1}. ${short(name)}`])), (use) => { Advice.choose(p, piece.id, { use }); again(); })
-              : el('span', { textContent: `${i + 1}. ${short(piece.item || piece.style)}` }));
+              : el('span', { textContent: `${i + 1}. ${short(piece.item || piece.style)}` }),
+            o.need ? el('small', { className: `assist-need assist-need-${o.need.level}`, textContent: Design.NEEDS[o.need.level], title: o.need.why }) : null);
         }),
-        note('Show marks them on the plan. To move one, accept, then drag it: it is checked again afterwards.'));
+        ...[...new Map(adds.filter((o) => o.need).map((o) => [o.need.why, o.need.level]))].map(([why, level]) => note(`${Design.NEEDS[level]}: ${why}`)),
+        note('Show marks them on the plan.'));
     }
 
     function card(p) {
@@ -310,11 +314,9 @@
         const total = bulk(list).reduce((n, p) => n + (p.costValue || 0), 0);
         out.push(button(`Accept all ${bulk(list).length}`, () => accept(list, { bulk: true }), { className: 'primary' }));
         // only what a code or safety check asks for, without any optional upgrade
-        const needed = bulk(list).filter((p) => p.level === 'required' || p.level === 'code');
-        if (needed.length && needed.length < bulk(list).length) out.push(button(`Essentials only (${needed.length})`, () => {
-          for (const p of needed) if (p.upgrade) Advice.withUpgrade(p.ops, p.upgrade, false);
-          accept(needed, { bulk: true });
-        }));
+        const essential = Advice.essentials(bulk(list));
+        const count = (some) => some.reduce((n, p) => n + p.ops.length, 0);
+        if (essential.length && count(essential) < count(bulk(list))) out.push(button(`Essentials only (${count(essential)} of ${count(bulk(list))} pieces)`, () => accept(essential, { bulk: true })));
         out.push(note(`About ${money(total)} of fittings at your allowances.`));
         const by = SYSTEMS.map((id) => [id, bulk(list.filter((p) => p.module === id))]).filter(([, some]) => some.length);
         if (by.length > 1) out.push(el('div', { className: 'assist-actions' }, ...by.map(([id, some]) => button(`${SHORT[id]} only (${some.length})`, () => accept(some, { bulk: true })))));

@@ -129,6 +129,16 @@
     return proposal;
   }
 
+  /* Copies of the suggestions holding only what a requirement, verified or likely, asks for: piece by piece, and
+     without any optional upgrade. A change that is not an added piece follows its card. */
+  function essentials(list) {
+    const asked = (o, p) => (o.need ? o.need.level === 'required' || o.need.level === 'likely' : p.level === 'required' || p.level === 'code');
+    return list.flatMap((p) => {
+      const ops = p.ops.filter((o) => asked(o, p)).map((o) => (p.upgrade && o.op === 'add' && p.upgrade.swaps[o.element.id] ? { ...o, element: { ...p.upgrade.swaps[o.element.id].off, layerName: o.element.layerName } } : o));
+      return ops.length ? [{ ...p, ops }] : [];
+    });
+  }
+
   /* Dimmers the assistant placed earlier that today's choice would not: offered back as standard switches. */
   function plainer(floors, design, opts) {
     const prefs = opts.prefs || {}, want = prefs.controls || (design.profile === 'premium' ? 'selective' : 'standard');
@@ -408,7 +418,7 @@
     return out;
   }
 
-  const Advice = { choose, swapsFor, withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
+  const Advice = { essentials, choose, swapsFor, withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
   if (typeof module !== 'undefined' && module.exports) module.exports = Advice;
   else root.Advice = Advice;
 })(this);
