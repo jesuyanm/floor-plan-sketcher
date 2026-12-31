@@ -107,7 +107,31 @@
     return step.value;
   }
 
-  const Rules = { RESULTS, CATEGORIES, get: (id) => byId.get(id), list: () => Pack.RULES, pack: Pack, steps, evaluate, keyOf };
+  /* The findings arranged for printing: verified, unverified, unknown and unchecked are never mixed. */
+  function report(findings, floorName = () => '') {
+    const rows = (result) => {
+      const same = new Map();
+      for (const f of findings.filter((x) => x.result === result)) {
+        const rule = byId.get(f.rule), where = f.floor ? floorName(f.floor) : 'Whole house';
+        const key = `${where}|${f.text}`, row = same.get(key);
+        if (row) row.places += 1;
+        else same.set(key, { where, text: f.text, article: rule && rule.status === 'verified' ? rule.article : '', places: 1 });
+      }
+      return [...same.values()];
+    };
+    const sections = [['violation', 'Does not meet a verified requirement, as drawn'], ['possible', 'Possible issues from unverified guidance'],
+      ['missing', 'Missing information'], ['professional', 'Needs a person to check'], ['recommendation', 'Design recommendations (not code)']]
+      .map(([result, title]) => ({ result, title, rows: rows(result) }));
+    // a verified rule is listed as clean only when it found nothing anywhere and applied somewhere
+    const clean = Pack.RULES.filter((r) => {
+      const mine = findings.filter((f) => f.rule === r.id && f.result !== 'not-applicable');
+      return r.status === 'verified' && mine.length && mine.every((f) => f.result === 'passed');
+    }).map((r) => ({ title: r.title, article: r.article, caveat: r.caveat || '' }));
+    const unchecked = [...new Set(findings.filter((f) => f.result === 'not-assessed').map((f) => f.text))];
+    return { sections, clean, unchecked, editions: Pack.editions };
+  }
+
+  const Rules = { report, RESULTS, CATEGORIES, get: (id) => byId.get(id), list: () => Pack.RULES, pack: Pack, steps, evaluate, keyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(this);

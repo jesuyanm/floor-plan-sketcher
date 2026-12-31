@@ -26,7 +26,7 @@ Select a room to choose its **baseboard**, **crown moulding**, **wall trim** (pi
 - **Suggestions** are accepted one at a time, by room, by system or all together. Each acceptance is one step to undo. Changes to the building and locked items are approved one at a time.
 - **Compare** puts your plan beside Economical, Balanced and Premium: fittings, rooms lit, likely problems, energy and cost allowances. Alarms are the same at every level.
 - **See in 3D** shows the suggestions before they are accepted. **Download schedule** (under Compare) lists every fitting by room for pricing.
-- **Review** lists every finding, including what was not assessed. **Light levels** colours the plan by estimated light.
+- **Review** lists every finding, including what was not assessed, and prints as a report (or saves as a PDF). **Light levels** colours the plan by estimated light.
 
 Building rules for stairs, bedroom exits, ceiling heights, halls, doors, alarms, required lights and ventilation were checked against the National Building Code, 2023 Alberta Edition (second printing), and each finding names its article. Electrical distances have not been verified, and STANDATA bulletins, the plumbing code and city bylaws are not covered. It is a planning aid, not a code review or a permit approval, and finding nothing does not mean a house complies. Light levels are estimates and costs are placeholders. It does no circuit or load sizing, and networking, plumbing and mechanical are not built.
 

@@ -92,3 +92,13 @@ test('house-wide notes carry an article, and none of them passes anything', () =
   }
   assert.strictEqual(of(found, 'garage-separation').length, 0);
 });
+
+test('the printed report keeps verified, unverified, unknown and unchecked apart', () => {
+  const found = run([room('Bedroom', 0, 0, 3, 3), room('Bathroom', 3, 0, 2.4, 2), thing('Basin', 3.4, 0.25)]);
+  const report = Rules.report(found, () => 'Ground floor');
+  const section = (result) => report.sections.find((x) => x.result === result).rows;
+  assert.ok(section('violation').length && section('violation').every((x) => x.article));
+  assert.ok(section('possible').length && section('possible').every((x) => !x.article));
+  assert.ok(report.clean.every((x) => x.article) && !report.clean.some((x) => x.title === 'A way out of each bedroom'));
+  assert.ok(report.unchecked.length >= 8);
+});

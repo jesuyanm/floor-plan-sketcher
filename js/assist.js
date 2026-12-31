@@ -189,7 +189,7 @@
     }
 
     function review() {
-      const out = [];
+      const out = [button('Print report (or save as PDF)', printReport)];
       const old = Advice.outdated(found.floors, found.design);
       if (old.length) out.push(el('h3', { textContent: `Check again: ${plural(old.length, 'accepted item')}` }),
         el('ul', {}, ...old.slice(0, 8).map((o) => el('li', {}, button(`${floorName(o.floor)}: something round this item changed after you accepted it.`, () => go(o.floor, o.at))))));
@@ -305,6 +305,26 @@
       const rejected = design().rejected.length;
       if (rejected) out.push(button(`Bring back ${rejected} rejected`, () => setDesign({ rejected: [] }), { className: 'quiet' }));
       return out;
+    }
+
+    /* ---------- the review, on paper ---------- */
+
+    function printReport() {
+      const r = Rules.report(found.findings, floorName), sheet = document.getElementById('print-sheet');
+      const table = (heads, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { textContent: h })))),
+        el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((v) => el('td', { textContent: v }))))));
+      const out = [el('h1', { textContent: 'Design review: planning report' }),
+        el('p', { textContent: `Printed ${new Date().toLocaleDateString('en-CA')}. A planning aid for a new house in Edmonton. It is not a code review or a permit approval, and finding nothing does not mean the house complies.` }),
+        el('p', { textContent: `Verified requirements were read in the ${r.editions[0]} (second printing, April 2026 amendments); their article numbers are shown. Electrical guidance has not been verified against the ${r.editions[1]}. STANDATA bulletins, the plumbing code and city bylaws are not covered. Only what is drawn is measured.` })];
+      for (const s of r.sections) {
+        if (!s.rows.length) continue;
+        out.push(el('h2', { textContent: s.title }), table(['Floor', 'Finding', 'Article'], s.rows.map((x) => [x.where, `${sentence(x.text)}${x.places > 1 ? ` (${x.places} places)` : ''}`, x.article])));
+      }
+      if (r.clean.length) out.push(el('h2', { textContent: 'Verified checks that found nothing' }), table(['Check', 'Article', 'What it does not cover'], r.clean.map((x) => [x.title, x.article, x.caveat])));
+      out.push(el('h2', { textContent: 'Not assessed' }), el('ul', {}, ...r.unchecked.map((text) => el('li', { textContent: text }))));
+      sheet.replaceChildren(...out);
+      document.body.classList.add('printing-sheet');
+      window.print();
     }
 
     /* ---------- the schedule, as a spreadsheet ---------- */
