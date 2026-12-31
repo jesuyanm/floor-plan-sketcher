@@ -25,6 +25,8 @@ Select a room to choose its **baseboard**, **crown moulding**, **wall trim** (pi
 - **Check my house** lists what needs sorting out in what is drawn. **Design my house** suggests a layout, drawn on the plan before anything changes.
 - **Suggestions** are accepted one at a time, by room, by system or all together. Each acceptance is one step to undo. Changes to the building and locked items are approved one at a time.
 - **Compare** puts your plan beside Economical, Balanced and Premium: fittings, rooms lit, likely problems, energy and cost allowances. Alarms are the same at every level.
+- **Space** shows where the floor area goes and offers better furniture positions, storage and inside-wall moves. Furniture and building changes are approved one at a time.
+- **Lighting controls** are standard switches unless you choose otherwise. Dimmers, smart switches and sensors are optional upgrades, never code requirements.
 - **See in 3D** shows the suggestions before they are accepted. **Download schedule** (under Compare) lists every fitting by room for pricing.
 - **Review** lists every finding, including what was not assessed, and prints as a report (or saves as a PDF). **Light levels** colours the plan by estimated light.
 

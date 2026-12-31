@@ -9,6 +9,7 @@
   const Rules = need('./rules.js', 'Rules');
   const Electric = need('./electric.js', 'Electric');
   const Design = need('./design.js', 'Design');
+  const Space = need('./space.js', 'Space');
 
   const MODULES = [['alarms', 'Smoke and CO alarms', true], ['outlets', 'Electrical outlets', true], ['lighting', 'Lighting', true], ['controls', 'Switches', true],
     ['code', 'Building code review', true], ['space', 'Space', true], ['network', 'Networking and low voltage', false], ['services', 'Plumbing and mechanical', false]];
@@ -94,6 +95,33 @@
   };
   const joined = (list) => (list && list.length ? `${list.join('; ')}.` : '');
 
+  /* Puts the optional upgrade into a suggestion's pieces, or takes it out. */
+  function withUpgrade(ops, upgrade, chosen = upgrade.chosen) {
+    upgrade.chosen = chosen;
+    for (const o of ops) if (o.op === 'add' && upgrade.swaps[o.element.id]) o.element = { ...(chosen ? upgrade.swaps[o.element.id].on : upgrade.swaps[o.element.id].off), layerName: o.element.layerName };
+    return upgrade;
+  }
+
+  /* Dimmers the assistant placed earlier that today's choice would not: offered back as standard switches. */
+  function plainer(floors, design, opts) {
+    const prefs = opts.prefs || {}, want = prefs.controls || (design.profile === 'premium' ? 'selective' : 'standard');
+    if (want !== 'standard') return [];
+    return floors.filter((f) => !opts.floors || opts.floors.includes(f.id)).flatMap((floor) => floor.elements
+      .filter((e) => e.c && e.design && !e.locked && (e.style === 'dimmer' || e.dim || e.smart || e.sensor))
+      .map((e) => {
+        const { dim, smart, sensor, design: mark, ...rest } = e;
+        const style = e.style === 'dimmer' ? 'switch' : e.style, item = style === 'switch3' ? 'Three-way switch' : 'Switch';
+        return {
+          key: `controls:plain:${e.id}`, kind: 'plain', module: 'controls', floor: floor.id, floorName: floor.name, room: (mark && mark.room) || null, roomName: '', at: e.c, target: e.id, finding: '',
+          level: 'optional', title: 'A standard switch would do here', gap: 'An upgrade was accepted here before.', change: `Replace the ${(e.item || 'dimmer switch').toLowerCase()} with a standard one.`,
+          why: 'Your lighting controls are set to standard switches.', pros: 'Costs less and is simpler.', cons: 'The light can no longer be dimmed or controlled that way.', exists: `${e.item || 'Dimmer switch'} on the plan.`,
+          basis: { rule: 'Your preference', status: 'guideline', article: '', source: 'Dimming is not a code requirement.' }, assumptions: [], provisional: false, arch: false, locked: false, statement: false, redo: false, own: true,
+          cost: 'Saves about $40 at the usual allowances.', costValue: 0, energy: 'No change.', watts: 0, kwh: 0, count: 0,
+          ops: [{ op: 'replace', floor: floor.id, id: e.id, element: { ...rest, style, item } }], fp: context(floors, floor.id, (mark && mark.room) || null, design, e.id),
+        };
+      }));
+  }
+
   /* The layouts drawn by the design modules, worded as suggestions. */
   function layouts(floors, findings, design, opts) {
     const got = Design.packages(floors, { usual: opts.usual, prefs: opts.prefs, tier: design.profile, mode: design.mode, facts: design.facts, systems: opts.systems, floors: opts.floors });
@@ -114,12 +142,23 @@
         basis: rule ? { rule: rule.title, status: rule.status, article: rule.article, source: rule.edition }
           : { rule: coded ? (p.module === 'alarms' ? 'Alarm placement' : 'Outlet and switch checks') : 'Design practice', status: coded ? 'unverified' : 'guideline', article: '',
             source: coded ? 'Unverified summary of the code; confirm with your electrician or inspector.' : 'Common residential design practice.' },
-        assumptions: p.assumptions, provisional: coded && !proven, arch: false, locked: p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked), statement: false, redo: !!p.redo,
+        assumptions: p.assumptions, provisional: coded && !proven, required: p.required || '', upgrade: p.upgrade ? withUpgrade(p.ops, p.upgrade) : null, arch: false, locked: p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked), statement: false, redo: !!p.redo,
         cost: p.cost ? `About $${p.cost.toLocaleString('en-CA')} installed, from rough allowances you can change. Not a quote.` : 'No new fittings.', costValue: p.cost,
         energy: p.watts ? `${p.watts} W of LED light, about ${p.kwh} kWh a year at usual hours.` : 'No change worth counting.', watts: p.watts, kwh: p.kwh, ops: p.ops, count: p.count,
         fp: context(floors, p.floor, p.room, design, null),
       };
     });
+  }
+
+  /* Better use of the space: furniture, storage, door swings and inside walls. */
+  function arrangements(floors, design, opts) {
+    return Space.proposals(floors, { usual: opts.usual, only: opts.floors, len: opts.len, area: opts.area }).map((p) => ({
+      ...p, kind: 'space', module: 'space', target: null, finding: '', statement: false, redo: false, provisional: false,
+      exists: p.gap, locked: p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked),
+      basis: { rule: 'Design practice', status: 'guideline', article: '', source: 'Common residential design practice. Comfortable sizes are preferences, not code.' },
+      cost: p.cost ? `About $${p.cost.toLocaleString('en-CA')} installed, a rough placeholder. Not a quote.` : p.arch ? 'Not known: get a price for the change.' : 'No cost.', costValue: p.cost,
+      energy: 'No change.', watts: 0, kwh: 0, fp: context(floors, p.floor, p.room, design, null),
+    }));
   }
 
   function propose(floors, findings, design, opts = {}) {
@@ -163,6 +202,8 @@
       }
     }
     for (const p of layouts(floors, findings, design, opts)) all.set(p.key, p); // beside the fixes, the layouts
+    if (!opts.systems || opts.systems.includes('controls')) for (const p of plainer(floors, design, opts)) all.set(p.key, p);
+    if (!opts.systems || opts.systems.includes('space')) for (const p of arrangements(floors, design, opts)) all.set(p.key, p);
     const rejected = new Set(design.rejected);
     let list = [...all.values()].filter((p) => !rejected.has(p.key));
     let withheld = 0;
@@ -240,6 +281,7 @@
         : bulk && p.statement ? 'a statement about your house: confirm it on its own'
           : bulk && p.conflicts ? 'one of two answers: choose it on its own'
           : bulk && p.redo ? 'it takes out what you drew: approve it on its own'
+          : bulk && p.own ? 'it changes your furniture: approve it on its own'
           : lockedBy(floors, p) && (bulk || !allowLocked) ? 'the piece is locked: approve it on its own' : '';
       if (why) skipped.push({ key: p.key, why });
       return !why;
@@ -253,8 +295,13 @@
     const ops = chosen.flatMap((p) => p.ops);
     let next;
     try { next = carry(floors, ops); } catch (error) { return no(`Could not apply: ${error.message}.`); }
-    const before = new Set(Rules.evaluate(floors, design, evaluate).filter((f) => FAULTS.includes(f.result)).map((f) => f.key));
-    const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !COMFORT.includes(f.rule) && !before.has(f.key));
+    // the same problem in the same room is not new because a wall moved it a little: counted, not placed
+    const sign = (f) => `${f.rule}|${f.floor}|${f.ids.length ? [...f.ids].sort().join('+') : f.room || ''}`;
+    const before = new Map();
+    for (const f of Rules.evaluate(floors, design, evaluate)) if (FAULTS.includes(f.result)) before.set(sign(f), (before.get(sign(f)) || 0) + 1);
+    // outlets are planned after furniture, so their unverified spacing does not hold a rearrangement back
+    const later = chosen.every((p) => p.module === 'space') ? ['outlet-wall', 'outlet-hall', 'outlet-counter'] : [];
+    const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !COMFORT.includes(f.rule) && !later.includes(f.rule) && !(before.get(sign(f)) > 0 && before.set(sign(f), before.get(sign(f)) - 1)));
     if (added.length && !(allowNew && !bulk)) return no('This would cause a new problem.', { added });
     return { ok: true, floors: stamp(floors, next, chosen, design), applied: chosen.map((p) => p.key), skipped, added };
   }
@@ -292,14 +339,14 @@
     const out = [{ id: 'now', name: 'Your plan now', ...Design.measure(floors, opts.usual, opts.prefs), faults: faultsIn(Rules.evaluate(floors, design, opts)), added: 0 }];
     for (const [id, name] of Object.entries(PROFILES)) {
       const d = { ...design, profile: id, rejected: [] };
-      const list = propose(floors, Rules.evaluate(floors, d, opts), d, opts).list.filter((p) => !p.arch && !p.statement && !p.conflicts);
+      const list = propose(floors, Rules.evaluate(floors, d, opts), d, { ...opts, systems: ['lighting', 'controls', 'outlets', 'alarms'] }).list.filter((p) => !p.arch && !p.statement && !p.conflicts);
       const next = carry(floors, list.flatMap((p) => p.ops));
       out.push({ id, name, ...Design.measure(next, opts.usual, opts.prefs), faults: faultsIn(Rules.evaluate(next, d, opts)), added: list.reduce((n, p) => n + (p.costValue || 0), 0) });
     }
     return out;
   }
 
-  const Advice = { compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
+  const Advice = { withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
   if (typeof module !== 'undefined' && module.exports) module.exports = Advice;
   else root.Advice = Advice;
 })(this);

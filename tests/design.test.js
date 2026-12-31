@@ -26,7 +26,7 @@ for (const [key, [name, make]] of Object.entries(HOUSES)) {
       assert.ok(got.list.length > 5);
       const done = takeAll(got);
       assert.ok(done.ok, `${done.reason} ${JSON.stringify((done.added || []).map((f) => f.text))}`);
-      assert.ok(done.skipped.every((x) => /building/.test(x.why)), 'only changes to doors wait to be approved on their own');
+      assert.ok(done.skipped.every((x) => /building|your furniture/.test(x.why)), 'only changes to doors and furniture wait to be approved on their own');
       assert.strictEqual(JSON.stringify(got.floors), before, 'the plan given is left as it was');
       assert.deepStrictEqual(faults(done.floors, got.design).filter((f) => CODE.includes(f.module)).map((f) => f.text), []);
       // every lit room gets a switch, and nothing is offered twice
