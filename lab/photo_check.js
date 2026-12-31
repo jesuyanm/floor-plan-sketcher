@@ -4,14 +4,14 @@
    [--blur 0.05] [--nogpu 1] hides WebGPU from the page
    [--floor First] the level shown (Ground unless given)   [--stand x,y,turn] where the person stands, in metres
    on the plan, facing (-sin turn, -cos turn)
-   [--again 1] then takes the same picture a second time and times it (a warm start)
+   [--nofill 1] turns the soft light off   [--again 1] then takes the same picture a second time and times it (a warm start)
    [--probe 620,800] also says what surface is at that pixel of the picture   [--cancel 1] closes a picture part way, then takes another
    Writes lab/out/photo-<quality>-<gpu>.png (the picture) and prints what the page said. The plan is only read. */
 const fs = require('fs'), path = require('path');
 const serve = require('./serve.js'), browser = require('./browser.js');
 const OUT = path.join(__dirname, 'out');
 const [planFile, ...rest] = process.argv.slice(2);
-const opt = { gpu: 'nvidia', quality: 'photo', time: 'day', wide: '1280', tall: '800', blur: '0', nogpu: '', cancel: '', name: '', probe: '', floor: 'Ground', stand: '', again: '' };
+const opt = { gpu: 'nvidia', quality: 'photo', time: 'day', wide: '1280', tall: '800', blur: '0', nogpu: '', cancel: '', name: '', probe: '', floor: 'Ground', stand: '', again: '', nofill: '' };
 for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
 
 (async () => {
@@ -42,6 +42,7 @@ for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
     await page.click('[data-view="eye"]');
     await page.waitForTimeout(3000);
     await page.evaluate(({ quality, time, blur }) => { for (const [id, value] of [['quality', quality], ['time', time], ['blur', blur]]) document.querySelector(`#render-${id}`).value = value; }, opt);
+    if (opt.nofill) await page.evaluate(() => { document.querySelector('#render-fill').checked = false; });
     const started = Date.now();
     let longest = 0;
     await page.evaluate(() => { window.__gap = 0; let last = performance.now(); const beat = () => { const now = performance.now(); window.__gap = Math.max(window.__gap, now - last); last = now; setTimeout(beat, 100); }; beat(); });

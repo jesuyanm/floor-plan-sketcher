@@ -170,7 +170,14 @@
     return [...elements.filter((e) => !dropped.has(e.id)).map((e) => redo.get(e.id) || reshaped.get(e.id) || e), ...added];
   }
 
-  const Spaces = { sync, areas };
+  /* Named areas walled off inside a room that has no ceiling, and have been given none of their own: they stand
+     open to the sky, which is seldom meant for a bathroom or a closet. */
+  function openOverhead(elements) {
+    const rooms = new Map(elements.filter((e) => e.type === 'room').map((e) => [e.id, e]));
+    return elements.filter((e) => e.type === 'room' && e.zone && e.space && e.label && !e.ceiling && rooms.get(e.space)?.ceiling === 'none').map((e) => e.label);
+  }
+
+  const Spaces = { sync, areas, openOverhead };
   if (node && module.exports) module.exports = Spaces;
   else root.Spaces = Spaces;
 })(this);

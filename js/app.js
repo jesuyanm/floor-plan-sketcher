@@ -8077,6 +8077,13 @@
       else classicPhoto('This browser cannot run the photo renderer, so the classic one is used.');
     });
   }
+  /* What the picture shows that the design does not: a light put in for it, or a space left without a ceiling. */
+  const lightNote = (meter) => (meter?.filled ? ' No lamp or window lights this view, so a soft light was added to the picture only; it is not part of your design. Add a lamp to light it properly.'
+    : meter?.dark ? ' No lamp or window lights this view. Add a lamp, or turn on the soft light and take it again.' : '');
+  const overheadNote = () => {
+    const open = window.Spaces.openOverhead(M.visibleElements((proposed || floorsNow()).find((f) => f.id === state.floor)));
+    return open.length ? ` ${open.join(' and ')} ${open.length > 1 ? 'have' : 'has'} no ceiling, so the sky shows above: select it and pick one under Ceiling.` : '';
+  };
   /* The photo renderer: path traced and cleaned of noise, in the browser. */
   async function newPhoto() {
     const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), sheet = document.createElement('canvas');
@@ -8090,7 +8097,7 @@
       under: underCabinets(),
       aspect: seen.clientWidth / seen.clientHeight,
       want: { quality: $('render-quality').value, size: $('render-size').value, time: $('render-time').value, lamps: +$('render-lamps').value,
-        bright: +$('render-bright').value, upright: $('render-upright').checked, blur: +$('render-blur').value },
+        bright: +$('render-bright').value, upright: $('render-upright').checked, blur: +$('render-blur').value, fill: $('render-fill').checked },
       show: (from) => {
         if (photoJob !== job) return;
         if (sheet.width !== from.width || sheet.height !== from.height) { sheet.width = from.width; sheet.height = from.height; }
@@ -8106,7 +8113,7 @@
       shown();
       $('three-render-save').disabled = false;
       sheet.dataset.made = JSON.stringify(made);
-      status.textContent = `Finished in ${Math.round(made.seconds)} seconds, ${made.width} × ${made.height}.${made.unclean ? ' The picture could not be cleaned of its grain.' : ''}${made.meter?.filled ? ' No lamp or window lights this view, so a soft light was added for the picture. Add a lamp to the plan to light it properly.' : ''}`;
+      status.textContent = `Finished in ${Math.round(made.seconds)} seconds, ${made.width} × ${made.height}.${made.unclean ? ' The picture could not be cleaned of its grain.' : ''}${lightNote(made.meter)}${overheadNote()}`;
     } catch (error) {
       if (photoJob !== job || error.name === 'AbortError') return;
       console.warn('photo renderer:', error);
@@ -8183,7 +8190,12 @@
   for (const id of ['quality', 'size', 'time', 'lamps', 'lens', 'blur', 'upright']) $(`render-${id}`).addEventListener('change', renderPhoto);
   $('three-render-close').addEventListener('click', stopTracing);
   $('three').addEventListener('close', stopTracing);
-  $('three-render-save').addEventListener('click', () => photoOfThree($('three-render-stage').querySelector('canvas'), 'photo'));
+  $('three-render-save').addEventListener('click', () => {
+    const picture = $('three-render-stage').querySelector('canvas');
+    let filled = false; // a picture lit for show says so in its name
+    try { filled = !!JSON.parse(picture.dataset.made).meter.filled; } catch { /* the classic renderer keeps no record */ }
+    photoOfThree(picture, filled ? 'photo-with-added-light' : 'photo');
+  });
   let floorsShown = null;
   edit3d = window.Edit3D.create({
     view: () => three,

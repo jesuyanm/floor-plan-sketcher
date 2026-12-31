@@ -27,7 +27,7 @@
     return found;
   }
 
-  /* `want` is { quality, size, time, lamps, bright, upright, blur }; size 'auto' or a width. */
+  /* `want` is { quality, size, time, lamps, bright, upright, blur, fill }; size 'auto' or a width. */
   function render(shot, { under = [], aspect, want, show, tell }) {
     const stop = new AbortController();
     const done = (async () => {
@@ -42,7 +42,7 @@
       // a chosen size is the longer side too, so that a tall window is not made twice the work
       const widths = (+want.size ? [+want.size] : q.sides).map((side) => Math.round(Math.min(side, info.largestImage) * Math.min(1, aspect)));
       return engine.photo({ glb, side: root.RenderScene.sidecar(scene), sky: addr('assets/hdri/sky.hdr'), weights: addr(`vendor/photo/${want.quality === 'draft' ? 'clean-small' : 'clean'}.tza`),
-        widths, aspect, seconds: q.seconds, least: q.least, most: q.most, lamps: want.lamps, skyLux: SKY[want.time] || SKY.day, bright: want.bright, upright: want.upright, blur: want.blur },
+        widths, aspect, seconds: q.seconds, least: q.least, most: q.most, lamps: want.lamps, skyLux: SKY[want.time] || SKY.day, bright: want.bright, upright: want.upright, blur: want.blur, fill: want.fill !== false },
       { show, tell, signal: stop.signal });
     })();
     return { done, cancel: () => stop.abort() };

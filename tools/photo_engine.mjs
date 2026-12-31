@@ -15,6 +15,7 @@ const LUMENS_PER_WATT = 683, LUMA = [0.2126, 0.7152, 0.0722];
 /* shared with the Blender script (lab/settings.json) so that the two agree */
 const LOOK = { bounces: 8, lampRadius: 0.05, spotBlend: 0.3, whiteAdapt: 0.78, key: 0.4, exposure: 0.92 };
 const UNLIT = 1000, FILL_LUMENS = 600; // an exposure above this means next to no light reaches what is seen
+const DARK = 40; // without the added light such a view is left dark, as it is, not brightened into noise
 const luma = (c) => c[0] * LUMA[0] + c[1] * LUMA[1] + c[2] * LUMA[2];
 const stopped = (signal) => { if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError'); };
 const nextFrame = () => new Promise((ok) => { // a hidden tab gets no frames; carry on slowly there
@@ -238,6 +239,7 @@ export async function photo(job, { show = () => {}, tell = () => {}, signal } = 
     stage('build');
     tell('Measuring the light', 0);
     let read = await meter(renderer, tracer, made, camera, small[0], small[1], signal);
+    if (read.exposure > UNLIT && !job.fill) read = { ...read, exposure: DARK, dark: true };
     if (read.exposure > UNLIT) {
       tell('Too dark to see, adding a soft light', 0);
       camera.updateMatrixWorld(true);
