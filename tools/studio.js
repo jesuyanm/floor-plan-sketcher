@@ -50,7 +50,7 @@ function start({ port = 8777, blender = findBlender() } = {}) {
     fs.rmSync(out, { force: true });
     const number = (v, low, high, usual) => (Number.isFinite(+v) ? Math.min(high, Math.max(low, +v)) : usual);
     const made = (job = { state: 'rendering', progress: 0, message: 'Loading the house…', started: Date.now(), out });
-    const child = (made.child = spawn(blender, ['-b', '--factory-startup', '-P', path.join(ROOT, 'tools', 'cycles_render.py'), '--', 'studio',
+    const child = (made.child = spawn(blender, ['-b', '--factory-startup', '-P', path.join(ROOT, 'tools', 'cycles_render.py'), '--', 'studio', '--out', out,
       '--width', String(number(want.width, 320, 3840, 1920)), '--samples', String(number(want.samples, 16, 4096, 384)),
       '--seconds', String(number(want.seconds, 0, 3600, 240)), '--skyLux', String((TIMES[want.time] || TIMES.day).skyLux),
       '--lamps', String(number(want.lamps, 0, 2, 1)), '--brighten', String(number(want.bright, 0.2, 4, 1))], { cwd: ROOT }));
