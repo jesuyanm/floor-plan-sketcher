@@ -27,3 +27,9 @@ session of hours.
 
 - The selection panel scanned all 2,231 library items with many patterns on every edit to list "other styles".
   Each item's kind is now kept: script time per edit fell from 19 ms to 8 ms on the large house.
+
+## Timings wander
+
+2026-12-31: the same build opened 3D in 0.6 s in the morning and 1.0 to 1.4 s later the same day. Compare two
+versions by running them alternately, not against an older saved figure alone. Checked this way, merging `main`
+(4cf2be6) changed nothing measurable.
