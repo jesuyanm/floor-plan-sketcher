@@ -23,15 +23,16 @@ labelled as such; drawings are planning drawings until a professional verifies t
 - Site plan: any shape of lot, street sides, north and latitude; the house placed from the floors themselves; detached
   garages, drives, yard items, easements, grades and window wells; setbacks, coverage and height compared with the
   owner's own figures; sun and shadow; comparison of designs kept as separate projects; printed sheet.
+- Drawings from the model: four exterior elevations, two building sections and interior wall elevations with floor
+  levels, ceiling heights, openings and dimensions, as optional sheets. Conceptual; no roof is modelled.
 
 ## Next, in order
 
 1. Code: read the STANDATA bulletins (the listing site was failing on 2026-12-31), then the plumbing code once readable.
-2. Drawings: room-by-room dimensions and fixture schedules.
+2. Drawings: room-by-room dimensions and fixture schedules; choose where sections are cut.
 3. Performance: reuse unchanged floors, load the assistant and 3D on first use, measure edit latency.
 4. Lighting: line rows up with windows and counters; symmetry about islands and tables in open rooms.
 5. Mechanical: compare arrangements side by side; routes between floors.
-6. Drawings: elevations, then sections.
 
 ## Site planning and zoning (first version built)
 

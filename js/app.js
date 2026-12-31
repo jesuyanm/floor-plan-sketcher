@@ -6116,6 +6116,11 @@
       preset: window.Efficiency.PRESETS[prefs().use] || prefs().custom || window.Efficiency.PRESETS.starter }),
     area: (m2) => U.formatArea(m2, state.units),
     formats: () => ({ units: state.units, precision: state.precision }),
+    elevations: async (floors, sets) => {
+      for (const src of ['js/lot.js', 'js/elevation.js']) await fetchScript(src);
+      return window.Elevation.build(floors, { sets, front: frontWay(floors), usual: state.wallThickness,
+        len: (m) => (m > 0 ? U.formatLength(m, state.units, state.units === 'ft' ? 1 : state.precision) : '0'), name: itemName });
+    },
     apply: takeFloors,
     look3d,
     prefs: () => prefs().design || {},

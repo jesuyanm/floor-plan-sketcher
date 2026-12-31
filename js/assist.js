@@ -9,6 +9,8 @@
   const ORDER = ['violation', 'possible', 'missing', 'professional', 'recommendation', 'meets', 'passed', 'not-applicable', 'not-assessed'];
   const QUIET = ['meets', 'passed', 'not-applicable', 'not-assessed'];
 
+  const VIEWS = { elevations: 'Exterior elevations (four sides)', sections: 'Building sections (two cuts)', interiors: 'Interior wall elevations (every room, many pages)' };
+
   function mount(host) {
     const { Advice, Rules, Analysis, Design, Lighting, Controls, Mechroom } = root;
     const $ = (id) => document.getElementById(id);
@@ -459,8 +461,13 @@
 
     /* ---------- the drawing set ---------- */
 
-    function printDrawings() {
+    async function printDrawings() {
       const d = root.Sheets.build(found.floors, { sets: [...view.sheets], usual: host.options().usual, len: host.options().len, area: host.area, prefs: prefs(), revisions: design().revisions });
+      // elevations and sections are worked out from the floors, by a module fetched only when they are asked for
+      const views = Object.keys(VIEWS).filter((id) => view.sheets.has(id));
+      if (views.length) {
+        try { d.push(...await host.elevations(found.floors, views)); } catch { host.say('The elevations could not be loaded. Check your connection and try again.'); return; }
+      }
       if (!d.length) { host.say('There is nothing to draw for the sets ticked.'); return; }
       const sheet = document.getElementById('print-sheet'), day = new Date().toLocaleDateString('en-CA');
       const table = (heads, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { textContent: h })))),
@@ -483,7 +490,7 @@
     const drawingSet = () => el('div', {},
       el('h3', { textContent: 'Drawing set' }),
       note('One sheet for each ticked set on each floor, with a legend and schedule. It draws what is on the plan now, so accept suggestions first. To keep a copy, choose “Save as PDF” in the print window.'),
-      ...Object.entries(root.Sheets.SETS).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.sheets.has(id), onchange: (e) => { view.sheets[e.target.checked ? 'add' : 'delete'](id); } }), label)),
+      ...Object.entries({ ...root.Sheets.SETS, ...VIEWS }).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.sheets.has(id), onchange: (e) => { view.sheets[e.target.checked ? 'add' : 'delete'](id); } }), label)),
       revisionList(),
       el('div', { className: 'assist-actions' }, button('Print drawings', printDrawings, { className: 'primary' })));
     function revisionList() {
