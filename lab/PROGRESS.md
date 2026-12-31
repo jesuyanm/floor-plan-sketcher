@@ -39,6 +39,9 @@ Branch `render-lab`. Nothing here is published. Measurements are in `BENCHMARKS.
   apply to every matching part, compare side by side.
 - Own drawings replace the restricted models in Floorplan A: counter stool, barrel chair, clothes rail (the
   peace lily was already ours). The saved chair colour carries over. `lab/piece_shots.js` pictures them.
+- Every named room is pictured by `node lab/rooms.js <plan.json>`. Views no lamp or window reaches (closet,
+  mudroom corner, bathroom) came out black or white; they now get a soft fill light and the app says so.
+  Zero light no longer balances every lamp to nothing.
 - Clear glass no longer shadows the lamps and sky (it drew large round shadows on walls and curtain).
 
 ## Open
@@ -49,3 +52,4 @@ Branch `render-lab`. Nothing here is published. Measurements are in `BENCHMARKS.
 - Restricted 3D Warehouse models are still served by the public repository and live site (other pieces still use them).
 - A level shown alone has nothing under its stairwell, so daylight reaches up it and a wall seen down there
   can look bluish beside the warm lamps. Showing the floors below as well would settle it.
+- Floorplan A design (not changed): the Ensuite has no ceiling set, so photos show sky above it.

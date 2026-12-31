@@ -14,6 +14,7 @@ import { initUNetFromURL } from 'oidn-webgpu';
 const LUMENS_PER_WATT = 683, LUMA = [0.2126, 0.7152, 0.0722];
 /* shared with the Blender script (lab/settings.json) so that the two agree */
 const LOOK = { bounces: 8, lampRadius: 0.05, spotBlend: 0.3, whiteAdapt: 0.78, key: 0.4, exposure: 0.92 };
+const UNLIT = 1000, FILL_LUMENS = 600; // an exposure above this means next to no light reaches what is seen
 const luma = (c) => c[0] * LUMA[0] + c[1] * LUMA[1] + c[2] * LUMA[2];
 const stopped = (signal) => { if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError'); };
 const nextFrame = () => new Promise((ok) => { // a hidden tab gets no frames; carry on slowly there
@@ -180,8 +181,19 @@ async function meter(renderer, tracer, made, camera, width, height, signal) {
   const kept = lit.filter((l) => l[0] > low && l[0] < high), light = [0, 0, 0];
   for (const [, l] of kept) for (let k = 0; k < 3; k++) light[k] += l[k] / kept.length;
   const middle = lit[Math.floor(lit.length / 2)][0];
-  const gain = light.map((v) => (luma(light) / Math.max(v, 1e-6)) ** LOOK.whiteAdapt);
+  // no light at all would otherwise balance every lamp to nothing; a single coloured light is only partly evened out
+  const gain = light.map((v) => (luma(light) > 1e-6 ? Math.min(6, Math.max(0.15, (luma(light) / Math.max(v, 1e-6)) ** LOOK.whiteAdapt)) : 1));
   return { gain, exposure: (LOOK.key / Math.max(middle, 1e-4)) * LOOK.exposure, seconds, count };
+}
+
+/* A closet with no lamp, or a room no window reaches, is black in truth, and no exposure makes a picture of it.
+   A soft lamp just above the eye is added for the picture only; the plan is not touched. */
+function fillLight(made, camera) {
+  const light = new THREE.PointLight(0xffffff, FILL_LUMENS / LUMENS_PER_WATT / (4 * Math.PI), 0, 2);
+  light.position.setFromMatrixPosition(camera.matrixWorld);
+  light.position.y += 0.25;
+  made.scene.add(light);
+  made.scene.updateMatrixWorld(true);
 }
 
 function balance(made, gain) {
@@ -225,7 +237,14 @@ export async function photo(job, { show = () => {}, tell = () => {}, signal } = 
     await tracer.setScene(made.scene, camera);
     stage('build');
     tell('Measuring the light', 0);
-    const read = await meter(renderer, tracer, made, camera, small[0], small[1], signal);
+    let read = await meter(renderer, tracer, made, camera, small[0], small[1], signal);
+    if (read.exposure > UNLIT) {
+      tell('Too dark to see, adding a soft light', 0);
+      camera.updateMatrixWorld(true);
+      fillLight(made, camera);
+      await tracer.setScene(made.scene, camera);
+      read = { ...await meter(renderer, tracer, made, camera, small[0], small[1], signal), filled: true };
+    }
     stage('meter');
     balance(made, read.gain);
 

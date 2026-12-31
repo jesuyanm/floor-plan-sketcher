@@ -2,18 +2,21 @@
    studio program, no Blender.   Run:  node lab/photo_check.js <saved plan.json> [--gpu nvidia|intel]
    [--quality draft|photo|best|classic] [--time day|evening|night] [--wide 1280] [--tall 800]
    [--blur 0.05] [--nogpu 1] hides WebGPU from the page
+   [--floor First] the level shown (Ground unless given)   [--stand x,y,turn] where the person stands, in metres
+   on the plan, facing (-sin turn, -cos turn)
    [--probe 620,800] also says what surface is at that pixel of the picture   [--cancel 1] closes a picture part way, then takes another
    Writes lab/out/photo-<quality>-<gpu>.png (the picture) and prints what the page said. The plan is only read. */
 const fs = require('fs'), path = require('path');
 const serve = require('./serve.js'), browser = require('./browser.js');
 const OUT = path.join(__dirname, 'out');
 const [planFile, ...rest] = process.argv.slice(2);
-const opt = { gpu: 'nvidia', quality: 'photo', time: 'day', wide: '1280', tall: '800', blur: '0', nogpu: '', cancel: '', name: '', probe: '' };
+const opt = { gpu: 'nvidia', quality: 'photo', time: 'day', wide: '1280', tall: '800', blur: '0', nogpu: '', cancel: '', name: '', probe: '', floor: 'Ground', stand: '' };
 for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
 
 (async () => {
   let plan = JSON.parse(fs.readFileSync(planFile, 'utf8'));
   while (typeof plan === 'string' || (plan.data && !plan.floors)) plan = typeof plan === 'string' ? JSON.parse(plan) : plan.data;
+  if (opt.stand) { const [x, y, yaw] = opt.stand.split(',').map(Number); plan.person = { x, y, yaw }; } // the copy in the browser only
   const server = await serve(), chrome = await browser(opt.gpu);
   try {
     const context = await chrome.newContext({ viewport: { width: Number(opt.wide), height: Number(opt.tall) }, serviceWorkers: 'block' });
@@ -33,7 +36,7 @@ for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
     await page.click('#three-open');
     await page.waitForTimeout(3000);
-    await page.click('#three-levels button:has-text("Ground")');
+    await page.click(`#three-levels button:has-text("${opt.floor}")`);
     await page.waitForTimeout(1500);
     await page.click('[data-view="eye"]');
     await page.waitForTimeout(3000);

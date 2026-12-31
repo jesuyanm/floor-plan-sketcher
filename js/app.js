@@ -8082,7 +8082,7 @@
       shown();
       $('three-render-save').disabled = false;
       sheet.dataset.made = JSON.stringify(made);
-      status.textContent = `Finished in ${Math.round(made.seconds)} seconds, ${made.width} × ${made.height}.${made.unclean ? ' The picture could not be cleaned of its grain.' : ''}`;
+      status.textContent = `Finished in ${Math.round(made.seconds)} seconds, ${made.width} × ${made.height}.${made.unclean ? ' The picture could not be cleaned of its grain.' : ''}${made.meter?.filled ? ' No lamp or window lights this view, so a soft light was added for the picture. Add a lamp to the plan to light it properly.' : ''}`;
     } catch (error) {
       if (photoJob !== job || error.name === 'AbortError') return;
       console.warn('photo renderer:', error);
