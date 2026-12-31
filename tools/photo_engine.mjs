@@ -281,7 +281,7 @@ export async function photo(job, { show = () => {}, tell = () => {}, signal } = 
         const spent = (performance.now() - started) / 1000;
         // speed is judged from the first whole sample on, leaving out the time taken to get going
         if (!first && samples >= 1) first = { samples, spent };
-        if (first && at < job.widths.length - 1 && spent - first.spent > 4 && spent < job.seconds / 2) {
+        if (first && at < job.widths.length - 1 && spent - first.spent > Math.min(4, job.seconds / 4) && spent < job.seconds) {
           const speed = (samples - first.samples) / (spent - first.spent);
           if (speed * job.seconds < job.least) {
             width = job.widths[++at];

@@ -75,3 +75,19 @@ Ground floor of Floorplan A from eye height, midday, 1280 x 800 window, Chromium
 
 The width is chosen from the real picture: the widest is tried first and dropped if a few seconds show it cannot
 get enough samples in the time.
+
+## The app's own "Render photo" button (2026-12-31)
+
+Living room of Floorplan A, ground floor, daytime, same laptop, plain files served locally.
+`node lab/photo_check.js <plan> --stand 12.2,11.6,0.65 --gpu nvidia|intel --quality draft|photo --again 1`
+The chip was read from the browser in each run. Cold is the first picture after opening the page, warm the second.
+Download time over a real connection is not included.
+
+| Chip | Quality | Picture | Samples | Cold | Warm | Target |
+|---|---|---|---|---|---|---|
+| RTX 4060 Laptop | Draft | 1280 x 608 | 32 | 11 s | 9 s | 5-20 s |
+| RTX 4060 Laptop | Photo | 1920 x 912 | 128 | 45 s | 44 s | 30-90 s |
+| Intel UHD (gen-12) | Draft | 960 x 456 | 12 | 23 s | - | 5-20 s (3 s over) |
+| Intel UHD (gen-12) | Photo | 1280 x 608 | 48 | 96 s | 95 s | 1-3 min |
+
+The page stops answering for about 1.3 s while the scene is built. Not measured: iPad, low-memory computers.

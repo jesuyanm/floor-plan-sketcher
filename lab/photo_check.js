@@ -4,13 +4,14 @@
    [--blur 0.05] [--nogpu 1] hides WebGPU from the page
    [--floor First] the level shown (Ground unless given)   [--stand x,y,turn] where the person stands, in metres
    on the plan, facing (-sin turn, -cos turn)
+   [--again 1] then takes the same picture a second time and times it (a warm start)
    [--probe 620,800] also says what surface is at that pixel of the picture   [--cancel 1] closes a picture part way, then takes another
    Writes lab/out/photo-<quality>-<gpu>.png (the picture) and prints what the page said. The plan is only read. */
 const fs = require('fs'), path = require('path');
 const serve = require('./serve.js'), browser = require('./browser.js');
 const OUT = path.join(__dirname, 'out');
 const [planFile, ...rest] = process.argv.slice(2);
-const opt = { gpu: 'nvidia', quality: 'photo', time: 'day', wide: '1280', tall: '800', blur: '0', nogpu: '', cancel: '', name: '', probe: '', floor: 'Ground', stand: '' };
+const opt = { gpu: 'nvidia', quality: 'photo', time: 'day', wide: '1280', tall: '800', blur: '0', nogpu: '', cancel: '', name: '', probe: '', floor: 'Ground', stand: '', again: '' };
 for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
 
 (async () => {
@@ -60,6 +61,17 @@ for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
       if ((Date.now() - started) > 900000) break;
     }
     longest = await page.evaluate(() => window.__gap);
+    const took = Math.round((Date.now() - started) / 1000); // of the first picture alone
+    let again = null;
+    if (opt.again) { // nothing is fetched or compiled for the first time now
+      await page.click('#three-render-close');
+      await page.waitForTimeout(1000);
+      const from = Date.now();
+      await page.click('#three-render');
+      await page.waitForTimeout(1000);
+      while (!/Finished|could not|classic one/.test(await page.textContent('#three-render-status')) && Date.now() - from < 900000) await page.waitForTimeout(1000);
+      again = { seconds: Math.round((Date.now() - from) / 1000), said: await page.textContent('#three-render-status') };
+    }
     const got = await page.evaluate(() => { const c = document.querySelector('#three-render-stage canvas'); return c ? { picture: c.toDataURL('image/png'), made: c.dataset.made ? JSON.parse(c.dataset.made) : null } : null; });
     if (opt.probe && got) console.log(JSON.stringify(await page.evaluate(([px, py]) => { // the first surface a straight ray through that pixel meets
       const scene = window.__scene, c = window.RenderScene.sidecar(scene).camera, canvas = document.querySelector('#three-render-stage canvas');
@@ -85,7 +97,7 @@ for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
       return hits.sort((a, b) => a.far - b.far).slice(0, 3);
     }, opt.probe.split(',').map(Number))));
     if (got) fs.writeFileSync(path.join(OUT, `photo-${opt.name || `${opt.quality}-${opt.gpu}`}.png`), Buffer.from(got.picture.split(',')[1], 'base64'));
-    console.log(JSON.stringify({ quality: opt.quality, gpu: opt.gpu, seconds: Math.round((Date.now() - started) / 1000), said, longestPauseMs: Math.round(longest), made: got && got.made, problems: [...new Set(problems)].slice(0, 5), blocked: outside.length }));
+    console.log(JSON.stringify({ quality: opt.quality, gpu: opt.gpu, seconds: took, said, longestPauseMs: Math.round(longest), again, chip: await page.evaluate(async () => { const a = navigator.gpu && await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); return a ? `${a.info.vendor} ${a.info.architecture}` : 'none'; }), made: got && got.made, problems: [...new Set(problems)].slice(0, 5), blocked: outside.length }));
   } finally {
     await chrome.close();
     server.close();

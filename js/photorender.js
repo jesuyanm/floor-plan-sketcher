@@ -7,7 +7,7 @@
   const SKY = { morning: 2500, day: 4000, evening: 900, night: 4 };
   /* how long to spend, how many samples are enough and too few, and the sizes to try for, each the picture's longer side */
   const QUALITY = {
-    draft: { seconds: 8, least: 12, most: 32, sides: [1280, 960, 640] },
+    draft: { seconds: 10, least: 8, most: 32, sides: [1280, 960, 640] },
     photo: { seconds: 75, least: 32, most: 128, sides: [1920, 1280, 960] },
     best: { seconds: 420, least: 96, most: 640, sides: [2560, 1920, 1280] },
   };
