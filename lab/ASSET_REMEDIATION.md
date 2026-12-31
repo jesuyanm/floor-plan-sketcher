@@ -27,3 +27,14 @@ leaves them out of a clean build and marks those library entries as missing; `re
 
 If you know where any `unverified` model came from and its terms allow sharing, tell me and it can be recorded
 instead of removed. This is not legal advice.
+
+## Replacing one model without breaking saved plans
+A saved piece keeps its model name, position and size, so the replacement is made in the app, not in the plan.
+
+1. Draw the piece in `js/redrawn.js` (`DRAW.<style>`) inside the box the old model occupied.
+2. Map the library name to that style in `Redrawn.OWN`. Saved pieces then use our drawing, unless the person has
+   recoloured a named part of the old model; those keep it until the file is removed.
+3. Remake its pictures: `node tools/make_thumbs.js --only=<model id>`.
+4. Rebuild the licence list: `node tools/make_manifest.js`, then run the tests.
+5. Compare the old and new piece on a plan that uses it, from above and in 3D.
+6. Only after that, ask for approval to remove the old file (steps 1 to 3 above).

@@ -1,12 +1,15 @@
 /* The asset review: every library item pictured by the app's own 3D view under the same neutral light, on contact
    sheets by category, with what can be measured about each.   Run:  node lab/asset_review.js [--only Bathroom]
    Writes lab/out/review/<category>-<n>.jpg, assets.csv and summary.md. Judging realism is for a person; the
-   table marks what a machine can see. Restricted downloads are listed but not pictured. */
+   table marks what a machine can see. Restricted downloads are listed but not pictured.
+   With --clean 1 nothing drawn from a model without verified rights is pictured either, so the sheets can be shared;
+   they go to lab/out/review-shareable. */
 const fs = require('fs'), path = require('path');
 const serve = require('./serve.js'), browser = require('./browser.js');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'out', 'review');
-const opt = { only: '' };
+const ROOT = path.join(__dirname, '..');
+const opt = { only: '', clean: '' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].slice(2)] = process.argv[i + 1];
+const OUT = path.join(__dirname, 'out', opt.clean ? 'review-shareable' : 'review');
 const manifest = require(path.join(ROOT, 'assets', 'manifest.json')).assets;
 const licence = new Map();
 for (const a of manifest) if (a.kind === 'model') for (const f of a.files) {
@@ -38,7 +41,7 @@ const HOOK = 'window.__make = { solid: solidThumb, first: thumbnail3d };\n  cons
     });
     const rows = [];
     for (const group of groups.filter((g) => g !== 'Plan symbols' && (!opt.only || g === opt.only))) {
-      const got = await page.evaluate(async (group) => {
+      const got = await page.evaluate(async ({ group, may }) => {
         const L = window.Library, items = L.ITEMS.filter((i) => i.group === group), out = [], ACROSS = 6, DOWN = 5, W = 300, H = 340;
         const inches = (m) => (m > 0 ? Math.round(m / 0.0254) : '-');
         let sheet = null, pen = null, at = 0, page = 0;
@@ -81,7 +84,9 @@ const HOOK = 'window.__make = { solid: solidThumb, first: thumbnail3d };\n  cons
             if (!row.own && row.model) row.flags.push('downloaded model');
             picture = document.createElement('canvas');
             picture.width = picture.height = 290;
-            if (!row.triangles || !window.__make.solid(parts, picture, 0)) picture = null;
+            const unshared = may && parts.some((p) => p.model && !window.Redrawn.own(p) && !window.Plants.has(p.model) && !may.includes(p.model));
+            if (unshared) row.flags.unshift('picture withheld');
+            if (!row.triangles || unshared || !window.__make.solid(parts, picture, 0)) picture = null;
           } catch (error) {
             row.flags.push(`error: ${error.message}`.slice(0, 80));
           }
@@ -109,7 +114,7 @@ const HOOK = 'window.__make = { solid: solidThumb, first: thumbnail3d };\n  cons
         }
         await flush();
         return out;
-      }, group);
+      }, { group, may: opt.clean ? [...licence].filter(([, status]) => status === 'verified').map(([key]) => key) : null });
       rows.push(...got);
       console.log(group, got.length, got.filter((r) => r.flags.length).length);
     }
