@@ -107,7 +107,7 @@
     const prefs = opts.prefs || {}, want = prefs.controls || (design.profile === 'premium' ? 'selective' : 'standard');
     if (want !== 'standard') return [];
     return floors.filter((f) => !opts.floors || opts.floors.includes(f.id)).flatMap((floor) => floor.elements
-      .filter((e) => e.c && e.design && !e.locked && (e.style === 'dimmer' || e.dim || e.smart || e.sensor))
+      .filter((e) => e.c && e.design && !e.locked && (e.style === 'dimmer' || e.dim || e.smart || (e.sensor && !(prefs.sensorRooms || []).length)))
       .map((e) => {
         const { dim, smart, sensor, design: mark, ...rest } = e;
         const style = e.style === 'dimmer' ? 'switch' : e.style, item = style === 'switch3' ? 'Three-way switch' : 'Switch';

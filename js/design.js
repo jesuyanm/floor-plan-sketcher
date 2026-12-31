@@ -11,6 +11,7 @@
   const Lighting = need('./lighting.js', 'Lighting');
   const Outlets = need('./outlets.js', 'Outlets');
   const Controls = need('./controls.js', 'Controls');
+  const Stairs = need('./stairs.js', 'Stairs');
   const Alarms = need('./alarms.js', 'Alarms');
   const Electric = need('./electric.js', 'Electric');
 
@@ -73,7 +74,37 @@
       if (low.length) say('light-low', `about ${Math.round(low[0].avg)} lux${space.open ? ` in the ${(Analysis.USES[low[0].z.use] || 'open').toLowerCase()} part` : ''}, under the ${low[0].want} usually wanted.`);
       if (!s.elements.some((e) => e.c && OF.controls(e) && Controls.served(e, s.rooms) === space.room) && space.ways.length) say('switch-none', 'it has lights but no switch.');
     }
+    switching(floors, index, s, out);
     return out;
+  }
+
+  // the flights with a landing on this floor: those starting here, and those coming up from the floor below
+  function landings(floors, index) {
+    const flights = (i, keep) => ((floors[i] || {}).elements || []).filter((e) => e.c && Stairs.is(e) && keep(!!(e.stair && e.stair.down)));
+    return [...flights(index, (down) => (down ? index > 0 : index < floors.length - 1)), ...flights(index - 1, (down) => !down), ...flights(index + 1, (down) => down)];
+  }
+
+  /* Do the switches reach every light, and can a stair be switched from both ends? */
+  function switching(floors, index, s, out) {
+    const { uncovered, idle } = Controls.coverage(s.elements, s.rooms), say = (rule, text, at, ids, room) => out.push({ rule, text, at: { x: at.x, y: at.y }, level: 'tip', ids, room });
+    const switches = s.elements.filter((e) => e.c && OF.controls(e));
+    for (const space of s.spaces) {
+      const here = inSpace(s, space);
+      if (!switches.some((e) => Controls.served(e, s.rooms) === space.room)) continue; // a room with no switch at all is said once
+      const dark = uncovered.filter(here);
+      if (dark.length) say('switch-cover', `${space.name}: no switch is linked to ${dark.length === 1 ? 'one light' : `${dark.length} lights`} (${[...new Set(dark.map((l) => (l.item || l.style).split(',')[0].toLowerCase()))].join(', ')}).`, dark[0].c, dark.map((l) => l.id), space.room.id);
+    }
+    for (const sw of idle) {
+      const space = s.spaces.find((x) => Controls.served(sw, s.rooms) === x.room);
+      if (space) say('switch-idle', `${space.name}: a switch is not linked to any light on the plan.`, sw.c, [sw.id], space.room.id);
+    }
+    for (const sw of switches) if (sw.lift > 0 && (sw.lift < 0.9 || sw.lift > 1.4)) say('switch-reach', `A switch is ${sw.lift.toFixed(2)} m up; 1.0 to 1.2 m is easy to reach.`, sw.c, [sw.id], null);
+    for (const flight of landings(floors, index)) {
+      if (!switches.some((e) => (e.style === 'switch3' || /three-way/i.test(e.item || '')) && S.away(e.c, flight) < 3)) {
+        say('switch-landing', 'No three-way switch is near this end of the stair, so its light cannot be switched from both floors.', flight.c, [flight.id], null);
+        break;
+      }
+    }
   }
 
   /* What a set of floors has in it, for comparing one design with another. */
@@ -245,7 +276,7 @@
             return piece;
           });
           planned.push(...plain);
-          const upgrade = kinds.size ? { label: `${[...kinds].join(' and ')} in place of the standard switch`, cost: extra, chosen: !!prefs.controls && prefs.controls !== 'standard', swaps } : null;
+          const upgrade = kinds.size ? { label: `${[...kinds].join(' and ')} in place of the standard switch`, cost: extra, chosen: (!!prefs.controls && prefs.controls !== 'standard') || kinds.has('an occupancy sensor'), swaps } : null;
           // the code asks for a wall switch in these rooms; dimming is never part of that
           const asked = ['kitchen', 'bedroom', 'living', 'dining', 'bathroom', 'hall', 'laundry', 'mechanical'].includes(space.use);
           push('controls', space, plain, { card: { why: got.why, upgrade, required: asked ? 'A wall switch for a light in this room (NBC Alberta 9.34.2.2). The rest is convenience.' : '' }, assumptions: got.notes });
@@ -276,21 +307,26 @@
       }
 
       // by the outside doors of the floor that is walked into
-      if (floor.id === 'g' && (wanted('lighting') || wanted('outlets'))) {
+      if (floor.id === 'g' && (wanted('lighting') || wanted('outlets') || wanted('controls'))) {
         const outside = S.openingsOf(s.elements).filter((d) => d.type !== 'opening').flatMap((d) => {
           const u = G.unit(G.sub(d.b, d.a)), n = { x: -u.y, y: u.x }, mid = G.mid(d.a, d.b);
           const sides = [1, -1].map((k) => S.roomOf(G.add(mid, G.mul(n, k * (s.usual / 2 + 0.2))), s.rooms));
           const k = sides[0] && !sides[1] ? -1 : sides[1] && !sides[0] ? 1 : 0;
-          return k ? [{ d, u, n: G.mul(n, k) }] : [];
+          return k ? [{ d, u, n: G.mul(n, k), room: sides[k > 0 ? 1 : 0] }] : [];
         });
         const lit = [], powered = [];
         for (const { d, u, n } of outside) {
           const face = G.add(d.b, G.mul(n, s.usual / 2));
-          if (wanted('lighting') && !base.some((e) => e.c && Lighting.spec(e) && G.dist(e.c, G.mid(d.a, d.b)) < 1.6 && !S.roomOf(e.c, s.rooms))) lit.push({ ...S.onWall('Sconce, opal globe', G.add(face, G.mul(u, 0.3)), n, { lift: 1.8 }), light: { group: 'accent' } });
+          if (wanted('lighting') && !base.some((e) => e.c && Lighting.spec(e) && G.dist(e.c, G.projectOnSegment(e.c, d.a, d.b).point) < 1.2 && !S.roomOf(e.c, s.rooms))) lit.push({ ...S.onWall('Sconce, opal globe', G.add(face, G.mul(u, 0.3)), n, { lift: 1.8 }), light: { group: 'accent' } });
           if (wanted('outlets') && tier !== 'budget' && !base.some((e) => e.c && OF.outlets(e) && G.dist(e.c, d.b) < 2 && !S.roomOf(e.c, s.rooms))) powered.push(S.onWall('Outdoor outlet, weatherproof GFCI', G.add(face, G.mul(u, 0.8)), n, { lift: 0.45 }));
         }
         push('lighting', null, lit, { card: { why: ['a light by each outside door, to find the lock and be seen'] } });
         push('outlets', null, powered, { card: { why: ['a weatherproof outlet by the outside doors, for the yard and for decorations'] } });
+        if (wanted('controls')) {
+          planned.push(...lit);
+          const got = Controls.outside({ doors: outside.map(({ d, n, room }) => ({ door: d, mid: G.mid(d.a, d.b), n, room })), rooms: s.rooms, elements: base, planned, usual: s.usual });
+          push('controls', null, got.add, { card: { why: got.why }, assumptions: got.notes });
+        }
       }
     });
     return out;

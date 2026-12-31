@@ -111,6 +111,10 @@
     tidy('lighting')('light-none', 'Every room has a light', 'A light fitting inside the room.', { has: (floor) => floor.rooms.length > 0 }),
     tidy('lighting')('light-low', 'Light levels suit what the room is for', 'Estimated average light on a surface 0.8 m up, against a usual design level.', { has: (floor) => floor.rooms.length > 0 }),
     tidy('controls')('switch-none', 'Lit rooms have a switch', 'A switch inside a room that has lights and a doorway.', { has: (floor) => floor.rooms.length > 0 }),
+    tidy('controls')('switch-cover', 'Every fixed light has a switch', 'Each fixed light is linked to a switch that names it, or to one for its layer of light in its room.', { has: (floor) => floor.rooms.length > 0 }),
+    tidy('controls')('switch-idle', 'Every switch works a light', 'A switch with no light linked to it.', { has: any(is(/^(switch|switch3|dimmer)$/)) }),
+    tidy('controls')('switch-reach', 'Switches are within easy reach', 'Between 0.9 and 1.4 m up, a usual comfortable height.', { has: any(is(/^(switch|switch3|dimmer)$/)) }),
+    tidy('controls')('switch-landing', 'Stairs are switched from both ends', 'A three-way switch within 3 m of the stair on each floor it serves.', { has: stairs }),
   ];
 
   /* What the assistant does not look at yet, said rather than left out. */

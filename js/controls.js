@@ -23,6 +23,8 @@
 
   /* The upgrade suggested for a room's switch, or ''. `layer` is the layer of light the switch works. */
   function upgradeFor({ prefs = {}, tier, use, layer, primary }) {
+    // sensors are a choice of their own, whatever is chosen about dimming
+    if ((prefs.sensorRooms || []).includes(use)) return 'sensor';
     const want = prefs.controls || (tier === 'premium' ? 'selective' : 'standard');
     const room = use === 'bedroom' && primary ? 'primary' : use;
     const lived = ['living', 'dining', 'primary', 'bedroom', 'kitchen', 'office', 'hall'].includes(room);
@@ -30,7 +32,7 @@
     if (want === 'selective') return few ? 'dimmer' : '';
     if (want === 'wherever') return lived && layer !== 'task' ? 'dimmer' : '';
     if (want === 'smart') return lived && layer !== 'task' ? 'smart' : '';
-    if (want === 'custom') return (prefs.sensorRooms || []).includes(use) ? 'sensor' : (prefs.dimRooms || []).includes(room) && layer !== 'task' ? 'dimmer' : '';
+    if (want === 'custom') return (prefs.dimRooms || []).includes(room) && layer !== 'task' ? 'dimmer' : '';
     return '';
   }
   // what the switch becomes with its upgrade; a three-way stays three-way
@@ -42,6 +44,50 @@
   const controlled = (e) => (e.controls || 'general').split(',');
 
   const served = (e, rooms) => (e.serves ? rooms.find((r) => r.id === e.serves) : S.roomOf(e.c, rooms));
+  // a light that plugs in has its own switch; everything fixed needs one on the wall
+  const wired = (l) => !!(l.c && Lighting.spec(l) && Lighting.spec(l).group !== 'lamp');
+
+  /* Whether a switch works a light. The fixtures it names decide; a switch that names none still here goes by
+     the layer of light and the room it serves. `here` are the ids of every light on the floor. */
+  function works(sw, light, rooms, here) {
+    if ((sw.lights || []).some((id) => here.has(id))) return sw.lights.includes(light.id);
+    const room = served(sw, rooms);
+    return !!room && controlled(sw).includes(Lighting.spec(light).group) && S.roomOf(light.c, rooms) === room;
+  }
+
+  /* Every fixed light and the switches that work it, the lights with none, and the switches that work nothing. */
+  function coverage(elements, rooms) {
+    const lights = elements.filter(wired), switches = elements.filter((e) => e.c && SWITCH.test(e.style || ''));
+    const here = new Set(lights.map((l) => l.id));
+    const by = new Map(lights.map((l) => [l.id, switches.filter((sw) => works(sw, l, rooms, here))]));
+    return { by, uncovered: lights.filter((l) => !by.get(l.id).length), idle: switches.filter((sw) => !lights.some((l) => by.get(l.id).includes(sw))) };
+  }
+
+  /* Switches just inside the outside doors for the lights beyond the walls that have none.
+     `doors` are { door, mid, n (out of the house), room }. */
+  function outside({ doors, rooms, elements, planned, usual, prefs, tier }) {
+    const all = [...elements, ...planned], add = [], why = [], notes = [];
+    const dark = coverage(all, rooms).uncovered.filter((l) => !S.roomOf(l.c, rooms));
+    const taken = all.filter((e) => e.c && SWITCH.test(e.style || '')).map((e) => e.c);
+    const byDoor = new Map();
+    for (const l of dark) {
+      const near = doors.slice().sort((a, b) => G.dist(a.mid, l.c) - G.dist(b.mid, l.c))[0];
+      if (near && G.dist(near.mid, l.c) < 4) byDoor.set(near, [...(byDoor.get(near) || []), l]);
+      else notes.push('An outside light is far from every door, so no switch is placed for it. Add one where you want it.');
+    }
+    for (const [way, lights] of byDoor) {
+      const room = way.room, into = G.mul(way.n, -1);
+      const found = S.doorways(room, rooms, elements, usual).find((w) => w.door === way.door);
+      const items = all.filter((e) => e.c && S.roomOf(e.c, rooms) === room);
+      const at = found && spot({ ...found, n: found.n || into }, room, rooms, items, usual, taken, elements);
+      if (!at) { notes.push('No clear place for a switch was found by an outside door. Place one by hand.'); continue; }
+      const d = S.onWall('Switch', at.p, at.n, { lift: 1.2 });
+      taken.push(d.c);
+      add.push({ ...d, controls: 'accent', serves: room.id, lights: lights.map((l) => l.id) });
+      why.push('a switch just inside the door for the light outside it');
+    }
+    return { add, why, notes };
+  }
 
   /* Whether a place on a wall is hidden when one of the room's doors stands open. */
   const hidden = (c, ways, usual) => ways.some((w) => {
@@ -115,7 +161,8 @@
       const near = places.map((q, i) => i).sort((a, b) => G.dist(places[a].p, mid) - G.dist(places[b].p, mid));
       const at = through ? places.map((q, i) => i) : [open ? near[0] : 0];
       // as many switches as ways in need them, counting those already there wherever they are
-      const mineNow = existing.filter((e) => (e.controls ? controlled(e).some((g) => set.includes(g)) : layerOf(group) === 'general'));
+      const here = new Set([...elements, ...planned].filter(wired).map((l) => l.id));
+      const mineNow = existing.filter((e) => mine.some((l) => works(e, l, rooms, here)));
       const wanted = at.filter((i) => !mineNow.some((e) => G.dist(e.c, places[i].p) < 1.6)).slice(0, Math.max(0, at.length - mineNow.length));
       wanted.forEach((index, n) => { // switches end up side by side at each way in
         const place = places[index];
@@ -136,7 +183,7 @@
         const d = S.onWall(name, p, place.n, { lift: 1.2 });
         const layer = set.includes('general') ? 'general' : layerOf(group);
         const kind = n === 0 ? upgradeFor({ prefs, tier, use: open ? group.split('-')[1] || use : use, layer, primary }) : '';
-        add.push({ ...d, controls: group, ...(place.outside ? { serves: room.id } : {}), ...(kind ? { upgrade: kind } : {}) });
+        add.push({ ...d, controls: group, lights: mine.map((l) => l.id), ...(place.outside ? { serves: room.id } : {}), ...(kind ? { upgrade: kind } : {}) });
         if (place.outside) notes.push('No dry wall inside is 1 m from the bath or shower, so the switch is just outside the door.');
         if (n === 0) why.push(at.length > 1 ? `the ${nameOf(group)} switched from ${at.length} ways in` : `a switch for the ${nameOf(group)} by the ${open ? 'nearest ' : ''}way in`);
       });
@@ -163,19 +210,11 @@
 
   /* The lines from each switch to the lights it works, for the plan. */
   function links(elements, rooms) {
-    const out = [];
-    for (const e of elements) {
-      if (!e.c || !SWITCH.test(e.style || '')) continue;
-      const room = served(e, rooms), group = e.controls || 'general';
-      for (const l of elements) {
-        const spec = l.c && Lighting.spec(l);
-        if (spec && group.split(',').includes(spec.group) && S.roomOf(l.c, rooms) === room) out.push([e.c, l.c]);
-      }
-    }
-    return out;
+    const { by } = coverage(elements, rooms);
+    return elements.filter(wired).flatMap((l) => by.get(l.id).map((sw) => [sw.c, l.c]));
   }
 
-  const Controls = { layout, moves, links, served, upgradeFor, upgraded, PREFS, ROOMS, SENSORS };
+  const Controls = { layout, moves, links, served, coverage, outside, wired, upgradeFor, upgraded, PREFS, ROOMS, SENSORS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Controls;
   else root.Controls = Controls;
 })(this);
