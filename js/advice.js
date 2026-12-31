@@ -130,9 +130,9 @@
       const faults = findings.filter((f) => f.module === p.module && f.floor === p.floor && f.room === p.room && (f.result === 'possible' || f.result === 'violation'));
       const moving = p.ops.every((o) => o.op === 'move');
       // a fault found by a verified rule carries its article; anything else coded stays provisional
-      const proven = moving ? null : faults.find((f) => f.result === 'violation'), rule = proven && Rules.get(proven.rule);
-      const coded = !moving && (faults.length > 0 || p.module === 'alarms');
-      const level = proven ? 'required' : coded ? 'code' : p.room ? 'recommended' : 'optional';
+      const proven = moving || p.convenience ? null : faults.find((f) => f.result === 'violation'), rule = proven && Rules.get(proven.rule);
+      const coded = !moving && !p.convenience && (faults.length > 0 || p.module === 'alarms');
+      const level = proven ? 'required' : coded ? 'code' : p.room && !p.convenience ? 'recommended' : 'optional';
       const why = joined(p.why);
       return {
         key: p.key, kind: 'layout', module: p.module, floor: p.floor, room: p.room, roomName: p.roomName, floorName: p.floorName, at: p.at, target: null, finding: faults.length ? faults[0].key : '',

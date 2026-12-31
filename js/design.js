@@ -77,6 +77,7 @@
       if (!s.elements.some((e) => e.c && OF.controls(e) && Controls.served(e, s.rooms) === space.room) && space.ways.length) say('switch-none', 'it has lights but no switch.');
     }
     switching(floors, index, s, out);
+    for (const v of Outlets.judge({ rooms: s.rooms, elements: s.elements, usual: s.usual, spaces: s.spaces })) out.push({ rule: 'outlet-place', text: `An outlet cannot be reached: ${v.why}.`, at: { x: v.el.c.x, y: v.el.c.y }, level: 'tip', ids: [v.el.id], room: null });
     for (const v of Alarms.judge({ spaces: s.spaces, elements: s.elements, height: s.height })) out.push({ rule: 'alarm-place', text: `An alarm is badly placed: ${v.why}.`, at: { x: v.el.c.x, y: v.el.c.y }, level: 'tip', ids: [v.el.id], room: null });
     return out;
   }
@@ -296,8 +297,15 @@
         for (const space of s.spaces) {
           const items = base.filter(inSpace(s, space));
           const got = Outlets.layout({ room: space.room, rooms: s.rooms, elements: base, usual: s.usual, use: space.use, tier, items, runs: space.runs, planned });
-          planned.push(...got.add);
+          planned.push(...got.add, ...got.extra);
           push('outlets', space, got.add, { card: { why: got.why }, assumptions: got.notes });
+          push('outlets', space, got.extra, { key: `outlets:extra:${floor.id}:${space.id}`, title: `${space.name}: convenience outlets`, card: { why: got.extraWhy, convenience: true } });
+        }
+        for (const v of mode === 'audit' ? Outlets.judge({ rooms: s.rooms, elements: base, usual: s.usual, spaces: s.spaces }) : []) {
+          const space = s.spaces.find(inSpaceOf(s, v.el));
+          if (!v.to || !space) continue;
+          push('outlets', space, [], { key: `outlets:fix:${floor.id}:${v.el.id}`, at: v.el.c, title: `${space.name}: move an outlet`, change: 'Move the outlet to open wall.',
+            ops: [{ op: 'move', floor: floor.id, id: v.el.id, to: v.to }], card: { why: [v.why], gap: `An outlet on the plan cannot be used: ${v.why}.`, own: true, convenience: true } });
         }
       }
 

@@ -54,3 +54,24 @@ test('a CO alarm on the other side of a wall does not count, however near it is'
   const outside = thing('Smoke and CO alarm, combination', 0.8, 3.6, { lift: 2.65 });
   assert.strictEqual(found([floor([...elements, outside])], 'co-bedroom', facts).length, 0);
 });
+
+test('an outlet drawn behind a wardrobe is offered open wall, and none is suggested behind one', () => {
+  const wardrobe = thing('Wardrobe', 2, 0.3), hidden = thing('Outlet', 2, 0.1);
+  const floors = [floor([room('Bedroom', 0, 0, 4, 3), door(1, 3, 1.9, 3), wardrobe, hidden])];
+  const design = Advice.clean({ facts: { fuel: 'no', garage: 'no', suite: 'no' } });
+  const { list } = Advice.propose(floors, Rules.evaluate(floors, design), design, { systems: ['outlets'] });
+  const behind = (p) => Math.abs(p.x - wardrobe.c.x) < wardrobe.w / 2 && p.y < wardrobe.h;
+  for (const e of added(list)) assert.ok(!behind(e.c), `${e.item} at ${e.c.x}, ${e.c.y}`);
+  const fix = list.find((p) => p.key.startsWith('outlets:fix:'));
+  assert.ok(fix && fix.own);
+  assert.ok(!behind(fix.ops[0].to.c));
+});
+
+test('convenience outlets are offered apart, as optional, never as a code item', () => {
+  const floors = [floor([room('Bedroom', 0, 0, 4.5, 4), door(1, 4, 1.9, 4), thing('Queen bed', 2.25, 1.1), thing('Kids study desk with chair', 4, 3.2)])];
+  const design = Advice.clean({ facts: { fuel: 'no', garage: 'no', suite: 'no' } });
+  const { list } = Advice.propose(floors, Rules.evaluate(floors, design), design, { systems: ['outlets'] });
+  const extra = list.find((p) => p.key.startsWith('outlets:extra:'));
+  assert.ok(extra, list.map((p) => p.key).join());
+  assert.strictEqual(extra.level, 'optional');
+});
