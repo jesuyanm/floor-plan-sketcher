@@ -97,10 +97,15 @@
   for (const [kind, list] of METALS) for (const hex of list) metalOf.set(parseInt(hex.slice(1), 16), kind);
   const kindOf = (r, g, b) => metalOf.get((Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255)) || 0;
 
+  /* The photographs of outdoor surfaces the tracer uses, in the order it knows them by. */
+  const PHOTOS = ['grass', 'asphalt', 'concrete', 'shingles', 'soil', 'gravel', 'snow', 'bark', 'foliage', 'siding', 'stone', 'planks'];
+  const LEAF = 42; // a card of leaves: its "normals" are where it sits on the foliage picture
+
   /* The triangles worth tracing, out of the view's lists of corners (ten numbers each: place, normal, colour, and
-     1 + material for solid things, or how solid for glass). Leaf cards are cut-out pictures and are left out, as is
-     anything a long way off. The last number kept for each is its material + 128 times its kind (a metal, or glass). */
-  function gather(lists, eye, reach = 45) {
+     1 + material for solid things, or how solid for glass). Leaf cards are cut-out pictures, kept only when there is
+     a picture to cut them with; anything a long way off is left out. The last number kept for each is its material
+     + 128 times its kind (a metal, or glass). */
+  function gather(lists, eye, reach = 45, leaves = false) {
     let most = 0;
     for (const v of lists) most += v.length / 30;
     const tri = new Float32Array(most * 9), rest = new Float32Array(most * 13);
@@ -110,13 +115,16 @@
         const a = v[i + 9], glass = a < 0.999;
         if (glass && a > 0.9) continue;
         const stuff = glass ? 0 : Math.floor(a - 0.5);
-        if (stuff % 64 === 42) continue;
-        if (Math.hypot(v[i] - eye[0], v[i + 2] - eye[2]) > reach) continue;
+        const leaf = stuff % 64 === LEAF;
+        if (leaf && !leaves) continue;
+        // how near any part of it comes: a long lawn strip passes close by with all its corners far off
+        const gap = (at, k) => Math.max(0, Math.min(v[at + k], v[at + 10 + k], v[at + 20 + k]) - eye[k], eye[k] - Math.max(v[at + k], v[at + 10 + k], v[at + 20 + k]));
+        if (Math.hypot(gap(i, 0), gap(i, 2)) > reach) continue;
         for (let c = 0; c < 3; c++) {
           for (let k = 0; k < 3; k++) { tri[n * 9 + c * 3 + k] = v[i + c * 10 + k]; rest[n * 13 + c * 3 + k] = v[i + c * 10 + 3 + k]; }
         }
         const r = v[i + 6], g = v[i + 7], b = v[i + 8];
-        rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : kindOf(r, g, b));
+        rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : leaf ? 0 : kindOf(r, g, b));
         n++;
       }
     }
@@ -178,6 +186,9 @@ in vec2 position; void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
   const TRACE = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D uTri, uNode, uPrev, uNoise;
+uniform highp sampler2DArray uPhoto;
+uniform int photos;
+uniform float grain; // metres that one dot of the picture covers, a metre away
 uniform vec3 eye, right, up, back, sunDir, sunLight, zenith, horizon;
 uniform vec2 size, lens;
 uniform vec4 lamps[64];
@@ -199,7 +210,7 @@ bool trace(vec3 o, vec3 d, float far, bool any, out float t, out int hit, out ve
   vec3 inv = 1.0 / (d + vec3(1e-9));
   int stack[32]; int sp = 0, node = 0;
   t = far; hit = -1; bary = vec2(0.0);
-  for (int step = 0; step < 700; step++) {
+  for (int step = 0; step < 1100; step++) {
     vec4 a = cell(uNode, node * 2), b = cell(uNode, node * 2 + 1);
     int count = int(b.w), at = int(a.w);
     if (count > 0) {
@@ -218,7 +229,13 @@ bool trace(vec3 o, vec3 d, float far, bool any, out float t, out int hit, out ve
         if (v < -1e-5 || u + v > 1.00001) continue;
         float x = dot(e2, q) * k;
         if (x > 1e-4 && x < t) {
-          if (any) { if (cell(uTri, base + 6).w > 639.0) continue; t = x; hit = base; return true; } // light goes through glass
+          if (any) {
+            float stuffed = cell(uTri, base + 6).w;
+            if (stuffed > 639.0) continue; // light goes through glass
+            // and gets between the leaves of a card about half the time
+            if (photos == 1 && int(stuffed + 0.5) % 64 == 42 && rnd() < 0.5) continue;
+            t = x; hit = base; return true;
+          }
           t = x; hit = base; bary = vec2(u, v);
         }
       }
@@ -291,7 +308,9 @@ void surface(int m, int kind, vec3 base, vec3 where, vec2 uv, out vec3 albedo, o
     rough = 0.2 + 0.16 * g.z + 0.1 * noise(uv * 3.0); coat = 0.05;
   } else if (m == 4) { // joinery: the grain stands upright on doors and runs along tops
     vec3 g = oak(uv, hash(vec2(floor(uv.x / 0.4), 5.0)));
-    tone = g.x; height = -0.00022 * g.y; rough = 0.34 + 0.2 * g.z;
+    // white paint hides the grain: it shows only faintly, if at all
+    float painted = smoothstep(0.68, 0.84, dot(base, vec3(0.333))) * (1.0 - smoothstep(0.1, 0.22, max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b))));
+    tone = mix(g.x, 1.0, 0.93 * painted); height = -0.00022 * g.y * (1.0 - 0.85 * painted); rough = 0.34 + 0.2 * g.z * (1.0 - painted);
   } else if (m == 2 || m == 16 || m == 17) {
     float s = m == 2 ? 0.3 : m == 16 ? 0.6 : 0.8;
     vec2 f = fract(uv / s), id = floor(uv / s);
@@ -318,6 +337,54 @@ void surface(int m, int kind, vec3 base, vec3 where, vec2 uv, out vec3 albedo, o
   else if (m >= 32 && m <= 41) { tone = 0.72 + 0.56 * fbm(uv * 28.0) * (0.6 + 0.8 * fbm(uv * 1.6 + 5.0)); height = 0.006 * fbm(uv * 24.0); rough = 0.95; }
   else { height = 0.00012 * noise(uv * 130.0); rough = 0.6; } // paint: the faint stipple a roller leaves
   albedo = clamp(base * tone * tint, 0.0, 0.86);
+}
+/* A photograph, "span" metres across, seen from "far" metres: a smaller copy the further off, so it never sparkles. */
+vec3 photo(int which, vec2 at, float span, float far) {
+  return textureLod(uPhoto, vec3(at / span, float(which)), max(log2(far * grain * 1024.0 / span), 0.0)).rgb;
+}
+/* The surfaces out of doors, from photographs of the real things, toned to the colour each was given. Which
+   picture and where on it is settled first and it is read in one place: each place it is read from makes the
+   shader much slower to build. */
+vec3 outside(int m, vec3 where, vec3 n, vec3 tone, float far, out float height, out float rough) {
+  vec2 p = where.xz, at = p;
+  float along = abs(n.x) > abs(n.z) ? where.z : where.x, span = 1.0;
+  int which = -1;
+  if (m == 32 || m == 40) { which = 0; span = 1.7; }
+  else if (m == 33) { which = 1; span = 3.4; }
+  else if (m == 34) { which = 2; span = 2.2; }
+  else if (m == 35) {
+    float slope = length(n.xz);
+    vec2 t = slope > 0.02 ? vec2(-n.z, n.x) / slope : vec2(1.0, 0.0);
+    which = 3; span = 2.0; at = vec2(dot(p, t), -where.y / max(slope, 0.25));
+  }
+  else if (m == 37) { which = 4; span = 2.4; }
+  else if (m == 38) { which = 5; span = 1.6; }
+  else if (m == 39) { which = 6; span = 3.1; }
+  else if (m == 41) { which = 7; at = vec2((where.x + where.z) * 1.4, where.y * 0.8); }
+  else if (m == 36) { which = 9; span = 1.4; at = vec2(along, -(where.y - 0.43)); }
+  else if (m == 13) { which = 10; span = 1.5; at = vec2(along, -where.y); }
+  else if (m == 4) { which = 11; span = 1.4; at = abs(n.y) > 0.7 ? p.yx : vec2(where.y, along); }
+  height = 0.0; rough = 0.9;
+  if (which < 0) { rough = 0.6; return tone; }
+  vec3 s = textureLod(uPhoto, vec3(at / span, float(which)), max(log2(far * grain * 1024.0 / span), 0.0)).rgb;
+  vec3 wide = vec3(1.0 + (noise(p * 0.13) - 0.5) * 0.22 + (noise(p * 0.9 + 7.0) - 0.5) * 0.1); // so repeats never show
+  float light_ = dot(s, vec3(0.3, 0.6, 0.1));
+  if (which == 0) {
+    vec3 turf = s * (0.82 + 0.36 * noise(p * 0.55 + 3.0));
+    vec3 lean = m == 40 ? tone / vec3(0.268, 0.359, 0.159) * 0.58 : mix(vec3(1.0), tone / vec3(0.57, 0.67, 0.41), 0.6) * 1.02;
+    height = 0.03 * light_; // blades standing up off the soil
+    return turf * lean * mix(vec3(0.9, 0.95, 0.86), vec3(1.12, 1.08, 0.96), noise(p * 0.31)) * wide;
+  }
+  if (which == 1) { height = 0.004 * s.g; return mix(vec3(0.355, 0.352, 0.332), s, 0.6) * tone / 0.39 * 0.9 * wide; }
+  if (which == 2) { height = 0.002 * s.g; rough = 0.8; return tone * mix(vec3(1.0), s / vec3(0.524, 0.508, 0.495), 1.3) * 0.85 * wide; }
+  if (which == 3) { height = 0.006 * s.g; return tone * s / 0.504 * 1.08 * wide; }
+  if (which == 4) { height = 0.02 * s.r; return s * tone / vec3(0.6, 0.5, 0.39) * wide; }
+  if (which == 5) { height = 0.012 * s.g; return s * tone / vec3(0.7, 0.68, 0.62) * 0.84 * wide; }
+  if (which == 6) { height = 0.03 * fbm(p * 1.3); rough = 0.55; return tone * mix(vec3(1.0), s / 0.65, 0.7) * 0.93; }
+  if (which == 7) { height = 0.01 * s.r; return tone * mix(vec3(1.0), s / vec3(0.373, 0.336, 0.25), 0.9); }
+  if (which == 9) { height = 0.008 * light_; rough = 0.65; return tone * (1.0 + (light_ / 0.755 - 1.0) * 1.5); }
+  if (which == 10) { height = 0.02 * s.g; return s * mix(vec3(1.0), tone / vec3(0.62, 0.59, 0.54), 0.6); }
+  height = 0.002 * s.g; rough = 0.7; return tone * mix(vec3(1.0), s / vec3(0.337, 0.271, 0.21), 0.75);
 }
 vec3 skyOf(vec3 d) {
   if (d.y < 0.0) return horizon * 0.22;
@@ -413,7 +480,7 @@ void main() {
   bool sharp = true, aimed = false; // "aimed": the windows were already sampled from the last surface
   first = vec4(0.0); second = vec4(1.0);
   int bounce = 0;
-  for (int leg = 0; leg < 12 && bounce < 6; leg++) {
+  for (int leg = 0; leg < 40 && bounce < 6; leg++) {
     float t; int hit; vec2 bary;
     bool struck = trace(o, d, 400.0, false, t, hit, bary);
     if (sharp) { // a bulb seen directly, or in a shine
@@ -442,6 +509,19 @@ void main() {
       else { through *= mix(vec3(1.0), paint.rgb, 0.12); o = p + d * 0.002; }
       continue;
     }
+    bool leaf = photos == 1 && m == 42, outdoors = photos == 1 && (stuff / 64) % 2 == 1 && !leaf;
+    vec3 foliage = vec3(0.0);
+    if (leaf) {
+      n = flat_;
+      // the card's "normals" say where on the foliage picture it is: its lower half marks where there is leaf
+      vec2 at_ = cell(uTri, hit + 3).xy * (1.0 - bary.x - bary.y) + cell(uTri, hit + 4).xy * bary.x + cell(uTri, hit + 5).xy * bary.y;
+      bool hole = false;
+      for (int k = 0; k < three - 1; k++) {
+        vec3 found = textureLod(uPhoto, vec3(at_ + vec2(0.0, k == 0 ? 0.5 : 0.0), 8.0), 1.0).rgb;
+        if (k == 1) foliage = found; else if (found.r < 0.4) { hole = true; break; }
+      }
+      if (hole) { o = p + d * 0.0006; continue; }
+    }
     // the patch of surface, and its relief: the slope of its height bends the way it faces
     vec3 side = abs(flat_.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), flat_));
     if (abs(flat_.y) <= 0.5 && abs(side.x) + abs(side.z) < 0.5) side = vec3(1.0, 0.0, 0.0);
@@ -453,11 +533,18 @@ void main() {
     int looks = bounce < 2 ? three : 1;
     for (int k = 0; k < looks; k++) {
       vec3 found; float h_, r_, m_, c_;
-      surface(m, kind, paint.rgb, p, uv + (k == 1 ? vec2(0.0012, 0.0) : k == 2 ? vec2(0.0, 0.0012) : vec2(0.0)), found, h_, r_, m_, c_);
+      vec2 shift = k == 1 ? vec2(0.0012, 0.0) : k == 2 ? vec2(0.0, 0.0012) : vec2(0.0);
+      if (leaf) { // the leaves' own picture, deepened by the colour the card was given
+        found = foliage * paint.rgb * 1.45;
+        found = clamp(mix(vec3(dot(found, vec3(0.3, 0.6, 0.1))), found, 0.82), 0.0, 0.86); h_ = 0.0; r_ = 0.6; m_ = 0.0; c_ = 0.03;
+      } else if (outdoors) {
+        vec3 by = k == 1 ? side : k == 2 ? other : vec3(0.0);
+        found = clamp(outside(m, p + by * 0.0012, flat_, paint.rgb, t, h_, r_), 0.0, 0.86); m_ = 0.0; c_ = 0.025;
+      } else surface(m, kind, paint.rgb, p, uv + shift, found, h_, r_, m_, c_);
       if (k == 0) { albedo = found; height = h_; rough = r_; metal = m_; coat = c_; }
       else rise[k - 1] = h_;
     }
-    if (looks > 1) n = normalize(n - side * clamp((rise[0] - height) / 0.0012, -1.2, 1.2) - other * clamp((rise[1] - height) / 0.0012, -1.2, 1.2));
+    if (looks > 1 && !leaf) n = normalize(n - side * clamp((rise[0] - height) / 0.0012, -1.2, 1.2) - other * clamp((rise[1] - height) / 0.0012, -1.2, 1.2));
     bool mirror = distance(paint.rgb, vec3(0.812, 0.839, 0.855)) < 0.004;
     if (mirror) { metal = 1.0; rough = 0.0; albedo = vec3(0.93); }
     vec3 v = -d;
@@ -480,11 +567,12 @@ void main() {
         if (k == 0) {
           l = normalize(sunDir + ball() * 0.012); far = 200.0;
           brings = dot(n, l) > 0.0 ? reflected(v, l, n, diffuse, f0, a) * sunLight : vec3(0.0);
+          if (leaf && dot(n, l) <= 0.0) brings = diffuse * sunLight * -dot(n, l) * 0.2; // the sun glowing through a leaf
         } else if (k == 1) brings = lampAim(off, v, n, diffuse, f0, a, l, far);
         else brings = paneAim(off, v, n, diffuse, f0, a, l, far);
         if (far > 0.02 && max(brings.r, max(brings.g, brings.b)) > 1e-4) {
           float st; int sh; vec2 sb;
-          if (!trace(off, l, far, true, st, sh, sb)) gathered += brings;
+          if (!trace(leaf && dot(flat_, l) < 0.0 ? p - flat_ * 0.0015 : off, l, far, true, st, sh, sb)) gathered += brings;
         }
       }
       light += min(through * gathered, vec3(14.0));
@@ -593,10 +681,11 @@ void main() {
 
   /* Starts tracing into `canvas` (already sized). `scene` is { lists, lamps, eye, right, up, back, fov, sun }.
      `tell(samples, done)` is called as it goes. Returns { stop }. Throws if the browser cannot do it. */
-  function start(canvas, scene, tell, { samples = 300, time = 'evening', lampsAt = 1, bright = 1, aperture = 0, upright = true } = {}) {
+  function start(canvas, scene, tell, { samples = 300, time = 'evening', lampsAt = 1, bright = 1, aperture = 0, upright = true, photos = null } = {}) {
     const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!gl || !gl.getExtension('EXT_color_buffer_float')) throw new Error('This browser cannot render photos. Update it, or try Chrome or Safari on a newer device.');
-    const picked = gather(scene.lists, scene.eye);
+    const pictures = photos && photos.length === PHOTOS.length && photos.every(Boolean) ? photos : null;
+    const picked = gather(scene.lists, scene.eye, 45, !!pictures);
     if (!picked.count) throw new Error('There is nothing to photograph yet. Draw a room first.');
     const boxes = tree(picked.tri);
     const day = TIMES[time] || TIMES.evening, sunDir = day.sun.map((v) => v / Math.hypot(...day.sun));
@@ -682,11 +771,31 @@ void main() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
+    // the photographs, one on each leaf of a stack, all the same size
+    const album = gl.createTexture(), layers = pictures ? PHOTOS.length : 1, across = pictures ? 1024 : 1;
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, album);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(across) + 1, gl.RGBA8, across, across, layers);
+    if (pictures) {
+      const sheet = document.createElement('canvas'), pen = (sheet.width = sheet.height = across, sheet.getContext('2d'));
+      pictures.forEach((picture, i) => {
+        pen.drawImage(picture, 0, 0, across, across);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, across, across, 1, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+      });
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    }
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, pictures ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+
     const setUp = () => {
       tracer.use();
       bind(tracer, 'uTri', 0, tris);
       bind(tracer, 'uNode', 1, nodes);
       bind(tracer, 'uNoise', 3, speckle);
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, album);
+      gl.uniform1i(tracer.at('uPhoto'), 4);
+      gl.uniform1i(tracer.at('photos'), pictures ? 1 : 0);
+      gl.uniform1f(tracer.at('grain'), (2 * Math.tan(scene.fov || 0.35)) / h);
       for (const name of ['eye', 'right', 'up', 'back']) gl.uniform3fv(tracer.at(name), scene[name]);
       gl.uniform3fv(tracer.at('sunDir'), sunDir);
       gl.uniform3fv(tracer.at('sunLight'), day.light);
@@ -794,7 +903,7 @@ void main() {
     return { total: samples, brighten, stop: () => { stopped = true; cancelAnimationFrame(request); gl.getExtension('WEBGL_lose_context')?.loseContext(); }, triangles: picked.count };
   }
 
-  const api = { start, tree, gather, portals, reachOf, TIMES };
+  const api = { start, tree, gather, portals, reachOf, TIMES, PHOTOS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Raytrace = api;
 })(typeof self !== 'undefined' ? self : this);

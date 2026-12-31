@@ -7961,6 +7961,14 @@
     }
     return out;
   }
+  // the photographs of grass, bark, leaves and the rest, fetched the first time a photo is taken
+  let photosLoading = null;
+  const loadRenderPhotos = () => (photosLoading ||= Promise.all(window.Raytrace.PHOTOS.map((name) => new Promise((resolve) => {
+    const picture = new Image();
+    picture.onload = () => resolve(picture);
+    picture.onerror = () => { photosLoading = null; resolve(null); }; // try again next time
+    picture.src = `textures/${name}.webp`;
+  }))));
   function renderPhoto() {
     if (!three) return;
     stopTracing();
@@ -7973,7 +7981,8 @@
     $('three-render-save').disabled = true;
     $('three-render-stage').append(sheet);
     $('three-render-view').hidden = false;
-    requestAnimationFrame(() => setTimeout(() => {
+    requestAnimationFrame(() => setTimeout(async () => {
+      const photos = await loadRenderPhotos();
       if (!sheet.isConnected) return;
       try {
         const scene = { ...view, lamps: [...view.lamps, ...underCabinets()], fov: Math.atan(Math.tan(view.fov || 0.35) * lens) };
@@ -7983,7 +7992,7 @@
           $('three-render-save').disabled = false;
           const took = Math.round((Date.now() - started) / 1000);
           status.textContent = wrong || (done ? `Finished in ${took} seconds.` : `Clearing up: ${Math.round((count / (tracing?.total || 300)) * 100)}% after ${took} seconds. You can save it at any point.`);
-        }, camera);
+        }, { ...camera, photos });
       } catch (error) {
         status.textContent = error.message;
       }
