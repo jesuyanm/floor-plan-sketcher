@@ -1,13 +1,14 @@
 /* Presses the real "Render photo" button in the app, served as plain files the way the live site serves it: no
    studio program, no Blender.   Run:  node lab/photo_check.js <saved plan.json> [--gpu nvidia|intel]
    [--quality draft|photo|best|classic] [--time day|evening|night] [--wide 1280] [--tall 800]
-   [--blur 0.05] [--nogpu 1] hides WebGPU from the page   [--cancel 1] closes a picture part way, then takes another
+   [--blur 0.05] [--nogpu 1] hides WebGPU from the page
+   [--probe 620,800] also says what surface is at that pixel of the picture   [--cancel 1] closes a picture part way, then takes another
    Writes lab/out/photo-<quality>-<gpu>.png (the picture) and prints what the page said. The plan is only read. */
 const fs = require('fs'), path = require('path');
 const serve = require('./serve.js'), browser = require('./browser.js');
 const OUT = path.join(__dirname, 'out');
 const [planFile, ...rest] = process.argv.slice(2);
-const opt = { gpu: 'nvidia', quality: 'photo', time: 'day', wide: '1280', tall: '800', blur: '0', nogpu: '', cancel: '', name: '' };
+const opt = { gpu: 'nvidia', quality: 'photo', time: 'day', wide: '1280', tall: '800', blur: '0', nogpu: '', cancel: '', name: '', probe: '' };
 for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
 
 (async () => {
@@ -28,6 +29,7 @@ for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
     }, plan);
     if (opt.nogpu) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined }));
     await page.goto(server.url);
+    if (opt.probe) await page.evaluate(() => { const from = window.RenderScene.from; window.RenderScene.from = (...args) => (window.__scene = from(...args)); });
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
     await page.click('#three-open');
     await page.waitForTimeout(3000);
@@ -56,6 +58,29 @@ for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
     }
     longest = await page.evaluate(() => window.__gap);
     const got = await page.evaluate(() => { const c = document.querySelector('#three-render-stage canvas'); return c ? { picture: c.toDataURL('image/png'), made: c.dataset.made ? JSON.parse(c.dataset.made) : null } : null; });
+    if (opt.probe && got) console.log(JSON.stringify(await page.evaluate(([px, py]) => { // the first surface a straight ray through that pixel meets
+      const scene = window.__scene, c = window.RenderScene.sidecar(scene).camera, canvas = document.querySelector('#three-render-stage canvas');
+      let right = c.right, up = c.up, back = c.back, slide = 0;
+      const tan = Math.tan(c.fovY / 2), unit = (v) => v.map((x) => x / Math.hypot(...v));
+      if (document.querySelector('#render-upright').checked && Math.abs(back[1]) < 0.7) {
+        slide = Math.tan(Math.asin(-back[1])) / tan;
+        back = unit([back[0], 0, back[2]]); up = [0, 1, 0];
+        right = [up[1] * back[2] - up[2] * back[1], up[2] * back[0] - up[0] * back[2], up[0] * back[1] - up[1] * back[0]];
+      }
+      const x = ((px + 0.5) / canvas.width * 2 - 1) * tan * (canvas.width / canvas.height), y = (1 - (py + 0.5) / canvas.height * 2 + slide) * tan;
+      const d = unit([0, 1, 2].map((k) => right[k] * x + up[k] * y - back[k])), o = c.position, hits = [];
+      for (const m of scene.meshes) for (let i = 0; i + 8 < m.positions.length; i += 9) {
+        const a = [0, 1, 2].map((k) => m.positions[i + k]), e1 = [0, 1, 2].map((k) => m.positions[i + 3 + k] - a[k]), e2 = [0, 1, 2].map((k) => m.positions[i + 6 + k] - a[k]);
+        const p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+        if (Math.abs(det) < 1e-12) continue;
+        const t = [0, 1, 2].map((k) => o[k] - a[k]), u = (t[0] * p[0] + t[1] * p[1] + t[2] * p[2]) / det;
+        const q = [t[1] * e1[2] - t[2] * e1[1], t[2] * e1[0] - t[0] * e1[2], t[0] * e1[1] - t[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
+        const far = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
+        if (u < 0 || v < 0 || u + v > 1 || far < 0.05) continue;
+        hits.push({ far: +far.toFixed(2), material: scene.materials[m.material].name, colour: [0, 1, 2].map((k) => +m.colours[i + k].toFixed(2)), at: [0, 1, 2].map((k) => +(o[k] + d[k] * far).toFixed(2)) });
+      }
+      return hits.sort((a, b) => a.far - b.far).slice(0, 3);
+    }, opt.probe.split(',').map(Number))));
     if (got) fs.writeFileSync(path.join(OUT, `photo-${opt.name || `${opt.quality}-${opt.gpu}`}.png`), Buffer.from(got.picture.split(',')[1], 'base64'));
     console.log(JSON.stringify({ quality: opt.quality, gpu: opt.gpu, seconds: Math.round((Date.now() - started) / 1000), said, longestPauseMs: Math.round(longest), made: got && got.made, problems: [...new Set(problems)].slice(0, 5), blocked: outside.length }));
   } finally {

@@ -30,9 +30,7 @@
       await null; // the caller has its handle on this job before the first message
       tell('Gathering the house…');
       await new Promise((ok) => setTimeout(ok, 30)); // let the message show before the page is busy
-      // with no surroundings there is still ground: without it the lower half of the sky photograph shows, like a lake
-      const bare = { colour: [0.42, 0.41, 0.38], stuff: 37, y: -0.05 };
-      const scene = root.RenderScene.from(shot, { under, width, height, ground: shot.ground || bare });
+      const scene = root.RenderScene.from(shot, { under, width, height, ground: shot.ground || root.RenderScene.BARE });
       const glb = root.RenderScene.glb(scene, (set, map) => (set === 'foliage' ? (map === 'color' ? '../../assets/pbr/foliage/color.png' : null) : `../../assets/pbr/${set}/${map}.jpg`));
       if (cancelled) return null;
       tell('Sending it to the studio…');

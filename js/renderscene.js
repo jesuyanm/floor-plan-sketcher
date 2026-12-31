@@ -324,7 +324,8 @@
         }
       }
     }
-    /* The land beyond what is modelled: one wide sheet, just under it. `ground` is { colour, stuff, y }. */
+    /* The land beyond what is modelled: one wide sheet, just under it. `ground` is { colour, stuff, y, sink };
+       `sink` puts it below whatever goes lower, such as a stair to a level that is not shown. */
     if (ground) {
       const shade = Mat.describe(ground.stuff % 64, 0, ground.colour), { colour: _, factor, ...material } = shade;
       let at = materials.findIndex((m) => m.name === material.name);
@@ -332,7 +333,7 @@
       const g = groups[at], far = 400, x = shot.eye[0], z = shot.eye[2];
       for (const [i, k] of [[-1, -1], [-1, 1], [1, 1], [-1, -1], [1, 1], [1, -1]]) {
         const px = x + i * far, pz = z + k * far;
-        g.positions.push(px, ground.y, pz); g.normals.push(0, 1, 0); g.colours.push(...factor); g.uvs.push(px / material.tile, pz / material.tile);
+        g.positions.push(px, ground.sink ? Math.min(ground.y, min[1] - 0.02) : ground.y, pz); g.normals.push(0, 1, 0); g.colours.push(...factor); g.uvs.push(px / material.tile, pz / material.tile);
       }
     }
     const meshes = groups.filter((g) => g.positions.length).map((g) => ({ material: g.material, positions: new Float32Array(g.positions), normals: new Float32Array(g.normals), uvs: new Float32Array(g.uvs), colours: new Float32Array(g.colours) }));
@@ -416,7 +417,9 @@
   /* everything but the geometry, which the glTF holds */
   const sidecar = (scene) => ({ camera: scene.camera, lights: scene.lights, environment: scene.environment, bounds: scene.bounds, materials: scene.materials });
 
-  const RenderScene = { from, glb, sidecar, separate, grain, colourOf, FIXTURES };
+  /* with no surroundings shown there is still ground: without it the lower half of the sky shows, like a lake */
+  const BARE = { colour: [0.42, 0.41, 0.38], stuff: 37, y: -0.05, sink: true };
+  const RenderScene = { from, glb, sidecar, separate, grain, colourOf, FIXTURES, BARE };
   if (node) module.exports = RenderScene;
   else root.RenderScene = RenderScene;
 })(this);

@@ -47,4 +47,5 @@ Branch `render-lab`. Nothing here is published. Measurements are in `BENCHMARKS.
 - The page pauses for about 2 s while the scene is built.
 - Denoiser softens fine wood and fabric texture.
 - Restricted 3D Warehouse models are still served by the public repository and live site (other pieces still use them).
-- A level shown alone has nothing under its stairwell, so the sky shows there in photos.
+- A level shown alone has nothing under its stairwell, so daylight reaches up it and a wall seen down there
+  can look bluish beside the warm lamps. Showing the floors below as well would settle it.

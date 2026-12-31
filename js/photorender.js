@@ -37,7 +37,7 @@
       if (!info) throw new Error('This browser has no WebGPU.');
       const engine = await import(addr('vendor/photo/photo.js'));
       const q = QUALITY[want.quality] || QUALITY.photo;
-      const scene = root.RenderScene.from(shot, { under, width: 1920, height: Math.round(1920 / aspect), ground: shot.ground });
+      const scene = root.RenderScene.from(shot, { under, width: 1920, height: Math.round(1920 / aspect), ground: shot.ground || root.RenderScene.BARE });
       const glb = root.RenderScene.glb(scene, (set, map) => (set === 'foliage' ? (map === 'color' ? addr('assets/pbr/foliage/color.png') : null) : addr(`assets/pbr/${set}/${map}.jpg`)));
       // a chosen size is the longer side too, so that a tall window is not made twice the work
       const widths = (+want.size ? [+want.size] : q.sides).map((side) => Math.round(Math.min(side, info.largestImage) * Math.min(1, aspect)));
