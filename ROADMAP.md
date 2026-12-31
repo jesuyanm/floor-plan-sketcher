@@ -51,6 +51,7 @@ to any one city.
 4. Site data: address and map, survey import, terrain, jurisdiction rule sets.
 5. One sun and environment model shared by the site plan and every renderer; then daylight studies.
 6. Optional natural-language generation on top of the same validated operations.
+7. Freeform geometry, starting with a comparison of geometry kernels (PRODUCT.md).
 
 Also: preliminary framing and structural coordination, roof, foundation and wall assemblies, design variations,
 professional import and export (DXF out, IFC), accessibility and energy assessment.

@@ -69,6 +69,30 @@ early solar panel placement. Visual simulation is always told apart from validat
 Today: the site plan shows an approximate sun (about a degree, in solar time, no time zone) and a shadow that ignores
 roofs, slope and neighbours. 3D and photo rendering use fixed presets.
 
+### Freeform and parametric geometry
+Not limited for good to straight walls, circular curves and plans extruded upward. Residential comes first, but
+nothing built now may close the door on organic houses, towers, domes, shells, spirals, terminals or stadiums.
+
+- A hybrid model: sketching, intelligent building components, direct 3D editing and parametric definitions together.
+- Eventually: lines, arcs, variable curves, splines and freeform paths; push and pull; extrude, loft, sweep, revolve;
+  union, subtract, intersect; face, edge and control-point editing; bend, twist, taper; bevel, fillet, offset, shell;
+  complex roofs, double curvature, irregular floor plates; repeated facade parts, curtain walls, louvres, columns.
+- Direct handling and exact numbers side by side: sketch a shape, pull it into a volume, reshape it, set what matters,
+  with no CAD words needed.
+- The editable source (curves, profiles, parameters) is kept apart from the triangles drawn from it.
+- Plain solids are told apart from building components; a solid can be classed as a wall, roof, floor or facade and
+  keeps its material, sizes, quantities and specification.
+- Complex shapes take part in 3D, elevations, sections, drawings, quantities and later BIM export, each checked.
+- **Before building a freeform system**, compare established geometry kernels and architectures (licence, size,
+  robustness, running in a browser and on an iPad). Do not write a kernel from scratch or rewrite the app without
+  that comparison and the owner's decision.
+- Phases: better curved and irregular elements; simple custom solids, extrusion and direct editing; then surfaces and
+  parameters.
+- Geometric robustness, performance, old projects, undo and large projects are requirements throughout.
+
+Today: rooms from polygons with circular bulges, straight and curved walls, stacked floors; no solids, roofs or
+splines in the model. Elevations and sections read rooms and openings only.
+
 ### Quantities and cost
 A deterministic estimate from the saved building: by project, floor, room, trade, material and component, covering
 foundations to landscaping. Quantities measured from geometry are told apart from allowances. Regional material and
