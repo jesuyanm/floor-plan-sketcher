@@ -307,6 +307,24 @@
       return out;
     }
 
+    /* ---------- the schedule, as a spreadsheet ---------- */
+
+    function saveSchedule() {
+      const ops = found.list.filter((x) => !x.conflicts && !x.arch && !x.statement).flatMap((x) => x.ops);
+      const floors = view.after && ops.length ? Advice.carry(found.floors, ops) : found.floors;
+      const added = new Set(view.after ? ops.filter((o) => o.op === 'add').map((o) => o.element.id) : []);
+      const rows = Design.schedule(floors, host.options().usual, prefs(), added);
+      if (!rows.length) { host.say('There is nothing electrical to list yet.'); return; }
+      const columns = [['Floor', 'floor'], ['Room', 'room'], ['System', 'system'], ['Item', 'item'], ['Status', 'status'], ['Quantity', 'quantity'], ['Allowance each ($)', 'each'], ['Allowance total ($)', 'cost'], ['Estimated light in room (lux)', 'lux'], ['Light wanted (lux)', 'wanted']];
+      // a name that starts like a formula must not run in a spreadsheet
+      const cell = (v) => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+      const text = [columns.map(([label]) => cell(label)).join(','), ...rows.map((r) => columns.map(([, key]) => cell(r[key])).join(',')),
+        cell('Allowances are placeholders, not quotes. Light levels are estimates. No code rule has been verified.')].join('\r\n');
+      const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/csv' }));
+      Object.assign(document.createElement('a'), { download: 'electrical-schedule.csv', href: url }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     /* ---------- the three levels side by side ---------- */
 
     function comparison() {
@@ -327,6 +345,7 @@
         el('tbody', {}, ...rows.map(([label, key]) => el('tr', {}, el('th', { textContent: label }), ...compared.map((c) => el('td', { textContent: shown(c, key) }))))));
       const uses = el('div', { className: 'assist-actions' }, ...compared.slice(1).map((c) => button(`Use ${c.name.toLowerCase()}`, () => { setDesign({ profile: c.id }); view.tab = 'recommend'; start('recommend'); }, { className: found.design.profile === c.id ? 'primary' : '' })));
       const out = [el('h3', { textContent: 'The whole house' }), table, uses,
+        el('div', { className: 'assist-actions' }, button('Download schedule (spreadsheet)', saveSchedule)),
         note('Economical: the fewest fittings that cover safety and the work you do. Balanced: task light where you need it and outlets where you will want them. Premium: layered light, dimmers and bedside lights.')];
       if (budget) {
         const over = compared.slice(1).map((c) => `${c.name} ${c.added <= budget ? 'fits' : `is ${money(c.added - budget)} over`}`);
