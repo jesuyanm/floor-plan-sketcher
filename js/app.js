@@ -109,7 +109,7 @@
       return f.id === data.floor ? about : { ...about, ...readDrawing(f) };
     });
     if (!floors.some((f) => f.id === data.floor) || !floors.some((f) => f.id === Fl.GROUND)) floors = [];
-    return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND };
+    return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND, design: window.Advice.clean(data.design) };
   }
 
   /* The plan with only the pictures it still uses. */
@@ -234,6 +234,7 @@
   }
 
   let edit3d = null; // changing things from the 3D view; made with the rest of the 3D code below
+  let assist = null; // the Design Assistant panel, made further down
   function changed() {
     followStairs();
     if (!state.layers.some((l) => l.id === state.active)) state.active = state.layers[state.layers.length - 1].id;
@@ -246,6 +247,7 @@
     refreshInspector();
     draw();
     if (edit3d) edit3d.sync();
+    if (assist) assist.changed();
   }
 
   const replaceElement = (id, next) => commit(state.elements.map((e) => (e.id === id ? next : e)));
@@ -367,6 +369,7 @@
       ctx.restore();
     }
     if (state.show.warnings !== false && !drafting) drawWarnings(px);
+    if (assist) { assist.picked([...selected].join()); assist.paint(ctx, px); }
     if (personShown()) drawPerson(px);
     if (action && action.kind === 'measure') R.drawMeasure(ctx, view, state, { a: action.from, b: action.to });
     if (selected.size && selecting() && !(action && action.kind === 'lasso')) { drawFront(px); drawHandles(px); }
@@ -5979,15 +5982,17 @@
     if (i <= 0) return null;
     return { elements: floors[i - 1].elements, climb: Fl.climbIn(floors, floors[i - 1].id), slab: Fl.slabOf(floors[i]) };
   }
-  /* Worked out again only when the plan changes. */
-  const checksElectric = () => (typeof state.show.electrical === 'boolean' ? state.show.electrical : visible().some(window.Electric.is));
+  /* Worked out again only when the plan changes. Hidden layers are checked too: hiding one changes nothing found. */
+  const checksElectric = () => (typeof state.show.electrical === 'boolean' ? state.show.electrical : state.elements.some(window.Electric.is));
+  const houseFacts = () => window.Advice.clean(state.design).facts;
   function clearances() {
-    const units = `${state.show.electrical}|${state.units}|${state.precision}|${state.wallThickness}|${climb()}|${drop()}|${state.layers.map((l) => +l.visible).join('')}`;
+    const units = `${state.show.electrical}|${state.units}|${state.precision}|${state.wallThickness}|${climb()}|${drop()}|${JSON.stringify(houseFacts())}`;
     // while something is being drawn or dragged the marks stay as they were, so the drag stays smooth
     if (!action && (checked.from !== state.elements || checked.units !== units)) {
       checked = {
         from: state.elements, units,
-        list: window.Checks.warnings(visible(), {
+        list: window.Checks.warnings(state.elements, {
+          facts: houseFacts(),
           usual: state.wallThickness, electric: state.show.electrical, len: (m) => size(m) || '0', below: stairsBelow(), climb: climb(), drop: drop(),
           describe: (el) => ({ name: itemName(el), group: (L.match(el) || {}).group || '' }),
         }),
@@ -5996,7 +6001,8 @@
     return checked.list;
   }
   /* How much each warning matters, most first, and the colour and mark that say so. */
-  const LEVELS = { code: ['Breaks building code', '#c0392b', '!'], block: ['Gets in the way', '#e8741c', '!'], tip: ['Comfort tips, not code', '#3b7ab8', 'i'] };
+  const LEVELS = { code: ['Possible code issue (not verified)', '#c0392b', '!'], block: ['Gets in the way', '#e8741c', '!'],
+    info: ['Missing information', '#6b5b95', '?'], tip: ['Comfort tips, not code', '#3b7ab8', 'i'] };
   const shownWarnings = () => (state.show.tips === false ? clearances().filter((w) => w.level !== 'tip') : clearances());
   const warningAt = (p) => (state.show.warnings === false || drafting ? null : shownWarnings().find((w) => G.dist(p, toScreen(w.at)) < 16));
 
@@ -6035,7 +6041,7 @@
     const list = shownWarnings(), body = $('warnings-body');
     $('warnings-electric').checked = checksElectric();
     $('warnings-source').hidden = !checksElectric();
-    body.replaceChildren(...(list.length ? [] : [control('p', { textContent: 'Nothing is wrong on this floor.' })]));
+    body.replaceChildren(...(list.length ? [] : [control('p', { textContent: 'These checks found nothing on this floor. Not everything is checked.' })]));
     const lists = {};
     for (const [level, [title, colour]] of Object.entries(LEVELS)) {
       const found = list.filter((w) => w.level === level);
@@ -6074,6 +6080,40 @@
     if (!$('warnings').open) $('warnings').showModal();
   }
   $('opt-warnings').addEventListener('click', showWarnings);
+
+  /* ---------- the Design Assistant ---------- */
+
+  /* Only the elements of the floors that changed are written back, all in one step to undo. */
+  function takeFloors(next) {
+    const here = state.floor || Fl.GROUND;
+    const elements = (next.find((f) => f.id === here) || {}).elements || state.elements;
+    const floors = state.floors.map((f) => (f.id === here ? f : { ...f, elements: (next.find((n) => n.id === f.id) || f).elements }));
+    commit(elements, state.layers, { floors });
+  }
+  assist = window.Assist.mount({
+    floors: () => floorsNow(),
+    floorId: () => state.floor || Fl.GROUND,
+    selected: () => [...selected],
+    design: () => state.design,
+    setDesign: (design) => { state.design = design; save(); draw(); },
+    options: () => ({ usual: state.wallThickness, len: (m) => size(m) || '0', describe: (el) => ({ name: itemName(el), group: (L.match(el) || {}).group || '' }),
+      preset: window.Efficiency.PRESETS[prefs().use] || prefs().custom || window.Efficiency.PRESETS.starter }),
+    area: (m2) => U.formatArea(m2, state.units),
+    apply: takeFloors,
+    modify: (ids, change) => commit(state.elements.map((el) => (ids.includes(el.id) ? change(el) : el))),
+    stroke: (ctx2, el, colour, width) => R.strokeElement(ctx2, el, colour, width),
+    draw,
+    say,
+    show: (floorId, at) => {
+      if ((state.floor || Fl.GROUND) !== floorId) goFloor(Fl.switchTo(state, floorId, wallHeight()));
+      const box = $('assist').getBoundingClientRect(), stageBox = stage.getBoundingClientRect();
+      const beside = box.width < stageBox.width * 0.8; // else the panel lies along the bottom
+      view.x = (beside ? (stageBox.width - box.width) / 2 : stageBox.width / 2) - at.x * view.scale;
+      view.y = (beside ? stageBox.height / 2 : Math.max(60, (box.top - stageBox.top) / 2)) - at.y * view.scale;
+      draw();
+    },
+  });
+  $('assist-open').addEventListener('click', () => { closePopups(); if (assist.isOpen()) assist.close(); else assist.open(); });
   $('warnings-close').addEventListener('click', () => $('warnings').close());
 
   /* A spreadsheet file. Text that a spreadsheet would read as a formula is quoted off. */
@@ -6498,6 +6538,7 @@
       selected.clear();
       Object.assign(state.images, plan.images);
       state.active = plan.active;
+      state.design = plan.design;
       commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight });
       $('backups').close();
       fit();

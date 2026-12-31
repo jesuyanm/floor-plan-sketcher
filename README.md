@@ -18,6 +18,10 @@ Split an open room into named areas with no walls. Select the room and press **A
 
 Select a room to choose its **baseboard**, **crown moulding**, **wall trim** (picture-frame panels, wainscoting, chair rail, picture rail, board and batten, shiplap or none) and trim colour. Select a cabinet to choose its moulding (no crown, crown with light rail and plinth, or crown up to the ceiling) and brass or black hardware. Bookcases and open shelves come styled with books, art, vases and plants; untick **Books and art on the shelves** to empty them. Doors are shaker by default, with one, two or five panels, half glass, full glass or plain flat.
 
+## Design Assistant
+
+**Design** in the top bar checks the plan (a room, a floor, chosen floors or the whole building), lists suggestions drawn on the plan before anything changes, and reviews it. Each approval is one step to undo. Changes to the building, locked items and either-or choices are approved one at a time. No rule in it has been verified against the code text: it is a planning aid, not a code review.
+
 ## Run it
 
 Open `index.html` in a browser. There is nothing to install or build.

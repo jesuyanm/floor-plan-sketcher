@@ -1,0 +1,101 @@
+/* Runs a rule pack over the building and says what kind of statement each result is. Only a verified rule can
+   find a violation or a pass; missing information is never a pass; there is no overall score. */
+(function (root) {
+  'use strict';
+  const need = (file, name) => (typeof require === 'function' && typeof module !== 'undefined' ? require(file) : root[name]);
+  const G = need('./geometry.js', 'Geo');
+  const M = need('./model.js', 'Model');
+  const L = need('./library.js', 'Library');
+  const Checks = need('./checks.js', 'Checks');
+  const Efficiency = need('./efficiency.js', 'Efficiency');
+  const Analysis = need('./analysis.js', 'Analysis');
+  const Pack = need('./rules-ab.js', 'RulesAB');
+
+  const RESULTS = { violation: 'Code violation', possible: 'Possible code issue (not verified)', recommendation: 'Design recommendation', professional: 'Needs professional review',
+    missing: 'Missing information', passed: 'Passed', meets: 'Meets our unverified check', 'not-applicable': 'Not applicable', 'not-assessed': 'Not yet assessed' };
+  const CATEGORIES = { verified: 'Verified requirement', unverified: 'Unverified code guidance', design: 'Design recommendation', preference: 'Personal preference', professional: 'Professional review' };
+  const FACTS = { fuel: 'whether the house has fuel-burning equipment', garage: 'whether there is an attached garage' };
+  const CATEGORY = { verified: 'verified', unverified: 'unverified', guideline: 'design', professional: 'professional' };
+  const FAULT = { verified: 'violation', unverified: 'possible', guideline: 'recommendation', professional: 'professional' };
+  const DEVICE = /^(outlet|outlet2|gfci|outlet240|switch|switch3|dimmer|smoke|codetector|datajack|tvjack)$/;
+
+  const byId = new Map(Pack.RULES.map((r) => [r.id, r]));
+  // a permit from before a rule's edition came in is judged by an older one, which is not held here
+  const early = (rule, design) => !!(rule.effective && design.permitDate && design.permitDate < rule.effective);
+
+  const describe = (el) => ({ name: el.item || M.TYPE_NAMES[el.type] || el.type, group: (L.match(el) || {}).group || '' });
+  const metres = (m) => `${m.toFixed(2)} m`;
+
+  /* What tells one finding from another: not its words, which carry measurements that change. */
+  const keyOf = (f) => `${f.rule}|${f.floor}|${f.ids.length ? [...f.ids].sort().join('+') : `${f.room || ''}@${Math.round(f.at.x * 2)},${Math.round(f.at.y * 2)}`}`;
+
+  function duplicates(floor) {
+    const devices = floor.elements.filter((e) => e.c && DEVICE.test(e.style || ''));
+    return devices.flatMap((e, i) => {
+      const first = devices.slice(0, i).find((o) => o.style === e.style && G.dist(o.c, e.c) <= 0.05 && Math.abs((o.lift || 0) - (e.lift || 0)) < 0.05);
+      return first ? [{ rule: 'duplicate-device', text: `two ${describe(e).name.toLowerCase()} pieces are drawn in the same place.`, at: e.c, level: 'tip', ids: [e.id, first.id] }] : [];
+    });
+  }
+
+  /* Everything found on one floor, and for each rule with nothing found, why that is. */
+  function onFloor(floor, model, design, { describe: name = describe, len = metres } = {}) {
+    const found = [...Checks.warnings(floor.elements, {
+      usual: model.usual, describe: name, len, below: floor.below, climb: floor.climb, drop: floor.drop, electric: true, facts: design.facts,
+    }), ...duplicates(floor)];
+    const out = [], hit = new Set();
+    for (const w of found) {
+      const rule = byId.get(w.rule);
+      if (!rule) continue;
+      hit.add(rule.id);
+      const room = w.room || (Analysis.roomAt(floor.rooms, w.at) || {}).id || null;
+      const result = w.level === 'info' ? 'missing' : early(rule, design) ? 'professional' : w.level === 'tip' && rule.status !== 'guideline' ? 'recommendation' : FAULT[rule.status];
+      const finding = { rule: rule.id, module: rule.module, category: result === 'recommendation' ? 'design' : CATEGORY[rule.status], result,
+        text: w.text, at: w.at, floor: floor.id, room, ids: w.ids || [], ...(w.fix ? { fix: w.fix } : {}) };
+      finding.key = keyOf(finding);
+      out.push(finding);
+    }
+    for (const rule of Pack.RULES) {
+      if (hit.has(rule.id)) continue;
+      const lacking = rule.inputs.filter((k) => design.facts[k] === 'unknown');
+      let result, text;
+      if (!rule.has(floor)) { result = 'not-applicable'; text = `${rule.title}: nothing of this kind is drawn on this floor.`; }
+      else if (rule.partial) { result = 'not-assessed'; text = `${rule.title}: ${rule.partial}`; }
+      else if (lacking.length === rule.inputs.length && lacking.length) { result = 'missing'; text = `${rule.title}: say ${lacking.map((k) => FACTS[k]).join(' and ')}.`; }
+      else if (early(rule, design)) { result = 'professional'; text = `${rule.title}: the permit date is before this edition.`; }
+      else { result = rule.status === 'unverified' ? 'meets' : 'passed'; text = `${rule.title}: nothing found.`; }
+      out.push({ rule: rule.id, module: rule.module, category: CATEGORY[rule.status], result, text, at: null, floor: floor.id, room: null, ids: [], key: `${rule.id}|${floor.id}|` });
+    }
+    return out;
+  }
+
+  /* Preferences about the whole building. */
+  function wishes(floors, preset, usual, len) {
+    return Efficiency.analyze(floors, { preset: preset || Efficiency.PRESETS.starter, usual, len }).wishes.filter((w) => w.state !== 'met')
+      .map((w) => ({ rule: 'preference', module: 'space', category: 'preference', result: w.state === 'unknown' ? 'missing' : 'recommendation',
+        text: `${w.label}: ${w.detail}`, at: null, floor: null, room: null, ids: [], key: `preference|${w.label}` }));
+  }
+
+  /* One floor at a time, so a screen can draw between them. The last value returned is the whole list. */
+  function* steps(floors, design, opts = {}) {
+    const model = Analysis.build(floors, { usual: opts.usual });
+    const out = [];
+    for (const floor of model.floors) {
+      out.push(...onFloor(floor, model, design, opts));
+      yield floor.id;
+    }
+    out.push(...wishes(floors, opts.preset, model.usual, opts.len || metres));
+    for (const [module, text] of Pack.NOT_ASSESSED) out.push({ rule: 'not-assessed', module, category: 'professional', result: 'not-assessed', text, at: null, floor: null, room: null, ids: [], key: `not-assessed|${text}` });
+    return out;
+  }
+
+  function evaluate(floors, design, opts) {
+    const run = steps(floors, design, opts);
+    let step = run.next();
+    while (!step.done) step = run.next();
+    return step.value;
+  }
+
+  const Rules = { RESULTS, CATEGORIES, get: (id) => byId.get(id), list: () => Pack.RULES, pack: Pack, steps, evaluate, keyOf };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
+  else root.Rules = Rules;
+})(this);
