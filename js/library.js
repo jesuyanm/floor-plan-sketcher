@@ -2092,7 +2092,15 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   ];
   // and things with nothing else like them, which are offered nothing but themselves
   const ALONE = /^(bin$|trash and|wall-mounted tv|speaker|projector screen|aquarium|coat rack|valet stand|toy box|tool chest|lateral file|changing table|high chair|playpen|kids table|desktop computer|wine rack$|wine bottles|serving cart|breakfast bar|basketball hoop|soffit|arched niche|ramp|ladder|railing|beam overhead|chimney|skylight|floor hatch|floor drain|under-cabinet light|lift|furnace|air conditioner|outdoor condenser|thermostat|doorbell|security camera|electrical panel|water heater|water softener|sump pit|sauna|grab bar|rock|pond|stepping stones|mailbox|outdoor shower|fountain|dog house|outdoor lamp post|workbench|lawn mower|ev charger|golf cart|boat|dartboard|drum kit|yoga mat)\b/i;
+  /* Working it out means many patterns against the name, and the panel asks for every item on every edit, so each
+     answer is kept. An entry is never renamed; a changed one is a new object. */
+  const kinds = new WeakMap();
   function kind(i) {
+    let found = kinds.get(i);
+    if (found === undefined) kinds.set(i, (found = kindOf(i)));
+    return found;
+  }
+  function kindOf(i) {
     const s = i.style || '', name = i.name;
     if (DOORS.includes(i.type)) return /garage/i.test(name) ? 'garage door' : /front door|modern door|revolving/i.test(name) ? 'front door' : 'door';
     if (i.type === 'window') return 'window';

@@ -15,6 +15,9 @@ Branch `render-lab`. Nothing here is published. Measurements are in `BENCHMARKS.
 5. Benchmarks on ordinary hardware and, when available, a real iPad.
 6. More test scenes.
 
+Alongside all of it, always: **performance** (`PERFORMANCE.md`). Measured before and after every feature and
+library addition with `node lab/perf.js --check 1`.
+
 ## Rules
 
 - Keep the approved browser look: `audit/baseline/`, checked with `colour_check.py`.
@@ -47,6 +50,14 @@ Branch `render-lab`. Nothing here is published. Measurements are in `BENCHMARKS.
 - Asset standard written (`lab/ASSET_STANDARD.md`) and tested on all 19 own drawings; departures listed there
   (bunk bed heights are the one that matters). Pillows are smoother.
 - Clear glass no longer shadows the lamps and sky (it drew large round shadows on walls and curtain).
+
+- **Asset review** of every library item (`node lab/asset_review.js`). Fixed from it: library pictures of replaced
+  models, Double/Queen/King frame sizes, oval table, plain chair, U-shaped counter, the six shower shapes, pedestal
+  basins, slipper bath.
+- Bunk beds stand at their typed height; soft light in unlit views is optional and named; open ceilings are reported.
+- Imported glTF keeps its colours and takes them from its textures (`IMPORT_PIPELINE.md`).
+- Walls and ceilings take any library material, or a plain wall colour.
+- Performance standard and benchmark; the selection panel's library scan is fixed.
 
 ## Open
 
