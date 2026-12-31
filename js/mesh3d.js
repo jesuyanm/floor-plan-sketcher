@@ -12,6 +12,7 @@
   const P = node ? require('./parts.js') : root.Parts;
   const Lib = node ? require('./matlib.js') : root.MatLib;
   const St = node ? require('./stairs.js') : root.Stairs;
+  const Roof = node ? require('./roof.js') : root.Roof;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Walk = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.Walk;
   const Site = typeof module !== 'undefined' && module.exports ? require('./site.js') : root.Site;
@@ -2638,7 +2639,7 @@
     return (e) => !!e.c && !fixed.includes(e.type) && !(St && St.is(e)) && !(e.lift > 0.2) && !within(e.c, hull);
   }
 
-  function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid' } = {}) {
+  function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid', roof = null } = {}) {
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
     const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here) || (peek && Math.abs(i - here) === 1));
     const many = floors.length > 1, parts = [];
@@ -2702,6 +2703,8 @@
     // the floors that can be walked to, and how far up or down each is
     mine.walk.up = floors[here + 1] ? rise(here + 1) : 0;
     mine.walk.down = here > 0 ? -rise(here - 1) : 0;
+    // a roof would hide what is being looked at, unless the whole house is being looked at
+    if (roof && Roof && (show === 'all' || !many)) parts.push({ built: roofed(Roof.build(floors, roof, usual)), rise: -at[here], i: floors.length });
     const join = (key, list = parts) => {
       const out = new Float32Array(list.reduce((n, p) => n + p.built[key].length, 0));
       let from = 0;
@@ -2771,6 +2774,21 @@
       if (n > 1) name = `${name} ${n}`;
       return { key: a.key, name, hex: a.base, mat: a.mat };
     });
+  }
+
+  /* The roof's faces, turned so that each is lit from its outer side; heights are above grade. */
+  function roofed({ faces }) {
+    const b3 = builder();
+    for (const f of faces) {
+      const pts = f.pts.map((p) => [p.x, p.z, p.y]), [a, b, c] = pts;
+      const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (f.kind === 'gable' && nx * f.facing.x + nz * f.facing.y < 0) pts.reverse();
+      const gable = f.kind === 'gable';
+      b3.quad(pts, gable ? C.wall : '#5b5650', 1, true, false, gable ? 'siding' : 'shingle');
+      for (const [from, to] of f.edges) b3.line3([from.x, from.z, from.y], [to.x, to.z, to.y]);
+    }
+    const none = new Float32Array(0);
+    return { solid: b3.solid.packed(), clear: none, lines: b3.lines.packed(), clearLines: none, trimLines: none, ceiling: none, ceilingLines: none };
   }
 
   const Mesh3D = { builder, colourAreas, CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };

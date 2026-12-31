@@ -55,7 +55,7 @@ test('setbacks, coverage and height are compared with the owner’s figures, and
   assert.ok(tight.findings.some((f) => f.status === 'short' && f.what === 'Side'));
   assert.ok(tight.findings.some((f) => f.status === 'over' && f.what === 'Lot coverage'));
   assert.ok(tight.findings.some((f) => f.status === 'over' && f.what === 'Height'));
-  assert.match(tight.findings.find((f) => f.what === 'Height').detail, /roof not included/);
+  assert.match(tight.findings.find((f) => f.what === 'Height').detail, /no roof chosen/);
 });
 
 test('an irregular lot on a slant is measured to its own edges', () => {

@@ -230,7 +230,7 @@
           el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: sunOn, onchange: (e) => { sunOn = e.target.checked; render(); } }), 'Show the house’s shadow'),
           field('Time of year', select(String(month), Object.fromEntries(MONTHS.map(([t, d]) => [d, t])), (v) => { month = +v; render(); })),
           field(`Sun time: ${hour}:00`, el('input', { type: 'range', min: 5, max: 20, value: hour, onchange: (e) => { hour = +e.target.value; render(); } })),
-          note(up.altitude > 2 ? `The sun is ${Math.round(up.altitude)}° up, bearing ${Math.round(up.bearing)}°. Shadows ignore the roof, the slope and the neighbours. Sun time differs from clock time.` : 'The sun is down or barely up at this hour.')));
+          note(up.altitude > 2 ? `The sun is ${Math.round(up.altitude)}° up, bearing ${Math.round(up.bearing)}°. Shadows take the house as a block of its full height and ignore the slope and the neighbours. Sun time differs from clock time.` : 'The sun is down or barely up at this hour.')));
     }
 
     function checkSection(got) {

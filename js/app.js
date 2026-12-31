@@ -111,7 +111,7 @@
     if (!floors.some((f) => f.id === data.floor) || !floors.some((f) => f.id === Fl.GROUND)) floors = [];
     return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND, design: window.Advice.clean(data.design),
       // the site plan is kept as written and read by its own module when opened; most plans have none
-      lot: data.lot && typeof data.lot === 'object' ? data.lot : null };
+      lot: data.lot && typeof data.lot === 'object' ? data.lot : null, roof: window.Roof.clean(data.roof) };
   }
 
   /* The plan with only the pictures it still uses. */
@@ -165,7 +165,7 @@
   /* ---------- history ---------- */
 
   const snapshot = () => JSON.stringify({ elements: state.elements, layers: state.layers,
-    floors: state.floors, floor: state.floor, wallHeight: state.wallHeight, design: state.design, lot: state.lot || null });
+    floors: state.floors, floor: state.floor, wallHeight: state.wallHeight, design: state.design, lot: state.lot || null, roof: state.roof || null });
 
   function commit(next, layers = state.layers, floors = null) {
     history.past.push(snapshot());
@@ -196,6 +196,7 @@
     state.wallHeight = data.wallHeight;
     if (data.design) state.design = data.design;
     state.lot = data.lot || null;
+    state.roof = data.roof || null;
     state.layers = data.layers.map((l) => {
       const c = now.get(l.id);
       return c ? { ...l, visible: c.visible, locked: c.locked, opacity: c.opacity } : l;
@@ -6194,7 +6195,7 @@
     formats: () => ({ units: state.units, precision: state.precision }),
     elevations: async (floors, sets) => {
       for (const src of ['js/lot.js', 'js/elevation.js']) await fetchScript(src);
-      return window.Elevation.build(floors, { sets, front: frontWay(floors), usual: state.wallThickness,
+      return window.Elevation.build(floors, { sets, roof: state.roof, front: frontWay(floors), usual: state.wallThickness,
         len: (m) => (m > 0 ? U.formatLength(m, state.units, state.units === 'ft' ? 1 : state.precision) : '0'), name: itemName });
     },
     apply: takeFloors,
@@ -6228,7 +6229,7 @@
     try {
       const data = JSON.parse(projects.list().items.find((x) => x.id === id).data);
       const plan = readPlan(data);
-      return Fl.all({ ...data, ...plan }, data.wallHeight);
+      return Object.assign(Fl.all({ ...data, ...plan }, data.wallHeight), { roof: plan.roof });
     } catch { return null; }
   };
   const frontWay = (floors) => {
@@ -6258,6 +6259,38 @@
     });
   }
   $('site-open').addEventListener('click', openSite);
+
+  /* ---------- the roof ---------- */
+  const EAVES = [0, 0.3048, 0.4064, 0.6096];
+  function fillRoof() {
+    const roof = state.roof;
+    $('roof-type').value = roof ? roof.type : '';
+    const pitch = roof ? roof.pitch : 6, eave = roof ? roof.overhang : 0.4064;
+    const pitches = [...new Set([...window.Roof.PITCHES, pitch])].sort((a, b) => a - b);
+    $('roof-pitch').replaceChildren(...pitches.map((v) => new Option(`${v} in 12`, v)));
+    $('roof-eave').replaceChildren(...[...new Set([...EAVES, eave])].sort((a, b) => a - b)
+      .map((v) => new Option(v ? U.formatLength(v, state.units, state.units === 'ft' ? 1 : state.precision) : 'None', v)));
+    $('roof-pitch').value = pitch;
+    $('roof-eave').value = eave;
+    $('roof-pitch').disabled = !roof || roof.type === 'flat';
+    $('roof-eave').disabled = !roof;
+    if (!roof) { $('roof-said').textContent = 'No roof. 3D, elevations and sections stop at the ceilings.'; return; }
+    const floors = floorsNow(), got = window.Roof.build(floors, roof, state.wallThickness);
+    $('roof-said').textContent = got.faces.length
+      ? [`Highest point ${U.formatLength(got.top, state.units, state.units === 'ft' ? 1 : state.precision)} above grade.`, ...got.notes].join(' ')
+      : got.notes.join(' ') || 'Draw rooms first and the roof will follow them.';
+  }
+  $('roof-open').addEventListener('click', () => {
+    closePopups();
+    $('floors-menu').open = false;
+    fillRoof();
+    $('roof-dialog').showModal();
+  });
+  $('roof-dialog').addEventListener('change', () => {
+    const roof = window.Roof.clean({ type: $('roof-type').value, pitch: Number($('roof-pitch').value), overhang: Number($('roof-eave').value) });
+    commit(state.elements, state.layers, { roof });
+    fillRoof();
+  });
   $('warnings-close').addEventListener('click', () => $('warnings').close());
 
   /* A spreadsheet file. Text that a spreadsheet would read as a formula is quoted off. */
@@ -6689,7 +6722,7 @@
       selected.clear();
       Object.assign(state.images, plan.images);
       state.active = plan.active;
-      commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight, design: plan.design, lot: plan.lot });
+      commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight, design: plan.design, lot: plan.lot, roof: plan.roof });
       $('backups').close();
       fit();
     } catch {
@@ -7180,7 +7213,7 @@
         Object.assign(state.images, clean.images);
         state.active = clean.active;
         $('backups').close();
-        commit(clean.elements, clean.layers, { floors: clean.floors, floor: clean.floor, wallHeight: plan.wallHeight, lot: clean.lot });
+        commit(clean.elements, clean.layers, { floors: clean.floors, floor: clean.floor, wallHeight: plan.wallHeight, lot: clean.lot, roof: clean.roof });
         fit();
         say('Restored. Undo brings back what you had.');
       } else {
@@ -7318,7 +7351,7 @@
       // changed in two places: the other copy is kept as its own plan, and this one is sent on top
       const conflict = async (item, remote, other) => {
         // every floor's drawing, whichever floor each copy was left on
-        const drawn = (text) => { try { const data = JSON.parse(text); return JSON.stringify([Fl.all(data).map((f) => [f.id, f.elements]), data.lot || null]); } catch { return text; } };
+        const drawn = (text) => { try { const data = JSON.parse(text); return JSON.stringify([Fl.all(data).map((f) => [f.id, f.elements]), data.lot || null, data.roof || null]); } catch { return text; } };
         if (other.data && !other.deleted && !(other.name === item.name && drawn(other.data) === drawn(item.data))) {
           try {
             projects.add(`${other.name} (other device)`, other.data);
@@ -7706,7 +7739,7 @@
   const HEIGHTS = { ft: [['7 ft', 2.1336], ['8 ft', 2.4384], ['9 ft', 2.7432], ['10 ft', 3.048], ['12 ft', 3.6576]],
     m: [['2.1 m', 2.1], ['2.4 m', 2.4], ['2.7 m', 2.7], ['3 m', 3], ['3.6 m', 3.6]] };
   const wallHeight = () => (state.wallHeight >= 1.5 && state.wallHeight <= 8 ? state.wallHeight : HEIGHTS[state.units][1][1]);
-  const floorsNow = () => Fl.all(state, wallHeight());
+  const floorsNow = () => Object.assign(Fl.all(state, wallHeight()), { roof: state.roof || null });
   const climb = () => Fl.climb(state, wallHeight()); // how far a staircase here has to go
   const drop = () => Fl.drop(state, wallHeight()); // and how far one going down has to drop
   const SHOW_KEY = 'floorplan.floorshow.v1';
@@ -7747,8 +7780,11 @@
     shownMesh = model3d();
     three.show(shownMesh, keep);
   }
+  let overhead = false;
   function model3d() {
-    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, lights: (state.design || {}).lights, site: `${siteKind().kind}:${siteKind().season}` };
+    const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, lights: (state.design || {}).lights, site: `${siteKind().kind}:${siteKind().season}`,
+      roof: $('three-roof').checked && !overhead ? state.roof || null : null }; // from above is for looking into the rooms
+    $('three-roof-row').hidden = !state.roof;
     const floors = proposed || (preview ? previewFloors() : floorsNow()), key = JSON.stringify([floors, state.layers, options]);
     if (lastBuilt.key !== key) lastBuilt = { key, mesh: window.Mesh3D.stack(floors, { ...options, seen: (f) => M.visibleElements(f) }) };
     return lastBuilt.mesh;
@@ -7802,6 +7838,7 @@
     localStorage.setItem(CEILING_KEY, e.target.value);
     three.ceilings(e.target.value);
   });
+  $('three-roof').addEventListener('change', () => { put3d(true); });
   $('three-show').addEventListener('change', (e) => {
     localStorage.setItem(SHOW_KEY, e.target.value);
     put3d();
@@ -7920,6 +7957,7 @@
   /* The button filled in is always the view on screen. Tapping it again puts the camera back. */
   function showView(name) {
     inEye = name === 'eye';
+    overhead = name === 'top';
     if (model3d() !== shownMesh) put3d(true);
     if (name === 'eye') {
       pressed('view', 'eye');

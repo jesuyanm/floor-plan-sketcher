@@ -1,6 +1,6 @@
 /* Elevations and sections, drawn from the floors themselves: nothing here is kept in the plan. Heights come from the
-   floor levels, ceiling heights and floor thicknesses; openings from where they are on the walls. There is no roof
-   in the model, so none is drawn. These are conceptual planning drawings, not construction documents. */
+   floor levels, ceiling heights and floor thicknesses; openings from where they are on the walls; the roof, where
+   one has been chosen, from roof.js. These are conceptual planning drawings, not construction documents. */
 (function (root) {
   'use strict';
   const need = (file, name) => (typeof require === 'function' && typeof module !== 'undefined' ? require(file) : root[name]);
@@ -11,10 +11,12 @@
   const Lot = need('./lot.js', 'Lot');
   const Fit = need('./fit.js', 'Fit');
   const Codecheck = need('./codecheck.js', 'Codecheck');
+  const Roof = need('./roof.js', 'Roof');
 
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const n = (v) => +v.toFixed(3);
-  const NO_ROOF = 'No roof is drawn: the plan does not hold one. Heights stop at the highest ceiling.';
+  const NO_ROOF = 'No roof is drawn: none has been chosen for this plan. Heights stop at the highest ceiling.';
+  const ROOFED = 'The roof is a planning shape. Framing, thickness, gutters and venting are not drawn.';
   const CONCEPT = 'Conceptual planning drawing. Not a construction or permit drawing; have it drawn and checked by a professional.';
 
   const roomsOf = (floor) => floor.elements.filter((e) => e.type === 'room' && !e.zone && e.pts);
@@ -38,6 +40,10 @@
         const [a, b] = [Math.min(u0, u1), Math.max(u0, u1)], [c, d] = [Math.min(z0, z1), Math.max(z0, z1)];
         grow(a, -d); grow(b, -c);
         parts.push(`<rect x="${n(a)}" y="${n(-d)}" width="${n(b - a)}" height="${n(d - c)}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" ${line} ${more}/>`);
+      },
+      shape(points, fill, stroke = 'none', width = 0) {
+        for (const [u, z] of points) grow(u, -z);
+        parts.push(`<path d="M${points.map(([u, z]) => `${n(u)} ${n(-z)}`).join('L')}Z" fill="${fill}" stroke="${stroke}" stroke-width="${width}" ${line}/>`);
       },
       line(u0, z0, u1, z1, stroke = '#111', width = 1, more = '') {
         grow(u0, -z0); grow(u1, -z1);
@@ -80,7 +86,7 @@
   }
 
   /* The house seen from one side. `towards` points from the house to the viewer. */
-  function side(floors, towards, { len, usual = 0.14 }) {
+  function side(floors, towards, { len, usual = 0.14, roof = null }) {
     const at = Fl.levels(floors), right = { x: towards.y, y: -towards.x };
     const u = (p) => G.dot(p, right), depth = (p) => G.dot(p, towards);
     const walls = [];
@@ -103,10 +109,18 @@
     });
     if (!walls.length) return null;
     const out = sheet();
+    const topping = Roof.build(floors, roof, usual);
     const all = walls.flatMap((w) => [u(w.a), u(w.b)]), left = Math.min(...all), far = Math.max(...all);
-    const size = sizeFor({ x0: left, x1: far, y0: 0, y1: Math.max(...floors.map((f, i) => at[i] + f.height)) - Math.min(0, ...at) });
+    const size = sizeFor({ x0: left, x1: far, y0: 0, y1: Math.max(topping.top, ...floors.map((f, i) => at[i] + f.height)) - Math.min(0, ...at) });
     // the farthest first, so that nearer walls cover what is behind them
-    for (const w of walls.sort((p, q) => p.depth - q.depth)) {
+    // roof faces that look this way, or are seen edge on, go in among the walls by how near their nearest point is
+    const roofs = topping.faces.filter((f) => G.dot(f.facing, towards) > -0.001).map((f) => ({ face: f, depth: Math.max(...f.pts.map(depth)) }));
+    for (const w of [...walls, ...roofs].sort((p, q) => p.depth - q.depth)) {
+      if (w.face) {
+        out.shape(w.face.pts.map((p) => [u(p), p.z]), w.face.kind === 'gable' ? '#f4f1ea' : '#8b857c');
+        for (const [a, b] of w.face.edges) out.line(u(a), a.z, u(b), b.z, '#111', 1);
+        continue;
+      }
       const slab = Fl.slabOf(w.floor), z = at[w.i];
       out.rect(u(w.a), z - slab, u(w.b), z + w.floor.height, '#f4f1ea');
       for (const o of w.openings) {
@@ -146,7 +160,7 @@
   const corners = (e) => Lot.rect({ x: e.c.x, y: e.c.y, w: e.w, d: e.h, turn: ((e.angle || 0) * 180) / Math.PI });
 
   /* The house cut through by the upright plane axis·p = s, looking along `axis`. */
-  function section(floors, axis, s, { len, usual = 0.14 }) {
+  function section(floors, axis, s, { len, usual = 0.14, roof = null }) {
     const at = Fl.levels(floors), along = { x: -axis.y, y: axis.x };
     const cuts = floors.map((floor) => roomsOf(floor).flatMap((room) => spans(M.ring(room), axis, along, s).map(([a, b]) => ({ room, a, b }))));
     if (!cuts.some((c) => c.length)) return null;
@@ -193,6 +207,17 @@
         out.text((c.a + c.b) / 2, z + floor.height * 0.62 - size * 1.2, `ceiling ${len(floor.height)}`, size * 0.75);
       }
     });
+    // where the cut passes through the roof
+    for (const face of Roof.build(floors, roof, usual).faces) {
+      const hits = [];
+      face.pts.forEach((a, i) => {
+        const b = face.pts[(i + 1) % face.pts.length], da = G.dot(a, axis) - s, db = G.dot(b, axis) - s;
+        if ((da > 0) === (db > 0)) return;
+        const t = da / (da - db);
+        hits.push([G.dot({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, along), a.z + (b.z - a.z) * t]);
+      });
+      if (hits.length === 2) out.line(hits[0][0], hits[0][1], hits[1][0], hits[1][1], '#111', face.kind === 'gable' ? 1 : 3);
+    }
     ground(out, left, far, size, true);
     levelsBeside(out, floors, at, far, size, len);
     return { svg: out.svg() };
@@ -251,12 +276,12 @@
   const WAYS = [['Front elevation', 0], ['Right side elevation', -90], ['Rear elevation', 180], ['Left side elevation', 90]];
 
   /* The pages asked for. `front` is the way the house faces on the plan. */
-  function build(floors, { sets = ['elevations'], front = { x: 0, y: 1 }, len = (m) => `${m.toFixed(2)} m`, usual = 0.14, name } = {}) {
-    const out = [], opts = { len, usual };
+  function build(floors, { sets = ['elevations'], front = { x: 0, y: 1 }, len = (m) => `${m.toFixed(2)} m`, usual = 0.14, name, roof = null } = {}) {
+    const out = [], opts = { len, usual, roof }, about = Roof.clean(roof) ? ROOFED : NO_ROOF;
     if (sets.includes('elevations')) {
       for (const [title, turn] of WAYS) {
         const way = Lot.turned(front, turn), got = side(floors, { x: Math.round(way.x * 1e6) / 1e6, y: Math.round(way.y * 1e6) / 1e6 }, opts);
-        if (got) out.push(page(title, got, [NO_ROOF, 'Grade is drawn level. Finishes, trim and materials are not shown.']));
+        if (got) out.push(page(title, got, [about, 'Grade is drawn level. Finishes, trim and materials are not shown.']));
       }
     }
     if (sets.includes('sections')) {
@@ -267,7 +292,7 @@
         if (!rooms.length) break;
         const d = rooms.map((p) => G.dot(p, axis)), s = stairs.length ? G.dot(stairs[0].c, axis) : Math.min(...d) + (Math.max(...d) - Math.min(...d)) * 0.47;
         const got = section(floors, axis, s, opts);
-        if (got) out.push(page(title, got, [NO_ROOF, 'Floor and ceiling thicknesses are those set on each floor. Foundations, framing and insulation are not drawn.']));
+        if (got) out.push(page(title, got, [about, 'Floor and ceiling thicknesses are those set on each floor. Foundations, framing and insulation are not drawn.']));
       }
     }
     if (sets.includes('interiors')) {
