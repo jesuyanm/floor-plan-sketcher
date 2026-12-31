@@ -2452,7 +2452,7 @@
 
   $('sel-show-name').addEventListener('change', (e) => setOnSelected('showName', e.target.checked));
   chips($('sel-fills'), FILLS, fillSelected);
-  for (const id of ['sel-pulls', 'sel-cab-colour', 'sel-trim-colour', 'sel-ceiling-paint', 'sel-ceiling-trim', 'sel-cloth', 'fridge-finish', 'dish-finish', 'sink-bowl']) paintChart($(id));
+  for (const id of ['sel-pulls', 'sel-cab-colour', 'sel-trim-colour', 'sel-ceiling-paint', 'sel-ceiling-trim', 'sel-wall-paint', 'sel-cloth', 'fridge-finish', 'dish-finish', 'sink-bowl']) paintChart($(id));
 
   /* ---------- a room, with or without what is in it ---------- */
 
@@ -3172,7 +3172,38 @@
 
   /* ---------- ceilings ---------- */
 
+  const hasWalls = (e) => ['room', 'wall', 'curve'].includes(e.type);
+  const showLib = (button, id, none, label) => {
+    const entry = id && window.MatLib.get(id);
+    $(button).textContent = entry ? entry.name : none;
+    $(button).setAttribute('aria-label', `${label} material from the library${entry ? `: ${entry.name}` : ''}`);
+  };
+  /* The finishes of the walls and ceilings of what is selected. */
+  function refreshSurfaces(items) {
+    const walls = items.filter(hasWalls), rooms = items.filter((e) => e.type === 'room');
+    const same = (list, key) => (list.length && list.every((e) => e[key] === list[0][key]) ? list[0][key] || '' : '');
+    $('sel-walls-row').hidden = !walls.length;
+    $('sel-wall-paint').value = same(walls, 'wallFill');
+    showLib('sel-wall-lib', same(walls, 'wallLib'), 'Choose wall material from library…', 'Wall');
+    showLib('sel-ceiling-lib', same(rooms, 'ceilingLib'), 'Choose ceiling material from library…', 'Ceiling');
+  }
+  const onWalls = (change) => commit(state.elements.map((el) => (hasWalls(el) && selected.has(el.id) ? change({ ...el }) : el)));
+  $('sel-wall-paint').addEventListener('change', (e) => onWalls((el) => {
+    delete el.wallLib; // a plain colour takes over from a material
+    if (e.target.value) el.wallFill = e.target.value; else delete el.wallFill;
+    return el;
+  }));
+  /* A material for walls or a ceiling; its colour is kept too, so an older copy of the app still shows it. */
+  for (const [button, lib, fill, title, on] of [['sel-wall-lib', 'wallLib', 'wallFill', 'Wall material', hasWalls], ['sel-ceiling-lib', 'ceilingLib', 'ceilingFill', 'Ceiling material', (e) => e.type === 'room']]) {
+    $(button).addEventListener('click', () => {
+      const first = state.elements.find((e) => selected.has(e.id) && on(e));
+      window.MatPick.open({ current: first?.[lib] || '', title,
+        onPick: (entry) => commit(state.elements.map((el) => (selected.has(el.id) && on(el) ? { ...el, [lib]: entry.id, [fill]: entry.colour } : el))) });
+    });
+  }
+
   function refreshCeiling(items) {
+    refreshSurfaces(items);
     const rooms = items.filter((e) => e.type === 'room');
     $('sel-ceiling-row').hidden = !rooms.length;
     $('sel-ceiling-more').hidden = !rooms.length;
@@ -3209,6 +3240,7 @@
   const onRooms = (change) => commit(state.elements.map((el) => (el.type === 'room' && selected.has(el.id) ? change({ ...el }) : el)));
   for (const [id, key] of CEILING_FIELDS) {
     $(id).addEventListener('change', (e) => onRooms((el) => {
+      if (key === 'ceilingFill') delete el.ceilingLib; // a plain colour takes over from a material
       if (!e.target.value) delete el[key];
       else el[key] = e.target.value.startsWith('#') ? e.target.value : Number(e.target.value);
       return el;
@@ -5958,7 +5990,8 @@
       m.floor = Math.max(0, m.floor - walledOff(room));
       for (const key of Object.keys(total)) total[key] += m[key];
       floors.set(finish, (floors.get(finish) || 0) + m.floor);
-      return [room.label || `Room ${i + 1}`, finish, flat(m.floor), flat(m.paint), flat(m.ceiling), length(m.baseboard), length(m.crown)];
+      const walls = window.MatLib.get(room.wallLib)?.name;
+      return [room.label || `Room ${i + 1}`, finish, flat(m.floor), walls ? `${flat(m.paint)}, ${walls}` : flat(m.paint), flat(m.ceiling), length(m.baseboard), length(m.crown)];
     });
     if (rows.length) rows.push(['All rooms', '', flat(total.floor), flat(total.paint), flat(total.ceiling), length(total.baseboard), length(total.crown)]);
     const order = [...floors].map(([name, m2]) => [/floor|tile|parquet|paving|mosaic/i.test(name) ? name : `${name} flooring`, area(m2), 'Add about 10% for cutting and waste']);

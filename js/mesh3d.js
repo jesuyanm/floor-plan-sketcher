@@ -640,6 +640,13 @@
     return { base: el.baseboard || '', crown: el.crown || (bare ? 'none' : ''), wall: el.wallTrim || (bare ? 'none' : ''), colour: el.trimColour };
   }
 
+  /* The finish chosen for a room's walls or for a wall of its own: a library material, a colour, or nothing (the usual). */
+  function wallFinish(el) {
+    const entry = el.wallLib && Lib.get(el.wallLib);
+    if (entry) return { colour: entry.colour, mat: `lib:${entry.id}` };
+    return /^#[0-9a-f]{6}$/i.test(el.wallFill || '') ? { colour: el.wallFill, mat: 'plain' } : null;
+  }
+
   const HALF_WALL = 1.0668; // 42 inches
 
   /* One straight run of wall. `faces` are its two long sides, each [start, end]; `build` is what it is made as. */
@@ -721,9 +728,16 @@
       if (clad) cladding(from, to, y0, y1);
       b3.prism([on(faces[0], from), on(faces[0], to), on(faces[1], to), on(faces[1], from)], y0, y1, C.wall,
         { top: y1 >= tall - 1e-3 ? C.top : C.wall, bare: true });
+      // a chosen finish is a skin over the face looking into the room, or over both faces of a wall of its own
+      if (trim.face && !clad) faces.forEach((f, k) => (k === 0 || bothSides ? skin(from, to, y0, y1, f, k) : null));
       if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) faces.forEach((f, k) => clad && (bothSides || k === 0) ? null : along(from, to, f, k, BASEBOARDS[trim.base] || BASEBOARDS[''], k ? C.frame : paint)); // a baseboard along the foot of each face; the chosen colour is the room side
       if (y1 >= tall - 1e-3 && y1 - y0 > 0.15) crown(from, to);
     };
+    function skin(from, to, y0, y1, f, k) {
+      const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
+      const out = G.mul(side, (k === 0 ? -across : across) * 0.002), A = on(f, from), B = on(f, to);
+      b3.prism([A, B, G.add(B, out), G.add(A, out)], y0, y1, trim.face.colour, { mat: trim.face.mat, bare: true, flat: true });
+    }
     /* A trim profile run along one face of the wall. */
     function along(from, to, f, k, profile, colour) {
       const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
@@ -843,6 +857,7 @@
           const s0 = from + ((gap.to - from) * i) / ARCH, s1 = from + ((gap.to - from) * (i + 1)) / ARCH;
           const end = (s) => ({ ...middle(s), lo: curve.at((s - gap.from) / (gap.to - gap.from)), hi: tall });
           b3.beam(end(s0), end(s1), thickness, C.wall, { bare: true });
+          if (trim.face) faces.forEach((f, k) => (k === 0 || bothSides ? skin(s0, s1, Math.max(end(s0).lo, end(s1).lo), tall, f, k) : null));
           for (const f of faces) { const p = on(f, s0), q = on(f, s1); b3.line3([p.x, end(s0).lo, p.y], [q.x, end(s1).lo, q.y]); }
         }
         crown(from, gap.to);
@@ -1905,14 +1920,15 @@
     if (style === 'none') return;
     const ring = without(W.ring(f.inner));
     if (ring.length < 3) return;
-    const paint = hex(el.ceilingFill, C.ceiling);
+    const laid = el.ceilingLib && Lib.get(el.ceilingLib); // a ceiling finish from the material library
+    const paint = laid ? laid.colour : hex(el.ceilingFill, C.ceiling);
     const trim = hex(el.ceilingTrim, style === 'beams' || style === 'gable' ? C.wood : paint);
     const size = (usual) => (el.ceilingSize >= 0.3 && el.ceilingSize <= 4 ? el.ceilingSize : usual);
     const depth = (usual) => (el.ceilingDepth >= 0.005 && el.ceilingDepth <= 3 ? el.ceilingDepth : usual);
     const put = (poly, y0, y1, colour) => {
-      const pieces = holes.length ? cut(poly, holes) : null;
-      if (!pieces) b3.prism(poly, y0, y1, colour, { flat: true, under: true });
-      else for (const piece of pieces) b3.prism(piece, y0, y1, colour, { flat: true, under: true, bare: true });
+      const pieces = holes.length ? cut(poly, holes) : null, mat = laid && colour === paint ? `lib:${laid.id}` : undefined;
+      if (!pieces) b3.prism(poly, y0, y1, colour, { flat: true, under: true, mat });
+      else for (const piece of pieces) b3.prism(piece, y0, y1, colour, { flat: true, under: true, bare: true, mat });
     };
     // the room's longest wall sets which way a grid runs
     let u = { x: 1, y: 0 }, best = 0;
@@ -1953,7 +1969,7 @@
       for (const s of [s0, s1]) for (const t of [t0, t1]) b3.line3(at(s, t, height), at(s, middle, top));
       return;
     }
-    layer(b3, ring, height - 0.006, height + 0.03, paint, { under: true }, holes, []);
+    layer(b3, ring, height - 0.006, height + 0.03, paint, { under: true, mat: laid ? `lib:${laid.id}` : undefined }, holes, []);
     // a border band below the ceiling, `wide` in from the walls and `drop` deep
     const band = (wide, drop, colour) => {
       const g = W.faces(ring.map((p) => ({ x: p.x, y: p.y })), wide * 2).inner;
@@ -2320,17 +2336,17 @@
           const q = corners[(i + 1) % corners.length];
           if (p.build === 'open') return;
           wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, walls, openings,
-            !OUTSIDE.includes(kind), OUTSIDE.includes(kind) ? {} : trimOf(el), p.build, false, p.high);
+            !OUTSIDE.includes(kind), OUTSIDE.includes(kind) ? {} : { ...trimOf(el), face: wallFinish(el) }, p.build, false, p.high);
         });
         ceiling(up, el, f, roof, el.double ? [] : [...above, ...zoneRoofs], openings.filter((o) => o.style === 'gablewall'), b3);
       } else if (el.type === 'wall') {
-        wallRun(b3, el.a, el.b, W.freeFaces(el, elements, usual), el.thick || usual, height, openings, false, {}, el.build, true, el.high);
+        wallRun(b3, el.a, el.b, W.freeFaces(el, elements, usual), el.thick || usual, height, openings, false, { face: wallFinish(el) }, el.build, true, el.high);
       } else if (el.type === 'curve') {
         const line = M.outline(el), t = el.thick || usual;
         for (let i = 1; i < line.length; i++) {
           const a = line[i - 1], b = line[i];
           const u = G.unit(G.sub(b, a)), n = { x: (-u.y * t) / 2, y: (u.x * t) / 2 };
-          wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings, false, {}, el.build, true, el.high);
+          wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings, false, { face: wallFinish(el) }, el.build, true, el.high);
         }
       } else if (M.BOXED.includes(el.type) && el.style === 'floorfill') {
         floorExtension(b3, el, elements.filter((e) => e.type === 'room'), slab);
