@@ -9,7 +9,7 @@ const shade = (mesh) => { const out = new Set(); for (let i = 0; i + 9 < mesh.so
 test('a bed offers each layer of its bedding and each colour of its frame', () => {
   const names = Mesh3D.colourAreas(make('Queen bed, walnut and cane headboard')).map((a) => a.name);
   for (const name of ['Mattress', 'Duvet', 'Turned-back sheet', 'Throw', 'Pillows', 'Large pillows', 'Small cushion']) assert.ok(names.includes(name), name);
-  assert.ok(names.includes('Walnut'), names.join());
+  assert.ok(names.includes('Rich walnut'), names.join()); // the chart's name for this colour
 });
 
 test('colouring one area changes that area only', () => {

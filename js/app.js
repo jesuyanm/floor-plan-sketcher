@@ -2128,7 +2128,7 @@
   /* One paint chart for everything that can be coloured, with the device's own picker for any other colour. */
   const PALETTE = [['White', '#fbfaf7'], ['Ivory', '#f4efe6'], ['Cream', '#efe4cc'], ['Linen', '#e8dfce'], ['Greige', '#d8cebd'], ['Sand', '#cdb99a'], ['Mushroom', '#b3a597'], ['Taupe', '#a8998a'],
     ['Light grey', '#d4d5d3'], ['Stone grey', '#b9b7b0'], ['Grey', '#8e908f'], ['Charcoal', '#4a4540'], ['Black', '#2b2a29'], ['Light oak', '#d9bd93'], ['Oak', '#c6a57c'], ['Honey', '#b8894f'],
-    ['Walnut', '#98775a'], ['Dark walnut', '#5e4431'], ['Cherry', '#8a4a35'], ['Mint', '#bcd6c4'], ['Sage', '#c9cdb8'], ['Moss', '#9aa58c'], ['Olive', '#8a8a5c'], ['Deep green', '#56634f'],
+    ['Walnut', '#98775a'], ['Rich walnut', '#75533a'], ['Dark walnut', '#5e4431'], ['Cherry', '#8a4a35'], ['Mint', '#bcd6c4'], ['Sage', '#c9cdb8'], ['Moss', '#9aa58c'], ['Olive', '#8a8a5c'], ['Deep green', '#56634f'],
     ['Forest', '#3f5a43'], ['Emerald', '#2f6b55'], ['Powder blue', '#c5d8e4'], ['Sky blue', '#9cbdd4'], ['Dusty blue', '#7f98ac'], ['Teal', '#3e7377'], ['Navy', '#3d4a5e'], ['Ink blue', '#253049'],
     ['Blush', '#e7c6bb'], ['Dusty rose', '#c79289'], ['Terracotta', '#b8694a'], ['Rust', '#9c4b30'], ['Red', '#a02c28'], ['Burgundy', '#6e2b36'], ['Plum', '#6b4a63'], ['Lilac', '#c3b4cf'],
     ['Butter', '#f1dc9c'], ['Apricot', '#e3a878'], ['Ochre', '#b57f35'], ['Mustard', '#c99a2e']];

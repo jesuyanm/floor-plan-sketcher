@@ -74,7 +74,7 @@
     return made;
   }
   /* What a colour is called: 'Brown wood', 'Cream fabric'. */
-  const NAMED = [['White', '#f6f4ee'], ['Cream', '#e6dfd0'], ['Beige', '#cbbca2'], ['Oak', '#c6a57c'], ['Tan', '#a9805a'], ['Walnut', '#75533a'], ['Dark brown', '#4a3326'], ['Black', '#262524'], ['Charcoal', '#474644'],
+  const NAMED = [['White', '#f6f4ee'], ['Cream', '#e6dfd0'], ['Beige', '#cbbca2'], ['Light oak', '#d9bd93'], ['Oak', '#c6a57c'], ['Honey', '#b8894f'], ['Tan', '#a9805a'], ['Walnut', '#98775a'], ['Rich walnut', '#75533a'], ['Dark walnut', '#5e4431'], ['Dark brown', '#4a3326'], ['Black', '#262524'], ['Charcoal', '#474644'],
     ['Grey', '#9b9a96'], ['Taupe', '#8c7f6c'], ['Pale grey', '#d0cfca'], ['Sage', '#8f9b80'], ['Green', '#46694f'], ['Pale blue', '#a9bfca'], ['Blue', '#3f5c7a'], ['Red', '#8d3428'], ['Terracotta', '#b0603f'], ['Brass', '#b3945c'], ['Yellow', '#d9a441'], ['Pink', '#d9a9a4'], ['Purple', '#75598e']];
   // hue counts for more than lightness, so a shaded beige is not called purple
   const apart = (a, b) => {

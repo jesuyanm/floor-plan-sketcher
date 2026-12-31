@@ -80,3 +80,12 @@ test('a stained lattice, cabinet and dining set keep both their colour and their
 test('a lattice painted black is not given an oak grain across its bars', () => {
   assert.ok(drawnIn({ style: 'latticescreen', w: 1.2, h: 0.08, fill: '#2b2a29' })('#2b2a29').get('paint') > 0);
 });
+
+test('a colour has one name: the chart, the part list and the 3D view agree', () => {
+  const fs = require('node:fs');
+  const chart = fs.readFileSync(require.resolve('../js/app.js'), 'utf8').match(/const PALETTE = \[([\s\S]*?)\];/)[1];
+  const named = fs.readFileSync(require.resolve('../js/mesh3d.js'), 'utf8').match(/const NAMED = \[([\s\S]*?)\];/)[1];
+  const pairs = (text) => new Map([...text.matchAll(/\['([^']+)', '(#[0-9a-f]{6})'\]/g)].map((m) => [m[2], m[1]]));
+  const views = pairs(named);
+  for (const [hex, name] of pairs(chart)) if (/oak|walnut|honey/i.test(name)) assert.strictEqual(views.get(hex), name, hex);
+});
