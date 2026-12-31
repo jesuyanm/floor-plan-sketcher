@@ -127,6 +127,8 @@
         <button type="button" id="floor-empty">Add empty floor above</button>
         <button type="button" id="floor-basement">Add basement</button>
         <button type="button" id="floor-delete" class="danger" hidden>Delete this floor</button>
+        <hr>
+        <button type="button" id="site-open">Site plan</button>
       </div>
     </details>
     <details id="menu" class="menu">
@@ -203,7 +205,9 @@
         </div>
         <div class="pane" id="pane-ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
         <form id="ai-form" class="ai" autocomplete="off">
-          <label class="row"><input type="checkbox" id="opt-ai" checked> AI suggestions</label>
+          <p><strong>On this device, always.</strong> Reading your writing and sketches, snapping, placing things and checking the plan. Nothing is sent.</p>
+          <label class="row"><input type="checkbox" id="opt-ai"> External AI suggestions (DeepSeek)</label>
+          <p class="note">Off unless you switch it on. A second opinion on unclear strokes, and naming things in a photo.</p>
           <label for="ai-key">Your own DeepSeek key (optional)</label>
           <input type="password" id="ai-key" spellcheck="false" autocomplete="off" placeholder="Paste key here">
           <div class="actions">
@@ -288,7 +292,24 @@
     <label class="row"><input type="checkbox" id="photo-colour" checked> Use the colour from the photo</label>
     <div id="photo-choices"></div>
     <div class="actions"><button type="button" id="photo-close">Close</button></div>
-    <p class="note">With AI suggestions on, a small copy of the photo is sent to DeepSeek to name what is in it. Switch them off under Options to keep photos on this device. The size is a guess: check it before you rely on it.</p>
+    <p class="note">Only if you have switched on external AI, a small copy of the photo is sent to DeepSeek to name what is in it. Otherwise the photo stays on this device. The size is a guess: check it before you rely on it.</p>
+  </dialog>
+
+  <dialog id="ai-consent" class="sheet" aria-labelledby="ai-consent-title">
+    <form method="dialog">
+      <h2 id="ai-consent-title">Send to an outside AI service?</h2>
+      <p>With external AI on, this app sends:</p>
+      <ul>
+        <li>a picture of the drawing around a stroke it is unsure about, with any labels there</li>
+        <li>a small copy of a photo you choose with “From a photo…”</li>
+      </ul>
+      <p>They go to DeepSeek, a company based in China, through a relay run by this site, or straight from your browser if you saved your own key. Images you imported into a plan are not sent. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+      <p>Everything else in the app works without it.</p>
+      <div class="actions">
+        <button type="submit" value="off" class="quiet">Keep it off</button>
+        <button type="submit" value="allow" class="primary">Send when needed</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="matlib" class="sheet matlib" aria-labelledby="matlib-title">
@@ -855,8 +876,8 @@
         <li>Small circle: column</li>
         <li>Write “door” or “bed” to add one</li>
       </ul>
-      <p class="note">When unsure, a picture of that part of your drawing is sent to DeepSeek.<br>
-        Switch this off in Options. <a href="privacy.html">Privacy</a></p>
+      <p class="note">Your drawing is read on this device. If you switch on external AI in Options, unclear strokes are also sent to DeepSeek.<br>
+        <a href="privacy.html">Privacy</a></p>
     </div>
 
     <div id="brushbar" class="brushbar" role="toolbar" aria-label="Ink settings" hidden>
@@ -1461,6 +1482,7 @@
   <script src="js/walker3d.js"></script>
   <script src="js/view3d.js"></script>
   <script src="js/raytrace.js"></script>
+  <script src="js/access.js"></script>
   <script src="js/materials.js"></script>
   <script src="js/renderscene.js"></script>
   <script src="js/matpick.js"></script>
@@ -1487,6 +1509,8 @@
   <script src="js/rules.js"></script>
   <script src="js/space.js"></script>
   <script src="js/advice.js"></script>
+  <script src="js/pipeline.js"></script>
+  <script src="js/thinker.js"></script>
   <script src="js/assist.js"></script>
   <script src="js/edit3d.js"></script>
   <script src="js/app.js"></script>

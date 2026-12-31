@@ -33,3 +33,25 @@ test('the register says of every rule where it is from and how far it was checke
   assert.ok(Rules.register('other').every((r) => r.status !== 'verified'));
   assert.ok(Rules.pack.SOURCES.some((s) => s.standing === 'not-read' && /STANDATA/.test(s.name)));
 });
+
+test('gas and other fuels are asked apart, and an older single answer is kept until then', () => {
+  const facts = (f) => Advice.clean({ facts: f }).facts;
+  assert.equal(facts({ fuel: 'yes' }).fuel, 'yes');
+  assert.equal(facts({ gas: 'no', solid: 'no' }).fuel, 'no');
+  assert.equal(facts({ gas: 'no', solid: 'yes' }).fuel, 'yes');
+  assert.equal(facts({ gas: 'no' }).fuel, 'unknown', 'one answer of two does not settle it');
+  assert.equal(facts({}).gas, 'unknown');
+});
+
+test('another climate zone is never given Edmonton’s insulation values', () => {
+  const said = (design) => Rules.evaluate(floors, Advice.clean(design)).find((f) => f.rule === 'energy-insulation').text;
+  assert.match(said({}), /Zone 7A insulation/);
+  assert.match(said({ jurisdiction: 'alberta' }), /Say which climate zone/);
+  assert.match(said({ jurisdiction: 'alberta', zone: '6' }), /climate zone 6, whose values are not held/);
+});
+
+test('reading an article is not the same as checking all of it', () => {
+  const rows = Rules.register('edmonton');
+  assert.ok(rows.filter((r) => r.status === 'verified' && r.coverage === Rules.COVERAGE.part).length > 10);
+  assert.equal(rows.find((r) => r.id === 'foundation').coverage, Rules.COVERAGE.note);
+});

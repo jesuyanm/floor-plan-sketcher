@@ -9,18 +9,21 @@ work. Rendering measurements are detailed in [lab/PERFORMANCE.md](lab/PERFORMANC
 
 ## Budgets
 
-| What | Aim | Limit |
+| What | Budget | Measured |
 |---|---|---|
-| App start, files already on the machine | under 2 s | 4 s |
-| Scripts loaded at start | 3.5 MB (today) | 3.9 MB, tested |
-| Pan, zoom, drag, turning the view | 60 frames a second | 30 |
-| One edit, until the screen has caught up | under 50 ms | 100 ms |
-| Check the house (calculation) | under 500 ms (about 20 ms today) | |
-| Design the house (calculation) | under 3 s in all | no freeze over 500 ms on desktop |
-| Opening the library | under 0.3 s | 1 s |
-| Opening the 3D view | under 1 s | 3 s |
-| Page memory without 3D / with 3D | under 150 MB / 700 MB | |
-| One own drawing | under 15,000 triangles | 45,000, tested |
+| App start, local files | under 2 s (limit 4 s) | 1.2 to 1.5 s |
+| Scripts loaded at start | under 4 MB (test holds 3.9 MB) | 3.5 MB |
+| Pan, zoom, drag, turning the view | aim 60, at least 30 frames a second | see note below |
+| One edit to the screen | aim 50 ms, limit 100 ms | 29 to 35 ms (Intel UHD) |
+| One large edit (undo or redo) to the screen | under 150 ms | 50 ms desktop, 100 ms iPad-size |
+| Floor switch | under 200 ms | 90 ms desktop, 160 ms iPad-size |
+| Assistant: longest time the page does not answer | under 100 ms, checking, designing or accepting | 50 to 110 ms |
+| Check the house (calculation) | under 500 ms | about 20 ms |
+| Design the house (calculation, off the page) | under 3 s in all | 0.7 s |
+| Opening the library | aim 0.3 s, limit 1 s | 0.2 to 0.4 s |
+| 3D view open | aim 1 s, limit 3 s | 1 to 2.9 s |
+| Page memory without 3D / with 3D | under 150 MB / under 700 MB | 36 MB / 223 MB |
+| One own drawing | aim 15,000 triangles, limit 45,000, tested | |
 
 The asset library's size must not decide start time or memory: models, textures, the denoiser and the photo
 renderer are fetched when first used.
@@ -46,9 +49,13 @@ renderer are fetched when first used.
 
     node lab/perf.js --check 1          # start, edit, drag, library, 3D on real graphics chips; --gpu intel, --cpu 4
     node tools/perf/bench.js            # calculation times
-    node tools/perf/bench.js --check    # fails when something is twice as slow as recorded
-    node tools/perf/browser.js          # start, loading, freezes, memory, 3D (needs Playwright)
+    node tools/perf/bench.js --check    # flags 15% slower, fails 35% slower
+    node tools/perf/browser.js          # start, loading, freezes, edits, floor switching, memory, 3D (needs Playwright)
     PERF_ROOT=path/to/other/checkout node tools/perf/bench.js   # compare two versions
+
+The check times a fixed piece of work alongside, so a machine that is busy or throttled is allowed for. It takes the
+best of several runs, and ignores a few milliseconds either way. A flagged figure is looked into before release, not
+waved through; `PERF_ROOT` on the published version tells a slow machine from slow code.
 
 `tests/perf.test.js` runs with the other tests and holds the calculation budgets. Scenes are made up, in
 `tools/perf/scenes.js`: a small apartment, a furnished starter home with a basement, and a furnished three-storey house.
@@ -61,18 +68,22 @@ Save new baselines (`--save`) only with a note below saying why they changed.
 | 2026-12-31 | Release `stable-design-phases-1-10` | 1070 | 2200 / 1340 |
 | 2026-12-31 | Aligned light rows and shadows, before tuning (never published) | 5060 | not measured |
 | 2026-12-31 | Heights, kinds and light estimates worked out once; suggestions made a floor at a time | 570 | 610 / 350 |
+| 2026-12-31 | Checking, designing, comparing and accepting moved to a background worker | 0.7 s on this machine at this time, the same as the release before | 47 / 61 |
 
 ## Not yet measured
 
 - Any physical iPad, MacBook Air, AMD or 8 GB machine. Screen-size emulation is not hardware testing.
-- Long sessions of hours. Edit latency, floor switching and library browsing are measured only on this laptop.
+- Long sessions of hours. Small edits, library browsing and repeated renders are measured only on this laptop.
 
 ## Known bottlenecks and next steps
 
-1. The app loads about 90 separate scripts at start. Bundling, or loading the assistant and 3D only when first opened,
-   would cut start time on slow connections.
-2. The assistant works out everything again after any edit while its panel is open. Unchanged floors should be reused.
-3. "Compare three levels" still runs in one piece (about 1.4 s on the large house).
-4. Opening 3D with the processor slowed takes 2 to 3 s: keep the shapes of unchanged pieces.
-5. A change of one object rebuilds the whole 3D model: keep geometry per element.
-6. The photo renderer's scene build pauses the page about 1.3 s: move it off the main thread.
+1. The app loads about 90 separate scripts at start. Bundling, or loading 3D only when first opened, would cut start
+   time on slow connections.
+2. The assistant works out everything again after any edit while its panel is open. It no longer blocks the page, but
+   unchanged floors should be reused to save time and battery.
+3. Redrawing a large plan takes 100 to 200 ms in software graphics. Measure on real hardware, then keep a picture of
+   what has not changed.
+4. The worker holds a second copy of the app's scripts in memory; check this on an 8 GB machine and an iPad.
+5. Opening 3D with the processor slowed takes 2 to 3 s: keep the shapes of unchanged pieces.
+6. A change of one object rebuilds the whole 3D model: keep geometry per element.
+7. Turning the plan into the photo scene still runs on the page (about 1.3 s): move it to a worker.

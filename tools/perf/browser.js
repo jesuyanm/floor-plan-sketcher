@@ -55,7 +55,40 @@ async function measure(type, options, scene) {
   t = Date.now();
   out['assistant, longest freeze, ms'] = await stall(open);
   out['assistant, to suggestions, ms'] = Date.now() - t;
+  // accepting everything that can be accepted together, until it is on the plan
+  out['accept all, longest freeze, ms'] = await stall(`const all = document.querySelector('#assist-results > button.primary'); if (all) { const busy = document.getElementById('assist-progress'); all.click(); await new Promise((d) => setTimeout(d, 30)); for (let i = 0; i < 900 && !busy.hidden; i++) await new Promise((d) => setTimeout(d, 20)); window.acceptedAll = true; } ${frames}`);
+  if (!(await page.evaluate(() => window.acceptedAll && !document.getElementById('undo').disabled))) out['accept all, longest freeze, ms'] = 'did not happen';
   await page.click('#assist-close');
+  // one change to what is on the screen: the large change just made, taken back and put back
+  out['undo to screen, ms'] = await page.evaluate(async () => {
+    const got = [];
+    for (const id of ['undo', 'redo', 'undo', 'redo']) {
+      const t = performance.now();
+      document.getElementById(id).click();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      got.push(performance.now() - t);
+    }
+    return Math.round(got.sort((a, b) => a - b)[1]);
+  });
+  const floor = await page.evaluate(async () => {
+    const menu = document.getElementById('floors-menu');
+    menu.open = true;
+    await new Promise((done) => setTimeout(done, 100));
+    const got = [];
+    for (let i = 0; i < 6; i++) {
+      const next = document.querySelector('#floor-list button.floor:not(.active)');
+      if (!next) break;
+      const t = performance.now();
+      next.click();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      got.push(performance.now() - t);
+      menu.open = true;
+      await new Promise((done) => setTimeout(done, 50));
+    }
+    menu.open = false;
+    return got.length ? Math.round(got.sort((a, b) => a - b)[Math.floor(got.length / 2)]) : null;
+  });
+  if (floor !== null) out['floor switch, ms'] = floor;
   if (type === chromium) out['memory, MB'] = await page.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 2 ** 20));
   t = Date.now();
   await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '3D view'); b.click(); });

@@ -94,7 +94,7 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .row select { margin-left: auto; }
 .menu-panel > * { flex-shrink: 0; }
 .ai { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
-.ai input { width: 100%; }
+.ai input:not([type="checkbox"]) { width: 100%; }
 .ai .actions button { border-color: var(--line); }
 .ai p { margin: 0; font-size: 12px; color: var(--muted); }
 .ask-ai { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
@@ -929,3 +929,34 @@ div.palette .dropper svg { width: 18px; height: 18px; fill: none; stroke: curren
 }
 .assist-need { margin-left: auto; padding: 0 6px; border: 1px solid currentColor; border-radius: 8px; font-size: 11px; white-space: nowrap; opacity: 0.75; }
 .assist-need-required { opacity: 1; font-weight: 600; }
+
+/* the site plan: a screen of its own */
+.lotpage { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; margin: 0; padding: 0; border: 0; color: inherit; background: var(--panel); }
+.lotpage[open] { display: flex; flex-direction: column; }
+.lotpage header { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.lotpage h2 { flex: 1; margin: 0; font-size: 18px; }
+.lotpage header button, .lot-panel button { min-height: 40px; }
+.lot-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+.lot-drawing { min-width: 0; min-height: 0; background: #fbfbf8; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* the app's icon style strokes every svg: here each line says its own */
+.lot-drawing svg { display: block; width: 100%; height: 100%; fill: #111; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; }
+.lot-drawing [data-hold] { cursor: grab; }
+.lot-panel { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px 12px 24px; border-left: 1px solid var(--line); font-size: 13px; }
+.lot-panel details { border-bottom: 1px solid var(--line); padding: 4px 0; }
+.lot-panel summary { min-height: 36px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.lot-panel label { display: block; margin: 8px 0; }
+.lot-panel label.row { display: flex; gap: 8px; align-items: center; }
+.lot-panel input:not([type="checkbox"]), .lot-panel select { display: block; width: 100%; min-height: 40px; margin-top: 2px; font: inherit; font-size: 16px; }
+.lot-panel ul { margin: 0 0 8px; padding: 0; list-style: none; }
+.lot-panel li { margin: 0 0 6px; padding: 2px 0 2px 8px; border-left: 3px solid var(--line); }
+.lot-panel li small { display: block; opacity: 0.75; }
+.lot-panel li.lot-short, .lot-panel li.lot-over { border-left-color: #c0392b; }
+.lot-panel li.lot-ok { border-left-color: #2e7d4f; }
+.lot-panel li.lot-missing { border-left-color: #6b5b95; }
+.lot-panel table { width: 100%; border-collapse: collapse; }
+.lot-panel th, .lot-panel td { border: 1px solid var(--line); padding: 3px 6px; text-align: right; }
+.lot-panel tbody th { text-align: left; font-weight: 500; }
+@media (max-width: 720px), (orientation: portrait) and (max-width: 1100px) {
+  .lot-body { grid-template-columns: 1fr; grid-template-rows: 55% 45%; }
+  .lot-panel { border-left: 0; border-top: 1px solid var(--line); }
+}

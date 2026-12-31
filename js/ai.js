@@ -1,10 +1,15 @@
-/* Optional second opinion from DeepSeek when the app is unsure about a stroke.
+/* Optional second opinion from DeepSeek when the app is unsure about a stroke. It is off until the
+   person switches it on, and nothing is sent before they have said yes to sending it. Everything else
+   (reading writing and shapes, snapping, placing, checking) runs on the device and is not affected.
    The key is typed in by the user and kept only in this browser. It is never part of
    the code, the saved plan or an exported file. */
 (function (root) {
   'use strict';
   const STORE = 'floorplan.deepseek.key';
-  const OFF = 'floorplan.ai.off';
+  const CHOICE = 'floorplan.ai';         // 'on' or 'off' once the person has chosen
+  const OFF = 'floorplan.ai.off';        // the older switch, kept in step so an earlier version obeys it
+  const CONSENT = 'floorplan.ai.consent';
+  const TERMS = '1';                     // raise this when what is sent, or to whom, changes
   const URL = 'https://api.deepseek.com/chat/completions';
   /* Address of the relay in worker/, once deployed. Empty means no shared AI.
      Add the same address to connect-src in index.html. Never put a key here. */
@@ -12,11 +17,53 @@
 
   const getKey = () => { try { return localStorage.getItem(STORE) || ''; } catch { return ''; } };
   const shared = () => !!SHARED_URL;
-  const isOn = () => { try { return !localStorage.getItem(OFF); } catch { return true; } };
+  const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+  let choice = null, granted = false; // hold the answers even where the browser will not store them
+  function isOn() {
+    const said = choice || read(CHOICE) || (read(OFF) ? 'off' : '');
+    return said ? said === 'on' : root.Access.defaultFor('ai');
+  }
   function setOn(on) {
-    try { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, '1'); } catch { /* not saved */ }
+    choice = on ? 'on' : 'off';
+    try {
+      localStorage.setItem(CHOICE, choice);
+      if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, '1');
+    } catch { /* not saved */ }
   }
   const enabled = () => isOn() && (!!getKey() || shared());
+  const consented = () => granted || read(CONSENT) === TERMS;
+
+  /* Asks the question in the page. Resolves 'allow', 'off', or '' when it was only dismissed. */
+  let asking = null;
+  function ask() {
+    const dialog = document.getElementById('ai-consent');
+    if (!dialog) return Promise.resolve('');
+    if (!asking) {
+      asking = new Promise((resolve) => {
+        dialog.returnValue = '';
+        dialog.addEventListener('close', () => { asking = null; resolve(dialog.returnValue); }, { once: true });
+        dialog.showModal();
+      });
+    }
+    return asking;
+  }
+
+  /* True when something may be sent now. Asks first if the person has not yet agreed. */
+  async function permit() {
+    if (!enabled()) return false;
+    if (consented()) return true;
+    const answer = await ask();
+    if (answer === 'off') setOn(false);
+    if (answer !== 'allow') return false;
+    granted = true;
+    try { localStorage.setItem(CONSENT, TERMS); } catch { /* asked again next time */ }
+    return true;
+  }
+
+  /* The last gate, in front of every request. */
+  function guard() {
+    if (!enabled() || !consented()) throw new Error('External AI is off. Nothing was sent.');
+  }
 
   function setKey(value) {
     if (value) localStorage.setItem(STORE, value);
@@ -52,6 +99,7 @@
 
   /* Resolves to { index, reason } or throws an Error with a message fit to show. */
   async function opinion({ state, raw, result, signal }) {
+    guard();
     const G = root.Geo, b = G.bbox(raw);
     const options = result.candidates.filter((c) => c.key !== 'sketch');
     // A visitor's own key wins over the shared relay.
@@ -118,6 +166,7 @@
 
   /* What is in this photo (a JPEG data address). The answer still has to go through Photo.tidy. */
   async function photo(image, signal) {
+    guard();
     const own = getKey();
     const response = await fetch(own ? URL : `${SHARED_URL}photo`, {
       method: 'POST',
@@ -134,5 +183,5 @@
     try { return JSON.parse(data.choices[0].message.content); } catch { throw new Error('The AI had no clear answer.'); }
   }
 
-  root.AI = { getKey, setKey, enabled, shared, isOn, setOn, opinion, photo };
+  root.AI = { getKey, setKey, enabled, shared, isOn, setOn, consented, permit, opinion, photo };
 })(this);

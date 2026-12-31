@@ -1,7 +1,8 @@
 # Roadmap
 
 The permanent record of what is built, what is wrong or missing, and what may come next. Update it with each release.
-Standing requirements: [PERFORMANCE.md](PERFORMANCE.md) applies to every item; unverified code requirements are always
+Standing requirements: [PRODUCT.md](PRODUCT.md) (AI optional, ease of use, long-term capabilities) and
+[PERFORMANCE.md](PERFORMANCE.md) apply to every item; unverified code requirements are always
 labelled as such; drawings are planning drawings until a professional verifies them; saved projects stay readable.
 
 Two sessions work on this app. To avoid overwriting each other, each edits only its own track here:
@@ -20,33 +21,46 @@ asset track (on `render-lab`, not published) is the last section.
 - Performance benchmarks, budgets and a regression test.
 - Drawings: overall dimensions, door and window schedules, revision table.
 - Code: where the house is (rules are guidance only outside Alberta) and a rules, sources and status view.
+- Project properties: gas and other fuel appliances, attached garage, suite and climate zone, each may be unknown.
+  Each rule says whether its check measures the requirement, covers only part, or is a reminder.
+- The assistant works in the background; performance checks flag a 15% slowdown.
+- Site plan: any shape of lot, street sides, north and latitude; the house placed from the floors themselves; detached
+  garages, drives, yard items, easements, grades and window wells; setbacks, coverage and height compared with the
+  owner's own figures; sun and shadow; comparison of designs kept as separate projects; printed sheet.
+- Drawings from the model: four exterior elevations, two building sections and interior wall elevations with floor
+  levels, ceiling heights, openings and dimensions, as optional sheets. Conceptual; no roof is modelled.
+- External AI is off until switched on, asks before the first send, and is separate from the on-device features.
+  Server-decided owner, tester and public levels are still to do (PRODUCT.md, "Who gets what").
 
 ## Next, in order
 
 1. Code: read the STANDATA bulletins (the listing site was failing on 2026-12-31), then the plumbing code once readable.
-2. Drawings: room-by-room dimensions and fixture schedules.
+2. Drawings: room-by-room dimensions and fixture schedules; choose where sections are cut.
 3. Performance: reuse unchanged floors, load the assistant and 3D on first use, measure edit latency.
 4. Lighting: line rows up with windows and counters; symmetry about islands and tables in open rooms.
 5. Mechanical: compare arrangements side by side; routes between floors.
-6. Drawings: elevations, then sections.
 
-## Site planning and zoning (not started)
+## Site planning and zoning (first version built)
 
-Aimed at narrow-lot development and a family of detached house designs 18 to 30 ft wide.
+Aimed at narrow-lot development and detached house designs 18 to 30 ft wide, but not limited to rectangular lots or
+to any one city.
 
-- Phase A, the lot: boundary, dimensions, north arrow, street side; save it with the project as its own layer.
-- Phase B, placement: put a house on the lot, front, rear and side distances, lot coverage, easements, building height.
-  Verified distance to the property line also unlocks the glazing limit already in the code rules.
-- Phase C, the yard: detached garage and accessory buildings, driveway, walks, parking, window wells, landscaping.
-- Phase D, ground and sun: existing and proposed grades, sun direction by location.
-- Phase E, zoning: Edmonton rules entered only once read from the bylaw, with section numbers and the date.
-- Phase F, comparison: several house designs on one lot, side by side.
+- Still to do: zoning figures entered only from a bylaw actually read, with section and date, as named rule sets per
+  city; contour lines and drainage between spot levels; roof shape in the height and shadow; parking counts; fire
+  separation between buildings; neighbouring buildings; a survey or DXF import for the boundary.
 
-## Later ideas
+## Later, in phases (described in PRODUCT.md)
 
-Material quantity takeoffs; construction cost estimates; development feasibility; preliminary framing and structural
-coordination; reusable house plan templates; design variations; professional file import and export (DXF out, IFC);
-accessibility assessment; energy assessment.
+1. Ease of use: newcomer test, short typed or written commands, wider vocabulary and measurements.
+2. Quantity takeoff from the model, then estimating with price books.
+3. House templates and rule-based layout generation; comparison and feasibility; plan families.
+4. Site data: address and map, survey import, terrain, jurisdiction rule sets.
+5. One sun and environment model shared by the site plan and every renderer; then daylight studies.
+6. Optional natural-language generation on top of the same validated operations.
+7. Freeform geometry, starting with a comparison of geometry kernels (PRODUCT.md).
+
+Also: preliminary framing and structural coordination, roof, foundation and wall assemblies, design variations,
+professional import and export (DXF out, IFC), accessibility and energy assessment.
 
 ## Known issues and limits
 

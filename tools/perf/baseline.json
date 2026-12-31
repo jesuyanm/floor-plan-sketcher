@@ -1,30 +1,31 @@
 {
   "date": "2026-12-31",
   "machine": "13th Gen Intel(R) Core(TM) i7-13620H, 16 GB, Node v24.16.0",
+  "yardstick": 25,
   "scenes": {
     "apartment": {
       "pieces": 20,
-      "survey every floor, ms": 2,
-      "check the house, ms": 5,
-      "design the house, ms": 30,
-      "compare three levels, ms": 86,
-      "check again after one move, ms": 3
+      "survey every floor, ms": 1,
+      "check the house, ms": 3,
+      "design the house, ms": 26,
+      "compare three levels, ms": 87,
+      "check again after one move, ms": 2
     },
     "starter": {
       "pieces": 90,
       "survey every floor, ms": 1,
-      "check the house, ms": 6,
-      "design the house, ms": 74,
-      "compare three levels, ms": 200,
+      "check the house, ms": 5,
+      "design the house, ms": 82,
+      "compare three levels, ms": 251,
       "check again after one move, ms": 4
     },
     "luxury": {
       "pieces": 346,
       "survey every floor, ms": 6,
       "check the house, ms": 18,
-      "design the house, ms": 595,
-      "compare three levels, ms": 1467,
-      "check again after one move, ms": 12
+      "design the house, ms": 734,
+      "compare three levels, ms": 2065,
+      "check again after one move, ms": 15
     }
   }
 }

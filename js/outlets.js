@@ -17,6 +17,7 @@
 
   // an appliance stands in front of its own outlet on purpose
   const APPLIANCE = /^(range|krange|stove|dryer|washer|washstack|washtower|washpair|washpedestal|washcentre|dryertop|kfridge|fridgesurround|fridge|dishwasher|kdishwasher)$/;
+  const VEHICLE = /^(car|truck|suv|van|golfcart)$/;
   const appliance = (e) => APPLIANCE.test(s(e)) || e.type === 'fridge' || e.type === 'stove';
 
   /* The tall pieces standing on the floor that an outlet at `lift` on the wall face at `p` would be shut behind.
@@ -56,8 +57,9 @@
       const wetted = wet.some((w) => S.away(G.add(p, G.mul(n, 0.11)), w) <= 1.55);
       const d = S.onWall(wetted && name !== '240V outlet' ? (lift > 0.9 ? 'GFCI outlet' : 'GFCI outlet') : name, p, n, { lift });
       if (baths.some((b) => S.away(d.c, b) < 0.5)) return null;
-      // nor shut behind a wardrobe or pantry, unless it serves the appliance standing there
-      if (!behind && shutBehind(p, n, lift, elements).length) return null;
+      // nor shut behind a wardrobe or pantry. One serving the appliance that stands there may sit behind its
+      // surround, but never behind a vehicle
+      if (shutBehind(p, n, lift, elements).some((b) => !behind || VEHICLE.test(s(b.el)))) return null;
       // not on a switch, drawn or planned
       if ([...elements, ...planned].some((e) => e.c && /^(switch|switch3|dimmer)$/.test(s(e)) && Math.abs((e.lift || 1.2) - lift) < 0.25 && G.dist(e.c, d.c) < 0.16)) return null;
       add.push(d);

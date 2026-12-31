@@ -107,3 +107,14 @@ test('lights accepted after their switch are linked to it', () => {
   only('lighting');
   assert.deepStrictEqual(found(floors, 'switch-cover').map((f) => f.text), []);
 });
+
+test('no outlet is proposed behind a parked car, even one serving an appliance there', () => {
+  const Outlets = require('../js/outlets.js'), Design = require('../js/design.js');
+  const { room, floor, thing } = require('./scenes/build.js');
+  const floors = [floor([room('Garage', 0, 0, 4, 6, { use: 'garage' }), thing('Washing machine', 0.4, 3), thing('Car', 1, 3)], { id: 'g', name: 'Ground' })];
+  const space = Design.survey(floors, 0).spaces[0], survey = Design.survey(floors, 0);
+  const got = Design.packages(floors, { facts: {}, systems: ['outlets'] }).flatMap((p) => p.ops.filter((o) => o.op === 'add').map((o) => o.element));
+  assert.ok(space && survey);
+  const placed = floors[0].elements.concat(got);
+  assert.deepStrictEqual(Outlets.judge({ rooms: survey.rooms, elements: placed, usual: survey.usual, spaces: survey.spaces }), []);
+});

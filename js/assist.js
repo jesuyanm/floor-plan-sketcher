@@ -9,6 +9,8 @@
   const ORDER = ['violation', 'possible', 'missing', 'professional', 'recommendation', 'meets', 'passed', 'not-applicable', 'not-assessed'];
   const QUIET = ['meets', 'passed', 'not-applicable', 'not-assessed'];
 
+  const VIEWS = { elevations: 'Exterior elevations (four sides)', sections: 'Building sections (two cuts)', interiors: 'Interior wall elevations (every room, many pages)' };
+
   function mount(host) {
     const { Advice, Rules, Analysis, Design, Lighting, Controls, Mechroom } = root;
     const $ = (id) => document.getElementById(id);
@@ -70,10 +72,12 @@
       const answers = { unknown: 'Not known', yes: 'Yes', no: 'No' };
       const fact = (key, label) => field(label, select(d.facts[key], answers, (v) => setDesign({ facts: { ...d.facts, [key]: v } })));
       const unanswered = d.facts.fuel === 'unknown' || d.facts.garage === 'unknown';
+      const zoned = d.zone || d.jurisdiction !== 'edmonton';
       parts.push(el('details', { open: unanswered }, el('summary', { textContent: 'About this house' }),
         field('Where the house is', select(d.jurisdiction, Rules.pack.JURISDICTIONS, (jurisdiction) => setDesign({ jurisdiction }))),
         d.jurisdiction === 'other' ? note('The code rules here are Alberta’s. Elsewhere they are shown as guidance only.') : null,
-        fact('fuel', 'Fuel-burning equipment (gas or wood)'), fact('garage', 'Attached garage'), fact('suite', 'Separate suite'),
+        field('Climate zone', select(d.zone, zoned ? Advice.ZONES : { ...Advice.ZONES, '': 'Zone 7A (usual for Edmonton)' }, (zone) => setDesign({ zone }))),
+        fact('gas', 'Gas appliances'), fact('solid', 'Other fuel-burning appliances (wood, oil, pellet)'), fact('garage', 'Attached garage'), fact('suite', 'Separate suite'),
         field('Building permit date', el('input', { type: 'date', value: d.permitDate, onchange: (e) => setDesign({ permitDate: e.target.value }) })),
         unanswered ? note('Carbon monoxide alarms cannot be planned until the first two are answered.') : null));
       parts.push(el('details', { open: view.open.has('systems'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('systems') },
@@ -112,47 +116,38 @@
 
     /* ---------- working it out ---------- */
 
+    /* A job is plain data, so that it can be worked out away from the page. */
+    function jobFor(floors, d, opts, more) {
+      const { len, area, describe, ...rest } = opts, name = host.options().describe;
+      return { floors, design: d, ...host.formats(), rest,
+        names: Object.fromEntries(floors.flatMap((f) => f.elements.map((e) => { const said = name(e); return [e.id, { name: said.name, group: said.group }]; }))), ...more };
+    }
+    const bar = (text, part) => {
+      status.textContent = text;
+      $('assist-progress').hidden = part === null;
+      if (part === undefined) $('assist-progress').removeAttribute('value'); else if (part !== null) $('assist-progress').value = part;
+    };
+
+    let accepting = false, comparing = null;
     function analyse(done) {
       const mine = ++run, floors = host.floors(), d = design(), opts = options();
-      const work = Rules.steps(floors, d, opts);
-      const bar = (text, part) => { status.textContent = text; $('assist-progress').hidden = part === null; if (part !== null) $('assist-progress').value = part; };
+      accepting = false;
       bar('Checking…', 0);
-      let n = 0;
-      const slice = () => { // a floor at a time, so the screen keeps answering
-        if (mine !== run) return;
-        const step = work.next();
-        if (!step.done) {
-          bar(`Checked ${floors.find((f) => f.id === step.value).name}…`, (n += 1) / (floors.length + 1));
-          setTimeout(slice, 30);
-          return;
-        }
-        const model = Analysis.build(floors, { usual: opts.usual });
-        const scope = { kind: view.scope, floor: host.floorId(), room: view.room };
-        const all = Advice.within(step.value, scope, model);
-        // a floor at a time again: each floor's suggestions, gathered, so touches and scrolling are answered between
-        const ids = floors.map((x) => x.id).filter((id) => !opts.floors || opts.floors.includes(id)), gathered = new Map();
-        let withheld = 0, at = 0;
-        const propose = () => {
+      const job = jobFor(floors, d, opts, { scope: { kind: view.scope, floor: host.floorId(), room: view.room } });
+      root.Thinker.think(job, {
+        progress: (p) => { if (mine === run) bar(p.text, p.part); },
+        failed: (error) => { if (mine === run) bar('', null); console.error(error); host.say('The check could not be finished for this plan.'); },
+        done: (made) => {
           if (mine !== run) return;
-          const got = Advice.propose(floors, step.value, d, { ...opts, floors: [ids[at]] });
-          for (const p of got.list) if (!gathered.has(p.key)) gathered.set(p.key, p);
-          withheld = Math.max(withheld, got.withheld);
-          at += 1;
-          if (at < ids.length) { bar(`Designing ${floors.find((x) => x.id === ids[at]).name}…`, at / ids.length); setTimeout(propose, 30); return; }
-          finish({ list: [...gathered.values()], withheld, note: '' });
-        };
-        const finish = (made) => {
-        const inScope = (p) => (view.scope === 'building' ? true : p.floor === host.floorId() && (view.scope !== 'room' || p.room === view.room));
-        found = { floors, findings: all, ...made, list: made.list.filter((p) => inScope(p) && (p.module === 'code' || view.systems.has(p.module))), design: d };
-        for (const p of found.list) for (const o of p.ops.filter((x) => x.op === 'add')) { const at = moved.get(movedKey(p, o.element.id)); if (at) Advice.place(p, o.element.id, at); }
-        drawn = null;
-        compared = null;
-        bar('', null);
-        done();
-        };
-        propose();
-      };
-      setTimeout(slice, 30);
+          const inScope = (p) => (view.scope === 'building' ? true : p.floor === host.floorId() && (view.scope !== 'room' || p.room === view.room));
+          found = { floors, ...made, note: '', list: made.list.filter((p) => inScope(p) && (p.module === 'code' || view.systems.has(p.module))), design: d };
+          for (const p of found.list) for (const o of p.ops.filter((x) => x.op === 'add')) { const at = moved.get(movedKey(p, o.element.id)); if (at) Advice.place(p, o.element.id, at); }
+          drawn = null;
+          compared = null;
+          bar('', null);
+          done();
+        },
+      });
     }
 
     function show(tab) {
@@ -238,6 +233,7 @@
               el('ul', {}, ...mine.map((r) => el('li', {}, el('div', {}, el('span', { textContent: r.title }),
                 el('small', { textContent: [r.article && `Article ${r.article}`, r.edition, r.verifiedOn && `read ${r.verifiedOn}`].filter(Boolean).join(', ') || 'No code article' }),
                 el('small', { textContent: `How it is checked: ${r.method}` }),
+                el('small', { textContent: `Automated check: ${r.coverage.toLowerCase()}` }),
                 r.applies ? el('small', { textContent: `Applies to: ${r.applies}. Exceptions: ${r.exceptions}` }) : null,
                 r.caveat ? el('small', { textContent: `Not covered: ${r.caveat}` }) : null)))));
           }).filter(Boolean));
@@ -272,20 +268,36 @@
 
     /* ---------- suggestions ---------- */
 
-    function accept(proposals, opts) {
-      const d = design();
-      let got = Advice.apply(host.floors(), proposals, d, { ...opts, evaluate: host.options() });
-      if (!got.ok && got.added && !opts.bulk && root.confirm(`This would add:\n\n${got.added.map((f) => `• ${sentence(f.text)}`).join('\n')}\n\nAccept it anyway?`)) {
-        got = Advice.apply(host.floors(), proposals, d, { ...opts, allowNew: true, evaluate: host.options() });
-      }
-      if (!got.ok) {
-        host.say(got.added ? `Nothing was changed. This would cause: ${sentence(got.added[0].text)}` : got.skipped.length && proposals.length === got.skipped.length ? 'Those need approving one at a time.' : got.reason);
-        return;
-      }
-      view.focus = '';
-      host.apply(got.floors);
-      const left = got.skipped.length ? ` ${got.skipped.length} left for you to approve one at a time.` : '';
-      host.say(`${got.applied.length === 1 ? 'Accepted' : `Accepted ${got.applied.length} suggestions`}. Undo puts it back.${left}`);
+    function accept(proposals, how) {
+      if (accepting) return;
+      const floors = host.floors(), d = design(), was = floors.map((f) => f.elements);
+      const unchanged = () => host.floors().every((f, i) => f.elements === was[i]);
+      const attempt = (more) => {
+        accepting = true;
+        bar('Adding…');
+        root.Thinker.think(jobFor(floors, d, { ...host.options(), area: host.area }, { type: 'apply', proposals, how: { ...how, ...more } }), {
+          progress: () => {},
+          failed: (error) => { accepting = false; bar('', null); console.error(error); host.say('Nothing was changed: that could not be worked out.'); },
+          done: (got) => {
+            accepting = false;
+            bar('', null);
+            if (!unchanged()) { host.say('The plan changed while that was being added, so nothing was applied.'); return; }
+            if (!got.ok && got.added && !how.bulk && !more.allowNew) {
+              if (root.confirm(`This would add:\n\n${got.added.map((f) => `• ${sentence(f.text)}`).join('\n')}\n\nAccept it anyway?`)) attempt({ allowNew: true });
+              return;
+            }
+            if (!got.ok) {
+              host.say(got.added ? `Nothing was changed. This would cause: ${sentence(got.added[0].text)}` : got.skipped.length && proposals.length === got.skipped.length ? 'Those need approving one at a time.' : got.reason);
+              return;
+            }
+            view.focus = '';
+            host.apply(got.floors);
+            const left = got.skipped.length ? ` ${got.skipped.length} left for you to approve one at a time.` : '';
+            host.say(`${got.applied.length === 1 ? 'Accepted' : `Accepted ${got.applied.length} suggestions`}. Undo puts it back.${left}`);
+          },
+        });
+      };
+      attempt({});
     }
 
     function approve(p) {
@@ -449,8 +461,13 @@
 
     /* ---------- the drawing set ---------- */
 
-    function printDrawings() {
+    async function printDrawings() {
       const d = root.Sheets.build(found.floors, { sets: [...view.sheets], usual: host.options().usual, len: host.options().len, area: host.area, prefs: prefs(), revisions: design().revisions });
+      // elevations and sections are worked out from the floors, by a module fetched only when they are asked for
+      const views = Object.keys(VIEWS).filter((id) => view.sheets.has(id));
+      if (views.length) {
+        try { d.push(...await host.elevations(found.floors, views)); } catch { host.say('The elevations could not be loaded. Check your connection and try again.'); return; }
+      }
       if (!d.length) { host.say('There is nothing to draw for the sets ticked.'); return; }
       const sheet = document.getElementById('print-sheet'), day = new Date().toLocaleDateString('en-CA');
       const table = (heads, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { textContent: h })))),
@@ -473,7 +490,7 @@
     const drawingSet = () => el('div', {},
       el('h3', { textContent: 'Drawing set' }),
       note('One sheet for each ticked set on each floor, with a legend and schedule. It draws what is on the plan now, so accept suggestions first. To keep a copy, choose “Save as PDF” in the print window.'),
-      ...Object.entries(root.Sheets.SETS).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.sheets.has(id), onchange: (e) => { view.sheets[e.target.checked ? 'add' : 'delete'](id); } }), label)),
+      ...Object.entries({ ...root.Sheets.SETS, ...VIEWS }).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.sheets.has(id), onchange: (e) => { view.sheets[e.target.checked ? 'add' : 'delete'](id); } }), label)),
       revisionList(),
       el('div', { className: 'assist-actions' }, button('Print drawings', printDrawings, { className: 'primary' })));
     function revisionList() {
@@ -509,12 +526,14 @@
 
     function comparison() {
       if (!compared) {
-        const mine = run;
-        setTimeout(() => {
-          if (mine !== run || view.tab !== 'compare') return;
-          compared = Advice.compare(found.floors, found.design, { ...options(), floors: undefined });
-          render();
-        }, 60);
+        if (comparing !== found && !accepting) {
+          const mine = run, of = (comparing = found);
+          root.Thinker.think(jobFor(found.floors, found.design, { ...options(), floors: undefined }, { type: 'compare' }), {
+            progress: () => {},
+            failed: (error) => { comparing = null; console.error(error); host.say('The three levels could not be compared for this plan.'); },
+            done: (got) => { if (mine !== run || of !== found) return; compared = got; if (view.tab === 'compare') render(); },
+          });
+        }
         return [note('Working out all three levels…')];
       }
       const rows = [['Light fittings', 'lighting'], ['Switches', 'controls'], ['Outlets', 'outlets'], ['Alarms', 'alarms'], ['Rooms well lit', 'lit'], ['Likely code problems', 'faults'], ['Lighting load (W)', 'watts'], ['Energy (kWh a year)', 'kwh'], ['Added cost, about', 'added']];
@@ -702,8 +721,8 @@
       renderSetup();
       if (view.tab) { clearTimeout(timer); timer = setTimeout(() => analyse(render), 150); }
     }
-    function open() { panel.hidden = false; renderSetup(); if (view.tab) { found = null; show(view.tab); } host.draw(); }
-    function close() { panel.hidden = true; run++; host.draw(); }
+    function open() { panel.hidden = false; root.Thinker.warm(); renderSetup(); if (view.tab) { found = null; show(view.tab); } host.draw(); }
+    function close() { panel.hidden = true; run++; root.Thinker.cancel(); host.draw(); }
 
     for (const b of panel.querySelectorAll('[data-tab]')) b.addEventListener('click', () => show(b.dataset.tab));
     for (const b of panel.querySelectorAll('[data-after]')) b.addEventListener('click', () => { view.after = b.dataset.after === 'yes'; view.focus = ''; marks(); });
