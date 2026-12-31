@@ -88,7 +88,9 @@
     // two rooms of one name are told apart
     const seen = new Map();
     for (const x of spaces) { const n = (seen.get(x.name) || 0) + 1; seen.set(x.name, n); if (n > 1) x.name = `${x.name} ${n}`; }
-    const out = { model, elements, rooms, spaces, stairs, usual, name: floors[index].name, height: model.height || 2.7 };
+    let shade = null; // the tall pieces that cast shadows, found when light is first estimated
+    const out = { model, elements, rooms, spaces, stairs, usual, name: floors[index].name, height: model.height || 2.7,
+      get shade() { return (shade = shade || Lighting.blockers(elements, out.height)); } };
     surveys.set(key, out);
     return out;
   }
@@ -105,7 +107,7 @@
       if (space.use === 'outdoor' || space.pts.length < 25) continue;
       const say = (rule, text) => out.push({ rule, text: `${space.name}: ${text}`, at: { x: at.x, y: at.y }, level: 'tip', ids: [], room: space.id });
       if (!lights.length) { say('light-none', 'no light fitting is drawn.'); continue; }
-      const low = space.zones.map((z) => ({ z, avg: Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04).avg, want: Lighting.TARGET[z.use] ?? 120 }))
+      const low = space.zones.map((z) => ({ z, avg: Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04, s.shade).avg, want: Lighting.TARGET[z.use] ?? 120 }))
         .filter((x) => x.avg < x.want * 0.6);
       if (low.length) say('light-low', `about ${Math.round(low[0].avg)} lux${space.open ? ` in the ${(Analysis.USES[low[0].z.use] || 'open').toLowerCase()} part` : ''}, under the ${low[0].want} usually wanted.`);
       if (!s.elements.some((e) => e.c && OF.controls(e) && Controls.served(e, s.rooms) === space.room) && space.ways.length) say('switch-none', 'it has lights but no switch.');
@@ -164,7 +166,7 @@
         out.watts += watts;
         out.kwh += (watts * (Lighting.HOURS[space.use] ?? 2) * 365) / 1000;
         // an open room counts once, and only if each part of it is lit
-        const lit = space.zones.every((z) => Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04).avg >= (Lighting.TARGET[z.use] ?? 120) * 0.7);
+        const lit = space.zones.every((z) => Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04, s.shade).avg >= (Lighting.TARGET[z.use] ?? 120) * 0.7);
         out.rooms += 1;
         out.lit += lit ? 1 : 0;
       }
@@ -196,7 +198,7 @@
       for (const space of s.spaces) {
         const here = s.elements.filter((e) => inSpace(s, space)(e) && !done.has(e.id)), lights = here.filter((e) => Lighting.spec(e));
         const light = space.pts.length >= 25 && space.use !== 'outdoor' ? {
-          lux: Math.round(Lighting.lux(space.pts, lights, s.height, space.pts.length * 0.04).avg),
+          lux: Math.round(Lighting.lux(space.pts, lights, s.height, space.pts.length * 0.04, s.shade).avg),
           wanted: Math.max(...space.zones.map((z) => Lighting.TARGET[z.use] ?? 120)),
         } : null;
         take(space.name, here, light);
@@ -212,7 +214,7 @@
     return s.spaces.filter((x) => x.use !== 'outdoor').flatMap((space) => {
       const lights = s.elements.filter(inSpace(s, space)).filter((e) => Lighting.spec(e));
       return space.zones.flatMap((z) => {
-        const want = Lighting.TARGET[z.use] ?? 120, { values } = Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04);
+        const want = Lighting.TARGET[z.use] ?? 120, { values } = Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04, s.shade);
         return z.pts.map((p, i) => ({ x: p.x, y: p.y, lux: values[i], want }));
       });
     });
@@ -286,14 +288,17 @@
             unsure.push(...got.confirm || []);
             if (got.target) wants.push({ zone, want: got.target });
           }
+          let clear = 0; // what tall pieces take away
           for (const { zone, want } of wants) {
-            before.push(Lighting.lux(zone.pts, have, s.height, area).avg);
-            after.push({ lux: Lighting.lux(zone.pts, [...have, ...add], s.height, area).avg, want });
+            const got = Lighting.lux(zone.pts, [...have, ...add], s.height, area, s.shade).avg;
+            before.push(Lighting.lux(zone.pts, have, s.height, area, s.shade).avg);
+            after.push({ lux: got, want });
+            clear += Lighting.lux(zone.pts, [...have, ...add], s.height, area).avg - got;
           }
           planned.push(...add);
           const avg = (list) => Math.round(list.reduce((a, b) => a + b, 0) / Math.max(1, list.length));
           push('lighting', space, add, { card: { luxBefore: avg(before), luxAfter: avg(after.map((a) => a.lux)), luxWanted: avg(after.map((a) => a.want)) },
-            assumptions: [...new Set(unsure), ...(kept ? [`Keeps ${kept} light${kept > 1 ? 's' : ''} already drawn.`] : []), `Light levels assume usual LED fittings and a ${s.height.toFixed(2)} m ceiling; they are estimates, not a photometric study.`] });
+            assumptions: [...new Set(unsure), ...(kept ? [`Keeps ${kept} light${kept > 1 ? 's' : ''} already drawn.`] : []), ...(wants.length && clear / wants.length > 12 ? [`Tall pieces shade the working height: about ${Math.round(clear / wants.length)} lux less than in an empty room.`] : []), `Light levels assume usual LED fittings and a ${s.height.toFixed(2)} m ceiling; they are estimates, not a photometric study.`] });
         }
       }
 

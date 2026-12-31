@@ -32,6 +32,9 @@
     const panel = $('assist'), setup = $('assist-setup'), results = $('assist-results'), status = $('assist-status');
     const view = { tab: '', scope: 'building', room: '', only: '', systems: new Set(SYSTEMS.filter((id) => id !== 'network')), sheets: new Set(['architectural', 'electrical', 'lighting', 'plumbing', 'lowvoltage']), after: true, light: false, focus: '', open: new Set() };
     let found = null, compared = null, run = 0, timer, drawn = null;
+    const moved = new Map(); // where suggested pieces were dragged to, kept while the plan is worked out again
+    // a suggestion's added pieces get new ids each time it is worked out, so they are known by their order
+    const movedKey = (p, id) => { const adds = (p.all || p.ops).filter((o) => o.op === 'add'), o = adds.find((x) => x.element.id === id); return `${p.key}#${o.element.item}#${adds.filter((x) => x.element.item === o.element.item).indexOf(o)}`; };
 
     const design = () => Advice.clean(host.design());
     const setDesign = (change) => { host.setDesign({ ...design(), ...change }); refresh(); };
@@ -122,6 +125,7 @@
         const made = Advice.propose(floors, step.value, d, opts);
         const inScope = (p) => (view.scope === 'building' ? true : p.floor === host.floorId() && (view.scope !== 'room' || p.room === view.room));
         found = { floors, findings: all, ...made, list: made.list.filter((p) => inScope(p) && (p.module === 'code' || view.systems.has(p.module))), design: d };
+        for (const p of found.list) for (const o of p.ops.filter((x) => x.op === 'add')) { const at = moved.get(movedKey(p, o.element.id)); if (at) Advice.place(p, o.element.id, at); }
         drawn = null;
         compared = null;
         bar('', null);
@@ -261,7 +265,8 @@
             o.need ? el('small', { className: `assist-need assist-need-${o.need.level}`, textContent: Design.NEEDS[o.need.level], title: o.need.why }) : null);
         }),
         ...[...new Map(adds.filter((o) => o.need).map((o) => [o.need.why, o.need.level]))].map(([why, level]) => note(`${Design.NEEDS[level]}: ${why}`)),
-        note('Show marks them on the plan.'));
+        note('Show marks them on the plan. Drag a marked piece there to move it before accepting.'),
+        adds.some((o) => moved.has(movedKey(p, o.element.id))) ? button('Put moved pieces back', () => { for (const o of adds) moved.delete(movedKey(p, o.element.id)); found = null; view.focus = ''; show('recommend'); }) : null);
     }
 
     function card(p) {
@@ -548,6 +553,39 @@
       ctx.restore();
     }
 
+    /* A suggested piece under the finger can be dragged before it is accepted. → { move, drop } or null */
+    function grab(world, reach) {
+      if (panel.hidden || view.tab !== 'recommend' || !view.after || !found) return null;
+      const got = preview();
+      if (!got) return null;
+      let best = null;
+      for (const o of got.ops) if (o.op === 'add' && o.element.c) { const d = Math.hypot(o.element.c.x - world.x, o.element.c.y - world.y); if (d < reach && (!best || d < best.d)) best = { d, o }; }
+      if (!best) return null;
+      const id = best.o.element.id, p = found.list.find((x) => x.ops.some((o) => o.op === 'add' && o.element.id === id));
+      if (!p) return null;
+      const usual = host.options().usual, from = { c: best.o.element.c, angle: best.o.element.angle || 0 };
+      const element = () => p.ops.find((o) => o.op === 'add' && o.element.id === id).element;
+      let went = false;
+      return {
+        move(to) {
+          went = true;
+          Advice.place(p, id, Advice.snapped(found.floors, p.floor, element(), to, usual));
+          host.draw();
+        },
+        drop(cancelled) {
+          if (!went) return;
+          if (cancelled) Advice.place(p, id, from);
+          else {
+            moved.set(movedKey(p, id), { c: element().c, angle: element().angle });
+            const wrong = Advice.illPlaced(found.floors, p.floor, element(), usual);
+            host.say(wrong ? `Moved. ${wrong}` : 'Moved. Accept it when you are happy with where it is.');
+          }
+          drawn = null;
+          host.draw();
+        },
+      };
+    }
+
     /* The whole plan with everything suggested, in 3D, with nothing accepted. */
     function see3d() {
       const go3d = () => {
@@ -578,7 +616,7 @@
 
     let seen = '';
     return {
-      open, close, paint,
+      open, close, paint, grab,
       isOpen: () => !panel.hidden,
       changed: refresh,
       // a different selection changes what "this room" and "lock" mean
