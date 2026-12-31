@@ -75,3 +75,21 @@ test('convenience outlets are offered apart, as optional, never as a code item',
   assert.ok(extra, list.map((p) => p.key).join());
   assert.strictEqual(extra.level, 'optional');
 });
+
+test('one piece of a suggestion can be left out or swapped, and taken back', () => {
+  const floors = [floor([room('Living room', 0, 0, 5, 4), door(1, 4, 1.9, 4)])];
+  const design = Advice.clean({ profile: 'premium', facts: { fuel: 'no', garage: 'no', suite: 'no' } });
+  const { list } = Advice.propose(floors, Rules.evaluate(floors, design), design, { systems: ['lighting'] });
+  const p = list.find((x) => x.module === 'lighting' && x.room), first = p.ops[0].element, total = p.ops.length;
+  assert.ok(total > 1);
+  Advice.choose(p, first.id, { skip: true });
+  assert.strictEqual(p.ops.length, total - 1);
+  Advice.choose(p, first.id, { skip: false });
+  assert.strictEqual(p.ops.length, total);
+  const other = Advice.swapsFor(first.item).find((n) => n !== first.item);
+  Advice.choose(p, first.id, { use: other });
+  assert.strictEqual(p.ops[0].element.item, other);
+  assert.strictEqual(p.ops[0].element.id, first.id);
+  const done = Advice.apply(floors, [p], design);
+  assert.ok(done.ok, `${done.reason} ${(done.added || []).map((f) => f.text).join(" ")}`);
+});

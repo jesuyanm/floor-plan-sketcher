@@ -9,6 +9,7 @@
   const Rules = need('./rules.js', 'Rules');
   const Electric = need('./electric.js', 'Electric');
   const Design = need('./design.js', 'Design');
+  const S = need('./spatial.js', 'Spatial');
   const Space = need('./space.js', 'Space');
 
   const MODULES = [['alarms', 'Smoke and CO alarms', true], ['outlets', 'Electrical outlets', true], ['lighting', 'Lighting', true], ['controls', 'Switches', true],
@@ -100,6 +101,28 @@
     upgrade.chosen = chosen;
     for (const o of ops) if (o.op === 'add' && upgrade.swaps[o.element.id]) o.element = { ...(chosen ? upgrade.swaps[o.element.id].on : upgrade.swaps[o.element.id].off), layerName: o.element.layerName };
     return upgrade;
+  }
+
+  // fittings that can stand in for one another, offered when a person wants a different one
+  const SWAPS = [['Recessed light', 'Flush mount, frosted dome, builder basic'], ['Pendant, opal globe', 'Chandelier, two lit halo rings']];
+  const swapsFor = (item) => SWAPS.find((list) => list.includes(item)) || null;
+
+  /* The pieces of one suggestion chosen one by one: `skip` leaves an added piece out, `use` puts another fitting in
+     its place. What was first suggested is kept, so either can be taken back. */
+  function choose(proposal, id, { skip, use }) {
+    proposal.all = proposal.all || proposal.ops;
+    proposal.skip = proposal.skip || new Set();
+    if (skip !== undefined) proposal.skip[skip ? 'add' : 'delete'](id);
+    if (use) {
+      proposal.all = proposal.all.map((o) => {
+        if (o.op !== 'add' || o.element.id !== id) return o;
+        const old = o.element, piece = S.make(use, old.c, { angle: old.angle || 0 });
+        const height = use === 'Recessed light' ? (old.lift || 0) + (old.item === 'Recessed light' ? 0 : 0.11) : old.item === 'Recessed light' ? old.lift - 0.11 : old.lift;
+        return { ...o, element: { ...piece, id, lift: height, ...(old.light ? { light: old.light } : {}), layerName: old.layerName } };
+      });
+    }
+    proposal.ops = proposal.all.filter((o) => !(o.op === 'add' && proposal.skip.has(o.element.id)));
+    return proposal;
   }
 
   /* Dimmers the assistant placed earlier that today's choice would not: offered back as standard switches. */
@@ -301,7 +324,9 @@
     for (const f of Rules.evaluate(floors, design, evaluate)) if (FAULTS.includes(f.result)) before.set(sign(f), (before.get(sign(f)) || 0) + 1);
     // outlets are planned after furniture, so their unverified spacing does not hold a rearrangement back
     const later = chosen.every((p) => p.module === 'space') ? ['outlet-wall', 'outlet-hall', 'outlet-counter'] : [];
-    const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !COMFORT.includes(f.rule) && !later.includes(f.rule) && !(before.get(sign(f)) > 0 && before.set(sign(f), before.get(sign(f)) - 1)));
+    // a room or door with no light is only checked once the floor has one: adding pieces cannot cause it
+    const onlyAdds = ops.every((o) => o.op === 'add'), ABSENT = ['light-required', 'light-garage', 'light-entrance'];
+    const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !COMFORT.includes(f.rule) && !(onlyAdds && ABSENT.includes(f.rule)) && !later.includes(f.rule) && !(before.get(sign(f)) > 0 && before.set(sign(f), before.get(sign(f)) - 1)));
     if (added.length && !(allowNew && !bulk)) return no('This would cause a new problem.', { added });
     return { ok: true, floors: stamp(floors, next, chosen, design), applied: chosen.map((p) => p.key), skipped, added };
   }
@@ -346,7 +371,7 @@
     return out;
   }
 
-  const Advice = { withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
+  const Advice = { choose, swapsFor, withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
   if (typeof module !== 'undefined' && module.exports) module.exports = Advice;
   else root.Advice = Advice;
 })(this);
