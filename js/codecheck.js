@@ -270,14 +270,21 @@
   }
 
   /* About the whole house: things a plan sketch cannot show, listed so they are not forgotten. */
-  function building(model, facts) {
+  function building(model, facts, zone = '7A') {
     const rooms = model.floors.flatMap((f) => f.rooms), out = [];
     if (!rooms.length) return out;
     const say = (rule, text, as = 'professional') => out.push({ rule, text, as });
     const beds = rooms.filter((r) => r.use === 'bedroom').length;
     say('smoke-wiring', 'Smoke alarms must be hard-wired with battery backup and interconnected, so one sounding sounds them all.', 'missing');
-    say('energy-windows', 'Edmonton is climate zone 7A. Windows and doors need U 1.61 or better (or Energy Rating 25); skylights U 2.75. Put the ratings in the window schedule.', 'missing');
-    say('energy-insulation', 'Zone 7A insulation, effective RSI, without and with a heat-recovery ventilator: attic 10.43 and 8.67; walls 3.08 and 2.97; foundation walls 3.46 and 2.98; floors over unheated space 5.02.', 'missing');
+    if (zone === '7A') {
+      say('energy-windows', 'For climate zone 7A: Windows and doors need U 1.61 or better (or Energy Rating 25); skylights U 2.75. Put the ratings in the window schedule.', 'missing');
+      say('energy-insulation', 'Zone 7A insulation, effective RSI, without and with a heat-recovery ventilator: attic 10.43 and 8.67; walls 3.08 and 2.97; foundation walls 3.46 and 2.98; floors over unheated space 5.02.', 'missing');
+    } else {
+      // the values for other zones are not held here: better said than borrowed from another climate
+      const where = zone ? `This house is in climate zone ${zone}, whose values are not held here` : 'Say which climate zone the house is in';
+      say('energy-windows', `${where}. Read the window and door ratings for the zone in article 9.36.2.7.`, 'missing');
+      say('energy-insulation', `${where}. Read the insulation values for the zone in articles 9.36.2.6 and 9.36.2.8.`, 'missing');
+    }
     if (beds) say('ventilation-fan', beds > 5 ? 'With more than five bedrooms the ventilation system needs a designer.' : `The house needs a main ventilation fan of at least ${FAN_L[beds - 1]} L/s (${beds} bedroom${beds === 1 ? '' : 's'}), with its own marked switch.`);
     if (facts.garage === 'yes' || rooms.some((r) => r.use === 'garage')) say('garage-separation', 'An attached garage needs an air barrier between it and the house, and 12.7 mm gypsum board or equal on its walls and ceiling.');
     if (facts.suite === 'yes') say('suite-separation', 'A secondary suite needs a fire separation from the rest of the house, its own exit and interconnected alarms throughout. Have this designed.');

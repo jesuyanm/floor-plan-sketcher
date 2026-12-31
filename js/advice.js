@@ -28,13 +28,24 @@
   const STAIR = /^(lstairs|winder)$/;
   const isBuilding = (el) => !!el && (BUILDING.includes(el.type) || STAIR.test(el.style || ''));
 
+  const ZONES = { '': 'Not known', 4: 'Zone 4', 5: 'Zone 5', 6: 'Zone 6', '7A': 'Zone 7A', '7B': 'Zone 7B', 8: 'Zone 8' };
+  const zoneOf = (design) => design.zone || (design.jurisdiction === 'edmonton' ? '7A' : '');
+
+  /* Gas and other fuels are asked apart; the checks that matter only ask whether anything burns fuel. A plan that
+     answered the one older question keeps its answer until the new ones are given. */
+  function fuels(gas, solid, fuel, garage, suite) {
+    const burns = gas === 'yes' || solid === 'yes' ? 'yes' : gas === 'no' && solid === 'no' ? 'no' : gas === 'unknown' && solid === 'unknown' ? fuel : 'unknown';
+    return { gas, solid, fuel: burns, garage, suite };
+  }
+
   /* The project's own settings for the assistant, safe to read from any file. */
   function clean(data) {
     const d = data && typeof data === 'object' ? data : {}, facts = d.facts || {};
     const answer = (v) => (v === 'yes' || v === 'no' ? v : 'unknown');
     return {
       profile: PROFILES[d.profile] ? d.profile : { code: 'budget', luxury: 'premium' }[d.profile] || 'balanced', mode: MODES[d.mode] ? d.mode : 'audit',
-      facts: { fuel: answer(facts.fuel), garage: answer(facts.garage), suite: answer(facts.suite) },
+      facts: fuels(answer(facts.gas), answer(facts.solid), answer(facts.fuel), answer(facts.garage), answer(facts.suite)),
+      zone: ZONES[d.zone] ? d.zone : '', // the climate zone, when it is not the usual one for the place
       permitDate: /^\d{4}-\d{2}-\d{2}$/.test(d.permitDate) ? d.permitDate : '',
       jurisdiction: Rules.pack.JURISDICTIONS[d.jurisdiction] ? d.jurisdiction : 'edmonton',
       lights: ['auto', 'actual'].includes(d.lights) ? d.lights : 'hybrid', // which lights the 3D view shows
@@ -73,9 +84,9 @@
     // a whole floor is written out once, however many suggestions rest on it
     const beside = [floors[i - 1], floors[i + 1]].map((f) => (f ? [f.height, f.slab || 0, written(f.elements)] : null));
     const own = here === floor.elements ? written(here) : hash(JSON.stringify(here.map(plain)));
-    return hash(JSON.stringify([floor.height, floor.slab || 0, own, beside, design.facts, design.permitDate, Rules.pack.editions,
+    return hash(JSON.stringify([floor.height, floor.slab || 0, own, beside, { fuel: design.facts.fuel, garage: design.facts.garage, suite: design.facts.suite }, design.permitDate, Rules.pack.editions,
       // added only when not the usual place, so what was accepted before is not called stale
-      ...(design.jurisdiction === 'other' ? ['other'] : [])]));
+      ...(design.jurisdiction === 'other' ? ['other'] : []), ...(design.zone ? [design.zone] : [])]));
   }
 
   /* ---------- what to suggest ---------- */
@@ -472,7 +483,7 @@
     return out;
   }
 
-  const Advice = { snapped, place, illPlaced, essentials, choose, swapsFor, withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
+  const Advice = { ZONES, zoneOf, snapped, place, illPlaced, essentials, choose, swapsFor, withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
   if (typeof module !== 'undefined' && module.exports) module.exports = Advice;
   else root.Advice = Advice;
 })(this);

@@ -73,7 +73,8 @@
       else if (rule.partial) { result = 'not-assessed'; text = `${rule.title}: ${rule.partial}`; }
       else if (lacking.length) { result = 'missing'; text = `${rule.title}: say ${lacking.map((k) => FACTS[k]).join(' and ')}.`; }
       else if (early(rule, design)) { result = 'professional'; text = `${rule.title}: the permit date is before this edition.`; }
-      else { result = standing(rule, design) === 'verified' ? 'passed' : 'meets'; text = `${rule.title}: nothing found.${rule.caveat ? ` ${rule.caveat}` : ''}`; }
+      else { result = standing(rule, design) === 'verified' ? 'passed' : 'meets';
+        text = `${rule.title}: nothing found.${rule.caveat ? ` ${rule.caveat}` : ''}${result === 'passed' && rule.coverage === 'part' ? ' Only part of the requirement is checked.' : ''}`; }
       out.push({ rule: rule.id, module: rule.module, category: CATEGORY[standing(rule, design)], result, text, at: null, floor: floor.id, room: null, ids: [], key: `${rule.id}|${floor.id}|` });
     }
     return out;
@@ -96,7 +97,7 @@
     }
     out.push(...wishes(floors, opts.preset, model.usual, opts.len || metres));
     // said once for the whole house
-    for (const w of Codecheck.building(model, design.facts)) {
+    for (const w of Codecheck.building(model, design.facts, design.zone || (design.jurisdiction === 'edmonton' || !design.jurisdiction ? '7A' : ''))) {
       const rule = byId.get(w.rule), result = early(rule, design) ? 'professional' : stated(w.as, rule, design);
       out.push({ rule: w.rule, module: rule.module, category: CATEGORY[standing(rule, design)], result, text: w.text, at: null, floor: null, room: null, ids: [], key: `${w.rule}|house` });
     }
@@ -130,22 +131,24 @@
     const clean = Pack.RULES.filter((r) => {
       const mine = findings.filter((f) => f.rule === r.id && f.result !== 'not-applicable');
       return r.status === 'verified' && mine.length && mine.every((f) => f.result === 'passed');
-    }).map((r) => ({ title: r.title, article: r.article, caveat: r.caveat || '' }));
+    }).map((r) => ({ title: r.title, article: r.article, caveat: r.caveat || (r.coverage === 'part' ? 'Only part of the requirement is checked' : '') }));
     const unchecked = [...new Set(findings.filter((f) => f.result === 'not-assessed').map((f) => f.text))];
     return { sections, clean, unchecked, editions: Pack.editions };
   }
 
   /* Every rule with where it comes from and how far it has been checked, for reading rather than for testing. */
   const STANDING = { verified: 'Read in the code', unverified: 'Not verified against the code', guideline: 'Design practice, not code', professional: 'For a professional' };
+  // reading an article is one thing; how much of it a drawing lets the app check is another
+  const COVERAGE = { measured: 'Measured on the drawing', part: 'Only part is checked', note: 'A reminder: nothing is measured' };
   function register(jurisdiction) {
     return Pack.RULES.map((r) => {
       const status = standing(r, { jurisdiction });
       return { id: r.id, module: r.module, title: r.title, status, standing: STANDING[status], edition: r.edition, article: r.article,
-        applies: r.status === 'guideline' ? '' : r.applies, exceptions: r.status === 'guideline' ? '' : r.exceptions, method: r.method, caveat: r.caveat || '', verifiedOn: status === 'verified' ? r.verifiedOn : '' };
+        coverage: COVERAGE[r.coverage], applies: r.status === 'guideline' ? '' : r.applies, exceptions: r.status === 'guideline' ? '' : r.exceptions, method: r.method, caveat: r.caveat || '', verifiedOn: status === 'verified' ? r.verifiedOn : '' };
     });
   }
 
-  const Rules = { register, STANDING, report, RESULTS, CATEGORIES, get: (id) => byId.get(id), list: () => Pack.RULES, pack: Pack, steps, evaluate, keyOf };
+  const Rules = { register, STANDING, COVERAGE, report, RESULTS, CATEGORIES, get: (id) => byId.get(id), list: () => Pack.RULES, pack: Pack, steps, evaluate, keyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(this);

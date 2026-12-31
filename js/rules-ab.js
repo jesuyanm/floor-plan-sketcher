@@ -141,6 +141,12 @@
     { name: 'City zoning, lot grading and other bylaws', inForce: '', standing: 'not-read', note: 'Nothing is checked against them.', url: '' },
   ];
 
+  /* How much of its requirement each check covers. 'measured' only where what the article limits is measured in full
+     for what is drawn; a reminder where nothing is measured; otherwise only part. */
+  const MEASURED = ['door-height', 'stair-rise', 'stair-flight'];
+  const REMINDER = ['smoke-wiring', 'garage-separation', 'suite-separation', 'limiting-distance', 'foundation', 'energy-windows', 'energy-insulation', 'ventilation-fan', 'stair-spiral', 'stair-tapered'];
+  for (const rule of RULES) rule.coverage = MEASURED.includes(rule.id) ? 'measured' : REMINDER.includes(rule.id) ? 'note' : 'part';
+
   const Pack = { id: 'ab-part9', name: 'Alberta, new Part 9 homes', editions: [NBC.edition, CEC.edition], RULES, NOT_ASSESSED, JURISDICTIONS, SOURCES, CHECKED };
   if (typeof module !== 'undefined' && module.exports) module.exports = Pack;
   else root.RulesAB = Pack;

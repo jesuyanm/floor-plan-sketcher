@@ -70,10 +70,12 @@
       const answers = { unknown: 'Not known', yes: 'Yes', no: 'No' };
       const fact = (key, label) => field(label, select(d.facts[key], answers, (v) => setDesign({ facts: { ...d.facts, [key]: v } })));
       const unanswered = d.facts.fuel === 'unknown' || d.facts.garage === 'unknown';
+      const zoned = d.zone || d.jurisdiction !== 'edmonton';
       parts.push(el('details', { open: unanswered }, el('summary', { textContent: 'About this house' }),
         field('Where the house is', select(d.jurisdiction, Rules.pack.JURISDICTIONS, (jurisdiction) => setDesign({ jurisdiction }))),
         d.jurisdiction === 'other' ? note('The code rules here are Alberta’s. Elsewhere they are shown as guidance only.') : null,
-        fact('fuel', 'Fuel-burning equipment (gas or wood)'), fact('garage', 'Attached garage'), fact('suite', 'Separate suite'),
+        field('Climate zone', select(d.zone, zoned ? Advice.ZONES : { ...Advice.ZONES, '': 'Zone 7A (usual for Edmonton)' }, (zone) => setDesign({ zone }))),
+        fact('gas', 'Gas appliances'), fact('solid', 'Other fuel-burning appliances (wood, oil, pellet)'), fact('garage', 'Attached garage'), fact('suite', 'Separate suite'),
         field('Building permit date', el('input', { type: 'date', value: d.permitDate, onchange: (e) => setDesign({ permitDate: e.target.value }) })),
         unanswered ? note('Carbon monoxide alarms cannot be planned until the first two are answered.') : null));
       parts.push(el('details', { open: view.open.has('systems'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('systems') },
@@ -229,6 +231,7 @@
               el('ul', {}, ...mine.map((r) => el('li', {}, el('div', {}, el('span', { textContent: r.title }),
                 el('small', { textContent: [r.article && `Article ${r.article}`, r.edition, r.verifiedOn && `read ${r.verifiedOn}`].filter(Boolean).join(', ') || 'No code article' }),
                 el('small', { textContent: `How it is checked: ${r.method}` }),
+                el('small', { textContent: `Automated check: ${r.coverage.toLowerCase()}` }),
                 r.applies ? el('small', { textContent: `Applies to: ${r.applies}. Exceptions: ${r.exceptions}` }) : null,
                 r.caveat ? el('small', { textContent: `Not covered: ${r.caveat}` }) : null)))));
           }).filter(Boolean));
