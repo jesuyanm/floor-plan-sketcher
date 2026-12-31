@@ -211,7 +211,13 @@ def meter():
     return kept.mean(axis=0), float(np.median(brightness))
 
 
-light, middle = meter()
+calibrate = opt.get('calibrate') == '1'  # plain white light from all round, so colours can be read back and compared
+if calibrate:
+    for link in list(background.inputs['Color'].links):
+        tree.links.remove(link)
+    background.inputs['Color'].default_value = (1, 1, 1, 1)
+    background.inputs['Strength'].default_value = 1.0
+light, middle = (np.ones(3), 1.0) if calibrate else meter()
 spent['meter'] = time.time() - started
 neutral = (float(light @ LUMA) / np.maximum(light, 1e-6)) ** photo['whiteAdapt']  # part way: lamplight stays a little warm
 for data in lamps:
@@ -221,7 +227,7 @@ for bsdf in glowers:  # light the surfaces give out is balanced with the rest
     into = bsdf.inputs['Emission Color']
     if not into.links:
         into.default_value = tuple(float(v * k) for v, k in zip(into.default_value[:3], neutral)) + (1,)
-exposure = photo['key'] * float(opt.get('brighten', 1)) / max(middle, 1e-4)
+exposure = 1.0 if calibrate else photo['key'] * float(opt.get('brighten', 1)) / max(middle, 1e-4)
 
 # ---------- the picture ----------
 layer = scene.view_layers[0]
@@ -238,6 +244,8 @@ cy.use_denoising, cy.denoiser = True, 'OPENIMAGEDENOISE'
 cy.denoising_input_passes, cy.denoising_prefilter = 'RGB_ALBEDO_NORMAL', 'ACCURATE'
 scene.render.filepath = out
 scene.view_settings.look = photo['look']
+if calibrate:  # the plain sRGB curve: what is measured is the surface, not the film
+    scene.view_settings.view_transform, scene.view_settings.look = 'Standard', 'None'
 scene.view_settings.exposure = math.log2(exposure)
 spent['setup'] = time.time() - started
 reached = [0]
