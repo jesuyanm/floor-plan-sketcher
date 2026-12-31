@@ -48,6 +48,38 @@
    ]
   },
   {
+   "id": "assets/pbr/floor_herringbone",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven oak_veneer_05",
+   "author": "Poly Haven",
+   "evidence": "tools/make_surfaces.py",
+   "files": [
+    "assets/pbr/floor_herringbone/color.jpg",
+    "assets/pbr/floor_herringbone/normal.jpg",
+    "assets/pbr/floor_herringbone/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/floor_planks",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven oak_veneer_05",
+   "author": "Poly Haven",
+   "evidence": "tools/make_surfaces.py",
+   "files": [
+    "assets/pbr/floor_planks/color.jpg",
+    "assets/pbr/floor_planks/normal.jpg",
+    "assets/pbr/floor_planks/rough.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/foliage",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -126,6 +158,22 @@
    ]
   },
   {
+   "id": "assets/pbr/quartz",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "ambientCG Marble001",
+   "author": "ambientCG",
+   "evidence": "tools/make_surfaces.py",
+   "files": [
+    "assets/pbr/quartz/color.jpg",
+    "assets/pbr/quartz/normal.jpg",
+    "assets/pbr/quartz/rough.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/roof",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -155,6 +203,22 @@
     "assets/pbr/siding/color.jpg",
     "assets/pbr/siding/normal.jpg",
     "assets/pbr/siding/rough.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/veneer",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven oak_veneer_05",
+   "author": "Poly Haven",
+   "evidence": "tools/make_surfaces.py",
+   "files": [
+    "assets/pbr/veneer/color.jpg",
+    "assets/pbr/veneer/normal.jpg",
+    "assets/pbr/veneer/rough.jpg"
    ]
   },
   {

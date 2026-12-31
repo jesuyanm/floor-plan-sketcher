@@ -110,12 +110,95 @@
     return moved;
   }
 
+  /* Grain and boards. Triangles that share a whole edge and face the same way are one flat face of one part; the
+     grain runs along that face's longest edge, so a door's stile is grained upright and its rail across, a sloping
+     handrail along its slope, and each part takes its own place on the veneer. Rewrites the uvs. */
+  function grain(g, tile) {
+    const p = g.positions, count = p.length / 9, parent = Int32Array.from({ length: count }, (_, i) => i), edges = new Map(), faces = [];
+    const root_ = (i) => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+    const key = (i) => `${Math.round(p[i] * 5000)},${Math.round(p[i + 1] * 5000)},${Math.round(p[i + 2] * 5000)}`;
+    for (let t = 0; t < count; t++) {
+      const i = t * 9, ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+      const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], long = Math.hypot(...n) || 1;
+      faces.push(n.map((x) => x / long));
+      const corners = [key(i), key(i + 3), key(i + 6)];
+      for (let k = 0; k < 3; k++) {
+        const a = corners[k], b = corners[(k + 1) % 3], edge = a < b ? `${a}|${b}` : `${b}|${a}`, other = edges.get(edge);
+        if (other === undefined) edges.set(edge, t);
+        else if (faces[t][0] * faces[other][0] + faces[t][1] * faces[other][1] + faces[t][2] * faces[other][2] > 0.999) parent[root_(t)] = root_(other);
+      }
+    }
+    // the longest edge of each face gives its direction
+    const along = new Map();
+    for (let t = 0; t < count; t++) {
+      const face = root_(t), i = t * 9;
+      for (const [a, b] of [[0, 3], [3, 6], [6, 0]]) {
+        const d = [p[i + b] - p[i + a], p[i + b + 1] - p[i + a + 1], p[i + b + 2] - p[i + a + 2]], long = Math.hypot(...d);
+        // a two-triangle face's longest edge is its diagonal: take the longer of the sides instead
+        const side = d.filter((x) => Math.abs(x) > long * 0.02).length === 1;
+        const score = long * (side ? 4 : 1);
+        if (long > 1e-6 && (!along.has(face) || score > along.get(face).score)) along.set(face, { score, d: d.map((x) => x / long) });
+      }
+    }
+    for (let t = 0; t < count; t++) {
+      const face = root_(t), n = faces[face];
+      let { d } = along.get(face) || { d: [1, 0, 0] };
+      if (d[1] < -1e-6 || (Math.abs(d[1]) <= 1e-6 && d[0] + d[2] * 0.001 < 0)) d = d.map((x) => -x);
+      const c = [n[1] * d[2] - n[2] * d[1], n[2] * d[0] - n[0] * d[2], n[0] * d[1] - n[1] * d[0]];
+      const s = Math.abs(Math.sin(face * 12.9898) * 43758.5453), shift = [s % 1, (s * 37) % 1];
+      for (let k = 0; k < 3; k++) {
+        const i = t * 9 + k * 3, at = [p[i], p[i + 1], p[i + 2]];
+        g.uvs[t * 6 + k * 2] = (at[0] * d[0] + at[1] * d[1] + at[2] * d[2]) / tile + shift[0];
+        g.uvs[t * 6 + k * 2 + 1] = (at[0] * c[0] + at[1] * c[1] + at[2] * c[2]) / tile + shift[1];
+      }
+    }
+  }
+
+  /* Where a lamp's shade or globes can be: about the fitting it came from, if it came from one. The view has no
+     word for "this part glows", so small, pale, finely made parts close to a fitting's bulb are taken to be it. */
+  function shadeSpots(lamps) {
+    return lamps.filter((l) => l[3] >= 0.99 && l.from && l.from.type !== 'room').map((l) => ({
+      at: l, reach: Math.max(l.from.w || 0.4, l.from.h || 0.4) / 2 + 0.08, tall: 0.45,
+      kelvin: ((l.from.light || {}).kelvin) || FIXTURES[typeOf(l.from)].kelvin,
+    }));
+  }
+  const PALE = [0, 5, 7, 23]; // the view's numbers for paint, fabric, glaze and soft fabric
+  const SHADE_CDM2 = 420; // how bright an opal globe or a lit fabric shade is
+
+  /* A material that gives out light of its own. `cdm2` is its brightness. */
+  function glowing(materials, groups, known, name, kelvin, cdm2, roughness) {
+    let at = known.get(name);
+    if (at === undefined) {
+      at = materials.length;
+      known.set(name, at);
+      const colour = colourOf(kelvin), most = Math.max(...colour);
+      materials.push({ name, texture: null, tile: 1, turn: 0, roughness, metalness: 0, ior: 1.45, transmission: 0, thin: false, cutout: false, bevel: 0, bump: 0, grain: false, sheen: 0,
+        emission: (cdm2 / 683) * most, emissive: colour.map((v) => v / most) });
+      groups.push({ material: at, positions: [], normals: [], uvs: [], colours: [] });
+    }
+    return groups[at];
+  }
+
+  /* The trim and lens of each recessed light, so that the ceiling shows where its light comes from. */
+  function fittings(lamps, materials, groups, known) {
+    for (const l of lamps) {
+      if (l.type !== 'downlight') continue;
+      const lens = glowing(materials, groups, known, `lamp.lens.${l.kelvin}`, l.kelvin, 2500, 0.3), [x, y, z] = l.position, n = 20;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 2 * Math.PI, b = ((i + 1) / n) * 2 * Math.PI, r = 0.047;
+        lens.positions.push(x, y + 0.006, z, x + r * Math.cos(a), y + 0.006, z + r * Math.sin(a), x + r * Math.cos(b), y + 0.006, z + r * Math.sin(b));
+        for (let k = 0; k < 3; k++) { lens.normals.push(0, -1, 0); lens.colours.push(1, 1, 1); lens.uvs.push(0, 0); }
+      }
+    }
+  }
+
   /* `shot` is what the view hands the tracer: { lists, lamps, eye, right, up, back, fov }.
      `under` are the under-cabinet strips, which the view does not draw. */
   function from(shot, { under = [], width = 1920, height = 1080, exposure = 1, hdri = null, reach = 200, ground = null } = {}) {
     const { tri, rest, count } = Ray.gather(shot.lists, shot.eye, reach, true);
     const materials = [], known = new Map(), shades = new Map(), groups = [];
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    const lit = shadeSpots(shot.lamps || []);
     for (let n = 0; n < count; n++) {
       const t = n * 9, r = n * 13, packed = rest[r + 12], stuff = packed % 64, metal = Math.floor(packed / 128); // 64 marks what stands outdoors
       // one material for each kind of surface; its colour is a tint carried by the corners
@@ -130,12 +213,19 @@
         materials.push(material);
         groups.push({ material: at, positions: [], normals: [], uvs: [], colours: [] });
       }
-      const g = groups[at], p = [0, 1, 2].map((c) => [tri[t + c * 3], tri[t + c * 3 + 1], tri[t + c * 3 + 2]]);
+      let g = groups[at];
+      const p = [0, 1, 2].map((c) => [tri[t + c * 3], tri[t + c * 3 + 1], tri[t + c * 3 + 2]]);
       const u = [0, 1, 2].map((k) => p[1][k] - p[0][k]), v = [0, 1, 2].map((k) => p[2][k] - p[0][k]);
       let flat = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       const long = Math.hypot(...flat);
       if (long < 1e-12) continue; // no area
       flat = flat.map((x) => x / long);
+      let painted = shade.factor;
+      if (lit.length && long < 0.01 && PALE.includes(stuff) && !metal && (rest[r + 9] + rest[r + 10] + rest[r + 11]) / 3 > 0.8) {
+        const mid = [0, 1, 2].map((c) => (p[0][c] + p[1][c] + p[2][c]) / 3);
+        const near = lit.find((s) => Math.hypot(mid[0] - s.at[0], mid[2] - s.at[2]) < s.reach && Math.abs(mid[1] - s.at[1]) < s.tall);
+        if (near) { g = glowing(materials, groups, known, `lamp.shade.${near.kelvin}`, near.kelvin, SHADE_CDM2, 0.35); at = g.material; painted = [0.85, 0.83, 0.8]; }
+      }
       const card = materials[at].cutout; // its "normals" are where it falls on the foliage picture
       const a = flat.map(Math.abs), axis = a[1] >= a[0] && a[1] >= a[2] ? 1 : a[0] >= a[2] ? 0 : 2;
       // The view draws both sides of everything, so a corner's winding may disagree with its normal. Renderers
@@ -147,7 +237,7 @@
         let normal = [rest[r + c * 3], rest[r + c * 3 + 1], rest[r + c * 3 + 2]];
         if (card || !smooth || Math.hypot(...normal) < 0.5) normal = flat;
         g.positions.push(...p[c]);
-        g.colours.push(...shade.factor);
+        g.colours.push(...painted);
         g.normals.push(...normal.map((x) => x / (Math.hypot(...normal) || 1)));
         // metres along the face, seen square on, with up staying up on walls
         if (card) g.uvs.push(rest[r + c * 3], rest[r + c * 3 + 1] * 2); // the cut-out picture is the atlas's top half
@@ -158,7 +248,22 @@
         for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], p[c][k]); max[k] = Math.max(max[k], p[c][k]); }
       }
     }
+    const lights = [...(shot.lamps || []).map((l) => light(l, false)), ...under.map((l) => light(l, true))];
+    fittings(lights, materials, groups, known);
     separate(groups.filter((g) => !materials[g.material].cutout));
+    // boards run the long way of the house; some patterns are laid at an angle to it
+    const lengthways = max[2] - min[2] > max[0] - min[0] ? 90 : 0;
+    for (const g of groups) {
+      const m = materials[g.material];
+      if (m.grain) grain(g, m.tile);
+      else if (m.name.startsWith('floor.')) {
+        const a = ((m.turn + lengthways) * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+        for (let i = 0; i < g.uvs.length; i += 2) {
+          const u = g.uvs[i], v = g.uvs[i + 1];
+          g.uvs[i] = u * cos - v * sin; g.uvs[i + 1] = u * sin + v * cos;
+        }
+      }
+    }
     /* The land beyond what is modelled: one wide sheet, just under it. `ground` is { colour, stuff, y }. */
     if (ground) {
       const shade = Mat.describe(ground.stuff % 64, 0, ground.colour), { colour: _, factor, ...material } = shade;
@@ -173,7 +278,7 @@
     const meshes = groups.filter((g) => g.positions.length).map((g) => ({ material: g.material, positions: new Float32Array(g.positions), normals: new Float32Array(g.normals), uvs: new Float32Array(g.uvs), colours: new Float32Array(g.colours) }));
     return {
       materials, meshes, bounds: { min, max },
-      lights: [...(shot.lamps || []).map((l) => light(l, false)), ...under.map((l) => light(l, true))],
+      lights,
       camera: { position: [...shot.eye], right: [...shot.right], up: [...shot.up], back: [...shot.back], fovY: 2 * (shot.fov || 0.35), width, height, exposure },
       environment: { hdri, intensity: 1, rotation: 0 },
     };
@@ -215,14 +320,14 @@
       const out = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: m.metalness, roughnessFactor: m.roughness }, doubleSided: true };
       const colour = set && textures(set, 'color'), normal = set && textures(set, 'normal'), rough = set && textures(set, 'rough');
       if (colour) out.pbrMetallicRoughness.baseColorTexture = picture(colour);
-      if (normal) out.normalTexture = picture(normal);
+      if (normal) out.normalTexture = { ...picture(normal), scale: m.bump };
       if (rough) { out.pbrMetallicRoughness.metallicRoughnessTexture = picture(rough); out.pbrMetallicRoughness.roughnessFactor = 1; }
       if (m.cutout) { out.alphaMode = 'MASK'; out.alphaCutoff = 0.5; }
       if (m.transmission) {
         out.extensions = { KHR_materials_transmission: { transmissionFactor: m.transmission }, KHR_materials_ior: { ior: m.ior } };
         uses('KHR_materials_transmission'); uses('KHR_materials_ior');
       }
-      if (m.emission) { out.emissiveFactor = [1, 0.62, 0.28]; out.extensions = { KHR_materials_emissive_strength: { emissiveStrength: m.emission } }; uses('KHR_materials_emissive_strength'); }
+      if (m.emission) { out.emissiveFactor = m.emissive || [1, 0.62, 0.28]; out.extensions = { KHR_materials_emissive_strength: { emissiveStrength: m.emission } }; uses('KHR_materials_emissive_strength'); }
       json.materials.push(out);
     }
     for (const g of scene.meshes) {
@@ -248,7 +353,7 @@
   /* everything but the geometry, which the glTF holds */
   const sidecar = (scene) => ({ camera: scene.camera, lights: scene.lights, environment: scene.environment, bounds: scene.bounds, materials: scene.materials });
 
-  const RenderScene = { from, glb, sidecar, separate, colourOf, FIXTURES };
+  const RenderScene = { from, glb, sidecar, separate, grain, colourOf, FIXTURES };
   if (node) module.exports = RenderScene;
   else root.RenderScene = RenderScene;
 })(this);

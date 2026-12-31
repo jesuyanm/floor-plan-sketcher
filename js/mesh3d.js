@@ -40,9 +40,12 @@
     [C.rug]: 'rug', '#7a5a43': 'grain', [C.grey]: 'stone', [C.ground]: 'slab', [C.marble]: 'veined', [C.brass]: 'metal', '#ae916d': 'grain', [C.leather]: 'leather', [C.charcoal]: 'motif', [C.moss]: 'wave',
   };
   const matName = (hex) => MAT_OF[String(hex).toLowerCase()];
+  // a darker or lighter cut of a wood colour is still wood: the sunk panel of a door, the underside of a rail
+  const WOODS = [C.wood, C.darkwood, '#7a5a43', '#ae916d'];
+  const cutOfWood = (hex) => (/^#[0-9a-f]{6}$/i.test(hex) && WOODS.some((w) => shadeOf(String(hex).toLowerCase(), w)) ? 'grain' : undefined);
   // the ground, roofs and walls outdoors, each with a texture of its own
   Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40, bark: 41, card: 42, window: 43, plaster: 44, flame: 45 });
-  const matId = (hex, name) => MATERIAL[name || MAT_OF[String(hex).toLowerCase()] || 'plain'] || 0;
+  const matId = (hex, name) => MATERIAL[name || matName(hex) || cutOfWood(hex) || 'plain'] || 0;
 
   /* ---------- the colour areas of a piece ---------- */
   /* Every colour a piece is drawn in is one of its areas: its frame, its cushions, its legs, its handles. A drawing

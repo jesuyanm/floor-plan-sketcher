@@ -38,5 +38,35 @@
  "foliage": {
   "id": "LeafSet014, LeafSet019",
   "average": "#808080"
+ },
+ "veneer": {
+  "id": "oak_veneer_05",
+  "source": "Poly Haven oak_veneer_05",
+  "author": "Poly Haven",
+  "evidence": "tools/make_surfaces.py",
+  "metres": 1.0,
+  "average": "#a98a71"
+ },
+ "floor_planks": {
+  "id": "oak_veneer_05",
+  "source": "Poly Haven oak_veneer_05",
+  "author": "Poly Haven",
+  "evidence": "tools/make_surfaces.py",
+  "metres": 4.0,
+  "average": "#a5886f"
+ },
+ "floor_herringbone": {
+  "id": "oak_veneer_05",
+  "source": "Poly Haven oak_veneer_05",
+  "author": "Poly Haven",
+  "evidence": "tools/make_surfaces.py",
+  "metres": 2.16,
+  "average": "#a78970"
+ },
+ "quartz": {
+  "id": "Marble001",
+  "evidence": "tools/make_surfaces.py",
+  "metres": 1.8,
+  "average": "#e0ddd7"
  }
 }

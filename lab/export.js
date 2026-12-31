@@ -1,13 +1,15 @@
-/* Exports the two comparison views of a saved plan to lab/out, and renders each with the app's own tracer.
-   Run:  node lab/export.js <saved plan.json> [seconds for the tracer]
-   The plan is only read. */
+/* Exports views of a saved plan to lab/out, and can render each with the app's own tracer.
+   Run:  node lab/export.js <saved plan.json> [seconds for the tracer, 0 for none] [cameras.json]
+   Without cameras, the two comparison views (kitchen, outside) are worked out from the plan. A camera is
+   { name, level, x, z, height, toward: [x, z], pitch, fovY }. The plan is only read. */
 const fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
 const gpu = process.env.GPU || 'nvidia';
 const cardMemory = () => { try { return Number(execFileSync('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits']).toString().trim()); } catch { return 0; } };
 const serve = require('./serve.js'), browser = require('./browser.js');
 const OUT = path.join(__dirname, 'out');
-const [planFile, seconds = '0'] = process.argv.slice(2);
+const [planFile, seconds = '0', cameraFile] = process.argv.slice(2);
+const cameras = cameraFile ? JSON.parse(fs.readFileSync(cameraFile, 'utf8')) : [{ name: 'kitchen' }, { name: 'outside' }];
 
 (async () => {
   let plan = JSON.parse(fs.readFileSync(planFile, 'utf8'));
@@ -25,7 +27,7 @@ const [planFile, seconds = '0'] = process.argv.slice(2);
   await page.exposeFunction('__save', (name, base64) => fs.writeFileSync(path.join(OUT, name), Buffer.from(base64, 'base64')));
   const chip = await browser.chip(page, 'webgl');
   console.log('chip', chip);
-  const lines = await page.evaluate(async ({ s, limit, gpu, chip }) => {
+  const lines = await page.evaluate(async ({ s, limit, gpu, chip, cameras }) => {
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     const floors = s.floors.map((f) => (f.id === s.floor ? { ...f, elements: s.elements } : f))
       .map((f) => ({ ...f, elements: (f.elements || []).filter((e) => e.item !== 'Toddler').map((e) => (e.type === 'room' && e.ceiling === 'none' ? { ...e, ceiling: undefined } : e)) }));
@@ -44,10 +46,15 @@ const [planFile, seconds = '0'] = process.argv.slice(2);
       return Array.from({ length: count }, (_, i) => { const a = ((i + 0.5) / count - 0.5) * el.w; return [el.c.x + Math.cos(turn) * a, off.low - 0.04, el.c.y + Math.sin(turn) * a, 0.22]; });
     });
     const lines = [];
-    for (const name of ['kitchen', 'outside']) {
-      const mesh = window.Mesh3D.stack(floors, { current: level.id, show: name === 'kitchen' ? 'up' : 'all', usual: s.wallThickness, peek: true, site: 'street:summer' });
+    for (const cam of cameras) {
+      const name = cam.name, inside = name !== 'outside';
+      const mesh = window.Mesh3D.stack(floors, { current: level.id, show: inside ? 'up' : 'all', usual: s.wallThickness, peek: true, site: 'street:summer' });
       view.show(mesh); view.paintNow();
-      if (name === 'kitchen') {
+      if (cam.toward) {
+        view.ceilings('inside');
+        view.stand(cam.height, { x: cam.x, z: cam.z, yaw: Math.atan2(-(cam.toward[0] - cam.x), -(cam.toward[1] - cam.z)) });
+        view.eye.pitch = cam.pitch || 0;
+      } else if (inside) {
         view.ceilings('inside');
         const area = (p) => Math.abs(p.reduce((t, q, i) => t + q.x * p[(i + 1) % p.length].y - p[(i + 1) % p.length].x * q.y, 0));
         const room = level.elements.filter((e) => e.type === 'room' && !e.zone).sort((a, b) => area(b.pts) - area(a.pts))[0];
@@ -65,6 +72,7 @@ const [planFile, seconds = '0'] = process.argv.slice(2);
       }
       view.paintNow(); view.paintNow();
       const shot = view.shot();
+      if (cam.fovY) shot.fov = (cam.fovY * Math.PI) / 360;
       let t = performance.now();
       const ground = mesh.land ? { colour: mesh.land, stuff: mesh.landStuff - 1, y: Math.min(-0.03, mesh.min[1] - 0.7) } : null;
       const scene = window.RenderScene.from(shot, { under: under(), width: 1920, height: 1080, ground });
@@ -94,7 +102,7 @@ const [planFile, seconds = '0'] = process.argv.slice(2);
       }
     }
     return lines;
-  }, { s: plan, limit: Number(seconds), gpu, chip });
+  }, { s: plan, limit: Number(seconds), gpu, chip, cameras });
   clearInterval(watch);
   console.log(lines.join('\n'));
   if (gpu === 'nvidia') console.log('graphics memory', Math.max(0, peak - before), 'MB');

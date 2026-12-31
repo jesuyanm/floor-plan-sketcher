@@ -71,7 +71,22 @@ test('every surface has a named material, and UVs measured in metres', () => {
   }
   const oak = scene.meshes.find((g) => scene.materials[g.material].name === 'floor.oak');
   const tile = scene.materials[oak.material].tile;
-  for (let i = 0; i < oak.positions.length / 3; i++) if (Math.abs(oak.normals[i * 3 + 1]) > 0.9) assert.ok(Math.abs(oak.uvs[i * 2] * tile - oak.positions[i * 3]) < 1e-3);
+  // boards may be turned to run the long way of the house, but a metre of floor stays a metre of boards
+  for (let i = 0; i < oak.positions.length / 3; i += 3) {
+    if (Math.abs(oak.normals[i * 3 + 1]) < 0.9) continue;
+    const p = (k) => [oak.positions[(i + k) * 3], oak.positions[(i + k) * 3 + 2]], t = (k) => [oak.uvs[(i + k) * 2] * tile, oak.uvs[(i + k) * 2 + 1] * tile];
+    const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    assert.ok(Math.abs(far(p(0), p(1)) - far(t(0), t(1))) < 1e-3 && Math.abs(far(p(1), p(2)) - far(t(1), t(2))) < 1e-3);
+  }
+});
+
+test('grain runs along the longer edge of each face, upright on a stile and across on a rail', () => {
+  // two faces of one wall plane: a tall narrow one and a wide low one
+  const face = (x, y, w, h) => [x, y, 0, x + w, y, 0, x + w, y + h, 0, x, y, 0, x + w, y + h, 0, x, y + h, 0];
+  const g = { positions: [...face(0, 0, 0.06, 1), ...face(1, 0, 1, 0.06)], uvs: new Array(24).fill(0) };
+  RenderScene.grain(g, 1);
+  const spread = (from, axis) => Math.max(...[0, 1, 2, 3, 4, 5].map((k) => g.uvs[from + k * 2 + axis])) - Math.min(...[0, 1, 2, 3, 4, 5].map((k) => g.uvs[from + k * 2 + axis]));
+  assert.ok(Math.abs(spread(0, 0) - 1) < 1e-9 && Math.abs(spread(12, 0) - 1) < 1e-9); // u, the grain, is the long side
 });
 
 test('every triangle is wound to agree with its normals', () => {
