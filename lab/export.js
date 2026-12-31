@@ -1,7 +1,7 @@
 /* Exports views of a saved plan to lab/out, and can render each with the app's own tracer.
    Run:  node lab/export.js <saved plan.json> [seconds for the tracer, 0 for none] [cameras.json]
    Without cameras, the two comparison views (kitchen, outside) are worked out from the plan. A camera is
-   { name, level, x, z, height, toward: [x, z], pitch, fovY }. The plan is only read. */
+   { name, level, x, z, height, toward: [x, z], pitch, fovY, site, open (keeps a room without a ceiling so) }. The plan is only read. */
 const fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
 const gpu = process.env.GPU || 'nvidia';
@@ -30,7 +30,7 @@ const cameras = cameraFile ? JSON.parse(fs.readFileSync(cameraFile, 'utf8')) : [
   const lines = await page.evaluate(async ({ s, limit, gpu, chip, cameras }) => {
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     const floors = s.floors.map((f) => (f.id === s.floor ? { ...f, elements: s.elements } : f))
-      .map((f) => ({ ...f, elements: (f.elements || []).filter((e) => e.item !== 'Toddler').map((e) => (e.type === 'room' && e.ceiling === 'none' ? { ...e, ceiling: undefined } : e)) }));
+      .map((f) => ({ ...f, elements: (f.elements || []).filter((e) => e.item !== 'Toddler').map((e) => (e.type === 'room' && e.ceiling === 'none' && !cameras.some((c) => c.open) ? { ...e, ceiling: undefined } : e)) }));
     await Promise.all([...new Set(floors.flatMap((f) => f.elements).map((e) => e.model).filter(Boolean))].map((m) => window.Models.ensure(m).catch(() => null)));
     const canvas = document.body.appendChild(document.createElement('canvas'));
     canvas.style.cssText = 'position:fixed;left:-3000px;top:0;width:960px;height:540px';
@@ -48,7 +48,7 @@ const cameras = cameraFile ? JSON.parse(fs.readFileSync(cameraFile, 'utf8')) : [
     const lines = [];
     for (const cam of cameras) {
       const name = cam.name, inside = name !== 'outside';
-      const mesh = window.Mesh3D.stack(floors, { current: level.id, show: inside ? 'up' : 'all', usual: s.wallThickness, peek: true, site: 'street:summer' });
+      const mesh = window.Mesh3D.stack(floors, { current: level.id, show: inside ? 'up' : 'all', usual: s.wallThickness, peek: true, site: cam.site || 'street:summer' });
       view.show(mesh); view.paintNow();
       if (cam.toward) {
         view.ceilings('inside');
