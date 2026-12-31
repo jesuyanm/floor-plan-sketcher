@@ -338,6 +338,12 @@
 
     function render() {
       if (!found) return;
+      // an empty plan must not read as a house with nothing wrong
+      if (!found.floors.some((f) => f.elements.some((e) => e.type === 'room'))) {
+        results.replaceChildren(el('p', { textContent: 'Draw at least one room first, or open your saved plan. Nothing has been checked.' }));
+        marks();
+        return;
+      }
       const top = results.parentElement.scrollTop;
       results.replaceChildren(...(view.tab === 'analyze' ? overview() : view.tab === 'recommend' ? recommend() : view.tab === 'compare' ? comparison() : review()));
       results.parentElement.scrollTop = top;
