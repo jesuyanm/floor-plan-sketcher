@@ -1,0 +1,72 @@
+# Product principles and long-term capabilities
+
+Permanent requirements, with [PERFORMANCE.md](PERFORMANCE.md). They bind every session and every feature. The order of
+work is in [ROADMAP.md](ROADMAP.md).
+
+## 1. AI is optional
+
+The core design software never depends on an AI service or subscription. Drawing, customising, visualising,
+rendering, measuring, estimating and exporting all work with AI off or unreachable.
+
+- One project format for every way of starting: blank drawing, house templates, rule-based layouts and, later,
+  natural-language generation. Whatever made it, it is edited by hand like any other.
+- Geometry, spatial calculations, building rules, quantities, costs and rendering are deterministic code, kept apart
+  from any AI service.
+- AI may interpret a request, suggest alternatives and call the same validated design operations a person's action
+  calls. It is never the only source of architectural data or of a calculation.
+- AI features are separate modules that can be configured and switched off on their own.
+
+Today: handwriting, shape and symbol recognition run on the device. An AI service is asked only for a second opinion
+on an uncertain stroke and to name a photographed object; it is on unless switched off in Options.
+
+## 2. Ease of use
+
+The depth of professional software with the feel of sketching a house on paper.
+
+- Handwriting, sketch and symbol recognition and writing a word to place an object are core features. Grow them
+  locally: more handwriting styles, synonyms, architectural and furniture words, abbreviations and measurements.
+- Short commands where practical: “36-inch door”, “king bed”, “8 by 4 foot island”, “double vanity”, “10-foot
+  ceiling”, mapped to configurable native asset families and validated operations.
+- Use context: nearby walls, the room, free space, the selection.
+- When unsure, show a preview or a few likely readings. Never discard a sketch or change something unasked. Undo,
+  correction and a manual way always exist.
+- Progressive disclosure: drawing, selecting, building, furnishing and viewing are easy to find; advanced controls
+  appear where they apply. No CAD or BIM words needed for ordinary tasks. New features must not crowd the screen.
+- Touch, Apple Pencil, mouse and keyboard; searchable tools; accessible controls; the same gestures everywhere.
+- **The newcomer test**, repeated regularly: without help, draw a room, add a door and windows, furnish it, change
+  its size and materials, and make a render. Record the time and where it stuck. Automated runs do not replace a
+  person trying it.
+
+## 3. Long-term capabilities (phased; finish and settle what exists first)
+
+### House generation
+Describe storeys, bedrooms, bathrooms, sizes, layout, style, accessibility, budget, lot, garage, landscaping, pool.
+Get several editable starting points weighing space, circulation, clearances, structural sense, daylight, plumbing
+organisation, cost and verified constraints. Hard requirements are told apart from preferences; conflicts and
+impossibilities are explained, never dropped silently. Nothing generated is called certified or permit-ready.
+
+### Site and place
+Address, coordinates, a parcel picked on a map, an imported survey or a drawn boundary. Where reliable and properly
+licensed data exists: lot lines, zoning, elevation and terrain, roads, orientation, neighbours and constraints.
+Placement, setbacks, height, coverage, easements, drives, garages, accessory buildings, landscaping, pools, grading;
+true north, sun position, seasons and shadows. A survey the user provides is always told apart from approximate
+public mapping. Selected Canadian municipalities first, Alberta then others such as Manitoba, as separate rule sets.
+Every verified rule records jurisdiction, source, edition, effective date, exceptions and status; missing information
+and points needing a professional or the municipality are said plainly.
+
+### Quantities and cost
+A deterministic estimate from the saved building: by project, floor, room, trade, material and component, covering
+foundations to landscaping. Quantities measured from geometry are told apart from allowances. Regional material and
+labour rates, installation, overhead, profit, permits, contingency and taxes; land, financing and soft costs kept
+separate. Economy to luxury levels, builder price books, supplier quotes and overrides. Updates as the design changes;
+low, expected and high where it helps. Prices are never invented or implied to be quotes; each records source, place,
+date and unit, and price data is updated on its own. **Needs from the asset library:** true dimensions, materials,
+assembly class and quantity data on every native parametric asset.
+
+### Comparison and feasibility
+Alternatives compared by cost, areas, room sizes, usable space, quantities, daylight, coverage and compliance points.
+Later, families of standard house plans adjusted to different lots, with their construction economics side by side.
+
+## Always
+
+Privacy, security, backward compatibility, honest data handling and offline use where practical.

@@ -1,7 +1,8 @@
 # Roadmap
 
 The permanent record of what is built, what is wrong or missing, and what may come next. Update it with each release.
-Standing requirements: [PERFORMANCE.md](PERFORMANCE.md) applies to every item; unverified code requirements are always
+Standing requirements: [PRODUCT.md](PRODUCT.md) (AI optional, ease of use, long-term capabilities) and
+[PERFORMANCE.md](PERFORMANCE.md) apply to every item; unverified code requirements are always
 labelled as such; drawings are planning drawings until a professional verifies them; saved projects stay readable.
 
 ## Done
@@ -41,11 +42,16 @@ to any one city.
   city; contour lines and drainage between spot levels; roof shape in the height and shadow; parking counts; fire
   separation between buildings; neighbouring buildings; a survey or DXF import for the boundary.
 
-## Later ideas
+## Later, in phases (described in PRODUCT.md)
 
-Material quantity takeoffs; construction cost estimates; development feasibility; preliminary framing and structural
-coordination; reusable house plan templates; design variations; professional file import and export (DXF out, IFC);
-accessibility assessment; energy assessment.
+1. Ease of use: newcomer test, short typed or written commands, wider vocabulary and measurements.
+2. Quantity takeoff from the model, then estimating with price books.
+3. House templates and rule-based layout generation; comparison and feasibility; plan families.
+4. Site data: address and map, survey import, terrain, jurisdiction rule sets.
+5. Optional natural-language generation on top of the same validated operations.
+
+Also: preliminary framing and structural coordination, roof, foundation and wall assemblies, design variations,
+professional import and export (DXF out, IFC), accessibility and energy assessment.
 
 ## Known issues and limits
 
