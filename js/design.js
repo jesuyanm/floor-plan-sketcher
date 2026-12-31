@@ -329,7 +329,7 @@
           if (mode === 'audit') {
             for (const m of Controls.moves(ctx)) {
               push('controls', space, [], { key: `controls:move:${m.el.id}`, title: `${space.name}: move a switch`, change: 'Move the switch to the handle side of the door.', at: m.el.c,
-                ops: [{ op: 'move', floor: floor.id, id: m.el.id, to: m.to }], card: { why: [m.why] } });
+                ops: [{ op: 'move', floor: floor.id, id: m.el.id, to: m.to }], card: { why: [m.why], gap: `A switch on the plan is awkward to use: ${m.why}.`, own: true } });
             }
           }
         }
@@ -408,7 +408,18 @@
     return out;
   }
 
-  const Design = { NEEDS, needs, TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, schedule, lightMap };
+  /* The same room lit the other way, to choose between: { kind, label, ops, count, cost, watts, lux } or null. */
+  function alternative(floors, opts, proposal) {
+    const name = (o) => (o.element || {}).item || '';
+    const mine = proposal.ops.filter((o) => o.op === 'add' && /^(Recessed light|Flush mount)/.test(name(o)));
+    if (!mine.length) return null;
+    const kind = mine.some((o) => name(o) === 'Recessed light') ? 'flush' : 'recessed';
+    const got = packages(floors, { ...opts, systems: ['lighting'], floors: [proposal.floor], prefs: { ...opts.prefs, ceilingLights: kind } }).find((p) => p.key === proposal.key);
+    if (!got || !got.count) return null;
+    return { kind, label: kind === 'flush' ? 'surface-mounted fittings' : 'recessed lights', ops: got.ops, count: got.count, cost: got.cost, watts: got.watts, lux: got.luxAfter };
+  }
+
+  const Design = { alternative, NEEDS, needs, TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, schedule, lightMap };
   if (typeof module !== 'undefined' && module.exports) module.exports = Design;
   else root.Design = Design;
 })(this);

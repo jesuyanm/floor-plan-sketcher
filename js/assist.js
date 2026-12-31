@@ -269,6 +269,36 @@
         adds.some((o) => moved.has(movedKey(p, o.element.id))) ? button('Put moved pieces back', () => { for (const o of adds) moved.delete(movedKey(p, o.element.id)); found = null; view.focus = ''; show('recommend'); }) : null);
     }
 
+    /* The same room with the other kind of ceiling fitting, priced beside the one suggested. */
+    function other(p) {
+      if (p.module !== 'lighting' || p.statement || !p.ops.some((o) => o.op === 'add' && /^(Recessed light|Flush mount)/.test(o.element.item || ''))) return null;
+      const show = () => {
+        const d = design();
+        p.alt = Design.alternative(found.floors, { usual: host.options().usual, tier: d.profile, mode: d.mode, facts: d.facts, prefs: prefs() }, p) || false;
+        render();
+      };
+      if (p.alt === undefined) return button('Price it with another fitting', show, { className: 'quiet' });
+      if (!p.alt) return note('No other ceiling fitting lights this room sensibly.');
+      const more = p.alt.cost - p.costValue;
+      return el('div', { className: 'assist-other' },
+        el('p', {}, el('b', { textContent: `With ${p.alt.label}: ` }), `${plural(p.alt.count, 'piece')}, about ${money(p.alt.cost)} (${more === 0 ? 'the same' : `${money(Math.abs(more))} ${more > 0 ? 'more' : 'less'}`}), ${p.alt.watts} W${p.alt.lux ? `, about ${p.alt.lux} lux` : ''}.`),
+        button(`Use ${p.alt.label}`, () => {
+          const was = { ops: p.ops, costValue: p.costValue };
+          p.ops = p.alt.ops;
+          delete p.all;
+          delete p.skip;
+          p.costValue = p.alt.cost;
+          p.cost = `About ${money(p.alt.cost)} installed, from rough allowances you can change. Not a quote.`;
+          p.watts = p.alt.watts;
+          p.change = `Add ${p.alt.count} fittings with ${p.alt.label}.`;
+          p.alt = { ...p.alt, ...was, cost: was.costValue, count: was.ops.filter((o) => o.op === 'add').length, label: p.alt.kind === 'flush' ? 'recessed lights' : 'surface-mounted fittings', kind: p.alt.kind === 'flush' ? 'recessed' : 'flush', lux: 0, watts: was.ops.reduce((n, o) => n + ((o.element && Lighting.spec(o.element) || {}).watts || 0), 0) };
+          view.focus = p.key;
+          view.after = true;
+          drawn = null;
+          render();
+        }));
+    }
+
     function card(p) {
       const line = (label, text) => (text ? el('p', {}, el('b', { textContent: `${label}: ` }), text) : null);
       const tags = [Advice.LEVELS[p.level], p.arch && 'Changes the building', p.locked && 'Locked', p.conflicts && 'Pick one', p.redo && 'Replaces what is drawn', p.own && !p.arch && 'Changes what you placed'].filter(Boolean);
@@ -292,7 +322,7 @@
       return el('li', { className: 'assist-card' },
         el('h4', { textContent: p.title }),
         el('p', { className: 'assist-tags' }, ...tags.map((t) => el('span', { textContent: t }))),
-        line('Change', p.change), line('Why', p.why), line('Required by code', p.required), items(p),
+        line('Change', p.change), line('Why', p.why), line('Required by code', p.required), items(p), other(p),
         p.upgrade ? el('label', { className: 'row assist-upgrade' }, el('input', { type: 'checkbox', checked: p.upgrade.chosen, onchange: (e) => { Advice.withUpgrade(p.ops, p.upgrade, e.target.checked); view.focus = p.key; render(); } }),
           `Optional upgrade${!p.upgrade.chosen && design().profile === 'premium' ? ' (suggested)' : ''}: ${p.upgrade.label}, about ${money(p.upgrade.cost)} more. Not a code requirement.`) : null,
         el('details', {}, el('summary', { textContent: 'Details' }),

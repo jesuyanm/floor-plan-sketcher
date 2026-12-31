@@ -27,3 +27,31 @@ test('moving keeps either choice of upgrade in the new place, and says when the 
   assert.match(Advice.illPlaced(house(), floorId, light), /taken/);
   assert.strictEqual(Advice.illPlaced(house(), floorId, piece('Recessed light', 2, 1.5, { style: 'model' })), '');
 });
+
+test('a drawn switch far from any way in is offered a place by the door; one by the bed is left', () => {
+  const Controls = require('../js/controls.js'), S = require('../js/spatial.js');
+  const { door } = require('./scenes/build.js');
+  const judge = (extra) => {
+    const Design = require('../js/design.js');
+    const floors = [floor([room('Bedroom', 0, 0, 5, 5), door(1, 0, 2, 0), ...extra])];
+    const s = Design.survey(floors, 0), space = s.spaces[0];
+    return Controls.moves({ room: space.room, rooms: s.rooms, elements: s.elements, usual: s.usual, items: s.elements.filter((e) => e.c), ways: space.ways });
+  };
+  const far = judge([thing('Switch', 4.9, 4.5)]);
+  assert.strictEqual(far.length, 1);
+  assert.match(far[0].why, /not by any way/);
+  assert.ok(Math.hypot(far[0].to.c.x - 1.5, far[0].to.c.y) < 1.6);
+  assert.strictEqual(judge([thing('Switch', 4.9, 4.5), thing('Queen bed', 3.9, 4)]).length, 0);
+});
+
+test('a room can be priced with the other kind of ceiling fitting', () => {
+  const Design = require('../js/design.js'), Rules = require('../js/rules.js');
+  const { HOUSES } = require('./scenes/houses.js');
+  const floors = HOUSES.family[1](), design = Advice.clean({ facts: { fuel: 'yes', garage: 'no', suite: 'no' } });
+  const { list } = Advice.propose(floors, Rules.evaluate(floors, design), design);
+  const kitchen = list.find((p) => p.module === 'lighting' && p.roomName === 'Kitchen');
+  const other = Design.alternative(floors, { tier: 'balanced', mode: 'audit', facts: design.facts, prefs: {} }, kitchen);
+  assert.strictEqual(other.kind, 'flush');
+  assert.ok(other.count > 0 && other.cost > 0 && other.cost !== kitchen.costValue);
+  assert.ok(!other.ops.some((o) => o.element && o.element.item === 'Recessed light'));
+});
