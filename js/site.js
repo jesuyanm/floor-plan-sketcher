@@ -943,7 +943,7 @@
     return kept.get(key);
   }
 
-  const Site = { make, plotOf, choice, KINDS, SEASONS, DEFAULT };
+  const Site = { make, plotOf, frontOf, choice, KINDS, SEASONS, DEFAULT };
   if (node) module.exports = Site;
   else root.Site = Site;
 })(this);

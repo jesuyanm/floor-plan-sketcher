@@ -109,7 +109,9 @@
       return f.id === data.floor ? about : { ...about, ...readDrawing(f) };
     });
     if (!floors.some((f) => f.id === data.floor) || !floors.some((f) => f.id === Fl.GROUND)) floors = [];
-    return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND, design: window.Advice.clean(data.design) };
+    return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND, design: window.Advice.clean(data.design),
+      // the site plan is kept as written and read by its own module when opened; most plans have none
+      lot: data.lot && typeof data.lot === 'object' ? data.lot : null };
   }
 
   /* The plan with only the pictures it still uses. */
@@ -163,7 +165,7 @@
   /* ---------- history ---------- */
 
   const snapshot = () => JSON.stringify({ elements: state.elements, layers: state.layers,
-    floors: state.floors, floor: state.floor, wallHeight: state.wallHeight, design: state.design });
+    floors: state.floors, floor: state.floor, wallHeight: state.wallHeight, design: state.design, lot: state.lot || null });
 
   function commit(next, layers = state.layers, floors = null) {
     history.past.push(snapshot());
@@ -193,6 +195,7 @@
     state.floor = data.floor || Fl.GROUND;
     state.wallHeight = data.wallHeight;
     if (data.design) state.design = data.design;
+    state.lot = data.lot || null;
     state.layers = data.layers.map((l) => {
       const c = now.get(l.id);
       return c ? { ...l, visible: c.visible, locked: c.locked, opacity: c.opacity } : l;
@@ -6131,6 +6134,49 @@
     },
   });
   $('assist-open').addEventListener('click', () => { closePopups(); if (assist.isOpen()) assist.close(); else assist.open(); });
+  /* The site plan is a screen of its own, fetched when first asked for so that starting stays quick. */
+  const fetched = new Map();
+  const fetchScript = (src) => fetched.get(src) || fetched.set(src, new Promise((done, failed) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = done;
+    script.onerror = () => { fetched.delete(src); script.remove(); failed(new Error(src)); };
+    document.head.append(script);
+  })).get(src);
+  const floorsOfPlan = (id) => {
+    try {
+      const data = JSON.parse(projects.list().items.find((x) => x.id === id).data);
+      const plan = readPlan(data);
+      return Fl.all({ ...data, ...plan }, data.wallHeight);
+    } catch { return null; }
+  };
+  const frontWay = (floors) => {
+    const ground = floors.find((f) => f.id === Fl.GROUND) || floors[0];
+    return window.Site.frontOf(ground.elements, ground.elements.filter((e) => e.type === 'room' && !e.zone).map((e) => M.ring(e))).dir;
+  };
+  async function openSite() {
+    closePopups();
+    try {
+      for (const src of ['js/lot.js', 'js/lotview.js']) await fetchScript(src);
+    } catch { say('The site plan could not be loaded. Check your connection and try again.'); return; }
+    window.LotView.open({
+      lot: () => state.lot,
+      save: (lot) => commit(state.elements, state.layers, { lot }),
+      floors: () => floorsNow(),
+      usual: () => state.wallThickness,
+      // nothing on a site is set out finer than an inch
+      len: (m) => (m > 0 ? U.formatLength(m, state.units, state.units === 'ft' ? 1 : state.precision) : '0'),
+      feet: () => state.units === 'ft',
+      area: (m2) => U.formatArea(m2, state.units),
+      parse: (text) => U.parseLength(text, state.units),
+      say,
+      name: () => projects.current().name,
+      designs: () => projects.list().items.filter((x) => x.id !== projects.current().id && x.data).map(({ id, name }) => ({ id, name })),
+      design: floorsOfPlan,
+      front: (floors = floorsNow()) => frontWay(floors),
+    });
+  }
+  $('site-open').addEventListener('click', openSite);
   $('warnings-close').addEventListener('click', () => $('warnings').close());
 
   /* A spreadsheet file. Text that a spreadsheet would read as a formula is quoted off. */
@@ -6555,7 +6601,7 @@
       selected.clear();
       Object.assign(state.images, plan.images);
       state.active = plan.active;
-      commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight, design: plan.design });
+      commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight, design: plan.design, lot: plan.lot });
       $('backups').close();
       fit();
     } catch {
@@ -7045,7 +7091,7 @@
         Object.assign(state.images, clean.images);
         state.active = clean.active;
         $('backups').close();
-        commit(clean.elements, clean.layers, { floors: clean.floors, floor: clean.floor, wallHeight: plan.wallHeight });
+        commit(clean.elements, clean.layers, { floors: clean.floors, floor: clean.floor, wallHeight: plan.wallHeight, lot: clean.lot });
         fit();
         say('Restored. Undo brings back what you had.');
       } else {
@@ -7183,7 +7229,7 @@
       // changed in two places: the other copy is kept as its own plan, and this one is sent on top
       const conflict = async (item, remote, other) => {
         // every floor's drawing, whichever floor each copy was left on
-        const drawn = (text) => { try { return JSON.stringify(Fl.all(JSON.parse(text)).map((f) => [f.id, f.elements])); } catch { return text; } };
+        const drawn = (text) => { try { const data = JSON.parse(text); return JSON.stringify([Fl.all(data).map((f) => [f.id, f.elements]), data.lot || null]); } catch { return text; } };
         if (other.data && !other.deleted && !(other.name === item.name && drawn(other.data) === drawn(item.data))) {
           try {
             projects.add(`${other.name} (other device)`, other.data);

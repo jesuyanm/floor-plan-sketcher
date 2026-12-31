@@ -16,6 +16,12 @@ labelled as such; drawings are planning drawings until a professional verifies t
 - Performance benchmarks, budgets and a regression test.
 - Drawings: overall dimensions, door and window schedules, revision table.
 - Code: where the house is (rules are guidance only outside Alberta) and a rules, sources and status view.
+- Project properties: gas and other fuel appliances, attached garage, suite and climate zone, each may be unknown.
+  Each rule says whether its check measures the requirement, covers only part, or is a reminder.
+- The assistant works in the background; performance checks flag a 15% slowdown.
+- Site plan: any shape of lot, street sides, north and latitude; the house placed from the floors themselves; detached
+  garages, drives, yard items, easements, grades and window wells; setbacks, coverage and height compared with the
+  owner's own figures; sun and shadow; comparison of designs kept as separate projects; printed sheet.
 
 ## Next, in order
 
@@ -26,17 +32,14 @@ labelled as such; drawings are planning drawings until a professional verifies t
 5. Mechanical: compare arrangements side by side; routes between floors.
 6. Drawings: elevations, then sections.
 
-## Site planning and zoning (not started)
+## Site planning and zoning (first version built)
 
-Aimed at narrow-lot development and a family of detached house designs 18 to 30 ft wide.
+Aimed at narrow-lot development and detached house designs 18 to 30 ft wide, but not limited to rectangular lots or
+to any one city.
 
-- Phase A, the lot: boundary, dimensions, north arrow, street side; save it with the project as its own layer.
-- Phase B, placement: put a house on the lot, front, rear and side distances, lot coverage, easements, building height.
-  Verified distance to the property line also unlocks the glazing limit already in the code rules.
-- Phase C, the yard: detached garage and accessory buildings, driveway, walks, parking, window wells, landscaping.
-- Phase D, ground and sun: existing and proposed grades, sun direction by location.
-- Phase E, zoning: Edmonton rules entered only once read from the bylaw, with section numbers and the date.
-- Phase F, comparison: several house designs on one lot, side by side.
+- Still to do: zoning figures entered only from a bylaw actually read, with section and date, as named rule sets per
+  city; contour lines and drainage between spot levels; roof shape in the height and shadow; parking counts; fire
+  separation between buildings; neighbouring buildings; a survey or DXF import for the boundary.
 
 ## Later ideas
 
@@ -55,4 +58,3 @@ accessibility assessment; energy assessment.
 ## Needs a decision or action from the owner
 
 - Electrical code verification needs access to the CSA code (a free account may give read access).
-- The site module adds a new kind of drawing to saved projects: confirm before Phase A begins.
