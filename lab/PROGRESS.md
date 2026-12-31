@@ -68,3 +68,16 @@ library addition with `node lab/perf.js --check 1`.
 - A level shown alone has nothing under its stairwell, so daylight reaches up it and a wall seen down there
   can look bluish beside the warm lamps. Showing the floors below as well would settle it.
 - Floorplan A design (not changed): the Ensuite has no ceiling set, so photos show sky above it.
+
+## 2026-12-31, owner's ordered programme (see the last section of `ROADMAP.md`)
+
+- Step 1 done: `main` merged twice (through 78ffa37). Saved plan check: `node lab/compat_check.js <plan>`; the one
+  difference it reports on Floorplan A, a wall-hung vacuum pressed 1.8 cm to its wall, is the app's own load rule.
+- Step 2 mostly done: photo in a worker (`js/photo-worker.js`), shut down after each picture; 50 renders on RTX,
+  five on Intel, three of the large generated house; colour checks pass. New scripts that need a page must be listed
+  in `js/thinker.js` PAGE_ONLY.
+- Step 2 open: graphics memory still +7 MB a picture; plan-to-scene conversion still on the page; no quality or size
+  limit chosen from the device; Photo and Best not measured on the large house; no iPad, Mac or 8 GB test.
+- The other session owns `js/sun.js` (to be consumed by the renderers when built) and roofs (`js/roof.js`).
+- Before parametric families: send it the asset fields (dimensions, material slots, assembly class, quantity basis,
+  search words) so there is one registry.
