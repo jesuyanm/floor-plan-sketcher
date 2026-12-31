@@ -6112,6 +6112,7 @@
     options: () => ({ usual: state.wallThickness, len: (m) => size(m) || '0', describe: (el) => ({ name: itemName(el), group: (L.match(el) || {}).group || '' }),
       preset: window.Efficiency.PRESETS[prefs().use] || prefs().custom || window.Efficiency.PRESETS.starter }),
     area: (m2) => U.formatArea(m2, state.units),
+    formats: () => ({ units: state.units, precision: state.precision }),
     apply: takeFloors,
     look3d,
     prefs: () => prefs().design || {},

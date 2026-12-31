@@ -8,14 +8,16 @@ makes something markedly slower is not accepted without an explanation, even whe
 
 | What | Budget | Large furnished house today |
 |---|---|---|
-| App start, local files | under 2 s | about 1.3 to 1.5 s |
+| App start, local files | under 2 s | 1.2 to 1.5 s |
 | Downloaded at start | under 4 MB | 3.5 MB |
 | Pan, zoom, drag on the plan | 30 frames a second or better | see note below |
-| One edit to the screen | under 100 ms | not yet measured |
+| One large edit (undo or redo) to the screen | under 150 ms | 50 ms desktop, 100 ms iPad-size |
+| Floor switch | under 200 ms | 90 ms desktop, 160 ms iPad-size |
+| Assistant: longest time the page does not answer | under 100 ms, checking, designing or accepting | 50 to 110 ms |
 | Check the house (calculation) | under 500 ms | about 20 ms |
-| Design the house (calculation) | under 3 s in all, no freeze over 500 ms on desktop | 0.6 s; longest freeze 0.6 s desktop, 0.35 s iPad-size |
-| 3D view open | under 3 s | 1.6 to 2.1 s |
-| Page memory without 3D / with 3D | under 150 MB / under 700 MB | 34 MB / 183 MB |
+| Design the house (calculation, off the page) | under 3 s in all | 0.7 s |
+| 3D view open | under 3 s | 2.2 to 2.9 s with every suggestion accepted |
+| Page memory without 3D / with 3D | under 150 MB / under 700 MB | 36 MB / 223 MB |
 
 Note: browser figures come from headless engines with software graphics, so frame rates there say little. The
 rendering benchmarks on real chips are in `lab/BENCHMARKS.md` on the rendering branch.
@@ -37,9 +39,13 @@ rendering benchmarks on real chips are in `lab/BENCHMARKS.md` on the rendering b
 ## Measuring
 
     node tools/perf/bench.js            # calculation times
-    node tools/perf/bench.js --check    # fails when something is twice as slow as recorded
-    node tools/perf/browser.js          # start, loading, freezes, memory, 3D (needs Playwright)
+    node tools/perf/bench.js --check    # flags 15% slower, fails 35% slower
+    node tools/perf/browser.js          # start, loading, freezes, edits, floor switching, memory, 3D (needs Playwright)
     PERF_ROOT=path/to/other/checkout node tools/perf/bench.js   # compare two versions
+
+The check times a fixed piece of work alongside, so a machine that is busy or throttled is allowed for. It takes the
+best of several runs, and ignores a few milliseconds either way. A flagged figure is looked into before release, not
+waved through; `PERF_ROOT` on the published version tells a slow machine from slow code.
 
 `tests/perf.test.js` runs with the other tests and holds the calculation budgets. Scenes are made up, in
 `tools/perf/scenes.js`: a small apartment, a furnished starter home with a basement, and a furnished three-storey house.
@@ -52,16 +58,19 @@ Save new baselines (`--save`) only with a note below saying why they changed.
 | 2026-12-31 | Release `stable-design-phases-1-10` | 1070 | 2200 / 1340 |
 | 2026-12-31 | Aligned light rows and shadows, before tuning (never published) | 5060 | not measured |
 | 2026-12-31 | Heights, kinds and light estimates worked out once; suggestions made a floor at a time | 570 | 610 / 350 |
+| 2026-12-31 | Checking, designing, comparing and accepting moved to a background worker | 0.7 s on this machine at this time, the same as the release before | 47 / 61 |
 
 ## Not yet measured
 
 - Any physical iPad, MacBook Air, AMD or 8 GB machine. Screen-size emulation is not hardware testing.
-- Edit latency, floor switching, library browsing, long sessions and repeated renders.
+- Small edits made by hand, library browsing, long sessions and repeated renders.
 
 ## Known bottlenecks and next steps
 
-1. The app loads about 90 separate scripts at start. Bundling, or loading the assistant and 3D only when first opened,
-   would cut start time on slow connections.
-2. The assistant works out everything again after any edit while its panel is open. Unchanged floors should be reused.
-3. "Compare three levels" still runs in one piece (about 1.4 s on the large house).
-4. Measure one edit end to end (input to screen) and add it to the browser benchmark.
+1. The app loads about 90 separate scripts at start. Bundling, or loading 3D only when first opened, would cut start
+   time on slow connections.
+2. The assistant works out everything again after any edit while its panel is open. It no longer blocks the page, but
+   unchanged floors should be reused to save time and battery.
+3. Redrawing a large plan takes 100 to 200 ms in software graphics. Measure on real hardware, then keep a picture of
+   what has not changed.
+4. The worker holds a second copy of the app's scripts in memory; check this on an 8 GB machine and an iPad.
