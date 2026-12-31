@@ -14,6 +14,8 @@
   const Lighting = need('./lighting.js', 'Lighting');
   const Space = need('./space.js', 'Space');
   const Services = need('./services.js', 'Services');
+  const Fit = need('./fit.js', 'Fit');
+  const Mechroom = need('./mechroom.js', 'Mechroom');
 
   const MODULES = [['alarms', 'Smoke and CO alarms', true], ['outlets', 'Electrical outlets', true], ['lighting', 'Lighting', true], ['controls', 'Switches', true],
     ['code', 'Building code review', true], ['space', 'Space', true], ['network', 'Networking and low voltage', true], ['services', 'Plumbing and mechanical', true]];
@@ -34,7 +36,11 @@
       profile: PROFILES[d.profile] ? d.profile : { code: 'budget', luxury: 'premium' }[d.profile] || 'balanced', mode: MODES[d.mode] ? d.mode : 'audit',
       facts: { fuel: answer(facts.fuel), garage: answer(facts.garage), suite: answer(facts.suite) },
       permitDate: /^\d{4}-\d{2}-\d{2}$/.test(d.permitDate) ? d.permitDate : '',
+      jurisdiction: Rules.pack.JURISDICTIONS[d.jurisdiction] ? d.jurisdiction : 'edmonton',
       lights: ['auto', 'actual'].includes(d.lights) ? d.lights : 'hybrid', // which lights the 3D view shows
+      // what changed at each issue of the drawings
+      revisions: (Array.isArray(d.revisions) ? d.revisions : []).filter((r) => r && typeof r.note === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)).slice(-20).map((r) => ({ date: r.date, note: r.note.slice(0, 200) })),
+      mech: Mechroom.clean(d.mech), mechRoom: typeof d.mechRoom === 'string' ? d.mechRoom : '',
       rejected: Array.isArray(d.rejected) ? d.rejected.filter((k) => typeof k === 'string').slice(0, 500) : [],
     };
   }
@@ -67,7 +73,9 @@
     // a whole floor is written out once, however many suggestions rest on it
     const beside = [floors[i - 1], floors[i + 1]].map((f) => (f ? [f.height, f.slab || 0, written(f.elements)] : null));
     const own = here === floor.elements ? written(here) : hash(JSON.stringify(here.map(plain)));
-    return hash(JSON.stringify([floor.height, floor.slab || 0, own, beside, design.facts, design.permitDate, Rules.pack.editions]));
+    return hash(JSON.stringify([floor.height, floor.slab || 0, own, beside, design.facts, design.permitDate, Rules.pack.editions,
+      // added only when not the usual place, so what was accepted before is not called stale
+      ...(design.jurisdiction === 'other' ? ['other'] : [])]));
   }
 
   /* ---------- what to suggest ---------- */
@@ -129,6 +137,56 @@
     return proposal;
   }
 
+  // pieces that are fixed to the face of a wall, and so slide along walls when moved
+  const WALLED = (e) => /^(outlet|outlet2|gfci|outlet240|switch|switch3|dimmer|datajack|tvjack|panel|doorbell)$/.test(e.style || '') || /^(sconce|vanity)$/.test((Lighting.spec(e) || {}).kind);
+  /* Where a suggested piece would stand if put down at `point`: on the nearest wall face when it belongs on one. */
+  function snapped(floors, floorId, element, point, usual) {
+    if (!WALLED(element)) return { c: { x: point.x, y: point.y }, angle: element.angle || 0 };
+    const s = Design.survey(floors, floors.findIndex((f) => f.id === floorId), usual);
+    let best = null;
+    for (const room of s.rooms) {
+      for (const face of S.facesNear(room, s.elements, s.usual)) {
+        const on = G.projectOnSegment(point, face.a, face.b).point, d = G.dist(point, on);
+        if (!best || d < best.d) best = { d, c: G.add(on, G.mul(face.n, element.h / 2)), angle: Math.atan2(-face.n.x, face.n.y) };
+      }
+    }
+    return best ? { c: best.c, angle: best.angle } : { c: element.c, angle: element.angle || 0 };
+  }
+  /* Puts a suggested piece somewhere else before it is accepted, with either choice of upgrade going with it. */
+  function place(proposal, id, at) {
+    for (const o of [...(proposal.all || []), ...proposal.ops]) if (o.op === 'add' && o.element.id === id) o.element = { ...o.element, ...at };
+    const swap = proposal.upgrade && proposal.upgrade.swaps[id];
+    if (swap) { swap.on = { ...swap.on, ...at }; swap.off = { ...swap.off, ...at }; }
+    return proposal;
+  }
+  /* What is wrong with where a suggested piece now stands, in a sentence, or ''. */
+  function illPlaced(floors, floorId, element, usual) {
+    const s = Design.survey(floors, floors.findIndex((f) => f.id === floorId), usual), height = s.height;
+    const room = S.roomOf(element.c, s.rooms), kind = (Lighting.spec(element) || {}).kind;
+    if (kind === 'under') return s.elements.some((e) => e.c && S.isWallCab(e) && S.away(element.c, e) < 0.3) ? '' : 'There is no upper cabinet above it there.';
+    if (WALLED(element)) {
+      const n = { x: -Math.sin(element.angle || 0), y: Math.cos(element.angle || 0) }, lift = element.lift > 0 ? element.lift : 0.4;
+      const got = Fit.wallSpot(G.sub(element.c, G.mul(n, element.h / 2)), n, { elements: s.elements, ceiling: height, low: lift - 0.05, high: lift + 0.05 });
+      return got.ok ? '' : `It is shut behind something there: ${got.by[0].why}.`;
+    }
+    if (!room) return 'It is outside every room there.';
+    if (Lighting.CEILING_KINDS.includes(kind) || /^(smoke|codetector|accesspoint)$/.test(element.style || '')) {
+      const got = Fit.ceilingSpot(element.c, { elements: s.elements, ceiling: height, room });
+      if (!got.ok) return `That spot is taken: ${got.by[0].why}.`;
+    }
+    return '';
+  }
+
+  /* Copies of the suggestions holding only what a requirement, verified or likely, asks for: piece by piece, and
+     without any optional upgrade. A change that is not an added piece follows its card. */
+  function essentials(list) {
+    const asked = (o, p) => (o.need ? o.need.level === 'required' || o.need.level === 'likely' : p.level === 'required' || p.level === 'code');
+    return list.flatMap((p) => {
+      const ops = p.ops.filter((o) => asked(o, p)).map((o) => (p.upgrade && o.op === 'add' && p.upgrade.swaps[o.element.id] ? { ...o, element: { ...p.upgrade.swaps[o.element.id].off, layerName: o.element.layerName } } : o));
+      return ops.length ? [{ ...p, ops }] : [];
+    });
+  }
+
   /* Dimmers the assistant placed earlier that today's choice would not: offered back as standard switches. */
   function plainer(floors, design, opts) {
     const prefs = opts.prefs || {}, want = prefs.controls || (design.profile === 'premium' ? 'selective' : 'standard');
@@ -152,6 +210,8 @@
   /* The layouts drawn by the design modules, worded as suggestions. */
   function layouts(floors, findings, design, opts) {
     const got = Design.packages(floors, { usual: opts.usual, prefs: opts.prefs, tier: design.profile, mode: design.mode, facts: design.facts, systems: opts.systems, floors: opts.floors });
+    // outside Alberta nothing read here is known to be required
+    if (design.jurisdiction === 'other') for (const p of got) for (const o of p.ops) if (o.need && o.need.level === 'required') o.need = { ...o.need, level: 'likely' };
     return got.map((p) => {
       const words = WORDS[p.module];
       const faults = findings.filter((f) => f.module === p.module && f.floor === p.floor && f.room === p.room && (f.result === 'possible' || f.result === 'violation'));
@@ -190,11 +250,14 @@
 
   /* A mechanical room rearranged so its equipment can be worked on. */
   function equipment(floors, design, opts) {
-    return Services.proposals(floors, { usual: opts.usual, only: opts.floors }).map((p) => ({
+    // a layout is only offered once something has been said about the equipment
+    const asked = design.mechRoom || Object.values(design.mech || {}).some((v) => v !== 'unknown');
+    const laid = asked ? Mechroom.proposals(floors, { usual: opts.usual, mech: design.mech, room: design.mechRoom, variant: opts.variant, only: opts.floors }) : [];
+    return [...laid, ...Services.proposals(floors, { usual: opts.usual, only: opts.floors })].map((p) => ({
       ...p, kind: 'service', target: null, finding: '', statement: false, redo: false, provisional: false, exists: p.gap,
-      locked: p.ops.some((o) => (find(floors, o.floor, o.id) || {}).locked),
+      locked: p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked),
       basis: { rule: 'Design practice', status: 'guideline', article: '', source: 'Planning clearances. The maker’s instructions and the codes decide.' },
-      cost: 'Not known: get a price for moving the connections.', costValue: 0, energy: 'No change.', watts: 0, kwh: 0, count: 0,
+      cost: p.alone ? 'Not known: equipment and installation need quotes.' : 'Not known: get a price for moving the connections.', costValue: 0, energy: 'No change.', watts: 0, kwh: 0, count: 0,
       fp: context(floors, p.floor, p.room, design, null),
     }));
   }
@@ -338,6 +401,7 @@
     const skipped = [];
     const chosen = proposals.filter((p) => {
       const why = bulk && p.arch ? 'changes the building: approve it on its own'
+        : bulk && p.alone ? 'a layout to look at first: approve it on its own'
         : bulk && p.statement ? 'a statement about your house: confirm it on its own'
           : bulk && p.conflicts ? 'one of two answers: choose it on its own'
           : bulk && p.redo ? 'it takes out what you drew: approve it on its own'
@@ -408,7 +472,7 @@
     return out;
   }
 
-  const Advice = { choose, swapsFor, withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
+  const Advice = { snapped, place, illPlaced, essentials, choose, swapsFor, withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
   if (typeof module !== 'undefined' && module.exports) module.exports = Advice;
   else root.Advice = Advice;
 })(this);

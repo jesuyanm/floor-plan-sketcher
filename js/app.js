@@ -5298,6 +5298,13 @@
       return;
     }
 
+    // a piece the Design Assistant is suggesting can be dragged to a better place before it is accepted
+    const suggested = assist && !placing && !pasting && e.button === 0 && !spaceDown && !(penSeen && e.pointerType === 'touch') && assist.grab(world, 22 / view.scale);
+    if (suggested) {
+      action = { kind: 'suggest', suggested, byPen: e.pointerType === 'pen', down: { x: p.x, y: p.y, time: e.timeStamp } };
+      return;
+    }
+
     // the person can be picked up with a finger, or with the Pencil when it is not drawing
     if (personShown() && !placing && !pasting && e.button === 0 && !spaceDown
       && (['select', 'lasso', 'pan'].includes(tool) || (penSeen && e.pointerType === 'touch'))) {
@@ -5415,6 +5422,7 @@
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
     if (action && action.down) action.travel = Math.max(action.travel || 0, G.dist(p, action.down));
     if (action && action.travel > 6) clearTimeout(action.hold);
+    if (action && action.kind === 'suggest') { if (action.travel > 4) action.suggested.move(world); return; }
 
     if (action && action.kind === 'pinch') {
       if (pointers.size < 2) return;
@@ -5572,6 +5580,7 @@
     action = null;
     clearTimeout(done.hold);
     if (done.kind === 'person') { fingerDown = null; save(); draw(); return; }
+    if (done.kind === 'suggest') { fingerDown = null; done.suggested.drop(e.type === 'pointercancel'); return; }
     // whatever was last clicked, moved or drawn is where the person goes to stand
     if (e.type === 'pointerup' && !['pan', 'erase', 'scale'].includes(done.kind)) { standBy(toWorld(local(e))); saveSoon(); }
     if (e.type === 'pointerup' && doubleTapped(e, done)) { draw(); return; }

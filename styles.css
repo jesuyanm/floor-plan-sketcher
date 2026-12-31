@@ -927,3 +927,5 @@ div.palette .dropper svg { width: 18px; height: 18px; fill: none; stroke: curren
   #print-sheet .drawing-page .sheet-drawing svg { display: block; width: 100%; height: 130mm; fill: #111; stroke: none; }
   #print-sheet .drawing-page table { margin-top: 8px; }
 }
+.assist-need { margin-left: auto; padding: 0 6px; border: 1px solid currentColor; border-radius: 8px; font-size: 11px; white-space: nowrap; opacity: 0.75; }
+.assist-need-required { opacity: 1; font-weight: 600; }

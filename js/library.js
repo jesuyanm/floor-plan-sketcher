@@ -1063,6 +1063,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Steam iron', 'iron', 0.35, 0.2, 'iron|clothes iron', { lift: 0.9 });
   f('Water heater', 'heater', 0.55, 0.55, 'heater|water heater|boiler');
   f('Water softener', 'softener', 0.45, 0.45, 'water softener');
+  f('Tankless water heater', 'tankless', 0.45, 0.25, 'tankless|on demand heater', { lift: 1.2 });
+  f('Main water shutoff', 'shutoff', 0.25, 0.15, 'water shutoff|main valve', { lift: 0.5 });
   f('Sump pit', 'sump', 0.5, 0.5, 'sump|sump pump');
   f('Shoe rack', 'shoerack', 0.9, 0.35, 'shoe rack|shoes');
   f('Shoe rack, black metal tiers', 'shoerack', 0.8, 0.33, 'metal shoe rack', { unit: { kind: 'metal' } });
@@ -1086,6 +1088,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Radiator', 'radiator', 1.0, 0.12, 'radiator');
   f('Baseboard heater', 'baseboard', 1.5, 0.1, 'baseboard');
   f('Furnace', 'furnace', 0.65, 0.75, 'furnace');
+  f('Air handler', 'furnace', 0.6, 0.6, 'air handler|heat pump indoor', { unit: { kind: 'airhandler' } });
+  f('Heat recovery ventilator (HRV)', 'hrv', 0.75, 0.45, 'hrv|heat recovery ventilator', { lift: 1.3 });
+  f('Energy recovery ventilator (ERV)', 'hrv', 0.75, 0.45, 'erv|energy recovery ventilator', { lift: 1.3 });
   f('Air conditioner indoor unit', 'acunit', 0.95, 0.25, 'ac|air conditioner', { lift: 2.0 });
   f('Outdoor condenser', 'condenser', 0.9, 0.9, 'condenser');
   f('Supply vent', 'vent', 0.35, 0.2, 'vent');

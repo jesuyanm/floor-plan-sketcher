@@ -28,15 +28,24 @@
     ['pendant', /pendant|^pd[a-z]+$/i], ['recessed', /recessed|pot light/i], ['flush', /flush mount|ceiling light|ceilinglight|^fm[a-z]+$/i], ['sconce', /sconce|wall light|wall lamp|picture light|^sc[a-z]+$/i],
     ['panel', /fluorescent|light panel|panellight|^tube$/i], ['track', /track light|^track$/i], ['flood', /flood light|^flood$/i]];
 
+  // which kind a name stands for, worked out once: it is asked many thousands of times while rooms are laid out
+  const named = new Map();
   /* What a piece gives off, or null when it is no light. Its own `light` settings win. */
+  function kindOfName(item, style) {
+    const key = `${item}|${style}`;
+    let found = named.get(key);
+    if (found === undefined) {
+      const words = [item, style === 'model' ? '' : style];
+      if (/fan/.test(style) && !/with light/i.test(item)) found = null;
+      else found = /with light/i.test(item) ? 'flush' : (WORDS.find(([, re]) => words.some((w) => w && re.test(w))) || [null])[0];
+      named.set(key, found);
+    }
+    return found;
+  }
   function spec(el) {
     if (!el.c || el.type !== 'furniture') return null;
-    const words = [el.item || '', el.style === 'model' ? '' : el.style || ''];
-    if (/fan/.test(el.style || '') && !/with light/i.test(el.item || '')) return null;
-    const found = /with light/i.test(el.item || '') ? ['flush'] : WORDS.find(([, re]) => words.some((w) => w && re.test(w)));
-    if (!found) return null;
-    const own = el.light || {};
-    return { kind: found[0], ...KINDS[found[0]], ...own };
+    const kind = kindOfName(el.item || '', el.style || '');
+    return kind ? { kind, ...KINDS[kind], ...el.light } : null;
   }
 
   // average light wanted on the working surface, in lux, and the hours a day it is likely to be on
@@ -46,17 +55,40 @@
   const PLANE = 0.8;
   /* The estimated light at each point. `area` is the floor of the whole room the light bounces round in, not only the
      part being measured, and `fixtures` are all that shine in it. */
-  function lux(points, fixtures, height, area) {
+  const NONE = [];
+  // what each fitting puts on each point of a set of points, kept so a fitting already measured is not measured again
+  const measured = new WeakMap(); // points → shade → fitting → values
+  function columns(points, shade) {
+    let by = measured.get(points);
+    if (!by) measured.set(points, (by = new WeakMap()));
+    let got = by.get(shade);
+    if (!got) by.set(shade, (got = new Map()));
+    return got;
+  }
+  function lux(points, fixtures, height, area, shade = NONE) {
     const lights = fixtures.map((el) => {
       const s = spec(el), lift = el.lift > 0 ? el.lift : s.kind === 'tablelamp' ? 1.1 : s.kind === 'lamp' ? 1.5 : height - 0.05;
       const m = s.beam >= 360 ? 0 : Math.log(0.5) / Math.log(Math.cos((s.beam / 2) * (Math.PI / 180)));
       return { c: el.c, h: Math.max(0.3, Math.min(lift, height) - PLANE), m, peak: s.beam >= 360 ? s.lumens / (4 * Math.PI) : (s.lumens * (m + 1)) / (2 * Math.PI), lumens: s.lumens };
     });
     const shell = 2 * area + 4 * Math.sqrt(area) * height, bounced = (lights.reduce((n, l) => n + l.lumens, 0) * 0.5) / Math.max(1, shell * 0.5);
-    const values = points.map((p) => lights.reduce((sum, l) => {
-      const d2 = (p.x - l.c.x) ** 2 + (p.y - l.c.y) ** 2, r2 = d2 + l.h * l.h, cos = l.h / Math.sqrt(r2);
-      return sum + (l.peak * (l.m ? cos ** l.m : 1) * cos) / r2;
-    }, bounced));
+    const values = new Array(points.length).fill(bounced), kept = columns(points, shade);
+    for (const l of lights) {
+      const key = `${l.c.x},${l.c.y},${l.h},${l.m},${l.peak}`;
+      let column = kept.get(key);
+      if (!column) {
+        column = new Float64Array(points.length);
+        for (let i = 0; i < points.length; i++) {
+          const p = points[i];
+          // a tall piece in the way takes the direct light; what bounces round the room still arrives
+          if (shade.some((b) => shaded(p, l, b))) continue;
+          const r2 = (p.x - l.c.x) ** 2 + (p.y - l.c.y) ** 2 + l.h * l.h, cos = l.h / Math.sqrt(r2);
+          column[i] = (l.peak * (l.m ? cos ** l.m : 1) * cos) / r2;
+        }
+        kept.set(key, column);
+      }
+      for (let i = 0; i < values.length; i++) values[i] += column[i];
+    }
     const avg = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
     return { avg, min: values.length ? Math.min(...values) : 0, max: values.length ? Math.max(...values) : 0, values };
   }
@@ -64,32 +96,107 @@
   const bounds = (pts) => ({ x0: Math.min(...pts.map((p) => p.x)), x1: Math.max(...pts.map((p) => p.x)), y0: Math.min(...pts.map((p) => p.y)), y1: Math.max(...pts.map((p) => p.y)) });
   const nearest = (pts, p) => pts.reduce((best, q) => (G.dist(q, p) < G.dist(best, p) ? q : best), pts[0]);
 
-  /* Places in even rows over a zone, clear of walls: the tidy grids of `nx` by `ny`, fewest fittings first. */
-  function grids(pts, limit) {
-    const { x0, x1, y0, y1 } = bounds(pts), wide = x1 - x0 + 0.2, deep = y1 - y0 + 0.2;
-    const all = [];
-    for (let nx = 1; nx <= limit; nx++) {
-      for (let ny = 1; nx * ny <= limit; ny++) {
-        // cells near enough to square, or a single row down a narrow space
-        const shape = Math.abs(Math.log(wide / nx / (deep / ny)));
-        if (shape < 0.75 || (nx === 1 && wide < 2) || (ny === 1 && deep < 2)) all.push({ nx, ny, shape });
-      }
-    }
-    return all.sort((a, b) => a.nx * a.ny - b.nx * b.ny || a.shape - b.shape).filter((g, i, list) => !i || g.nx * g.ny !== list[i - 1].nx * list[i - 1].ny);
-  }
-  function spread(pts, grid) {
-    let usable = pts.filter((p) => p.clear >= 0.45);
-    if (!usable.length) usable = pts.filter((p) => p.clear >= Math.min(0.25, Math.max(...pts.map((q) => q.clear))));
-    if (!usable.length) return [];
-    const { x0, x1, y0, y1 } = bounds(pts), wide = x1 - x0 + 0.2, deep = y1 - y0 + 0.2;
+  const SAMPLE = 0.2; // how far apart the floor samples are, as Spatial.ground takes them
+  /* A floor shape as rectangles, largest first: an L-shaped room is lit as its two arms, each on its own centre line.
+     `pts` are floor samples on an even grid. */
+  function rectangles(pts) {
+    if (!pts.length) return [];
+    const { x0, x1, y0, y1 } = bounds(pts), step = SAMPLE;
+    const nx = Math.round((x1 - x0) / step) + 1, ny = Math.round((y1 - y0) / step) + 1;
+    const open = Array.from({ length: ny }, () => new Array(nx).fill(false));
+    for (const p of pts) open[Math.round((p.y - y0) / step)][Math.round((p.x - x0) / step)] = true;
     const out = [];
-    for (let j = 0; j < grid.ny; j++) {
-      for (let i = 0; i < grid.nx; i++) {
-        const p = nearest(usable, { x: x0 - 0.1 + (wide * (i + 0.5)) / grid.nx, y: y0 - 0.1 + (deep * (j + 0.5)) / grid.ny });
-        if (!out.some((q) => G.dist(p, q) < 0.5)) out.push({ x: p.x, y: p.y });
+    let left = pts.length;
+    while (left > pts.length * 0.08 && out.length < 6) {
+      // the largest rectangle of floor not yet taken: the tallest run above each cell, then the widest span of it
+      const tall = new Array(nx).fill(0);
+      let best = null;
+      for (let j = 0; j < ny; j++) {
+        for (let i = 0; i < nx; i++) tall[i] = open[j][i] ? tall[i] + 1 : 0;
+        for (let i = 0; i < nx; i++) {
+          let low = Infinity;
+          for (let k = i; k < nx && tall[k]; k++) {
+            low = Math.min(low, tall[k]);
+            const wide = k - i + 1;
+            if (wide >= 4 && low >= 4 && (!best || wide * low > best.n)) best = { n: wide * low, i, k, j0: j - low + 1, j1: j };
+          }
+        }
+      }
+      if (!best) break;
+      for (let j = best.j0; j <= best.j1; j++) for (let i = best.i; i <= best.k; i++) open[j][i] = false;
+      left -= best.n;
+      out.push({ x0: x0 + (best.i - 0.5) * step, x1: x0 + (best.k + 0.5) * step, y0: y0 + (best.j0 - 0.5) * step, y1: y0 + (best.j1 + 0.5) * step });
+    }
+    // a floor too small or too crooked to hold one is taken as it stands
+    return out.length ? out : [{ x0: x0 - step / 2, x1: x1 + step / 2, y0: y0 - step / 2, y1: y1 + step / 2 }];
+  }
+
+  const SHIFTS = [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.45, -0.45, 0.6, -0.6];
+  /* Evenly spaced lines across a span, the same distance from each side. A line that something stands under is moved as
+     a whole, together with its mirror image where that works, so the rows stay straight and balanced. */
+  function lines(from, to, count, good) {
+    const at = Array.from({ length: count }, (_, i) => from + ((to - from) * (i + 0.5)) / count);
+    const done = new Array(count).fill(false);
+    for (let i = 0; i < count; i++) {
+      if (done[i]) continue;
+      const j = count - 1 - i;
+      let best = null;
+      for (const d of SHIFTS) {
+        const score = good(at[i] + d) + (j === i ? 0 : good(at[j] - d));
+        if (!best || score > best.score) best = { d, score };
+      }
+      at[i] += best.d;
+      done[i] = true;
+      if (j !== i) { at[j] -= best.d; done[j] = true; }
+    }
+    return at;
+  }
+
+  /* Places about `spacing` apart in straight rows over each rectangle, only where `ok` says a fitting can go. */
+  function aligned(rects, spacing, ok, down = spacing) {
+    const out = [];
+    for (const r of rects) {
+      const wide = r.x1 - r.x0, deep = r.y1 - r.y0, nx = Math.max(1, Math.round(wide / spacing)), ny = Math.max(1, Math.round(deep / down));
+      const rows = Array.from({ length: ny }, (_, j) => r.y0 + (deep * (j + 0.5)) / ny);
+      const xs = lines(r.x0, r.x1, nx, (x) => rows.filter((y) => ok({ x, y })).length);
+      const ys = lines(r.y0, r.y1, ny, (y) => xs.filter((x) => ok({ x, y })).length);
+      for (const y of ys) for (const x of xs) {
+        const p = { x: +x.toFixed(3), y: +y.toFixed(3) };
+        if (ok(p) && !out.some((q) => G.dist(p, q) < 0.6)) out.push(p);
       }
     }
     return out;
+  }
+  // the spacings tried, widest first
+  const SPACINGS = [4.5, 3.8, 3.2, 2.8, 2.45, 2.15, 1.9, 1.7, 1.5, 1.35, 1.2, 1.05];
+
+  /* The pieces tall enough to cast a shadow on a working surface, with the heights they take up. */
+  function blockers(elements, height) {
+    const Fit = fit();
+    return elements.flatMap((e) => {
+      if (!Fit.solid(e)) return [];
+      const env = Fit.envelope(e, height);
+      return env && env.high > 1.2 ? [{ c: e.c, w: e.w, h: e.h, cos: Math.cos(e.angle || 0), sin: Math.sin(e.angle || 0), low: env.low, high: env.high, reach: Math.hypot(e.w, e.h) / 2 }] : [];
+    });
+  }
+  /* Whether the straight line from a point on the working surface up to a fitting passes through a tall piece. */
+  function shaded(p, l, b) {
+    const dx = l.c.x - p.x, dy = l.c.y - p.y, len = dx * dx + dy * dy;
+    const near = len ? Math.max(0, Math.min(1, ((b.c.x - p.x) * dx + (b.c.y - p.y) * dy) / len)) : 0;
+    if (Math.hypot(p.x + dx * near - b.c.x, p.y + dy * near - b.c.y) > b.reach) return false;
+    const local = (x, y) => [(x - b.c.x) * b.cos + (y - b.c.y) * b.sin, (y - b.c.y) * b.cos - (x - b.c.x) * b.sin];
+    const from = local(p.x, p.y), to = local(l.c.x, l.c.y);
+    let t0 = 0, t1 = 1;
+    for (const [k, half] of [[0, b.w / 2], [1, b.h / 2]]) {
+      const d = to[k] - from[k];
+      if (Math.abs(d) < 1e-9) { if (Math.abs(from[k]) >= half) return false; continue; }
+      const a = (-half - from[k]) / d, c = (half - from[k]) / d;
+      t0 = Math.max(t0, Math.min(a, c));
+      t1 = Math.min(t1, Math.max(a, c));
+      if (t0 >= t1) return false;
+    }
+    if (t0 <= 0) return false; // the point is on or inside the piece itself
+    return PLANE + t1 * l.h > b.low && PLANE + t0 * l.h < b.high;
   }
 
   const CEILING = {
@@ -236,29 +343,50 @@
       if (add.some((e) => spec(e).kind === 'sconce')) why.push('a reading light each side of the bed');
     }
 
+    const shade = blockers(elements, height);
     // then enough general light to reach the level wanted, counting everything that shines in the room
     const surface = surfaceFor(use, tier, prefs, zone.pts.length * 0.04);
     const name = use === 'garage' || use === 'mechanical' ? 'Fluorescent light' : CEILING[surface];
     const mine = (e) => !open || zone.pts.some((q) => G.dist(q, e.c) < 0.45);
     const corners = zone.pts.filter((p) => p.clear >= 0.3);
     const rate = (more) => {
-      const all = [...have, ...add, ...more], got = lux(zone.pts, all, height, area);
+      const all = [...have, ...add, ...more], got = lux(zone.pts, all, height, area, shade);
       // an activity has to work with the areas beside it switched off
-      const own = !open || use === 'hall' || lux(zone.pts, all.filter(mine), height, area).avg >= target * 0.6;
-      const dim = lux(corners.length ? corners : zone.pts, all, height, area).min;
-      const fill = lux(zone.pts, ambient(all, elements), height, area).avg >= target * FILL;
+      const own = !open || use === 'hall' || lux(zone.pts, all.filter(mine), height, area, shade).avg >= target * 0.6;
+      const dim = lux(corners.length ? corners : zone.pts, all, height, area, shade).min;
+      const fill = lux(zone.pts, ambient(all, elements), height, area, shade).avg >= target * FILL;
       return { enough: got.avg >= target * NEAR && own && fill, even: dim >= got.avg * EVEN };
     };
     const start = rate([]);
     if (!start.enough) {
-      // the fewest in a tidy arrangement that reach the level; a few more only if that leaves it patchy
-      let chosen = null, first = 0;
-      for (const grid of grids(pts, Math.max(4, Math.ceil(area / (surface === 'recessed' ? 1.3 : 3))))) {
-        const placed = spread(pts, grid).filter((p) => !near(p, 0.5)).map((p) => S.make(name, p, { lift: height - 0.02 }));
-        if (first && placed.length > first * 1.5) break;
+      // the fewest in straight, balanced rows that reach the level; a few more only if that leaves it patchy
+      let chosen = null, first = 0, last = '';
+      // the floor samples by square, and each place asked about once
+      const squares = new Map(), asked = new Map(), cell = (x, y) => `${Math.floor(x / 0.3)},${Math.floor(y / 0.3)}`;
+      for (const q of pts) { const k = cell(q.x, q.y); (squares.get(k) || squares.set(k, []).get(k)).push(q); }
+      const near2 = (p, min) => [-0.15, 0.15].some((dx) => [-0.15, 0.15].some((dy) => (squares.get(cell(p.x + dx, p.y + dy)) || []).some((q) => q.clear >= min && Math.abs(q.x - p.x) < 0.15 && Math.abs(q.y - p.y) < 0.15)));
+      const usable = (min) => (p) => {
+        const k = `${p.x.toFixed(3)},${p.y.toFixed(3)}`;
+        let got = asked.get(k);
+        if (got === undefined) asked.set(k, (got = near2(p, min) && Fit.ceilingSpot(p, { elements, ceiling: height, room, margin: wide.length >= 20 ? 0.35 : 0.15 }).ok));
+        return got;
+      };
+      const tight = pts.some((q) => q.clear >= 0.45) ? 0.45 : Math.min(0.25, Math.max(0, ...pts.map((q) => q.clear)));
+      const ok = usable(tight), rects = rectangles(zone.pts), most = Math.max(4, Math.ceil(area / (surface === 'recessed' ? 1.3 : 3)));
+      // square spacing first, then closer one way than the other, so two in a square room is also an answer
+      const tries = [1, 1.7, 1 / 1.7].flatMap((k) => SPACINGS.map((spacing) => aligned(rects, spacing, ok, spacing * k))).sort((a, b) => a.length - b.length);
+      // where the centre of a room is taken, one fitting is still tried, at the usable place nearest its middle
+      const spare = pts.filter((q) => q.clear >= tight);
+      if (!tries.some((t) => t.length === 1) && spare.length) tries.unshift([nearest(spare, G.centroid(zone.pts))]);
+      for (const places of tries) {
+        const placed = places.filter((p) => !near(p, 0.5)).map((p) => S.make(name, p, { lift: height - 0.02 }));
+        const key = places.map((p) => `${p.x},${p.y}`).join(';');
+        if (!placed.length || key === last) continue;
+        last = key;
+        if (first && (placed.length > first * 1.5 || placed.length > most)) break;
         const got = rate(placed);
         if (!first) chosen = placed;
-        if (!got.enough) continue;
+        if (!got.enough) { if (placed.length >= most) break; continue; }
         if (!first) [first, chosen] = [placed.length, placed];
         if (got.even) { chosen = placed; break; }
       }
@@ -267,14 +395,14 @@
     }
     // a hall or stair needs no dark stretch, however bright on average
     if (use === 'hall' && pts.length) { // open rooms' walkways and entries too
-      let dark = lux(pts, [...have, ...add], height, area);
+      let dark = lux(pts, [...have, ...add], height, area, shade);
       for (let i = 0; i < 5 && dark.values.length && dark.min < target * 0.4; i++) {
         const p = pts[dark.values.indexOf(dark.min)];
         const at = nearest(pts.filter((q) => q.clear >= 0.3).length ? pts.filter((q) => q.clear >= 0.3) : pts, p);
         if (near(at, 0.9)) break;
         ceiling(name, { x: at.x, y: at.y });
         why.push('one more so no stretch is left dark');
-        dark = lux(pts, [...have, ...add], height, area);
+        dark = lux(pts, [...have, ...add], height, area, shade);
       }
     }
     // worktop with no upper cabinet over it gets its light from the ceiling, over its front edge
@@ -282,7 +410,7 @@
       const uppers = elements.filter((e) => e.c && S.isWallCab(e));
       for (const item of zone.items.filter((e) => S.isCounter(e) && !/island/.test(e.style || '') && !uppers.some((u) => S.away(u.c, e) < 0.2))) {
         const c = S.local(item, 0, item.h / 2 - 0.05);
-        if (near(c, 0.7) || !spot(c).ok || lux([c], [...have, ...add], height, area).avg >= target * NEAR) continue;
+        if (near(c, 0.7) || !spot(c).ok || lux([c], [...have, ...add], height, area, shade).avg >= target * NEAR) continue;
         put('Recessed light', { x: c.x, y: c.y }, { lift: height - 0.02, group: 'task' });
         why.push('a light over worktop that has no cabinet above it');
       }
@@ -291,7 +419,7 @@
     return { add, why: [...new Set(why)], confirm: [...new Set(confirm)], target };
   }
 
-  const Lighting = { KINDS, TARGET, HOURS, EVEN, NEAR, FILL, CEILING_KINDS, spec, lux, grids, spread, layout, judge, ambient };
+  const Lighting = { KINDS, TARGET, HOURS, EVEN, NEAR, FILL, CEILING_KINDS, spec, lux, rectangles, aligned, blockers, layout, judge, ambient };
   if (typeof module !== 'undefined' && module.exports) module.exports = Lighting;
   else root.Lighting = Lighting;
 })(this);

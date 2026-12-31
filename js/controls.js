@@ -199,18 +199,34 @@
     return { add, why, notes };
   }
 
-  /* Switches already drawn that are awkward where they are: behind the swing of a door. Returns [{ el, to, why }]. */
+  /* Switches already drawn that are awkward where they are: behind the swing of a door, shut behind a tall piece, or
+     nowhere near a way in. A switch by a bed, a stair or a worktop is there on purpose. Returns [{ el, to, why }]. */
   function moves({ room, rooms, elements, usual, items, ways }) {
     const out = [];
     for (const way of ways.filter((w) => w.swings)) {
       const [handle, hinge] = way.jambs, wide = G.dist(way.door.a, way.door.b);
       for (const e of elements) {
         if (!e.c || !SWITCH.test(e.style || '') || S.roomOf(e.c, rooms) !== room) continue;
+        if (out.some((m) => m.el === e)) continue;
         const past = G.dot(G.sub(e.c, hinge.p), hinge.out), off = Math.abs(G.dot(G.sub(e.c, hinge.p), way.n));
         if (past < 0 || past > wide || off > usual + 0.15) continue;
         const at = spot({ ...way, jambs: [handle] }, room, rooms, items, usual, [], elements);
         if (at) { const d = S.onWall('Switch', at.p, at.n); out.push({ el: e, to: { c: d.c, angle: d.angle }, why: 'it is behind the door when the door is open' }); }
       }
+    }
+    const Fit = typeof require === 'function' && typeof module !== 'undefined' ? require('./fit.js') : root.Fit;
+    const meant = (e) => items.some((x) => x.c && (x.type === 'bed' || x.type === 'stairs' || S.isCounter(x)) && S.away(e.c, x) < 1.2);
+    for (const e of elements) {
+      if (!e.c || !SWITCH.test(e.style || '') || S.roomOf(e.c, rooms) !== room || out.some((m) => m.el === e) || !ways.length) continue;
+      const n = { x: -Math.sin(e.angle || 0), y: Math.cos(e.angle || 0) }, lift = e.lift > 0 ? e.lift : 1.2;
+      const shut = !Fit.wallSpot(G.sub(e.c, G.mul(n, (e.h || 0.1) / 2)), n, { elements: elements.filter((x) => x !== e), low: lift - 0.05, high: lift + 0.05 }).ok;
+      const far = ways.every((w) => w.jambs.every((j) => G.dist(j.p, e.c) > 1.5)) && !meant(e);
+      if (!shut && !far) continue;
+      const way = ways.slice().sort((a, b) => (b.door.type === 'door') - (a.door.type === 'door') || G.dist(a.mid, e.c) - G.dist(b.mid, e.c))[0];
+      const at = spot(way, room, rooms, items, usual, [], elements);
+      if (!at) continue;
+      const d = S.onWall('Switch', at.p, at.n);
+      out.push({ el: e, to: { c: d.c, angle: d.angle }, why: shut ? 'it is shut behind a tall piece' : 'it is not by any way into the room' });
     }
     return out;
   }

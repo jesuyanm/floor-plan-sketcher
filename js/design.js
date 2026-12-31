@@ -26,6 +26,38 @@
     network: (e) => Network.DEVICE.test(e.style || '') };
   const costOf = (e, costs) => { const spec = Lighting.spec(e), key = spec ? spec.kind : e.smart ? 'smart' : e.sensor ? 'sensor' : e.dim ? 'dimmer' : e.style; return costs[key] ?? COSTS[key] ?? 0; };
 
+  /* How much each suggested piece matters, one by one: 'required' only where a requirement read in the code asks for
+     it, 'likely' where an unverified summary of the code does, then 'recommended' and 'optional'. */
+  const NEEDS = { required: 'Required', likely: 'Likely required, not verified', recommended: 'Recommended', optional: 'Optional' };
+  const LIT = ['kitchen', 'bedroom', 'living', 'laundry', 'dining', 'bathroom', 'hall', 'mechanical', 'garage']; // NBC Alberta 9.34.2
+  function needs(system, add, { space, lit = false, switched = false, convenience = false }) {
+    const out = new Map(), is = (level, why) => ({ level, why });
+    const rooms = space ? [space.use, ...space.zones.map((z) => z.use)] : [], asked = rooms.some((u) => LIT.includes(u));
+    let first = false;
+    // the fitting that carries a required room is a ceiling one where there is one
+    const main = system === 'lighting' && space && asked && !lit ? add.find((e) => Lighting.spec(e).group === 'general') || add.find((e) => Lighting.spec(e).kind !== 'under') : null;
+    for (const e of add) {
+      let got = is('recommended', 'Good practice, not a code requirement.');
+      if (convenience) got = is('optional', 'For convenience.');
+      else if (system === 'alarms') got = is('required', 'NBC Alberta 9.10.19 (smoke) and 9.32.3.9 (carbon monoxide).');
+      else if (system === 'lighting') {
+        if (!space) got = is('required', 'A light at each entrance (NBC Alberta 9.34.2.1).');
+        else if (e === main) got = is('required', 'This room needs a light (NBC Alberta 9.34.2).');
+        else if (Lighting.spec(e).group.startsWith('accent')) got = is('optional', 'Extra light for atmosphere or reading.');
+        else got = is('recommended', 'Brings the room up to a comfortable level. The code does not set one.');
+      } else if (system === 'controls') {
+        const general = (e.controls || 'general').split(',').some((g) => g.startsWith('general') || g.startsWith('task'));
+        if (!space) got = is('required', 'The entrance light is switched from inside (NBC Alberta 9.34.2).');
+        else if (asked && !switched && !first && general) { first = true; got = is('required', 'A wall switch for this room’s light (NBC Alberta 9.34.2).'); }
+        else if (e.style === 'switch3' && space.kinds.includes('hall')) got = is('likely', 'Stair and hall lights switched from both ends. Not verified.');
+        else got = is('recommended', 'Saves walking across the room. Not a code requirement.');
+      } else if (system === 'outlets') got = is('likely', 'Outlet spacing and protection come from an unverified summary of the electrical code.');
+      else if (system === 'network') got = is('optional', 'For convenience.');
+      out.set(e.id, got);
+    }
+    return out;
+  }
+
   const nameOf = (room, i) => room.name || (room.use ? Analysis.USES[room.use] : room.open ? 'Open area' : `Room ${i + 1}`);
 
   const surveys = new WeakMap(); // one look at a floor serves the review and every suggestion for it
@@ -56,7 +88,9 @@
     // two rooms of one name are told apart
     const seen = new Map();
     for (const x of spaces) { const n = (seen.get(x.name) || 0) + 1; seen.set(x.name, n); if (n > 1) x.name = `${x.name} ${n}`; }
-    const out = { model, elements, rooms, spaces, stairs, usual, name: floors[index].name, height: model.height || 2.7 };
+    let shade = null; // the tall pieces that cast shadows, found when light is first estimated
+    const out = { model, elements, rooms, spaces, stairs, usual, name: floors[index].name, height: model.height || 2.7,
+      get shade() { return (shade = shade || Lighting.blockers(elements, out.height)); } };
     surveys.set(key, out);
     return out;
   }
@@ -73,7 +107,7 @@
       if (space.use === 'outdoor' || space.pts.length < 25) continue;
       const say = (rule, text) => out.push({ rule, text: `${space.name}: ${text}`, at: { x: at.x, y: at.y }, level: 'tip', ids: [], room: space.id });
       if (!lights.length) { say('light-none', 'no light fitting is drawn.'); continue; }
-      const low = space.zones.map((z) => ({ z, avg: Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04).avg, want: Lighting.TARGET[z.use] ?? 120 }))
+      const low = space.zones.map((z) => ({ z, avg: Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04, s.shade).avg, want: Lighting.TARGET[z.use] ?? 120 }))
         .filter((x) => x.avg < x.want * 0.6);
       if (low.length) say('light-low', `about ${Math.round(low[0].avg)} lux${space.open ? ` in the ${(Analysis.USES[low[0].z.use] || 'open').toLowerCase()} part` : ''}, under the ${low[0].want} usually wanted.`);
       if (!s.elements.some((e) => e.c && OF.controls(e) && Controls.served(e, s.rooms) === space.room) && space.ways.length) say('switch-none', 'it has lights but no switch.');
@@ -132,7 +166,7 @@
         out.watts += watts;
         out.kwh += (watts * (Lighting.HOURS[space.use] ?? 2) * 365) / 1000;
         // an open room counts once, and only if each part of it is lit
-        const lit = space.zones.every((z) => Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04).avg >= (Lighting.TARGET[z.use] ?? 120) * 0.7);
+        const lit = space.zones.every((z) => Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04, s.shade).avg >= (Lighting.TARGET[z.use] ?? 120) * 0.7);
         out.rooms += 1;
         out.lit += lit ? 1 : 0;
       }
@@ -164,7 +198,7 @@
       for (const space of s.spaces) {
         const here = s.elements.filter((e) => inSpace(s, space)(e) && !done.has(e.id)), lights = here.filter((e) => Lighting.spec(e));
         const light = space.pts.length >= 25 && space.use !== 'outdoor' ? {
-          lux: Math.round(Lighting.lux(space.pts, lights, s.height, space.pts.length * 0.04).avg),
+          lux: Math.round(Lighting.lux(space.pts, lights, s.height, space.pts.length * 0.04, s.shade).avg),
           wanted: Math.max(...space.zones.map((z) => Lighting.TARGET[z.use] ?? 120)),
         } : null;
         take(space.name, here, light);
@@ -180,7 +214,7 @@
     return s.spaces.filter((x) => x.use !== 'outdoor').flatMap((space) => {
       const lights = s.elements.filter(inSpace(s, space)).filter((e) => Lighting.spec(e));
       return space.zones.flatMap((z) => {
-        const want = Lighting.TARGET[z.use] ?? 120, { values } = Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04);
+        const want = Lighting.TARGET[z.use] ?? 120, { values } = Lighting.lux(z.pts, lights, s.height, space.pts.length * 0.04, s.shade);
         return z.pts.map((p, i) => ({ x: p.x, y: p.y, lux: values[i], want }));
       });
     });
@@ -207,8 +241,11 @@
       const push = (system, space, add, more = {}) => {
         const gone = redo && space ? s.elements.filter((e) => OF[system](e) && inSpace(s, space)(e)) : [];
         if (!add.length && !gone.length && !more.ops) return;
+        const here = space ? s.elements.filter(inSpace(s, space)) : [];
+        const need = needs(system, add, { space, convenience: !!(more.card && more.card.convenience),
+          lit: here.some((e) => Lighting.spec(e) && !['lamp', 'tablelamp', 'under'].includes(Lighting.spec(e).kind) && !gone.includes(e)), switched: here.some((e) => OF.controls(e) && !gone.includes(e)) });
         const ops = more.ops || [...gone.map((e) => ({ op: 'remove', floor: floor.id, id: e.id })),
-          ...add.map((e) => ({ op: 'add', floor: floor.id, element: { ...e, layerName: system === 'lighting' ? 'Lighting' : 'Electrical' } }))];
+          ...add.map((e) => ({ op: 'add', floor: floor.id, element: { ...e, layerName: system === 'lighting' ? 'Lighting' : 'Electrical' }, need: need.get(e.id) }))];
         const watts = add.reduce((n, e) => n + (Lighting.spec(e) ? Lighting.spec(e).watts : 0), 0);
         const hours = space ? Lighting.HOURS[space.use] ?? 2 : 4, cost = add.reduce((n, e) => n + costOf(e, costs), 0);
         const at = (add[0] && add[0].c) || more.at || (space && space.pts[Math.floor(space.pts.length / 2)]);
@@ -251,14 +288,17 @@
             unsure.push(...got.confirm || []);
             if (got.target) wants.push({ zone, want: got.target });
           }
+          let clear = 0; // what tall pieces take away
           for (const { zone, want } of wants) {
-            before.push(Lighting.lux(zone.pts, have, s.height, area).avg);
-            after.push({ lux: Lighting.lux(zone.pts, [...have, ...add], s.height, area).avg, want });
+            const got = Lighting.lux(zone.pts, [...have, ...add], s.height, area, s.shade).avg;
+            before.push(Lighting.lux(zone.pts, have, s.height, area, s.shade).avg);
+            after.push({ lux: got, want });
+            clear += Lighting.lux(zone.pts, [...have, ...add], s.height, area).avg - got;
           }
           planned.push(...add);
           const avg = (list) => Math.round(list.reduce((a, b) => a + b, 0) / Math.max(1, list.length));
           push('lighting', space, add, { card: { luxBefore: avg(before), luxAfter: avg(after.map((a) => a.lux)), luxWanted: avg(after.map((a) => a.want)) },
-            assumptions: [...new Set(unsure), ...(kept ? [`Keeps ${kept} light${kept > 1 ? 's' : ''} already drawn.`] : []), `Light levels assume usual LED fittings and a ${s.height.toFixed(2)} m ceiling; they are estimates, not a photometric study.`] });
+            assumptions: [...new Set(unsure), ...(kept ? [`Keeps ${kept} light${kept > 1 ? 's' : ''} already drawn.`] : []), ...(wants.length && clear / wants.length > 12 ? [`Tall pieces shade the working height: about ${Math.round(clear / wants.length)} lux less than in an empty room.`] : []), `Light levels assume usual LED fittings and a ${s.height.toFixed(2)} m ceiling; they are estimates, not a photometric study.`] });
         }
       }
 
@@ -289,7 +329,7 @@
           if (mode === 'audit') {
             for (const m of Controls.moves(ctx)) {
               push('controls', space, [], { key: `controls:move:${m.el.id}`, title: `${space.name}: move a switch`, change: 'Move the switch to the handle side of the door.', at: m.el.c,
-                ops: [{ op: 'move', floor: floor.id, id: m.el.id, to: m.to }], card: { why: [m.why] } });
+                ops: [{ op: 'move', floor: floor.id, id: m.el.id, to: m.to }], card: { why: [m.why], gap: `A switch on the plan is awkward to use: ${m.why}.`, own: true } });
             }
           }
         }
@@ -368,7 +408,18 @@
     return out;
   }
 
-  const Design = { TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, schedule, lightMap };
+  /* The same room lit the other way, to choose between: { kind, label, ops, count, cost, watts, lux } or null. */
+  function alternative(floors, opts, proposal) {
+    const name = (o) => (o.element || {}).item || '';
+    const mine = proposal.ops.filter((o) => o.op === 'add' && /^(Recessed light|Flush mount)/.test(name(o)));
+    if (!mine.length) return null;
+    const kind = mine.some((o) => name(o) === 'Recessed light') ? 'flush' : 'recessed';
+    const got = packages(floors, { ...opts, systems: ['lighting'], floors: [proposal.floor], prefs: { ...opts.prefs, ceilingLights: kind } }).find((p) => p.key === proposal.key);
+    if (!got || !got.count) return null;
+    return { kind, label: kind === 'flush' ? 'surface-mounted fittings' : 'recessed lights', ops: got.ops, count: got.count, cost: got.cost, watts: got.watts, lux: got.luxAfter };
+  }
+
+  const Design = { alternative, NEEDS, needs, TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, schedule, lightMap };
   if (typeof module !== 'undefined' && module.exports) module.exports = Design;
   else root.Design = Design;
 })(this);

@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-31",
+  "machine": "13th Gen Intel(R) Core(TM) i7-13620H, 16 GB; software graphics",
+  "scenes": {
+    "apartment, desktop Chromium": {
+      "start, ms": 304,
+      "loaded at start, MB": 3.5,
+      "files at start": 90,
+      "panning, frames a second": 15,
+      "assistant, longest freeze, ms": 122,
+      "assistant, to suggestions, ms": 216,
+      "memory, MB": 30,
+      "3D view open, ms": 377,
+      "memory with 3D, MB": 136
+    },
+    "apartment, iPad-size WebKit": {
+      "start, ms": 1484,
+      "loaded at start, MB": 3.5,
+      "files at start": 90,
+      "panning, frames a second": 54,
+      "assistant, longest freeze, ms": 95,
+      "assistant, to suggestions, ms": 243,
+      "3D view open, ms": 1298
+    },
+    "starter, desktop Chromium": {
+      "start, ms": 327,
+      "loaded at start, MB": 3.5,
+      "files at start": 90,
+      "panning, frames a second": 19,
+      "assistant, longest freeze, ms": 221,
+      "assistant, to suggestions, ms": 485,
+      "memory, MB": 36,
+      "3D view open, ms": 604,
+      "memory with 3D, MB": 117
+    },
+    "starter, iPad-size WebKit": {
+      "start, ms": 1435,
+      "loaded at start, MB": 3.5,
+      "files at start": 90,
+      "panning, frames a second": 47,
+      "assistant, longest freeze, ms": 110,
+      "assistant, to suggestions, ms": 450,
+      "3D view open, ms": 1802
+    },
+    "luxury, desktop Chromium": {
+      "start, ms": 312,
+      "loaded at start, MB": 3.5,
+      "files at start": 90,
+      "panning, frames a second": 17,
+      "assistant, longest freeze, ms": 630,
+      "assistant, to suggestions, ms": 1883,
+      "memory, MB": 32,
+      "3D view open, ms": 1495,
+      "memory with 3D, MB": 323
+    },
+    "luxury, iPad-size WebKit": {
+      "start, ms": 1500,
+      "loaded at start, MB": 3.5,
+      "files at start": 90,
+      "panning, frames a second": 42,
+      "assistant, longest freeze, ms": 348,
+      "assistant, to suggestions, ms": 1231,
+      "3D view open, ms": 2099
+    }
+  }
+}

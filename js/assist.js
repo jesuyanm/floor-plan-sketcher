@@ -10,7 +10,7 @@
   const QUIET = ['meets', 'passed', 'not-applicable', 'not-assessed'];
 
   function mount(host) {
-    const { Advice, Rules, Analysis, Design, Lighting, Controls } = root;
+    const { Advice, Rules, Analysis, Design, Lighting, Controls, Mechroom } = root;
     const $ = (id) => document.getElementById(id);
     const el = (tag, props = {}, ...kids) => {
       const node = Object.assign(document.createElement(tag), props);
@@ -32,6 +32,9 @@
     const panel = $('assist'), setup = $('assist-setup'), results = $('assist-results'), status = $('assist-status');
     const view = { tab: '', scope: 'building', room: '', only: '', systems: new Set(SYSTEMS.filter((id) => id !== 'network')), sheets: new Set(['architectural', 'electrical', 'lighting', 'plumbing', 'lowvoltage']), after: true, light: false, focus: '', open: new Set() };
     let found = null, compared = null, run = 0, timer, drawn = null;
+    const moved = new Map(); // where suggested pieces were dragged to, kept while the plan is worked out again
+    // a suggestion's added pieces get new ids each time it is worked out, so they are known by their order
+    const movedKey = (p, id) => { const adds = (p.all || p.ops).filter((o) => o.op === 'add'), o = adds.find((x) => x.element.id === id); return `${p.key}#${o.element.item}#${adds.filter((x) => x.element.item === o.element.item).indexOf(o)}`; };
 
     const design = () => Advice.clean(host.design());
     const setDesign = (change) => { host.setDesign({ ...design(), ...change }); refresh(); };
@@ -39,7 +42,7 @@
     const setPrefs = (change) => { host.savePrefs({ ...prefs(), ...change }); refresh(); };
     const floorNow = () => host.floors().find((f) => f.id === host.floorId());
     const roomsNow = () => { const floors = host.floors(); return Design.survey(floors, floors.findIndex((f) => f.id === host.floorId()), host.options().usual).spaces; };
-    const options = () => ({ ...host.options(), area: host.area, prefs: prefs(), systems: [...view.systems], floors: view.scope === 'building' ? undefined : [host.floorId()] });
+    const options = () => ({ ...host.options(), area: host.area, prefs: prefs(), variant: view.variant || 0, systems: [...view.systems], floors: view.scope === 'building' ? undefined : [host.floorId()] });
 
     /* ---------- settings ---------- */
 
@@ -68,6 +71,8 @@
       const fact = (key, label) => field(label, select(d.facts[key], answers, (v) => setDesign({ facts: { ...d.facts, [key]: v } })));
       const unanswered = d.facts.fuel === 'unknown' || d.facts.garage === 'unknown';
       parts.push(el('details', { open: unanswered }, el('summary', { textContent: 'About this house' }),
+        field('Where the house is', select(d.jurisdiction, Rules.pack.JURISDICTIONS, (jurisdiction) => setDesign({ jurisdiction }))),
+        d.jurisdiction === 'other' ? note('The code rules here are Alberta’s. Elsewhere they are shown as guidance only.') : null,
         fact('fuel', 'Fuel-burning equipment (gas or wood)'), fact('garage', 'Attached garage'), fact('suite', 'Separate suite'),
         field('Building permit date', el('input', { type: 'date', value: d.permitDate, onchange: (e) => setDesign({ permitDate: e.target.value }) })),
         unanswered ? note('Carbon monoxide alarms cannot be planned until the first two are answered.') : null));
@@ -76,6 +81,11 @@
         ...SYSTEMS.map((id) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.systems.has(id), onchange: (e) => { view.systems[e.target.checked ? 'add' : 'delete'](id); refresh(); } }), SHORT[id])),
         note('Network and low voltage is off until you tick it.')));
       const costs = p.costs || {};
+      parts.push(el('details', { open: view.open.has('mech'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('mech') },
+        el('summary', { textContent: 'Mechanical room' }),
+        note('Answer what you know and the equipment is laid out for you to look at. No sizes or capacities are chosen.'),
+        field('Room', select(d.mechRoom, Object.fromEntries([['', 'The mechanical room, if one is named'], ...host.floors().flatMap((f, i) => Design.survey(host.floors(), i, host.options().usual).spaces.map((x) => [x.id, `${f.name}: ${x.name}`]))]), (mechRoom) => setDesign({ mechRoom }))),
+        ...Object.entries(Mechroom.QUESTIONS).map(([key, q]) => field(q.label, select(d.mech[key], q.answers, (v) => setDesign({ mech: { ...d.mech, [key]: v } }))))));
       parts.push(el('details', { open: view.open.has('prefs'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('prefs') },
         el('summary', { textContent: 'My preferences (kept for every plan)' }),
         field('Lighting controls', select(p.controls || '', Controls.PREFS, (v) => setPrefs({ controls: v }))),
@@ -119,13 +129,28 @@
         const model = Analysis.build(floors, { usual: opts.usual });
         const scope = { kind: view.scope, floor: host.floorId(), room: view.room };
         const all = Advice.within(step.value, scope, model);
-        const made = Advice.propose(floors, step.value, d, opts);
+        // a floor at a time again: each floor's suggestions, gathered, so touches and scrolling are answered between
+        const ids = floors.map((x) => x.id).filter((id) => !opts.floors || opts.floors.includes(id)), gathered = new Map();
+        let withheld = 0, at = 0;
+        const propose = () => {
+          if (mine !== run) return;
+          const got = Advice.propose(floors, step.value, d, { ...opts, floors: [ids[at]] });
+          for (const p of got.list) if (!gathered.has(p.key)) gathered.set(p.key, p);
+          withheld = Math.max(withheld, got.withheld);
+          at += 1;
+          if (at < ids.length) { bar(`Designing ${floors.find((x) => x.id === ids[at]).name}…`, at / ids.length); setTimeout(propose, 30); return; }
+          finish({ list: [...gathered.values()], withheld, note: '' });
+        };
+        const finish = (made) => {
         const inScope = (p) => (view.scope === 'building' ? true : p.floor === host.floorId() && (view.scope !== 'room' || p.room === view.room));
         found = { floors, findings: all, ...made, list: made.list.filter((p) => inScope(p) && (p.module === 'code' || view.systems.has(p.module))), design: d };
+        for (const p of found.list) for (const o of p.ops.filter((x) => x.op === 'add')) { const at = moved.get(movedKey(p, o.element.id)); if (at) Advice.place(p, o.element.id, at); }
         drawn = null;
         compared = null;
         bar('', null);
         done();
+        };
+        propose();
       };
       setTimeout(slice, 30);
     }
@@ -189,12 +214,39 @@
         })));
       }
       if (d.facts.fuel === 'unknown' || d.facts.garage === 'unknown') out.push(note('Say under “About this house” whether it burns fuel and has an attached garage. Until then carbon monoxide alarms are not planned.'));
-      out.push(note('This is a planning aid. Building rules were checked against the Alberta code; electrical rules were not. It is not a code review or a permit approval, and finding nothing does not mean the house complies.'));
+      out.push(note(d.jurisdiction === 'other' ? 'This is a planning aid. The rules are Alberta’s and are guidance only where the house is. It is not a code review or a permit approval.'
+        : 'This is a planning aid. Building rules were checked against the Alberta code; electrical rules were not. It is not a code review or a permit approval, and finding nothing does not mean the house complies.'));
       return out;
     }
 
+    /* Sources and status, filled only when opened: eighty rules need not be drawn on every edit. */
+    function register(jurisdiction) {
+      const words = { read: 'Read', guide: 'From a guide, not the code', 'not-read': 'Not read' };
+      const body = el('div', {});
+      const link = (url) => (url ? el('a', { href: url, target: '_blank', rel: 'noopener', textContent: 'Source' }) : null);
+      const fill = () => {
+        if (body.childElementCount) return;
+        const rows = Rules.register(jurisdiction);
+        body.append(el('h4', { textContent: 'Codes that bear on a new house' }),
+          el('ul', {}, ...Rules.pack.SOURCES.map((x) => el('li', {}, el('div', {}, el('span', { textContent: `${x.name}: ${words[x.standing]}` }),
+            el('small', { textContent: `${x.inForce ? `In force: ${x.inForce}. ` : ''}${x.note}` }), link(x.url))))),
+          note(`Looked up ${Rules.pack.CHECKED}. Codes change: confirm the current edition with the permit office.`),
+          ...Object.entries(Rules.STANDING).map(([status, title]) => {
+            const mine = rows.filter((r) => r.status === status);
+            if (!mine.length) return null;
+            return el('details', {}, el('summary', { textContent: `${title} (${mine.length})` }),
+              el('ul', {}, ...mine.map((r) => el('li', {}, el('div', {}, el('span', { textContent: r.title }),
+                el('small', { textContent: [r.article && `Article ${r.article}`, r.edition, r.verifiedOn && `read ${r.verifiedOn}`].filter(Boolean).join(', ') || 'No code article' }),
+                el('small', { textContent: `How it is checked: ${r.method}` }),
+                r.applies ? el('small', { textContent: `Applies to: ${r.applies}. Exceptions: ${r.exceptions}` }) : null,
+                r.caveat ? el('small', { textContent: `Not covered: ${r.caveat}` }) : null)))));
+          }).filter(Boolean));
+      };
+      return el('details', { className: 'assist-register', ontoggle: (e) => { if (e.target.open) fill(); } }, el('summary', { textContent: 'Rules, sources and what has been checked' }), body);
+    }
+
     function review() {
-      const out = [button('Print report (or save as PDF)', printReport), drawingSet()];
+      const out = [button('Print report (or save as PDF)', printReport), drawingSet(), register(found.design.jurisdiction)];
       const old = Advice.outdated(found.floors, found.design);
       if (old.length) out.push(el('h3', { textContent: `Check again: ${plural(old.length, 'accepted item')}` }),
         el('ul', {}, ...old.slice(0, 8).map((o) => el('li', {}, button(`${floorName(o.floor)}: something round this item changed after you accepted it.`, () => go(o.floor, o.at))))));
@@ -246,18 +298,53 @@
     /* Each piece of a suggestion, to be left out or swapped before accepting. */
     function items(p) {
       const adds = (p.all || p.ops).filter((o) => o.op === 'add');
-      if (adds.length < 2 && !(adds[0] && Advice.swapsFor(adds[0].element.item))) return null;
+      if (!adds.length) return null;
       const again = () => { view.focus = p.key; view.after = true; render(); };
       return el('details', { open: view.items === p.key, ontoggle: (e) => { if (e.target.open) view.items = p.key; else if (view.items === p.key) view.items = ''; } },
         el('summary', { textContent: `Choose items (${p.ops.length} of ${(p.all || p.ops).length})` }),
+        adds.some((o) => o.need && o.need.level !== 'required') && adds.some((o) => o.need && o.need.level === 'required')
+          ? button('Keep only what is required', () => { for (const o of adds) Advice.choose(p, o.element.id, { skip: o.need.level !== 'required' }); again(); }) : null,
         ...adds.map((o, i) => {
           const piece = o.element, others = Advice.swapsFor(piece.item), short = (name) => name.split(',')[0];
           return el('label', { className: 'row assist-item' },
             el('input', { type: 'checkbox', checked: !(p.skip && p.skip.has(piece.id)), onchange: (e) => { Advice.choose(p, piece.id, { skip: !e.target.checked }); again(); } }),
             others ? select(piece.item, Object.fromEntries(others.map((name) => [name, `${i + 1}. ${short(name)}`])), (use) => { Advice.choose(p, piece.id, { use }); again(); })
-              : el('span', { textContent: `${i + 1}. ${short(piece.item || piece.style)}` }));
+              : el('span', { textContent: `${i + 1}. ${short(piece.item || piece.style)}` }),
+            o.need ? el('small', { className: `assist-need assist-need-${o.need.level}`, textContent: Design.NEEDS[o.need.level], title: o.need.why }) : null);
         }),
-        note('Show marks them on the plan. To move one, accept, then drag it: it is checked again afterwards.'));
+        ...[...new Map(adds.filter((o) => o.need).map((o) => [o.need.why, o.need.level]))].map(([why, level]) => note(`${Design.NEEDS[level]}: ${why}`)),
+        note('Show marks them on the plan. Drag a marked piece there to move it before accepting.'),
+        adds.some((o) => moved.has(movedKey(p, o.element.id))) ? button('Put moved pieces back', () => { for (const o of adds) moved.delete(movedKey(p, o.element.id)); found = null; view.focus = ''; show('recommend'); }) : null);
+    }
+
+    /* The same room with the other kind of ceiling fitting, priced beside the one suggested. */
+    function other(p) {
+      if (p.module !== 'lighting' || p.statement || !p.ops.some((o) => o.op === 'add' && /^(Recessed light|Flush mount)/.test(o.element.item || ''))) return null;
+      const show = () => {
+        const d = design();
+        p.alt = Design.alternative(found.floors, { usual: host.options().usual, tier: d.profile, mode: d.mode, facts: d.facts, prefs: prefs() }, p) || false;
+        render();
+      };
+      if (p.alt === undefined) return button('Price it with another fitting', show, { className: 'quiet' });
+      if (!p.alt) return note('No other ceiling fitting lights this room sensibly.');
+      const more = p.alt.cost - p.costValue;
+      return el('div', { className: 'assist-other' },
+        el('p', {}, el('b', { textContent: `With ${p.alt.label}: ` }), `${plural(p.alt.count, 'piece')}, about ${money(p.alt.cost)} (${more === 0 ? 'the same' : `${money(Math.abs(more))} ${more > 0 ? 'more' : 'less'}`}), ${p.alt.watts} W${p.alt.lux ? `, about ${p.alt.lux} lux` : ''}.`),
+        button(`Use ${p.alt.label}`, () => {
+          const was = { ops: p.ops, costValue: p.costValue };
+          p.ops = p.alt.ops;
+          delete p.all;
+          delete p.skip;
+          p.costValue = p.alt.cost;
+          p.cost = `About ${money(p.alt.cost)} installed, from rough allowances you can change. Not a quote.`;
+          p.watts = p.alt.watts;
+          p.change = `Add ${p.alt.count} fittings with ${p.alt.label}.`;
+          p.alt = { ...p.alt, ...was, cost: was.costValue, count: was.ops.filter((o) => o.op === 'add').length, label: p.alt.kind === 'flush' ? 'recessed lights' : 'surface-mounted fittings', kind: p.alt.kind === 'flush' ? 'recessed' : 'flush', lux: 0, watts: was.ops.reduce((n, o) => n + ((o.element && Lighting.spec(o.element) || {}).watts || 0), 0) };
+          view.focus = p.key;
+          view.after = true;
+          drawn = null;
+          render();
+        }));
     }
 
     function card(p) {
@@ -283,7 +370,9 @@
       return el('li', { className: 'assist-card' },
         el('h4', { textContent: p.title }),
         el('p', { className: 'assist-tags' }, ...tags.map((t) => el('span', { textContent: t }))),
-        line('Change', p.change), line('Why', p.why), line('Required by code', p.required), items(p),
+        line('Change', p.change), line('Why', p.why), line('Required by code', p.required), items(p), other(p),
+        p.routes ? button('Show another arrangement', () => { view.variant = ((view.variant || 0) + 1) % 3; view.focus = p.key; moved.clear(); found = null; show('recommend'); }) : null,
+        p.routes && p.routes.length ? el('p', { className: 'note', textContent: `Dotted lines on the plan are possible routes, not designed ones: ${[...new Set(p.routes.map((r) => r.what))].join(', ')}.` }) : null,
         p.upgrade ? el('label', { className: 'row assist-upgrade' }, el('input', { type: 'checkbox', checked: p.upgrade.chosen, onchange: (e) => { Advice.withUpgrade(p.ops, p.upgrade, e.target.checked); view.focus = p.key; render(); } }),
           `Optional upgrade${!p.upgrade.chosen && design().profile === 'premium' ? ' (suggested)' : ''}: ${p.upgrade.label}, about ${money(p.upgrade.cost)} more. Not a code requirement.`) : null,
         el('details', {}, el('summary', { textContent: 'Details' }),
@@ -293,7 +382,7 @@
         actions);
     }
 
-    const bulk = (some) => some.filter((p) => !p.arch && !p.statement && !p.locked && !p.conflicts && !p.redo && !p.own);
+    const bulk = (some) => some.filter((p) => !p.alone && !p.arch && !p.statement && !p.locked && !p.conflicts && !p.redo && !p.own);
 
     function recommend() {
       const out = [];
@@ -310,11 +399,9 @@
         const total = bulk(list).reduce((n, p) => n + (p.costValue || 0), 0);
         out.push(button(`Accept all ${bulk(list).length}`, () => accept(list, { bulk: true }), { className: 'primary' }));
         // only what a code or safety check asks for, without any optional upgrade
-        const needed = bulk(list).filter((p) => p.level === 'required' || p.level === 'code');
-        if (needed.length && needed.length < bulk(list).length) out.push(button(`Essentials only (${needed.length})`, () => {
-          for (const p of needed) if (p.upgrade) Advice.withUpgrade(p.ops, p.upgrade, false);
-          accept(needed, { bulk: true });
-        }));
+        const essential = Advice.essentials(bulk(list));
+        const count = (some) => some.reduce((n, p) => n + p.ops.length, 0);
+        if (essential.length && count(essential) < count(bulk(list))) out.push(button(`Essentials only (${count(essential)} of ${count(bulk(list))} pieces)`, () => accept(essential, { bulk: true })));
         out.push(note(`About ${money(total)} of fittings at your allowances.`));
         const by = SYSTEMS.map((id) => [id, bulk(list.filter((p) => p.module === id))]).filter(([, some]) => some.length);
         if (by.length > 1) out.push(el('div', { className: 'assist-actions' }, ...by.map(([id, some]) => button(`${SHORT[id]} only (${some.length})`, () => accept(some, { bulk: true })))));
@@ -344,7 +431,7 @@
       const table = (heads, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { textContent: h })))),
         el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((v) => el('td', { textContent: v }))))));
       const out = [el('h1', { textContent: 'Design review: planning report' }),
-        el('p', { textContent: `Printed ${new Date().toLocaleDateString('en-CA')}. A planning aid for a new house in Edmonton. It is not a code review or a permit approval, and finding nothing does not mean the house complies.` }),
+        el('p', { textContent: `Printed ${new Date().toLocaleDateString('en-CA')}. A planning aid for a new house. Location: ${Rules.pack.JURISDICTIONS[found.design.jurisdiction]}. It is not a code review or a permit approval, and finding nothing does not mean the house complies.` }),
         el('p', { textContent: `Verified requirements were read in the ${r.editions[0]} (second printing, April 2026 amendments); their article numbers are shown. Electrical guidance has not been verified against the ${r.editions[1]}. STANDATA bulletins, the plumbing code and city bylaws are not covered. Only what is drawn is measured.` })];
       for (const s of r.sections) {
         if (!s.rows.length) continue;
@@ -352,6 +439,9 @@
       }
       if (r.clean.length) out.push(el('h2', { textContent: 'Verified checks that found nothing' }), table(['Check', 'Article', 'What it does not cover'], r.clean.map((x) => [x.title, x.article, x.caveat])));
       out.push(el('h2', { textContent: 'Not assessed' }), el('ul', {}, ...r.unchecked.map((text) => el('li', { textContent: text }))));
+      out.push(el('h2', { textContent: 'Codes and how far each was checked' }), table(['Code', 'In force', 'Checked'],
+        Rules.pack.SOURCES.map((x) => [x.name, x.inForce, `${{ read: 'Read', guide: 'From a guide only', 'not-read': 'Not read' }[x.standing]}. ${x.note}`])));
+      if (found.design.jurisdiction === 'other') out.splice(2, 0, el('p', { textContent: 'This house is outside Alberta: every rule below is guidance only.' }));
       sheet.replaceChildren(...out);
       document.body.classList.add('printing-sheet');
       window.print();
@@ -360,7 +450,7 @@
     /* ---------- the drawing set ---------- */
 
     function printDrawings() {
-      const d = root.Sheets.build(found.floors, { sets: [...view.sheets], usual: host.options().usual, len: host.options().len, area: host.area, prefs: prefs() });
+      const d = root.Sheets.build(found.floors, { sets: [...view.sheets], usual: host.options().usual, len: host.options().len, area: host.area, prefs: prefs(), revisions: design().revisions });
       if (!d.length) { host.say('There is nothing to draw for the sets ticked.'); return; }
       const sheet = document.getElementById('print-sheet'), day = new Date().toLocaleDateString('en-CA');
       const table = (heads, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { textContent: h })))),
@@ -384,7 +474,18 @@
       el('h3', { textContent: 'Drawing set' }),
       note('One sheet for each ticked set on each floor, with a legend and schedule. It draws what is on the plan now, so accept suggestions first. To keep a copy, choose “Save as PDF” in the print window.'),
       ...Object.entries(root.Sheets.SETS).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.sheets.has(id), onchange: (e) => { view.sheets[e.target.checked ? 'add' : 'delete'](id); } }), label)),
+      revisionList(),
       el('div', { className: 'assist-actions' }, button('Print drawings', printDrawings, { className: 'primary' })));
+    function revisionList() {
+      const list = design().revisions, words = el('input', { type: 'text', maxLength: 200, placeholder: 'What changed in this issue' });
+      return el('details', { open: view.open.has('revisions'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('revisions') },
+        el('summary', { textContent: `Revisions (${list.length})` }),
+        ...list.map((r, i) => el('p', { textContent: `${i + 1}. ${r.date}: ${r.note}` })),
+        field('New revision', words),
+        el('div', { className: 'assist-actions' },
+          button('Add revision', () => { const note = words.value.trim(); if (!note) return; const now = new Date(), two = (v) => String(v).padStart(2, '0'); setDesign({ revisions: [...design().revisions, { date: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`, note }] }); }),
+          list.length ? button('Remove the last', () => setDesign({ revisions: list.slice(0, -1) })) : null));
+    }
 
     /* ---------- the schedule, as a spreadsheet ---------- */
 
@@ -489,7 +590,8 @@
       if (/outlet/.test(s)) return ['#1f6fd1', 'O'];
       if (/switch|dimmer/.test(s)) return ['#7b3fb5', s === 'switch3' ? 'S3' : s === 'dimmer' ? 'D' : 'S'];
       if (/^(datajack|tvjack|accesspoint|netcabinet|router|doorbell|camera)$/.test(s)) return ['#555', { datajack: 'DJ', tvjack: 'TV', accesspoint: 'AP', netcabinet: 'NC', router: 'R', doorbell: 'DB', camera: 'CAM' }[s]];
-      if (s !== 'smoke' && s !== 'codetector') return ['#8a6d3b', 'EQ'];
+      const plant = { panel: 'EP', shutoff: 'MS', furnace: 'F', heater: 'WH', tankless: 'TWH', hrv: 'HRV', softener: 'WS', laundrysink: 'US', sump: 'SP', drain: 'FD' };
+      if (s !== 'smoke' && s !== 'codetector') return ['#8a6d3b', s === 'furnace' && e.item === 'Air handler' ? 'AH' : plant[s] || 'EQ'];
       return ['#178a4a', s === 'smoke' ? 'SA' : 'CO'];
     };
 
@@ -503,7 +605,7 @@
       const index = floors.findIndex((f) => f.id === here);
       if (index < 0) return null;
       const survey = Design.survey(floors, index, host.options().usual);
-      drawn = { key, ops, floors, index, links: Controls.links(survey.elements, survey.rooms), heat: null };
+      drawn = { key, ops, floors, index, links: Controls.links(survey.elements, survey.rooms), heat: null, routes: list.filter((p) => p.floor === here).flatMap((p) => p.routes || []) };
       return drawn;
     }
 
@@ -525,6 +627,10 @@
       ctx.strokeStyle = '#7b3fb5';
       ctx.setLineDash([5 * px, 4 * px]);
       for (const [a, b] of got.links) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      ctx.setLineDash([2 * px, 5 * px]);
+      ctx.strokeStyle = '#0b7285';
+      ctx.lineWidth = 2 * px;
+      for (const r of got.routes) { ctx.beginPath(); ctx.moveTo(r.a.x, r.a.y); ctx.lineTo(r.b.x, r.b.y); ctx.stroke(); }
       ctx.setLineDash([]);
       for (const o of got.ops) {
         const old = o.id && floor.elements.find((e) => e.id === o.id);
@@ -544,6 +650,39 @@
         ctx.fillText(letters, next.c.x, next.c.y);
       }
       ctx.restore();
+    }
+
+    /* A suggested piece under the finger can be dragged before it is accepted. → { move, drop } or null */
+    function grab(world, reach) {
+      if (panel.hidden || view.tab !== 'recommend' || !view.after || !found) return null;
+      const got = preview();
+      if (!got) return null;
+      let best = null;
+      for (const o of got.ops) if (o.op === 'add' && o.element.c) { const d = Math.hypot(o.element.c.x - world.x, o.element.c.y - world.y); if (d < reach && (!best || d < best.d)) best = { d, o }; }
+      if (!best) return null;
+      const id = best.o.element.id, p = found.list.find((x) => x.ops.some((o) => o.op === 'add' && o.element.id === id));
+      if (!p) return null;
+      const usual = host.options().usual, from = { c: best.o.element.c, angle: best.o.element.angle || 0 };
+      const element = () => p.ops.find((o) => o.op === 'add' && o.element.id === id).element;
+      let went = false;
+      return {
+        move(to) {
+          went = true;
+          Advice.place(p, id, Advice.snapped(found.floors, p.floor, element(), to, usual));
+          host.draw();
+        },
+        drop(cancelled) {
+          if (!went) return;
+          if (cancelled) Advice.place(p, id, from);
+          else {
+            moved.set(movedKey(p, id), { c: element().c, angle: element().angle });
+            const wrong = Advice.illPlaced(found.floors, p.floor, element(), usual);
+            host.say(wrong ? `Moved. ${wrong}` : 'Moved. Accept it when you are happy with where it is.');
+          }
+          drawn = null;
+          host.draw();
+        },
+      };
     }
 
     /* The whole plan with everything suggested, in 3D, with nothing accepted. */
@@ -576,7 +715,7 @@
 
     let seen = '';
     return {
-      open, close, paint,
+      open, close, paint, grab,
       isOpen: () => !panel.hidden,
       changed: refresh,
       // a different selection changes what "this room" and "lock" mean

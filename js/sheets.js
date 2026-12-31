@@ -10,6 +10,15 @@
   const Controls = need('./controls.js', 'Controls');
   const Services = need('./services.js', 'Services');
 
+  const TYPES = { door: 'Door', sliding: 'Sliding door', window: 'Window' };
+  /* The doors and windows of a floor, numbered from the top left: [{ mark, el, type, width }]. */
+  function openings(floor) {
+    const got = floor.elements.filter((e) => e.a && e.b && TYPES[e.type]).map((el) => ({ el, mid: G.mid(el.a, el.b) }))
+      .sort((a, b) => a.mid.y - b.mid.y || a.mid.x - b.mid.x);
+    let doors = 0, windows = 0;
+    return got.map(({ el, mid }) => ({ el, mid, type: TYPES[el.type], width: el.type === 'window' ? G.dist(el.a, el.b) : M.doorSize(el), mark: el.type === 'window' ? `W${(windows += 1)}` : `D${(doors += 1)}` }));
+  }
+
   const SETS = { architectural: 'Architectural', electrical: 'Electrical and alarms', lighting: 'Lighting and switching', plumbing: 'Plumbing and mechanical', lowvoltage: 'Network and low voltage' };
   const SYSTEMS = { electrical: ['outlets', 'alarms'], lighting: ['lighting', 'controls'], lowvoltage: ['network'] };
   const style = (e) => e.style || '';
@@ -20,7 +29,8 @@
     lighting: [['UC', 'Under-cabinet strip', (e) => Lighting.spec(e) && Lighting.spec(e).kind === 'under'], ['R', 'Recessed light', (e) => Lighting.spec(e) && Lighting.spec(e).kind === 'recessed'],
       ['P', 'Pendant or chandelier', (e) => Lighting.spec(e) && /pendant|island|chandelier/.test(Lighting.spec(e).kind)], ['W', 'Wall light', (e) => Lighting.spec(e) && /sconce|vanity/.test(Lighting.spec(e).kind)],
       ['L', 'Ceiling light', (e) => Lighting.spec(e) && !/lamp/.test(Lighting.spec(e).kind)], ['S3', 'Three-way switch', (e) => style(e) === 'switch3'], ['D', 'Dimmer', (e) => style(e) === 'dimmer'], ['S', 'Switch', (e) => style(e) === 'switch']],
-    plumbing: [['WH', 'Water heater', (e) => style(e) === 'heater'], ['F', 'Furnace', (e) => style(e) === 'furnace'], ['WS', 'Water softener', (e) => style(e) === 'softener'], ['SP', 'Sump pit', (e) => style(e) === 'sump'],
+    plumbing: [['WH', 'Water heater', (e) => style(e) === 'heater'], ['TWH', 'Tankless water heater', (e) => style(e) === 'tankless'], ['AH', 'Air handler', (e) => style(e) === 'furnace' && e.item === 'Air handler'], ['F', 'Furnace', (e) => style(e) === 'furnace'],
+      ['HRV', 'HRV or ERV', (e) => style(e) === 'hrv'], ['MS', 'Main water shutoff', (e) => style(e) === 'shutoff'], ['FD', 'Floor drain', (e) => style(e) === 'drain'], ['EP', 'Electrical panel', (e) => style(e) === 'panel'], ['WS', 'Water softener', (e) => style(e) === 'softener'], ['SP', 'Sump pit', (e) => style(e) === 'sump'],
       ['EF', 'Exhaust fan', (e) => style(e) === 'exhaust'], ['V', 'Supply or return vent', (e) => /^(vent|returnvent)$/.test(style(e))], ['T', 'Thermostat', (e) => style(e) === 'thermostat'], ['HD', 'Range hood', (e) => /hood/.test(style(e))],
       ['WC', 'Toilet', (e) => e.type === 'toilet' || /toilet/i.test(e.item || '')], ['B', 'Bath or shower', (e) => e.type === 'bath' || e.type === 'shower' || /^(walkin|alcovetub|roundshower)$/.test(style(e))],
       ['SK', 'Sink', (e) => e.type === 'sink' || /sink|vanity|^basin|pedestal/.test(style(e)) || !!(e.unit && e.unit.sink)], ['WM', 'Washer', (e) => /^(washer|washertop|washstack|washtower|washpair|washpedestal|washcentre)$/.test(style(e))],
@@ -40,7 +50,7 @@
     if (!s.rooms.length || !pts.length) return null;
     const marked = floor.elements.map((e) => [e, markOf(set, e)]).filter(([, m]) => m);
     if (set !== 'architectural' && !marked.length) return null;
-    const x0 = Math.min(...pts.map((p) => p.x)) - 0.5, y0 = Math.min(...pts.map((p) => p.y)) - 0.5;
+    const x0 = Math.min(...pts.map((p) => p.x)) - 0.75, y0 = Math.min(...pts.map((p) => p.y)) - 0.75; // room for the dimensions
     const w = Math.max(...pts.map((p) => p.x)) + 0.5 - x0, h = Math.max(...pts.map((p) => p.y)) + 1 - y0;
     const at = (e) => `transform="translate(${n(e.c.x)} ${n(e.c.y)}) rotate(${n(((e.angle || 0) * 180) / Math.PI)})"`;
     let g = '';
@@ -90,6 +100,23 @@
         g += `<text x="${n(c.x)}" y="${n(c.y + 0.08)}" font-size="0.15" text-anchor="middle" fill="#555">${esc(len(Math.max(...xs) - Math.min(...xs)))} × ${esc(len(Math.max(...ys) - Math.min(...ys)))}</text>`;
       }
     }
+    if (set === 'architectural') {
+      // each door and window by its mark in the schedule, set off to one side of the wall
+      for (const o of openings(floor)) {
+        const u = G.unit(G.sub(o.el.b, o.el.a)), p = G.add(o.mid, G.mul({ x: -u.y, y: u.x }, 0.24));
+        g += `<text x="${n(p.x)}" y="${n(p.y + 0.05)}" font-size="0.14" font-weight="700" text-anchor="middle" stroke="#fff" stroke-width="0.04" paint-order="stroke">${o.mark}</text>`;
+      }
+      // the whole floor, outside face to outside face, along the top and down the left
+      const ends = s.rooms.flatMap((r) => r.el.pts || []);
+      if (ends.length) {
+        const half = s.usual / 2, ax = Math.min(...ends.map((p) => p.x)) - half, bx2 = Math.max(...ends.map((p) => p.x)) + half;
+        const ay = Math.min(...ends.map((p) => p.y)) - half, by2 = Math.max(...ends.map((p) => p.y)) + half;
+        const top = ay - 0.3, side = ax - 0.3;
+        g += `<path d="M${n(ax)} ${n(top)}H${n(bx2)}M${n(ax)} ${n(top - 0.1)}v0.2M${n(bx2)} ${n(top - 0.1)}v0.2M${n(side)} ${n(ay)}V${n(by2)}M${n(side - 0.1)} ${n(ay)}h0.2M${n(side - 0.1)} ${n(by2)}h0.2" stroke="#000" stroke-width="0.015" fill="none"/>`;
+        g += `<text x="${n((ax + bx2) / 2)}" y="${n(top - 0.08)}" font-size="0.18" text-anchor="middle">${esc(len(bx2 - ax))}</text>`;
+        g += `<text transform="translate(${n(side - 0.08)} ${n((ay + by2) / 2)}) rotate(-90)" font-size="0.18" text-anchor="middle">${esc(len(by2 - ay))}</text>`;
+      }
+    }
     // a bar one metre long, so the sheet can be scaled however it is printed
     const bx = x0 + 0.2, by = y0 + h - 0.3;
     g += `<path d="M${n(bx)} ${n(by - 0.08)}v0.16M${n(bx)} ${n(by)}h1M${n(bx + 1)} ${n(by - 0.08)}v0.16" stroke="#000" stroke-width="0.025" fill="none"/><text x="${n(bx + 1.15)}" y="${n(by + 0.06)}" font-size="0.18">${esc(len(1))}</text>`;
@@ -102,7 +129,7 @@
   }
 
   /* The whole set: [{ set, title, floor, svg, legend, tables: [{ heads, rows }], notes }] */
-  function build(floors, { sets = Object.keys(SETS), usual, len, area = (v) => `${v.toFixed(1)} m²`, prefs = {} } = {}) {
+  function build(floors, { sets = Object.keys(SETS), usual, len = (v) => `${v.toFixed(2)} m`, area = (v) => `${v.toFixed(1)} m²`, prefs = {}, revisions = [] } = {}) {
     const schedule = Design.schedule(floors, usual, prefs), report = Services.report(floors, usual), out = [];
     for (const set of Object.keys(SETS).filter((k) => sets.includes(k))) {
       floors.forEach((floor, index) => {
@@ -118,17 +145,23 @@
         if (set === 'architectural') {
           const s = Design.survey(floors, index, usual);
           tables.push({ heads: ['Room', 'Floor area inside'], rows: s.rooms.map((r) => [r.name || (s.spaces.find((x) => x.room === r) || {}).name || 'Room', area(r.area)]) });
+          const list = openings(floor), height = (e) => (e.tall > 0 ? len(e.tall) : 'Not set');
+          const doors = list.filter((o) => o.el.type !== 'window'), windows = list.filter((o) => o.el.type === 'window');
+          if (doors.length) tables.push({ heads: ['Door', 'Type', 'Width', 'Height'], rows: doors.map((o) => [o.mark, o.type, len(o.width), height(o.el)]) });
+          if (windows.length) tables.push({ heads: ['Window', 'Width', 'Height', 'Sill above floor'], rows: windows.map((o) => [o.mark, len(o.width), height(o.el), o.el.lift > 0 ? len(o.el.lift) : 'Not set']) });
+          notes.push('Door widths are the leaf between the jambs; window widths are the opening drawn. Confirm rough openings with the supplier.');
         }
         if (set === 'plumbing') notes.push(...report.floors[index].notes.map((x) => x.text), ...report.house);
         if (set === 'lighting') notes.push('The small letter beside a light matches the switch or switches that work it. It is not a wiring run.');
         if (set === 'electrical') notes.push('Circuits, breaker sizes and wiring are designed by the electrician.');
+        if (revisions.length) tables.push({ heads: ['Revision', 'Date', 'What changed'], rows: revisions.map((r, i) => [i + 1, r.date, r.note]) });
         out.push({ set, title: `${SETS[set]}: ${floor.name}`, floor: floor.id, ...drawn, tables, notes });
       });
     }
     return out;
   }
 
-  const Sheets = { SETS, sheet, build };
+  const Sheets = { SETS, sheet, build, openings };
   if (typeof module !== 'undefined' && module.exports) module.exports = Sheets;
   else root.Sheets = Sheets;
 })(this);
