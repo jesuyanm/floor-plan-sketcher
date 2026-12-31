@@ -37,6 +37,8 @@
       facts: { fuel: answer(facts.fuel), garage: answer(facts.garage), suite: answer(facts.suite) },
       permitDate: /^\d{4}-\d{2}-\d{2}$/.test(d.permitDate) ? d.permitDate : '',
       lights: ['auto', 'actual'].includes(d.lights) ? d.lights : 'hybrid', // which lights the 3D view shows
+      // what changed at each issue of the drawings
+      revisions: (Array.isArray(d.revisions) ? d.revisions : []).filter((r) => r && typeof r.note === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date)).slice(-20).map((r) => ({ date: r.date, note: r.note.slice(0, 200) })),
       mech: Mechroom.clean(d.mech), mechRoom: typeof d.mechRoom === 'string' ? d.mechRoom : '',
       rejected: Array.isArray(d.rejected) ? d.rejected.filter((k) => typeof k === 'string').slice(0, 500) : [],
     };

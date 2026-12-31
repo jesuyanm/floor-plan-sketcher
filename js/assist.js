@@ -418,7 +418,7 @@
     /* ---------- the drawing set ---------- */
 
     function printDrawings() {
-      const d = root.Sheets.build(found.floors, { sets: [...view.sheets], usual: host.options().usual, len: host.options().len, area: host.area, prefs: prefs() });
+      const d = root.Sheets.build(found.floors, { sets: [...view.sheets], usual: host.options().usual, len: host.options().len, area: host.area, prefs: prefs(), revisions: design().revisions });
       if (!d.length) { host.say('There is nothing to draw for the sets ticked.'); return; }
       const sheet = document.getElementById('print-sheet'), day = new Date().toLocaleDateString('en-CA');
       const table = (heads, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...heads.map((h) => el('th', { textContent: h })))),
@@ -442,7 +442,18 @@
       el('h3', { textContent: 'Drawing set' }),
       note('One sheet for each ticked set on each floor, with a legend and schedule. It draws what is on the plan now, so accept suggestions first. To keep a copy, choose “Save as PDF” in the print window.'),
       ...Object.entries(root.Sheets.SETS).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.sheets.has(id), onchange: (e) => { view.sheets[e.target.checked ? 'add' : 'delete'](id); } }), label)),
+      revisionList(),
       el('div', { className: 'assist-actions' }, button('Print drawings', printDrawings, { className: 'primary' })));
+    function revisionList() {
+      const list = design().revisions, words = el('input', { type: 'text', maxLength: 200, placeholder: 'What changed in this issue' });
+      return el('details', { open: view.open.has('revisions'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('revisions') },
+        el('summary', { textContent: `Revisions (${list.length})` }),
+        ...list.map((r, i) => el('p', { textContent: `${i + 1}. ${r.date}: ${r.note}` })),
+        field('New revision', words),
+        el('div', { className: 'assist-actions' },
+          button('Add revision', () => { const note = words.value.trim(); if (!note) return; const now = new Date(), two = (v) => String(v).padStart(2, '0'); setDesign({ revisions: [...design().revisions, { date: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`, note }] }); }),
+          list.length ? button('Remove the last', () => setDesign({ revisions: list.slice(0, -1) })) : null));
+    }
 
     /* ---------- the schedule, as a spreadsheet ---------- */
 

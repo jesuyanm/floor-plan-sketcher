@@ -49,3 +49,23 @@ test('a light and its switch carry the same letter', () => {
   assert.deepStrictEqual(letters, ['a', 'a', 'a'], 'two lights and their one switch');
   assert.ok(!page.svg.includes('<path d="M') || !/stroke-dasharray/.test(page.svg));
 });
+
+test('the architectural sheet numbers doors and windows, dimensions the floor and lists revisions', () => {
+  const floors = house();
+  floors[0].elements.push({ id: 'win', layer: 't', type: 'window', a: { x: 1, y: 0 }, b: { x: 2.2, y: 0 }, lift: 0.9, tall: 1.2 });
+  const page = Sheets.build(floors, { revisions: [{ date: '2026-12-31', note: 'First issue' }] })[0];
+  assert.match(page.svg, />D1</);
+  assert.match(page.svg, />W1</);
+  assert.match(page.svg, />4\.1[45] m</, 'outside face to outside face');
+  const rows = (first) => page.tables.find((t) => t.heads[0] === first).rows;
+  assert.deepStrictEqual(rows('Window'), [['W1', '1.20 m', '1.20 m', '0.90 m']]);
+  assert.strictEqual(rows('Door').length, 1);
+  assert.deepStrictEqual(rows('Revision'), [[1, '2026-12-31', 'First issue']]);
+});
+
+test('revisions read from a file are kept only when well formed', () => {
+  const Advice = require('../js/advice.js');
+  const got = Advice.clean({ revisions: [{ date: '2026-12-31', note: 'x'.repeat(500) }, { date: 'soon', note: 'no' }, null, { date: '2026-01-02' }] });
+  assert.strictEqual(got.revisions.length, 1);
+  assert.strictEqual(got.revisions[0].note.length, 200);
+});
