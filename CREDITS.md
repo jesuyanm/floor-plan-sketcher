@@ -87,3 +87,8 @@ The "Render photo" button runs these in the browser, bundled by `tools/build_pho
   [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) and [oidn-webgpu](https://github.com/pissang/oidn-webgpu): MIT.
 - Denoiser weights from [Intel Open Image Denoise](https://github.com/RenderKit/oidn-weights): Apache 2.0
   (`vendor/photo/weights-LICENSE.txt`).
+
+## Material library photographs (assets/pbr/)
+
+Veneers, plywood, fabrics and leathers from [Poly Haven](https://polyhaven.com), CC0 (public domain,
+https://polyhaven.com/license), fetched by `tools/get_library_assets.py`; `assets/pbr/sets.json` names each one.

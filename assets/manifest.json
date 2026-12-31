@@ -16,6 +16,111 @@
    ]
   },
   {
+   "id": "assets/pbr/american_walnut",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven american_walnut_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/american_walnut/color.jpg",
+    "assets/pbr/american_walnut/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/ash",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven ash_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/ash/color.jpg",
+    "assets/pbr/ash/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/bamboo",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven bamboo_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/bamboo/color.jpg",
+    "assets/pbr/bamboo/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/black_oak",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven black_oak_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/black_oak/color.jpg",
+    "assets/pbr/black_oak/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/black_walnut",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven black_walnut_veneer_01",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/black_walnut/color.jpg",
+    "assets/pbr/black_walnut/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/boucle",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven wool_boucle",
+   "author": "colormass, Rico Cilliers",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/boucle/color.jpg",
+    "assets/pbr/boucle/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/cherry",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven cherry_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/cherry/color.jpg",
+    "assets/pbr/cherry/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/concrete",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -30,6 +135,36 @@
     "assets/pbr/concrete/normal.jpg",
     "assets/pbr/concrete/rough.jpg",
     "assets/pbr/concrete/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/denim",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven denim_fabric_03",
+   "author": "colormass, Rico Cilliers",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/denim/color.jpg",
+    "assets/pbr/denim/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/european_walnut",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven european_walnut_veneer_04",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/european_walnut/color.jpg",
+    "assets/pbr/european_walnut/normal.jpg"
    ]
   },
   {
@@ -115,6 +250,66 @@
    ]
   },
   {
+   "id": "assets/pbr/herringbone_wool",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven poly_wool_herringbone",
+   "author": "colormass, Rico Cilliers",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/herringbone_wool/color.jpg",
+    "assets/pbr/herringbone_wool/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/leather_brown",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven brown_leather",
+   "author": "Rob Tuytel",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/leather_brown/color.jpg",
+    "assets/pbr/leather_brown/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/leather_white",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven leather_white",
+   "author": "Rob Tuytel",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/leather_white/color.jpg",
+    "assets/pbr/leather_white/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/linen",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven rough_linen",
+   "author": "colormass, Rico Cilliers",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/linen/color.jpg",
+    "assets/pbr/linen/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/marble",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -129,6 +324,36 @@
     "assets/pbr/marble/normal.jpg",
     "assets/pbr/marble/rough.jpg",
     "assets/pbr/marble/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/mocha_oak",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven mocha_oak_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/mocha_oak/color.jpg",
+    "assets/pbr/mocha_oak/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/natural_walnut",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven natural_walnut_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/natural_walnut/color.jpg",
+    "assets/pbr/natural_walnut/normal.jpg"
    ]
   },
   {
@@ -149,6 +374,21 @@
    ]
   },
   {
+   "id": "assets/pbr/olive",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven olive_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/olive/color.jpg",
+    "assets/pbr/olive/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/plaster",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -163,6 +403,21 @@
     "assets/pbr/plaster/normal.jpg",
     "assets/pbr/plaster/rough.jpg",
     "assets/pbr/plaster/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/plywood",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven plywood",
+   "author": "Rob Tuytel",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/plywood/color.jpg",
+    "assets/pbr/plywood/normal.jpg"
    ]
   },
   {
@@ -183,6 +438,21 @@
    ]
   },
   {
+   "id": "assets/pbr/red_oak",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven red_oak_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/red_oak/color.jpg",
+    "assets/pbr/red_oak/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/roof",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -197,6 +467,36 @@
     "assets/pbr/roof/normal.jpg",
     "assets/pbr/roof/rough.jpg",
     "assets/pbr/roof/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/rosewood",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven rosewood_veneer_02",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/rosewood/color.jpg",
+    "assets/pbr/rosewood/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/sapele",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven sapele_veneer_02",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/sapele/color.jpg",
+    "assets/pbr/sapele/normal.jpg"
    ]
   },
   {
@@ -217,6 +517,66 @@
    ]
   },
   {
+   "id": "assets/pbr/silver_oak",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven silver_oak_veneer_01",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/silver_oak/color.jpg",
+    "assets/pbr/silver_oak/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/smoked_walnut",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven smoked_walnut_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/smoked_walnut/color.jpg",
+    "assets/pbr/smoked_walnut/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/teak",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven teak_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/teak/color.jpg",
+    "assets/pbr/teak/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/velvet",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven velour_velvet",
+   "author": "colormass, Rico Cilliers",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/velvet/color.jpg",
+    "assets/pbr/velvet/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/veneer",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -231,6 +591,51 @@
     "assets/pbr/veneer/normal.jpg",
     "assets/pbr/veneer/rough.jpg",
     "assets/pbr/veneer/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/washed_oak",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven washed_grey_oak_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/washed_oak/color.jpg",
+    "assets/pbr/washed_oak/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/white_maple",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven white_maple_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/white_maple/color.jpg",
+    "assets/pbr/white_maple/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/white_oak",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven white_oak_veneer",
+   "author": "Jenelle van Heerden",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/white_oak/color.jpg",
+    "assets/pbr/white_oak/normal.jpg"
    ]
   },
   {

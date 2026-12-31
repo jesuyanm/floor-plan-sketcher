@@ -16,7 +16,7 @@
       const img = new Image();
       img.onload = () => ok(img);
       img.onerror = () => { pictures.delete(set); ok(null); };
-      img.src = `assets/pbr/${set}/tint.jpg`;
+      img.src = `assets/pbr/${set}/${root.MatSets[set] ? 'color' : 'tint'}.jpg`;
     }));
     return pictures.get(set);
   };
@@ -32,8 +32,8 @@
       pen.drawImage(img, 0, 0, img.width * part, img.height * part, 0, 0, size, size);
       const data = pen.getImageData(0, 0, size, size), px = data.data;
       const base = [1, 3, 5].map((i) => toLinear(parseInt(colour.slice(i, i + 2), 16) / 255));
-      const lut = Array.from({ length: 256 }, (_, v) => toLinear(v / 255) / set.mean);
-      for (let i = 0; i < px.length; i += 4) for (let k = 0; k < 3; k++) px[i + k] = Math.round(toScreen(Math.min(1, base[k] * lut[px[i + k]])) * 255);
+      const luts = [0, 1, 2].map((k) => Array.from({ length: 256 }, (_, v) => Math.round(toScreen(Math.min(1, (base[k] * toLinear(v / 255)) / (set.photo ? set.light[k] : set.mean))) * 255)));
+      for (let i = 0; i < px.length; i += 4) for (let k = 0; k < 3; k++) px[i + k] = luts[k][px[i + k]];
       pen.putImageData(data, 0, 0);
     }
     // the light: a highlight that is small and bright on a gloss, broad and faint on a matte; metals also darken

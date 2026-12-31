@@ -4,7 +4,9 @@
    a photographed texture is only tinted toward them. */
 (function (root) {
   'use strict';
-  const Lib = typeof module !== 'undefined' && module.exports ? require('./matlib.js') : root.MatLib;
+  const node = typeof module !== 'undefined' && module.exports;
+  const Lib = node ? require('./matlib.js') : root.MatLib;
+  const Sets = node ? require('./matsets.js') : root.MatSets;
 
   /* texture sets (assets/pbr). `tint.jpg` in each is the photograph made neutral, `mean` how bright it is on average
      (linear light; tools/make_surfaces.py): a chosen colour divided by it comes out as that colour. `tile` is the
@@ -16,6 +18,9 @@
     fabric: { tile: 0.5, mean: 0.82 }, plaster: { tile: 2.5, mean: 0.819 }, grass: { tile: 2.0, mean: 0.82 },
     concrete: { tile: 2.2, mean: 0.82 }, siding: { tile: 2.4, mean: 0.82 }, roof: { tile: 2.0, mean: 0.819 },
   };
+
+  // the library's photographs keep their own colour (`color.jpg`), and are scaled to whatever colour is asked for
+  for (const [name, set] of Object.entries(Sets)) TEXTURES[name] = { tile: set.tile, photo: true, light: set.light };
 
   /* view number -> [name, texture, roughness, metalness, extras]. Extras: `bevel` is the radius in metres an edge is
      eased by, `bump` the strength of the normal map, `grain` makes the pattern follow each part's longest edge,
@@ -54,9 +59,9 @@
     if (entry) { // everything is as the library says; only the colour is the design's
       const set = entry.texture && TEXTURES[entry.texture];
       let factor = colour.map(linear);
-      if (set) factor = factor.map((v) => Math.min(1, v / set.mean));
+      if (set) factor = factor.map((v, k) => (set.photo ? v / set.light[k] : Math.min(1, v / set.mean)));
       return {
-        name: entry.id, colour: chosen, factor, texture: entry.texture, tile: set ? set.tile : 1, turn: 0, roughness: entry.rough, metalness: entry.metal,
+        library: true, photo: !!(set && set.photo), name: entry.id, colour: chosen, factor, texture: entry.texture, tile: set ? set.tile : 1, turn: 0, roughness: entry.rough, metalness: entry.metal,
         bevel: entry.bevel, bump: entry.bump, grain: entry.grain, sheen: entry.sheen, ior: 1.5, transmission: 0, thin: false, cutout: false, emission: 0,
       };
     }

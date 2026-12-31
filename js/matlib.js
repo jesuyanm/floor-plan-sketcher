@@ -8,6 +8,7 @@
    metres one copy of the picture covers (from assets/pbr, see materials.js), `colour` what it averages to the eye. */
 (function (root) {
   'use strict';
+  const Sets = typeof module !== 'undefined' && module.exports ? require('./matsets.js') : root.MatSets;
 
   const list = [], known = new Map();
   /* `kind` is how the live view and the classic renderer draw it (Mesh3D.MATERIAL). */
@@ -104,6 +105,63 @@
 
   each(`white | White | #f2f1ec; cream | Cream | #e6dcc4; green | Deep Green | #2e4d40; blue | Ink Blue | #2b3e57; black | Black | #1f1f20`, (key, name, colour) => add(`ceramic.glazed.${key}`, `Glazed Ceramic — ${name}`, 'Ceramic', colour, 'gloss', { rough: 0.07, bevel: 0.003 }));
   each(`white | White | #efede7; sand | Sand | #d8c9ae; clay | Clay | #b8856a`, (key, name, colour) => add(`plaster.${key}`, `Textured Plaster — ${name}`, 'Plaster', colour, 'plaster', { texture: 'plaster', rough: 0.88, bump: 0.35 }));
+
+  /* ---------- photographed surfaces (Poly Haven, CC0): the true colour picture, at its true size ---------- */
+  /* `colour` '' is the colour the photograph is; another colour is the same grain or weave finished or dyed so. */
+  const photo = (id, name, category, set, colour, kind, physical) => add(id, name, category, colour || Sets[set].average, kind, { texture: set, photo: true, ...physical });
+  each(`white-oak       | white_oak       | White Oak Veneer;
+        red-oak         | red_oak         | Red Oak Veneer;
+        silver-oak      | silver_oak      | Silver Oak Veneer;
+        washed-oak      | washed_oak      | Washed Grey Oak Veneer;
+        mocha-oak       | mocha_oak       | Mocha Oak Veneer;
+        black-oak       | black_oak       | Black Oak Veneer;
+        ash             | ash             | Ash Veneer;
+        white-maple     | white_maple     | White Maple Veneer;
+        cherry          | cherry          | Cherry Veneer;
+        teak            | teak            | Teak Veneer;
+        bamboo          | bamboo          | Bamboo Veneer;
+        sapele          | sapele          | Sapele Veneer;
+        rosewood        | rosewood        | Rosewood Veneer;
+        olive           | olive           | Olive Wood Veneer;
+        plywood         | plywood         | Plywood;
+        american-walnut | american_walnut | American Walnut Veneer;
+        black-walnut    | black_walnut    | Black Walnut Veneer;
+        european-walnut | european_walnut | European Walnut Veneer;
+        natural-walnut  | natural_walnut  | Figured Walnut Veneer;
+        smoked-walnut   | smoked_walnut   | Smoked Walnut Veneer`, (key, set, name) => {
+    for (const [sheen, label, rough] of SHEEN) add(`veneer.${key}.${sheen}`, `${name} — ${label}`, 'Veneer', Sets[set].average, 'grain', { texture: set, photo: true, rough, grain: true, bump: 0.5, bevel: 0.0022 });
+  });
+  each(`american-walnut | american_walnut | American Walnut        | #6b4a35;
+        black-walnut    | black_walnut    | Black Walnut           | #573b2b;
+        european-walnut | european_walnut | European Walnut        | #7d5738;
+        natural-walnut  | natural_walnut  | Figured Walnut         | #6e4c34;
+        white-oak       | white_oak       | White Oak              | #b99268`, (key, set, name, colour) => {
+    for (const [sheen, label, rough] of SHEEN) photo(`veneer.${key}.oiled.${sheen}`, `${name} Veneer, Oiled — ${label}`, 'Veneer', set, colour, 'grain', { rough, grain: true, bump: 0.5, bevel: 0.0022 });
+  });
+  const CLOTHS = { rough: 0.93, sheen: 0.12, bevel: 0.006 };
+  each(`linen.sky        | linen            | Linen — Sky Blue          |;
+        linen.white      | linen            | Linen — White             | #e9e6df;
+        linen.natural    | linen            | Linen — Natural Flax      | #bfae91;
+        linen.stone      | linen            | Linen — Stone             | #a7a299;
+        linen.charcoal   | linen            | Linen — Charcoal          | #4a4a4b;
+        linen.sage       | linen            | Linen — Sage              | #8f9c83;
+        linen.terracotta | linen            | Linen — Terracotta        | #a9603f;
+        velvet.crimson   | velvet           | Velvet — Crimson          |;
+        velvet.emerald   | velvet           | Velvet — Emerald          | #1f5c46;
+        velvet.navy      | velvet           | Velvet — Navy             | #25365a;
+        velvet.mustard   | velvet           | Velvet — Mustard          | #b2862b;
+        velvet.blush     | velvet           | Velvet — Blush            | #c99a92;
+        velvet.ivory     | velvet           | Velvet — Ivory            | #e3dbc9;
+        denim.indigo     | denim            | Denim — Indigo            |;
+        wool.herringbone.grey  | herringbone_wool | Herringbone Wool — Grey  |;
+        wool.herringbone.camel | herringbone_wool | Herringbone Wool — Camel | #a98356;
+        wool.herringbone.dark  | herringbone_wool | Herringbone Wool — Charcoal | #444345;
+        wool.checked     | boucle           | Checked Wool Bouclé       |`, (key, set, name, colour) => photo(`cloth.${key}`, name, 'Fabric', set, colour, 'weave', CLOTHS));
+  each(`saddle | leather_brown | Grained Leather — Saddle Brown |;
+        black  | leather_brown | Grained Leather — Black        | #262120;
+        tan    | leather_brown | Grained Leather — Tan          | #9c6b43;
+        pebble | leather_white | Grained Leather — Pebble Grey  |;
+        cream  | leather_white | Grained Leather — Cream        | #d9d0bc`, (key, set, name, colour) => photo(`hide.${key}`, name, 'Leather', set, colour, 'leather', { rough: 0.48, bevel: 0.006 }));
 
   const get = (id) => known.get(id) || null;
   /* a number for the geometry to carry; 0 is none. Worked out afresh each visit, so it is never saved */

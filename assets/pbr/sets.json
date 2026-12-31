@@ -81,5 +81,221 @@
   "metres": 1.8,
   "average": "#e0ddd7",
   "mean": 0.817
+ },
+ "white_oak": {
+  "id": "white_oak_veneer",
+  "source": "Poly Haven white_oak_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.5,
+  "average": "#907963"
+ },
+ "red_oak": {
+  "id": "red_oak_veneer",
+  "source": "Poly Haven red_oak_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#c3ab91"
+ },
+ "black_oak": {
+  "id": "black_oak_veneer",
+  "source": "Poly Haven black_oak_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#6b6158"
+ },
+ "silver_oak": {
+  "id": "silver_oak_veneer_01",
+  "source": "Poly Haven silver_oak_veneer_01",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#ddbf9f"
+ },
+ "washed_oak": {
+  "id": "washed_grey_oak_veneer",
+  "source": "Poly Haven washed_grey_oak_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#ceb7a2"
+ },
+ "mocha_oak": {
+  "id": "mocha_oak_veneer",
+  "source": "Poly Haven mocha_oak_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#a3988a"
+ },
+ "american_walnut": {
+  "id": "american_walnut_veneer",
+  "source": "Poly Haven american_walnut_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#736e6a"
+ },
+ "black_walnut": {
+  "id": "black_walnut_veneer_01",
+  "source": "Poly Haven black_walnut_veneer_01",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#ac957f"
+ },
+ "european_walnut": {
+  "id": "european_walnut_veneer_04",
+  "source": "Poly Haven european_walnut_veneer_04",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#ab8970"
+ },
+ "smoked_walnut": {
+  "id": "smoked_walnut_veneer",
+  "source": "Poly Haven smoked_walnut_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#bc9b7f"
+ },
+ "natural_walnut": {
+  "id": "natural_walnut_veneer",
+  "source": "Poly Haven natural_walnut_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#8a7f73"
+ },
+ "ash": {
+  "id": "ash_veneer",
+  "source": "Poly Haven ash_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#ad957d"
+ },
+ "white_maple": {
+  "id": "white_maple_veneer",
+  "source": "Poly Haven white_maple_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#e3d4b9"
+ },
+ "cherry": {
+  "id": "cherry_veneer",
+  "source": "Poly Haven cherry_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#e0b084"
+ },
+ "teak": {
+  "id": "teak_veneer",
+  "source": "Poly Haven teak_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#b08257"
+ },
+ "bamboo": {
+  "id": "bamboo_veneer",
+  "source": "Poly Haven bamboo_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#d2ad81"
+ },
+ "sapele": {
+  "id": "sapele_veneer_02",
+  "source": "Poly Haven sapele_veneer_02",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#b37459"
+ },
+ "rosewood": {
+  "id": "rosewood_veneer_02",
+  "source": "Poly Haven rosewood_veneer_02",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#b37956"
+ },
+ "olive": {
+  "id": "olive_veneer",
+  "source": "Poly Haven olive_veneer",
+  "author": "Jenelle van Heerden",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.0,
+  "average": "#d8b898"
+ },
+ "plywood": {
+  "id": "plywood",
+  "source": "Poly Haven plywood",
+  "author": "Rob Tuytel",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.5,
+  "average": "#7f6242"
+ },
+ "linen": {
+  "id": "rough_linen",
+  "source": "Poly Haven rough_linen",
+  "author": "colormass, Rico Cilliers",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.271,
+  "average": "#92acce"
+ },
+ "boucle": {
+  "id": "wool_boucle",
+  "source": "Poly Haven wool_boucle",
+  "author": "colormass, Rico Cilliers",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.315,
+  "average": "#877d71"
+ },
+ "velvet": {
+  "id": "velour_velvet",
+  "source": "Poly Haven velour_velvet",
+  "author": "colormass, Rico Cilliers",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.284,
+  "average": "#ae2e47"
+ },
+ "denim": {
+  "id": "denim_fabric_03",
+  "source": "Poly Haven denim_fabric_03",
+  "author": "colormass, Rico Cilliers",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.271,
+  "average": "#3c5978"
+ },
+ "herringbone_wool": {
+  "id": "poly_wool_herringbone",
+  "source": "Poly Haven poly_wool_herringbone",
+  "author": "colormass, Rico Cilliers",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.27,
+  "average": "#7a7672"
+ },
+ "leather_brown": {
+  "id": "brown_leather",
+  "source": "Poly Haven brown_leather",
+  "author": "Rob Tuytel",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.4,
+  "average": "#522e11"
+ },
+ "leather_white": {
+  "id": "leather_white",
+  "source": "Poly Haven leather_white",
+  "author": "Rob Tuytel",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 0.3,
+  "average": "#969380"
  }
 }

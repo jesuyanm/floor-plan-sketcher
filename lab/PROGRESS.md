@@ -32,10 +32,10 @@ Branch `render-lab`. Nothing here is published. Measurements are in `BENCHMARKS.
   `vendor/photo/` by `node tools/build_photo.js`): Draft / Photo / Best / Classic, size, progress bar, cancel,
   background blur, and the classic renderer where there is no WebGPU or the new one fails. Checked end to end on
   plain files by `node lab/photo_check.js <plan> [--gpu intel] [--time night] [--cancel 1] [--nogpu 1]`.
-- **Material library, first stage** (`js/matlib.js`, 120 entries; browser `js/matpick.js`): a part saves
+- **Material library** (`js/matlib.js`, 193 entries, 28 of them on Poly Haven photographs at their true size; browser `js/matpick.js`): a part saves
   `{lib: id}` beside its colour and kind; the id travels in the geometry's alpha (above 128) to every renderer,
   so nothing is guessed from colour. Ids are permanent (`tests/matlib-ids.txt`). Checked by `lab/pick_check.js`.
-  Still to do: more photographed surfaces (species, stones, weaves; CC0 only), floors, walls and cabinet faces,
+  `node lab/materials_scene.js` renders a sample. Still to do: stones, tiles, floors, walls and cabinet faces,
   apply to every matching part, compare side by side.
 - Own drawings replace the restricted models in Floorplan A: counter stool, barrel chair, clothes rail (the
   peace lily was already ours). The saved chair colour carries over. `lab/piece_shots.js` pictures them.

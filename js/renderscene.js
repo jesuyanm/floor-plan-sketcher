@@ -379,7 +379,8 @@
     for (const m of scene.materials) {
       const set = m.cutout ? 'foliage' : m.texture;
       const out = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: m.metalness, roughnessFactor: m.roughness }, doubleSided: true };
-      const colour = set && textures(set, m.cutout ? 'color' : 'tint'), normal = set && textures(set, 'normal'), rough = set && textures(set, 'rough');
+      const colour = set && textures(set, m.cutout || m.photo ? 'color' : 'tint'), normal = set && textures(set, 'normal');
+      const rough = set && !m.library && textures(set, 'rough'); // the library says how glossy, so no map overrides it
       if (colour) out.pbrMetallicRoughness.baseColorTexture = picture(colour);
       if (normal) out.normalTexture = { ...picture(normal), scale: m.bump };
       if (rough) { out.pbrMetallicRoughness.metallicRoughnessTexture = picture(rough); out.pbrMetallicRoughness.roughnessFactor = 1; }

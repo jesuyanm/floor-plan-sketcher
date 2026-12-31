@@ -22,7 +22,7 @@ test('every material is sound, named once, and unlike every other', () => {
     assert.ok(e.rough >= 0 && e.rough <= 1 && (e.metal === 0 || e.metal === 1), e.id);
     if (e.texture) {
       assert.ok(Materials.TEXTURES[e.texture], `${e.id}: ${e.texture}`);
-      for (const map of ['tint', 'normal', 'rough']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'pbr', e.texture, `${map}.jpg`)), `${e.texture}/${map}`);
+      for (const map of e.photo ? ['color', 'normal'] : ['tint', 'normal', 'rough']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'pbr', e.texture, `${map}.jpg`)), `${e.texture}/${map}`);
     }
     const look = [e.colour, e.texture, e.rough, e.metal, e.kind].join();
     assert.ok(!looks.has(look), `${e.id} is the same as ${looks.get(look)}`);
@@ -62,6 +62,24 @@ test('the live view still draws it as its kind, whatever rides above 128', () =>
     if (whole >= 128) { seen++; assert.strictEqual(Lib.byCode(Math.floor(whole / 128)).id, 'fabric.weave.navy'); assert.strictEqual(whole % 64, 5); }
   }
   assert.ok(seen > 0);
+});
+
+const glbOf = (materials) => {
+  const scene = { materials, meshes: [] };
+  const bytes = Scene.glb(scene, (set, map) => `${set}/${map}.jpg`);
+  return JSON.parse(Buffer.from(bytes.buffer, 20, new DataView(bytes.buffer).getUint32(12, true)).toString('utf8'));
+};
+
+test('matte and satin reach the renderer as matte and satin, and a photograph brings its own colour', () => {
+  const by = (id) => names(choose(bed(), 'r:Duvet', id)).find((m) => m.name === id);
+  const json = glbOf(['wood.oak.natural.matte', 'wood.oak.natural.satin', 'veneer.cherry.satin'].map(by));
+  assert.deepStrictEqual(json.materials.map((m) => m.pbrMetallicRoughness.roughnessFactor), [0.55, 0.32, 0.32]);
+  assert.ok(json.materials.every((m) => !m.pbrMetallicRoughness.metallicRoughnessTexture));
+  assert.ok(json.images.some((i) => i.uri === 'cherry/color.jpg') && json.images.some((i) => i.uri === 'veneer/tint.jpg'));
+  // in its own colour the photograph is left as it is
+  const cherry = names(choose(bed(), 'r:Duvet', 'veneer.cherry.satin')).find((m) => m.name === 'veneer.cherry.satin');
+  assert.ok(cherry.tile === 1 && cherry.grain);
+  for (const v of Materials.describe(4, 0, [1, 3, 5].map((i) => parseInt(Lib.get('veneer.cherry.satin').colour.slice(i, i + 2), 16) / 255), Lib.code('veneer.cherry.satin')).factor) assert.ok(Math.abs(v - 1) < 0.02, v);
 });
 
 test('a colour of one\'s own keeps the chosen surface, and an id no longer known falls back to it', () => {
