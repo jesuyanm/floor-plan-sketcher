@@ -79,10 +79,10 @@
       parts.push(el('details', { open: view.open.has('prefs'), ontoggle: (e) => view.open[e.target.open ? 'add' : 'delete']('prefs') },
         el('summary', { textContent: 'My preferences (kept for every plan)' }),
         field('Lighting controls', select(p.controls || '', Controls.PREFS, (v) => setPrefs({ controls: v }))),
-        p.controls === 'custom' ? el('div', {},
-          ...[['dimRooms', 'Dimmers in', Controls.ROOMS], ['sensorRooms', 'Occupancy sensors in', Controls.SENSORS]].flatMap(([key, title, names]) => [el('p', { textContent: title }),
+        el('div', {},
+          ...[['dimRooms', 'Dimmers in', Controls.ROOMS], ['sensorRooms', 'Occupancy sensors in', Controls.SENSORS]].filter(([key]) => key === 'sensorRooms' || p.controls === 'custom').flatMap(([key, title, names]) => [el('p', { textContent: title }),
             ...Object.entries(names).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: (p[key] || []).includes(id),
-              onchange: (e) => setPrefs({ [key]: e.target.checked ? [...(p[key] || []), id] : (p[key] || []).filter((x) => x !== id) }) }), label))])) : null,
+              onchange: (e) => setPrefs({ [key]: e.target.checked ? [...(p[key] || []), id] : (p[key] || []).filter((x) => x !== id) }) }), label))])),
         field('Ceiling lights', select(p.ceilingLights || '', { '': 'Choose for me', recessed: 'Recessed where it suits', flush: 'Surface mounted' }, (v) => setPrefs({ ceilingLights: v }))),
         field('Budget for lighting and electrical ($)', el('input', { type: 'number', min: 0, step: 500, value: p.budget || '', onchange: (e) => setPrefs({ budget: +e.target.value || 0 }) })),
         field('3D view shows', select(d.lights, { hybrid: 'My fittings; temporary lights elsewhere', actual: 'Only fittings on the plan', auto: 'Temporary lights everywhere' }, (lights) => setDesign({ lights }))),
@@ -243,9 +243,26 @@
       accept([p], { allowLocked: p.locked });
     }
 
+    /* Each piece of a suggestion, to be left out or swapped before accepting. */
+    function items(p) {
+      const adds = (p.all || p.ops).filter((o) => o.op === 'add');
+      if (adds.length < 2 && !(adds[0] && Advice.swapsFor(adds[0].element.item))) return null;
+      const again = () => { view.focus = p.key; view.after = true; render(); };
+      return el('details', { open: view.items === p.key, ontoggle: (e) => { if (e.target.open) view.items = p.key; else if (view.items === p.key) view.items = ''; } },
+        el('summary', { textContent: `Choose items (${p.ops.length} of ${(p.all || p.ops).length})` }),
+        ...adds.map((o, i) => {
+          const piece = o.element, others = Advice.swapsFor(piece.item), short = (name) => name.split(',')[0];
+          return el('label', { className: 'row assist-item' },
+            el('input', { type: 'checkbox', checked: !(p.skip && p.skip.has(piece.id)), onchange: (e) => { Advice.choose(p, piece.id, { skip: !e.target.checked }); again(); } }),
+            others ? select(piece.item, Object.fromEntries(others.map((name) => [name, `${i + 1}. ${short(name)}`])), (use) => { Advice.choose(p, piece.id, { use }); again(); })
+              : el('span', { textContent: `${i + 1}. ${short(piece.item || piece.style)}` }));
+        }),
+        note('Show marks them on the plan. To move one, accept, then drag it: it is checked again afterwards.'));
+    }
+
     function card(p) {
       const line = (label, text) => (text ? el('p', {}, el('b', { textContent: `${label}: ` }), text) : null);
-      const tags = [Advice.LEVELS[p.level], p.arch && 'Changes the building', p.locked && 'Locked', p.conflicts && 'Pick one', p.redo && 'Replaces what is drawn', p.own && !p.arch && 'Changes your furniture'].filter(Boolean);
+      const tags = [Advice.LEVELS[p.level], p.arch && 'Changes the building', p.locked && 'Locked', p.conflicts && 'Pick one', p.redo && 'Replaces what is drawn', p.own && !p.arch && 'Changes what you placed'].filter(Boolean);
       const actions = el('div', { className: 'assist-actions' },
         button('Show', () => { view.focus = view.focus === p.key ? '' : p.key; view.after = true; marks(); go(p.floor, p.at); }),
         button(p.statement ? 'Yes, it is protected' : p.arch ? 'Approve' : 'Accept', () => approve(p), { className: 'primary' }),
@@ -266,7 +283,7 @@
       return el('li', { className: 'assist-card' },
         el('h4', { textContent: p.title }),
         el('p', { className: 'assist-tags' }, ...tags.map((t) => el('span', { textContent: t }))),
-        line('Change', p.change), line('Why', p.why), line('Required by code', p.required),
+        line('Change', p.change), line('Why', p.why), line('Required by code', p.required), items(p),
         p.upgrade ? el('label', { className: 'row assist-upgrade' }, el('input', { type: 'checkbox', checked: p.upgrade.chosen, onchange: (e) => { Advice.withUpgrade(p.ops, p.upgrade, e.target.checked); view.focus = p.key; render(); } }),
           `Optional upgrade${!p.upgrade.chosen && design().profile === 'premium' ? ' (suggested)' : ''}: ${p.upgrade.label}, about ${money(p.upgrade.cost)} more. Not a code requirement.`) : null,
         el('details', {}, el('summary', { textContent: 'Details' }),
@@ -292,6 +309,12 @@
       if (bulk(list).length > 1) {
         const total = bulk(list).reduce((n, p) => n + (p.costValue || 0), 0);
         out.push(button(`Accept all ${bulk(list).length}`, () => accept(list, { bulk: true }), { className: 'primary' }));
+        // only what a code or safety check asks for, without any optional upgrade
+        const needed = bulk(list).filter((p) => p.level === 'required' || p.level === 'code');
+        if (needed.length && needed.length < bulk(list).length) out.push(button(`Essentials only (${needed.length})`, () => {
+          for (const p of needed) if (p.upgrade) Advice.withUpgrade(p.ops, p.upgrade, false);
+          accept(needed, { bulk: true });
+        }));
         out.push(note(`About ${money(total)} of fittings at your allowances.`));
         const by = SYSTEMS.map((id) => [id, bulk(list.filter((p) => p.module === id))]).filter(([, some]) => some.length);
         if (by.length > 1) out.push(el('div', { className: 'assist-actions' }, ...by.map(([id, some]) => button(`${SHORT[id]} only (${some.length})`, () => accept(some, { bulk: true })))));

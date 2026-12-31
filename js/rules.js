@@ -67,7 +67,7 @@
       let result, text;
       if (!rule.has(floor)) { result = 'not-applicable'; text = `${rule.title}: nothing of this kind is drawn on this floor.`; }
       else if (rule.partial) { result = 'not-assessed'; text = `${rule.title}: ${rule.partial}`; }
-      else if (lacking.length === rule.inputs.length && lacking.length) { result = 'missing'; text = `${rule.title}: say ${lacking.map((k) => FACTS[k]).join(' and ')}.`; }
+      else if (lacking.length) { result = 'missing'; text = `${rule.title}: say ${lacking.map((k) => FACTS[k]).join(' and ')}.`; }
       else if (early(rule, design)) { result = 'professional'; text = `${rule.title}: the permit date is before this edition.`; }
       else { result = rule.status === 'unverified' ? 'meets' : 'passed'; text = `${rule.title}: nothing found.${rule.caveat ? ` ${rule.caveat}` : ''}`; }
       out.push({ rule: rule.id, module: rule.module, category: CATEGORY[rule.status], result, text, at: null, floor: floor.id, room: null, ids: [], key: `${rule.id}|${floor.id}|` });

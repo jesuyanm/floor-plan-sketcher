@@ -9,6 +9,9 @@
   const Rules = need('./rules.js', 'Rules');
   const Electric = need('./electric.js', 'Electric');
   const Design = need('./design.js', 'Design');
+  const S = need('./spatial.js', 'Spatial');
+  const Controls = need('./controls.js', 'Controls');
+  const Lighting = need('./lighting.js', 'Lighting');
   const Space = need('./space.js', 'Space');
 
   const MODULES = [['alarms', 'Smoke and CO alarms', true], ['outlets', 'Electrical outlets', true], ['lighting', 'Lighting', true], ['controls', 'Switches', true],
@@ -102,12 +105,34 @@
     return upgrade;
   }
 
+  // fittings that can stand in for one another, offered when a person wants a different one
+  const SWAPS = [['Recessed light', 'Flush mount, frosted dome, builder basic'], ['Pendant, opal globe', 'Chandelier, two lit halo rings']];
+  const swapsFor = (item) => SWAPS.find((list) => list.includes(item)) || null;
+
+  /* The pieces of one suggestion chosen one by one: `skip` leaves an added piece out, `use` puts another fitting in
+     its place. What was first suggested is kept, so either can be taken back. */
+  function choose(proposal, id, { skip, use }) {
+    proposal.all = proposal.all || proposal.ops;
+    proposal.skip = proposal.skip || new Set();
+    if (skip !== undefined) proposal.skip[skip ? 'add' : 'delete'](id);
+    if (use) {
+      proposal.all = proposal.all.map((o) => {
+        if (o.op !== 'add' || o.element.id !== id) return o;
+        const old = o.element, piece = S.make(use, old.c, { angle: old.angle || 0 });
+        const height = use === 'Recessed light' ? (old.lift || 0) + (old.item === 'Recessed light' ? 0 : 0.11) : old.item === 'Recessed light' ? old.lift - 0.11 : old.lift;
+        return { ...o, element: { ...piece, id, lift: height, ...(old.light ? { light: old.light } : {}), layerName: old.layerName } };
+      });
+    }
+    proposal.ops = proposal.all.filter((o) => !(o.op === 'add' && proposal.skip.has(o.element.id)));
+    return proposal;
+  }
+
   /* Dimmers the assistant placed earlier that today's choice would not: offered back as standard switches. */
   function plainer(floors, design, opts) {
     const prefs = opts.prefs || {}, want = prefs.controls || (design.profile === 'premium' ? 'selective' : 'standard');
     if (want !== 'standard') return [];
     return floors.filter((f) => !opts.floors || opts.floors.includes(f.id)).flatMap((floor) => floor.elements
-      .filter((e) => e.c && e.design && !e.locked && (e.style === 'dimmer' || e.dim || e.smart || e.sensor))
+      .filter((e) => e.c && e.design && !e.locked && (e.style === 'dimmer' || e.dim || e.smart || (e.sensor && !(prefs.sensorRooms || []).length)))
       .map((e) => {
         const { dim, smart, sensor, design: mark, ...rest } = e;
         const style = e.style === 'dimmer' ? 'switch' : e.style, item = style === 'switch3' ? 'Three-way switch' : 'Switch';
@@ -130,15 +155,15 @@
       const faults = findings.filter((f) => f.module === p.module && f.floor === p.floor && f.room === p.room && (f.result === 'possible' || f.result === 'violation'));
       const moving = p.ops.every((o) => o.op === 'move');
       // a fault found by a verified rule carries its article; anything else coded stays provisional
-      const proven = moving ? null : faults.find((f) => f.result === 'violation'), rule = proven && Rules.get(proven.rule);
-      const coded = !moving && (faults.length > 0 || p.module === 'alarms');
-      const level = proven ? 'required' : coded ? 'code' : p.room ? 'recommended' : 'optional';
+      const proven = moving || p.convenience ? null : faults.find((f) => f.result === 'violation'), rule = proven && Rules.get(proven.rule);
+      const coded = !moving && !p.convenience && (faults.length > 0 || p.module === 'alarms');
+      const level = proven ? 'required' : coded ? 'code' : p.room && !p.convenience ? 'recommended' : 'optional';
       const why = joined(p.why);
       return {
         key: p.key, kind: 'layout', module: p.module, floor: p.floor, room: p.room, roomName: p.roomName, floorName: p.floorName, at: p.at, target: null, finding: faults.length ? faults[0].key : '',
-        level, title: p.title, gap: moving ? 'A switch is awkward to reach where it is.' : words.gap, change: p.change,
+        level, title: p.title, own: !!p.own, gap: p.gap || (moving ? 'A switch is awkward to reach where it is.' : words.gap), change: p.change,
         why: why ? `${why.charAt(0).toUpperCase()}${why.slice(1)} ${words.why}` : words.why, pros: words.pros, cons: words.cons,
-        exists: faults.length ? faults.slice(0, 2).map((f) => f.text).join(' ') : p.luxWanted ? `About ${p.luxBefore} lux now; ${p.luxWanted} is usually wanted; about ${p.luxAfter} after.` : moving ? 'The switch is behind the door.' : 'None drawn yet.',
+        exists: faults.length ? faults.slice(0, 2).map((f) => f.text).join(' ') : p.luxWanted ? `About ${p.luxBefore} lux now; ${p.luxWanted} is usually wanted; about ${p.luxAfter} after.` : p.gap ? p.gap : moving ? 'The switch is behind the door.' : 'None drawn yet.',
         basis: rule ? { rule: rule.title, status: rule.status, article: rule.article, source: rule.edition }
           : { rule: coded ? (p.module === 'alarms' ? 'Alarm placement' : 'Outlet and switch checks') : 'Design practice', status: coded ? 'unverified' : 'guideline', article: '',
             source: coded ? 'Unverified summary of the code; confirm with your electrician or inspector.' : 'Common residential design practice.' },
@@ -271,6 +296,27 @@
   const FAULTS = ['violation', 'possible', 'recommendation', 'professional'];
   const COMFORT = ['light-none', 'light-low', 'switch-none'];
 
+  /* Lights and switches can be accepted in either order. A light added after its switch joins it: a switch the
+     assistant placed, in the same room and for the same layer of light, when no switch names the light yet. */
+  function join(next, ops) {
+    const fresh = new Set(ops.filter((o) => o.op === 'add').map((o) => o.element.id));
+    if (!fresh.size) return next;
+    return next.map((floor, index) => {
+      if (!ops.some((o) => o.floor === floor.id && o.op === 'add')) return floor;
+      const s = Design.survey(next, index);
+      const switches = s.elements.filter((e) => e.c && /^(switch|switch3|dimmer)$/.test(e.style || ''));
+      const named = new Set(switches.flatMap((e) => e.lights || []));
+      const lights = s.elements.filter((e) => fresh.has(e.id) && Controls.wired(e) && !named.has(e.id));
+      if (!lights.length) return floor;
+      return { ...floor, elements: floor.elements.map((sw) => {
+        if (!switches.some((x) => x.id === sw.id) || !sw.lights || !(sw.design || fresh.has(sw.id))) return sw;
+        const room = Controls.served(sw, s.rooms), set = (sw.controls || 'general').split(',');
+        const mine = room ? lights.filter((l) => S.roomOf(l.c, s.rooms) === room && set.includes(Lighting.spec(l).group)) : [];
+        return mine.length ? { ...sw, lights: [...sw.lights, ...mine.map((l) => l.id)] } : sw;
+      }) };
+    });
+  }
+
   /* Carries out proposals together. `bulk` is for "accept all": building changes, locked pieces, statements
      about the house and either-or choices are left out, to be approved one at a time. Nothing is applied if any proposal is out of date,
      two clash, or the result has a problem the plan did not have; `allowNew` lets one approval through anyway. */
@@ -281,7 +327,7 @@
         : bulk && p.statement ? 'a statement about your house: confirm it on its own'
           : bulk && p.conflicts ? 'one of two answers: choose it on its own'
           : bulk && p.redo ? 'it takes out what you drew: approve it on its own'
-          : bulk && p.own ? 'it changes your furniture: approve it on its own'
+          : bulk && p.own ? 'it changes something you placed: approve it on its own'
           : lockedBy(floors, p) && (bulk || !allowLocked) ? 'the piece is locked: approve it on its own' : '';
       if (why) skipped.push({ key: p.key, why });
       return !why;
@@ -294,14 +340,16 @@
     if (clash.length) return no('Two of these change the same thing. Choose one.', { clashes: clash.map(([a, b]) => [a.key, b.key]) });
     const ops = chosen.flatMap((p) => p.ops);
     let next;
-    try { next = carry(floors, ops); } catch (error) { return no(`Could not apply: ${error.message}.`); }
+    try { next = join(carry(floors, ops), ops); } catch (error) { return no(`Could not apply: ${error.message}.`); }
     // the same problem in the same room is not new because a wall moved it a little: counted, not placed
     const sign = (f) => `${f.rule}|${f.floor}|${f.ids.length ? [...f.ids].sort().join('+') : f.room || ''}`;
     const before = new Map();
     for (const f of Rules.evaluate(floors, design, evaluate)) if (FAULTS.includes(f.result)) before.set(sign(f), (before.get(sign(f)) || 0) + 1);
     // outlets are planned after furniture, so their unverified spacing does not hold a rearrangement back
     const later = chosen.every((p) => p.module === 'space') ? ['outlet-wall', 'outlet-hall', 'outlet-counter'] : [];
-    const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !COMFORT.includes(f.rule) && !later.includes(f.rule) && !(before.get(sign(f)) > 0 && before.set(sign(f), before.get(sign(f)) - 1)));
+    // a room or door with no light is only checked once the floor has one: adding pieces cannot cause it
+    const onlyAdds = ops.every((o) => o.op === 'add'), ABSENT = ['light-required', 'light-garage', 'light-entrance', 'switch-idle', 'switch-cover']; // or its light or switch is still to come
+    const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !COMFORT.includes(f.rule) && !(onlyAdds && ABSENT.includes(f.rule)) && !later.includes(f.rule) && !(before.get(sign(f)) > 0 && before.set(sign(f), before.get(sign(f)) - 1)));
     if (added.length && !(allowNew && !bulk)) return no('This would cause a new problem.', { added });
     return { ok: true, floors: stamp(floors, next, chosen, design), applied: chosen.map((p) => p.key), skipped, added };
   }
@@ -346,7 +394,7 @@
     return out;
   }
 
-  const Advice = { withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
+  const Advice = { choose, swapsFor, withUpgrade, compare, MODULES, MODES, PROFILES, LEVELS, clean, context, propose, clashes, carry, apply, outdated, within, widened, isBuilding };
   if (typeof module !== 'undefined' && module.exports) module.exports = Advice;
   else root.Advice = Advice;
 })(this);

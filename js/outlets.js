@@ -5,6 +5,7 @@
   const G = need('./geometry.js', 'Geo');
   const S = need('./spatial.js', 'Spatial');
   const Electric = need('./electric.js', 'Electric');
+  const Fit = need('./fit.js', 'Fit');
 
   const ISLAND = /^(kisland|shakerisland|island|turnisland)$/;
   const RANGE = /^(range|krange|stove)$/, DRYER = /^(dryer|washstack|washtower|washpair|washpedestal|washcentre|dryertop)$/;
@@ -14,6 +15,35 @@
   const isSink = S.isSink;
   const isBath = (e) => e.type === 'bath' || e.type === 'shower';
 
+  // an appliance stands in front of its own outlet on purpose
+  const APPLIANCE = /^(range|krange|stove|dryer|washer|washstack|washtower|washpair|washpedestal|washcentre|dryertop|kfridge|fridgesurround|fridge|dishwasher|kdishwasher)$/;
+  const appliance = (e) => APPLIANCE.test(s(e)) || e.type === 'fridge' || e.type === 'stove';
+
+  /* The tall pieces standing on the floor that an outlet at `lift` on the wall face at `p` would be shut behind.
+     A mirror or a shallow cupboard hung above a vanity has its outlets beside or through it, so it does not count. */
+  function shutBehind(p, n, lift, elements) {
+    return Fit.wallSpot(p, n, { elements: elements.filter((e) => !appliance(e)), low: lift - 0.06, high: lift + 0.06 })
+      .by.filter((b) => { const env = Fit.envelope(b.el); return env.low <= 0.2 && env.high >= 1.4; });
+  }
+
+  /* Outlets already drawn that cannot be got at: [{ el, why, to }]. */
+  function judge({ rooms, elements, usual, spaces }) {
+    const out = [];
+    for (const el of elements) {
+      if (!el.c || !/^(outlet|outlet2|gfci)$/.test(s(el))) continue;
+      const n = G.rotate({ x: 0, y: 1 }, el.angle || 0), face = G.sub(el.c, G.mul(n, el.h / 2)), lift = el.lift > 0 ? el.lift : 0.3;
+      const hid = shutBehind(face, n, lift, elements)[0];
+      const space = hid && spaces.find((x) => S.roomOf(el.c, rooms) === x.room);
+      if (!space) continue;
+      const free = space.runs.flatMap((r) => r.pts).filter((q) => G.dist(q, face) <= 2 && !shutBehind(q, q.n, lift, elements).length
+        && !elements.some((e) => e !== el && e.c && /^(outlet|outlet2|gfci|outlet240|switch|switch3|dimmer)$/.test(s(e)) && G.dist(e.c, q) < 0.3));
+      const best = free.sort((a, b) => G.dist(a, face) - G.dist(b, face))[0];
+      const moved = best && S.onWall('Outlet', best, best.n);
+      out.push({ el, why: hid.why.replace('stands in front of it', 'stands in front of it, so it cannot be reached'), to: moved ? { c: { x: best.x + best.n.x * el.h / 2, y: best.y + best.n.y * el.h / 2 }, angle: moved.angle } : null });
+    }
+    return out;
+  }
+
   /* `ctx`: { room, rooms, elements, usual, use, tier, items, planned } → { add, why: [], notes: [] } */
   function layout(ctx) {
     const { room, rooms, elements, usual, use, tier, items, runs, planned = [] } = ctx;
@@ -22,10 +52,12 @@
     const wet = items.filter((e) => isSink(e) || isBath(e));
     const baths = items.filter(isBath);
     // near water the outlet is a GFCI one, whatever it is for
-    const put = (p, n, name = 'Outlet', lift = 0.3) => {
+    const put = (p, n, name = 'Outlet', lift = 0.3, behind = false) => {
       const wetted = wet.some((w) => S.away(G.add(p, G.mul(n, 0.11)), w) <= 1.55);
       const d = S.onWall(wetted && name !== '240V outlet' ? (lift > 0.9 ? 'GFCI outlet' : 'GFCI outlet') : name, p, n, { lift });
       if (baths.some((b) => S.away(d.c, b) < 0.5)) return null;
+      // nor shut behind a wardrobe or pantry, unless it serves the appliance standing there
+      if (!behind && shutBehind(p, n, lift, elements).length) return null;
       // not on a switch, drawn or planned
       if ([...elements, ...planned].some((e) => e.c && /^(switch|switch3|dimmer)$/.test(s(e)) && Math.abs((e.lift || 1.2) - lift) < 0.25 && G.dist(e.c, d.c) < 0.16)) return null;
       add.push(d);
@@ -44,10 +76,10 @@
       const own = RANGE.test(s(e)) || e.type === 'stove' ? ['240V outlet', 1, 'the range'] : DRYER.test(s(e)) ? ['240V outlet', 1.5, 'the dryer'] : null;
       if (own && !outlets().some((o) => s(o) === 'outlet240' && S.away(o.c, e) <= own[1])) {
         const back = S.local(e, 0, -e.h / 2), inward = G.rotate({ x: 0, y: 1 }, e.angle || 0);
-        if (put(back, inward, own[0], 0.3)) why.push(`a 240 V outlet for ${own[2]}`);
+        if (put(back, inward, own[0], 0.3, true)) why.push(`a 240 V outlet for ${own[2]}`);
       }
-      if ((FRIDGE.test(s(e)) || e.type === 'fridge') && !covered(e.c, 0.9)) { if (put(S.local(e, 0, -e.h / 2), G.rotate({ x: 0, y: 1 }, e.angle || 0), 'Outlet', 1.1)) why.push('an outlet behind the fridge'); }
-      if (WASHER.test(s(e)) && !covered(e.c, 1)) { if (put(S.local(e, -e.w / 4, -e.h / 2), G.rotate({ x: 0, y: 1 }, e.angle || 0), 'Outlet', 1.1)) why.push('an outlet for the washer'); }
+      if ((FRIDGE.test(s(e)) || e.type === 'fridge') && !covered(e.c, 0.9)) { if (put(S.local(e, 0, -e.h / 2), G.rotate({ x: 0, y: 1 }, e.angle || 0), 'Outlet', 1.1, true)) why.push('an outlet behind the fridge'); }
+      if (WASHER.test(s(e)) && !covered(e.c, 1)) { if (put(S.local(e, -e.w / 4, -e.h / 2), G.rotate({ x: 0, y: 1 }, e.angle || 0), 'Outlet', 1.1, true)) why.push('an outlet for the washer'); }
     }
 
     if (use === 'bathroom') {
@@ -61,9 +93,9 @@
         if (at && put(at, at.n, 'GFCI outlet', 1.1)) why.push('a protected outlet beside the basin');
         else notes.push('No safe wall was found beside a basin for an outlet. Place one by hand.');
       }
-      return { add, why, notes };
+      return { add, extra: [], why, extraWhy: [], notes };
     }
-    if (['closet', 'outdoor'].includes(use)) return { add, why, notes };
+    if (['closet', 'outdoor'].includes(use)) return { add, extra: [], why, extraWhy: [], notes };
 
     // above the counters
     const counters = items.filter((e) => S.isCounter(e) && !ISLAND.test(s(e)) && !isSink(e));
@@ -116,7 +148,8 @@
       }
     }
 
-    // conveniences: nothing here is asked for by a rule
+    // conveniences: nothing here is asked for by a rule, so they are offered apart
+    const asked = add.length, reasons = why.length;
     if (tier !== 'budget') {
       for (const bed of items.filter((e) => e.type === 'bed')) {
         for (const side of [-1, 1]) {
@@ -133,10 +166,11 @@
         if (p && !outlets().some((o) => G.dist(o.c, p) < 0.5 && Electric.height(o) > 0.8) && put(p, p.n, 'Double outlet', tv.style === 'walltv' ? 1.2 : 0.4)) why.push('power behind the television, so no cord shows');
       }
     }
-    return { add, why: [...new Set(why)], notes: [...new Set(notes)] };
+    const extra = add.splice(asked), extraWhy = why.splice(reasons);
+    return { add, extra, why: [...new Set(why)], extraWhy: [...new Set(extraWhy)], notes: [...new Set(notes)] };
   }
 
-  const Outlets = { layout };
+  const Outlets = { layout, judge };
   if (typeof module !== 'undefined' && module.exports) module.exports = Outlets;
   else root.Outlets = Outlets;
 })(this);
