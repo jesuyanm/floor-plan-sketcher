@@ -832,3 +832,39 @@ div.palette .dropper { width: 28px; height: 28px; min-width: 28px; min-height: 2
 div.palette .dropper svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 #draft[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ---------- Design Assistant ---------- */
+.assist { position: fixed; z-index: 14; top: 64px; right: 8px; bottom: 8px; display: flex; flex-direction: column; width: min(380px, calc(100% - 16px));
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 30px rgba(43, 39, 35, 0.16); }
+.assist[hidden] { display: none; }
+.assist header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.assist h2 { margin: 0; font-size: 16px; }
+.assist h3 { margin: 16px 0 6px; font-size: 14px; }
+.assist h4 { margin: 0 0 4px; font-size: 14px; }
+.assist-scroll { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 10px 12px 24px; }
+.assist summary { cursor: pointer; padding: 6px 0; }
+.assist fieldset { border: 1px solid var(--line); border-radius: var(--radius); }
+.assist-field { display: block; margin: 6px 0; font-size: 13px; }
+.assist-field select, .assist-field input { display: block; width: 100%; margin-top: 2px; font-size: 16px; }
+.assist-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 6px; }
+.assist-tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.assist ul { margin: 0; padding: 0; list-style: none; }
+.assist li { margin: 6px 0; }
+.assist li > button, .assist li > div:only-child { display: block; width: 100%; height: auto; padding: 8px 10px; text-align: left; border: 1px solid var(--line); border-left-width: 5px; border-radius: var(--radius); line-height: 1.35; white-space: normal; }
+.assist li span { display: block; }
+.assist li small { display: block; margin-top: 2px; opacity: 0.7; }
+.assist-violation > *, .assist-possible > * { border-left-color: #c0392b !important; }
+.assist-missing > * { border-left-color: #6b5b95 !important; }
+.assist-recommendation > * { border-left-color: #3b7ab8 !important; }
+.assist-card { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.assist-card p { margin: 3px 0; font-size: 13px; line-height: 1.4; }
+.assist-tags span { display: inline-block !important; margin: 0 4px 2px 0; padding: 0 6px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; }
+.assist-card b { font-weight: 600; }
+.assist-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; margin-top: 8px; }
+.assist-actions button { min-height: 36px; }
+@media (max-width: 720px) {
+  .assist { top: auto; left: 8px; width: auto; height: 58%; }
+}
+@media (max-width: 480px) {
+  #assist-open span, #draft span { display: none; }
+}

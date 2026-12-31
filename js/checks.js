@@ -98,7 +98,7 @@
         const plan = St2.layout({ ...el, tall: el.tall > 0 ? el.tall : climb });
         for (const b of beams) {
           const room = Opt.under(el, plan, [b]);
-          if (room < HEADROOM - 0.005) warn(`Only ${len(Math.max(0, room))} of headroom on the stairs under this beam; Alberta asks for ${len(HEADROOM)}.`, b.el.c, 'code');
+          if (room < HEADROOM - 0.005) warn(`Only ${len(Math.max(0, room))} of headroom on the stairs under this beam; Alberta asks for ${len(HEADROOM)}.`, b.el.c, 'code', 'stair-headroom', [el.id, b.el.id]);
         }
       }
     }
@@ -113,11 +113,11 @@
       const worst = flights.map((f) => St.under(f.el, f.plan, floor)).filter(Boolean).sort((a, b) => b.high - a.high)[0];
       if (worst) {
         const room = below.climb + lift - below.slab - worst.high, at = worst.at; // the mark goes where the head would hit
-        if (room < 0.3) warn('This floor closes off the stairs where they come up. Shorten it.', at, 'block');
-        else if (room < HEADROOM - 0.005) warn(`Only ${len(room)} of headroom on the stairs under this floor, ${len(HEADROOM - room)} short of the ${len(HEADROOM)} Alberta asks for. Shorten it.`, at, 'code');
+        if (room < 0.3) warn('This floor closes off the stairs where they come up. Shorten it.', at, 'block', 'stair-closed-off', [el.id]);
+        else if (room < HEADROOM - 0.005) warn(`Only ${len(room)} of headroom on the stairs under this floor, ${len(HEADROOM - room)} short of the ${len(HEADROOM)} Alberta asks for. Shorten it.`, at, 'code', 'stair-headroom', [el.id]);
       }
       // a raised storage deck is a cupboard base, not floor to walk on
-      if (lift > GUARD_DROP && !el.storage) warn(`This platform is ${len(lift)} up. Over ${len(GUARD_DROP)} it needs a guard 900 mm high on its open sides.`, el.c, 'code');
+      if (lift > GUARD_DROP && !el.storage) warn(`This platform is ${len(lift)} up. Over ${len(GUARD_DROP)} it needs a guard 900 mm high on its open sides.`, el.c, 'code', 'platform-guard', [el.id]);
     }
   }
   /* What stands, or swings, out over the open part of the stairs coming up from below. */
@@ -138,7 +138,7 @@
         const p = { x: x0 + ((x1 - x0) * i) / 8, y: y0 + ((y1 - y0) * k) / 8 };
         if (inside(p, t.shape) && over(p)) hits.push(p);
       }
-      if (hits.length > 2) warn(`${t.name} stands over the open stairwell. Move it off, or select the stairs downstairs and build floor over that part.`, G.centroid(hits));
+      if (hits.length > 2) warn(`${t.name} stands over the open stairwell. Move it off, or select the stairs downstairs and build floor over that part.`, G.centroid(hits), 'stairwell-obstruction', [t.el.id]);
     }
     for (const door of elements) {
       if (door.type !== 'door' || !HINGED.includes(door.style || '')) continue;
@@ -148,7 +148,7 @@
         const a = (turn * Math.PI) / 180, p = G.add(G.add(door.a, G.mul(u, width * r * Math.cos(a))), G.mul(n, side * width * r * Math.sin(a)));
         if (over(p)) hits.push(p);
       }
-      if (hits.length > 1) warn('a door swings out over the open stairwell. Swing it the other way, move the door, or build floor under the swing.', G.centroid(hits));
+      if (hits.length > 1) warn('a door swings out over the open stairwell. Swing it the other way, move the door, or build floor under the swing.', G.centroid(hits), 'stairwell-door', [door.id]);
     }
   }
 
@@ -177,8 +177,8 @@
           else if (!walled) walled = { at: hit.at };
         }
       }
-      if (blocked) warn(`These stairs are in the way of the stairs under them: only ${len(Math.max(0, blocked.room))} of headroom. Move one of the two.`, blocked.at, 'code');
-      else if (walled && (o.under === 'closed' || o.walls !== 'none')) warn('Part of the wall here is over the stairs below, so that part stops above head height.', walled.at, 'tip');
+      if (blocked) warn(`These stairs are in the way of the stairs under them: only ${len(Math.max(0, blocked.room))} of headroom. Move one of the two.`, blocked.at, 'code', 'stair-headroom', [el.id]);
+      else if (walled && (o.under === 'closed' || o.walls !== 'none')) warn('Part of the wall here is over the stairs below, so that part stops above head height.', walled.at, 'tip', 'stair-under-wall', [el.id]);
     }
   }
 
@@ -195,10 +195,10 @@
 
   /* `describe(el)` gives { name, group }; `len(m)` writes a length; `swings(el)` whether a door leaf turns.
      `below` is the floor underneath, { elements, climb, slab }, for headroom over its stairs. Returns [{ text, at }]. */
-  function warnings(elements, { usual = W.DEFAULT, describe, len, below, climb, drop, electric }) {
+  function warnings(elements, { usual = W.DEFAULT, describe, len, below, climb, drop, electric, facts }) {
     // a walled-off space answers for its own ground before the room around it does
     const rooms = elements.filter((e) => e.type === 'room' && (!e.zone || e.space)).sort((a, b) => !!b.space - !!a.space)
-      .map((r) => ({ ring: M.ring(r), name: r.label || '' }));
+      .map((r) => ({ ring: M.ring(r), name: r.label || '', use: r.use || '', id: r.id }));
     const things = elements.flatMap((el) => {
       if (OPENINGS.includes(el.type) || !el.c) return [];
       const { name, group } = describe(el);
@@ -210,7 +210,7 @@
     const out = [];
     /* `level` says how much it matters: 'code' breaks the building code, 'block' stops something working,
        'tip' is only comfort. `fix` is a door width that would settle it. */
-    const warn = (text, at, room, level = 'tip', fix = null) => out.push({ text: room && room.name ? `${room.name}: ${text}` : text, at, level, ...(fix ? { fix } : {}) });
+    const warn = (text, at, room, level = 'tip', fix = null, rule = '', ids = []) => out.push({ text: room && room.name ? `${room.name}: ${text}` : text, at, level, rule, ids, room: (room && room.id) || null, ...(fix ? { fix } : {}) });
     // a room with a toilet, tub or shower in it is a bathroom, whether or not it has been named one
     const wet = elements.filter((e) => e.c && ['toilet', 'bath', 'shower'].includes(e.type)).map((e) => roomOf(e.c, rooms)).filter(Boolean);
     // the first thing covering any of these points
@@ -224,13 +224,13 @@
       const width = G.dist(door.a, door.b);
       if (door.type === 'door' && M.sizedDoor(door)) { // the smallest door the building code takes, by what it leads to
         const u0 = G.unit(G.sub(door.b, door.a)), mid = G.mid(door.a, door.b);
-        const sides = [0.25, -0.25].map((k) => roomOf({ x: mid.x - u0.y * k, y: mid.y + u0.x * k }, rooms)).filter(Boolean).map((r) => (wet.includes(r) ? `bathroom ${r.name}` : r.name));
+        const sides = [0.25, -0.25].map((k) => roomOf({ x: mid.x - u0.y * k, y: mid.y + u0.x * k }, rooms)).filter(Boolean).map((r) => (wet.includes(r) ? `bathroom ${r.use || r.name}` : r.use || r.name));
         const size = M.doorSize(door), has = (words) => sides.some((name) => words.test(name));
         const [least, what] = door.style === 'bifold' || has(/bath|wash|powder|ensuite|shower|toilet|\bwc\b|walk.?in|closet|pantry/i) ? [0.61, 'a bathroom or closet door'] // folding doors front closets
           : has(/utility|mechanical|furnace|laundry/i) || door.sidelights > 0 || door.pull === 'bar' ? [0.81, 'an entrance or utility room door'] : [0.76, 'a room door'];
         const inches = least === 0.61 ? 24 : least === 0.76 ? 30 : 32; // the standard door that passes
-        if (size < least - 0.004) warn(`this door is ${len(size)} wide. Code asks at least ${len(least)} for ${what}.`, mid, roomOf(mid, rooms), 'code', { id: door.id, inches });
-        if (door.tall > 0 && door.tall < 1.975) warn(`this door is ${len(door.tall)} high. Code asks at least ${len(1.98)}.`, mid, roomOf(mid, rooms), 'code');
+        if (size < least - 0.004) warn(`this door is ${len(size)} wide. Code asks at least ${len(least)} for ${what}.`, mid, roomOf(mid, rooms), 'code', { id: door.id, inches }, 'door-width', [door.id]);
+        if (door.tall > 0 && door.tall < 1.975) warn(`this door is ${len(door.tall)} high. Code asks at least ${len(1.98)}.`, mid, roomOf(mid, rooms), 'code', null, 'door-height', [door.id]);
       }
       if (width < 0.2) continue;
       const u = G.unit(G.sub(door.b, door.a)), n = { x: -u.y, y: u.x }, side = door.side || 1;
@@ -249,7 +249,7 @@
           }
         }
         blocker = covering(sweep, things);
-        if (blocker) warn(`the door swings into ${blocker.name}. Move it, or swing the door the other way.`, G.centroid(blocker.shape), blocker.room, 'block');
+        if (blocker) warn(`the door swings into ${blocker.name}. Move it, or swing the door the other way.`, G.centroid(blocker.shape), blocker.room, 'block', null, 'door-swing', [door.id, blocker.el.id]);
       }
       for (const way of [1, -1]) {
         // in the way only when no lane wide enough to walk through is left clear of it
@@ -266,13 +266,13 @@
         if (widest >= Math.min(lanes - 2, 12)) found = null; // 60 cm, or all but the edges of a narrow door
         // a reach-in closet is used from its doorway: what is kept in one does not block it
         const shallow = (r) => r && (() => { const box = boxOf(r.ring); return Math.min(box[2] - box[0], box[3] - box[1]) <= 1.05; })();
-        if (found && found !== blocker && !shallow(found.room)) warn(`${found.name} is in front of a doorway. Move it to leave 24 in (60 cm) clear.`, G.centroid(found.shape), found.room, 'block');
+        if (found && found !== blocker && !shallow(found.room)) warn(`${found.name} is in front of a doorway. Move it to leave 24 in (60 cm) clear.`, G.centroid(found.shape), found.room, 'block', null, 'doorway-blocked', [door.id, found.el.id]);
       }
     }
 
-    headroom(elements, below, len, (text, at, level) => warn(text, at, roomOf(at, rooms), level), climb);
-    stairwell(elements, below, things, (text, at) => warn(text, at, roomOf(at, rooms), 'block'));
-    understairs(elements, below, len, (text, at, level) => warn(text, at, roomOf(at, rooms), level), climb);
+    headroom(elements, below, len, (text, at, level, rule, ids) => warn(text, at, roomOf(at, rooms), level, null, rule, ids), climb);
+    stairwell(elements, below, things, (text, at, rule, ids) => warn(text, at, roomOf(at, rooms), 'block', null, rule, ids));
+    understairs(elements, below, len, (text, at, level, rule, ids) => warn(text, at, roomOf(at, rooms), level, null, rule, ids), climb);
 
     // a staircase that breaks code is marked on the plan, not only in its own panel
     const St = need('./stairs.js', 'Stairs');
@@ -280,9 +280,9 @@
       if (!el.c || !St.is(el)) continue;
       const height = el.tall > 0 ? el.tall : el.stair && el.stair.down ? drop : climb;
       const faults = St.faults(St.layout(height ? { ...el, tall: height } : el));
-      if (faults.length) warn(`Stairs: ${faults.join(' ')}`, el.c, roomOf(el.c, rooms), 'code');
+      if (faults.length) warn(`Stairs: ${faults.join(' ')}`, el.c, roomOf(el.c, rooms), 'code', null, 'stair-geometry', [el.id]);
       const off = reachFault(el, el.stair && el.stair.down ? drop : climb, len);
-      if (off) warn(`Stairs: ${off}`, el.c, roomOf(el.c, rooms), 'block');
+      if (off) warn(`Stairs: ${off}`, el.c, roomOf(el.c, rooms), 'block', null, 'stair-reach', [el.id]);
     }
 
     const isIsland = (t) => t.el.style === 'kisland' || ISLAND.test(t.name);
@@ -310,8 +310,8 @@
         const from = G.centroid(a.shape), way = G.unit(G.sub(G.centroid(b.shape), from)), reach = Math.max(...a.shape.map((p) => G.dot(G.sub(p, from), way)));
         const middle = { x: from.x + way.x * (reach + gap / 2), y: from.y + way.y * (reach + gap / 2) };
         if (!island && gap > 0.15 && covering([middle], things.filter((t) => t !== a && t !== b))) continue;
-        if (island && gap > 0.15 && gap < 1.06) warn(`${len(gap)} between ${a.name} and ${b.name}. A kitchen aisle wants 42 in (107 cm).`, between(a.shape, b.shape), a.room);
-        else if (!island && gap > 0.3 && gap < 0.6) warn(`only ${len(gap)} to walk between ${a.name} and ${b.name}.`, between(a.shape, b.shape), a.room);
+        if (island && gap > 0.15 && gap < 1.06) warn(`${len(gap)} between ${a.name} and ${b.name}. A kitchen aisle wants 42 in (107 cm).`, between(a.shape, b.shape), a.room, 'tip', null, 'kitchen-aisle', [a.el.id, b.el.id]);
+        else if (!island && gap > 0.3 && gap < 0.6) warn(`only ${len(gap)} to walk between ${a.name} and ${b.name}.`, between(a.shape, b.shape), a.room, 'tip', null, 'passage-width', [a.el.id, b.el.id]);
       }
     }
 
@@ -322,10 +322,10 @@
         .sort((p, q) => p.gap - q.gap)[0];
       if (isIsland(t)) {
         const tight = near(0.9, 0.15);
-        if (tight) warn(`${len(tight.gap)} between ${t.name} and the wall. Leave at least 36 in (90 cm).`, between(t.shape, tight.w), t.room);
+        if (tight) warn(`${len(tight.gap)} between ${t.name} and the wall. Leave at least 36 in (90 cm).`, between(t.shape, tight.w), t.room, 'tip', null, 'island-wall', [t.el.id]);
       } else if (isDining(t)) {
         const tight = near(0.6, -0.05);
-        if (tight) warn(`no room to pull out the chairs of ${t.name}: ${len(Math.max(0, tight.gap))} to the wall.`, between(t.shape, tight.w), t.room);
+        if (tight) warn(`no room to pull out the chairs of ${t.name}: ${len(Math.max(0, tight.gap))} to the wall.`, between(t.shape, tight.w), t.room, 'tip', null, 'dining-chairs', [t.el.id]);
       }
       if (el.type !== 'toilet' && el.type !== 'bed') continue;
       const others = things.filter((o) => o !== t && near_(t.box, o.box, 0.8));
@@ -334,9 +334,9 @@
       if (el.type === 'toilet' && !/bidet|urinal/i.test(t.name)) {
         const front = [];
         for (let x = -el.w / 2 + 0.05; x <= el.w / 2 - 0.04; x += 0.08) for (let d = 0.06; d <= 0.52; d += 0.09) front.push(local(el, x, el.h / 2 + d));
-        if (taken(front)) warn('less than 21 in (53 cm) clear in front of the toilet.', el.c, t.room);
+        if (taken(front)) warn('less than 21 in (53 cm) clear in front of the toilet.', el.c, t.room, 'tip', null, 'toilet-front', [el.id]);
         const sides = [-0.36, 0.36].flatMap((x) => [-0.1, 0.05, 0.2].map((y) => local(el, x, y)));
-        if (taken(sides)) warn('the middle of the toilet is under 15 in (38 cm) from a wall or fixture.', el.c, t.room);
+        if (taken(sides)) warn('the middle of the toilet is under 15 in (38 cm) from a wall or fixture.', el.c, t.room, 'tip', null, 'toilet-side', [el.id]);
       }
       if (el.type === 'bed') {
         // a side will do if any 60 cm stretch of it is clear: you need somewhere to get in, not the whole length
@@ -351,12 +351,12 @@
           }
           return true;
         };
-        if (side(-1) && side(1)) warn(`less than 24 in (60 cm) to get in on either side of ${t.name}.`, el.c, t.room);
+        if (side(-1) && side(1)) warn(`less than 24 in (60 cm) to get in on either side of ${t.name}.`, el.c, t.room, 'tip', null, 'bed-access', [el.id]);
       }
     }
     // outlets and alarms are checked once any are drawn, or when asked for
     const E = need('./electric.js', 'Electric');
-    if (electric === true || (electric !== false && elements.some(E.is))) E.check(elements, { rooms, wet, len, warn, roomOf, stairs: St.is });
+    if (electric === true || (electric !== false && elements.some(E.is))) E.check(elements, { rooms, wet, len, warn, roomOf, stairs: St.is, facts });
     return out.filter((w, i) => out.findIndex((o) => o.text === w.text && G.dist(o.at, w.at) < 0.3) === i);
   }
 
