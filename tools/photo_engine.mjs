@@ -208,17 +208,28 @@ function balance(made, gain) {
 /* job: { glb, side, sky, weights, widths, aspect, seconds, most, least, lamps, skyLux, bright, upright, blur }
    `show(canvas)` is called while the picture clears; `tell(stage, fraction)` says how far it has got.
    Gives back { canvas, samples, seconds, stages, meter }. Frees the graphics chip before it returns. */
-export async function photo(job, { show = () => {}, tell = () => {}, signal } = {}) {
+export function photo(job, hooks = {}) {
+  // A graphics device that is taken away leaves the steps waiting on it for ever, so its loss ends the whole picture.
+  let lose;
+  const gone = new Promise((_, no) => { lose = no; });
+  return Promise.race([paint(job, hooks, (why) => lose(new Error(why))), gone]);
+}
+
+async function paint(job, { show = () => {}, tell = () => {}, signal }, onLost) {
   const t0 = performance.now(), stages = {};
   let mark = t0;
   const stage = (name) => { const now = performance.now(); stages[name] = Math.round(now - mark) / 1000; mark = now; };
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  let tracer = null, denoiser = null, lost = null;
+  let tracer = null, denoiser = null, lost = null, over = false;
   try {
     await renderer.init();
     if (!renderer.backend.isWebGPUBackend) throw new Error('WebGPU is not available here');
-    renderer.backend.device.lost.then((info) => { lost = info.message || info.reason || 'the graphics chip stopped'; });
+    renderer.backend.device.lost.then((info) => {
+      if (over) return; // our own clearing up
+      lost = info.message || info.reason || 'the graphics chip stopped';
+      onLost(lost);
+    });
     renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.NoToneMapping;
     tell('Reading the scene', 0);
@@ -306,8 +317,11 @@ export async function photo(job, { show = () => {}, tell = () => {}, signal } = 
     stage('render');
     return { width, height, rate: Math.round(rate), samples: Math.round(samples), seconds: Math.round(performance.now() - t0) / 1000, stages, meter: read, unclean };
   } finally {
+    over = true;
     if (tracer) tracer.dispose();
     if (denoiser && denoiser.dispose) denoiser.dispose();
+    const device = renderer.backend && renderer.backend.device;
     renderer.dispose();
+    if (device) device.destroy(); // the renderer lets go of its buffers but not of the device itself
   }
 }

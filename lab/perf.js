@@ -140,7 +140,8 @@ async function measure(name, chrome, url) {
   return out;
 }
 
-(async () => {
+module.exports = { house };
+if (require.main === module) (async () => {
   const server = await serve(), chrome = await browser(opt.gpu);
   try {
     const results = [];
