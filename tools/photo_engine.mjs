@@ -85,6 +85,26 @@ function focusOn(scene, camera) {
   return hit.distance * ray.ray.direction.dot(camera.getWorldDirection(new THREE.Vector3()));
 }
 
+/* Everything a scene holds, given back. Decoded pictures (ImageBitmap) live outside the script's memory, where
+   nothing tidies them up in good time, so each is closed. */
+function release(made) {
+  const geometries = new Set(), materials = new Set(), textures = new Set([made.sky]);
+  made.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    geometries.add(o.geometry);
+    for (const m of [o.material].flat()) {
+      materials.add(m);
+      for (const value of Object.values(m)) if (value && value.isTexture) textures.add(value);
+    }
+  });
+  for (const g of geometries) g.dispose();
+  for (const m of materials) m.dispose();
+  for (const t of textures) {
+    t.dispose();
+    if (t.source && t.source.data && typeof t.source.data.close === 'function') t.source.data.close();
+  }
+}
+
 async function loadScene(job) {
   const gltf = await new GLTFLoader().parseAsync(job.glb.buffer.slice(job.glb.byteOffset, job.glb.byteOffset + job.glb.byteLength), '');
   const sky = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(job.sky);
@@ -208,7 +228,15 @@ function balance(made, gain) {
 /* job: { glb, side, sky, weights, widths, aspect, seconds, most, least, lamps, skyLux, bright, upright, blur }
    `show(canvas)` is called while the picture clears; `tell(stage, fraction)` says how far it has got.
    Gives back { canvas, samples, seconds, stages, meter }. Frees the graphics chip before it returns. */
+let before = Promise.resolve(); // the picture before this one, until it has let go of everything
+
 export function photo(job, hooks = {}) {
+  const picture = before.then(() => { stopped(hooks.signal); return take(job, hooks); });
+  before = picture.catch(() => {}); // one at a time: a picture given up is cleared away before the next begins
+  return picture;
+}
+
+function take(job, hooks) {
   // A graphics device that is taken away leaves the steps waiting on it for ever, so its loss ends the whole picture.
   let lose;
   const gone = new Promise((_, no) => { lose = no; });
@@ -221,19 +249,20 @@ async function paint(job, { show = () => {}, tell = () => {}, signal }, onLost) 
   const stage = (name) => { const now = performance.now(); stages[name] = Math.round(now - mark) / 1000; mark = now; };
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  let tracer = null, denoiser = null, lost = null, over = false;
+  let tracer = null, denoiser = null, made = null, lost = null, over = false, finished = false;
   try {
     await renderer.init();
     if (!renderer.backend.isWebGPUBackend) throw new Error('WebGPU is not available here');
     renderer.backend.device.lost.then((info) => {
       if (over) return; // our own clearing up
       lost = info.message || info.reason || 'the graphics chip stopped';
+      if (made) release(made); // steps still waiting on the lost chip may never return to do it
       onLost(lost);
     });
     renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.NoToneMapping;
     tell('Reading the scene', 0);
-    const made = await loadScene(job);
+    made = await loadScene(job);
     stage('load');
     stopped(signal);
 
@@ -247,6 +276,7 @@ async function paint(job, { show = () => {}, tell = () => {}, signal }, onLost) 
     Object.assign(tracer, { dynamicLowRes: false, renderDelay: 0, fadeDuration: 0, targetFrameTime: 30 });
     const camera = makeCamera(job.side.camera, job.aspect * 1000, 1000, job.upright);
     await tracer.setScene(made.scene, camera);
+    stopped(signal);
     stage('build');
     tell('Measuring the light', 0);
     let read = await meter(renderer, tracer, made, camera, small[0], small[1], signal);
@@ -256,6 +286,7 @@ async function paint(job, { show = () => {}, tell = () => {}, signal }, onLost) 
       camera.updateMatrixWorld(true);
       fillLight(made, camera);
       await tracer.setScene(made.scene, camera);
+      stopped(signal);
       read = { ...await meter(renderer, tracer, made, camera, small[0], small[1], signal), filled: true };
     }
     stage('meter');
@@ -277,6 +308,7 @@ async function paint(job, { show = () => {}, tell = () => {}, signal }, onLost) 
       camera.bokehSize = job.blur * 2000; // the diameter in millimetres
     }
     await tracer.setScene(made.scene, camera);
+    stopped(signal);
     tracer.maxSamples = job.most;
     denoiser = new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: job.weights });
     let unclean = null;
@@ -315,13 +347,16 @@ async function paint(job, { show = () => {}, tell = () => {}, signal }, onLost) 
     tracer.renderSample();
     show(canvas);
     stage('render');
+    finished = true;
     return { width, height, rate: Math.round(rate), samples: Math.round(samples), seconds: Math.round(performance.now() - t0) / 1000, stages, meter: read, unclean };
   } finally {
     over = true;
     if (tracer) tracer.dispose();
     if (denoiser && denoiser.dispose) denoiser.dispose();
+    if (made) release(made);
     const device = renderer.backend && renderer.backend.device;
     renderer.dispose();
     if (device) device.destroy(); // the renderer lets go of its buffers but not of the device itself
+    if (!finished) canvas.width = canvas.height = 0; // a picture given up holds no surface
   }
 }

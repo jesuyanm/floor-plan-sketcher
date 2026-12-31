@@ -1,12 +1,17 @@
 /* The photo renderer kept working, in one page: the same picture again and again, closed part way several times,
    and then the graphics device taken away in the middle of one. A generated house, no private plan.
      node lab/stability.js [--gpu nvidia|intel] [--times 10] [--quality draft] [--house starter] */
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const serve = require('./serve.js'), browser = require('./browser.js'), { house } = require('./perf.js');
 const opt = { gpu: 'nvidia', times: '10', quality: 'draft', house: 'starter' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].slice(2)] = process.argv[i + 1];
 const SIZES = { small: { floors: 1, rooms: 5, repeat: 1 }, starter: { floors: 3, rooms: 6, repeat: 2 }, large: { floors: 4, rooms: 12, repeat: 2 } };
-const graphicsMB = () => { try { return Number(execSync('nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits').toString().trim().split('\n')[0]); } catch { return null; } };
+/* The graphics memory of this test's own browser, from Windows' counters, so that other programs do not count.
+   Elsewhere, or if the counters are missing, null. */
+const QUERY = `$ids = (Get-CimInstance Win32_Process -Filter "name='chrome.exe' or name='headless_shell.exe'" | Where-Object { $_.CommandLine -match 'type=gpu-process' -and $_.CommandLine -match 'playwright' }).ProcessId
+$sum = 0; foreach ($i in $ids) { (Get-Counter "\\GPU Process Memory(pid_$($i)_*)\\Dedicated Usage", "\\GPU Process Memory(pid_$($i)_*)\\Shared Usage" -ErrorAction SilentlyContinue).CounterSamples | ForEach-Object { $sum += $_.CookedValue } }
+[int]($sum / 1MB)`;
+const graphicsMB = () => { try { return Number(execFileSync('powershell', ['-NoProfile', '-EncodedCommand', Buffer.from(QUERY, 'utf16le').toString('base64')], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()) || null; } catch { return null; } };
 const DONE = /Finished|could not|classic|no WebGPU|stopped|lost/i;
 
 (async () => {
@@ -21,7 +26,7 @@ const DONE = /Finished|could not|classic|no WebGPU|stopped|lost/i;
       localStorage.setItem('floorplan.reset', '2026-12-02');
       localStorage.setItem('floorplan.v1', s);
       window.__devices = []; // kept so one can be taken away
-      if (window.GPUAdapter) { const ask = GPUAdapter.prototype.requestDevice; GPUAdapter.prototype.requestDevice = async function (...a) { const d = await ask.apply(this, a); window.__devices.push(d); return d; }; }
+      if (window.GPUAdapter) { const ask = GPUAdapter.prototype.requestDevice; GPUAdapter.prototype.requestDevice = async function (...a) { const d = await ask.apply(this, a); window.__devices = [d]; return d; }; }
     }, JSON.stringify(plan));
     await page.goto(server.url);
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
