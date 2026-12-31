@@ -148,3 +148,13 @@ test('faces lying on one another are stood apart, faces side by side are left al
   const copy = scene.meshes.filter((g) => !scene.materials[g.material].cutout).map((g) => ({ positions: Array.from(g.positions) }));
   assert.ok(RenderScene.separate(copy) < 5, 'the exported house has none left');
 });
+
+test('glass and sheer cloth in the see-through list are both exported, each as what it is', () => {
+  const tri = (colour, alpha) => [[0, 0, 0], [1, 0, 0], [0, 1, 0]].flatMap((p) => [...p, 0, 0, 1, ...colour, alpha]);
+  const scene = RenderScene.from({ lists: [new Float32Array(0)], clear: new Float32Array([...tri([0.81, 0.89, 0.9], 0.2), ...tri([0.93, 0.9, 0.84], 0.6)]),
+    lamps: [], eye: [0, 1, 2], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1], fov: 0.5 }, { width: 800, height: 450 });
+  const named = new Map(scene.materials.map((m) => [m.name, m]));
+  assert.ok(named.get('glass').transmission === 1);
+  assert.strictEqual(named.get('sheer.60').opacity, 0.6);
+  assert.strictEqual(scene.meshes.length, 2);
+});

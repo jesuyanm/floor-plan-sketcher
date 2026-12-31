@@ -192,10 +192,45 @@
     }
   }
 
+  /* The view's see-through list holds both glass, which is bluish, and thin cloth such as a sheer curtain. */
+  function seeThrough(list) {
+    const glass = [], cloth = [];
+    for (let i = 0; i + 29 < list.length; i += 30) {
+      const [r, g, b, a] = [list[i + 6], list[i + 7], list[i + 8], list[i + 9]];
+      const to = r >= 0.6 && g > r && b > r ? glass : a < 0.9 ? cloth : null;
+      if (to) for (let k = 0; k < 30; k++) to.push(list[i + k]);
+    }
+    return { glass, cloth };
+  }
+
+  /* Thin cloth: it lets some of what is behind it through, as much as its opacity leaves. */
+  function sheers(cloth, materials, groups, known) {
+    for (let i = 0; i < cloth.length; i += 30) {
+      const opacity = Math.round(cloth[i + 9] * 20) / 20, name = `sheer.${Math.round(opacity * 100)}`;
+      const shade = Mat.describe(0, 0, [cloth[i + 6], cloth[i + 7], cloth[i + 8]]);
+      let at = known.get(name);
+      if (at === undefined) {
+        const { colour: _, factor: __, ...material } = shade;
+        at = materials.length;
+        known.set(name, at);
+        materials.push({ ...material, name, texture: null, roughness: 0.9, bevel: 0, opacity });
+        groups.push({ material: at, positions: [], normals: [], uvs: [], colours: [] });
+      }
+      const g = groups[at];
+      for (let c = 0; c < 30; c += 10) {
+        g.positions.push(cloth[i + c], cloth[i + c + 1], cloth[i + c + 2]);
+        g.normals.push(cloth[i + c + 3], cloth[i + c + 4], cloth[i + c + 5]);
+        g.colours.push(...shade.factor);
+        g.uvs.push(0, 0);
+      }
+    }
+  }
+
   /* `shot` is what the view hands the tracer: { lists, lamps, eye, right, up, back, fov }.
-     `under` are the under-cabinet strips, which the view does not draw. */
+     `under` are the under-cabinet strips, which the view does not draw; `shot.clear` is its glass. */
   function from(shot, { under = [], width = 1920, height = 1080, exposure = 1, hdri = null, reach = 200, ground = null } = {}) {
-    const { tri, rest, count } = Ray.gather(shot.lists, shot.eye, reach, true);
+    const see = seeThrough(shot.clear || []);
+    const { tri, rest, count } = Ray.gather([...shot.lists, see.glass], shot.eye, reach, true);
     const materials = [], known = new Map(), shades = new Map(), groups = [];
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     const lit = shadeSpots(shot.lamps || []);
@@ -250,6 +285,7 @@
     }
     const lights = [...(shot.lamps || []).map((l) => light(l, false)), ...under.map((l) => light(l, true))];
     fittings(lights, materials, groups, known);
+    sheers(see.cloth, materials, groups, known);
     separate(groups.filter((g) => !materials[g.material].cutout));
     // boards run the long way of the house; some patterns are laid at an angle to it
     const lengthways = max[2] - min[2] > max[0] - min[0] ? 90 : 0;

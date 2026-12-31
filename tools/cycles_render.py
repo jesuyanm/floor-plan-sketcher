@@ -67,6 +67,28 @@ def thin_glass(m):
     links.new(mix.outputs[0], output.inputs['Surface'])
 
 
+def sheer_cloth(m, bsdf, opacity):
+    """Thin cloth: daylight passes through its threads, and some of the view through the gaps between them."""
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    output = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
+    clear = nodes.new('ShaderNodeBsdfTransparent')
+    face, through = nodes.new('ShaderNodeBsdfDiffuse'), nodes.new('ShaderNodeBsdfTranslucent')
+    colour = bsdf.inputs['Base Color']
+    for shader in (face, through):
+        if colour.links:
+            links.new(colour.links[0].from_socket, shader.inputs['Color'])
+        else:
+            shader.inputs['Color'].default_value = colour.default_value
+    threads, mix = nodes.new('ShaderNodeMixShader'), nodes.new('ShaderNodeMixShader')
+    threads.inputs['Fac'].default_value = 0.75  # most of what meets a thread glows through it
+    links.new(face.outputs[0], threads.inputs[1])
+    links.new(through.outputs[0], threads.inputs[2])
+    mix.inputs['Fac'].default_value = opacity * 0.45  # a fold is drawn with a face and a back, and both count
+    links.new(clear.outputs[0], mix.inputs[1])
+    links.new(threads.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], output.inputs['Surface'])
+
+
 glowers = []
 for m in bpy.data.materials:
     spec = about.get(m.name.split('.0')[0]) or about.get(m.name)
@@ -78,6 +100,9 @@ for m in bpy.data.materials:
     nodes, links = m.node_tree.nodes, m.node_tree.links
     bsdf = next((n for n in nodes if n.type == 'BSDF_PRINCIPLED'), None)
     if not bsdf:
+        continue
+    if spec.get('opacity'):
+        sheer_cloth(m, bsdf, spec['opacity'])
         continue
     if spec.get('emission'):
         glowers.append(bsdf)

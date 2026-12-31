@@ -290,6 +290,33 @@
       rod(T, [x, y, z + r * 2.25], [x * 0.5, y * 0.5, top - 0.03], BLACK, 0.0025);
     }
   };
+  /* A wide brass chandelier of straight arms at many heights, each ending in a clear globe with its bulb showing.
+     Our own drawing: it stands in 3D where a downloaded model of this kind was placed. */
+  const branchglobes = (k) => {
+    const T = tools(k), { hw, hd } = k, top = reach(k, 1.25), hub = 0.64;
+    const r = Math.min(0.085, hw * 0.16, hd * 0.16);
+    // degrees round, how far out, height of the globe's middle, whether it sits on its arm or hangs under it
+    const ARMS = [[8, 1, 0.66, 1], [57, 0.66, 0.34, -1], [88, 0.97, 0.82, 1], [128, 0.6, 0.93, 1], [160, 0.95, 0.5, -1],
+      [198, 0.7, 0.2, -1], [224, 1, 0.74, 1], [268, 0.56, 0.99, 1], [292, 0.93, 0.36, -1], [332, 0.68, 0.14, -1], [350, 0.5, 0.87, 1], [112, 0.34, 0.11, -1]];
+    turn(T, 0, 0, [[0.008, hub - 0.15], [0.018, hub - 0.13], [0.012, hub - 0.1], [0.026, hub - 0.06], [0.05, hub - 0.02], [0.052, hub + 0.05], [0.024, hub + 0.1], [0.016, hub + 0.2], [0.022, hub + 0.215], [0.008, hub + 0.24]], BRASS, { inkRows: [3, 6] });
+    ARMS.forEach(([deg, out, z, way], i) => {
+      const a = (deg * Math.PI) / 180, x = Math.cos(a) * (hw - r) * out, y = Math.sin(a) * (hd - r) * out;
+      const seat = z - way * (r + 0.016), from = hub + ((i % 3) - 1) * 0.035; // where the arm meets the socket
+      T.tube([[0, 0, from], [x * 0.45, y * 0.45, from + (seat - from) * 0.55], [x, y, seat]], 0.0065, BRASS, { steps: 14, sides: 8, dome: false });
+      ball(T, x, y, seat, 0.011, BRASS);
+      // the cup the glass sits in, and the bulb's neck
+      const lip = z - way * r * 0.93;
+      turn(T, x, y, way > 0 ? [[0.012, seat], [r * 0.36, lip - 0.006], [r * 0.38, lip + 0.008]] : [[r * 0.38, lip - 0.008], [r * 0.36, lip + 0.006], [0.012, seat]], BRASS, { inkRows: [1] });
+      turn(T, x, y, way > 0 ? [[r * 0.11, lip], [r * 0.11, z - r * 0.26]] : [[r * 0.11, z + r * 0.26], [r * 0.11, lip]], BRASS, { inkRows: [] });
+      ball(T, x, y, z - way * r * 0.04, r * 0.24, GLOW);
+      // the globe, open where it meets the cup
+      const curve = Array.from({ length: 14 }, (_, j) => { const q = -Math.PI / 2 + 0.34 + (j / 13) * (Math.PI - 0.35), c = way > 0 ? q : -q; return [Math.max(0.006, r * Math.cos(c)), z + r * Math.sin(c)]; });
+      glass(T, x, y, way > 0 ? curve : [...curve].reverse(), '#cfe2e4', 0.2, { sides: 30 });
+      circle(T, x, y, curve[0][0] + 0.001, curve[0][1]);
+    });
+    T.tube([[0, 0, hub + 0.23], [0, 0, top - 0.04]], 0.008, BRASS, { steps: 2, sides: 10, dome: false });
+    canopy(T, 0, 0, top, BRASS, 0.085);
+  };
   /* One lit band looping through the air. */
   const ribbon = (k) => {
     const T = tools(k), { hw, hd } = k, top = reach(k, 0.9);
@@ -676,7 +703,7 @@
     domependant: dome(BLACK, BRASS), brasspendant: dome(BRASS, BRASS), pendant: dome('#e9e6df', BRASS),
     pdblack: dome(BLACK, BRASS), pdbrass: dome(BRASS, BRASS), pdsage: dome('#7f8d74', BRASS), pdbrassdome: chaindome, pdschool: opalschool,
     pdopal: globe('opal'), pdglobe: globe('clear'), pdflute: globe('flute'), pdrattan: rattan, pdpleat: pleated, pdcyl: cylinder,
-    chandelier, linearpendant: cage, pdlantern: lantern, pdbar: slimBar, pdglobebar: globeBar, pdshade: longShade,
+    chandelier, branchglobes, linearpendant: cage, pdlantern: lantern, pdbar: slimBar, pdglobebar: globeBar, pdshade: longShade,
     pdribdome: ribDome, pdpaper: paper, pdpetal: petals, chhalo: halo, chmobile: mobile, chbubbles: bubbles, chribbon: ribbon,
     fmbuilder: builder, fmdrum: drum, fmschool: schoolhouse, fmlinen: linenDrum, fmsputnik: sputnik, fmalabaster: alabaster, fmcrystal: crystal, fmcage: cageFlush,
     scbell: bellSconce, scglobe: globeSconce, scupdown: updown, scplaster: plasterSconce, vanitybar: vanityBar,
