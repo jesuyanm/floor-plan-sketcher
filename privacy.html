@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy | Floor Plan Sketcher</title>
-  <meta name="description" content="What Floor Plan Sketcher stores in your browser and what it sends when AI suggestions are on.">
+  <meta name="description" content="What Floor Plan Sketcher stores in your browser and what it sends if you switch on external AI.">
   <style>
     body { max-width: 34rem; margin: 0 auto; padding: 2rem 1rem 4rem; color: #1c2326; background: #fff;
       font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
@@ -41,10 +41,12 @@
   <p>Earlier copies of your plans are also kept in this browser so you can go back to them. A backup file you save
     holds all your projects and goes only where you put it. Pictures, PDF and DXF files you import are read on your device.</p>
 
-  <h2>AI suggestions</h2>
-  <p>AI suggestions are on unless you switch them off under <strong>Options</strong>. When the app is unsure what
-    you drew, it sends a picture of the area around your stroke, including any labels and ink there, and the size of the stroke.
-    Images you import into a plan are never sent. A photo you choose with <strong>From a photo…</strong> in the library is the exception: while AI suggestions are on, a small copy of it is sent the same way (the relay, then DeepSeek) to name what is in it, and it is not kept by this site. Do not use photos showing people, addresses or other private details. Words you handwrite with the Write tool are read on your device and are not sent;
+  <h2>External AI (optional, off unless you switch it on)</h2>
+  <p>Reading your writing and sketches, snapping, placing objects and checking a plan all happen on your device.
+    External AI is a separate extra. It stays off until you switch it on under <strong>Options</strong>, and the app
+    asks you to agree before it first sends anything. A browser you have marked as your own testing device starts
+    with the switch on, and still asks first. While it is on, when the app is unsure what you drew, it sends a picture of the area around your stroke, including any labels and ink there, and the size of the stroke.
+    Images you import into a plan are never sent. A photo you choose with <strong>From a photo…</strong> in the library is the exception: while external AI is on, a small copy of it is sent the same way (the relay, then DeepSeek) to name what is in it, and it is not kept by this site. Do not use photos showing people, addresses or other private details. Words you handwrite with the Write tool are read on your device and are not sent;
     examples you confirm are kept in your browser so it reads your writing better.</p>
   <ul>
     <li>The picture goes to a relay run by this site on Cloudflare, then to DeepSeek, a company based in China,
@@ -54,7 +56,7 @@
     <li>DeepSeek handles what it receives under
       <a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html">its own privacy policy</a>.</li>
   </ul>
-  <p>Do not put names, addresses or other private details in labels while AI suggestions are on.</p>
+  <p>Do not put names, addresses or other private details in labels while external AI is on.</p>
 
   <h2>Hosting</h2>
   <p>The site is hosted on GitHub Pages. GitHub logs visitors' IP addresses for security.</p>

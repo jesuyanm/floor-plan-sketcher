@@ -648,6 +648,8 @@
     const note = $('ask-ai');
     note.hidden = !window.AI.enabled() || !!question.result.pick; // handwriting is read here only
     if (note.hidden) return;
+    if (!await window.AI.permit()) { note.hidden = true; showKeyState(); return; }
+    if (pending !== question) return;
     note.textContent = 'Asking DeepSeek…';
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 15000);
@@ -4841,7 +4843,12 @@
       const small = await shrinkPhoto(file);
       if (mine.signal.aborted) return;
       $('photo-preview').src = small;
-      if (!window.AI.enabled()) { $('photo-status').textContent = 'AI suggestions are off, so type what it is.'; return; }
+      if (!await window.AI.permit()) {
+        showKeyState();
+        $('photo-status').textContent = 'External AI is off, so type what it is. You can switch it on under Options, AI.';
+        return;
+      }
+      if (mine.signal.aborted) return;
       $('photo-status').textContent = 'Looking at the photo…';
       const said = Ph.tidy(await window.AI.photo(small, mine.signal));
       if (mine.signal.aborted) return;
@@ -6271,12 +6278,19 @@
   function showKeyState() {
     const saved = !!window.AI.getKey();
     $('opt-ai').checked = window.AI.isOn();
-    $('ai-status').textContent = !window.AI.isOn() ? 'AI suggestions are off. Nothing is sent.'
-      : saved ? 'Using your key.'
-        : window.AI.shared() ? 'Using the shared AI.' : 'No key saved.';
+    const testing = window.Access.level() === 'testing' ? ' This is a testing device.' : '';
+    $('ai-status').textContent = (!window.AI.isOn() ? 'External AI is off. Nothing is sent to DeepSeek.'
+      : !window.AI.consented() ? 'External AI is on. You will be asked before anything is first sent.'
+        : saved ? 'External AI is on, using your key.'
+          : window.AI.shared() ? 'External AI is on, using the shared service.' : 'No key saved.') + testing;
     $('ai-remove').hidden = !saved;
   }
-  $('opt-ai').addEventListener('change', (e) => { window.AI.setOn(e.target.checked); showKeyState(); });
+  async function switchAI(on) {
+    window.AI.setOn(on);
+    if (on && !await window.AI.permit()) window.AI.setOn(false);
+    showKeyState();
+  }
+  $('opt-ai').addEventListener('change', (e) => switchAI(e.target.checked));
   $('ai-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const value = $('ai-key').value.trim();
@@ -6286,7 +6300,7 @@
     }
     try { window.AI.setKey(value); } catch { $('ai-status').textContent = 'This browser would not store the key.'; return; }
     $('ai-key').value = '';
-    showKeyState();
+    switchAI(true); // saving a key is asking to use it
   });
   $('ai-remove').addEventListener('click', (e) => {
     e.stopPropagation(); // the button hides itself, which must not read as a click outside the menu
@@ -6615,6 +6629,7 @@
   }
 
   document.addEventListener('pointerdown', (e) => {
+    if ($('ai-consent').contains(e.target)) return; // answering must not close what is behind
     for (const id of ['menu', 'layers-menu', 'floors-menu']) if (!$(id).contains(e.target)) $(id).open = false;
   });
 

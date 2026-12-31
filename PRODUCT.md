@@ -16,8 +16,22 @@ rendering, measuring, estimating and exporting all work with AI off or unreachab
   calls. It is never the only source of architectural data or of a calculation.
 - AI features are separate modules that can be configured and switched off on their own.
 
-Today: handwriting, shape and symbol recognition run on the device. An AI service is asked only for a second opinion
-on an uncertain stroke and to name a photographed object; it is on unless switched off in Options.
+Today: handwriting, shape and symbol recognition, snapping, placement and checking run on the device and are on for
+everyone. An external AI service is asked only for a second opinion on an uncertain stroke and to name a photographed
+object. It is **off unless the person switches it on**, and the app asks for agreement before it first sends anything.
+Any new feature that sends project information outside must go through the same gate (`js/ai.js`), and if what is sent
+or who receives it changes, raise `TERMS` there so people are asked again.
+
+### Who gets what
+
+During development every feature is open to everyone: no paywalls, project limits, rendering quotas or locked
+features. Only real service limits apply (for example the relay's rate limit).
+
+- `js/access.js` chooses defaults per level: `public` and `testing` (the owner's devices, `?testing=on`). It is not
+  security and unlocks nothing.
+- Later, owner, internal tester, beta tester and public levels must be decided by the server from a signed-in account.
+  The owner keeps unrestricted access; public access and AI defaults are set separately. Keep features checkable in
+  one place so subscription tiers can be added without restructuring, and never enforce a tier in the browser alone.
 
 ## 2. Ease of use
 

@@ -25,6 +25,8 @@ labelled as such; drawings are planning drawings until a professional verifies t
   owner's own figures; sun and shadow; comparison of designs kept as separate projects; printed sheet.
 - Drawings from the model: four exterior elevations, two building sections and interior wall elevations with floor
   levels, ceiling heights, openings and dimensions, as optional sheets. Conceptual; no roof is modelled.
+- External AI is off until switched on, asks before the first send, and is separate from the on-device features.
+  Server-decided owner, tester and public levels are still to do (PRODUCT.md, "Who gets what").
 
 ## Next, in order
 
