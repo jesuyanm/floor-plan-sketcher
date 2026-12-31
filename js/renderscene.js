@@ -420,7 +420,16 @@
 
   /* with no surroundings shown there is still ground: without it the lower half of the sky shows, like a lake */
   const BARE = { colour: [0.42, 0.41, 0.38], stuff: 37, y: -0.05, sink: true };
-  const RenderScene = { from, glb, sidecar, separate, grain, colourOf, FIXTURES, BARE };
+  /* What the photo engine is given, made from the view. `spec` holds plain data only, so it can be handed to a worker:
+     { shot, under, aspect, base (the app's address), rest (everything else the engine wants) }. */
+  function photoJob({ shot, under = [], aspect, base, rest }) {
+    const addr = (file) => new URL(file, base).href;
+    const scene = from(shot, { under, width: 1920, height: Math.round(1920 / aspect), ground: shot.ground || BARE });
+    const file = glb(scene, (set, map) => (set === 'foliage' ? (map === 'color' ? addr('assets/pbr/foliage/color.png') : null) : addr(`assets/pbr/${set}/${map}.jpg`)));
+    return { ...rest, glb: file, side: sidecar(scene), aspect };
+  }
+
+  const RenderScene = { from, glb, sidecar, separate, grain, colourOf, photoJob, FIXTURES, BARE };
   if (node) module.exports = RenderScene;
   else root.RenderScene = RenderScene;
 })(this);

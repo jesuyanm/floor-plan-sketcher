@@ -30,7 +30,7 @@
   /* A picture taken in a worker of its own (js/photo-worker.js), which is shut down afterwards: the page stays free to
      use, a picture given up stops at once, and what it held is given back. Null where a worker cannot do it, so that
      the page does it itself. */
-  function apart(job, { show, tell, signal }, limit) {
+  function apart(spec, { show, tell, signal }, limit) {
     return new Promise((ok, no) => {
       let worker = null, ready = false, watch = 0;
       const end = (how, value) => {
@@ -40,12 +40,15 @@
         how(value);
       };
       const abort = () => end(no, new DOMException('Cancelled', 'AbortError'));
-      try { worker = new Worker(addr('js/photo-worker.js'), { type: 'module' }); } catch { ok(null); return; }
+      try { worker = new Worker(addr('js/photo-worker.js')); } catch { ok(null); return; }
       signal.addEventListener('abort', abort);
       watch = setTimeout(() => end(no, new Error('the picture took far longer than it should')), limit);
       worker.onerror = (e) => (ready ? end(no, new Error(e.message || 'the photo worker stopped')) : end(ok, null));
       worker.onmessage = ({ data }) => {
-        if (data.type === 'ready') { ready = true; worker.postMessage({ type: 'job', job }); }
+        if (data.type === 'ready') {
+          ready = true;
+          try { worker.postMessage({ type: 'job', spec }); } catch { end(ok, null); } // something in it cannot be copied
+        }
         else if (data.type === 'tell') tell(data.stage, data.done);
         else if (data.type === 'frame') { show(data.bitmap); data.bitmap.close(); }
         else if (data.type === 'done') end(ok, data.result);
@@ -65,17 +68,18 @@
       const info = await supported();
       if (!info) throw new Error('This browser has no WebGPU.');
       const q = QUALITY[want.quality] || QUALITY.photo;
-      const scene = root.RenderScene.from(shot, { under, width: 1920, height: Math.round(1920 / aspect), ground: shot.ground || root.RenderScene.BARE });
-      const glb = root.RenderScene.glb(scene, (set, map) => (set === 'foliage' ? (map === 'color' ? addr('assets/pbr/foliage/color.png') : null) : addr(`assets/pbr/${set}/${map}.jpg`)));
       // a chosen size is the longer side too, so that a tall window is not made twice the work
       const widths = (+want.size ? [+want.size] : q.sides).map((side) => Math.round(Math.min(side, info.largestImage) * Math.min(1, aspect)));
-      const job = { glb, side: root.RenderScene.sidecar(scene), sky: addr('assets/hdri/sky.hdr'), weights: addr(`vendor/photo/${want.quality === 'draft' ? 'clean-small' : 'clean'}.tza`),
-        widths, aspect, seconds: q.seconds, least: q.least, most: q.most, lamps: want.lamps, skyLux: SKY[want.time] || SKY.day, bright: want.bright, upright: want.upright, blur: want.blur, fill: want.fill !== false };
+      // plain data only: the worker makes the scene from it, so the page is not held up
+      const spec = { shot: { lists: shot.lists, clear: shot.clear, lamps: shot.lamps, eye: shot.eye, right: shot.right, up: shot.up, back: shot.back, fov: shot.fov, sun: shot.sun, standing: shot.standing, ground: shot.ground },
+        under, aspect, base: document.baseURI,
+        rest: { sky: addr('assets/hdri/sky.hdr'), weights: addr(`vendor/photo/${want.quality === 'draft' ? 'clean-small' : 'clean'}.tza`), widths, seconds: q.seconds, least: q.least, most: q.most,
+          lamps: want.lamps, skyLux: SKY[want.time] || SKY.day, bright: want.bright, upright: want.upright, blur: want.blur, fill: want.fill !== false } };
       // building the scene and cleaning come on top of the painting time, and a slow chip needs much longer for them
-      const made = await apart(job, { show, tell, signal: stop.signal }, (q.seconds * 3 + 240) * 1000);
+      const made = await apart(spec, { show, tell, signal: stop.signal }, (q.seconds * 3 + 240) * 1000);
       if (made) return made;
       const engine = await import(addr('vendor/photo/photo.js'));
-      return engine.photo(job, { show, tell, signal: stop.signal });
+      return engine.photo(root.RenderScene.photoJob(spec), { show, tell, signal: stop.signal });
     })();
     return { done, cancel: () => stop.abort() };
   }

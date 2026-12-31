@@ -159,7 +159,7 @@ async function colours(renderer, made, camera, width, height) {
   made.scene.background = new THREE.Color(0);
   const target = new THREE.RenderTarget(width, height, { type: THREE.FloatType });
   renderer.setRenderTarget(target);
-  await renderer.renderAsync(made.scene, camera);
+  renderer.render(made.scene, camera); // the renderer has been started already
   const pixels = await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height);
   renderer.setRenderTarget(null);
   made.scene.background = background;
