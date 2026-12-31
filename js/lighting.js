@@ -28,15 +28,24 @@
     ['pendant', /pendant|^pd[a-z]+$/i], ['recessed', /recessed|pot light/i], ['flush', /flush mount|ceiling light|ceilinglight|^fm[a-z]+$/i], ['sconce', /sconce|wall light|wall lamp|picture light|^sc[a-z]+$/i],
     ['panel', /fluorescent|light panel|panellight|^tube$/i], ['track', /track light|^track$/i], ['flood', /flood light|^flood$/i]];
 
+  // which kind a name stands for, worked out once: it is asked many thousands of times while rooms are laid out
+  const named = new Map();
   /* What a piece gives off, or null when it is no light. Its own `light` settings win. */
+  function kindOfName(item, style) {
+    const key = `${item}|${style}`;
+    let found = named.get(key);
+    if (found === undefined) {
+      const words = [item, style === 'model' ? '' : style];
+      if (/fan/.test(style) && !/with light/i.test(item)) found = null;
+      else found = /with light/i.test(item) ? 'flush' : (WORDS.find(([, re]) => words.some((w) => w && re.test(w))) || [null])[0];
+      named.set(key, found);
+    }
+    return found;
+  }
   function spec(el) {
     if (!el.c || el.type !== 'furniture') return null;
-    const words = [el.item || '', el.style === 'model' ? '' : el.style || ''];
-    if (/fan/.test(el.style || '') && !/with light/i.test(el.item || '')) return null;
-    const found = /with light/i.test(el.item || '') ? ['flush'] : WORDS.find(([, re]) => words.some((w) => w && re.test(w)));
-    if (!found) return null;
-    const own = el.light || {};
-    return { kind: found[0], ...KINDS[found[0]], ...own };
+    const kind = kindOfName(el.item || '', el.style || '');
+    return kind ? { kind, ...KINDS[kind], ...el.light } : null;
   }
 
   // average light wanted on the working surface, in lux, and the hours a day it is likely to be on
@@ -46,19 +55,40 @@
   const PLANE = 0.8;
   /* The estimated light at each point. `area` is the floor of the whole room the light bounces round in, not only the
      part being measured, and `fixtures` are all that shine in it. */
-  function lux(points, fixtures, height, area, shade = []) {
+  const NONE = [];
+  // what each fitting puts on each point of a set of points, kept so a fitting already measured is not measured again
+  const measured = new WeakMap(); // points → shade → fitting → values
+  function columns(points, shade) {
+    let by = measured.get(points);
+    if (!by) measured.set(points, (by = new WeakMap()));
+    let got = by.get(shade);
+    if (!got) by.set(shade, (got = new Map()));
+    return got;
+  }
+  function lux(points, fixtures, height, area, shade = NONE) {
     const lights = fixtures.map((el) => {
       const s = spec(el), lift = el.lift > 0 ? el.lift : s.kind === 'tablelamp' ? 1.1 : s.kind === 'lamp' ? 1.5 : height - 0.05;
       const m = s.beam >= 360 ? 0 : Math.log(0.5) / Math.log(Math.cos((s.beam / 2) * (Math.PI / 180)));
       return { c: el.c, h: Math.max(0.3, Math.min(lift, height) - PLANE), m, peak: s.beam >= 360 ? s.lumens / (4 * Math.PI) : (s.lumens * (m + 1)) / (2 * Math.PI), lumens: s.lumens };
     });
     const shell = 2 * area + 4 * Math.sqrt(area) * height, bounced = (lights.reduce((n, l) => n + l.lumens, 0) * 0.5) / Math.max(1, shell * 0.5);
-    const values = points.map((p) => lights.reduce((sum, l) => {
-      // a tall piece in the way takes the direct light; what bounces round the room still arrives
-      if (shade.some((b) => shaded(p, l, b))) return sum;
-      const d2 = (p.x - l.c.x) ** 2 + (p.y - l.c.y) ** 2, r2 = d2 + l.h * l.h, cos = l.h / Math.sqrt(r2);
-      return sum + (l.peak * (l.m ? cos ** l.m : 1) * cos) / r2;
-    }, bounced));
+    const values = new Array(points.length).fill(bounced), kept = columns(points, shade);
+    for (const l of lights) {
+      const key = `${l.c.x},${l.c.y},${l.h},${l.m},${l.peak}`;
+      let column = kept.get(key);
+      if (!column) {
+        column = new Float64Array(points.length);
+        for (let i = 0; i < points.length; i++) {
+          const p = points[i];
+          // a tall piece in the way takes the direct light; what bounces round the room still arrives
+          if (shade.some((b) => shaded(p, l, b))) continue;
+          const r2 = (p.x - l.c.x) ** 2 + (p.y - l.c.y) ** 2 + l.h * l.h, cos = l.h / Math.sqrt(r2);
+          column[i] = (l.peak * (l.m ? cos ** l.m : 1) * cos) / r2;
+        }
+        kept.set(key, column);
+      }
+      for (let i = 0; i < values.length; i++) values[i] += column[i];
+    }
     const avg = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
     return { avg, min: values.length ? Math.min(...values) : 0, max: values.length ? Math.max(...values) : 0, values };
   }
@@ -331,8 +361,16 @@
     if (!start.enough) {
       // the fewest in straight, balanced rows that reach the level; a few more only if that leaves it patchy
       let chosen = null, first = 0, last = '';
-      const usable = (min) => (p) => pts.some((q) => q.clear >= min && Math.abs(q.x - p.x) < 0.15 && Math.abs(q.y - p.y) < 0.15)
-        && Fit.ceilingSpot(p, { elements, ceiling: height, room, margin: wide.length >= 20 ? 0.35 : 0.15 }).ok;
+      // the floor samples by square, and each place asked about once
+      const squares = new Map(), asked = new Map(), cell = (x, y) => `${Math.floor(x / 0.3)},${Math.floor(y / 0.3)}`;
+      for (const q of pts) { const k = cell(q.x, q.y); (squares.get(k) || squares.set(k, []).get(k)).push(q); }
+      const near2 = (p, min) => [-0.15, 0.15].some((dx) => [-0.15, 0.15].some((dy) => (squares.get(cell(p.x + dx, p.y + dy)) || []).some((q) => q.clear >= min && Math.abs(q.x - p.x) < 0.15 && Math.abs(q.y - p.y) < 0.15)));
+      const usable = (min) => (p) => {
+        const k = `${p.x.toFixed(3)},${p.y.toFixed(3)}`;
+        let got = asked.get(k);
+        if (got === undefined) asked.set(k, (got = near2(p, min) && Fit.ceilingSpot(p, { elements, ceiling: height, room, margin: wide.length >= 20 ? 0.35 : 0.15 }).ok));
+        return got;
+      };
       const tight = pts.some((q) => q.clear >= 0.45) ? 0.45 : Math.min(0.25, Math.max(0, ...pts.map((q) => q.clear)));
       const ok = usable(tight), rects = rectangles(zone.pts), most = Math.max(4, Math.ceil(area / (surface === 'recessed' ? 1.3 : 3)));
       // square spacing first, then closer one way than the other, so two in a square room is also an answer

@@ -14,7 +14,8 @@
 
   let models = null; // name → { model, w, d, h } for items drawn from a real model
   const realMap = () => models || root.RealMap || {};
-  const useModels = (map) => { models = map; cache.clear(); };
+  const useModels = (map) => { models = map; cache.clear(); standing = new WeakMap(); };
+  let standing = new WeakMap(); // the pieces of one set that reach the ceiling's concern, with their heights
 
   const cache = new Map();
   function measured(el, ceiling) {
@@ -51,15 +52,23 @@
   const isFan = (e) => /ceilingfan/.test(style(e));
   const isBeam = (e) => /^(beam|soffit)$/.test(style(e));
 
+  /* The pieces of a set that could stand in anything's way, each with the circle it lies within and its height, worked
+     out once for the set: a layout asks about thousands of places. */
+  function standingIn(elements, ceiling) {
+    let by = standing.get(elements);
+    if (!by || by.length !== elements.length) standing.set(elements, (by = { length: elements.length, at: new Map() }));
+    let list = by.at.get(ceiling);
+    if (!list) by.at.set(ceiling, (list = elements.filter(solid).map((e) => ({ e, x: e.c.x, y: e.c.y, round: Math.hypot(e.w, e.h) / 2, fan: isFan(e), env: envelope(e, ceiling) }))));
+    return list;
+  }
+
   /* Whether a ceiling fitting can go at `p`. `by` are the pieces in the way, `unsure` the ones whose height is not known.
      `room` is the drawn room, for ceilings that are not flat. */
   function ceilingSpot(p, { elements, ceiling = 2.4, room = null, margin = 0.15 }) {
     const by = [], unsure = [];
-    for (const e of elements) {
-      if (!solid(e)) continue;
-      const reach = isFan(e) ? 0.3 : margin;
-      if (S.away(p, e) >= reach) continue;
-      const env = envelope(e, ceiling);
+    for (const { e, x, y, round, fan, env } of standingIn(elements, ceiling)) {
+      const reach = fan ? 0.3 : margin;
+      if (Math.abs(p.x - x) > round + reach || Math.abs(p.y - y) > round + reach || S.away(p, e) >= reach) continue;
       if (!env) unsure.push({ el: e, why: `the height of ${named(e)} is not known` });
       else if (env.high >= Math.min(OVERHEAD, ceiling - 0.35)) {
         by.push({ el: e, why: isFan(e) ? `${named(e)} turns there` : isBeam(e) ? `${named(e)} is in the ceiling there` : `${named(e)} reaches ${env.high.toFixed(2)} m, so the fitting would be in or above it` });

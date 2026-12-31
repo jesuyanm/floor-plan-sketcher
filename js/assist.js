@@ -127,7 +127,19 @@
         const model = Analysis.build(floors, { usual: opts.usual });
         const scope = { kind: view.scope, floor: host.floorId(), room: view.room };
         const all = Advice.within(step.value, scope, model);
-        const made = Advice.propose(floors, step.value, d, opts);
+        // a floor at a time again: each floor's suggestions, gathered, so touches and scrolling are answered between
+        const ids = floors.map((x) => x.id).filter((id) => !opts.floors || opts.floors.includes(id)), gathered = new Map();
+        let withheld = 0, at = 0;
+        const propose = () => {
+          if (mine !== run) return;
+          const got = Advice.propose(floors, step.value, d, { ...opts, floors: [ids[at]] });
+          for (const p of got.list) if (!gathered.has(p.key)) gathered.set(p.key, p);
+          withheld = Math.max(withheld, got.withheld);
+          at += 1;
+          if (at < ids.length) { bar(`Designing ${floors.find((x) => x.id === ids[at]).name}…`, at / ids.length); setTimeout(propose, 30); return; }
+          finish({ list: [...gathered.values()], withheld, note: '' });
+        };
+        const finish = (made) => {
         const inScope = (p) => (view.scope === 'building' ? true : p.floor === host.floorId() && (view.scope !== 'room' || p.room === view.room));
         found = { floors, findings: all, ...made, list: made.list.filter((p) => inScope(p) && (p.module === 'code' || view.systems.has(p.module))), design: d };
         for (const p of found.list) for (const o of p.ops.filter((x) => x.op === 'add')) { const at = moved.get(movedKey(p, o.element.id)); if (at) Advice.place(p, o.element.id, at); }
@@ -135,6 +147,8 @@
         compared = null;
         bar('', null);
         done();
+        };
+        propose();
       };
       setTimeout(slice, 30);
     }
