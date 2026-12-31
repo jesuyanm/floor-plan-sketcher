@@ -18,6 +18,11 @@ SETS = {
     'plywood': 'plywood', 'linen': 'rough_linen', 'boucle': 'wool_boucle', 'velvet': 'velour_velvet', 'denim': 'denim_fabric_03',
     'herringbone_wool': 'poly_wool_herringbone', 'leather_brown': 'brown_leather', 'leather_white': 'leather_white',
 }
+# floors, stored under their Poly Haven names
+SETS.update({n: n for n in (
+    'herringbone_parquet diagonal_parquet rectangular_parquet plank_flooring plank_flooring_02 wood_floor laminate_floor '
+    'laminate_floor_02 laminate_floor_03 granite_tile marble_01 interior_tiles long_white_tiles floor_tiles_06 floor_tiles_08 '
+    'slate_floor brown_floor_tiles patterned_terracotta_tiling mixed_stone_tiles square_tiles_02').split()})
 UPRIGHT = {'white_oak'}  # photographed with the grain running up the picture
 
 

@@ -106,6 +106,21 @@
    ]
   },
   {
+   "id": "assets/pbr/brown_floor_tiles",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven brown_floor_tiles",
+   "author": "Rob Tuytel",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/brown_floor_tiles/color.jpg",
+    "assets/pbr/brown_floor_tiles/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/cherry",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -150,6 +165,21 @@
    "files": [
     "assets/pbr/denim/color.jpg",
     "assets/pbr/denim/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/diagonal_parquet",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven diagonal_parquet",
+   "author": "Jenelle van Heerden, Sergej Majboroda",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/diagonal_parquet/color.jpg",
+    "assets/pbr/diagonal_parquet/normal.jpg"
    ]
   },
   {
@@ -219,6 +249,36 @@
    ]
   },
   {
+   "id": "assets/pbr/floor_tiles_06",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven floor_tiles_06",
+   "author": "Rob Tuytel",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/floor_tiles_06/color.jpg",
+    "assets/pbr/floor_tiles_06/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/floor_tiles_08",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven floor_tiles_08",
+   "author": "Rob Tuytel",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/floor_tiles_08/color.jpg",
+    "assets/pbr/floor_tiles_08/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/foliage",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -230,6 +290,21 @@
    "evidence": "tools/get_render_assets.py",
    "files": [
     "assets/pbr/foliage/color.png"
+   ]
+  },
+  {
+   "id": "assets/pbr/granite_tile",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven granite_tile",
+   "author": "Charlotte Baglioni",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/granite_tile/color.jpg",
+    "assets/pbr/granite_tile/normal.jpg"
    ]
   },
   {
@@ -250,6 +325,21 @@
    ]
   },
   {
+   "id": "assets/pbr/herringbone_parquet",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven herringbone_parquet",
+   "author": "Jenelle van Heerden, Sergej Majboroda",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/herringbone_parquet/color.jpg",
+    "assets/pbr/herringbone_parquet/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/herringbone_wool",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -262,6 +352,66 @@
    "files": [
     "assets/pbr/herringbone_wool/color.jpg",
     "assets/pbr/herringbone_wool/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/interior_tiles",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven interior_tiles",
+   "author": "Charlotte Baglioni",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/interior_tiles/color.jpg",
+    "assets/pbr/interior_tiles/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/laminate_floor",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven laminate_floor",
+   "author": "Dario Barresi, Dimitrios Savva",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/laminate_floor/color.jpg",
+    "assets/pbr/laminate_floor/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/laminate_floor_02",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven laminate_floor_02",
+   "author": "Dario Barresi, Charlotte Baglioni",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/laminate_floor_02/color.jpg",
+    "assets/pbr/laminate_floor_02/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/laminate_floor_03",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven laminate_floor_03",
+   "author": "Dario Barresi, Charlotte Baglioni",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/laminate_floor_03/color.jpg",
+    "assets/pbr/laminate_floor_03/normal.jpg"
    ]
   },
   {
@@ -310,6 +460,21 @@
    ]
   },
   {
+   "id": "assets/pbr/long_white_tiles",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven long_white_tiles",
+   "author": "Jenelle van Heerden, Sergej Majboroda",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/long_white_tiles/color.jpg",
+    "assets/pbr/long_white_tiles/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/marble",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -324,6 +489,36 @@
     "assets/pbr/marble/normal.jpg",
     "assets/pbr/marble/rough.jpg",
     "assets/pbr/marble/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/marble_01",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven marble_01",
+   "author": "Rob Tuytel",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/marble_01/color.jpg",
+    "assets/pbr/marble_01/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/mixed_stone_tiles",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven mixed_stone_tiles",
+   "author": "Dimitrios Savva",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/mixed_stone_tiles/color.jpg",
+    "assets/pbr/mixed_stone_tiles/normal.jpg"
    ]
   },
   {
@@ -389,6 +584,51 @@
    ]
   },
   {
+   "id": "assets/pbr/patterned_terracotta_tiling",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven patterned_terracotta_tiling",
+   "author": "Amal Kumar",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/patterned_terracotta_tiling/color.jpg",
+    "assets/pbr/patterned_terracotta_tiling/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/plank_flooring",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven plank_flooring",
+   "author": "Dario Barresi, Dimitrios Savva, Rico Cilliers",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/plank_flooring/color.jpg",
+    "assets/pbr/plank_flooring/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/plank_flooring_02",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven plank_flooring_02",
+   "author": "Dario Barresi, Dimitrios Savva",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/plank_flooring_02/color.jpg",
+    "assets/pbr/plank_flooring_02/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/plaster",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -435,6 +675,21 @@
     "assets/pbr/quartz/normal.jpg",
     "assets/pbr/quartz/rough.jpg",
     "assets/pbr/quartz/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/rectangular_parquet",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven rectangular_parquet",
+   "author": "Jenelle van Heerden, Sergej Majboroda",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/rectangular_parquet/color.jpg",
+    "assets/pbr/rectangular_parquet/normal.jpg"
    ]
   },
   {
@@ -532,6 +787,21 @@
    ]
   },
   {
+   "id": "assets/pbr/slate_floor",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven slate_floor",
+   "author": "Dimitrios Savva",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/slate_floor/color.jpg",
+    "assets/pbr/slate_floor/normal.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/smoked_walnut",
    "kind": "texture",
    "licence": "CC0 1.0",
@@ -544,6 +814,21 @@
    "files": [
     "assets/pbr/smoked_walnut/color.jpg",
     "assets/pbr/smoked_walnut/normal.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/square_tiles_02",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven square_tiles_02",
+   "author": "Charlotte Baglioni",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/square_tiles_02/color.jpg",
+    "assets/pbr/square_tiles_02/normal.jpg"
    ]
   },
   {
@@ -653,6 +938,21 @@
     "assets/pbr/wood/normal.jpg",
     "assets/pbr/wood/rough.jpg",
     "assets/pbr/wood/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/wood_floor",
+   "kind": "texture",
+   "licence": "CC0 1.0",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "source": "Poly Haven wood_floor",
+   "author": "Dimitrios Savva",
+   "evidence": "tools/get_library_assets.py",
+   "files": [
+    "assets/pbr/wood_floor/color.jpg",
+    "assets/pbr/wood_floor/normal.jpg"
    ]
   },
   {

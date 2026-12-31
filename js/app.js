@@ -3166,6 +3166,10 @@
     $('sel-trim-row').hidden = !rooms.length || rooms.every((el) => el.zone);
     $('sel-floor-row').hidden = !rooms.length;
     $('sel-floor').value = rooms.length && rooms.every((el) => el.floor === rooms[0].floor) ? rooms[0].floor || '' : '';
+    const laid = rooms.length && rooms.every((el) => el.floorLib === rooms[0].floorLib) && window.MatLib.get(rooms[0].floorLib);
+    $('sel-floor-lib').hidden = !rooms.length;
+    $('sel-floor-lib').textContent = laid ? laid.name : 'Choose floor from library…';
+    $('sel-floor-lib').setAttribute('aria-label', `Floor material from the library${laid ? `: ${laid.name}` : ''}`);
     $('sel-finish-row').hidden = !rooms.length;
     if (rooms.length) thicknessChoices($('sel-finish'), [0.01, 0.012, 0.019, 0.02, 0.03, 0.05], 'Usual for this floor',
       rooms.every((el) => el.finish === rooms[0].finish) ? rooms[0].finish : undefined);
@@ -3215,9 +3219,16 @@
     ['limestone', 'Limestone with dark insets'], ['paleoak', 'Pale oak planks'], ['marble', 'Polished marble'], ['tile', 'Square tile']].map(([value, name]) => new Option(name, value)));
   $('sel-floor').addEventListener('change', (e) => commit(state.elements.map((el) => {
     if (el.type !== 'room' || !selected.has(el.id)) return el;
-    const { floor, ...rest } = el;
+    const { floor, floorLib, ...rest } = el;
     return e.target.value ? { ...rest, floor: e.target.value } : rest;
   })));
+  /* A floor from the material library. `floor` is kept as the nearest built-in one, for the drawing and older copies. */
+  $('sel-floor-lib').addEventListener('click', () => {
+    const room = state.elements.find((el) => el.type === 'room' && selected.has(el.id));
+    window.MatPick.open({ current: room?.floorLib || '', show: 'Flooring', title: 'Floor material',
+      onPick: (entry) => commit(state.elements.map((el) => (el.type === 'room' && selected.has(el.id)
+        ? { ...el, floor: entry.plan || 'paleoak', floorLib: entry.id } : el))) });
+  });
   /* A list of thicknesses, shown in the plan's units. */
   function thicknessChoices(select, sizes, usual, now) {
     const inches = (m) => `${Math.round((m / U.INCH) * 4) / 4}″`;
@@ -5924,7 +5935,7 @@
       const m = window.Checks.roomMaterials(room, openings, {
         usual: state.wallThickness, tall: wallHeight(), gaps: window.Mesh3D.gapsIn, height: window.Mesh3D.heights, outdoor,
       });
-      const finish = FLOOR_NAMES[kind] || 'Wood boards';
+      const finish = window.MatLib.get(room.floorLib)?.name || FLOOR_NAMES[kind] || 'Wood boards';
       if (room.space) { // a walled-off space: its own flooring; its walls are counted with the room around it
         const floor = G.polygonArea(room.pts);
         total.floor += floor;
@@ -5937,7 +5948,7 @@
       return [room.label || `Room ${i + 1}`, finish, flat(m.floor), flat(m.paint), flat(m.ceiling), length(m.baseboard), length(m.crown)];
     });
     if (rows.length) rows.push(['All rooms', '', flat(total.floor), flat(total.paint), flat(total.ceiling), length(total.baseboard), length(total.crown)]);
-    const order = [...floors].map(([name, m2]) => [`${name} flooring`, area(m2), 'Add about 10% for cutting and waste']);
+    const order = [...floors].map(([name, m2]) => [/floor|tile|parquet|paving|mosaic/i.test(name) ? name : `${name} flooring`, area(m2), 'Add about 10% for cutting and waste']);
     if (total.paint > 0) order.push(['Wall paint', `${window.Checks.litres(total.paint)} L`, `${window.Checks.COATS} coats`]);
     if (total.ceiling > 0) order.push(['Ceiling paint', `${window.Checks.litres(total.ceiling)} L`, `${window.Checks.COATS} coats`]);
     if (total.baseboard > 0) order.push(['Baseboard', length(total.baseboard), 'Add about 10% for cuts']);

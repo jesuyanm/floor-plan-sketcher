@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const Lib = root.MatLib;
-  const KEY = 'floorplan.materials', SIZE = 128, SHOWN = 0.3; // each square shows 30 cm of the surface
+  const KEY = 'floorplan.materials', SIZE = 128, SHOWN = 0.3; // each square shows 30 cm of the surface, unless the entry says
   const $ = (id) => document.getElementById(id);
   const kept = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return { fav: d.fav || [], recent: d.recent || [] }; } catch { return { fav: [], recent: [] }; } };
   const keep = (data) => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* private browsing: kept until the page closes */ } };
@@ -28,7 +28,7 @@
     pen.fillRect(0, 0, size, size);
     const set = entry.texture && root.Materials.TEXTURES[entry.texture], img = set && (await picture(entry.texture));
     if (img) {
-      const part = Math.min(1, SHOWN / set.tile);
+      const part = Math.min(1, (entry.shows || SHOWN) / set.tile);
       pen.drawImage(img, 0, 0, img.width * part, img.height * part, 0, 0, size, size);
       const data = pen.getImageData(0, 0, size, size), px = data.data;
       const base = [1, 3, 5].map((i) => toLinear(parseInt(colour.slice(i, i + 2), 16) / 255));
@@ -118,13 +118,13 @@
   }
 
   /* `current` is the id in use, `onPick(entry)` is told the one chosen. */
-  function open({ current = '', title = 'Material', onPick }) {
+  function open({ current = '', title = 'Material', show = '', onPick }) {
     if (!ready) setUp();
     pick = onPick;
     chosen = current;
     $('matlib-title').textContent = title;
     $('matlib-search').value = '';
-    kind = current && Lib.get(current) ? Lib.get(current).category : 'All';
+    kind = current && Lib.get(current) ? Lib.get(current).category : show || 'All';
     fill();
     $('matlib').showModal();
   }

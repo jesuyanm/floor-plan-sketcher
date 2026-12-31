@@ -109,6 +109,31 @@
   /* ---------- photographed surfaces (Poly Haven, CC0): the true colour picture, at its true size ---------- */
   /* `colour` '' is the colour the photograph is; another colour is the same grain or weave finished or dyed so. */
   const photo = (id, name, category, set, colour, kind, physical) => add(id, name, category, colour || Sets[set].average, kind, { texture: set, photo: true, ...physical });
+  /* floors: `plan` is the built-in floor the drawing and schedules fall back on; `shows` the metres a swatch spans */
+  const floor = (id, name, set, plan, kind, rough, bevel) => photo(`floor.${id}`, name, 'Flooring', set, '', kind, { rough, bevel, plan, shows: 1.2 });
+  each(`parquet.herringbone    | herringbone_parquet   | herringbone | herringbone | Herringbone Parquet;
+        parquet.diagonal       | diagonal_parquet      | paleoak     | planks      | Diagonal Strip Parquet;
+        parquet.finger-block   | rectangular_parquet   | paleoak     | planks      | Finger-Block Parquet;
+        plank.wide-brown       | wood_floor            | paleoak     | planks      | Wide Brown Plank Floor;
+        plank.short-mixed      | plank_flooring        | paleoak     | planks      | Mixed-Tone Short Plank Floor;
+        plank.knotty-golden    | plank_flooring_02     | paleoak     | planks      | Knotty Golden Plank Floor;
+        laminate.strip-golden  | laminate_floor        | paleoak     | boards      | Golden Laminate Strip Floor;
+        laminate.plank-greige  | laminate_floor_02     | paleoak     | planks      | Greige Laminate Plank Floor;
+        laminate.plank-honey   | laminate_floor_03     | paleoak     | planks      | Knotty Honey Laminate Floor`, (key, set, plan, kind, name) => {
+    for (const [sheen, label, rough] of [['matte', 'Matte', 0.48], ['satin', 'Satin', 0.28]]) floor(`${key}.${sheen}`, `${name} — ${label}`, set, plan, kind, rough, 0.0015);
+  });
+  each(`tile.granite-grey      | granite_tile                | tile      | tile      | 0.3  | Dark Grey Granite Tile;
+        tile.marble-cream      | marble_01                   | marble    | marble    | 0.15 | Cream Marble Tile;
+        tile.diagonal-beige    | interior_tiles              | tile      | tile      | 0.22 | Beige Tile, Laid Diagonally;
+        tile.finger-white      | long_white_tiles            | tile      | tile      | 0.18 | White Stacked Finger Tile;
+        tile.checker-grey      | floor_tiles_06              | tile      | tile      | 0.2  | Grey Checkerboard Stone Tile;
+        tile.square-taupe      | floor_tiles_08              | tile      | tile      | 0.4  | Taupe Square Tile;
+        tile.square-tan        | brown_floor_tiles           | tile      | tile      | 0.4  | Tan Square Tile;
+        tile.terracotta-insets | patterned_terracotta_tiling | tile      | tile      | 0.45 | Terracotta Tile with Dark Insets;
+        tile.speckled-sand     | mixed_stone_tiles           | tile      | tile      | 0.35 | Speckled Sand Stone Tile;
+        tile.mosaic-dark       | square_tiles_02             | tile      | tile      | 0.3  | Dark Mixed Mosaic;
+        stone.slate-crazy      | slate_floor                 | limestone | limestone | 0.6  | Dark Slate Crazy Paving`, (key, set, plan, kind, rough, name) => floor(key, name, set, plan, kind, +rough, 0.002));
+
   each(`white-oak       | white_oak       | White Oak Veneer;
         red-oak         | red_oak         | Red Oak Veneer;
         silver-oak      | silver_oak      | Silver Oak Veneer;

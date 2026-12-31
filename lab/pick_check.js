@@ -1,6 +1,6 @@
 /* Uses the material browser as a person would: taps a bed, chooses a material for its duvet, reloads, and checks
    the choice stayed. Run:  node lab/pick_check.js [--wide 820] [--tall 1180]
-   Writes lab/out/pick-list.png and pick-done.png. */
+   Then does the same for a room's floor. Writes lab/out/pick-list.png, pick-done.png and pick-floors.png. */
 const path = require('path');
 const serve = require('./serve.js'), browser = require('./browser.js');
 const L = require('../js/library.js');
@@ -55,6 +55,26 @@ for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].slice(2)] =
     await duvet.click();
     await page.click('#matlib-kinds button:has-text("Favourites")');
     const favourites = await page.locator('#matlib-list li').count();
+    // then a room's floor: the browser opens on the floors, and the choice stays through a reload
+    await closeAll();
+    const room = { id: 'room1', layer: 'furniture', type: 'room', label: 'Study', pts: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }] };
+    await page.evaluate((r) => { const d = JSON.parse(localStorage.getItem('floorplan.v1')); d.elements = [r]; localStorage.setItem('floorplan.v1', JSON.stringify(d)); }, room);
+    await page.reload();
+    await page.waitForTimeout(1500);
+    await tapBed(); // selects whatever is there
+    const floor = page.locator('#sel-floor-lib');
+    if (!(await floor.isVisible())) await page.click('#sec-floor > summary');
+    await floor.scrollIntoViewIfNeeded();
+    await floor.click();
+    await page.waitForTimeout(1200);
+    const floors = await page.locator('#matlib-list li').count();
+    await page.screenshot({ path: path.join(OUT, 'pick-floors.png') });
+    await page.click('#matlib-list .mat-use:has-text("Herringbone Parquet — Matte")');
+    await page.waitForTimeout(800);
+    await page.reload();
+    await page.waitForTimeout(1500);
+    const laid = await page.evaluate(() => { const e = JSON.parse(localStorage.getItem('floorplan.v1')).elements[0]; return [e.floor, e.floorLib]; });
+    console.log(JSON.stringify({ floors, laid }));
     console.log(JSON.stringify({ count, navy, said, after, stored, favourites, problems: [...new Set(problems)].slice(0, 5) }));
   } finally {
     await chrome.close();

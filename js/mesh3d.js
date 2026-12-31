@@ -2172,7 +2172,8 @@
   }
   /* The thickness of each kind of floor covering, unless the room is given its own. */
   const FINISH = { planks: 0.019, boards: 0.019, herringbone: 0.019, tile: 0.012, limestone: 0.02, marble: 0.02, deck: 0.025 };
-  const finishOf = (el, mat) => (el.finish >= 0.003 && el.finish <= 0.15 ? el.finish : FINISH[mat] || 0);
+  const finishOf = (el, mat) => (el.finish >= 0.003 && el.finish <= 0.15 ? el.finish
+    : FINISH[mat && mat.startsWith('lib:') ? Lib.get(mat.slice(4))?.kind : mat] || 0);
   /* Where the steps of a staircase come through the floor, in plan coordinates. */
   function stairHoles(elements, down) {
     return elements.filter((el) => el.type !== 'room' && el.c && St.is(el) && !!(el.stair && el.stair.down) === down).flatMap((el) => {
@@ -2184,6 +2185,8 @@
   /* The flooring of a room or area: [colour, material]. */
   function floorOf(el) {
     const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
+    const picked = el.floorLib && Lib.get(el.floorLib); // a floor from the material library
+    if (picked) return { kind, finish: [picked.colour, `lib:${picked.id}`] };
     const chosen = { chevron: [C.floor, 'boards'], herringbone: [C.floor, 'herringbone'], limestone: ['#d9d0bf', 'limestone'], tile: ['#ded5c6', 'tile'], marble: [C.marble, 'marble'], paleoak: ['#cbb293', 'planks'] }[el.floor];
     const finish = chosen || { wood: [C.floor, 'boards'], tile: ['#ded5c6', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
     return { kind, finish };
@@ -2244,10 +2247,8 @@
       if (el.type === 'room' && !el.zone) {
         const corners = M.ring(el);
         const f = W.faces(corners, usual);
-        const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
         // a floor chosen for the room wins over the one its name suggests
-        const chosen = { chevron: [C.floor, 'boards'], herringbone: [C.floor, 'herringbone'], limestone: ['#d9d0bf', 'limestone'], tile: ['#ded5c6', 'tile'], marble: [C.marble, 'marble'], paleoak: ['#cbb293', 'planks'] }[el.floor];
-        const finish = chosen || { wood: [C.floor, 'boards'], tile: ['#ded5c6', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
+        const { kind, finish } = floorOf(el);
         const top = finish ? finish[0] : /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor;
         const mat = finish ? finish[1] : undefined, outer = without(W.ring(f.outer));
         const thick = Math.min(finishOf(el, mat || matName(top)), slab - 0.005);

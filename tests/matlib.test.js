@@ -89,3 +89,14 @@ test('a colour of one\'s own keeps the chosen surface, and an id no longer known
   const drawn = names(gone);
   assert.ok(drawn.some((m) => m.name === 'wood') && !drawn.some((m) => m.name.startsWith('wood.oak')));
 });
+
+test('a room given a library floor is laid with it in the renders, and keeps a built-in floor to fall back on', () => {
+  const room = { id: 'r', layer: 'l', type: 'room', label: '', pts: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 0, y: 3 }], floor: 'herringbone' };
+  const laid = names({ ...room, floorLib: 'floor.parquet.herringbone.matte' });
+  const found = laid.find((m) => m.name === 'floor.parquet.herringbone.matte');
+  assert.ok(found, laid.map((m) => m.name).join());
+  assert.strictEqual(found.tile, 3.4);
+  assert.ok(names(room).some((m) => m.name === 'floor.herringbone'), 'without the library it is the built-in one');
+  assert.ok(names({ ...room, floorLib: 'floor.gone' }).some((m) => m.name === 'floor.herringbone'));
+  for (const e of Lib.list.filter((e) => e.category === 'Flooring')) assert.ok(e.plan && e.shows, e.id);
+});

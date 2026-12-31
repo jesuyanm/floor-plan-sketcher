@@ -90,5 +90,5 @@ The "Render photo" button runs these in the browser, bundled by `tools/build_pho
 
 ## Material library photographs (assets/pbr/)
 
-Veneers, plywood, fabrics and leathers from [Poly Haven](https://polyhaven.com), CC0 (public domain,
+Veneers, plywood, fabrics, leathers and floors (parquet, plank, laminate, tile, slate) from [Poly Haven](https://polyhaven.com), CC0 (public domain,
 https://polyhaven.com/license), fetched by `tools/get_library_assets.py`; `assets/pbr/sets.json` names each one.

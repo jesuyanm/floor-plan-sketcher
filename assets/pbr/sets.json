@@ -297,5 +297,165 @@
   "evidence": "tools/get_library_assets.py",
   "metres": 0.3,
   "average": "#969380"
+ },
+ "herringbone_parquet": {
+  "id": "herringbone_parquet",
+  "source": "Poly Haven herringbone_parquet",
+  "author": "Jenelle van Heerden, Sergej Majboroda",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 3.4,
+  "average": "#94714e"
+ },
+ "diagonal_parquet": {
+  "id": "diagonal_parquet",
+  "source": "Poly Haven diagonal_parquet",
+  "author": "Jenelle van Heerden, Sergej Majboroda",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 2.36,
+  "average": "#a56736"
+ },
+ "rectangular_parquet": {
+  "id": "rectangular_parquet",
+  "source": "Poly Haven rectangular_parquet",
+  "author": "Jenelle van Heerden, Sergej Majboroda",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 2.25,
+  "average": "#785c34"
+ },
+ "plank_flooring": {
+  "id": "plank_flooring",
+  "source": "Poly Haven plank_flooring",
+  "author": "Dario Barresi, Dimitrios Savva, Rico Cilliers",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.34,
+  "average": "#73543b"
+ },
+ "plank_flooring_02": {
+  "id": "plank_flooring_02",
+  "source": "Poly Haven plank_flooring_02",
+  "author": "Dario Barresi, Dimitrios Savva",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.98,
+  "average": "#9b6516"
+ },
+ "wood_floor": {
+  "id": "wood_floor",
+  "source": "Poly Haven wood_floor",
+  "author": "Dimitrios Savva",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.7,
+  "average": "#816043"
+ },
+ "laminate_floor": {
+  "id": "laminate_floor",
+  "source": "Poly Haven laminate_floor",
+  "author": "Dario Barresi, Dimitrios Savva",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 2.0,
+  "average": "#957345"
+ },
+ "laminate_floor_02": {
+  "id": "laminate_floor_02",
+  "source": "Poly Haven laminate_floor_02",
+  "author": "Dario Barresi, Charlotte Baglioni",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.7,
+  "average": "#9c8164"
+ },
+ "laminate_floor_03": {
+  "id": "laminate_floor_03",
+  "source": "Poly Haven laminate_floor_03",
+  "author": "Dario Barresi, Charlotte Baglioni",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 2.08,
+  "average": "#9b7248"
+ },
+ "granite_tile": {
+  "id": "granite_tile",
+  "source": "Poly Haven granite_tile",
+  "author": "Charlotte Baglioni",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 2.3,
+  "average": "#4e4f4f"
+ },
+ "marble_01": {
+  "id": "marble_01",
+  "source": "Poly Haven marble_01",
+  "author": "Rob Tuytel",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "average": "#b29d7a"
+ },
+ "interior_tiles": {
+  "id": "interior_tiles",
+  "source": "Poly Haven interior_tiles",
+  "author": "Charlotte Baglioni",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.9,
+  "average": "#ac9986"
+ },
+ "long_white_tiles": {
+  "id": "long_white_tiles",
+  "source": "Poly Haven long_white_tiles",
+  "author": "Jenelle van Heerden, Sergej Majboroda",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.27,
+  "average": "#cfc8b9"
+ },
+ "floor_tiles_06": {
+  "id": "floor_tiles_06",
+  "source": "Poly Haven floor_tiles_06",
+  "author": "Rob Tuytel",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 3.0,
+  "average": "#7d726e"
+ },
+ "floor_tiles_08": {
+  "id": "floor_tiles_08",
+  "source": "Poly Haven floor_tiles_08",
+  "author": "Rob Tuytel",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.5,
+  "average": "#897765"
+ },
+ "slate_floor": {
+  "id": "slate_floor",
+  "source": "Poly Haven slate_floor",
+  "author": "Dimitrios Savva",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 2.29,
+  "average": "#2b1e1f"
+ },
+ "brown_floor_tiles": {
+  "id": "brown_floor_tiles",
+  "source": "Poly Haven brown_floor_tiles",
+  "author": "Rob Tuytel",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.7,
+  "average": "#8a6f55"
+ },
+ "patterned_terracotta_tiling": {
+  "id": "patterned_terracotta_tiling",
+  "source": "Poly Haven patterned_terracotta_tiling",
+  "author": "Amal Kumar",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 2.152,
+  "average": "#633723"
+ },
+ "mixed_stone_tiles": {
+  "id": "mixed_stone_tiles",
+  "source": "Poly Haven mixed_stone_tiles",
+  "author": "Dimitrios Savva",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 1.8,
+  "average": "#8a785f"
+ },
+ "square_tiles_02": {
+  "id": "square_tiles_02",
+  "source": "Poly Haven square_tiles_02",
+  "author": "Charlotte Baglioni",
+  "evidence": "tools/get_library_assets.py",
+  "metres": 2.4,
+  "average": "#544d44"
  }
 }
