@@ -49,7 +49,8 @@ to any one city.
 2. Quantity takeoff from the model, then estimating with price books.
 3. House templates and rule-based layout generation; comparison and feasibility; plan families.
 4. Site data: address and map, survey import, terrain, jurisdiction rule sets.
-5. Optional natural-language generation on top of the same validated operations.
+5. One sun and environment model shared by the site plan and every renderer; then daylight studies.
+6. Optional natural-language generation on top of the same validated operations.
 
 Also: preliminary framing and structural coordination, roof, foundation and wall assemblies, design variations,
 professional import and export (DXF out, IFC), accessibility and energy assessment.

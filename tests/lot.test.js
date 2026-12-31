@@ -15,7 +15,9 @@ const set = (l, floors, usual) => ({ ...l, house: Lot.setOut(l, floors, undefine
 
 test('nothing, or nonsense, is no lot at all, and a lot survives being saved', () => {
   for (const bad of [undefined, null, {}, { pts: [] }, { pts: [{ x: 0, y: 0 }, { x: 1, y: 0 }] }, { pts: [{ x: 0, y: 0 }, { x: 'a', y: 0 }, { x: 1, y: 1 }] }]) assert.equal(Lot.clean(bad), null);
-  const one = lot({ items: [{ kind: 'garage', x: 5, y: 3 }, { kind: 'castle', x: 0, y: 0 }], north: -90 });
+  const one = lot({ items: [{ kind: 'garage', x: 5, y: 3 }, { kind: 'castle', x: 0, y: 0 }], north: -90, lon: -115.14, timeZone: 'America/Los_Angeles' });
+  assert.deepStrictEqual([one.lon, one.timeZone], [-115.14, 'America/Los_Angeles']);
+  assert.equal(lot({ timeZone: '<b>' }).timeZone, '');
   assert.equal(one.v, 1);
   assert.equal(one.items.length, 1);
   assert.equal(one.north, 270);

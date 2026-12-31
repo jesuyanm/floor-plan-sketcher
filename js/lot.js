@@ -42,7 +42,9 @@
     return {
       v: 1, pts,
       sides: pts.map((_, i) => (SIDES[(data.sides || [])[i]] ? data.sides[i] : '')),
-      north: turnOf(data.north), lat: num(data.lat, -90, 90),
+      north: turnOf(data.north), lat: num(data.lat, -90, 90), lon: num(data.lon, -180, 180),
+      // the property's own time zone, an IANA name such as America/Edmonton, not the viewer's
+      timeZone: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){1,2}$/.test(data.timeZone) ? data.timeZone : '',
       house: { x: num(house.x, -2000, 2000, 0), y: num(house.y, -2000, 2000, 0), turn: turnOf(house.turn) },
       rules: { ...Object.fromEntries(Object.keys(RULES).map((k) => [k, num(rules[k], 0, k === 'coverage' ? 100 : 200)])), source: text(rules.source, 200) },
       items: (Array.isArray(data.items) ? data.items : []).filter((e) => e && KINDS[e.kind] && point(e)).slice(0, 200)

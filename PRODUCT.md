@@ -54,6 +54,21 @@ public mapping. Selected Canadian municipalities first, Alberta then others such
 Every verified rule records jurisdiction, source, edition, effective date, exceptions and status; missing information
 and points needing a professional or the municipality are said plainly.
 
+### Sun, daylight and environment
+One environment and lighting model, shared by the live 3D view, walkthroughs, browser photo and fallback rendering and
+optional Cycles rendering. The sun is computed from the **designed property's** latitude, longitude, true north, date,
+time and time zone (with daylight saving), never from where the user is sitting: someone in Edmonton can see a house
+in Las Vegas as it is lit there now. Live local time, chosen dates and times, sunrise, sunset and twilight, seasons,
+clear, cloudy and overcast skies, optional live weather, and manual artistic overrides; the morning, midday, evening
+and night presets stay for anyone who sets no location. A date and time slider, a live toggle and sunrise and sunset
+shortcuts. Established, properly licensed solar algorithms; no AI or paid service. Orientation, neighbours, overhangs,
+windows and terrain cast what they should. Changing the time updates light and shadow without rebuilding the scene.
+Later: animated day studies, seasonal daylight, exposure maps, interior illuminance, window and shading evaluation and
+early solar panel placement. Visual simulation is always told apart from validated daylight or energy analysis.
+
+Today: the site plan shows an approximate sun (about a degree, in solar time, no time zone) and a shadow that ignores
+roofs, slope and neighbours. 3D and photo rendering use fixed presets.
+
 ### Quantities and cost
 A deterministic estimate from the saved building: by project, floor, room, trade, material and component, covering
 foundations to landscaping. Quantities measured from geometry are told apart from allowances. Regional material and
