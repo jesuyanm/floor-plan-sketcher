@@ -239,7 +239,7 @@
     return { ...d, c: G.add(p, G.mul(n, d.h / 2)), angle: Math.atan2(-n.x, n.y) };
   };
 
-  const Spatial = { STEP, local, away, builtIn, isCounter, isWallCab, isSink, roomOf, faces, runs, along, furthest, ground, heart, doorways, kindOf, zones, make, onWall, openingsOf, windowsOf };
+  const Spatial = { STEP, local, away, builtIn, isCounter, isWallCab, isSink, roomOf, faces, facesNear, runs, along, furthest, ground, heart, doorways, kindOf, zones, make, onWall, openingsOf, windowsOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = Spatial;
   else root.Spatial = Spatial;
 })(this);
