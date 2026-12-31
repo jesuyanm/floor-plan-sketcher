@@ -270,6 +270,19 @@
         const near = lit.find((s) => Math.hypot(mid[0] - s.at[0], mid[2] - s.at[2]) < s.reach && Math.abs(mid[1] - s.at[1]) < s.tall);
         if (near) { g = glowing(materials, groups, known, `lamp.shade.${near.kelvin}`, near.kelvin, SHADE_CDM2, 0.35); at = g.material; painted = [0.85, 0.83, 0.8]; }
       }
+      // curved glass, such as a globe, is made of small pieces; it is kept apart from flat panes, which a renderer
+      // may treat as simply see-through
+      if (shade.name === 'glass' && long < 0.01) {
+        let small = known.get('glass.curved');
+        if (small === undefined) {
+          small = materials.length;
+          known.set('glass.curved', small);
+          materials.push({ ...materials[at], name: 'glass.curved' });
+          groups.push({ material: small, positions: [], normals: [], uvs: [], colours: [] });
+        }
+        g = groups[small];
+        at = small;
+      }
       const card = materials[at].cutout; // its "normals" are where it falls on the foliage picture
       const a = flat.map(Math.abs), axis = a[1] >= a[0] && a[1] >= a[2] ? 1 : a[0] >= a[2] ? 0 : 2;
       // The view draws both sides of everything, so a corner's winding may disagree with its normal. Renderers

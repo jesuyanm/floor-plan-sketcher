@@ -30,7 +30,7 @@ try {
   const { HDRLoader } = await import('three/addons/loaders/HDRLoader.js');
   const PT = await import(engine === 'webgpu' ? './node_modules/three-gpu-pathtracer/src/webgpu/index.js' : './node_modules/pt-webgl/src/index.js');
   stage('code');
-  const made = await build(THREE, { GLTFLoader, HDRLoader }, view, { PhysicalSpotLight: engine === 'webgl' ? PT.PhysicalSpotLight : null });
+  const made = await build(THREE, { GLTFLoader, HDRLoader }, view, { PhysicalSpotLight: engine === 'webgl' ? PT.PhysicalSpotLight : null, glassy: q.get('glass'), neutral: q.get('neutral') });
   stage('load');
   let renderer, tracer, step;
   if (engine === 'webgpu') {
@@ -46,7 +46,7 @@ try {
   renderer.setPixelRatio(1);
   const width = Number(q.get('width')) || 1920;
   renderer.setSize(width, Math.round((width * 9) / 16));
-  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMapping = q.get('neutral') ? THREE.NoToneMapping : THREE.AgXToneMapping;
   renderer.toneMappingExposure = made.exposure;
   document.body.append(renderer.domElement);
   state.triangles = 0;
@@ -54,13 +54,16 @@ try {
   if (engine === 'webgpu') {
     tracer = new PT.WebGPUPathTracer(renderer);
     tracer.maxBounces = made.shared.bounces;
+    if (q.get('filter') !== null) tracer.filterGlossyFactor = Number(q.get('filter'));
     await tracer.setScene(made.scene, made.camera);
     if (q.get('samples')) {
       const { initUNetFromURL } = await import('oidn-webgpu');
       tracer.maxSamples = Number(q.get('samples'));
-      const denoiser = new PT.OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: `./weights/${q.get('weights') || 'rt_hdr_alb_nrm_small'}.tza` });
+      const denoiser = q.get('weights') === 'none' ? null : new PT.OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: `./weights/${q.get('weights') || 'rt_hdr_alb_nrm_small'}.tza` });
+      if (q.get('weights') !== 'none') {
       denoiser.addEventListener('error', (e) => { state.error = String(e.error && e.error.message).slice(0, 500); });
       tracer.setDenoiser(denoiser);
+      }
     }
     stage('build');
     step = () => tracer.renderSample();

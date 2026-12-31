@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const serve = require('./serve.js'), browser = require('./browser.js');
 const OUT = path.join(__dirname, 'out');
-const opt = { repeat: '', engines: 'webgl,webgpu', views: 'kitchen,outside', gpu: 'nvidia', seconds: '120', samples: '', weights: 'rt_hdr_alb_nrm_small', width: '1920' };
+const opt = { repeat: '', engines: 'webgl,webgpu', views: 'kitchen,outside', gpu: 'nvidia', seconds: '120', samples: '', weights: 'rt_hdr_calb_cnrm_large', width: '1920', tag: '', filter: '', glass: '', neutral: '' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].slice(2)] = process.argv[i + 1];
 const cardMemory = () => { try { return Number(execFileSync('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits']).toString().trim()); } catch { return null; } };
 
@@ -17,10 +17,10 @@ const cardMemory = () => { try { return Number(execFileSync('nvidia-smi', ['--qu
       const notes = [];
       page.on('pageerror', (e) => notes.push(e.message.slice(0, 300)));
       page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') notes.push(m.text().slice(0, 300)); });
-      const name = `${view}-${engine}-${opt.gpu}${opt.width === '1920' ? '' : `-${opt.width}`}${opt.samples ? `-clean${opt.samples}` : ''}`, result = { engine, view, gpu: opt.gpu, seconds: Number(opt.seconds) };
+      const name = `${view}-${engine}-${opt.gpu}${opt.width === '1920' ? '' : `-${opt.width}`}${opt.samples ? `-clean${opt.samples}` : ''}${opt.tag ? `-${opt.tag}` : ''}`, result = { engine, view, gpu: opt.gpu, seconds: Number(opt.seconds) };
       let peak = 0;
       try {
-        await page.goto(`${server.url}lab/scene.html?engine=${engine}&view=${view}${opt.samples ? `&samples=${opt.samples}&weights=${opt.weights}` : ''}&width=${opt.width}`);
+        await page.goto(`${server.url}lab/scene.html?engine=${engine}&view=${view}${opt.samples ? `&samples=${opt.samples}&weights=${opt.weights}` : ''}&width=${opt.width}${opt.filter === '' ? '' : `&filter=${opt.filter}`}${opt.glass ? `&glass=${opt.glass}` : ''}${opt.neutral ? '&neutral=1' : ''}`);
         await page.waitForFunction(() => window.state && (window.state.ready || window.state.error), null, { timeout: 600000, polling: 500 });
         const started = Date.now();
         result.chip = await browser.chip(page, engine === 'webgpu' ? 'webgpu' : 'webgl');

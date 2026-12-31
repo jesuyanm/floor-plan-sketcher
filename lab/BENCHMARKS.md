@@ -31,16 +31,32 @@ to the finished picture.
 | Renderer | Chip | Size | Samples | Dining | Kitchen |
 |---|---|---|---|---|---|
 | Cycles 4.5.18 | RTX 4060 | 1920 x 1080 | 384, denoised | 104 s | 97 s |
-| Browser (WebGPU) | RTX 4060 | 1920 x 1080 | 96, denoised | 56 s | 47 s |
-| Browser (WebGPU) | Intel UHD | 1280 x 720 | 48, denoised | 126 s | 115 s |
+| Browser (WebGPU) | RTX 4060 | 1920 x 1080 | 96, denoised | 51 s | 44 s |
+| Browser (WebGPU) | Intel UHD | 1280 x 720 | 48, denoised | 129 s | not repeated |
 
 Browser renderer, same runs: first picture after 4 to 10 s; about 0.9 GB of graphics memory on the 4060;
 430 to 710 MB of page memory. No crashes or lost graphics context. The denoiser is Open Image Denoise through
 `oidn-webgpu` 0.6 (MIT), weights Apache 2.0 from RenderKit/oidn-weights, kept in `lab/weights/`:
-`rt_hdr_alb_nrm` on the 4060, `rt_hdr_alb_nrm_small` on Intel.
+`rt_hdr_calb_cnrm_large` on both.
 
-    node lab/bench.js --engines webgpu --views dining --samples 96 --weights rt_hdr_alb_nrm
+    node lab/bench.js --engines webgpu --views dining --samples 96
     node lab/bench.js --engines webgpu --views dining --gpu intel --samples 48 --width 1280
+
+## Noise remover and glass, measured (dining, 1280 x 720, 96 samples, RTX 4060)
+
+"Error" is the average difference per colour, of 255, from a 1000-sample denoised picture.
+
+| Setting | Error |
+|---|---|
+| Not denoised | 40.1 |
+| `rt_hdr_alb_nrm`, panes drawn as bending glass | 8.9 |
+| `rt_hdr_calb_cnrm_large`, panes drawn as bending glass | 8.4 |
+| `rt_hdr_calb_cnrm_large`, flat panes drawn as a see-through sheet, curved glass kept | 4.5 |
+
+The large "clean auxiliary" network keeps the most wood grain and fabric weave of those tried, at the same total time.
+All of them still soften fine texture. Flat panes drawn as bending glass blocked every straight path to the sky, so
+daylight was only found by chance: the picture stayed speckled even at 1,500 samples and lost about 3% of its light.
+The exposure was then lowered (`settings.json`, browser) to keep the approved look; check with `lab/colour_check.py`.
 
 ## Not yet measured
 

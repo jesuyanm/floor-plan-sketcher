@@ -43,6 +43,15 @@
   // a darker or lighter cut of a wood colour is still wood: the sunk panel of a door, the underside of a rail
   const WOODS = [C.wood, C.darkwood, '#7a5a43', '#ae916d'];
   const cutOfWood = (hex) => (/^#[0-9a-f]{6}$/i.test(hex) && WOODS.some((w) => shadeOf(String(hex).toLowerCase(), w)) ? 'grain' : undefined);
+  /* A timber piece given another stain is still timber. A stain is a brown or tan, light to nearly black; white,
+     grey, black and clear colours are paint. */
+  const STAINABLE = ['latticescreen', 'reededscreen', 'slatbench', 'halltree', 'slatwall', 'chairs'];
+  function stainOf(el) {
+    const chosen = el.cabColour || (STAINABLE.includes(el.style) ? el.fill : '');
+    if (!/^#[0-9a-f]{6}$/i.test(chosen || '')) return '';
+    const [r, g, b] = rgb(chosen), depth = (r - b) / (r || 1);
+    return r > g && g > b && depth >= 0.28 && depth <= 0.66 && (g - b) / (r - b) >= 0.2 ? chosen.toLowerCase() : '';
+  }
   // the ground, roofs and walls outdoors, each with a texture of its own
   Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40, bark: 41, card: 42, window: 43, plaster: 44, flame: 45 });
   const matId = (hex, name) => MATERIAL[name || matName(hex) || cutOfWood(hex) || 'plain'] || 0;
@@ -197,6 +206,8 @@
     };
     /* The colour and material something is really drawn in, when its area has been given others. */
     function dye(colour, mat) {
+      // the piece's own stain, and the darker and lighter cuts of it, keep the grain
+      if (!mat && api.stain && /^#[0-9a-f]{6}$/i.test(colour) && shadeOf(colour.toLowerCase(), api.stain)) mat = 'grain';
       if (!api.areas || !/^#[0-9a-f]{6}$/i.test(colour)) return [colour, mat];
       const hex = colour.toLowerCase(), area = areaOf(api.areas, hex, api.role);
       let own = api.paint && api.paint[area.key];
@@ -459,7 +470,7 @@
       const c = rgb(colour), shade = 1 + mat;
       for (const i of [0, 1, 2, 0, 2, 3]) solid.push(points[i][0], points[i][1], points[i][2], uvs[i][0], uvs[i][1], z, c[0], c[1], c[2], shade);
     }
-    const api = { pane: '', areas: null, paint: null, role: '', panes: 0, handles: 0, shelves: null, face: null, prism, shell, mesh, verts, beam, loft, leaf, card, stroke, solid, clear, lines, clearLines, trimLines };
+    const api = { stain: '', pane: '', areas: null, paint: null, role: '', panes: 0, handles: 0, shelves: null, face: null, prism, shell, mesh, verts, beam, loft, leaf, card, stroke, solid, clear, lines, clearLines, trimLines };
     /* Doors and drawers: note how much is drawn, draw the front, then swing or slide what was added. `h` is the
        hinge on the floor plan, `a` the way along the closed front and `n` the way out of it. */
     const all = [solid, clear, lines, clearLines, trimLines];
@@ -1331,6 +1342,7 @@
   function thing(b3, el, tall) {
     const style = el.style || '', w = el.w, h = el.h;
     if (!(w > 0 && h > 0) || FLAT.includes(style)) return;
+    b3.stain = stainOf(el);
     const drawn = R.own(el);
     if (drawn) { thing(b3, { ...el, type: 'furniture', style: drawn }, tall); return; }
     const flip = el.flip ? -1 : 1, cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);

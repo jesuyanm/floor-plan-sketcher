@@ -23,6 +23,10 @@
    ]
   }
  },
+ "browser": {
+  "note": "The browser renderer's own exposure, on top of the meter. Set so that its approved look (audit/baseline) is kept.",
+  "exposure": 0.92
+ },
  "cycles": {
   "skyLux": 4000,
   "whiteAdapt": 0.78,

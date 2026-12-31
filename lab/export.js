@@ -71,6 +71,7 @@ const cameras = cameraFile ? JSON.parse(fs.readFileSync(cameraFile, 'utf8')) : [
         view.eye.pitch = 0.06;
       }
       view.paintNow(); view.paintNow();
+      if (cam.live) await window.__save(`${name}-live.png`, canvas.toDataURL('image/png').split(',')[1]);
       const shot = view.shot();
       if (cam.fovY) shot.fov = (cam.fovY * Math.PI) / 360;
       let t = performance.now();

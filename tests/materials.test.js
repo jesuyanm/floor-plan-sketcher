@@ -48,3 +48,35 @@ test('a dining set’s parts are chosen one by one, and a colour saved before th
   const old = colours({ 'k:#e6ded0': { fill: '#b03020' } });
   assert.ok(old.has(red) && !old.has(cream), 'the old choice still covers seat and back');
 });
+
+/* Every wood finish has to stay itself from the plan to the renderer. */
+const FINISHES = ['#d9bd93', '#c6a57c', '#b8894f', '#98775a', '#5e4431', '#3a2a20'];
+const drawnIn = (piece) => {
+  const Mesh = require('../js/mesh3d.js'), Scene = require('../js/renderscene.js');
+  const el = { id: 'a', type: 'furniture', c: { x: 0, y: 0 }, angle: 0, ...piece };
+  const mesh = Mesh.stack([{ id: 'g', name: 'G', elements: [el] }], { current: 'g', show: 'all', site: 'none' });
+  const scene = Scene.from({ lists: [mesh.solid], clear: mesh.clear, lamps: [], eye: [0, 1.4, 3], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1], fov: 0.5 }, { width: 160, height: 90 });
+  return (colour) => { // the materials whose surfaces carry this colour, and how much of each
+    const want = [1, 3, 5].map((i) => { const v = parseInt(colour.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    const out = new Map();
+    for (const g of scene.meshes) {
+      const m = scene.materials[g.material], mean = m.texture ? require('../assets/pbr/sets.json')[m.texture].mean : 1;
+      for (let i = 0; i < g.colours.length; i += 3) if (want.every((v, k) => Math.abs(g.colours[i + k] - Math.min(1, v / mean)) < 0.004)) out.set(m.name, (out.get(m.name) || 0) + 1);
+    }
+    return out;
+  };
+};
+
+test('a stained lattice, cabinet and dining set keep both their colour and their grain', () => {
+  for (const finish of FINISHES) {
+    for (const piece of [{ style: 'latticescreen', w: 1.2, h: 0.08, fill: finish }, { style: 'wallcab', item: 'Wall cabinet', w: 0.9, h: 0.35, lift: 1.4, cabColour: finish }, { style: 'chairs', w: 2, h: 2, round: true, fill: finish }]) {
+      const found = drawnIn(piece)(finish);
+      assert.ok(found.get('wood') > 0, `${piece.style} in ${finish} has its colour, as wood`);
+      assert.ok(!found.has('paint'), `${piece.style} in ${finish} has no part of it turned to flat paint`);
+    }
+  }
+});
+
+test('a lattice painted black is not given an oak grain across its bars', () => {
+  assert.ok(drawnIn({ style: 'latticescreen', w: 1.2, h: 0.08, fill: '#2b2a29' })('#2b2a29').get('paint') > 0);
+});
