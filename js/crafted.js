@@ -279,6 +279,142 @@
       T.pillow(0, -hd + 0.4, 0.48, w * 0.55, 0.31, 0.14, '#dddcd8', { lean: 0.4, seed: 6 });
     },
 
+    /* A wingback armchair: a tall leaning back that widens into two ears, low nearly-flat arms, splayed legs. */
+    wingback(k) {
+      const { el, w, h, pad, cloth } = k, T = tools(k);
+      const c = cloth('#54766a'), wood = '#4b3223', X = w / 0.86, Y = h / 0.96, Z = (el.tall > 0 ? el.tall : 0.97) / 0.97;
+      const P = (x, y, z) => [x * X, y * Y, z * Z];
+      for (const sx of [-1, 1]) for (const [foot, top] of [[[0.29, 0.44], [0.272, 0.40]], [[0.285, -0.225], [0.262, -0.165]]]) {
+        T.tube([P(sx * foot[0], foot[1], 0.008), P(sx * top[0], top[1], 0.2)], (t) => 0.013 + t * 0.014, wood, { sides: 10, steps: 3, mat: 'grain' });
+      }
+      // the back: [height, half width, front face, rear face], one shell from the base to the ears
+      const levels = [[0.17, 0.27, -0.1, -0.23], [0.22, 0.3, -0.095, -0.265], [0.3, 0.33, -0.09, -0.29], [0.45, 0.343, -0.095, -0.345], [0.6, 0.358, -0.14, -0.4],
+        [0.74, 0.382, -0.175, -0.45], [0.84, 0.405, -0.2, -0.47], [0.885, 0.416, -0.215, -0.458], [0.91, 0.414, -0.238, -0.425], [0.922, 0.4, -0.27, -0.375]];
+      const M = 16, rows = levels.map(([z, half, front, rear], n) => {
+        const ears = [0, 0, 0, 0, 0, 0, 0.012, 0.028, 0.045, 0.048][n];
+        const face = (u, y, curl) => P(u * half, y + curl * u ** 4, z + ears * u ** 8);
+        const mid = (front + rear) / 2;
+        return [
+          ...range(M + 1, (i) => { const u = -1 + (2 * i) / M; return face(u * 0.95, front, 0.04); }),
+          P(half, mid + 0.04, z + ears),
+          ...range(M + 1, (i) => { const u = 1 - (2 * i) / M; return face(u * 0.95, rear, 0.07); }),
+          P(-half, mid + 0.04, z + ears),
+        ];
+      });
+      T.skin(rows, c, { inkRows: [] });
+      // base and seat
+      pad(0, 0.15 * Y, 0.53 * X, 0.56 * Y, 0.17 * Z, 0.29 * Z, c, { r: 0.05, roll: 0.03, mat: 'plain' });
+      T.cushion(P(0, 0.165, 0.34), [0.253 * X, 0.29 * Y, 0.062 * Z], c, { boxy: 0.22, edge: 0.42 });
+      // arms: low solid sides, rising a little toward their rounded front
+      for (const sx of [-1, 1]) {
+        T.wall([P(sx * 0.3, -0.19, 0), P(sx * 0.305, 0.12, 0), P(sx * 0.318, 0.42, 0)], (t) => ({
+          z0: (0.165 + 0.03 * t) * Z, z1: (0.415 + 0.075 * t ** 0.8) * Z, thick: 0.1 * X, lean: 0.014,
+        }), c, { steps: 24, soft: 0.55, seams: [6] });
+      }
+    },
+
+    /* A barrel chair: two deep wooden slab legs in front, the channelled back running into them. */
+    woodbarrel(k) {
+      const { el, w, h, pad, cloth } = k, T = tools(k);
+      const c = cloth('#ece8e0'), wood = '#a8957a', X = w / 0.74, Y = h / 0.73, tall = el.tall > 0 ? el.tall : 0.7, Z = tall / 0.7;
+      for (const sx of [-1, 1]) { // deep slabs, their corners eased
+        const slab = (z, hx, y0, y1) => [[hx, y1 - 0.012], [hx - 0.012, y1], [-hx + 0.012, y1], [-hx, y1 - 0.012], [-hx, y0 + 0.012], [-hx + 0.012, y0], [hx - 0.012, y0], [hx, y0 + 0.012]].map(([x, y]) => [(sx * 0.328 + x) * X, y * Y, z * Z]);
+        T.skin([slab(0, 0.036, 0.095, 0.335), slab(0.688, 0.036, 0.095, 0.335), slab(0.7, 0.028, 0.105, 0.325)], wood, { mat: 'grain', inkRows: [0, 1], inkCols: [0, 2, 4, 6] });
+      }
+      pad(0, 0.265 * Y, 0.6 * X, 0.05 * Y, 0.25 * Z, 0.352 * Z, wood, { r: 0.008, roll: 0.006, mat: 'grain' });
+      pad(0, -0.31 * Y, 0.12 * X, 0.065 * Y, 0, 0.5 * Z, wood, { r: 0.012, roll: 0.01, mat: 'grain' });
+      T.cushion([0, 0.01 * Y, 0.405 * Z], [0.292 * X, 0.29 * Y, 0.052 * Z], c, { boxy: 0.34, edge: 0.3 });
+      const path = [[0.324, 0.105], [0.33, 0.03], [0.322, -0.07], [0.275, -0.18], [0.185, -0.265], [0.085, -0.31], [0, -0.32]];
+      const round = [...path.map(([x, y]) => [-x * X, y * Y, 0]), ...path.slice(0, -1).reverse().map(([x, y]) => [x * X, y * Y, 0])];
+      T.wall(round, () => ({ z0: 0.36 * Z, z1: tall, thick: 0.068 }), c, { steps: 52, soft: 0.35, ends: false });
+      for (let i = 1; i < 34; i++) { // the channels, inside and out
+        const t = i / 34, p = along(round, t), d = unit(sub(along(round, t + 0.005), along(round, t - 0.005))), out = [d[1], -d[0]];
+        for (const off of [-0.036, 0.036]) T.line([p[0] + out[0] * off, p[1] + out[1] * off, 0.385 * Z], [p[0] + out[0] * off, p[1] + out[1] * off, tall - 0.022]);
+      }
+    },
+
+    /* A bouclé swivel armchair sitting on the floor: a fat horseshoe for arms and back round a deep front cushion. */
+    puffchair(k) {
+      const { el, w, h, cloth } = k, T = tools(k);
+      const c = cloth('#e9e4da'), X = w / 0.97, Y = h / 0.85, Z = (el.tall > 0 ? el.tall : 0.65) / 0.65, mat = 'boucle';
+      T.cushion([0, 0.125 * Y, 0.17 * Z], [0.318 * X, 0.305 * Y, 0.168 * Z], c, { boxy: 0.3, edge: 0.3, mat });
+      const half = [[0.388, 0.33], [0.4, 0.17], [0.392, 0.0], [0.33, -0.15], [0.19, -0.25], [0, -0.285]];
+      const round = [...half.map(([x, y]) => [-x * X, y * Y, 0]), ...half.slice(0, -1).reverse().map(([x, y]) => [x * X, y * Y, 0])];
+      // the top of the roll, by how far back it is
+      const top = (y) => along([[0.65], [0.648], [0.625], [0.585], [0.53], [0.45]], clamp((y + 0.285) / 0.615, 0, 1))[0];
+      T.wall(round, (t) => {
+        const y = along(round, t)[1] / Y, back = ease((0.12 - y) / 0.36);
+        return { z0: (0.012 + 0.05 * back) * Z, z1: top(y) * Z, thick: (0.172 + 0.07 * back) * X, lean: 0.035 * back };
+      }, c, { mat, steps: 56, soft: 0.72 });
+    },
+
+    /* A moulded tub dining chair: sides reaching forward beside the seat, a high back leaning out over a slot. */
+    opentub(k) {
+      const { el, w, h, cloth } = k, T = tools(k);
+      const c = cloth('#56665c'), leg = '#636d72', X = w / 0.58, Y = h / 0.61, Z = (el.tall > 0 ? el.tall : 0.82) / 0.82;
+      const P = (x, y, z) => [x * X, y * Y, z * Z];
+      for (const sx of [-1, 1]) for (const [foot, knee] of [[0.28, 0.232], [-0.175, -0.13]]) {
+        const at = P(sx * 0.232, foot, 0.006), bend = P(sx * 0.19, knee, 0.335);
+        T.tube([at, bend], (t) => 0.014 + 0.01 * t, leg, { sides: 4, steps: 2, dome: false });
+        T.tube([bend, P(0, 0.05, 0.345)], 0.019, leg, { sides: 4, steps: 2, dome: false });
+      }
+      T.cushion(P(0, 0.04, 0.402), [0.255 * X, 0.232 * Y, 0.044 * Z], c, { boxy: 0.45, edge: 0.55, seam: false });
+      const half = [[0.265, 0.262], [0.272, 0.14], [0.264, -0.02], [0.232, -0.15], [0.14, -0.248], [0, -0.285]];
+      const round = [...half.map(([x, y]) => [-x * X, y * Y, 0]), ...half.slice(0, -1).reverse().map(([x, y]) => [x * X, y * Y, 0])];
+      // [how far back to front, height] along the top edge and the lower edge of the shell
+      const curve = (table, y) => { let i = 0; while (i < table.length - 2 && y > table[i + 1][0]) i++; const [a, b] = [table[i], table[i + 1]]; return mix(a[1], b[1], clamp((y - a[0]) / (b[0] - a[0]), 0, 1)); };
+      const upper = [[-0.29, 0.815], [-0.13, 0.775], [0.02, 0.715], [0.12, 0.645], [0.19, 0.575], [0.235, 0.51], [0.262, 0.44]];
+      const lower = [[-0.29, 0.585], [-0.12, 0.575], [-0.05, 0.55], [-0.01, 0.5], [0.01, 0.415], [0.03, 0.372], [0.07, 0.36], [0.262, 0.362]];
+      T.wall(round, (t) => {
+        const y = along(round, t)[1] / Y;
+        return { z0: curve(lower, y) * Z, z1: curve(upper, y) * Z, thick: 0.044, lean: 0.016 };
+      }, c, { steps: 90, soft: 0.45 });
+    },
+
+    /* A dining chair: a round seat curled up at the sides and down at the front, a round back wrapping forward. */
+    discchair(k) {
+      const { el, w, h, cloth } = k, T = tools(k);
+      const c = cloth('#ebe7df'), black = '#35302b', X = w / 0.5, Y = h / 0.58, Z = (el.tall > 0 ? el.tall : 0.78) / 0.78, mat = 'boucle';
+      const P = (x, y, z) => [x * X, y * Y, z * Z];
+      for (const sx of [-1, 1]) {
+        T.tube([P(sx * 0.243, 0.25, 0.006), P(sx * 0.19, 0.21, 0.375), P(sx * 0.182, 0.185, 0.405), P(sx * 0.178, 0.12, 0.405), P(sx * 0.165, -0.185, 0.385)], 0.0095, black, { sides: 8, steps: 40 });
+        T.tube([P(sx * 0.182, -0.283, 0.006), P(sx * 0.165, -0.215, 0.385), P(sx * 0.125, -0.175, 0.57)], 0.0095, black, { sides: 8, steps: 14 });
+      }
+      T.tube([P(-0.19, 0.212, 0.35), P(0.19, 0.212, 0.35)], 0.011, black, { sides: 8, steps: 2 });
+      T.cushion(P(0, 0.075, 0.436), [0.24 * X, 0.212 * Y, 0.038], c, { boxy: 0.82, edge: 0.7, mat,
+        shape: (x, y, z) => [x, y, z + 0.066 * (x / (0.24 * X)) ** 2 - 0.05 * Math.max(0, y / (0.212 * Y)) ** 3] });
+      T.cushion(P(0, -0.172, 0.613), [0.21 * X, 0.033, 0.17 * Z], c, { boxy: 0.6, edge: 0.95, mat, seam: false, tilt: 0.3,
+        shape: (x, y, z) => [x, y + 0.045 * (x / (0.21 * X)) ** 2, z] });
+    },
+
+    /* A velvet drum: straight pleated sides, a soft rounded shoulder, a flat top. */
+    drumpouf(k) {
+      const { el, hw, hd, cloth } = k, T = tools(k);
+      const c = cloth('#63744a'), tall = el.tall > 0 ? el.tall : 0.5, r = Math.min(hw, hd), lip = tall - 0.06;
+      const shoulder = range(7, (i) => { const a = (i / 6) * (Math.PI / 2); return [r - 0.062 + 0.062 * Math.cos(a), lip + 0.06 * Math.sin(a)]; });
+      T.lathe([[r - 0.012, 0.002], [r, 0.018], ...shoulder, [r * 0.3, tall + 0.002]], c, { mat: 'crushed', sides: 96, flute: 0.006, ribs: 32 });
+      for (let i = 0; i < 46; i++) { // the pleats
+        const a = (i / 46) * TAU + 0.05 * Math.sin(i * 7), x = Math.cos(a) * r * 1.009, y = Math.sin(a) * r * 1.009, from = 0.02 + 0.05 * (i % 3);
+        T.line([x, y, from], [x, y, lip - 0.02 * (i % 4)]);
+      }
+    },
+
+    /* A low velvet sofa: thin square arms, a straight back rail, three boxed seats and back cushions, brass feet. */
+    lowvelvet(k) {
+      const { el, w, h, pad, cloth } = k, T = tools(k);
+      const c = cloth('#3b5244'), X = w / 2.33, Y = h / 0.88, Z = (el.tall > 0 ? el.tall : 0.76) / 0.76, arm = 0.125;
+      const hw = 1.165 * X, hd = 0.44 * Y, inner = hw - arm, each = (inner * 2) / 3, flat = { r: 0.022, roll: 0.018, mat: 'plain' };
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) T.tube([[sx * (hw - 0.008), sy * (hd - 0.012), 0.004], [sx * (hw - 0.02), sy * (hd - 0.022), 0.095], [sx * (hw - 0.06), sy * (hd - 0.05), 0.142]], (t) => 0.007 + 0.017 * t * t, '#9a7b48', { sides: 8, steps: 8, mat: 'metal' });
+      pad(0, 0, inner * 2 + 0.01, hd * 2 - 0.012, 0.138 * Z, 0.265 * Z, c, flat);
+      pad(0, -hd + 0.055, inner * 2 + 0.01, 0.11, 0.255 * Z, 0.6 * Z, c, flat);
+      for (const sx of [-1, 1]) pad(sx * (hw - arm / 2), 0, arm, hd * 2, 0.138 * Z, 0.622 * Z, c, { r: 0.022, roll: 0.026, mat: 'plain' });
+      for (let i = 0; i < 3; i++) {
+        const x = -inner + each * (i + 0.5);
+        T.cushion([x, 0.055 * Y, 0.318 * Z], [each / 2 - 0.002, hd - 0.058, 0.055 * Z], c, { boxy: 0.09, edge: 0.3, crease: 0.02, seed: i + 2 });
+        T.cushion([x, -hd + 0.185, 0.56 * Z], [each / 2 - 0.003, 0.083, 0.192 * Z], c, { boxy: 0.1, edge: 0.24, tilt: 0.11, crease: 0.04, seed: i + 5 });
+      }
+    },
+
     /* A square one-piece toilet: a slim tank, a bowl flaring forward to a flat squared seat. */
     boxtoilet(k) {
       const { el, w, h, hw, hd, pad } = k, T = tools(k);

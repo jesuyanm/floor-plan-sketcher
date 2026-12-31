@@ -33,7 +33,7 @@
 
   /* What each surface is made of, told apart by colour. A solid face carries it in its alpha as 1 + id, so the
      viewer can paint boards, tile, grain, weave and gloss on it; see the fragment shader in view3d.js. */
-  const MATERIAL = { herringbone: 15, limestone: 16, marble: 17, planks: 18, veined: 19, leather: 20, motif: 21, wave: 22, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13, soft: 23 };
+  const MATERIAL = { herringbone: 15, limestone: 16, marble: 17, planks: 18, veined: 19, leather: 20, motif: 21, wave: 22, plain: 0, boards: 1, tile: 2, carpet: 3, grain: 4, weave: 5, metal: 6, gloss: 7, grass: 8, slab: 9, deck: 10, leaves: 11, rug: 12, stone: 13, soft: 23, boucle: 24, velvet: 25, linen: 26, print: 27, streak: 28, knit: 29, crushed: 30, mottle: 31 };
   const MAT_OF = {
     [C.floor]: 'boards', [C.wood]: 'grain', [C.darkwood]: 'grain', [C.door]: 'grain', [C.deck]: 'deck', [C.fabric]: 'weave',
     [C.pillow]: 'weave', [C.metal]: 'metal', [C.white]: 'gloss', [C.lawn]: 'grass', [C.paving]: 'stone', [C.leaf]: 'leaves',

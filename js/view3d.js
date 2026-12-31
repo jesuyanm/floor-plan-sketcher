@@ -315,6 +315,31 @@
         vec2 w = abs(fract(uv * 2.0) - 0.5);
         tone = 0.93 + 0.1 * step(0.38, max(w.x, w.y)) + 0.04 * hash(floor(uv * 180.0));
         relief = 0.004 * noise(uv * 150.0);
+      } else if (m == 24.0) { // bouclé: small curled loops of yarn
+        vec2 p = uv * 95.0 + where.y * vec2(31.0, 17.0);
+        tone = 0.97 + 0.07 * smoothstep(0.3, 0.75, noise(p)) - 0.04 * smoothstep(0.55, 0.8, noise(p * 1.9 + 7.0));
+        relief = 0.0016 * noise(p);
+      } else if (m == 25.0) { // velvet: the pile lies different ways, shading it in soft strokes
+        tone = 0.87 + 0.2 * noise(vec2(uv.x * 11.0 + uv.y * 3.0, uv.y * 4.0 + where.y * 5.0)) + 0.07 * noise(vec2(uv.x * 60.0, uv.y * 14.0));
+      } else if (m == 26.0) { // linen: slubbed threads crossing
+        tone = 0.93 + 0.07 * noise(vec2(uv.x * 22.0, uv.y * 190.0 + where.y * 40.0)) + 0.07 * noise(vec2(uv.x * 190.0, uv.y * 22.0));
+      } else if (m == 27.0) { // printed cotton: a scatter of small leaves
+        vec2 p = uv * 26.0 + where.y * vec2(9.0, 13.0);
+        float sprig = smoothstep(0.56, 0.66, noise(p + 2.0 * noise(p * 0.7)));
+        tone = 1.02 - 0.2 * sprig - 0.12 * smoothstep(0.7, 0.78, noise(p * 2.6));
+      } else if (m == 28.0) { // a woven cover in broken stripes
+        float band = floor(uv.x * 62.0);
+        float dash = step(0.57, noise(vec2(band * 2.3, (uv.y + where.y) * 34.0)));
+        tone = 1.03 - 0.24 * dash - 0.05 * step(0.5, fract(uv.x * 31.0)) - 0.12 * smoothstep(0.66, 0.74, noise(uv * 21.0));
+      } else if (m == 29.0) { // chunky knit: ribs of little stitches
+        float rib = abs(fract(uv.x * 38.0) - 0.5), stitch = abs(fract(uv.y * 48.0 + rib * 1.4 + where.y * 30.0) - 0.5);
+        tone = 0.82 + 0.3 * rib + 0.14 * stitch;
+        relief = 0.002 * rib;
+      } else if (m == 30.0) { // crushed velvet: long streaks running up
+        tone = 0.78 + 0.34 * noise(vec2((where.x - where.z) * 75.0, where.y * 7.0)) + 0.1 * noise(vec2((where.x + where.z) * 160.0, where.y * 22.0));
+      } else if (m == 31.0) { // a mottled weave, flecked light and dark
+        vec2 p = uv * 46.0 + where.y * vec2(5.0, 11.0);
+        tone = 0.9 + 0.14 * noise(uv * 9.0 + where.y * 4.0) + 0.3 * smoothstep(0.68, 0.8, noise(p)) - 0.12 * smoothstep(0.66, 0.8, noise(p * 1.4 + 9.0));
       } else if (m == 13.0) { // stone
         tone = 0.92 + 0.14 * noise(uv * 26.0) + 0.05 * noise(uv * 3.0);
         relief = 0.0006 * noise(uv * 30.0);
