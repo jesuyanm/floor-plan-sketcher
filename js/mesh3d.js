@@ -2435,16 +2435,22 @@
   // each lamp remembers the plan item it came from, for renderers that describe it as a fixture
   const fixture = (lamp, from) => Object.assign(lamp, { from });
   const LIT = /pendant|chandelier|lamp|sconce|light bar|vanity light|flush|ceiling light/i;
-  function lampsOf(elements, height, rise) {
+  // `mode`: 'hybrid' gives a room with fittings of its own only those; 'auto' adds pot lights everywhere;
+  // 'actual' never adds any
+  function lampsOf(elements, height, rise, mode = 'hybrid') {
     const out = [];
+    const Lighting = root.Lighting || (typeof require === 'function' ? require('./lighting.js') : null);
+    const fitting = (e) => !!(e.c && ((Lighting && Lighting.spec(e)) || LIT.test(`${e.item || ''} ${e.style === 'model' ? '' : e.style || ''}`)));
+    const overhead = elements.filter((e) => fitting(e) && !/lamp/i.test(`${e.item || ''} ${e.style || ''}`));
     for (const e of elements) {
-      if (e.c && LIT.test(`${e.item || ''} ${e.style === 'model' ? '' : e.style || ''}`)) {
+      if (fitting(e)) {
         const tall = e.tall > 0 ? e.tall : 0.4;
         const y = e.lift > 0 ? e.lift + tall * 0.35 : /floor/i.test(e.item || '') ? 1.45 : /table|desk|bedside/i.test(e.item || '') ? 0.95 : height - 0.45;
         out.push(fixture([e.c.x, rise + Math.min(y, height - 0.15), e.c.y, 1.25], e));
       }
-      if (e.type !== 'room' || ceilingOf(e) === 'none') continue;
+      if (e.type !== 'room' || ceilingOf(e) === 'none' || mode === 'actual') continue;
       const ring = M.ring(e);
+      if (mode === 'hybrid' && overhead.some((l) => within(l.c, ring))) continue;
       const xs = ring.map((p) => p.x), ys = ring.map((p) => p.y), x0 = Math.min(...xs), y0 = Math.min(...ys);
       const wide = Math.max(...xs) - x0, deep = Math.max(...ys) - y0;
       if (wide * deep < 1.5) continue;
@@ -2538,7 +2544,7 @@
     return (e) => !!e.c && !fixed.includes(e.type) && !(St && St.is(e)) && !(e.lift > 0.2) && !within(e.c, hull);
   }
 
-  function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements } = {}) {
+  function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid' } = {}) {
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
     const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here) || (peek && Math.abs(i - here) === 1));
     const many = floors.length > 1, parts = [];
@@ -2653,7 +2659,7 @@
       more.reduce((from, list) => { out.set(list, from); return from + list.length; }, mine2.length);
       return out;
     };
-    const lamps = shown.flatMap((i) => lampsOf(seen(floors[i]), floors[i].height, at[i] - at[here]));
+    const lamps = shown.flatMap((i) => lampsOf(seen(floors[i]), floors[i].height, at[i] - at[here], lights));
     return { ...mine, lamps, ceiling: join('ceiling', overhead), ceilingLines: join('ceilingLines', overhead), solid: add('solid', solid), clear: add('clear', clear), lines: add('lines', join('lines')), clearLines: add('clearLines', join('clearLines')), trimLines: add('trimLines', join('trimLines')), min, max, land: around ? around.land : null, landStuff: around ? around.landStuff : 0 };
   }
 

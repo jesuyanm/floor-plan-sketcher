@@ -1,0 +1,237 @@
+/* The whole house laid out together: lights first, then the switches that work them, then outlets, then alarms,
+   each seeing what came before. What comes out is one suggestion for each room and system, and what is measured
+   for comparing one design level with another. Nothing here changes the plan. */
+(function (root) {
+  'use strict';
+  const need = (file, name) => (typeof require === 'function' && typeof module !== 'undefined' ? require(file) : root[name]);
+  const G = need('./geometry.js', 'Geo');
+  const W = need('./walls.js', 'Walls');
+  const Analysis = need('./analysis.js', 'Analysis');
+  const S = need('./spatial.js', 'Spatial');
+  const Lighting = need('./lighting.js', 'Lighting');
+  const Outlets = need('./outlets.js', 'Outlets');
+  const Controls = need('./controls.js', 'Controls');
+  const Alarms = need('./alarms.js', 'Alarms');
+  const Electric = need('./electric.js', 'Electric');
+
+  const TIERS = { budget: 'Economical', balanced: 'Balanced', premium: 'Premium' };
+  // rough allowances for a fitting installed, in dollars: placeholders to replace with real quotes, never a price
+  const COSTS = { recessed: 130, flush: 110, pendant: 220, island: 380, chandelier: 500, under: 150, vanity: 180, sconce: 170, panel: 160, track: 220, flood: 150, lamp: 90, tablelamp: 60,
+    switch: 70, switch3: 110, dimmer: 110, outlet: 80, outlet2: 100, gfci: 120, outlet240: 300, flooroutlet: 250, smoke: 90, codetector: 130 };
+  const SYSTEMS = { lighting: 'Lighting', controls: 'Switches', outlets: 'Outlets', alarms: 'Alarms' };
+  const OF = { lighting: (e) => !!Lighting.spec(e) && !['lamp', 'tablelamp'].includes(Lighting.spec(e).kind), controls: (e) => /^(switch|switch3|dimmer)$/.test(e.style || ''),
+    outlets: (e) => /^(outlet|outlet2|gfci|outlet240|flooroutlet)$/.test(e.style || ''), alarms: (e) => Alarms.isSmoke(e) || Alarms.isCo(e) };
+  const costOf = (e, costs) => { const spec = Lighting.spec(e), key = spec ? spec.kind : e.style; return costs[key] ?? COSTS[key] ?? 0; };
+
+  const nameOf = (room, i) => room.name || (room.use ? Analysis.USES[room.use] : room.open ? 'Open area' : `Room ${i + 1}`);
+
+  const surveys = new WeakMap(); // one look at a floor serves the review and every suggestion for it
+  /* Each room of a floor with the ground, walls and doorways a layout needs. */
+  function survey(floors, index, usual = W.DEFAULT) {
+    const key = floors[index].elements, known = surveys.get(key);
+    if (known && known.usual === usual && known.name === floors[index].name) return known;
+    const model = Analysis.floorModel(floors, index, usual), elements = model.elements, rooms = model.rooms;
+    const stairs = elements.filter((e) => e.c && e.type === 'stairs');
+    const spaces = rooms.map((room, i) => {
+      const pts = S.ground(room, rooms, elements, usual);
+      const zones = S.zones(room, pts);
+      const kinds = [...new Set(zones.map((z) => z.use))];
+      let use = room.use, from = room.from;
+      if (!use && zones.length === 1 && zones[0].use) [use, from] = [zones[0].use, 'its size and contents'];
+      if (!use && stairs.some((e) => S.roomOf(e.c, rooms) === room)) [use, from] = ['hall', 'its stairs'];
+      const ways = S.doorways(room, rooms, elements, usual);
+      if (!use && zones.length === 1 && ways.length >= 3) [use, from] = ['hall', 'its many doorways'];
+      // a large space with several things done in it is open plan, whatever one of them it was taken for
+      const open = zones.length > 1;
+      if (open && room.from !== 'chosen' && room.from !== 'name') [use, from] = ['', 'open plan'];
+      if (!open) zones[0].use = use;
+      let runs = null; // walls are walked only when a layout needs them
+      const info = { id: room.id, room, use, from, open, pts, zones, kinds, ways, get runs() { return (runs = runs || S.runs(room, rooms, elements, usual)); } };
+      info.name = nameOf({ name: room.name, use, open }, i);
+      return info;
+    }).filter((x) => x.pts.length >= 5);
+    // two rooms of one name are told apart
+    const seen = new Map();
+    for (const x of spaces) { const n = (seen.get(x.name) || 0) + 1; seen.set(x.name, n); if (n > 1) x.name = `${x.name} ${n}`; }
+    const out = { model, elements, rooms, spaces, stairs, usual, name: floors[index].name, height: model.height || 2.7 };
+    surveys.set(key, out);
+    return out;
+  }
+
+  const inSpace = (s, space) => (e) => e.c && S.roomOf(e.c, s.rooms) === space.room;
+
+  /* Is each space lit and switched? For the review. */
+  function audit(floors, index, usual) {
+    const s = survey(floors, index, usual), out = [];
+    for (const space of s.spaces) {
+      const here = s.elements.filter(inSpace(s, space)), lights = here.filter((e) => Lighting.spec(e)), at = space.pts[Math.floor(space.pts.length / 2)];
+      if (space.use === 'outdoor' || space.pts.length < 25) continue;
+      const say = (rule, text) => out.push({ rule, text: `${space.name}: ${text}`, at: { x: at.x, y: at.y }, level: 'tip', ids: [], room: space.id });
+      if (!lights.length) { say('light-none', 'no light fitting is drawn.'); continue; }
+      const low = space.zones.map((z) => ({ z, avg: Lighting.lux(z.pts, lights, s.height, z.pts.length * 0.04).avg, want: Lighting.TARGET[z.use] ?? 120 }))
+        .filter((x) => x.avg < x.want * 0.6);
+      if (low.length) say('light-low', `about ${Math.round(low[0].avg)} lux${space.open ? ` in the ${(Analysis.USES[low[0].z.use] || 'open').toLowerCase()} part` : ''}, under the ${low[0].want} usually wanted.`);
+      if (!s.elements.some((e) => e.c && OF.controls(e) && Controls.served(e, s.rooms) === space.room) && space.ways.length) say('switch-none', 'it has lights but no switch.');
+    }
+    return out;
+  }
+
+  /* What a set of floors has in it, for comparing one design with another. */
+  function measure(floors, usual, prefs = {}) {
+    const costs = { ...COSTS, ...(prefs.costs || {}) };
+    const out = { lighting: 0, controls: 0, outlets: 0, alarms: 0, cost: 0, watts: 0, kwh: 0, rooms: 0, lit: 0 };
+    floors.forEach((floor, index) => {
+      const s = survey(floors, index, usual);
+      for (const e of s.elements) {
+        const system = e.c && Object.keys(OF).find((k) => OF[k](e));
+        if (!system) continue;
+        out[system] += 1;
+        out.cost += costOf(e, costs);
+      }
+      for (const space of s.spaces) {
+        if (space.use === 'outdoor' || space.pts.length < 25) continue;
+        const lights = s.elements.filter(inSpace(s, space)).filter((e) => Lighting.spec(e));
+        const watts = lights.reduce((n, e) => n + Lighting.spec(e).watts, 0);
+        out.watts += watts;
+        out.kwh += (watts * (Lighting.HOURS[space.use] ?? 2) * 365) / 1000;
+        // an open room counts once, and only if each part of it is lit
+        const lit = space.zones.every((z) => Lighting.lux(z.pts, lights, s.height, z.pts.length * 0.04).avg >= (Lighting.TARGET[z.use] ?? 120) * 0.7);
+        out.rooms += 1;
+        out.lit += lit ? 1 : 0;
+      }
+    });
+    out.kwh = Math.round(out.kwh);
+    return out;
+  }
+
+  /* Estimated light over one floor, for drawing: [{ x, y, lux, want }]. */
+  function lightMap(floors, index, usual) {
+    const s = survey(floors, index, usual);
+    return s.spaces.filter((x) => x.use !== 'outdoor').flatMap((space) => {
+      const lights = s.elements.filter(inSpace(s, space)).filter((e) => Lighting.spec(e));
+      return space.zones.flatMap((z) => {
+        const want = Lighting.TARGET[z.use] ?? 120, { values } = Lighting.lux(z.pts, lights, s.height, z.pts.length * 0.04);
+        return z.pts.map((p, i) => ({ x: p.x, y: p.y, lux: values[i], want }));
+      });
+    });
+  }
+
+  function describe(add) {
+    const tally = new Map();
+    for (const e of add) tally.set(e.item, (tally.get(e.item) || 0) + 1);
+    return [...tally].map(([name, n]) => `${n} × ${name.split(',')[0].toLowerCase()}`).join(', ');
+  }
+
+  /* Suggestions for every room of the floors asked for. `opts`: { usual, tier, prefs, mode, facts, systems, floors } */
+  function packages(floors, opts) {
+    const { tier = 'balanced', mode = 'audit', facts = {}, prefs = {}, usual } = opts;
+    const costs = { ...COSTS, ...(prefs.costs || {}) };
+    const out = [];
+    floors.forEach((floor, index) => {
+      if (opts.floors && !opts.floors.includes(floor.id)) return;
+      const s = survey(floors, index, usual), wanted = (k) => !opts.systems || opts.systems.includes(k);
+      // a redesign starts from the house without the system being redrawn
+      const redo = mode === 'redesign';
+      const base = redo ? s.elements.filter((e) => !Object.keys(OF).some((k) => wanted(k) && OF[k](e))) : s.elements;
+      const planned = [];
+      const push = (system, space, add, more = {}) => {
+        const gone = redo && space ? s.elements.filter((e) => OF[system](e) && inSpace(s, space)(e)) : [];
+        if (!add.length && !gone.length && !more.ops) return;
+        const ops = more.ops || [...gone.map((e) => ({ op: 'remove', floor: floor.id, id: e.id })),
+          ...add.map((e) => ({ op: 'add', floor: floor.id, element: { ...e, layerName: system === 'lighting' ? 'Lighting' : 'Electrical' } }))];
+        const watts = add.reduce((n, e) => n + (Lighting.spec(e) ? Lighting.spec(e).watts : 0), 0);
+        const hours = space ? Lighting.HOURS[space.use] ?? 2 : 4, cost = add.reduce((n, e) => n + costOf(e, costs), 0);
+        const at = (add[0] && add[0].c) || more.at || (space && space.pts[Math.floor(space.pts.length / 2)]);
+        const assumptions = [...(more.assumptions || [])];
+        if (space && space.from !== 'chosen' && space.from !== 'name') assumptions.push(space.open ? 'Treated as open plan, divided by where the furniture stands.' : space.use ? `Taken to be a ${(Analysis.USES[space.use] || space.use).toLowerCase()} from ${space.from}. Change “This room is used as” if not.` : 'This room’s use is not known, so it is treated as a general room. Name it for a better layout.');
+        out.push({
+          key: more.key || `${system}:${floor.id}:${space ? space.id : 'outside'}`, module: system, floor: floor.id, floorName: floor.name, room: space ? space.id : null, roomName: space ? space.name : 'Outside',
+          at: { x: at.x, y: at.y }, target: null, ops, count: add.length, cost, watts, kwh: Math.round((watts * hours * 365) / 100) / 10, redo: redo && gone.length > 0, assumptions, ...more.card,
+          title: more.title || `${space ? space.name : 'Outside'}: ${SYSTEMS[system].toLowerCase()}`,
+          change: more.change || `${gone.length ? `Take out ${gone.length} and place` : 'Add'} ${describe(add)}.`,
+        });
+      };
+
+      if (wanted('lighting')) {
+        for (const space of s.spaces) {
+          if (space.use === 'outdoor') continue;
+          const here = base.filter(inSpace(s, space)), have = here.filter((e) => Lighting.spec(e));
+          const add = [], why = [], before = [], after = [];
+          for (const zone of space.zones) {
+            // in an open room each area is lit by its own fittings, not by what spills from the next
+            const zoneHave = [...have, ...add].filter((e) => !space.open || zone.pts.some((q) => G.dist(q, e.c) < 0.45)), blocked = [...s.stairs, ...here.filter((e) => e.type === 'column' || (e.tall > 1.7 && !Lighting.spec(e)))];
+            const got = Lighting.layout({ room: space.room, zone, height: s.height, tier, prefs, have: zoneHave, blocked, elements: s.elements, usual: s.usual, runs: space.runs });
+            // an open room is switched area by area
+            add.push(...(space.open ? got.add.map((e) => ({ ...e, light: { ...e.light, group: `${e.light.group}-${zone.use}` } })) : got.add));
+            why.push(...got.why);
+            if (got.target) {
+              const area = zone.pts.length * 0.04;
+              before.push(Lighting.lux(zone.pts, have, s.height, area).avg);
+              after.push({ lux: Lighting.lux(zone.pts, [...have, ...add], s.height, area).avg, want: got.target });
+            }
+          }
+          planned.push(...add);
+          const avg = (list) => Math.round(list.reduce((a, b) => a + b, 0) / Math.max(1, list.length));
+          push('lighting', space, add, { card: { luxBefore: avg(before), luxAfter: avg(after.map((a) => a.lux)), luxWanted: avg(after.map((a) => a.want)) },
+            assumptions: [`Light levels assume usual LED fittings and a ${s.height.toFixed(2)} m ceiling; they are estimates, not a photometric study.`] });
+        }
+      }
+
+      if (wanted('controls')) {
+        for (const space of s.spaces) {
+          const items = base.filter(inSpace(s, space));
+          const ctx = { room: space.room, rooms: s.rooms, elements: base, usual: s.usual, use: space.use, tier, items, planned, runs: space.runs, ways: space.ways };
+          const got = Controls.layout(ctx);
+          planned.push(...got.add);
+          push('controls', space, got.add, { card: { why: got.why }, assumptions: got.notes });
+          if (mode === 'audit') {
+            for (const m of Controls.moves(ctx)) {
+              push('controls', space, [], { key: `controls:move:${m.el.id}`, title: `${space.name}: move a switch`, change: 'Move the switch to the handle side of the door.', at: m.el.c,
+                ops: [{ op: 'move', floor: floor.id, id: m.el.id, to: m.to }], card: { why: [m.why] } });
+            }
+          }
+        }
+      }
+
+      if (wanted('outlets')) {
+        for (const space of s.spaces) {
+          const items = base.filter(inSpace(s, space));
+          const got = Outlets.layout({ room: space.room, rooms: s.rooms, elements: base, usual: s.usual, use: space.use, tier, items, runs: space.runs, planned });
+          planned.push(...got.add);
+          push('outlets', space, got.add, { card: { why: got.why }, assumptions: got.notes });
+        }
+      }
+
+      if (wanted('alarms')) {
+        const given = s.spaces.map((x) => ({ ...x, pts: x.pts }));
+        for (const got of Alarms.layout({ spaces: given, rooms: s.rooms, elements: base, planned, facts, height: s.height })) {
+          planned.push(...got.add);
+          push('alarms', got.space, got.add, { card: { why: got.why }, assumptions: got.notes });
+        }
+      }
+
+      // by the outside doors of the floor that is walked into
+      if (floor.id === 'g' && (wanted('lighting') || wanted('outlets'))) {
+        const outside = S.openingsOf(s.elements).filter((d) => d.type !== 'opening').flatMap((d) => {
+          const u = G.unit(G.sub(d.b, d.a)), n = { x: -u.y, y: u.x }, mid = G.mid(d.a, d.b);
+          const sides = [1, -1].map((k) => S.roomOf(G.add(mid, G.mul(n, k * (s.usual / 2 + 0.2))), s.rooms));
+          const k = sides[0] && !sides[1] ? -1 : sides[1] && !sides[0] ? 1 : 0;
+          return k ? [{ d, u, n: G.mul(n, k) }] : [];
+        }).slice(0, 2);
+        const lit = [], powered = [];
+        for (const { d, u, n } of outside) {
+          const face = G.add(d.b, G.mul(n, s.usual / 2));
+          if (wanted('lighting') && !base.some((e) => e.c && Lighting.spec(e) && G.dist(e.c, G.mid(d.a, d.b)) < 1.6 && !S.roomOf(e.c, s.rooms))) lit.push({ ...S.onWall('Sconce, opal globe', G.add(face, G.mul(u, 0.3)), n, { lift: 1.8 }), light: { group: 'accent' } });
+          if (wanted('outlets') && tier !== 'budget' && !base.some((e) => e.c && OF.outlets(e) && G.dist(e.c, d.b) < 2 && !S.roomOf(e.c, s.rooms))) powered.push(S.onWall('Outdoor outlet, weatherproof GFCI', G.add(face, G.mul(u, 0.8)), n, { lift: 0.45 }));
+        }
+        push('lighting', null, lit, { card: { why: ['a light by each outside door, to find the lock and be seen'] } });
+        push('outlets', null, powered, { card: { why: ['a weatherproof outlet by the outside doors, for the yard and for decorations'] } });
+      }
+    });
+    return out;
+  }
+
+  const Design = { TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, lightMap };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Design;
+  else root.Design = Design;
+})(this);

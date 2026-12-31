@@ -11,6 +11,7 @@ const freeze = (x) => JSON.stringify(x);
 const bathroom = (more = []) => [floor([room('Bathroom', 0, 0, 2.4, 2), thing('Basin', 0.4, 0.25), thing('Outlet', 1.1, 0.06), ...more])];
 const narrow = () => [floor([room('Bedroom', 0, 0, 3, 3), room('Living', 3, 0, 4, 3), door(3, 1, 3, 1.6)])];
 const pick = (list, kind) => list.find((p) => p.kind === kind);
+const fixes = (list) => list.filter((p) => p.kind !== 'layout'); // Phase 1 corrections, without the room layouts
 
 test('proposals say what, why and how sure, and change nothing by being made', () => {
   const floors = bathroom(), before = freeze(floors);
@@ -45,7 +46,7 @@ test('two answers to one question clash, and are refused together', () => {
 
 test('accept all never chooses between two answers', () => {
   const floors = bathroom();
-  const got = Advice.apply(floors, suggest(floors).list, design, { bulk: true });
+  const got = Advice.apply(floors, fixes(suggest(floors).list), design, { bulk: true });
   assert.ok(!got.ok);
   assert.strictEqual(got.floors[0].elements[2].style, 'outlet');
 });
@@ -129,7 +130,7 @@ test('a rejected idea stays away, and filling gaps only leaves what is drawn', (
   const d = Advice.clean({ rejected: [list[0].key] });
   assert.ok(!suggest(floors, d).list.some((p) => p.key === list[0].key));
   const only = suggest(floors, Advice.clean({ mode: 'complete' }));
-  assert.deepStrictEqual(only.list, []);
+  assert.ok(only.list.every((p) => p.ops.every((o) => o.op === 'add')));
   assert.ok(only.withheld > 0);
 });
 
