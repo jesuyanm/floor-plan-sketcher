@@ -1,6 +1,7 @@
 /* A copy of the app holding only the assets that may be passed on (status "verified" in assets/manifest.json).
    Run:  node tools/build_dist.js [folder]      (default .dist/verified)
-   Nothing in the repository is changed. A model that is left out shows as the app's plain stand-in. */
+   Nothing in the repository is changed. A model that is left out keeps its name and measurements in the list, marked `missing`,
+   and shows as a plain box of that size, so a saved plan keeps every piece where and how big it was. */
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const Plants = require('../js/plants.js'); // draws the house plants itself, from the listed name and size only
@@ -21,7 +22,7 @@ function plan(manifest = require(path.join(ROOT, 'assets', 'manifest.json'))) {
   for (const f of SITE.flatMap(files)) {
     const list = /^models\/([^/]+)\/index\.json$/.exec(f);
     if (list) {
-      lists[f] = JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')).filter((e) => owner.get(`models/${list[1]}/${e.id}.bin`)?.status === 'verified' || Plants.has(`furn-${e.id}`));
+      lists[f] = JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')).map((e) => (owner.get(`models/${list[1]}/${e.id}.bin`)?.status === 'verified' || Plants.has(`furn-${e.id}`) ? e : { id: e.id, name: e.name, w: e.w, d: e.d, h: e.h, missing: true }));
     } else if (/^(models|textures|vendor)\/|^icon/.test(f)) {
       if (owner.get(f)?.status === 'verified') copy.push(f); // unlisted files are left out too
     } else copy.push(f);

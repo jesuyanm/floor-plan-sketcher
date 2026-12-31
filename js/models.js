@@ -620,6 +620,15 @@
     lift(entry.name || '', col);
     return { id: `${prefix}${entry.id}`, name: entry.name, dims, pos, col, soft: SOFT(entry.name || ''), edges: calm(entry.name || '', pos, dims, featureEdges(pos, dims)), toon: !!entry.toon };
   }
+  /* A piece this copy of the app may not carry: a plain box of the size the real one has, under the same id, so the
+     plan keeps its place and size and a replacement can take the id over later. */
+  function standIn(entry, id) {
+    const w = entry.w / 2, h = entry.h, d = entry.d / 2, c = [[-w, 0, -d], [w, 0, -d], [w, 0, d], [-w, 0, d], [-w, h, -d], [w, h, -d], [w, h, d], [-w, h, d]];
+    const faces = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]];
+    const pos = Float32Array.from(faces.flatMap(([a, b, e, f]) => [a, b, e, a, e, f].flatMap((i) => c[i])));
+    const dims = { w: entry.w, h, d: entry.d };
+    return { id, name: entry.name, dims, pos, col: new Uint8Array(36).fill(GREY[0]), edges: featureEdges(pos, dims), missing: true };
+  }
   /* what ships in one pack: [{ id, name, w, d, h, words, ... }] */
   function packList(pack) {
     if (!listings.has(pack.prefix)) listings.set(pack.prefix, (typeof fetch === 'function' ? fetch(`${pack.base}index.json`).then((r) => (r.ok ? r.json() : [])) : Promise.resolve([])).catch(() => []));
@@ -641,6 +650,12 @@
           packed.set(id, drawn);
           arrivals.forEach((fn) => fn(drawn));
           return drawn;
+        }
+        if (entry.missing) {
+          const box = standIn(entry, id);
+          packed.set(id, box);
+          arrivals.forEach((fn) => fn(box));
+          return box;
         }
         const reply = await fetch(`${pack.base}${key}.bin`);
         if (!reply.ok) return null;

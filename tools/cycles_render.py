@@ -1,7 +1,7 @@
 """Renders an exported view (lab/out/<name>.glb and .json) with Blender Cycles. Nothing is set up by hand.
 Run:  blender -b --factory-startup -P tools/cycles_render.py -- <name> [--device cpu] [--width 1920] [--samples 256] [--seconds 0] [--out file.png]
 Prints one line starting with RESULT, holding the timings as JSON."""
-import bpy, json, math, os, sys, time
+import bpy, json, math, os, re, sys, time
 from mathutils import Matrix, Vector
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -105,8 +105,15 @@ scene.render.filepath = out
 scene.view_settings.view_transform = 'AgX'
 scene.view_settings.exposure = math.log2(view['exposure'])
 spent['setup'] = time.time() - started
+reached = [0]
+def watch(*told):  # Blender reports progress as text: keep the highest sample number in it
+    for text in told:
+        found = re.search(r'Sample (\d+)/', text) if isinstance(text, str) else None
+        if found:
+            reached[0] = max(reached[0], int(found.group(1)))
+bpy.app.handlers.render_stats.append(watch)
 bpy.ops.render.render(write_still=True)
 spent['total'] = time.time() - started
 spent['render'] = spent['total'] - spent['setup']
-print('RESULT ' + json.dumps({'engine': 'cycles', 'view': name, 'width': width, 'samples': samples, 'limit': seconds,
+print('RESULT ' + json.dumps({'engine': 'cycles', 'view': name, 'width': width, 'samples': samples, 'reached': reached[0], 'limit': seconds,
                               'blender': bpy.app.version_string, 'device': used, 'threads': scene.render.threads, **{k: round(v, 1) for k, v in spent.items()}}))

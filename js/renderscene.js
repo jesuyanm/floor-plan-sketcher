@@ -48,6 +48,68 @@
     };
   }
 
+  /* Boxes that make up a house often share a face, or lie face on face. A path tracer that skips only the face a
+     ray starts from then finds its twin in the way, and the spot renders black. Where faces overlap in one plane,
+     each later one is stood a fraction of a millimetre further out, along the way it faces. Returns how many
+     triangles moved. `groups` are { positions, normals }, nine numbers a triangle. */
+  const APART = 0.0003, SAME = 0.00012;
+  function separate(groups) {
+    const planes = new Map();
+    for (const g of groups) {
+      const p = g.positions;
+      for (let i = 0; i < p.length; i += 9) {
+        const ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+        const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], long = Math.hypot(...n);
+        if (long < 1e-12) continue;
+        const face = n.map((x) => x / long), lead = face.find((x) => Math.abs(x) > 1e-3), sign = lead < 0 ? -1 : 1;
+        const same = face.map((x) => Math.round(x * sign * 500) || 0), a = face.map(Math.abs);
+        const drop = a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2, one = drop === 0 ? 1 : 0, two = drop === 2 ? 1 : 2;
+        const flat = [p[i + one], p[i + two], p[i + 3 + one], p[i + 3 + two], p[i + 6 + one], p[i + 6 + two]];
+        const t = {
+          g, i, face, flat, layer: 0, d: (face[0] * p[i] + face[1] * p[i + 1] + face[2] * p[i + 2]) * sign,
+          lo: Math.min(flat[0], flat[2], flat[4]), hi: Math.max(flat[0], flat[2], flat[4]), low: Math.min(flat[1], flat[3], flat[5]), high: Math.max(flat[1], flat[3], flat[5]),
+        };
+        const key = same.join();
+        if (!planes.has(key)) planes.set(key, []);
+        planes.get(key).push(t);
+      }
+    }
+    // two triangles cover common ground if no side of either has the other wholly beyond it
+    const apart = (s, t) => [0, 2, 4].some((k) => {
+      const x = s[(k + 3) % 6] - s[k + 1], y = s[k] - s[(k + 2) % 6], long = Math.hypot(x, y);
+      if (!long) return false;
+      const own = s[(k + 4) % 6] * x + s[(k + 5) % 6] * y - (s[k] * x + s[k + 1] * y), way = own < 0 ? -1 : 1;
+      return [0, 2, 4].every((m) => way * (t[m] * x + t[m + 1] * y - (s[k] * x + s[k + 1] * y)) / long < 1e-4);
+    });
+    let moved = 0;
+    const layer = (list) => {
+      list.sort((s, t) => s.lo - t.lo);
+      let open = [];
+      for (const t of list) {
+        open = open.filter((s) => s.hi > t.lo + 1e-4);
+        const taken = new Set();
+        for (const s of open) if (s.high > t.low + 1e-4 && t.high > s.low + 1e-4 && !apart(s.flat, t.flat) && !apart(t.flat, s.flat)) taken.add(s.layer);
+        while (taken.has(t.layer)) t.layer++;
+        open.push(t);
+      }
+      for (const t of list) {
+        if (!t.layer) continue;
+        for (let c = 0; c < 9; c++) t.g.positions[t.i + c] += t.face[c % 3] * APART * t.layer;
+        moved++;
+      }
+    };
+    for (const list of planes.values()) {
+      list.sort((s, t) => s.d - t.d);
+      let from = 0;
+      for (let k = 1; k <= list.length; k++) {
+        if (k < list.length && list[k].d - list[k - 1].d < SAME) continue;
+        if (k - from > 1) layer(list.slice(from, k));
+        from = k;
+      }
+    }
+    return moved;
+  }
+
   /* `shot` is what the view hands the tracer: { lists, lamps, eye, right, up, back, fov }.
      `under` are the under-cabinet strips, which the view does not draw. */
   function from(shot, { under = [], width = 1920, height = 1080, exposure = 1, hdri = null, reach = 200, ground = null } = {}) {
@@ -96,6 +158,7 @@
         for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], p[c][k]); max[k] = Math.max(max[k], p[c][k]); }
       }
     }
+    separate(groups.filter((g) => !materials[g.material].cutout));
     /* The land beyond what is modelled: one wide sheet, just under it. `ground` is { colour, stuff, y }. */
     if (ground) {
       const shade = Mat.describe(ground.stuff % 64, 0, ground.colour), { colour: _, factor, ...material } = shade;
@@ -185,7 +248,7 @@
   /* everything but the geometry, which the glTF holds */
   const sidecar = (scene) => ({ camera: scene.camera, lights: scene.lights, environment: scene.environment, bounds: scene.bounds, materials: scene.materials });
 
-  const RenderScene = { from, glb, sidecar, colourOf, FIXTURES };
+  const RenderScene = { from, glb, sidecar, separate, colourOf, FIXTURES };
   if (node) module.exports = RenderScene;
   else root.RenderScene = RenderScene;
 })(this);

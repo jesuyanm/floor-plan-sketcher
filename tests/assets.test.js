@@ -34,10 +34,23 @@ test('the distributable copy holds only verified assets', () => {
   assert.ok(bad.size > 0);
   assert.deepStrictEqual(copy.filter((f) => bad.has(f)), []);
   assert.deepStrictEqual(copy.filter((f) => /^(models\/(crowd|furniture)|tools|worker|tests|audit)\//.test(f)), []);
-  assert.deepStrictEqual(lists['models/crowd/index.json'], []);
+  assert.ok(lists['models/crowd/index.json'].length && lists['models/crowd/index.json'].every((e) => e.missing));
   const Plants = require('../js/plants.js'); // those entries carry a name and a size for our own drawing, no downloaded file
-  assert.deepStrictEqual(lists['models/furniture/index.json'].filter((e) => !Plants.has(`furn-${e.id}`)), []);
+  assert.deepStrictEqual(lists['models/furniture/index.json'].filter((e) => !Plants.has(`furn-${e.id}`) && !e.missing), []);
   assert.ok(copy.includes('index.html') && copy.some((f) => f.startsWith('models/scopia/')));
+});
+
+test('a model left out keeps its id and size, as a box', async () => {
+  const { lists } = Dist.plan(manifest);
+  const entry = lists['models/furniture/index.json'].find((e) => e.missing);
+  const Models = require('../js/models.js'), real = global.fetch;
+  global.fetch = async (url) => { assert.ok(!url.endsWith('.bin'), `asked for ${url}`); return { ok: true, json: async () => lists['models/furniture/index.json'] }; };
+  try {
+    const box = await Models.ensure(`furn-${entry.id}`);
+    assert.strictEqual(box.id, `furn-${entry.id}`);
+    assert.deepStrictEqual(box.dims, { w: entry.w, h: entry.h, d: entry.d });
+    assert.strictEqual(box.pos.length / 9, 12);
+  } finally { global.fetch = real; }
 });
 
 test('a saved plan is told which models the copy leaves out', () => {

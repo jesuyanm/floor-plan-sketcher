@@ -118,3 +118,16 @@ test('the glTF holds every triangle, with standard headers', () => {
   assert.strictEqual(json.materials.length, scene.materials.length);
   assert.strictEqual(new Set(scene.materials.map((m) => m.name)).size, scene.materials.length);
 });
+
+test('faces lying on one another are stood apart, faces side by side are left alone', () => {
+  const square = [0, 0, 0, 0, 0, 1, 1, 0, 1], other = [0, 0, 0, 1, 0, 1, 1, 0, 0]; // two halves of one square
+  const tidy = { positions: [...square, ...other] };
+  assert.strictEqual(RenderScene.separate([tidy]), 0);
+  const stacked = { positions: [...square] }, twin = { positions: [...square] }, turned = { positions: [0, 0, 0, 1, 0, 1, 0, 0, 1] };
+  assert.strictEqual(RenderScene.separate([stacked, twin, turned]), 2);
+  assert.strictEqual(new Set([stacked, twin, turned].map((g) => g.positions[1].toFixed(5))).size, 3, 'three heights');
+  assert.ok([stacked, twin, turned].every((g) => Math.abs(g.positions[1]) < 0.001), 'by under a millimetre');
+  const { scene } = make();
+  const copy = scene.meshes.filter((g) => !scene.materials[g.material].cutout).map((g) => ({ positions: Array.from(g.positions) }));
+  assert.ok(RenderScene.separate(copy) < 5, 'the exported house has none left');
+});

@@ -23,7 +23,9 @@ const [planFile, seconds = '0'] = process.argv.slice(2);
   await page.addScriptTag({ url: 'js/materials.js' });
   await page.addScriptTag({ url: 'js/renderscene.js' });
   await page.exposeFunction('__save', (name, base64) => fs.writeFileSync(path.join(OUT, name), Buffer.from(base64, 'base64')));
-  const lines = await page.evaluate(async ({ s, limit }) => {
+  const chip = await browser.chip(page, 'webgl');
+  console.log('chip', chip);
+  const lines = await page.evaluate(async ({ s, limit, gpu, chip }) => {
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     const floors = s.floors.map((f) => (f.id === s.floor ? { ...f, elements: s.elements } : f))
       .map((f) => ({ ...f, elements: (f.elements || []).filter((e) => e.item !== 'Toddler').map((e) => (e.type === 'room' && e.ceiling === 'none' ? { ...e, ceiling: undefined } : e)) }));
@@ -87,12 +89,12 @@ const [planFile, seconds = '0'] = process.argv.slice(2);
         });
         await window.__save(`${name}-current-${gpu}.png`, picture.toDataURL('image/png').split(',')[1]);
         tracer.stop();
-        await window.__save(`${name}-current-${gpu}.json`, await base64(JSON.stringify({ engine: 'current tracer', setup: marks.built, first: marks.first, ...done })));
+        await window.__save(`${name}-current-${gpu}.json`, await base64(JSON.stringify({ engine: 'current tracer', gpu, chip, setup: marks.built, first: marks.first, ...done })));
         lines.push(`${name} current tracer: setup ${marks.built.toFixed(1)} s, ${done.samples} samples in ${Math.round(done.seconds)} s ${done.wrong || ''}`);
       }
     }
     return lines;
-  }, { s: plan, limit: Number(seconds) });
+  }, { s: plan, limit: Number(seconds), gpu, chip });
   clearInterval(watch);
   console.log(lines.join('\n'));
   if (gpu === 'nvidia') console.log('graphics memory', Math.max(0, peak - before), 'MB');

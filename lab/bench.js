@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const serve = require('./serve.js'), browser = require('./browser.js');
 const OUT = path.join(__dirname, 'out');
-const opt = { engines: 'webgl,webgpu', views: 'kitchen,outside', gpu: 'nvidia', seconds: '120' };
+const opt = { repeat: '', engines: 'webgl,webgpu', views: 'kitchen,outside', gpu: 'nvidia', seconds: '120' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].slice(2)] = process.argv[i + 1];
 const cardMemory = () => { try { return Number(execFileSync('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits']).toString().trim()); } catch { return null; } };
 
@@ -23,6 +23,7 @@ const cardMemory = () => { try { return Number(execFileSync('nvidia-smi', ['--qu
         await page.goto(`${server.url}lab/scene.html?engine=${engine}&view=${view}`);
         await page.waitForFunction(() => window.state && (window.state.ready || window.state.error), null, { timeout: 600000, polling: 500 });
         const started = Date.now();
+        result.chip = await browser.chip(page, engine === 'webgpu' ? 'webgpu' : 'webgl');
         for (const mark of [Number(opt.seconds) / 4, Number(opt.seconds)]) {
           while ((Date.now() - started) / 1000 < mark) {
             await page.waitForTimeout(2000);
