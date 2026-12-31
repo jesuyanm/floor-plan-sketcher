@@ -1,0 +1,117 @@
+/* The materials a part can be given. Each has a permanent id that saved designs keep, so never change or reuse one;
+   the name, and the numbers, may be improved. Every renderer takes its values from here, and nothing is guessed
+   from the colour.
+
+   A name claims a species or a stone only where the photograph behind it really is that: the oak is Poly Haven's
+   oak veneer, so other colours of it are "-stained oak"; the veined stones are pictures of marble used for quartz-like
+   and marble-like worktops, so they are "-effect". Numbers: `rough` 0 mirror to 1 chalk, `metal` 0 or 1, `tile` the
+   metres one copy of the picture covers (from assets/pbr, see materials.js), `colour` what it averages to the eye. */
+(function (root) {
+  'use strict';
+
+  const list = [], known = new Map();
+  /* `kind` is how the live view and the classic renderer draw it (Mesh3D.MATERIAL). */
+  function add(id, name, category, colour, kind, physical) {
+    const entry = Object.freeze({ id, name, category, colour, kind, texture: null, rough: 0.6, metal: 0, bevel: 0.0025, bump: 1, grain: false, sheen: 0, ...physical });
+    list.push(entry);
+    known.set(id, entry);
+  }
+  const each = (rows, fn) => rows.split(';').map((row) => row.trim()).filter(Boolean).forEach((row) => fn(...row.split('|').map((cell) => cell.trim())));
+
+  /* ---------- wood: one real oak veneer, natural and stained, in two sheens ---------- */
+  const SHEEN = [['matte', 'Matte', 0.55], ['satin', 'Satin', 0.32]];
+  each(`natural     | Oak — Natural                 | #c6a57c;
+        whitewashed | Oak — Whitewashed             | #ddd0bb;
+        bleached    | Oak — Bleached                | #d9c4a0;
+        light       | Oak — Light Stain             | #d0b184;
+        honey       | Honey-Stained Oak             | #b8894f;
+        chestnut    | Chestnut-Stained Oak          | #94603c;
+        walnut      | Walnut-Stained Oak            | #75533a;
+        darkwalnut  | Dark Walnut-Stained Oak       | #5e4431;
+        espresso    | Espresso-Stained Oak          | #46342a;
+        smoked      | Smoked-Grey Oak               | #8b7f72;
+        ebonised    | Ebonised Oak                  | #2f2a27`, (key, name, colour) => {
+    for (const [sheen, label, rough] of SHEEN) add(`wood.oak.${key}.${sheen}`, `${name} — ${label}`, 'Wood', colour, 'grain', { texture: 'veneer', rough, grain: true, bump: 0.6, bevel: 0.0022 });
+  });
+
+  /* ---------- paint: smooth, told apart by colour and sheen ---------- */
+  const PAINT = [['matte', 'Matte', 0.85], ['satin', 'Satin', 0.42], ['gloss', 'Gloss', 0.14]];
+  each(`white    | White          | #f4f2ec;
+        ivory    | Ivory          | #f0eadd;
+        cream    | Cream          | #e8dcc2;
+        greige   | Greige         | #cfc6b6;
+        taupe    | Taupe          | #a8998a;
+        mushroom | Mushroom       | #b3a597;
+        sage     | Sage Green     | #9fa88f;
+        olive    | Olive Green    | #74744f;
+        forest   | Forest Green   | #2f4a39;
+        navy     | Navy Blue      | #27374d;
+        slate    | Slate Blue     | #5d7085;
+        mist     | Mist Blue      | #b7c4cb;
+        blush    | Blush Pink     | #d9b4a6;
+        terra    | Terracotta     | #b36a4a;
+        charcoal | Charcoal       | #474644;
+        black    | Black          | #232221`, (key, name, colour) => {
+    for (const [sheen, label, rough] of PAINT) add(`paint.${key}.${sheen}`, `${name} Paint — ${label}`, 'Paint', colour, rough < 0.2 ? 'gloss' : 'plain', { rough });
+  });
+
+  /* ---------- metals: the colour is what the metal reflects ---------- */
+  each(`chrome            | Polished Chrome        | #dfe1e2 | 0.05;
+        stainless.brushed | Brushed Stainless      | #c4c5c3 | 0.34;
+        nickel.brushed    | Brushed Nickel         | #c2bcb0 | 0.36;
+        nickel.polished   | Polished Nickel        | #d3ccc0 | 0.07;
+        brass.satin       | Satin Brass            | #c8a865 | 0.34;
+        brass.polished    | Polished Brass         | #d8b670 | 0.08;
+        brass.antique     | Antique Brass          | #9a7d4c | 0.42;
+        champagne         | Champagne Bronze       | #c3a983 | 0.3;
+        bronze.oil        | Oil-Rubbed Bronze      | #4d3b2e | 0.45;
+        copper.polished   | Polished Copper        | #d99a7b | 0.1;
+        black.matte       | Matte Black Steel      | #2a2a2b | 0.55;
+        gunmetal          | Gunmetal               | #5c5d60 | 0.3`, (key, name, colour, rough) => add(`metal.${key}`, name, 'Metal', colour, 'metal', { rough: +rough, metal: 1, bevel: 0.002 }));
+
+  /* ---------- cloth: one woven photograph, dyed; smooth leather ---------- */
+  each(`ivory     | Ivory     | #e9e2d2;
+        oatmeal   | Oatmeal   | #cdbfa6;
+        sand      | Sand      | #c3a888;
+        lightgrey | Light Grey| #bcbab5;
+        grey      | Grey      | #8b8984;
+        charcoal  | Charcoal  | #4b4a48;
+        sage      | Sage      | #98a389;
+        olive     | Olive     | #6f7050;
+        navy      | Navy      | #2d3b52;
+        denim     | Denim Blue| #5a7393;
+        rust      | Rust      | #9d5537;
+        mustard   | Mustard   | #b98f3e;
+        blush     | Blush     | #d3aa9c`, (key, name, colour) => add(`fabric.weave.${key}`, `Woven Fabric — ${name}`, 'Fabric', colour, 'weave', { texture: 'fabric', rough: 0.92, sheen: 0.12, bevel: 0.006 }));
+  each(`cognac | Cognac  | #9a5b32;
+        tan    | Tan     | #b4875b;
+        chocolate | Chocolate | #4f3528;
+        black  | Black   | #232020;
+        stone  | Stone   | #bdb3a4;
+        oxblood| Oxblood | #5a2a26`, (key, name, colour) => add(`leather.${key}`, `Leather — ${name}`, 'Leather', colour, 'leather', { rough: 0.45, bevel: 0.006 }));
+
+  /* ---------- stone and hard surfaces ---------- */
+  const STONE = [['polished', 'Polished', 0.08], ['honed', 'Honed', 0.38]];
+  for (const [finish, label, rough] of STONE) {
+    add(`stone.marble-effect.white.${finish}`, `White Marble-Effect — ${label}`, 'Stone', '#e4e1da', 'veined', { texture: 'quartz', rough, bevel: 0.003 });
+    add(`stone.marble-effect.warm.${finish}`, `Warm White Marble-Effect — ${label}`, 'Stone', '#e3dac9', 'veined', { texture: 'quartz', rough, bevel: 0.003 });
+    add(`stone.marble-effect.grey.${finish}`, `Grey Marble-Effect — ${label}`, 'Stone', '#a9a9ab', 'veined', { texture: 'marble', rough, bevel: 0.003 });
+    add(`stone.marble-effect.black.${finish}`, `Black Marble-Effect — ${label}`, 'Stone', '#35363a', 'veined', { texture: 'marble', rough, bevel: 0.003 });
+  }
+  add('stone.concrete.light', 'Light Concrete', 'Stone', '#c3c1bc', 'slab', { texture: 'concrete', rough: 0.8, bump: 0.5 });
+  add('stone.concrete.mid', 'Grey Concrete', 'Stone', '#96948f', 'slab', { texture: 'concrete', rough: 0.8, bump: 0.5 });
+  add('stone.concrete.dark', 'Charcoal Concrete', 'Stone', '#56554f', 'slab', { texture: 'concrete', rough: 0.75, bump: 0.5 });
+
+  each(`white | White | #f2f1ec; cream | Cream | #e6dcc4; green | Deep Green | #2e4d40; blue | Ink Blue | #2b3e57; black | Black | #1f1f20`, (key, name, colour) => add(`ceramic.glazed.${key}`, `Glazed Ceramic — ${name}`, 'Ceramic', colour, 'gloss', { rough: 0.07, bevel: 0.003 }));
+  each(`white | White | #efede7; sand | Sand | #d8c9ae; clay | Clay | #b8856a`, (key, name, colour) => add(`plaster.${key}`, `Textured Plaster — ${name}`, 'Plaster', colour, 'plaster', { texture: 'plaster', rough: 0.88, bump: 0.35 }));
+
+  const get = (id) => known.get(id) || null;
+  /* a number for the geometry to carry; 0 is none. Worked out afresh each visit, so it is never saved */
+  const code = (id) => list.indexOf(known.get(id)) + 1;
+  const byCode = (n) => list[n - 1] || null;
+  const categories = () => [...new Set(list.map((e) => e.category))];
+
+  const MatLib = { list, get, code, byCode, categories };
+  if (typeof module !== 'undefined' && module.exports) module.exports = MatLib;
+  else root.MatLib = MatLib;
+})(this);

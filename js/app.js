@@ -2067,10 +2067,12 @@
         const finish = control('select', { disabled: gone });
         finish.setAttribute('aria-label', `Material of ${piece.name}`);
         for (const [value, label] of P.MATERIALS) finish.append(control('option', { value, textContent: label, selected: value === (now.mat || '') }));
-        finish.addEventListener('change', () => updateSelected((e) => P.patch(e, piece.id, { mat: finish.value })));
-        const plain = control('button', { type: 'button', textContent: 'Colour as drawn', hidden: !now.fill || gone });
-        plain.addEventListener('click', () => updateSelected((e) => P.patch(e, piece.id, { fill: '' })));
-        row.append(name, toggle, colour, finish, plain);
+        finish.addEventListener('change', () => updateSelected((e) => P.patch(e, piece.id, { mat: finish.value, lib: '' })));
+        const plain = control('button', { type: 'button', textContent: 'Colour as drawn', hidden: !(now.fill || now.lib) || gone });
+        plain.addEventListener('click', () => updateSelected((e) => P.patch(e, piece.id, { fill: '', lib: '', ...(now.lib ? { mat: '' } : {}) })));
+        const from = libraryButton(piece.id, piece.name, now);
+        from.disabled = gone;
+        row.append(name, toggle, colour, finish, from, plain);
         return row;
       }));
       $('sel-parts-reset').hidden = !P.changed(el);
@@ -3467,6 +3469,16 @@
     refreshInspector();
     say('Corners squared to 90°. Undo puts them back.');
   });
+  /* One part's material from the library. The colour and the kind are kept beside it, so a copy of the app
+     without that entry still draws the part much the same. */
+  function libraryButton(key, name, now) {
+    const entry = now.lib && window.MatLib.get(now.lib);
+    const b = control('button', { type: 'button', className: 'mat-open', textContent: entry ? entry.name : 'Choose from library…' });
+    b.setAttribute('aria-label', `Library material of ${name}${entry ? `: ${entry.name}` : ''}`);
+    b.addEventListener('click', () => window.MatPick.open({ current: now.lib, title: `Material: ${name}`,
+      onPick: (chosen) => updateSelected((e) => P.patch(e, key, { lib: chosen.id, fill: chosen.colour, mat: chosen.kind })) }));
+    return b;
+  }
   /* Every colour a piece of furniture is drawn in, each with its own picker and material. */
   function refreshColourAreas(el) {
     const own = el && M.BOXED.includes(el.type) && !window.Stairs.is(el) && !(el.style === 'model');
@@ -3483,10 +3495,10 @@
       const finish = control('select', {});
       finish.setAttribute('aria-label', `Material of ${area.name}`);
       for (const [value, label] of P.MATERIALS) finish.append(control('option', { value, textContent: label, selected: value === (now.mat || '') }));
-      finish.addEventListener('change', () => updateSelected((e) => P.patch(e, area.key, { mat: finish.value })));
-      const plain = control('button', { type: 'button', textContent: 'Put this colour back', hidden: !now.fill && !now.mat });
-      plain.addEventListener('click', () => updateSelected((e) => P.patch(e, area.key, { fill: '', mat: '' })));
-      row.append(colour, control('span', { textContent: area.name }), finish, plain);
+      finish.addEventListener('change', () => updateSelected((e) => P.patch(e, area.key, { mat: finish.value, lib: '' })));
+      const plain = control('button', { type: 'button', textContent: 'Put this colour back', hidden: !now.fill && !now.mat && !now.lib });
+      plain.addEventListener('click', () => updateSelected((e) => P.patch(e, area.key, { fill: '', mat: '', lib: '' })));
+      row.append(colour, control('span', { textContent: area.name }), finish, libraryButton(area.key, area.name, now), plain);
       return row;
     }));
   }

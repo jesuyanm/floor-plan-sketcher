@@ -10,7 +10,7 @@
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
     void main() {
       float solid = colour.a >= 1.0 ? 1.0 : 0.0;
-      stuff = solid > 0.5 ? floor(colour.a - 0.5) : 0.0;
+      stuff = solid > 0.5 ? mod(floor(colour.a - 0.5), 128.0) : 0.0; // above 128 is for other renderers
       float alpha = solid > 0.5 ? 1.0 : colour.a;
       albedo = colour.rgb;
       shade = plain > 0.5 ? paint : vec4(colour.rgb, alpha);
@@ -25,7 +25,7 @@
     uniform mat4 lightCamera;
     varying vec3 cut; // where on the foliage picture, for a leaf card
     void main() {
-      float kind = colour.a >= 1.0 ? floor(colour.a - 0.5) : 0.0;
+      float kind = colour.a >= 1.0 ? mod(floor(colour.a - 0.5), 128.0) : 0.0;
       cut = vec3(normal.xy, abs(kind - 106.0) < 0.5 ? 1.0 : 0.0);
       gl_Position = lightCamera * vec4(position, 1.0) + vec4(colour.rgb * 0.0, 0.0);
     }`;

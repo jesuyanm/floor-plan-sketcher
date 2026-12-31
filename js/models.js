@@ -762,7 +762,7 @@
     const lumOf = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b + 1;
     const keep = [];
     for (let t = 0; t < n; t++) if (!want[of[t]].off) keep.push(t);
-    const pos = new Float32Array(keep.length * 9), col = new Uint8Array(keep.length * 3), mats = keep.length && want.some((w) => w.mat) ? new Array(keep.length) : null;
+    const pos = new Float32Array(keep.length * 9), col = new Uint8Array(keep.length * 3), mats = keep.length && want.some((w) => w.mat || w.lib) ? new Array(keep.length) : null;
     keep.forEach((t, i) => {
       pos.set(model.pos.subarray(t * 9, t * 9 + 9), i * 9);
       const g = of[t], f = fill[g], r = model.col[t * 3], gr = model.col[t * 3 + 1], b = model.col[t * 3 + 2];
@@ -770,7 +770,7 @@
         const k = Math.max(0.55, Math.min(1.5, lumOf(r, gr, b) / lumOf(...list[g].rgb)));
         col[i * 3] = Math.min(255, f[0] * k); col[i * 3 + 1] = Math.min(255, f[1] * k); col[i * 3 + 2] = Math.min(255, f[2] * k);
       } else { col[i * 3] = r; col[i * 3 + 1] = gr; col[i * 3 + 2] = b; }
-      if (mats) mats[i] = want[g].mat || '';
+      if (mats) mats[i] = want[g].lib ? `lib:${want[g].lib}` : want[g].mat || '';
     });
     const anyOff = keep.length < n;
     const copy = { ...model, id: `${model.id}~${(++dressedCount).toString(36)}`, pos, col, mats, edges: anyOff ? featureEdges(pos, model.dims) : model.edges };

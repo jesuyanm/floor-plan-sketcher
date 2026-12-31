@@ -4,6 +4,7 @@
    a photographed texture is only tinted toward them. */
 (function (root) {
   'use strict';
+  const Lib = typeof module !== 'undefined' && module.exports ? require('./matlib.js') : root.MatLib;
 
   /* texture sets (assets/pbr). `tint.jpg` in each is the photograph made neutral, `mean` how bright it is on average
      (linear light; tools/make_surfaces.py): a chosen colour divided by it comes out as that colour. `tile` is the
@@ -46,9 +47,19 @@
   const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   const parts = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
-  /* One surface: `stuff` is the view's material number, `metal` the tracer's kind, `colour` its 0..1 red, green, blue. */
-  function describe(stuff, metal, colour) {
-    const chosen = hex(colour);
+  /* One surface: `stuff` is the view's material number, `metal` the tracer's kind, `colour` its 0..1 red, green, blue,
+     `picked` the number of the library material chosen for it, if one was. */
+  function describe(stuff, metal, colour, picked = 0) {
+    const chosen = hex(colour), entry = picked && Lib.byCode(picked);
+    if (entry) { // everything is as the library says; only the colour is the design's
+      const set = entry.texture && TEXTURES[entry.texture];
+      let factor = colour.map(linear);
+      if (set) factor = factor.map((v) => Math.min(1, v / set.mean));
+      return {
+        name: entry.id, colour: chosen, factor, texture: entry.texture, tile: set ? set.tile : 1, turn: 0, roughness: entry.rough, metalness: entry.metal,
+        bevel: entry.bevel, bump: entry.bump, grain: entry.grain, sheen: entry.sheen, ior: 1.5, transmission: 0, thin: false, cutout: false, emission: 0,
+      };
+    }
     let [name, texture, roughness, metalness = 0, extra = {}] = KINDS[stuff] || ['unknown', null, 0.7];
     if (metal === GLASS) [name, texture, roughness, metalness, extra] = ['glass', null, 0.02, 0, { glass: true }];
     else if (METALS[metal]) { [name, roughness, metalness] = METALS[metal]; texture = null; }

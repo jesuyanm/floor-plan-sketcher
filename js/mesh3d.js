@@ -10,6 +10,7 @@
   const R = node ? require('./redrawn.js') : root.Redrawn;
   const F = node ? require('./fixtures3d.js') : root.Fixtures3D;
   const P = node ? require('./parts.js') : root.Parts;
+  const Lib = node ? require('./matlib.js') : root.MatLib;
   const St = node ? require('./stairs.js') : root.Stairs;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Walk = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.Walk;
@@ -54,7 +55,15 @@
   }
   // the ground, roofs and walls outdoors, each with a texture of its own
   Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40, bark: 41, card: 42, window: 43, plaster: 44, flame: 45 });
-  const matId = (hex, name) => MATERIAL[name || matName(hex) || cutOfWood(hex) || 'plain'] || 0;
+  /* A material chosen from the library travels as 'lib:<id>': the number holds how to draw it, and above that
+     (in 128s, leaving room for the outdoor mark) which entry it is, for renderers that know more about it. */
+  const matId = (hex, name) => {
+    if (name && name.startsWith('lib:')) {
+      const id = name.slice(4), entry = Lib.get(id);
+      return entry ? (MATERIAL[entry.kind] || 0) + 128 * Lib.code(id) : matId(hex);
+    }
+    return MATERIAL[name || matName(hex) || cutOfWood(hex) || 'plain'] || 0;
+  };
 
   /* ---------- the colour areas of a piece ---------- */
   /* Every colour a piece is drawn in is one of its areas: its frame, its cushions, its legs, its handles. A drawing
@@ -216,7 +225,7 @@
       if (!own) return [colour, mat];
       const fill = /^#[0-9a-f]{6}$/i.test(own.fill) ? tint(own.fill, light(hex) / (light(area.base) || 1)) : null;
       // a new colour keeps what the surface was made of
-      return [fill || colour, own.mat || mat || matName(hex)];
+      return [fill || colour, own.lib && Lib.get(own.lib) ? `lib:${own.lib}` : own.mat || mat || matName(hex)];
     }
     /* The part of a flat shape on one side of a level or upright line: `at` reads the measure off a point. */
     const cut = (points, at, limit, keep) => {

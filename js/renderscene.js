@@ -238,16 +238,16 @@
      `under` are the under-cabinet strips, which the view does not draw; `shot.clear` is its glass. */
   function from(shot, { under = [], width = 1920, height = 1080, exposure = 1, hdri = null, reach = 200, ground = null } = {}) {
     const see = seeThrough(shot.clear || []);
-    const { tri, rest, count } = Ray.gather([...shot.lists, see.glass], shot.eye, reach, true);
+    const { tri, rest, lib, count } = Ray.gather([...shot.lists, see.glass], shot.eye, reach, true);
     const materials = [], known = new Map(), shades = new Map(), groups = [];
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     const lit = shadeSpots(shot.lamps || []);
     for (let n = 0; n < count; n++) {
       const t = n * 9, r = n * 13, packed = rest[r + 12], stuff = packed % 64, metal = Math.floor(packed / 128); // 64 marks what stands outdoors
       // one material for each kind of surface; its colour is a tint carried by the corners
-      const colour = `${rest[r + 9]}|${rest[r + 10]}|${rest[r + 11]}`, look = `${packed}|${colour}`;
+      const colour = `${rest[r + 9]}|${rest[r + 10]}|${rest[r + 11]}`, look = `${packed}|${lib[n]}|${colour}`;
       let shade = shades.get(look);
-      if (!shade) shades.set(look, (shade = Mat.describe(stuff, metal, [rest[r + 9], rest[r + 10], rest[r + 11]])));
+      if (!shade) shades.set(look, (shade = Mat.describe(stuff, metal, [rest[r + 9], rest[r + 10], rest[r + 11]], lib[n])));
       let at = known.get(shade.name);
       if (at === undefined) {
         at = materials.length;

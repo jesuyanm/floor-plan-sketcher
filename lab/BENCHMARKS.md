@@ -71,6 +71,7 @@ Ground floor of Floorplan A from eye height, midday, 1280 x 800 window, Chromium
 | Photo | RTX 4060 | 1920 x 912 | 128 | 47 to 49 s | 1.9 to 3.1 s |
 | Photo | Intel UHD | 1280 x 608 | 43 | 95 s | 1.8 s |
 | Photo, tall window (820 x 1180) | RTX 4060 | 1781 x 1920 | 121 | 81 s | 1.8 s |
+| Best | RTX 4060 | 2560 x 1216 | 640 | 374 s | 2.3 s |
 
 The width is chosen from the real picture: the widest is tried first and dropped if a few seconds show it cannot
 get enough samples in the time.

@@ -291,6 +291,18 @@
     <p class="note">With AI suggestions on, a small copy of the photo is sent to DeepSeek to name what is in it. Switch them off under Options to keep photos on this device. The size is a guess: check it before you rely on it.</p>
   </dialog>
 
+  <dialog id="matlib" class="sheet matlib" aria-labelledby="matlib-title">
+    <header>
+      <h2 id="matlib-title">Material</h2>
+      <button type="button" id="matlib-close">Close</button>
+    </header>
+    <input type="search" id="matlib-search" placeholder="Search: walnut, brass, linen…" aria-label="Search materials" autocomplete="off">
+    <div id="matlib-kinds" role="group" aria-label="Kind of material"></div>
+    <p id="matlib-count" role="status"></p>
+    <p id="matlib-none" hidden>Nothing matches. Try a shorter word, or another kind.</p>
+    <ul id="matlib-list"></ul>
+  </dialog>
+
   <dialog id="setup" class="sheet" aria-labelledby="setup-title">
     <form id="setup-form" autocomplete="off">
       <h2 id="setup-title">New project</h2>
@@ -1399,6 +1411,7 @@
   <script src="js/stairplan.js"></script>
   <script src="js/efficiency.js"></script>
   <script src="js/parts.js"></script>
+  <script src="js/matlib.js"></script>
   <script src="js/dining.js"></script>
   <script src="js/replica.js"></script>
   <script src="js/curtains.js"></script>
@@ -1441,6 +1454,7 @@
   <script src="js/raytrace.js"></script>
   <script src="js/materials.js"></script>
   <script src="js/renderscene.js"></script>
+  <script src="js/matpick.js"></script>
   <script src="js/studio.js"></script>
   <script src="js/photorender.js"></script>
   <script src="js/ai.js"></script>

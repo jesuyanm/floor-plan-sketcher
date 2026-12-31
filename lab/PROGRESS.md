@@ -32,11 +32,19 @@ Branch `render-lab`. Nothing here is published. Measurements are in `BENCHMARKS.
   `vendor/photo/` by `node tools/build_photo.js`): Draft / Photo / Best / Classic, size, progress bar, cancel,
   background blur, and the classic renderer where there is no WebGPU or the new one fails. Checked end to end on
   plain files by `node lab/photo_check.js <plan> [--gpu intel] [--time night] [--cancel 1] [--nogpu 1]`.
+- **Material library, first stage** (`js/matlib.js`, 120 entries; browser `js/matpick.js`): a part saves
+  `{lib: id}` beside its colour and kind; the id travels in the geometry's alpha (above 128) to every renderer,
+  so nothing is guessed from colour. Ids are permanent (`tests/matlib-ids.txt`). Checked by `lab/pick_check.js`.
+  Still to do: more photographed surfaces (species, stones, weaves; CC0 only), floors, walls and cabinet faces,
+  apply to every matching part, compare side by side.
+- Own drawings replace the restricted models in Floorplan A: counter stool, barrel chair, clothes rail (the
+  peace lily was already ours). The saved chair colour carries over. `lab/piece_shots.js` pictures them.
 - Clear glass no longer shadows the lamps and sky (it drew large round shadows on walls and curtain).
 
 ## Open
 
-- Photo renderer not tried on an iPad or a low-memory computer. "Best" quality not yet timed in the app.
+- Photo renderer not tried on an iPad or a low-memory computer. "Best" takes 6 min 14 s on the RTX 4060 (2560 x 1216).
 - The page pauses for about 2 s while the scene is built.
 - Denoiser softens fine wood and fabric texture.
-- Restricted 3D Warehouse models are still served by the public repository and live site.
+- Restricted 3D Warehouse models are still served by the public repository and live site (other pieces still use them).
+- A level shown alone has nothing under its stairwell, so the sky shows there in photos.

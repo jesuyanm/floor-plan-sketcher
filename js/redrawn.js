@@ -643,7 +643,72 @@
     }
   }
 
+  /* ---------- our own drawings of pieces whose downloaded models may not be passed on ---------- */
+  /* What a person chose for a part of the old model ('g0', 'g1' by area), as a colour and material for ours. */
+  const chosenPart = (el, id, colour, mat) => {
+    const own = (el.parts && el.parts[id]) || {};
+    return [/^#[0-9a-f]{6}$/i.test(own.fill) ? own.fill : colour, own.lib ? `lib:${own.lib}` : own.mat || mat];
+  };
+  /* A barrel chair: a curved back of upright padded channels round a deep seat, on a dark wood frame. */
+  function woodbarrel(k) {
+    const { el, hw, hd, rod, pad, plump } = k, tall = el.tall > 0 ? el.tall : 0.7, up = tall / 0.7;
+    const [cloth, weave] = chosenPart(el, 'g0', '#e0dbd3', 'weave'), [wood, grain] = chosenPart(el, 'g1', '#8a7560', 'grain');
+    const rx = hw - 0.045, ry = hd - 0.045, on = (t) => [Math.cos(t) * rx, Math.sin(t) * ry];
+    const from = (146 * Math.PI) / 180, to = (394 * Math.PI) / 180, n = 17, step = (to - from) / n; // open to the front, +y
+    for (let i = 0; i < n; i++) {
+      const t = from + step * (i + 0.5), [x, y] = on(t), a = on(t - step / 2), b = on(t + step / 2);
+      pad(x, y, Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.12, 0.082, 0.26 * up, tall, cloth, { r: 0.028, roll: 0.035, turn: Math.atan2(b[1] - a[1], b[0] - a[0]), mat: weave, ink: false });
+    }
+    pad(0, -0.005, hw * 1.72, hd * 1.7, 0.2 * up, 0.29 * up, cloth, { r: hw * 0.7, roll: 0.02, mat: weave });
+    plump(0, 0.035, hw * 1.62, hd * 1.62, 0.27 * up, 0.44 * up, cloth, { seed: 2, puff: 0.14 });
+    for (const t of [from, to]) { // the front posts run up to hold the ends of the back
+      const [x, y] = on(t);
+      rod([x * 1.02, y * 1.02 + 0.015, 0], [x, y, 0.56 * up], 0.02, 0.033, wood, { mat: grain, sides: 12 });
+    }
+    for (const t of [(232 * Math.PI) / 180, (308 * Math.PI) / 180]) {
+      const [x, y] = on(t);
+      rod([x * 1.03, y * 1.03, 0], [x * 0.94, y * 0.94, 0.24 * up], 0.018, 0.03, wood, { mat: grain, sides: 12 });
+    }
+  }
+  /* A counter stool: a padded saddle seat with a low curved back, on four splayed wooden legs and a footring. */
+  function counterstool(k) {
+    const { el, hw, hd, rod, pad, plump } = k, tall = el.tall > 0 ? el.tall : 0.85, up = tall / 0.85;
+    const [cloth, weave] = chosenPart(el, 'g0', '#b2a48f', 'weave'), [wood, grain] = chosenPart(el, 'g1', '#ad875a', 'grain');
+    const T = softAt(k), lx = hw * 0.62, ly = hd * 0.62, seat = 0.66 * up;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) rod([sx * (lx + 0.045), sy * (ly + 0.045), 0], [sx * lx, sy * ly, seat - 0.05], 0.014, 0.024, wood, { mat: grain, sides: 12 });
+    const at = 0.25 * up, grow = 1 - at / (seat - 0.05), ring = [];
+    for (let i = 0; i <= 24; i++) { const t = (i / 24) * Math.PI * 2; ring.push([Math.cos(t) * (lx + 0.045 * grow) * 1.34, Math.sin(t) * (ly + 0.045 * grow) * 1.34, at]); }
+    T.tube(ring, 0.009, '#bcb4a4', { sides: 8, steps: 48, mat: 'metal' });
+    pad(0, 0, hw * 1.55, hd * 1.55, seat - 0.065, seat - 0.035, wood, { r: hw * 0.45, roll: 0.012, mat: grain });
+    plump(0, 0.008, hw * 1.94, hd * 1.92, seat - 0.045, seat + 0.04, cloth, { seed: 4, puff: 0.1 });
+    const rx = hw - 0.045, ry = hd - 0.04, n = 11, from = (212 * Math.PI) / 180, step = ((328 - 212) * Math.PI) / 180 / n;
+    for (let i = 0; i < n; i++) {
+      const t = from + step * (i + 0.5), x = Math.cos(t) * rx, y = Math.sin(t) * ry;
+      const rise = Math.sin((Math.PI * (i + 0.5)) / n) ** 0.5; // highest in the middle, running down into the seat
+      pad(x, y, rx * step * 1.5, 0.05, seat - 0.01, seat + 0.02 + (tall - seat - 0.02) * rise, cloth, { r: 0.022, roll: 0.024, turn: Math.atan2(ry * Math.cos(t), -rx * Math.sin(t)), mat: weave, ink: false });
+    }
+  }
+  /* A closet rail full of clothes on hangers. */
+  function hangrail(k) {
+    const { el, hw, w, h, rod, hull } = k, tall = el.tall > 0 ? el.tall : 0.8, top = tall - 0.015;
+    const [dark] = chosenPart(el, 'g0', '#242426', ''), [pale] = chosenPart(el, 'g2', '#d4cec4', '');
+    const CLOTHES = [dark, dark, pale, dark, '#3d4350', dark, '#efebe2', '#4a4642', dark, '#77715f', pale, dark];
+    rod([-hw, 0, top], [hw, 0, top], 0.011, 0.011, '#c9c9c7', { mat: 'metal' });
+    for (const s of [-1, 1]) rod([s * (hw - 0.012), 0, top], [s * hw, 0, top], 0.028, 0.028, '#c9c9c7', { mat: 'metal' });
+    const n = Math.max(1, Math.floor((w - 0.08) / 0.085)), gap = (w - 0.08) / n, wide = Math.min(0.2, h / 2 - 0.015);
+    for (let i = 0; i < n; i++) {
+      const x = -hw + 0.04 + gap * (i + 0.5) + ((i * 7) % 3 - 1) * 0.008, colour = CLOTHES[(i * 5) % CLOTHES.length];
+      const neck = top - 0.055, shoulder = neck - 0.045, hem = Math.max(0.01, neck - tall * (0.62 + 0.34 * (((i * 13) % 10) / 10)));
+      rod([x, 0, top + 0.012], [x, 0, neck], 0.003, 0.003, '#1d1d1f', { ink: false, sides: 6 });
+      for (const s of [-1, 1]) rod([x, 0, neck], [x, s * wide, shoulder], 0.007, 0.006, '#1d1d1f', { ink: false, sides: 6 });
+      const half = 0.012 + ((i * 11) % 4) * 0.004;
+      // from the hem up to the shoulders, then sloping in to the neck
+      hull([x - half, -wide * 0.86, x + half, wide * 0.86], hem, [x - half, -wide, x + half, wide], shoulder - 0.012, colour, { mat: 'weave' });
+      hull([x - half, -wide, x + half, wide], shoulder - 0.012, [x - half * 0.7, -0.035, x + half * 0.7, 0.035], neck - 0.004, colour, { mat: 'weave' });
+    }
+  }
   const DRAW = {
+    woodbarrel, counterstool, hangrail,
     toilet, adatoilet, bidet, urinal, vesselbasin,
     partition,
     divider: (k) => partition({ ...k, el: { ...k.el, unit: { kind: 'barnx', wood: 'walnut' } } }),
@@ -1860,10 +1925,19 @@
   const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa', 'furn-rm_toilet_square': 'boxtoilet', 'furn-rm_curtain_sheer': 'curtain',
     'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed', 'real-p_stove': 'stove', // our own range, so its oven opens
     'furn-rm_chandelier_brass_branch_globes': 'branchglobes', // clear globes that can be seen through
+    // downloads that may not be passed on
+    'furn-rm_barrel_chair_cream_dark_wood': 'woodbarrel', 'furn-kit_islA_stool': 'counterstool', 'furn-rm_clothes_rail_hangers': 'hangrail',
     // the downloaded bunk and loft beds drew ragged
     'furn-rm_bunk_bed_oak_ladder': 'bunk', 'furn-rm_std_bunk_bed': 'bunk', 'furn-rm_loft_bed_oak_ladder': 'highsleeper',
     'furn-rm_bunk_bed_dark_wood_stairs': 'widebunk', 'furn-rm_bunk_set_tower_slide': 'towerbunk' };
-  const own = (el) => (el && el.style === 'model' && !Object.keys(el.parts || {}).some((k) => /^g\d$/.test(k)) ? OWN[el.model] || null : null);
+  /* these carry colours chosen for the old model's parts across to their own; taking a part away is not carried */
+  const TAKES_COLOURS = ['woodbarrel', 'counterstool', 'hangrail'];
+  function own(el) {
+    const name = el && el.style === 'model' ? OWN[el.model] : null;
+    if (!name) return null;
+    const changed = Object.entries(el.parts || {}).filter(([k]) => /^g\d$/.test(k)).map(([, v]) => v);
+    return !changed.length || (TAKES_COLOURS.includes(name) && !changed.some((v) => v.off)) ? name : null;
+  }
 
   const Redrawn = { detail, own, made, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
   if (typeof module !== 'undefined' && module.exports) module.exports = Redrawn;

@@ -901,3 +901,22 @@ div.palette .dropper svg { width: 18px; height: 18px; fill: none; stroke: curren
   #assist-open span, #draft span { display: none; }
 }
 .assist-item { gap: 8px; min-height: 36px; }
+
+/* The material browser. */
+.sheet.matlib { width: min(720px, calc(100% - 24px)); height: min(720px, calc(100dvh - 24px)); }
+.sheet.matlib[open] { display: flex; flex-direction: column; gap: 8px; }
+.matlib header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.matlib header h2 { margin: 0; }
+.matlib header button, #matlib-kinds button { min-height: 40px; }
+.matlib input[type="search"] { min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: var(--radius); }
+#matlib-kinds { display: flex; gap: 6px; overflow-x: auto; flex: none; padding-bottom: 2px; }
+#matlib-kinds button { flex: none; }
+#matlib-kinds button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+#matlib-count, #matlib-none { margin: 0; color: var(--muted); font-size: 13px; }
+.sheet #matlib-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; align-content: start; }
+.sheet #matlib-list li { display: block; position: relative; margin: 0; }
+.matlib .mat-use { display: flex; flex-direction: column; gap: 6px; width: 100%; height: 100%; padding: 6px; text-align: left; font-size: 13px; line-height: 1.3; }
+.matlib .mat-use canvas { width: 100%; aspect-ratio: 1; height: auto; border-radius: 4px; }
+.matlib .mat-use[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.matlib .mat-fav { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; background: rgb(255 255 255 / 0.9); font-size: 18px; line-height: 1; }
+.piece .mat-open { grid-column: 1 / -1; text-align: left; }

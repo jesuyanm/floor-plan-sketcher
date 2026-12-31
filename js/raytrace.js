@@ -108,13 +108,13 @@
   function gather(lists, eye, reach = 45, leaves = false) {
     let most = 0;
     for (const v of lists) most += v.length / 30;
-    const tri = new Float32Array(most * 9), rest = new Float32Array(most * 13);
+    const tri = new Float32Array(most * 9), rest = new Float32Array(most * 13), lib = new Uint16Array(most);
     let n = 0;
     for (const v of lists) {
       for (let i = 0; i + 29 < v.length; i += 30) {
         const a = v[i + 9], glass = a < 0.999;
         if (glass && a > 0.9) continue;
-        const stuff = glass ? 0 : Math.floor(a - 0.5);
+        const whole = glass ? 0 : Math.floor(a - 0.5), stuff = whole % 128, chosen = Math.floor(whole / 128); // a library material
         const leaf = stuff % 64 === LEAF;
         if (leaf && !leaves) continue;
         // how near any part of it comes: a long lawn strip passes close by with all its corners far off
@@ -124,11 +124,12 @@
           for (let k = 0; k < 3; k++) { tri[n * 9 + c * 3 + k] = v[i + c * 10 + k]; rest[n * 13 + c * 3 + k] = v[i + c * 10 + 3 + k]; }
         }
         const r = v[i + 6], g = v[i + 7], b = v[i + 8];
-        rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : leaf ? 0 : kindOf(r, g, b));
+        rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : leaf || chosen ? 0 : kindOf(r, g, b)); // a chosen material is not guessed from its colour
+        lib[n] = chosen;
         n++;
       }
     }
-    return { tri: tri.subarray(0, n * 9), rest: rest.subarray(0, n * 13), count: n };
+    return { tri: tri.subarray(0, n * 9), rest: rest.subarray(0, n * 13), lib: lib.subarray(0, n), count: n };
   }
 
   /* The window panes daylight comes through, so the tracer can aim at them: the biggest upright pieces of glass
