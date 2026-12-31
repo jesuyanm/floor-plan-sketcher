@@ -372,8 +372,10 @@
     };
     const ghost = (draw) => { ctx.save(); ctx.setLineDash([line * 4, line * 3]); draw(); ctx.restore(); }; // where a piece was taken away
 
+    // a downloaded model that we draw ourselves is shown on the plan as our drawing, as it is in 3D
+    const imported = el.style === 'model' && !(root.Redrawn && root.Redrawn.own(el));
     // in colour, furniture is drawn as a lit, textured picture of the real piece seen from above
-    if (COLOUR && overheadOf && !ctx.beginGroup && el.style !== 'model' && el.type !== 'column' && !(el.lift >= 1.2 && HUNG.includes(el.style)) && !M.isGround(el)) {
+    if (COLOUR && overheadOf && !ctx.beginGroup && !imported && el.type !== 'column' && !(el.lift >= 1.2 && HUNG.includes(el.style)) && !M.isGround(el)) {
       const picture = overheadOf(el);
       if (picture) {
         ctx.save();
@@ -385,7 +387,7 @@
       }
     }
 
-    if (el.style === 'model') { // an imported model, seen from above
+    if (imported) { // an imported model, seen from above
       const model = root.Models && root.Models.get(el.model);
       const picture = model && !ctx.beginGroup ? root.Models.topView(root.Models.dressed ? root.Models.dressed(model, el.parts) : model, COLOUR) : null;
       if (picture) ctx.drawImage(picture, x, y, w, h);

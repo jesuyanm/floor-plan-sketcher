@@ -28,6 +28,16 @@ test('each own drawing fills its catalogue size, stands on the floor and keeps t
   assert.ok(seen >= 15);
 });
 
+test('the beds we draw over downloaded models take usual frame sizes', () => {
+  global.window = global.window || {};
+  const Library = require('../js/library.js');
+  for (const [name, wide, long] of [['Double bed', 54, 75], ['Queen bed', 60, 80], ['King bed', 76, 80], ['California king bed', 72, 84]]) {
+    const bed = Library.make(Library.ITEMS.find((i) => i.name === name), { x: 0, y: 0 });
+    assert.ok(bed.w / 0.0254 >= wide - 1 && bed.w / 0.0254 <= wide + 4, `${name}: ${Math.round(bed.w / 0.0254)} in wide`);
+    assert.ok(bed.h / 0.0254 >= long - 1 && bed.h / 0.0254 <= long + 4, `${name}: ${Math.round(bed.h / 0.0254)} in long`);
+  }
+});
+
 test('a bunk bed is drawn to the height the plan gives it, typed or from the catalogue', () => {
   for (const [model, name] of Object.entries(Redrawn.OWN).filter(([, n]) => /bunk|sleeper/.test(n))) {
     const m = listed(model);

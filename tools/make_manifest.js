@@ -66,6 +66,7 @@ function build() {
     models.push({ key: `${pack}/${id}`, slug: `${pack === 'furniture' ? 'furn' : pack}-${id}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') });
   }
   models.sort((a, b) => b.slug.length - a.slug.length);
+  const replaced = new Set(Object.keys(require('../js/redrawn.js').OWN).map((id) => id.toLowerCase().replace(/[^a-z0-9]+/g, '-')));
   const sets = read('assets/pbr/sets.json');
   for (const file of files) {
     const [top, second, third] = file.split('/');
@@ -78,8 +79,10 @@ function build() {
     if (top === 'models' && second === 'thumbs') { // a picture of a model may be passed on only if the model may
       const stem = third.replace(/-(3d|top)\.webp$/, '');
       const of = models.find((m) => stem.endsWith(`-${m.slug}`));
-      const facts = of ? entries.get(of.key) : { ...UNKNOWN, evidence: 'no matching model' };
-      add(`thumbs/${stem}`, 'picture', file, { source: of ? `drawn from ${of.key}` : facts.source, author: facts.author, licence: facts.licence,
+      // a model we replace with our own drawing is pictured from the drawing, so that picture is ours
+      const ours = of && replaced.has(of.slug);
+      const facts = ours ? { ...OURS, source: 'drawn by the app (js/redrawn.js)' } : of ? entries.get(of.key) : { ...UNKNOWN, evidence: 'no matching model' };
+      add(`thumbs/${stem}`, 'picture', file, { source: of && !ours ? `drawn from ${of.key}` : facts.source, author: facts.author, licence: facts.licence,
         attribution: facts.attribution, redistribution: facts.redistribution, status: facts.status, evidence: 'tools/make_thumbs.js' });
     } else if (top === 'textures') {
       const name = second.replace(/\.webp$/, ''), photo = PHOTOS[name];

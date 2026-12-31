@@ -890,6 +890,34 @@
       }
       pillow(0, -hd + 0.24, 0.51, 2 * x - 0.14, 0.24, 0.09, '#8f9b80', { lean: -0.05, seed: 2 });
     },
+    /* An oval dining table on two turned pedestals. */
+    ovaltable(k) {
+      const { el, hw, hd, C } = k, T = softAt(k), wood = C.wood, dark = C.darkwood;
+      const top = el.tall > 0 ? el.tall : 0.75, sy = hd / hw;
+      T.lathe([[hw - 0.035, top - 0.055], [hw - 0.008, top - 0.04], [hw, top - 0.02], [hw - 0.004, top - 0.008], [hw - 0.018, top]], wood, { sy, sides: 64, mat: 'grain', inkRows: [1, 4] });
+      T.lathe([[hw - 0.11, top - 0.09], [hw - 0.11, top - 0.055]], dark, { sy, sides: 64, inkRows: [0] });
+      for (const cx of [-hw * 0.45, hw * 0.45]) {
+        const foot = Math.min(0.24, hd * 0.55);
+        T.lathe([[foot, 0], [foot, 0.025], [foot * 0.8, 0.045], [0.08, 0.08]], wood, { cx, cy: 0, sides: 32, mat: 'grain', inkRows: [0, 1] });
+        T.lathe([[0.08, 0.08], [0.095, 0.16], [0.055, 0.28], [0.085, 0.44], [0.07, 0.54], [0.045, top - 0.15], [0.13, top - 0.09]], wood, { cx, cy: 0, sides: 20, mat: 'grain', inkRows: [2, 4] });
+      }
+    },
+    /* A plain wooden dining chair. Its back is at the lower edge of the plan symbol. */
+    chair(k) {
+      const { hw, hd, w, h, C, rod, pad } = k, wood = C.wood, top = k.high(0.91);
+      const x = hw - 0.035, y = hd - 0.035, seat = Math.min(0.46, top * 0.52);
+      for (const sx of [-1, 1]) {
+        rod([sx * (x + 0.012), -y - 0.012, 0], [sx * x, -y, seat - 0.035], 0.014, 0.022, wood, { mat: 'grain' });
+        rod([sx * x, y + 0.02, 0], [sx * x, y - 0.005, seat], 0.016, 0.022, wood, { mat: 'grain' });
+        rod([sx * x, y - 0.005, seat], [sx * (x - 0.008), y + 0.025, top - 0.015], 0.022, 0.017, wood, { mat: 'grain' });
+        rod([sx * x, -y, 0.17], [sx * x, y, 0.17], 0.009, 0.009, wood, { mat: 'grain', ink: false }); // the side stretchers
+      }
+      rod([-x, 0, 0.17], [x, 0, 0.17], 0.009, 0.009, wood, { mat: 'grain', ink: false });
+      for (const sy of [-1, 1]) pad(0, sy * (y - 0.002), w - 0.07, 0.022, seat - 0.075, seat - 0.035, wood, { r: 0.006, roll: 0.005, mat: 'grain' });
+      pad(0, 0, w, h, seat - 0.035, seat + 0.004, wood, { r: Math.min(0.07, w * 0.16), roll: 0.018, mat: 'grain' });
+      pad(0, y + 0.022, w - 0.045, 0.024, top - 0.085, top, wood, { r: 0.01, roll: 0.011, mat: 'grain' });
+      pad(0, y + 0.012, w - 0.07, 0.018, top - 0.235, top - 0.185, wood, { r: 0.007, roll: 0.007, mat: 'grain' });
+    },
     /* Wooden tables, with the joinery that makes them read as furniture. */
     table(k) {
       const { el, hw, hd, w, h, box, C, rod, round } = k, T = softAt(k), wood = C.wood, dark = C.darkwood;

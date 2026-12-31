@@ -1407,10 +1407,27 @@
       laundrysink: () => { box(-hw, -front, w, h, 0, 0.55, C.wood); box(-hw, -front, w, h, 0.55, 0.85, C.white); box(-hw + 0.04, -front + 0.04, w - 0.08, h - 0.08, 0.6, 0.85, C.water, { alpha: 0.3 }); box(-0.02, -front, 0.04, 0.05, 0.85, 1.0, C.metal); },
       ucounter: () => {
         const d = Math.min(0.6, w * 0.3, h * 0.45), t = top;
-        const g = k.group;
-        g('back', () => box(-hw + d, -front, w - 2 * d, d, 0, t, C.wood));
-        g('left', () => box(-hw, -front, d, h, 0, t, C.wood));
-        g('right', () => box(hw - d, -front, d, h, 0, t, C.wood));
+        const g = k.group, deep = d - 0.022; // the carcass, with its fronts standing proud of it
+        /* Drawers over doors along the face of one run, from a to b. `place` puts a box against that face. */
+        const fronts = (place, a, b) => {
+          const count = Math.max(1, Math.round((b - a) / 0.5)), each = (b - a) / count;
+          for (let i = 0; i < count; i++) {
+            shaker(place, a + each * i + 0.004, each - 0.008, t - 0.2, t - 0.015, C.wood, C.brass, 'drawer');
+            shaker(place, a + each * i + 0.004, each - 0.008, 0.1, t - 0.21, C.wood, C.brass, i % 2 ? 'left' : 'right');
+          }
+        };
+        g('back', () => {
+          box(-hw + d, -front, w - 2 * d, deep, 0, t, C.wood);
+          fronts((u, uw, out, thick, y0, y1, c, o) => box(u, -front + deep + out, uw, thick, y0, y1, c, o), -hw + d, hw - d);
+        });
+        g('left', () => {
+          box(-hw, -front, deep, h, 0, t, C.wood);
+          fronts((u, uw, out, thick, y0, y1, c, o) => box(-hw + deep + out, u, thick, uw, y0, y1, c, o), -front + d, front);
+        });
+        g('right', () => {
+          box(hw - deep, -front, deep, h, 0, t, C.wood);
+          fronts((u, uw, out, thick, y0, y1, c, o) => box(hw - deep - out - thick, u, thick, uw, y0, y1, c, o), -front + d, front);
+        });
         g('top', () => { box(-hw, -front, w, d, t, t + 0.03, C.marble); box(-hw, -front + d, d, h - d, t, t + 0.03, C.marble); box(hw - d, -front + d, d, h - d, t, t + 0.03, C.marble); });
       },
       bar: () => {

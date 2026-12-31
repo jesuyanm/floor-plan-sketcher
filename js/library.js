@@ -2579,6 +2579,10 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Dining set, oak table, six grey chairs', 'Bistro set, round table, two rattan chairs', 'Dining set, dark wood, six oval-back chairs',
     'Dining set, dark wood table, white chairs', 'Dining set, rough wood table, pale chairs', 'Dining set, grey top, six white chairs'];
   if (REAL) for (const entry of ITEMS) if (!SHAKER.includes(entry.name) && !DRAWN.includes(entry.name) && REAL[entry.name] && (!entry.lift || entry.keepReal)) entry.real = REAL[entry.name];
+  /* These beds are drawn by us, so they take the usual frame sizes (the mattress and about an inch of frame), not the
+     sizes of the models they replaced. Beds already in a plan keep the size they were saved with. */
+  const FRAMES = { 'Double bed': [1.4, 1.91], 'Queen bed': [1.55, 2.03], 'King bed': [1.96, 2.03] };
+  for (const entry of ITEMS) if (entry.real && FRAMES[entry.name]) entry.real = { ...entry.real, w: FRAMES[entry.name][0], d: FRAMES[entry.name][1] };
 
   // these are drawn standing in pots now, and are named for them
   const POTTED = { 'Banana plant, young, no pot': 'Banana plant, young, in a basket', 'Rubber plant, no pot': 'Rubber plant in a black pot',
