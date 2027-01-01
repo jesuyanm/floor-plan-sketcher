@@ -215,6 +215,102 @@
    ]
   },
   {
+   "id": "assets/pbr/facing_brick",
+   "kind": "texture",
+   "source": "made for this project",
+   "author": "this project",
+   "licence": "project's own work",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "evidence": "computed by tools/make_facings.py",
+   "files": [
+    "assets/pbr/facing_brick/normal.jpg",
+    "assets/pbr/facing_brick/rough.jpg",
+    "assets/pbr/facing_brick/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/facing_cleft",
+   "kind": "texture",
+   "source": "made for this project",
+   "author": "this project",
+   "licence": "project's own work",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "evidence": "computed by tools/make_facings.py",
+   "files": [
+    "assets/pbr/facing_cleft/normal.jpg",
+    "assets/pbr/facing_cleft/rough.jpg",
+    "assets/pbr/facing_cleft/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/facing_glaze",
+   "kind": "texture",
+   "source": "made for this project",
+   "author": "this project",
+   "licence": "project's own work",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "evidence": "computed by tools/make_facings.py",
+   "files": [
+    "assets/pbr/facing_glaze/normal.jpg",
+    "assets/pbr/facing_glaze/rough.jpg",
+    "assets/pbr/facing_glaze/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/facing_handmade",
+   "kind": "texture",
+   "source": "made for this project",
+   "author": "this project",
+   "licence": "project's own work",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "evidence": "computed by tools/make_facings.py",
+   "files": [
+    "assets/pbr/facing_handmade/normal.jpg",
+    "assets/pbr/facing_handmade/rough.jpg",
+    "assets/pbr/facing_handmade/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/facing_mortar",
+   "kind": "texture",
+   "source": "made for this project",
+   "author": "this project",
+   "licence": "project's own work",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "evidence": "computed by tools/make_facings.py",
+   "files": [
+    "assets/pbr/facing_mortar/normal.jpg",
+    "assets/pbr/facing_mortar/rough.jpg",
+    "assets/pbr/facing_mortar/tint.jpg"
+   ]
+  },
+  {
+   "id": "assets/pbr/facing_porcelain",
+   "kind": "texture",
+   "source": "made for this project",
+   "author": "this project",
+   "licence": "project's own work",
+   "attribution": null,
+   "redistribution": "allowed",
+   "status": "verified",
+   "evidence": "computed by tools/make_facings.py",
+   "files": [
+    "assets/pbr/facing_porcelain/normal.jpg",
+    "assets/pbr/facing_porcelain/rough.jpg",
+    "assets/pbr/facing_porcelain/tint.jpg"
+   ]
+  },
+  {
    "id": "assets/pbr/floor_herringbone",
    "kind": "texture",
    "licence": "CC0 1.0",

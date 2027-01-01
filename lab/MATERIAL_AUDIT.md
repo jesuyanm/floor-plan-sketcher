@@ -76,3 +76,11 @@ checkerboard, brick and painted brick, with tile and grout colour, piece sizes a
 real flat pieces, so every renderer shows the same. A very large wall of very small pieces is laid in bigger ones.
 Still open: panelling beyond the existing wall trims, more than one zone on a wall, textures and relief on the pieces
 (they are flat colour), grout depth, stone coursing and other masonry, tiles on countertops and showers' own panels.
+
+## Done since: facing surfaces (2027-01-01)
+
+Brick, mortar, glazed tile, handmade tile, porcelain or limestone and split stone each have their own grain, relief and
+roughness, computed by `tools/make_facings.py` (512 px, the project's own work, no photograph). Each piece takes its
+own cut of the picture. Two facings added: limestone blocks and coursed split stone. Live and classic show the grain;
+the photo renderer and Cycles also the relief and shine. Still open: edges of pieces are square and thin (3 mm), so
+stone does not stand out in depth; no photographed brick or stone; tile thickness at a wall's end is not trimmed.

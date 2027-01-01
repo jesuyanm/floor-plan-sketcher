@@ -19,18 +19,20 @@
   const FINISHES = { matte: 'Matte', satin: 'Satin', polished: 'Polished' };
   const OAK = '#c9ab84'; // the app's wood floor colour (Mesh3D's C.floor)
   /* What a wall can be faced with. `w` is a piece's height and `l` its width; `turn` 90 stands them upright; `gap`
-     is the grout's width and `grout` its colour. */
+     is the grout's width and `grout` its colour, and `face` what the pieces are made of (glaze unless said). */
   const WALLS = {
     subway: { name: 'Subway tile, 3 × 6 in', pattern: 'brick', w: 0.0762, l: 0.1524, colour: '#f2f0ea', grout: '#b9b5ac', gap: 0.002, finish: 'polished', vary: 0.15 },
     square: { name: 'Square tile, 6 in', pattern: 'stacked', w: 0.1524, l: 0.1524, colour: '#eee9df', grout: '#b9b5ac', gap: 0.002, finish: 'polished', vary: 0.15 },
     upright: { name: 'Narrow tiles stood upright', pattern: 'stacked', w: 0.065, l: 0.2, turn: 90, colour: '#d9d3c4', grout: '#c6c0b3', gap: 0.002, finish: 'polished', vary: 0.6 },
-    zellige: { name: 'Handmade glazed squares, 4 in', pattern: 'stacked', w: 0.1016, l: 0.1016, colour: '#9fb0a6', grout: '#d6d1c6', gap: 0.0015, finish: 'polished', vary: 1 },
-    large: { name: 'Large format, 12 × 24 in', pattern: 'third', w: 0.3048, l: 0.6096, colour: '#d6d1c8', grout: '#b5b0a6', gap: 0.002, finish: 'satin', vary: 0.2 },
-    hex: { name: 'Hexagons, 4 in', pattern: 'hex', w: 0.1016, l: 0.1016, colour: '#eeece6', grout: '#a9a59c', gap: 0.002, finish: 'satin', vary: 0.2 },
+    zellige: { name: 'Handmade glazed squares, 4 in', pattern: 'stacked', w: 0.1016, l: 0.1016, colour: '#9fb0a6', grout: '#d6d1c6', gap: 0.0015, finish: 'polished', vary: 1, face: 'handmade' },
+    large: { name: 'Large format, 12 × 24 in', pattern: 'third', w: 0.3048, l: 0.6096, colour: '#d6d1c8', grout: '#b5b0a6', gap: 0.002, finish: 'satin', vary: 0.2, face: 'porcelain' },
+    hex: { name: 'Hexagons, 4 in', pattern: 'hex', w: 0.1016, l: 0.1016, colour: '#eeece6', grout: '#a9a59c', gap: 0.002, finish: 'satin', vary: 0.2, face: 'porcelain' },
     penny: { name: 'Penny rounds, 1 in', pattern: 'penny', w: 0.025, l: 0.025, colour: '#eeece6', grout: '#8f8b82', gap: 0.002, finish: 'polished', vary: 0.25 },
     check: { name: 'Checkerboard, 6 in', pattern: 'check', w: 0.1524, l: 0.1524, colour: '#f1eee7', grout: '#9d998f', gap: 0.002, finish: 'polished', vary: 0.1 },
-    brick: { name: 'Brick, running bond', pattern: 'brick', w: 0.065, l: 0.2, colour: '#9c5a45', grout: '#cfc8ba', gap: 0.01, finish: 'matte', vary: 0.9 },
-    whitebrick: { name: 'Brick, painted white', pattern: 'brick', w: 0.065, l: 0.2, colour: '#ece9e2', grout: '#dcd8cf', gap: 0.01, finish: 'matte', vary: 0.15 },
+    brick: { name: 'Brick, running bond', pattern: 'brick', w: 0.065, l: 0.2, colour: '#9c5a45', grout: '#cfc8ba', gap: 0.01, finish: 'matte', vary: 0.9, face: 'brick' },
+    whitebrick: { name: 'Brick, painted white', pattern: 'brick', w: 0.065, l: 0.2, colour: '#ece9e2', grout: '#dcd8cf', gap: 0.01, finish: 'matte', vary: 0.15, face: 'brick' },
+    limestone: { name: 'Limestone blocks, 12 × 24 in', pattern: 'brick', w: 0.3048, l: 0.6096, colour: '#d8ceb8', grout: '#c9c2b2', gap: 0.003, finish: 'matte', vary: 0.45, face: 'porcelain' },
+    ashlar: { name: 'Coursed split stone', pattern: 'straight', w: 0.15, l: 0.42, colour: '#b3a793', grout: '#c9c2b4', gap: 0.008, finish: 'matte', vary: 1, face: 'cleft' },
   };
   /* A wall's tiles or brick from what is saved (`el.wallLay`), or null for a wall with none. */
   function wallSpec(own) {
@@ -40,7 +42,7 @@
     const out = {
       type: 'tile', pattern: base.pattern, w: limit(own.w, 0.02, 1.2, base.w), l: limit(own.l, 0.02, 2.4, base.l), turn: base.turn || 0,
       colour: hex(own.colour, base.colour), grout: hex(own.grout, base.grout), gap: limit(own.gap, 0.0005, 0.03, base.gap),
-      finish: base.finish, vary: base.vary, across: false, scale: 1, height: limit(own.height, 0.2, 6, 0),
+      finish: base.finish, vary: base.vary, face: base.face || 'glaze', across: false, scale: 1, height: limit(own.height, 0.2, 6, 0),
     };
     out.l = Math.max(out.l, out.w);
     return out;

@@ -124,7 +124,7 @@
           for (let k = 0; k < 3; k++) { tri[n * 9 + c * 3 + k] = v[i + c * 10 + k]; rest[n * 13 + c * 3 + k] = v[i + c * 10 + 3 + k]; }
         }
         const r = v[i + 6], g = v[i + 7], b = v[i + 8];
-        rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : leaf || chosen || (stuff % 64 >= 24 && stuff % 64 <= 30) ? 0 : kindOf(r, g, b)); // a chosen material is not guessed from its colour
+        rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : leaf || chosen || (stuff % 64 >= 24 && stuff % 64 <= 30) || stuff % 64 >= 46 ? 0 : kindOf(r, g, b)); // a chosen material is not guessed from its colour
         lib[n] = chosen;
         from[n * 2] = list; from[n * 2 + 1] = i / 30;
         n++;

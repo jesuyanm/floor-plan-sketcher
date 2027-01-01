@@ -12,7 +12,7 @@
   const url = (texture, photo) => `assets/pbr/${texture}/${photo ? 'color' : 'tint'}.jpg`;
 
   /* What picture one triangle wears, from its packed fourth number, or null. Only surfaces the person chose from
-     the library, and the boards and tiles of a laid floor: everything else keeps the view's own drawn look. */
+     the library, the boards and tiles of a laid floor, and wall facings: everything else keeps the view's own drawn look. */
   const seen = new Map();
   function lookOf(alpha) {
     let found = seen.get(alpha);
@@ -20,9 +20,10 @@
     found = null;
     if (alpha >= 0.999) {
       const whole = Math.floor(alpha - 0.5), packed = whole % 128, stuff = packed % 64, picked = Math.floor(whole / 128);
-      if (picked || (stuff >= 24 && stuff <= 30)) {
+      const facing = stuff >= 46 && stuff <= 51;
+      if (picked || (stuff >= 24 && stuff <= 30) || facing) {
         const m = Mat().describe(stuff, 0, [1, 1, 1], picked);
-        if (m.texture && (m.library || m.board)) {
+        if (m.texture && (m.library || m.board || facing)) {
           const set = Mat().TEXTURES[m.texture];
           const light = set.photo ? set.light : [set.mean, set.mean, set.mean];
           found = { key: `${m.texture}|${m.tile}|${m.grain ? 1 : 0}|${m.board ? 1 : 0}`, texture: m.texture, url: url(m.texture, set.photo), tile: m.tile,

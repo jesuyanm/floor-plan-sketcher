@@ -58,6 +58,8 @@
   }
   // the ground, roofs and walls outdoors, each with a texture of its own
   Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40, bark: 41, card: 42, window: 43, plaster: 44, flame: 45 });
+  // what a wall is faced with: each has its own relief and shine in the renderers that know them (Materials)
+  Object.assign(MATERIAL, { brick: 46, mortar: 47, glaze: 48, handmade: 49, porcelain: 50, cleft: 51 });
   /* A material chosen from the library travels as 'lib:<id>': the number holds how to draw it, and above that
      (in 128s, leaving room for the outdoor mark) which entry it is, for renderers that know more about it. */
   /* A board or tile of a laid floor travels as 'board:<wood or mineral>:<finish>:<library id>': 24 to 26 are wood,
@@ -802,7 +804,7 @@
       };
       // tiles go up to the height asked for, and the wall's own paint or material carries on above them
       const tiles = trim.tiles, top = tiles ? Math.min(y1, tiles.height || Infinity) : y0;
-      if (tiles && top - y0 > 0.002) { flat(y0, top, tiles.grout, 'plain'); tile(from, to, y0, top, f, way, tiles); }
+      if (tiles && top - y0 > 0.002) { flat(y0, top, tiles.grout, 'mortar'); tile(from, to, y0, top, f, way, tiles); }
       if (trim.face && y1 - Math.max(y0, top) > 0.002) flat(Math.max(y0, top), y1, trim.face.colour, trim.face.mat);
     }
     /* The tiles on one stretch of a face. `s` runs along the wall and `y` up it, so courses line up round openings. */
@@ -810,7 +812,7 @@
       const lo = Math.max(from, G.dot(G.sub(f[0], a), u)), hi = Math.min(to, G.dot(G.sub(f[1], a), u));
       if (hi - lo < 0.005) return;
       const box = [{ x: lo, y: y0 }, { x: hi, y: y0 }, { x: hi, y: y1 }, { x: lo, y: y1 }], turn = area(box) < 0 ? -1 : 1;
-      const mat = spec.finish === 'matte' ? 'plain' : 'gloss', n = [way.x, 0, way.y];
+      const mat = spec.face, n = [way.x, 0, way.y];
       for (const piece of Flooring.lay(spec, box, 0, 5000)) {
         let left = piece.pts;
         box.forEach((p, i) => { if (left.length) left = clip(left, p, box[(i + 1) % 4], turn); });

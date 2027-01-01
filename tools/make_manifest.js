@@ -71,7 +71,8 @@ function build() {
   for (const file of files) {
     const [top, second, third] = file.split('/');
     if (top === 'assets') { // the renderer comparison's materials and sky (tools/get_render_assets.py)
-      if (second === 'pbr' && sets[third]) add(`assets/pbr/${third}`, 'texture', file, { ...CC0, source: sets[third].source || `ambientCG ${sets[third].id}`, author: sets[third].author || 'ambientCG', evidence: sets[third].evidence || 'tools/get_render_assets.py' });
+      if (second === 'pbr' && third.startsWith('facing_')) add(`assets/pbr/${third}`, 'texture', file, { ...OURS, evidence: 'computed by tools/make_facings.py' });
+      else if (second === 'pbr' && sets[third]) add(`assets/pbr/${third}`, 'texture', file, { ...CC0, source: sets[third].source || `ambientCG ${sets[third].id}`, author: sets[third].author || 'ambientCG', evidence: sets[third].evidence || 'tools/get_render_assets.py' });
       else if (file === 'assets/hdri/sky.hdr') add(file, 'sky', file, { ...CC0, source: 'Poly Haven kloofendal_48d_partly_cloudy_puresky', author: 'Poly Haven', evidence: 'tools/get_render_assets.py' });
       else add(file, 'unknown', file, { ...UNKNOWN, evidence: 'no rule covers this asset' });
       continue;

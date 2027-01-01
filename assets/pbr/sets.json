@@ -727,5 +727,47 @@
   "metres": 0.8,
   "metres_from": "estimate",
   "average": "#ccc6c0"
+ },
+ "facing_brick": {
+  "id": "facing_brick",
+  "evidence": "computed by tools/make_facings.py",
+  "metres": 0.5,
+  "average": "#e8e8e8",
+  "mean": 0.82
+ },
+ "facing_mortar": {
+  "id": "facing_mortar",
+  "evidence": "computed by tools/make_facings.py",
+  "metres": 0.25,
+  "average": "#e9e9e9",
+  "mean": 0.82
+ },
+ "facing_glaze": {
+  "id": "facing_glaze",
+  "evidence": "computed by tools/make_facings.py",
+  "metres": 0.6,
+  "average": "#eaeaea",
+  "mean": 0.82
+ },
+ "facing_handmade": {
+  "id": "facing_handmade",
+  "evidence": "computed by tools/make_facings.py",
+  "metres": 0.4,
+  "average": "#eaeaea",
+  "mean": 0.82
+ },
+ "facing_porcelain": {
+  "id": "facing_porcelain",
+  "evidence": "computed by tools/make_facings.py",
+  "metres": 0.8,
+  "average": "#e9e9e9",
+  "mean": 0.82
+ },
+ "facing_cleft": {
+  "id": "facing_cleft",
+  "evidence": "computed by tools/make_facings.py",
+  "metres": 0.8,
+  "average": "#e9e9e9",
+  "mean": 0.82
  }
 }

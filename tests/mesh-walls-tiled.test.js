@@ -29,3 +29,16 @@ test('small tiles on a long wall are held to a sensible number of triangles', ()
   const mesh = Mesh3D.build([wall], { wallHeight: 3, usual: 0.1143 });
   assert.ok(triangles(mesh) < 130000, `${triangles(mesh)}`);
 });
+
+test('tiles, brick and mortar carry their own surfaces into every renderer', () => {
+  const Mat = require('../js/materials.js'), Pics = require('../js/matpics.js'), Flooring = require('../js/flooring.js');
+  const fs = require('node:fs'), path = require('node:path');
+  for (const [name, preset] of Object.entries(Flooring.WALLS)) {
+    const spec = Flooring.wallSpec({ preset: name }), number = { brick: 46, glaze: 48, handmade: 49, porcelain: 50, cleft: 51 }[spec.face];
+    assert.ok(number, `${preset.name} has a surface`);
+    const m = Mat.describe(number, 0, [0.6, 0.4, 0.3]);
+    assert.ok(m.grain && m.texture, `${preset.name} is pictured, each piece with its own cut`);
+    for (const map of ['tint', 'normal', 'rough']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'pbr', m.texture, `${map}.jpg`)), `${m.texture} ${map}`);
+    assert.strictEqual(Pics.lookOf(0.5 + number + 0.5).texture, m.texture);
+  }
+});

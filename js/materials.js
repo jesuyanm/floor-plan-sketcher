@@ -17,6 +17,9 @@
     oakfloor: { tile: 2.0, mean: 0.82 }, wood: { tile: 1.2, mean: 0.82 }, marble: { tile: 1.6, mean: 0.82 },
     fabric: { tile: 0.5, mean: 0.82 }, plaster: { tile: 2.5, mean: 0.819 }, grass: { tile: 2.0, mean: 0.82 },
     concrete: { tile: 2.2, mean: 0.82 }, siding: { tile: 2.4, mean: 0.82 }, roof: { tile: 2.0, mean: 0.819 },
+    // computed surfaces for wall facings (tools/make_facings.py)
+    facing_brick: { tile: 0.5, mean: 0.82 }, facing_mortar: { tile: 0.25, mean: 0.82 }, facing_glaze: { tile: 0.6, mean: 0.82 },
+    facing_handmade: { tile: 0.4, mean: 0.82 }, facing_porcelain: { tile: 0.8, mean: 0.82 }, facing_cleft: { tile: 0.8, mean: 0.82 },
   };
 
   // the library's photographs keep their own colour (`color.jpg`), and are scaled to whatever colour is asked for
@@ -42,6 +45,10 @@
     38: ['ground.gravel', 'concrete', 0.95], 39: ['ground.snow', null, 0.6], 40: ['ground.field', 'grass', 0.95], 41: ['bark', null, 0.9],
     42: ['foliage', null, 0.7, 0, { thin: true, cutout: true }], 43: ['glass.window', null, 0.02, 0, { glass: true }],
     44: ['plaster', 'plaster', 0.85, 0, { bump: 0.35 }], 45: ['flame', null, 1, 0, { emit: 6 }],
+    // wall facings: each piece takes its own cut of the picture, which is what `grain` does
+    46: ['facing.brick', 'facing_brick', 0.86, 0, { grain: true }], 47: ['facing.mortar', 'facing_mortar', 0.93, 0, { grain: true }],
+    48: ['facing.glaze', 'facing_glaze', 0.08, 0, { grain: true }], 49: ['facing.handmade', 'facing_handmade', 0.09, 0, { grain: true }],
+    50: ['facing.porcelain', 'facing_porcelain', 0.38, 0, { grain: true }], 51: ['facing.cleft', 'facing_cleft', 0.78, 0, { grain: true }],
   };
   /* the tracer's kinds of metal, told apart by colour (see Raytrace.gather) */
   const METALS = { 1: ['metal.stainless', 0.3, 1], 2: ['metal.chrome', 0.06, 1], 3: ['metal.brass', 0.24, 1], 4: ['metal.iron', 0.42, 0.6] };
