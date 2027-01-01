@@ -52,6 +52,23 @@
     return found;
   }
 
+  /* Intel's built-in graphics keeps about this much of every photo until the browser is quit: measured, and the cause
+     is not known (lab/RENDERER_V1.md). Reloading and closing the tab do not give it back; the classic renderer does
+     not grow. So after as many photos as fit in what the computer can spare, the classic one is offered in its place.
+     The browser does not say how much graphics memory there is, only the computer's memory, up to 8 GB. Other chips
+     showed no such growth or have not been measured, and are not limited. */
+  const KEPT_MB = 23;
+  function allowance({ gpu, device }) {
+    if ((gpu.vendor || '').toLowerCase() !== 'intel') return Infinity;
+    const gb = device.memory || 8; // browsers that do not say are desktop ones
+    return Math.floor((gb >= 8 ? 1000 : gb >= 4 ? 500 : 250) / KEPT_MB);
+  }
+  /* Counted in cookies that end when the browser is quit, which is when the memory comes back. */
+  const noted = (name) => Number(new RegExp(`(?:^|; )${name}=(\\d+)`).exec(root.document?.cookie || '')?.[1] || 0);
+  const note = (name, value) => { if (root.document) root.document.cookie = `${name}=${value}; SameSite=Strict`; };
+  const heldBack = (info) => !noted('floorplan-photos-anyway') && noted('floorplan-photos') >= allowance(info);
+  const takeAnyway = () => note('floorplan-photos-anyway', 1);
+
   /* A picture taken in a worker of its own (js/photo-worker.js), which is shut down afterwards: the page stays free to
      use, a picture given up stops at once, and what it held is given back. Null where a worker cannot do it, so that
      the page does it itself. */
@@ -97,6 +114,7 @@
       if (triangles > fit.triangles) throw Object.assign(new Error('This view holds more than the photo renderer can safely take on this device.'), { tooLarge: true });
       // a chosen size is the longer side too, so that a tall window is not made twice the work
       const widths = sides(quality, want.size, fit).map((side) => Math.round(Math.min(side, info.largestImage) * Math.min(1, aspect)));
+      note('floorplan-photos', noted('floorplan-photos') + 1);
       // plain data only: the worker makes the scene from it, so the page is not held up
       const spec = { shot: { lists: shot.lists, clear: shot.clear, lamps: shot.lamps, eye: shot.eye, right: shot.right, up: shot.up, back: shot.back, fov: shot.fov, sun: shot.sun, standing: shot.standing, ground: shot.ground, day: shot.day },
         under, aspect, base: document.baseURI,
@@ -112,6 +130,6 @@
     return { done, cancel: () => stop.abort() };
   }
 
-  root.PhotoRender = { supported, render, QUALITY, limits, sides };
+  root.PhotoRender = { supported, render, QUALITY, limits, sides, allowance, heldBack, takeAnyway };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.PhotoRender;
 })(typeof window === 'undefined' ? globalThis : window);

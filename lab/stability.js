@@ -1,10 +1,12 @@
 /* The photo renderer kept working, in one page: the same picture again and again, closed part way several times,
    and then the graphics device taken away in the middle of one. A generated house, no private plan.
-     node lab/stability.js [--gpu nvidia|intel] [--times 10] [--quality draft] [--house starter] [--only memory]
+     node lab/stability.js [--gpu nvidia|intel] [--times 10] [--quality draft|classic] [--house starter] [--only memory]
+   The classic renderer paints for a very long time on a weak chip, so each of its pictures is closed once it is
+   `--until` percent clear (everything it holds is set aside at the start).
    Extra browser switches, to tell what memory is held by: CHROME_ARGS="--enable-dawn-features=disable_blob_cache" */
 const { execFileSync } = require('child_process');
 const serve = require('./serve.js'), browser = require('./browser.js'), { house } = require('./perf.js');
-const opt = { gpu: 'nvidia', times: '10', quality: 'draft', house: 'starter' };
+const opt = { gpu: 'nvidia', times: '10', quality: 'draft', house: 'starter', until: '5' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].slice(2)] = process.argv[i + 1];
 const SIZES = { small: { floors: 1, rooms: 5, repeat: 1 }, starter: { floors: 3, rooms: 6, repeat: 2 }, large: { floors: 4, rooms: 12, repeat: 2 } };
 /* The graphics memory of this test's own browser, from Windows' counters, so that other programs do not count.
@@ -39,13 +41,15 @@ const DONE = /Finished|could not|classic|no WebGPU|stopped|lost/i;
     await page.click('[data-view="eye"]');
     await page.waitForTimeout(1500);
     await page.evaluate((q) => { document.querySelector('#render-quality').value = q; }, opt.quality);
-    console.log(`browser ${chrome.version()}, chip ${await browser.chip(page, 'webgpu')}`);
+    console.log(`browser ${chrome.version()}, chip ${await browser.chip(page, opt.quality === 'classic' ? 'webgl' : 'webgpu')}`);
     const status = () => page.textContent('#three-render-status');
     const one = async () => {
       const from = Date.now();
       await page.click('#three-render');
       await page.waitForTimeout(800);
-      while ((!DONE.test(await status()) || /Clearing up/.test(await status())) && Date.now() - from < 300000) await page.waitForTimeout(500);
+      const enough = (said) => opt.quality === 'classic' ? Number(/Clearing up: (\d+)%/.exec(said)?.[1]) >= Number(opt.until) || /Finished|stopped|could not/.test(said)
+        : DONE.test(said) && !/Clearing up/.test(said);
+      while (!enough(await status()) && Date.now() - from < 300000) await page.waitForTimeout(500);
       return { seconds: Math.round((Date.now() - from) / 100) / 10, said: (await status()).slice(0, 110) };
     };
     const close = async () => { await page.click('#three-render-close'); await page.waitForTimeout(800); };

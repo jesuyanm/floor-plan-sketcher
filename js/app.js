@@ -8712,13 +8712,18 @@
     if (!three) return;
     stopTracing();
     $('three-render-view').hidden = false;
+    $('three-render-anyway').hidden = true;
     window.Studio.available().then((yes) => { $('three-render-studio').hidden = !yes; });
     window.RenderInfo.start({ quality: QUALITY_NAMES[$('render-quality').value] });
     if ($('render-quality').value === 'classic') { classicPhoto(); return; }
     $('three-render-save').disabled = true;
     window.PhotoRender.supported().then((info) => {
       if ($('three-render-view').hidden || photoJob) return;
-      if (info) newPhoto(info);
+      if (info && window.PhotoRender.heldBack(info)) {
+        $('three-render-anyway').hidden = false;
+        classicPhoto(`This computer's graphics chip keeps some memory from every detailed photo until the browser is quit, and ${window.PhotoRender.allowance(info)} have been taken, so this one uses the classic renderer: plainer light, and slower to clear.`,
+          'Yes. Graphics memory is being spared on this chip.');
+      } else if (info) newPhoto(info);
       else classicPhoto('This browser cannot run the photo renderer, so the classic one is used.', 'Yes. This browser has no WebGPU.');
     });
   }
@@ -8831,6 +8836,7 @@
     }, 30));
   }
   $('three-render').addEventListener('click', renderPhoto);
+  $('three-render-anyway').addEventListener('click', () => { window.PhotoRender.takeAnyway(); renderPhoto(); });
   /* The same view taken by Blender, through the studio program on this computer. */
   async function studioPhoto() {
     if (!three) return;

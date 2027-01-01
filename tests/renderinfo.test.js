@@ -34,3 +34,13 @@ test('Auto keeps the Photo bar and may go larger, but not on a small machine', (
   assert.deepStrictEqual(sides('auto', 'auto', laptop), [2560, 1920, 1280, 960]);
   assert.deepStrictEqual(sides('auto', 'auto', limits({ memory: 4, touch: 0, agent: windows, buffer: 2 ** 30 })), [1280, 960]);
 });
+
+test('only Intel built-in graphics is held to a number of detailed photos, set by the computer’s memory', () => {
+  const Photo = require('../js/photorender.js');
+  const on = (vendor, memory) => Photo.allowance({ gpu: { vendor }, device: { memory } });
+  assert.strictEqual(on('nvidia', 8), Infinity);
+  assert.strictEqual(on('apple', 0), Infinity);
+  assert.strictEqual(on('intel', 8), 43);
+  assert.strictEqual(on('intel', 4), 21);
+  assert.strictEqual(on('intel', 2), 10);
+});
