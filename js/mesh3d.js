@@ -2693,7 +2693,57 @@
   /* Where the ground rises above the yard's lowest level, it is banked up against the house: at each place on the
      wall it reaches the level given for the ground there, and falls away at one in two. The foundation, and any
      window below that level, is covered just as far as the ground would cover it. */
-  function banks(elements, usual, levelAt, low, colour) {
+  /* An outside stairwell: landing, steps, walls holding the soil back and, over a 600 mm drop, a rail. */
+  function stairPit(b3, w, here) {
+    const colour = Grade.MATERIALS[w.stair.material], foot = w.floorY - here, ground = w.ground - here, top = ground + 0.1;
+    const ring = w.ring, centre = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length };
+    b3.prism(ring, foot - 0.1, foot, '#b9b6ae', { flat: true });
+    for (const step of w.steps) b3.prism(step.ring, foot, foot + step.top, '#b9b6ae', { flat: true });
+    for (let i = 1; i < ring.length; i++) { // every edge but the one against the house
+      if (i === w.open) continue; // the steps come out here
+      const a = ring[i], b = ring[(i + 1) % ring.length], dir = G.unit(G.sub(b, a));
+      let n = { x: -dir.y, y: dir.x };
+      if (G.dot(n, G.sub(G.mid(a, b), centre)) < 0) n = G.mul(n, -1);
+      b3.prism([a, b, G.add(b, G.mul(n, 0.2)), G.add(a, G.mul(n, 0.2))], foot - 0.1, top, colour, { flat: true });
+      if (ground - foot <= 0.6) continue;
+      const mid = (p) => G.add(p, G.mul(n, 0.1)), long = G.dist(a, b), posts = Math.max(1, Math.ceil(long / 1.2));
+      const bar = (p, q, y0, y1, wide) => b3.prism([G.add(p, G.mul(n, -wide)), G.add(q, G.mul(n, -wide)), G.add(q, G.mul(n, wide)), G.add(p, G.mul(n, wide))], y0, y1, '#2f3234', { flat: true });
+      for (let k = 0; k <= posts; k++) { const p = mid(G.add(a, G.mul(dir, (long * k) / posts))); bar(p, G.add(p, G.mul(dir, 0.04)), top, ground + 1.07, 0.02); }
+      bar(mid(a), mid(b), ground + 1.03, ground + 1.07, 0.025);
+    }
+  }
+
+  /* The window wells dug beside this house: walls in the chosen material from a gravel floor to just above the
+     ground, and a cover where one is chosen. `here` is the level the scene stands at. */
+  function welled(found, here) {
+    const b3 = builder();
+    for (const w of found) {
+      if (!w.dug) continue;
+      if (w.stair) { stairPit(b3, w, here); continue; }
+      const colour = Grade.MATERIALS[w.well.material], foot = w.floorY - here, top = w.ground - here + 0.1;
+      const ring = w.ring, centre = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length };
+      b3.prism(ring, foot - 0.06, foot, '#8f8a80', { flat: true });
+      for (let i = 1; i < ring.length; i++) { // every edge but the one against the house
+        const a = ring[i], b = ring[(i + 1) % ring.length], dir = G.unit(G.sub(b, a));
+        let n = { x: -dir.y, y: dir.x };
+        if (G.dot(n, G.sub(G.mid(a, b), centre)) < 0) n = G.mul(n, -1);
+        b3.prism([a, b, G.add(b, G.mul(n, 0.06)), G.add(a, G.mul(n, 0.06))], foot - 0.06, top, colour, { flat: true });
+      }
+      if (w.well.cover) {
+        const u = { x: w.way.y, y: -w.way.x };
+        for (let s = -w.half - w.well.side + 0.06; s < w.half + w.well.side; s += 0.12) { // bars from the house to the rim
+          const from = G.add(G.add(w.mid, G.mul(u, s)), G.mul(w.way, w.face));
+          const reach = w.well.shape === 'round' ? w.well.out * Math.sqrt(Math.max(0, 1 - (s / (w.half + w.well.side)) ** 2)) : w.well.out;
+          b3.prism([from, G.add(from, G.mul(u, 0.015)), G.add(G.add(from, G.mul(u, 0.015)), G.mul(w.way, reach)), G.add(from, G.mul(w.way, reach))], top, top + (w.well.cover === 'dome' ? 0.06 : 0.015), w.well.cover === 'dome' ? '#c9d6da' : '#3f4245', { flat: true });
+        }
+      }
+    }
+    const solid = b3.solid.packed();
+    for (let i = 9; i < solid.length; i += 10) if (solid[i] >= 1) solid[i] += Site ? Site.OUTDOORS : 0; // lit by the sky, not as a room
+    return { solid, clear: b3.clear.packed(), lines: b3.lines.packed() };
+  }
+
+  function banks(elements, usual, levelAt, low, colour, gaps = []) {
     const b3 = builder();
     const rings = elements.filter((e) => e.type === 'room' && !e.zone).map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).outer))).filter((r) => r.length > 2);
     const inHouse = (p) => rings.some((r) => within(p, r));
@@ -2713,6 +2763,7 @@
           const p = G.add(a, G.mul(G.sub(b, a), k / pieces)), q = G.add(a, G.mul(G.sub(b, a), (k + 1) / pieces));
           if (inHouse(G.add(G.mid(p, q), G.mul(out, 0.08)))) continue; // another room carries on here
           if (Math.max(levelAt(p), levelAt(q)) - low < 0.03) continue;
+          if (gaps.some((g) => within(G.add(G.mid(p, q), G.mul(out, 0.12)), g))) continue; // a window well stands here
           const [pTop, pFoot] = down(p, out), [qTop, qFoot] = down(q, out);
           face([pTop, qTop, qFoot, pFoot]);
         }
@@ -2842,8 +2893,10 @@
     // with levels given, the yard is laid at the lowest of them and banked up where it is higher
     const uneven = !!land && here >= base && shown.includes(base) && rooms0;
     const grade = uneven ? Grade.lowest(land) - at[here] : rise(base) - (lifted || slabDown);
+    // the wells of the floors in view; the lawn and banks are opened where they are
+    const dug = Grade ? Grade.wells(floors.map((f) => ({ ...f, elements: seen(f) })), land, usual || W.DEFAULT).filter((w) => w.dug && shown.includes(floors.findIndex((f) => f.id === w.floor.id))) : [];
     const around = here >= base && shown.includes(base) && Site
-      ? Site.make(seen(floors[base]), site, grade, { builder, cut })
+      ? Site.make(seen(floors[base]), site, grade, { builder, cut, holes: dug.map((w) => w.ring) })
       : null;
     let found = null;
     if (uneven) min[1] = Math.min(min[1], grade);
@@ -2860,9 +2913,10 @@
         mine.walk.yard = { y: grade, outside: found.rings };
       }
     }
-    const banked = uneven ? banks(seen(floors[base]), usual, levelAt, grade, /winter/.test(site) ? '#e6eaf0' : '#8ea965') : null;
+    const banked = uneven ? banks(seen(floors[base]), usual, levelAt, grade, /winter/.test(site) ? '#e6eaf0' : '#8ea965', dug.map((w) => w.ring)) : null;
+    const pits = dug.length ? welled(dug, at[here]) : null;
     const add = (key, mine2) => {
-      const more = [around && around[key], found && found.built[key], banked && banked[key]].filter((list) => list && list.length);
+      const more = [around && around[key], found && found.built[key], banked && banked[key], pits && pits[key]].filter((list) => list && list.length);
       if (!more.length) return mine2;
       const out = new Float32Array(more.reduce((n, list) => n + list.length, mine2.length));
       out.set(mine2, 0);

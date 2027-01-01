@@ -190,7 +190,12 @@
     for (const r of floor.rooms) {
       if (r.use !== 'bedroom') continue;
       const at = centre(r), out = (o) => onRoom(o, r, usual) && exterior(o, floor.rooms, usual);
-      if (floor.index < ground) say('window-well', 'A basement bedroom window that opens into a well needs 760 mm clear in front of it, with nothing that stops someone getting out.', at, [r.id], 'professional');
+      if (floor.index < ground) {
+        const dug = windows.filter(out).filter((w) => w.well);
+        if (!dug.length) say('window-well', 'A basement bedroom window that opens into a well needs 760 mm clear in front of it, with nothing that stops someone getting out.', at, [r.id], 'professional');
+        else if (dug.every((w) => w.well.out < 0.76)) say('window-well', `This bedroom’s window well reaches ${mm(Math.max(...dug.map((w) => w.well.out)))} from the wall. It needs 760 mm clear in front of the window, measured with the window open.`, at, [r.id, ...dug.map((w) => w.id)]);
+        else if (dug.some((w) => w.well.cover)) say('window-well', 'This bedroom’s window well has a cover. It must open from inside without keys, tools or special knowledge.', at, [r.id, ...dug.map((w) => w.id)], 'professional');
+      }
       if (doors.some(out)) continue;
       const mine = windows.filter(out);
       if (!mine.length) { say('egress-window', 'This bedroom has no outside window or door. It needs one to get out by, unless the house is sprinklered.', at, [r.id]); continue; }

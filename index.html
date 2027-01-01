@@ -279,6 +279,7 @@
       <input type="search" id="project-search" placeholder="Search by name, folder or description" aria-label="Search projects">
       <select id="project-sort" aria-label="Sort projects"><option value="recent">Newest first</option><option value="name">By name</option></select>
     </div>
+    <div id="project-conflicts-box" hidden><h3>Choose a version</h3><ul id="project-conflicts"></ul></div>
     <ul id="project-list"></ul>
     <datalist id="project-folders"></datalist>
     <div id="project-shared-box" hidden><h3>Shared with you</h3><ul id="project-shared"></ul></div>
@@ -389,7 +390,7 @@
       </div>
       <p id="grade-said" role="status"></p>
       <ul id="grade-flags" class="grade-flags"></ul>
-      <p class="note">Windows and doors are never moved and no window wells are added: this only shows where they and the ground disagree. Drainage and grading need a designer.</p>
+      <p class="note">Windows and doors are never moved and no window wells are added for you: add a well in a window’s own settings, or a stairwell in a door’s. This only shows where the drawing and the ground disagree. Drainage and grading need a designer.</p>
       <div class="actions"><button type="submit" class="primary">Done</button></div>
     </form>
   </dialog>
@@ -684,6 +685,26 @@
       <label id="oe-winTrim-row">Outside and sill
         <select id="oe-winTrim"><option value="">Nothing</option><option value="shutters">Shutters</option><option value="box">Flower box</option><option value="shutters box">Shutters and flower box</option><option value="awning">Awning</option><option value="seat">Window seat</option></select>
       </label>
+      <label id="oe-well-row">Window well outside
+        <select id="oe-well"><option value="">None</option><option value="rect">Rectangle</option><option value="angled">Angled corners</option><option value="round">Rounded</option></select>
+      </label>
+      <div id="oe-well-fields" class="choice" hidden>
+        <label>Reaches from the wall <input type="text" id="oe-well-out" autocomplete="off" autocorrect="off"></label>
+        <label>Wider than the window, each side <input type="text" id="oe-well-side" autocomplete="off" autocorrect="off"></label>
+        <label>Floor below the sill <input type="text" id="oe-well-drop" autocomplete="off" autocorrect="off"></label>
+        <label>Made of <select id="oe-well-material"><option value="steel">Galvanized steel</option><option value="concrete">Concrete</option><option value="block">Retaining blocks</option><option value="timber">Treated timber</option><option value="composite">Composite</option></select></label>
+        <label>Cover <select id="oe-well-cover"><option value="">None</option><option value="grate">Metal grate</option><option value="dome">Clear dome</option></select></label>
+        <p class="note">Give the well a drain at the bottom. Ground levels are set under Floors.</p>
+      </div>
+      <label id="oe-stair-row">Stairwell outside
+        <select id="oe-stair"><option value="">None</option><option value="out">Steps straight out</option><option value="left">Steps along the wall, to the left</option><option value="right">Steps along the wall, to the right</option></select>
+      </label>
+      <div id="oe-stair-fields" class="choice" hidden>
+        <label id="oe-stair-landing-label">Landing depth <input type="text" id="oe-stair-landing" autocomplete="off" autocorrect="off"></label>
+        <label>Stair width <input type="text" id="oe-stair-width" autocomplete="off" autocorrect="off"></label>
+        <label>Walls made of <select id="oe-stair-material"><option value="concrete">Concrete</option><option value="block">Retaining blocks</option><option value="timber">Treated timber</option></select></label>
+        <p class="note">Steps rise from the door to the ground level set under Floors. Walls, footings and drainage need a designer.</p>
+      </div>
       <label id="oe-leaf-row">Door leaf
         <select id="oe-leaf"><option value="">Shaker, two panels</option><option value="shaker1">Shaker, one panel</option><option value="shaker5">Shaker, five panels</option><option value="half">Shaker, half glass</option><option value="glass">Full glass</option><option value="flush">Plain flat</option><option value="sixpanel">Six panel</option><option value="archpanel">Arched panels</option><option value="craftsman">Craftsman</option><option value="french10">French, 10 panes</option><option value="french15">French, 15 panes</option><option value="frosted">Frosted glass</option><option value="reededglass">Reeded glass</option><option value="steelgrid">Black steel and glass</option><option value="steelarch">Black steel, arched</option><option value="lites3">Modern, three windows</option><option value="slimlite">Modern, slim window</option><option value="oval">Oval window</option><option value="fanlite">Fan window</option><option value="louvre">Louvred</option><option value="slats">Slatted wood</option><option value="planks">Plank</option><option value="zbrace">Barn, Z brace</option><option value="xbrace">Barn, X brace</option><option value="grooves">Grooved</option><option value="inlay">Brass inlay</option><option value="mirror">Mirror</option><option value="shoji">Shoji paper screen</option></select>
       </label>
@@ -965,9 +986,14 @@
       <button type="button" id="remind-save" class="primary">Save a copy</button>
       <button type="button" id="remind-later">Later</button>
     </div>
+    <div id="conflict-note" class="remind" role="status" hidden>
+      <span></span>
+      <button type="button" id="conflict-choose" class="primary">Compare</button>
+      <button type="button" id="conflict-later">Later</button>
+    </div>
     <div id="shared-note" class="remind" role="status" hidden>
       <span></span>
-      <button type="button" id="shared-copy" class="primary">Make my own copy</button>
+      <button type="button" id="shared-copy" class="primary">Make an editable copy</button>
       <button type="button" id="shared-dismiss">Hide</button>
     </div>
     <canvas id="board" tabindex="-1" aria-label="Floor plan drawing area"></canvas>

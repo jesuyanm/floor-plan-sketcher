@@ -221,7 +221,11 @@ Every time the page opens it shows a start screen: sign in or create an account,
 
 ## Ground around the house
 
-Floors > Ground levels gives the height of the ground at each corner of the house (0 is the usual level, minus is lower), so each side can slope on its own. "Walkout along the top" lowers the back to the basement floor. Elevations, sections, the site plan's window wells and 3D all read the same four numbers. Windows and doors below the ground are listed; nothing is moved and no well is added. In 3D the ground is banked against the house at one in two above the lowest level, and the street and neighbours sit at that lowest level.
+Floors > Ground levels gives the height of the ground at each corner of the house (0 is the usual level, minus is lower), so each side can slope on its own. "Walkout along the top" lowers the back to the basement floor. Elevations, sections, the site plan's window wells and 3D all read the same four numbers. Windows and doors below the ground are listed; nothing is moved and no well is added for you. In 3D the ground is banked against the house at one in two above the lowest level, and the street and neighbours sit at that lowest level.
+
+A window well is set in a window’s own settings (Edit door or window): rectangle, angled or rounded, how far it reaches, how much wider than the window, how far its floor is below the sill, what it is made of, and an optional grate or dome. It moves with its window and shows in 3D, photos, elevations and the site plan. The 760 mm clearance for a basement bedroom is checked against it. Drainage is not designed.
+
+A basement door can likewise be given an outside stairwell: a landing, steps straight out or along the wall, retaining walls and, over a 600 mm drop, a rail. The steps follow the ground level on that side. Walking up and down them in 3D is not done yet, and the walls are not engineered.
 
 ## Private accounts
 
@@ -231,13 +235,13 @@ account the app still works and keeps projects in the browser only. The older sh
 
 ## Account and sync
 
-Options > Files > Account signs in with a name and either a passkey (Face ID or Touch ID) or a password of 10 or more characters; you can add the other later. A password account gets a recovery code, shown once. The device stays signed in for 30 days after it was last used. Plans sync: changes go up a few seconds after you stop drawing, and come down when you open the app. A plan changed on two devices is kept as two plans. Email (optional) needs Cloudflare Email Service: uncomment the `send_email` binding and `MAIL_FROM` in `worker/wrangler.toml` once the sending domain is set up; until then the app says email is not set up yet. The server is `worker/account.mjs` (one Durable Object per account name); tests are in `tests/account.test.mjs` and `tests/sharing.test.mjs`.
+Options > Files > Account signs in with a name and either a passkey (Face ID or Touch ID) or a password of 10 or more characters; you can add the other later. A password account gets a recovery code, shown once. The device stays signed in for 30 days after it was last used. Plans sync: changes go up a few seconds after you stop drawing, and come down when you open the app. A plan changed on two devices is kept as two plans and shown side by side under Your projects, to keep either or both; the one not kept goes to Recently deleted. Email (optional) needs Cloudflare Email Service: uncomment the `send_email` binding and `MAIL_FROM` in `worker/wrangler.toml` once the sending domain is set up; until then the app says email is not set up yet. The server is `worker/account.mjs` (one Durable Object per account name); tests are in `tests/account.test.mjs` and `tests/sharing.test.mjs`.
 
 ## Managing and sharing projects
 
 The Projects window searches and sorts, and each project's More button renames it, adds a description and folder, duplicates it, starts an alternative design (listed under the original), shows earlier versions (from this device and from the account), exports, archives and deletes. Deleted projects can be brought back for 30 days. Import adds a saved file beside what is there.
 
-Share gives another account "view only" or "can edit" on one project. The server checks this on every request. Duplicate first to let someone experiment without touching the original. Changes made while only viewing stay on that device.
+Share gives another account "view only" or "can edit" on one project. The server checks this on every request. Duplicate first to let someone experiment without touching the original. A view-only project cannot be changed; "Make an editable copy" gives you one of your own.
 
 ## Import
 

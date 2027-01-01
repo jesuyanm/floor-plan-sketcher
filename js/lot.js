@@ -128,13 +128,14 @@
     return Math.round(Math.max(at[top] + floors[top].height, Roof.build(floors, floors.roof, usual).top) * 1000) / 1000;
   }
 
-  /* Basement windows below the grade, each with the well it needs outside it, in plan coordinates. */
+  /* The wells drawn on windows (`drawn`), and the basement windows below the grade that still need one, each
+     outline in plan coordinates. */
   function wells(floors, usual = 0.14) {
     const at = Fl.levels(floors), out = [];
     const prints = footprint(floors, usual).outlines, around = Grade.box(floors);
     floors.forEach((floor, i) => {
       if (at[i] >= 0 || !prints.length) return;
-      for (const w of floor.elements.filter((e) => e.type === 'window' && e.a && e.b)) {
+      for (const w of floor.elements.filter((e) => e.type === 'window' && e.a && e.b && !Grade.wellOf(e))) {
         const sill = at[i] + (w.lift >= 0 ? w.lift : 0.9), mid = G.mid(w.a, w.b);
         if (sill > Grade.at(floors.grade, around, mid) + 0.15) continue; // clear of the ground without one
         const u = G.unit(G.sub(w.b, w.a)), n = { x: -u.y, y: u.x };
@@ -146,6 +147,7 @@
         out.push({ id: w.id, floor: floor.id, pts: [corner(-half, face), corner(half, face), corner(half, face + WELL), corner(-half, face + WELL)] });
       }
     });
+    for (const w of Grade.wells(floors, floors.grade, usual)) if (w.dug) out.push({ id: w.el.id, floor: w.floor.id, pts: w.ring, drawn: true, steps: w.stair ? w.steps.map((s) => s.ring) : [] });
     return out;
   }
 
@@ -248,8 +250,8 @@
     }
     for (const well of wells(floors, usual)) {
       const shape = place(lot.house, well.pts);
-      if (!within(shape, lot.pts)) say('short', 'Window well', 'A basement window well reaches past the boundary.');
-      else if (buildings.some((e) => overlap(shape, rect(e)))) say('short', 'Window well', 'A basement window well runs into another building.');
+      if (!within(shape, lot.pts)) say('short', 'Window well', 'A basement window well or stairwell reaches past the boundary.');
+      else if (buildings.some((e) => overlap(shape, rect(e)))) say('short', 'Window well', 'A basement window well or stairwell runs into another building.');
     }
     // grading should fall away from the house
     const graded = lot.grades.filter((g) => g.to !== null).map((g) => ({ ...g, out: house.length ? Math.min(...house.flatMap((r) => r.map((a, i) => G.projectOnSegment(g, a, r[(i + 1) % r.length]).distance))) : 0 }))

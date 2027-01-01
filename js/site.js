@@ -197,6 +197,7 @@
       }
     };
     const shrub = (F, a, o, size = 0.4) => {
+      if (inWell(F.P(a, o), size)) return;
       const centre = F.V(a, o, size * 0.62);
       const colour = winter ? '#6d6450' : ['#66744a', '#76864f', '#55663f'][Math.floor(rand() * 3)];
       blob(F, a, o, size * 0.6, size * 0.6, size * 0.55, winter ? '#5f5848' : '#41502f', { mat: 'leaves', rough: 0.3 });
@@ -529,6 +530,9 @@
     /* Grass as it grows: tufts of blades standing on the ground, each a card of photographed-like blades turned its
        own way. `n` are scattered over the patch, except where `skip` says there is paving. */
     const laid = [], sown = [];
+    /* Nothing grows in a window well, or leans over one. */
+    const wells = (plot.holes || []).map((h) => [Math.min(...h.map((q) => q.x)), Math.min(...h.map((q) => q.y)), Math.max(...h.map((q) => q.x)), Math.max(...h.map((q) => q.y))]);
+    const inWell = (p, by) => wells.some(([x0, y0, x1, y1]) => p.x > x0 - by && p.x < x1 + by && p.y > y0 - by && p.y < y1 + by);
     const tufts = (F, a0, o0, a1, o1, n, colours, tall = 0.09, skip = null) => sown.push(() => {
       for (let i = 0; i < n; i++) {
         const a = between(a0, a1), o = between(o0, o1);
@@ -536,6 +540,7 @@
         if (skip && skip(a, o)) continue;
         const on = F.P(a, o);
         if (laid.some(([x0, y0, x1, y1]) => on.x > x0 && on.x < x1 && on.y > y0 && on.y < y1)) continue;
+        if (inWell(on, tall * 1.4)) continue;
         const colour = colours[Math.floor(rand() * colours.length)];
         const t = rand() * 6.2832, half = tall * between(0.8, 1.35), h = tall * between(0.75, 1.3), tip = between(-0.5, 0.5) * h;
         const x = Math.cos(t) * half, z = Math.sin(t) * half;
@@ -924,15 +929,15 @@
   }
   /* The surroundings of the ground floor `elements`, the yard's surface at height `level`, as the lists a mesh is
      made of, or null for plain ground. */
-  function make(elements, site, level, { builder, cut }) {
+  function make(elements, site, level, { builder, cut, holes = [] }) {
     const { kind, season } = choice(site);
     if (kind === 'none') return null;
     const plot = plotOf(elements);
     if (!plot) return null;
-    const key = JSON.stringify([kind, season, level, plot]);
+    const key = JSON.stringify([kind, season, level, plot, holes]);
     if (!kept.has(key)) {
       const b = builder();
-      draw(b, plot, kind, season, level, cut);
+      draw(b, holes.length ? { ...plot, holes, rooms: [...plot.rooms, ...holes] } : plot, kind, season, level, cut);
       if (kept.size > 3) kept.clear();
       const land = LAND[season === 'summer' ? kind : season];
       const solid = b.solid.packed(), none = new Float32Array(0);
@@ -943,7 +948,7 @@
     return kept.get(key);
   }
 
-  const Site = { make, plotOf, frontOf, choice, KINDS, SEASONS, DEFAULT };
+  const Site = { make, plotOf, frontOf, choice, OUTDOORS, KINDS, SEASONS, DEFAULT };
   if (node) module.exports = Site;
   else root.Site = Site;
 })(this);

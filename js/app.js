@@ -127,7 +127,7 @@
   function save() {
     clearTimeout(saveTimer);
     saveTimer = undefined;
-    if (switching) return;
+    if (switching || viewOnly) return;
     try {
       localStorage.setItem(STORE, JSON.stringify(stored()));
       localStorage.setItem(MEMORY, JSON.stringify(memory));
@@ -168,6 +168,7 @@
     floors: state.floors, floor: state.floor, wallHeight: state.wallHeight, design: state.design, lot: state.lot || null, roof: state.roof || null, grade: state.grade || null });
 
   function commit(next, layers = state.layers, floors = null) {
+    if (viewOnly) { refuseChange(); return; }
     history.past.push(snapshot());
     if (history.past.length > 200) history.past.shift();
     history.future.length = 0;
@@ -239,6 +240,9 @@
     }
   }
 
+  // someone else's project, shared to be looked at: nothing done here changes or is saved
+  let viewOnly = false;
+  const refuseChange = () => say('View only. Make an editable copy to change it.');
   let workspace = null; // where the 3D view sits; made with the rest of the 3D code below
   let edit3d = null; // changing things from the 3D view; made with the rest of the 3D code below
   let assist = null; // the Design Assistant panel, made further down
@@ -4624,9 +4628,61 @@
     for (const id of ['oe-casing-row', 'oe-casingW-row', 'oe-casing-all-row']) $(id).hidden = !trimDoors(d);
     casingWords();
     for (const key of ['winShape', 'winBars', 'winTrim']) $(`oe-${key}-row`).hidden = !window_;
+    $('oe-well-row').hidden = !window_;
+    showWell(d);
+    $('oe-stair-row').hidden = window_;
+    showStair(d);
     $('opening-edit').showModal();
     paintOpeningPreview();
   }
+  function showWell(d) {
+    const well = window.Grade.wellOf(d);
+    $('oe-well').value = well ? well.shape : '';
+    $('oe-well-fields').hidden = !well;
+    if (!well) return;
+    for (const key of ['out', 'side', 'drop']) $(`oe-well-${key}`).value = lengthText(well[key]) || '0';
+    $('oe-well-material').value = well.material;
+    $('oe-well-cover').value = well.cover;
+  }
+  const wellChange = (values) => opening((d) => ({ ...d, well: { ...(d.well || window.Grade.WELL), ...values } }));
+  $('oe-well').addEventListener('change', (e) => {
+    const shape = e.target.value;
+    if (shape) wellChange({ shape });
+    else opening((d) => { const next = { ...d }; delete next.well; return next; });
+    if (editing) showWell(editing.draft);
+  });
+  for (const key of ['out', 'side', 'drop']) {
+    $(`oe-well-${key}`).addEventListener('input', (e) => {
+      const typed = e.target.value.trim(), value = typed === '0' ? 0 : U.parseLength(typed, state.units);
+      if (value >= 0 && value <= 3) wellChange({ [key]: value });
+    });
+    $(`oe-well-${key}`).addEventListener('change', () => { if (editing) showWell(editing.draft); });
+  }
+  for (const key of ['material', 'cover']) $(`oe-well-${key}`).addEventListener('change', (e) => wellChange({ [key]: e.target.value }));
+  function showStair(d) {
+    const stair = window.Grade.stairOf(d);
+    $('oe-stair').value = stair ? stair.turn : '';
+    $('oe-stair-fields').hidden = !stair;
+    if (!stair) return;
+    for (const key of ['landing', 'width']) $(`oe-stair-${key}`).value = lengthText(stair[key]);
+    $('oe-stair-landing-label').hidden = stair.turn !== 'out'; // along the wall, the landing is as deep as the stair is wide
+    $('oe-stair-material').value = stair.material;
+  }
+  const stairChange = (values) => opening((d) => ({ ...d, stairwell: { ...(d.stairwell || window.Grade.STAIR), ...values } }));
+  $('oe-stair').addEventListener('change', (e) => {
+    const turn = e.target.value;
+    if (turn) stairChange({ turn });
+    else opening((d) => { const next = { ...d }; delete next.stairwell; return next; });
+    if (editing) showStair(editing.draft);
+  });
+  for (const key of ['landing', 'width']) {
+    $(`oe-stair-${key}`).addEventListener('input', (e) => {
+      const value = U.parseLength(e.target.value.trim(), state.units);
+      if (value >= 0.5 && value <= 4) stairChange({ [key]: value });
+    });
+    $(`oe-stair-${key}`).addEventListener('change', () => { if (editing) showStair(editing.draft); });
+  }
+  $('oe-stair-material').addEventListener('change', (e) => stairChange({ material: e.target.value }));
   function opening(change) {
     if (!editing) return;
     editing.draft = change(editing.draft);
@@ -5824,6 +5880,7 @@
   };
 
   function setTool(next) {
+    if (viewOnly && next !== 'pan') next = 'pan';
     submitLabel();
     if (next !== tool) readWord(); // finish what was being written
     if (next !== 'draw') releaseHeld();
@@ -7179,7 +7236,31 @@
       syncNow();
     },
     reload: () => { switching = true; location.reload(); },
+    settle: (first, second, takeSecond) => {
+      save();
+      const was = account.meta().map[second];
+      let changed;
+      try { changed = projects.settle(first, second, takeSecond, was ? { was: was.remote } : {}); }
+      catch { say('There is no room to keep both while choosing. Export one first.'); return; }
+      if (changed) { switching = true; location.reload(); return; }
+      manage.render();
+      showConflictNote();
+      syncNow();
+    },
   });
+
+  let conflictLater = false;
+  function showConflictNote() {
+    const { items } = projects.list();
+    const waiting = items.filter((p) => p.conflict && items.some((o) => o.id === p.conflict.of));
+    $('conflict-note').hidden = conflictLater || !waiting.length;
+    if (waiting.length) {
+      const first = items.find((o) => o.id === waiting[0].conflict.of);
+      $('conflict-note').querySelector('span').textContent = `“${first.name}” was changed in two places. Both versions are kept.`;
+    }
+  }
+  $('conflict-choose').addEventListener('click', () => openHome());
+  $('conflict-later').addEventListener('click', () => { conflictLater = true; showConflictNote(); });
 
   /* A file brought in from the Projects window is always added beside what is there, never written over it. */
   $('project-import').addEventListener('click', () => $('project-file').click());
@@ -7216,11 +7297,15 @@
 
   function showSharedNote() {
     const now = projects.current();
+    const was = viewOnly;
+    viewOnly = !!(now.shared && now.shared.role === 'view');
+    document.body.classList.toggle('view-only', viewOnly);
+    if (viewOnly !== was) setTool(viewOnly ? 'pan' : 'draw');
     $('shared-note').hidden = !now.shared;
     if (now.shared) {
       $('shared-note').querySelector('span').textContent = now.shared.role === 'edit'
         ? `${now.shared.owner} shares this with you. Your changes are saved to their project.`
-        : `${now.shared.owner} shares this with you to look at. Anything you change stays on this device.`;
+        : `View only: this is ${now.shared.owner}’s project. To change things, make your own copy.`;
     }
   }
   $('shared-dismiss').addEventListener('click', () => { $('shared-note').hidden = true; });
@@ -7260,7 +7345,7 @@
   function backupNow() {
     clearTimeout(backupTimer);
     backupTimer = undefined;
-    if (switching || !Fl.everything(state).length) return Promise.resolve();
+    if (switching || viewOnly || !Fl.everything(state).length) return Promise.resolve();
     const { id, name } = projects.current();
     return backups.add(id, name, stored()).then(() => { backupsWork = true; }, () => { backupsWork = false; });
   }
@@ -7487,7 +7572,7 @@
         const drawn = (text) => { try { const data = JSON.parse(text); return JSON.stringify([Fl.all(data).map((f) => [f.id, f.elements]), data.lot || null, data.roof || null, data.grade || null]); } catch { return text; } };
         if (other.data && !other.deleted && !(other.name === item.name && drawn(other.data) === drawn(item.data))) {
           try {
-            projects.add(`${other.name} (other device)`, other.data);
+            projects.add(`${other.name} (other device)`, other.data, { conflict: { of: item.id } });
             notes.push(`"${item.name}" changed on two devices. The other version is saved as "${other.name} (other device)".`);
           } catch { notes.push(`"${item.name}" changed on two devices, and there was no room to keep the other version.`); return; }
         }
@@ -7576,6 +7661,7 @@
     } finally {
       sync.busy = false;
       refreshStatus();
+      showConflictNote();
       const next = sync.again;
       sync.again = null;
       const waiting = sync.waiting.splice(0);
@@ -7598,19 +7684,30 @@
       if (p.shared && p.shared.as !== account.user() && p.id !== projects.current().id
         && window.Account.hash(planText(p.name, p.data || '')) === p.shared.hash) projects.remove(p.id);
     }
-    const own = (name, data) => {
-      try { projects.add(`${name} (my changes)`.slice(0, 40), data); return true; } catch { return false; }
+    const own = (name, data, of) => {
+      try { projects.add(`${name} (my changes)`.slice(0, 40), data, { conflict: { of } }); return true; } catch { return false; }
     };
     for (const p of mine()) {
       const held = p.shared;
       const current = p.id === projects.current().id;
-      const data = current ? JSON.stringify(stored()) : p.data || '';
+      const data = !current ? p.data || '' : held.role === 'view' ? localStorage.getItem(STORE) || '' : JSON.stringify(stored());
       const hash = window.Account.hash(planText(p.name, data));
       const there = list.plans.find((x) => x.owner === held.owner && x.id === held.remote);
       const todo = window.Account.decideShared({ hash }, held, there);
       const mark = (patch) => projects.update(p.id, { shared: { ...held, ...patch } });
       // (a clash records the new role itself, once your changes are safely copied out)
-      if (there && there.role !== held.role && todo !== 'conflict') { held.role = there.role; mark({}); }
+      if (there && there.role !== held.role && todo !== 'conflict') {
+        held.role = there.role;
+        mark({});
+        // what can be done with the open project has changed: load it afresh
+        if (current) {
+          save();
+          switching = true;
+          reload = true;
+          notes.push(held.role === 'edit' ? `You can now edit "${p.name}".` : `"${p.name}" is now view only.`);
+          continue;
+        }
+      }
       const address = `/sync/shared/plan?owner=${encodeURIComponent(held.owner)}&id=${encodeURIComponent(held.remote)}`;
       if (todo === 'remove') {
         if (projects.remove(p.id) !== 'removed') { switching = true; reload = true; }
@@ -7626,17 +7723,18 @@
         const got = await account.request('GET', address);
         if (got.status !== 200 || !usable(got.data)) continue;
         if (todo === 'conflict' && got.data !== data) {
-          if (!own(p.name, data)) { notes.push(`There was no room to keep your changes to "${p.name}".`); continue; }
+          if (!own(p.name, data, p.id)) { notes.push(`There was no room to keep your changes to "${p.name}".`); continue; }
           notes.push(`Your changes to "${p.name}" are saved as "${p.name} (my changes)"; ${held.owner}’s version is now shown.`);
         }
         const name = got.name.trim().slice(0, 40);
         held.role = got.role;
         if (current) {
-          if (window.Account.hash(planText(projects.current().name, JSON.stringify(stored()))) !== hash) continue;
+          const now = held.role === 'view' || viewOnly ? localStorage.getItem(STORE) || '' : JSON.stringify(stored());
+          if (!viewOnly && window.Account.hash(planText(projects.current().name, now)) !== hash) continue;
           switching = true;
           localStorage.setItem(STORE, got.data);
           projects.rename(name);
-          mark({ rev: got.rev, rehash: true });
+          mark(got.role === 'view' ? { rev: got.rev, hash: window.Account.hash(planText(name, got.data)) } : { rev: got.rev, rehash: true });
           reload = true;
         } else {
           projects.replace(p.id, name, got.data);
@@ -7654,7 +7752,9 @@
     const info = window.Manage.info(now.info);
     if (now.shared && (now.shared.rehash || now.shared.hash === window.Account.hash(planText(now.name, opened)))) {
       const { rehash, ...shared } = now.shared;
-      projects.update(now.id, { shared: { ...shared, hash: window.Account.hash(planText(now.name, JSON.stringify(stored()))) } });
+      // a view-only copy is never written back, so it is remembered as it arrived
+      const kept = shared.role === 'view' ? opened : JSON.stringify(stored());
+      projects.update(now.id, { shared: { ...shared, hash: window.Account.hash(planText(now.name, kept)) } });
       return;
     }
     const entry = store.map[now.id];
@@ -8800,6 +8900,7 @@
   changed();
   settleFetched(opened);
   remind();
+  showConflictNote();
   refreshStatus();
   // what the sync had to say before it reloaded the page
   try {

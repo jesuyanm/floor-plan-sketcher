@@ -51,7 +51,7 @@ To do, in this order:
 2. Projects: tags, richer house plan families.
 3. Basements (first version built: four corner levels shared by elevations, sections, site wells and 3D, with
    disagreements listed). Still to do: levels at more points than the corners, including the site plan's spot levels;
-   drawn window wells, retaining walls and exterior stairwells as real objects; sloping street and neighbour ground;
+   retaining walls and exterior stairwells as real objects; sloping street and neighbour ground;
    walking on slopes in 3D; a switch to hide below-ground parts of elevations.
 4. Workspaces (built: full, side by side, stacked and floating 3D beside the plan, live updates, kept per device).
    Still to do: full-screen 2D with a hidden 3D kept warm, render size independent of the window, incremental
