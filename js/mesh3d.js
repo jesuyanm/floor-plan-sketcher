@@ -2789,6 +2789,16 @@
         mine.walk.yard = { y: grade, outside: found.rings };
       }
     }
+    /* Walking an outside stairwell. Its steps are walked from the ground floor, out in the yard; at the bottom,
+       going up to the door takes you inside, and coming out of it brings you back. */
+    for (const w of dug) {
+      if (!w.stair || floors.findIndex((f) => f.id === w.floor.id) !== base - 1) continue;
+      const low = w.floorY - at[here];
+      if (here === base && found) {
+        steps.push({ ring: w.landing, y: low, yard: true }, ...w.steps.map((s) => ({ ring: s.ring, y: low + s.top, yard: true })));
+        (mine.walk.portals = mine.walk.portals || []).push({ ring: w.entry, way: -1, y: low });
+      } else if (here === base - 1) (mine.walk.portals = mine.walk.portals || []).push({ ring: w.exit, way: 1, y: low });
+    }
     const banked = uneven ? banks(seen(floors[base]), usual, levelAt, grade, /winter/.test(site) ? '#e6eaf0' : '#8ea965', dug.map((w) => w.ring)) : null;
     const pits = dug.length ? welled(dug, at[here]) : null;
     const add = (key, mine2) => {

@@ -225,7 +225,7 @@ Floors > Ground levels gives the height of the ground at each corner of the hous
 
 A window well is set in a window’s own settings (Edit door or window): rectangle, angled or rounded, how far it reaches, how much wider than the window, how far its floor is below the sill, what it is made of, and an optional grate or dome. It moves with its window and shows in 3D, photos, elevations and the site plan. The 760 mm clearance for a basement bedroom is checked against it. Drainage is not designed.
 
-A basement door can likewise be given an outside stairwell: a landing, steps straight out or along the wall, retaining walls and, over a 600 mm drop, a rail. The steps follow the ground level on that side. Walking up and down them in 3D is not done yet, and the walls are not engineered.
+A basement door can likewise be given an outside stairwell: a landing, steps straight out or along the wall, retaining walls and, over a 600 mm drop, a rail. The steps follow the ground level on that side. At eye level you can walk down them from the yard, through the door into the basement, and back. The walls are not engineered.
 
 ## Private accounts
 

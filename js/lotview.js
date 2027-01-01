@@ -155,7 +155,7 @@
         field('Latitude, for the sun (south is negative)', numberBox(l.lat, (v) => patch({ lat: v }), -90, 90, 0.1)),
         field('Longitude (west is negative)', numberBox(l.lon, (v) => patch({ lon: v }), -180, 180, 0.1)),
         field('Time zone of the property', select(l.timeZone, zones(l.timeZone), (timeZone) => patch({ timeZone }))),
-        note('Longitude and time zone turn the sun’s time into clock time. The shadows here are still by sun time.'));
+        note('Longitude and time zone are kept with the project, for showing the sun by clock time. The shadows here are by sun time.'));
     }
 
     function houseSection(got) {

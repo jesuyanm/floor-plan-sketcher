@@ -1489,7 +1489,9 @@ void main() {
       const walk3 = mesh.walk;
       if (walk3 && options.onFloor) {
         const lowest = Math.min(0, ...walk3.treads.filter((t) => !t.yard).map((t) => t.y)), outdoors = walk3.ground && walk3.ground(to, on) < 0;
-        const way = walk3.up > 0 && foot >= walk3.up - 0.03 ? 1 : walk3.down > 0 && !outdoors && foot < -0.05 && foot <= Math.max(lowest, -walk3.down) + 0.3 ? -1 : 0;
+        // the door at the foot of an outside stairwell leads from one floor to the other
+        const door = (walk3.portals || []).find((q) => Math.abs(q.y - foot) < 0.05 && window.Walk.onRing(q.ring, to, on));
+        const way = door ? door.way : walk3.up > 0 && foot >= walk3.up - 0.03 ? 1 : walk3.down > 0 && !outdoors && foot < -0.05 && foot <= Math.max(lowest, -walk3.down) + 0.3 ? -1 : 0;
         if (way) {
           const by = way > 0 ? walk3.up : -walk3.down;
           eye.foot -= by; eye.lift -= by;

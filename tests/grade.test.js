@@ -110,3 +110,23 @@ test('an outside stairwell climbs from its door to the ground and shows in every
   const left = Grade.wells(floors({ turn: 'left' }), null)[0], right = Grade.wells(floors({ turn: 'right' }), null)[0];
   assert.ok(Math.max(...left.ring.map((p) => p.x)) !== Math.max(...right.ring.map((p) => p.x)));
 });
+
+test('an outside stairwell can be walked down from the yard to the basement door, and back', () => {
+  const Walk = require('../js/walk.js');
+  const room = { id: 1, type: 'room', pts: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 8 }, { x: 0, y: 8 }] };
+  const door = { id: 2, type: 'door', a: { x: 4, y: 0 }, b: { x: 4.9, y: 0 }, stairwell: { turn: 'out' } };
+  const floors = [{ id: 'b', height: 2.4, elev: -2.1, elements: [room, door] }, { id: 'g', height: 2.7, elev: 0.6, elements: [{ ...room, id: 3 }] }];
+  const up = Mesh3D.stack(floors, { current: 'g', show: 'all' }).walk;
+  // from the yard beyond the top step, straight towards the house
+  const [x, y, foot] = up.move(4.45, -6, 4.45, -0.12, 0.12, up.yard.y);
+  assert.ok(Math.abs(foot + 2.7) < 1e-6, `ends at the basement floor, not ${foot}`);
+  const [entry] = up.portals;
+  assert.ok(entry.way === -1 && Walk.onRing(entry.ring, x, y), 'standing by the door');
+  const down = Mesh3D.stack(floors, { current: 'b', show: 'all' }).walk;
+  assert.equal(down.portals[0].way, 1);
+  assert.ok(!Walk.onRing(down.portals[0].ring, x, y), 'arriving does not send you straight back');
+  assert.ok(Walk.onRing(down.portals[0].ring, 4.45, -0.8));
+  // nobody steps off the top of the retaining wall into the pit
+  const [sx] = up.move(2.5, -0.6, 4.45, -0.6, 0.12, up.yard.y);
+  assert.ok(sx < 4);
+});
