@@ -41,6 +41,12 @@
     for (const item of local) {
       const known = meta[item.id];
       const there = known && held.get(known.remote);
+      // brought back after being deleted: it carries on as the same plan online
+      if (known && known.revive) {
+        taken.add(known.remote);
+        actions.push({ do: 'push', local: item.id, remote: known.remote, base: there ? there.rev : 0 });
+        continue;
+      }
       if (!known || !there || there.deleted && item.hash !== known.hash) {
         if (!item.empty) actions.push({ do: 'push', local: item.id, remote: newId(), base: 0 });
         continue;
@@ -68,6 +74,18 @@
       for (const r of remote) if (!r.deleted && !taken.has(r.id)) actions.push({ do: 'pull', local: null, remote: r.id });
     }
     return actions;
+  }
+
+  /* A plan someone else shares with this account. `held` is what this device last agreed with them
+     ({ rev, hash, role }), `remote` what they hold now, or undefined once it is no longer shared. */
+  function decideShared(item, held, remote) {
+    if (!remote) return item.hash === held.hash ? 'remove' : 'keep';
+    const edited = item.hash !== held.hash;
+    // changes made while only allowed to look are never sent, even if editing is allowed later
+    if (edited && held.role !== 'edit' && remote.role === 'edit') return 'conflict';
+    if (remote.rev === held.rev) return edited && remote.role === 'edit' ? 'push' : 'none';
+    if (!edited) return 'pull';
+    return 'conflict';
   }
 
   /* ---------- talking to the server ---------- */
@@ -200,7 +218,7 @@
     return 'This device';
   }
 
-  const Account = { create, decide, hash, newId, deviceName, b64u };
+  const Account = { create, decide, decideShared, hash, newId, deviceName, b64u };
   if (typeof module !== 'undefined' && module.exports) module.exports = Account;
   else root.Account = Account;
 })(this);

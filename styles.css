@@ -296,6 +296,29 @@ kbd {
 .sheet li { display: flex; gap: 6px; margin-bottom: 6px; }
 .sheet li button:first-child { flex: 1; text-align: left; }
 .sheet .note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+
+/* the projects window */
+#projects { width: min(560px, calc(100% - 24px)); }
+.sheet input[type="search"] { min-height: 44px; padding: 0 10px; font: inherit; font-size: 16px; }
+.project-tools { display: flex; gap: 8px; margin-bottom: 10px; }
+.project-tools input { flex: 1; min-width: 0; }
+.sheet li.project { display: block; margin-bottom: 8px; }
+.sheet li.project.alternative { margin-left: 24px; }
+.project-head { display: flex; gap: 6px; }
+.sheet li .project-open { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 8px; text-align: left; }
+.project-open svg { flex: none; width: 56px; height: 44px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.project-words { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.project-words small { font-size: 12px; color: var(--muted); }
+.project-open:disabled { opacity: 1; border-color: var(--accent); }
+.project-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sheet li .project-actions button:first-child { flex: none; text-align: center; }
+.project-panel { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); }
+.project-panel .note { margin: 0 0 8px; }
+.project-panel li, #project-trash li, #project-shared li { align-items: center; flex-wrap: wrap; }
+.sheet #project-trash li > span, .sheet #project-shared li > span, .project-panel li > span { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
+.sheet .project-panel li button:first-child, .sheet #project-trash li button, .sheet #project-shared li button { flex: none; }
+#project-trash-box { margin-bottom: 12px; }
+#project-trash-box summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 #stage.ruled .brushbar { top: 32px; left: 32px; max-width: calc(100% - 40px); }
 @media (max-width: 720px) {
   #project-button { max-width: 80px; }

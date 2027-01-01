@@ -35,13 +35,16 @@ labelled as such; drawings are planning drawings until a professional verifies t
 Done:
 - Invite-only accounts with an owner and testers, checked by the server; no public sign-up; the shared space closed;
   the shared AI for members only. Projects are private and synchronise between a person's devices.
+- Sign-in lasts across reloads and restarts (30 days, renewed by use); last project, floor, position, zoom, tool,
+  library, 3D view and camera come back.
+- Projects: rename, describe, folders, search, sort, duplicate, alternative designs, archive, recently deleted (30
+  days), thumbnails, version history (device and account), import and export. Private sharing with view or edit
+  permission, checked by the server.
 
 To do, in this order:
-1. Seamless continuation: restore project, floor, canvas position, 2D or 3D view, camera, panels and render settings;
-   crash recovery; conflicts and updates without lost work.
-2. Projects: rename at any time, duplicate (and alternative designs, told apart), search, sort, archive, restore,
-   descriptions, thumbnails, version history; share with view or edit permission; share a copy for testing. Later
-   folders, tags and house plan families.
+1. Continuation: panels and render settings; editing offline is kept and sent later, but a forced-quit has not been
+   tried on a real iPad.
+2. Projects: tags, richer house plan families.
 3. Basements: above- and below-grade parts from floor levels and site grades (a level per side on slopes); exposed
    windows, doors, wells, walkouts, foundation walls, steps and retaining walls in elevations, sections and 3D, from one
    set of elevation data; inconsistencies flagged, never "fixed" by moving the person's windows.
@@ -50,8 +53,9 @@ To do, in this order:
 5. Sign-in later: Google, more passkey convenience. Then roofs, shared sun model, Edmonton zoning, drawings, freeform
    foundations, takeoff and estimating, as below.
 
-Undecided: whether the app itself (not only its data) should be unreachable to the public. It is a public static site;
-that would need different hosting.
+Hosting (owner's decision, 2026-12-31): stays as it is (GitHub Pages and the existing free Worker). The app's files
+are public; accounts and projects are protected by the server. Making the whole app invite-only stays a future option,
+only after discussing it with the owner.
 
 ## Next, in order
 

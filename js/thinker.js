@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   // what the worker must not load: these need a page
-  const PAGE_ONLY = /(^|\/)(fresh|projects|render|export|lineedit|backup|account|session|access|dxfread|walker3d|lotview|elevation|view3d|raytrace|ai|photo|assist|edit3d|thinker|app)\.js(\?|$)/;
+  const PAGE_ONLY = /(^|\/)(fresh|projects|render|export|lineedit|backup|account|session|manage|access|dxfread|walker3d|lotview|elevation|view3d|raytrace|ai|photo|assist|edit3d|thinker|app)\.js(\?|$)/;
   let worker = null, broken = false, busy = false, current = 0, listener = null;
 
   function start() {
