@@ -81,6 +81,7 @@
       server,
       onchange: (fn) => listeners.push(fn),
       user: () => (session ? session.username : null),
+      role: () => (session ? session.role || 'tester' : null),
       signedIn: () => !!session,
       passkeys: () => !!(root.PublicKeyCredential && navigator.credentials),
       meta() {
@@ -142,22 +143,22 @@
 
     /* These return { ok, message, recovery }. Face ID being cancelled is not an error to shout about. */
     const kept = (res, extra = {}) => {
-      if (res.status === 200 && res.token) { api.set({ token: res.token, username: res.username }); return { ok: true, recovery: res.recovery, ...extra }; }
+      if (res.status === 200 && res.token) { api.set({ token: res.token, username: res.username, role: res.role }); return { ok: true, recovery: res.recovery, ...extra }; }
       return { ok: false, message: res.error || 'That did not work.' };
     };
     const cancelled = (error) => ({ ok: false, message: error && error.name === 'NotAllowedError'
       ? 'Cancelled, or Face ID did not match. Try again.' : (error && error.message) || 'That did not work.' });
 
-    api.signUpWithPasskey = async (username, device) => {
+    api.signUpWithPasskey = async (username, device, invite) => {
       try {
-        const options = await api.request('POST', '/auth/register/options', { username });
+        const options = await api.request('POST', '/auth/register/options', { username, invite });
         if (options.status !== 200) return { ok: false, message: options.error };
         const made = await api.makePasskey(options);
-        return kept(await api.request('POST', '/auth/register/passkey', { username, challengeId: options.challengeId, credential: made, device }));
+        return kept(await api.request('POST', '/auth/register/passkey', { username, challengeId: options.challengeId, credential: made, device, invite }));
       } catch (error) { return cancelled(error); }
     };
-    api.signUpWithPassword = async (username, password, device) =>
-      kept(await api.request('POST', '/auth/register/password', { username, password, device }));
+    api.signUpWithPassword = async (username, password, device, invite) =>
+      kept(await api.request('POST', '/auth/register/password', { username, password, device, invite }));
     api.signInWithPasskey = async (username, device) => {
       try {
         const options = await api.request('POST', '/auth/login/options', { username });

@@ -27,10 +27,11 @@ or who receives it changes, raise `TERMS` there so people are asked again.
 During development every feature is open to everyone: no paywalls, project limits, rendering quotas or locked
 features. Only real service limits apply (for example the relay's rate limit).
 
-- `js/access.js` chooses defaults per level: `public` and `testing` (the owner's devices, `?testing=on`). It is not
-  security and unlocks nothing.
-- Later, owner, internal tester, beta tester and public levels must be decided by the server from a signed-in account.
-  The owner keeps unrestricted access; public access and AI defaults are set separately. Keep features checkable in
+- Accounts are by invitation; there is no public sign-up. The server holds the roles (`owner`, `tester`), checks the
+  account on every request, and only the owner invites and removes people. `js/access.js` chooses defaults from the
+  signed-in role; it unlocks nothing.
+- Projects are private by default. The owner keeps unrestricted access; public access and AI defaults are set
+  separately when the app is launched. Keep features checkable in
   one place so subscription tiers can be added without restructuring, and never enforce a tier in the browser alone.
 
 ## 2. Ease of use

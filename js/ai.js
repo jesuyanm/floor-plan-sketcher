@@ -16,7 +16,9 @@
   const SHARED_URL = 'https://floor-plan-ai.yanmife.workers.dev/';
 
   const getKey = () => { try { return localStorage.getItem(STORE) || ''; } catch { return ''; } };
-  const shared = () => !!SHARED_URL;
+  // the site's own relay answers signed-in members only
+  const shared = () => !!SHARED_URL && !!root.Access.token();
+  const signed = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${root.Access.token()}` });
   const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
   let choice = null, granted = false; // hold the answers even where the browser will not store them
   function isOn() {
@@ -137,7 +139,7 @@
     const response = await fetch(SHARED_URL, {
       method: 'POST',
       signal,
-      headers: { 'Content-Type': 'application/json' },
+      headers: signed(),
       body: JSON.stringify({ image: snapshot(state, raw), width: b.w, height: b.h, options: options.map((c) => c.key) }),
     });
     const data = await response.json().catch(() => ({}));
@@ -171,7 +173,7 @@
     const response = await fetch(own ? URL : `${SHARED_URL}photo`, {
       method: 'POST',
       signal,
-      headers: { 'Content-Type': 'application/json', ...(own ? { Authorization: `Bearer ${own}` } : {}) },
+      headers: own ? { 'Content-Type': 'application/json', Authorization: `Bearer ${own}` } : signed(),
       body: JSON.stringify(own ? {
         model: 'deepseek-flash', thinking: { type: 'disabled' }, response_format: { type: 'json_object' }, max_tokens: 200,
         messages: [{ role: 'system', content: LOOK }, { role: 'user', content: [{ type: 'text', text: 'Answer in json.' }, { type: 'image_url', image_url: { url: image } }] }],

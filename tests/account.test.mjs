@@ -22,13 +22,19 @@ function fakeStorage() {
 function setup({ mail = true } = {}) {
   const accounts = new Map();
   const sent = [];
-  const directory = new Directory({ storage: fakeStorage() });
+  const directories = new Map();
+  const directory = (n) => {
+    if (!directories.has(n)) directories.set(n, new Directory({ storage: fakeStorage() }, env));
+    return directories.get(n);
+  };
   const env = {
     ALLOWED_ORIGIN: ORIGIN,
-    DIRECTORY: { idFromName: (n) => n, get: () => ({ fetch: (r) => directory.fetch(r) }) },
+    DIRECTORY: { idFromName: (n) => n, get: (n) => ({ fetch: (r) => directory(n).fetch(r) }) },
     ...(mail ? { EMAIL: { send: async (m) => { sent.push(m); } }, MAIL_FROM: 'Floor Plan Sketcher <noreply@yanmife.ca>' } : {}),
     AUTH_LIMITER: { limit: async () => ({ success: true }) },
     SYNC_LIMITER: { limit: async () => ({ success: true }) },
+    LIMITER: { limit: async () => ({ success: true }) },
+    CAP: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response('full', { status: 429 }) }) },
     ACCOUNT: {
       idFromName: (n) => n,
       get: (n) => {
@@ -38,13 +44,16 @@ function setup({ mail = true } = {}) {
       },
     },
   };
+  const ask = async (op, more = {}) => (await directory('members').fetch(new Request('https://d/', { method: 'POST', body: JSON.stringify({ op: `member:${op}`, ...more }) }))).json();
   const call = async (method, path, body, token) => {
+    // most tests are about something else: they are given an invite of their own
+    if (path.startsWith('/auth/register') && body && !('invite' in body)) body = { ...body, invite: (await ask('invite')).code };
     const headers = { Origin: ORIGIN };
     if (token) headers.Authorization = `Bearer ${token}`;
     const res = await worker.fetch(new Request(`https://w.example${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), env);
     return { status: res.status, ...(await res.json()) };
   };
-  return { call, accounts, env, sent };
+  return { call, accounts, env, sent, ask };
 }
 
 /* A pretend Face ID: makes and uses real P-256 passkeys. */
@@ -454,17 +463,78 @@ test('changing RESET_EPOCH wipes an account the next time it is used', async () 
   assert.notEqual(wiped.status, 200);
 });
 
-test('shared projects need no sign-in, outlast a fresh start and keep what was deleted', async () => {
-  const { call, accounts, env } = setup();
-  assert.deepStrictEqual((await call('GET', '/shared/plans')).plans, []);
-  const saved = await call('PUT', '/shared/plan', { id: 'p-shared-01', name: 'Flat', base: 0, data: '{"elements":[]}' });
-  assert.strictEqual(saved.rev, 1);
-  env.RESET_EPOCH = '2099-01-01';
-  assert.strictEqual((await call('GET', '/shared/plan?id=p-shared-01')).name, 'Flat');
-  assert.strictEqual((await call('PUT', '/shared/plan', { id: 'p-shared-01', name: 'Flat', base: 0, data: '{"elements":[1]}' })).status, 409);
-  assert.strictEqual((await call('DELETE', '/shared/plan?id=p-shared-01&base=1')).status, 200);
-  assert.ok((await call('GET', '/shared/plans')).plans[0].deleted);
-  assert.ok([...accounts.get('shared/projects').storage.map.keys()].includes('data:p-shared-01:0'));
-  assert.strictEqual((await call('POST', '/shared/delete', {})).status, 404);
-  assert.strictEqual((await call('GET', '/sync/plans')).status, 401);
+test('nobody can make an account without an invite, and an invite works once', async () => {
+  const { call, env, ask } = setup();
+  const make = (username, invite) => call('POST', '/auth/register/password', { username, password: PASSWORD, invite });
+  assert.equal((await make('nobody', '')).status, 403);
+  assert.equal((await make('nobody', 'AAAAA-AAAAA-AAAAA-AAAAA')).status, 403);
+  assert.equal((await call('POST', '/auth/register/options', { username: 'nobody', invite: 'wrong' })).status, 403);
+  const { code } = await ask('invite');
+  assert.equal((await make('friend', code)).role, 'tester');
+  assert.equal((await make('another', code)).status, 403, 'used up');
+  env.OWNER_CODE = 'OWNER-SETUP-CODE';
+  assert.equal((await make('boss', 'owner setup code')).role, 'owner');
+  assert.equal((await make('boss2', 'OWNER-SETUP-CODE')).status, 403, 'there is one owner');
 });
+
+test('only the owner invites and removes people; removing signs their devices out', async () => {
+  const { call, env } = setup();
+  env.OWNER_CODE = 'OWNER-SETUP-CODE';
+  const boss = await call('POST', '/auth/register/password', { username: 'boss', password: PASSWORD, invite: env.OWNER_CODE });
+  const made = await call('POST', '/admin/invite', { note: 'Sam' }, boss.token);
+  const sam = await call('POST', '/auth/register/password', { username: 'sam', password: PASSWORD, invite: made.code });
+  for (const [method, path, body] of [['POST', '/admin/invite', {}], ['GET', '/admin/members'], ['POST', '/admin/access', { username: 'boss', disabled: true }], ['POST', '/admin/adopt-shared', {}]]) {
+    assert.equal((await call(method, path, body, sam.token)).status, 403, path);
+    assert.equal((await call(method, path, body)).status, 401, `${path} signed out`);
+  }
+  assert.equal((await call('GET', '/admin/members', undefined, boss.token)).members.length, 2);
+  assert.equal((await call('POST', '/admin/access', { username: 'boss', disabled: true }, boss.token)).status, 400, 'the owner cannot be locked out');
+  assert.equal((await call('POST', '/admin/access', { username: 'sam', disabled: true }, boss.token)).status, 200);
+  assert.equal((await call('GET', '/sync/plans', undefined, sam.token)).status, 401);
+  assert.equal((await call('POST', '/auth/login/password', { username: 'sam', password: PASSWORD })).status, 403);
+  await call('POST', '/admin/access', { username: 'sam', disabled: false }, boss.token);
+  assert.equal((await call('POST', '/auth/login/password', { username: 'sam', password: PASSWORD })).status, 200);
+});
+
+test('an account made before invites has no access', async () => {
+  const { call, accounts } = setup();
+  const made = await call('POST', '/auth/register/password', { username: 'old', password: PASSWORD });
+  const storage = accounts.get('old').storage;
+  const { role, ...user } = await storage.get('user');
+  await storage.put('user', user);
+  assert.equal((await call('GET', '/sync/plans', undefined, made.token)).status, 401);
+});
+
+test('shared saving is closed to everyone', async () => {
+  const { call } = setup();
+  for (const [method, path] of [['GET', '/shared/plans'], ['GET', '/shared/plan?id=p-mine-0001'], ['PUT', '/shared/plan'], ['DELETE', '/shared/plan?id=p-mine-0001']]) {
+    assert.equal((await call(method, path, method === 'PUT' ? {} : undefined)).status, 410, path);
+  }
+  assert.notEqual((await call('POST', '/internal/access', { disabled: true })).status, 200, 'internal paths are not forwarded');
+});
+
+test('the owner is given the shared projects under their own ids, without the test copies', async () => {
+  const { call, env, accounts } = setup();
+  env.OWNER_CODE = 'OWNER-SETUP-CODE';
+  env.ADOPT_SKIP = 'p-junk-0001';
+  env.ACCOUNT.get('shared/projects');
+  const storage = accounts.get('shared/projects').storage;
+  for (const id of ['p-mine-0001', 'p-junk-0001']) {
+    await storage.put(`plan:${id}`, { id, name: id, rev: 3, updated: 1, size: 15, chunks: 1, deleted: false });
+    await storage.put(`data:${id}:0`, '{"elements":[]}');
+  }
+  const boss = await call('POST', '/auth/register/password', { username: 'boss', password: PASSWORD, invite: env.OWNER_CODE });
+  assert.equal((await call('POST', '/admin/adopt-shared', {}, boss.token)).copied, 1);
+  assert.equal((await call('POST', '/admin/adopt-shared', {}, boss.token)).copied, 0, 'once');
+  const got = await call('GET', '/sync/plan?id=p-mine-0001', undefined, boss.token);
+  assert.deepStrictEqual([got.rev, got.data], [3, '{"elements":[]}']);
+  assert.equal(storage.map.size >= 4, true, 'the originals stay');
+});
+
+test('the shared AI answers members only', async () => {
+  const { call } = setup();
+  assert.equal((await call('POST', '/', { image: 'x' })).status, 401);
+  const sam = await call('POST', '/auth/register/password', { username: 'sam', password: PASSWORD });
+  assert.notEqual((await call('POST', '/', { image: 'x' }, sam.token)).status, 401);
+});
+

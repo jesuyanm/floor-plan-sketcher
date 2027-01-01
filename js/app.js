@@ -6311,11 +6311,11 @@
   function showKeyState() {
     const saved = !!window.AI.getKey();
     $('opt-ai').checked = window.AI.isOn();
-    const testing = window.Access.level() === 'testing' ? ' This is a testing device.' : '';
     $('ai-status').textContent = (!window.AI.isOn() ? 'External AI is off. Nothing is sent to DeepSeek.'
+      : !saved && !window.AI.shared() ? 'Sign in to use the shared service, or save your own key.'
       : !window.AI.consented() ? 'External AI is on. You will be asked before anything is first sent.'
         : saved ? 'External AI is on, using your key.'
-          : window.AI.shared() ? 'External AI is on, using the shared service.' : 'No key saved.') + testing;
+          : window.AI.shared() ? 'External AI is on, using the shared service.' : 'Sign in to use the shared service, or save your own key.');
     $('ai-remove').hidden = !saved;
   }
   async function switchAI(on) {
@@ -7036,7 +7036,7 @@
       });
       const remove = control('button', { type: 'button', textContent: 'Delete', className: 'danger' });
       remove.addEventListener('click', () => {
-        if (!confirm(SHARED ? `Delete “${p.name}” for everyone, on every device? This cannot be undone here.` : `Delete “${p.name}” from this device? This cannot be undone.`)) return;
+        if (!confirm(account.signedIn() ? `Delete “${p.name}” from your account, on every device? This cannot be undone here.` : `Delete “${p.name}” from this device? This cannot be undone.`)) return;
         const result = projects.remove(p.id);
         if (result === 'removed') { listProjects(); syncNow(); return; }
         if (result === 'reset') { // the blank plan that takes over must not be saved over the deleted one
@@ -7187,18 +7187,9 @@
 
   /* ---------- account and sync ---------- */
 
-  /* Accounts and sign-in are switched off while the app is being tested: plans stay in this browser. Set to true to bring them back. */
-  const ACCOUNTS = false;
+  /* Accounts are by invitation: there is no public sign-up. Without one the app still works, and keeps
+     everything on this device only. */
   const account = window.Account.create();
-  /* While testing, every project is saved online in one space that everyone who opens the app shares. It uses the
-     same syncing as accounts, without the sign-in. */
-  const SHARED = !ACCOUNTS;
-  if (SHARED) {
-    const send = account.request;
-    account.signedIn = () => true;
-    account.user = () => 'shared';
-    account.request = (method, path, body) => send(method, path.replace('/sync/', '/shared/'), body);
-  }
   const sync = { busy: false, again: null, timer: undefined, last: 0, problem: '' };
   const SYNC_MAX = 8000000;
 
@@ -7223,18 +7214,17 @@
     if (!account.signedIn()) return '';
     if (sync.busy) return 'Syncing…';
     if (sync.problem) return sync.problem;
-    if (SHARED) return sync.last ? `Saved online at ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(sync.last)}.` : 'Not saved online yet.';
     return sync.last ? `Saved to your account at ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(sync.last)}.` : 'Not synced yet.';
   }
   function refreshStatus() {
     if ($('start').open) renderStart();
-    $('opt-account').hidden = !ACCOUNTS;
+    $('opt-account').hidden = false;
     $('opt-account').textContent = account.signedIn() ? `Account (${account.user()})…` : 'Account…';
     if ($('account').open && account.signedIn() && $('account-code').hidden) accountStatus(syncStatusText(), !!sync.problem);
     if ($('backups').open) showBackupStatus();
-    if (SHARED) $('projects-status').textContent = syncStatusText();
+    $('projects-status').textContent = account.signedIn() ? syncStatusText() : 'Not signed in: projects are kept on this device only.';
     // projects arriving from online appear in an open list
-    if (SHARED && $('projects').open && !sync.busy) listProjects();
+    if ($('projects').open && !sync.busy) listProjects();
   }
 
   function scheduleSync() {
@@ -7253,10 +7243,18 @@
     const notes = [];
     let reload = false;
     try {
+      // what was saved while everyone shared one space comes into the owner's account, once, under the same ids
+      const before = account.meta();
+      if (account.role() === 'owner' && !before.adopted) {
+        const taken = await account.request('POST', '/admin/adopt-shared', {});
+        if (taken.status === 200) {
+          account.saveMeta({ ...before, adopted: true, owner: before.owner === 'shared' ? account.user() : before.owner });
+        }
+      }
       const list = await account.request('GET', '/sync/plans');
       if (list.status !== 200) throw new Error(list.status === 0 ? 'Offline. It will sync when you are back online.' : (list.error || 'Sync failed.'));
       const store = account.meta();
-      if (!SHARED && store.owner && store.owner !== account.user() && localPlans().some((p) => !p.empty)) {
+      if (store.owner && store.owner !== 'shared' && store.owner !== account.user() && localPlans().some((p) => !p.empty)) {
         if (!window.confirm(`The plans on this iPad belong to another account. Add them to ${account.user()}?`)) {
           await account.signOut();
           say('Signed out. The plans on this iPad were not added.');
@@ -7401,6 +7399,7 @@
     $('acc-passkey').hidden = !account.passkeys();
     $('acc-forgot').hidden = joining;
     $('acc-email-row').hidden = !joining;
+    $('acc-invite-row').hidden = !joining;
     $('acc-name-label').textContent = joining ? 'Account name' : 'Account name or email';
     $('acc-recover').hidden = true;
   }
@@ -7415,6 +7414,8 @@
 
   async function renderAccount() {
     $('acc-user').textContent = account.user();
+    $('acc-invite-new').textContent = '';
+    renderPeople();
     accountStatus(syncStatusText(), !!sync.problem);
     const me = await account.request('GET', '/auth/me');
     if (me.status !== 200) { showAccountView(); if (me.status === 0) accountStatus(me.error, true); return; }
@@ -7468,6 +7469,8 @@
     }
     $('acc-pass').value = '';
     $('acc-newpass').value = '';
+    $('acc-invite').value = '';
+    showKeyState(); // signing in changes what the shared AI and the defaults are
     refreshStatus();
     if (res.recovery) {
       $('acc-recovery').textContent = res.recovery;
@@ -7490,6 +7493,47 @@
     return name;
   };
 
+  /* ---------- the owner's list of people ---------- */
+
+  async function renderPeople() {
+    $('acc-people').hidden = account.role() !== 'owner';
+    if ($('acc-people').hidden) return;
+    const got = await account.request('GET', '/admin/members');
+    if (got.status !== 200) return;
+    const when = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+    const item = (text, label, hint, action) => {
+      const li = control('li', {});
+      li.append(control('span', { textContent: text }));
+      if (label) {
+        const b = control('button', { type: 'button', textContent: label, 'aria-label': hint });
+        b.addEventListener('click', () => busyWhile([b], action));
+        li.append(b);
+      }
+      return li;
+    };
+    const change = async (path, body) => {
+      const res = await account.request('POST', path, body);
+      if (res.status !== 200) accountStatus(res.error || 'That did not work.', true);
+      await renderPeople();
+    };
+    $('acc-members').replaceChildren(
+      ...got.members.map((m) => (m.role === 'owner' ? item(`${m.username} (owner)`)
+        : item(`${m.username}${m.note ? `, ${m.note}` : ''}${m.disabled ? ', access removed' : ''}`, m.disabled ? 'Restore' : 'Remove access',
+          `${m.disabled ? 'Restore' : 'Remove'} access for ${m.username}`, () => change('/admin/access', { username: m.username, disabled: !m.disabled })))),
+      ...got.invites.map((v) => item(`Invite not used yet${v.note ? `, ${v.note}` : ''}, until ${when.format(v.expires)}`, 'Cancel',
+        `Cancel the invite ${v.note}`, () => change('/admin/invite/cancel', { id: v.id }))));
+  }
+  $('acc-invite-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    busyWhile([$('acc-invite-go')], async () => {
+      const res = await account.request('POST', '/admin/invite', { note: $('acc-invite-note').value.trim() });
+      if (res.status !== 200) { accountStatus(res.error || 'That did not work.', true); return; }
+      $('acc-invite-note').value = '';
+      $('acc-invite-new').textContent = `Invite code: ${res.code}. Send it to one person; it works once, for two weeks. It is not shown again.`;
+      await renderPeople();
+    });
+  });
+
   $('opt-account').addEventListener('click', openAccount);
   $('account-close').addEventListener('click', () => $('account').close());
   $('acc-tab-in').addEventListener('click', () => setAccountMode('in'));
@@ -7499,7 +7543,7 @@
     const name = enteredName();
     if (!name) return;
     busyWhile([$('acc-passkey'), $('acc-password')], async () => finishSignIn(accountMode === 'new'
-      ? await account.signUpWithPasskey(name, window.Account.deviceName())
+      ? await account.signUpWithPasskey(name, window.Account.deviceName(), $('acc-invite').value)
       : await account.signInWithPasskey(name, window.Account.deviceName())));
   });
   $('acc-form').addEventListener('submit', (e) => {
@@ -7508,7 +7552,7 @@
     if (!name) return;
     if (!$('acc-pass').value) { accountStatus('Enter a password, or use Face ID or Touch ID.', true); $('acc-pass').focus(); return; }
     busyWhile([$('acc-passkey'), $('acc-password')], async () => finishSignIn(accountMode === 'new'
-      ? await account.signUpWithPassword(name, $('acc-pass').value, window.Account.deviceName())
+      ? await account.signUpWithPassword(name, $('acc-pass').value, window.Account.deviceName(), $('acc-invite').value)
       : await account.signInWithPassword(name, $('acc-pass').value, window.Account.deviceName())));
   });
   $('acc-sendcode').addEventListener('click', () => {
@@ -7612,7 +7656,7 @@
 
   function renderStart() {
     const { current, items } = projects.list();
-    const gated = ACCOUNTS && !account.signedIn() && !guest;
+    const gated = !account.signedIn() && !guest;
     for (const id of ['start-gate']) $(id).hidden = !gated;
     for (const id of ['start-account', 'start-continue-box', 'start-recent-box']) if (gated) $(id).hidden = true;
     document.querySelector('#start > .actions').hidden = gated;
@@ -7620,13 +7664,13 @@
     const now = items.find((p) => p.id === current);
     const signed = account.signedIn();
     $('start-who').textContent = signed ? `Signed in as ${account.user()}. ${syncStatusText()}` : 'Sign in to keep your plans safe online and open them on other devices.';
-    $('start-account').hidden = !ACCOUNTS;
-    $('start-account-btn').textContent = signed ? 'Account' : 'Sign in or create account';
+    $('start-account').hidden = false;
+    $('start-account-btn').textContent = signed ? 'Account' : 'Sign in';
     $('start-continue-box').hidden = starting;
     $('start-continue').textContent = `Continue “${now.name}”`;
     $('start-new').textContent = starting ? 'Start a plan' : 'New project';
     $('start-new').classList.toggle('primary', starting);
-    $('start-recent-box').hidden = (starting && !SHARED) || items.length < 2;
+    $('start-recent-box').hidden = starting || items.length < 2;
     $('start-recent').replaceChildren(...items.filter((p) => p.id !== current).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 6).map((p) => {
       const row = control('li', {});
       const open = control('button', { type: 'button', textContent: p.name });
@@ -7642,7 +7686,7 @@
     starting = first;
     renderStart();
     if (!$('start').open) $('start').showModal();
-    const gated = ACCOUNTS && !account.signedIn() && !guest;
+    const gated = !account.signedIn() && !guest;
     (gated ? $('gate-in') : first ? $('start-new') : $('start-continue')).focus();
   }
 
@@ -8273,7 +8317,7 @@
   refreshStatus();
   syncNow();
   window.addEventListener('focus', () => syncNow()); // picks up what was done on another device
-  if (ACCOUNTS && account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
+  if (account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
   // ask the browser not to clear this site when it needs space
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (firstVisit) openStart(true); // a plan that was open before the page reloaded simply stays open

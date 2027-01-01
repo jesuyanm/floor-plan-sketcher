@@ -52,7 +52,12 @@ export const EMAIL = /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/;
 const MAX_EMAIL = 120;
 const addressKey = async (address) => `email:${b64u.enc(await sha256(address))}`;
 
-/* Which account holds each verified address. One object for the whole site. */
+/* Two objects of this kind: one for the whole site's verified addresses ('all'), and one that says who may
+   use the app at all ('members'). There is no public registration: an account is made only with the owner's
+   set-up code (a server secret, usable while there is no owner) or an invite the owner issued. */
+const INVITE_DAYS = 14;
+const codeHash = async (code) => b64u.enc(await sha256(cleanCode(code)));
+
 /* Changing RESET_EPOCH in wrangler.toml wipes every account, plan and address: each object
    empties itself the next time it is used, so everyone starts fresh. */
 async function startFresh(storage, env) {
@@ -67,7 +72,9 @@ export class Directory {
 
   async fetch(request) {
     await startFresh(this.storage, this.env);
-    const { op, address, username } = await request.json();
+    const body = await request.json();
+    const { op, address, username } = body;
+    if (op.startsWith('member:')) return Response.json(await this.members(op.slice(7), body));
     const key = await addressKey(address);
     const held = await this.storage.get(key);
     if (op === 'find') return Response.json({ username: held || null });
@@ -78,6 +85,44 @@ export class Directory {
     }
     if (op === 'release' && held === username) await this.storage.delete(key);
     return Response.json({ ok: true });
+  }
+
+  async members(op, { code, username, note, id, disabled }) {
+    const all = async (prefix) => [...(await this.storage.list({ prefix }))];
+    const now = Date.now();
+    if (op === 'check' || op === 'redeem') {
+      const hash = await codeHash(code);
+      const owner = (await all('member:')).find(([, m]) => m.role === 'owner');
+      const setUp = !owner && this.env && this.env.OWNER_CODE && hash === await codeHash(this.env.OWNER_CODE);
+      const invite = setUp ? null : await this.storage.get(`invite:${hash}`);
+      if (!setUp && (!invite || invite.expires < now)) return { ok: false };
+      const role = setUp ? 'owner' : 'tester';
+      if (op === 'redeem') {
+        if (invite) await this.storage.delete(`invite:${hash}`);
+        await this.storage.put(`member:${username}`, { username, role, joined: now, disabled: false, note: invite ? invite.note : '' });
+      }
+      return { ok: true, role };
+    }
+    if (op === 'invite') {
+      const fresh = recoveryCode(), hash = await codeHash(fresh), expires = now + INVITE_DAYS * DAY;
+      await this.storage.put(`invite:${hash}`, { id: b64u.enc(random(6)), note: String(note || '').slice(0, 40), created: now, expires });
+      return { code: fresh, expires };
+    }
+    if (op === 'cancel') {
+      for (const [key, v] of await all('invite:')) if (v.id === id) await this.storage.delete(key);
+      return {};
+    }
+    if (op === 'list') {
+      return {
+        members: (await all('member:')).map(([, m]) => m).sort((a, b) => a.joined - b.joined),
+        invites: (await all('invite:')).map(([, v]) => v).filter((v) => v.expires >= now),
+      };
+    }
+    const member = await this.storage.get(`member:${username}`);
+    if (op === 'forget') { await this.storage.delete(`member:${username}`); return {}; }
+    if (op !== 'access' || !member || member.role === 'owner') return { ok: false };
+    await this.storage.put(`member:${username}`, { ...member, disabled: !!disabled });
+    return { ok: true };
   }
 }
 
@@ -151,7 +196,9 @@ export class Account {
       const body = ['POST', 'PUT'].includes(request.method) ? await request.json().catch(() => ({})) : {};
       if (typeof body.username === 'string') body.username = body.username.toLowerCase();
       if ('username' in body && !NAME.test(body.username)) refuse(400, 'Use 3 to 32 letters, numbers, dashes or underscores for the name.');
-      const result = open ? await this.shared(op, body, url) : await this.route(op, body, url, request.headers.get('Authorization') || '');
+      // reachable only from other objects in this Worker: the public router forwards /auth/, /sync/ and /admin/
+      if (url.pathname === '/internal/access') return Response.json(await this.setAccess(body));
+      const result = open ? await this.shared(op, url) : await this.route(op, body, url, request.headers.get('Authorization') || '');
       return Response.json(result ?? {});
     } catch (error) {
       if (error instanceof Refused) return Response.json({ error: error.message, ...(error.extra || {}) }, { status: error.status });
@@ -159,13 +206,12 @@ export class Account {
     }
   }
 
-  /* No sign-in. A deleted project's drawing is kept, so one removed by mistake can be brought back. */
-  async shared(op, body, url) {
+  /* The projects saved while the app was shared with everyone. Closed to the outside; kept, and read only so
+     that the owner's account can take a copy of them. */
+  async shared(op, url) {
     switch (op) {
       case 'GET /shared/plans': return this.plans();
       case 'GET /shared/plan': return this.plan(url.searchParams.get('id'));
-      case 'PUT /shared/plan': return this.putPlan(body);
-      case 'DELETE /shared/plan': return this.deletePlan(url.searchParams.get('id'), Number(url.searchParams.get('base')) || 0, true);
       default: return refuse(404, 'Not found.');
     }
   }
@@ -186,6 +232,12 @@ export class Account {
     const session = await this.signedIn(header);
     switch (op) {
       case 'GET /auth/me': return this.me(session);
+      case 'GET /auth/check': { const user = await this.mustHave(); return { username: user.username, role: user.role }; }
+      case 'POST /admin/invite': await this.mustOwn(); return this.memberOp('invite', body);
+      case 'POST /admin/invite/cancel': await this.mustOwn(); return this.memberOp('cancel', body);
+      case 'GET /admin/members': await this.mustOwn(); return this.memberOp('list', {});
+      case 'POST /admin/access': return this.access(body);
+      case 'POST /admin/adopt-shared': return this.adoptShared();
       case 'POST /auth/logout': await this.storage.delete(`sess:${session.key}`); return {};
       case 'POST /auth/sessions/revoke': return this.revoke(body, session);
       case 'POST /auth/passkey/options': return this.passkeyOptions();
@@ -232,7 +284,67 @@ export class Account {
     return held.challenge;
   }
 
+  /* ---------- who may ---------- */
+
+  mayUse(user) { return !!(user && user.role && !user.disabled); }
+
+  async mustOwn() {
+    const user = await this.mustHave();
+    if (user.role !== 'owner') refuse(403, 'Only the owner can do that.');
+    return user;
+  }
+
+  async memberOp(op, body) {
+    if (!this.env.DIRECTORY) refuse(503, 'Invites are not set up.');
+    const res = await this.env.DIRECTORY.get(this.env.DIRECTORY.idFromName('members')).fetch(new Request('https://directory/', {
+      method: 'POST', body: JSON.stringify({ ...body, op: `member:${op}` }),
+    }));
+    return res.json();
+  }
+
+  object(name) { return this.env.ACCOUNT.get(this.env.ACCOUNT.idFromName(name)); }
+
+  async access({ username, disabled }) {
+    await this.mustOwn();
+    const done = await this.memberOp('access', { username, disabled });
+    if (!done.ok) refuse(400, 'That account cannot be changed.');
+    await this.object(username).fetch(new Request('https://account/internal/access', { method: 'POST', body: JSON.stringify({ disabled: !!disabled }) }));
+    return {};
+  }
+
+  /* Removing access signs every device out; the account's plans are kept. */
+  async setAccess({ disabled }) {
+    const user = await this.user();
+    if (!user || user.role === 'owner') return {};
+    user.disabled = !!disabled;
+    await this.storage.put('user', user);
+    if (disabled) for (const [key] of await this.storage.list({ prefix: 'sess:' })) await this.storage.delete(key);
+    return {};
+  }
+
+  /* Copies what was saved in the shared space into the owner's account, under the same ids and revisions, so a
+     device that already holds a copy carries on with it instead of making another. */
+  async adoptShared() {
+    await this.mustOwn();
+    const from = this.object('shared/projects');
+    const read = async (path) => (await from.fetch(new Request(`https://account${path}`))).json();
+    const skip = new Set(String(this.env.ADOPT_SKIP || '').split(','));
+    let copied = 0;
+    for (const p of (await read('/shared/plans')).plans || []) {
+      if (p.deleted || skip.has(p.id) || (await this.storage.get(`plan:${p.id}`))) continue;
+      const got = await read(`/shared/plan?id=${encodeURIComponent(p.id)}`);
+      if (typeof got.data !== 'string' || !got.data) continue;
+      const pieces = [];
+      for (let at = 0; at < got.data.length; at += CHUNK) pieces.push(got.data.slice(at, at + CHUNK));
+      for (let i = 0; i < pieces.length; i++) await this.storage.put(`data:${p.id}:${i}`, pieces[i]);
+      await this.storage.put(`plan:${p.id}`, { id: p.id, name: got.name, rev: got.rev, updated: got.updated, size: got.data.length, chunks: pieces.length, deleted: false });
+      copied += 1;
+    }
+    return { copied };
+  }
+
   async startSession(device) {
+    if (!this.mayUse(await this.user())) refuse(403, 'This account does not have access.');
     const now = Date.now();
     const sessions = [...(await this.storage.list({ prefix: 'sess:' }))];
     sessions.sort((a, b) => a[1].last - b[1].last);
@@ -257,13 +369,15 @@ export class Account {
       if (held) await this.storage.delete(`sess:${key}`);
       refuse(401, 'Sign in again.');
     }
+    if (!this.mayUse(await this.user())) refuse(401, 'This account does not have access.');
     // stays valid for 30 days after the last visit
     if (now - held.last > 3600000) await this.storage.put(`sess:${key}`, { ...held, last: now, expires: now + SESSION_DAYS * DAY });
     return { key, id: held.id };
   }
 
   async granted(username, device, extra = {}) {
-    return { token: await this.startSession(device), username, ...extra };
+    const token = await this.startSession(device);
+    return { token, username, role: (await this.user()).role, ...extra };
   }
 
   /* ---------- creating an account ---------- */
@@ -272,8 +386,21 @@ export class Account {
     if (await this.user()) refuse(409, 'That name is taken. Try another.');
   }
 
-  async registerOptions({ username }) {
+  async mustBeInvited(invite) {
+    if (!(await this.memberOp('check', { code: invite })).ok) refuse(403, 'You need an invite to make an account. That code is not valid or has expired.');
+  }
+
+  /* Uses the invite up; the name must still be free once it has. */
+  async redeem(invite, username) {
+    const got = await this.memberOp('redeem', { code: invite, username });
+    if (!got.ok) refuse(403, 'You need an invite to make an account. That code is not valid or has expired.');
     await this.mustBeFree();
+    return got.role;
+  }
+
+  async registerOptions({ username, invite }) {
+    await this.mustBeFree();
+    await this.mustBeInvited(invite);
     const { id, challenge } = await this.challenge('register');
     return { challengeId: id, challenge, rp: { id: this.rpId, name: 'Floor Plan Sketcher' }, user: { id: b64u.enc(await sha256(`user:${username}`)), name: username } };
   }
@@ -287,10 +414,11 @@ export class Account {
     return { id, key: publicKey, counter: 0 };
   }
 
-  async registerPasskey({ username, challengeId, credential, device }) {
+  async registerPasskey({ username, challengeId, credential, device, invite }) {
     await this.mustBeFree();
     const passkey = await this.checkNewPasskey(credential, await this.spend(challengeId, 'register'));
-    await this.storage.put('user', { username, created: Date.now(), pw: null, recovery: null, passkeys: [{ ...passkey, name: String(device || 'Passkey').slice(0, 40), created: Date.now() }], failures: { count: 0, until: 0 } });
+    const role = await this.redeem(invite, username);
+    await this.storage.put('user', { role, username, created: Date.now(), pw: null, recovery: null, passkeys: [{ ...passkey, name: String(device || 'Passkey').slice(0, 40), created: Date.now() }], failures: { count: 0, until: 0 } });
     return this.granted(username, device);
   }
 
@@ -305,13 +433,14 @@ export class Account {
     return { salt: b64u.enc(salt), hash: b64u.enc(await stretch(password, salt)) };
   }
 
-  async registerPassword({ username, password, device }) {
+  async registerPassword({ username, password, device, invite }) {
     const problem = this.passwordProblem(password);
     if (problem) refuse(400, problem);
     await this.mustBeFree();
+    const role = await this.redeem(invite, username);
     const recovery = recoveryCode();
     await this.storage.put('user', {
-      username, created: Date.now(), pw: await this.makePassword(password),
+      role, username, created: Date.now(), pw: await this.makePassword(password),
       recovery: b64u.enc(await sha256(cleanCode(recovery))), passkeys: [], failures: { count: 0, until: 0 },
     });
     return this.granted(username, device, { recovery });
@@ -394,7 +523,7 @@ export class Account {
       id: v.id, device: v.device, created: v.created, last: v.last, current: key === `sess:${session.key}`,
     })).sort((a, b) => b.last - a.last);
     return {
-      username: user.username, hasPassword: !!user.pw, created: user.created,
+      username: user.username, role: user.role, hasPassword: !!user.pw, created: user.created,
       email: user.email ? { address: user.email, verified: true } : null,
       pendingEmail: user.pending ? user.pending.address : null,
       passkeys: user.passkeys.map((p) => ({ id: p.id, name: p.name, created: p.created })), sessions,
@@ -453,6 +582,7 @@ export class Account {
     const user = await this.mustHave();
     if (confirm !== user.username) refuse(400, 'Type your account name to confirm.');
     if (user.email) await this.directory('release', user.email, user.username);
+    await this.memberOp('forget', { username: user.username });
     await this.storage.deleteAll();
     return {};
   }

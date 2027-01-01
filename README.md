@@ -215,12 +215,11 @@ Back on the plan, they are where you walked to. **Options** can hide them.
 
 Every time the page opens it shows a start screen: sign in or create an account, continue the project you were on, start a new one, open a file, restore a backup, or jump to another project. Options > Files > Start screen brings it back.
 
-## Shared projects (while testing)
+## Private accounts
 
-Every project saves itself online, with no sign-in, to one space shared by everyone who opens the app: start
-on an iPad, carry on on a laptop. Changes go up a few seconds after you stop drawing and come down when you
-open or return to the app. Anyone with the link can change or delete any project. The server keeps a deleted
-project's drawing. To go back to private plans, set `ACCOUNTS` to `true` in `js/app.js`.
+There is no public sign-up. The owner account is made with the server secret `OWNER_CODE`; the owner then issues
+single-use invites from Account, People. Roles and access are checked by the server on every request. Without an
+account the app still works and keeps projects in the browser only. The older shared space is closed (`/shared/` answers 410).
 
 ## Account and sync (switched off)
 

@@ -30,6 +30,29 @@ labelled as such; drawings are planning drawings until a professional verifies t
 - External AI is off until switched on, asks before the first send, and is separate from the on-device features.
   Server-decided owner, tester and public levels are still to do (PRODUCT.md, "Who gets what").
 
+## Owner's requirements of 2026-12-31 (private development)
+
+Done:
+- Invite-only accounts with an owner and testers, checked by the server; no public sign-up; the shared space closed;
+  the shared AI for members only. Projects are private and synchronise between a person's devices.
+
+To do, in this order:
+1. Seamless continuation: restore project, floor, canvas position, 2D or 3D view, camera, panels and render settings;
+   crash recovery; conflicts and updates without lost work.
+2. Projects: rename at any time, duplicate (and alternative designs, told apart), search, sort, archive, restore,
+   descriptions, thumbnails, version history; share with view or edit permission; share a copy for testing. Later
+   folders, tags and house plan families.
+3. Basements: above- and below-grade parts from floor levels and site grades (a level per side on slopes); exposed
+   windows, doors, wells, walkouts, foundation walls, steps and retaining walls in elevations, sections and 3D, from one
+   set of elevation data; inconsistencies flagged, never "fixed" by moving the person's windows.
+4. Workspaces: full, side by side, stacked, resizable split and floating 2D and 3D; live updates; editing in 3D;
+   render size independent of the window; layout kept per device; nothing redrawn when nothing changed.
+5. Sign-in later: Google, more passkey convenience. Then roofs, shared sun model, Edmonton zoning, drawings, freeform
+   foundations, takeoff and estimating, as below.
+
+Undecided: whether the app itself (not only its data) should be unreachable to the public. It is a public static site;
+that would need different hosting.
+
 ## Next, in order
 
 0. Roofs: angled walls, shed roofs, a chosen direction for gables, roof colour and material, per-wing choices.
