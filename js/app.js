@@ -247,8 +247,10 @@
   let workspace = null; // where the 3D view sits; made with the rest of the 3D code below
   let edit3d = null; // changing things from the 3D view; made with the rest of the 3D code below
   let assist = null; // the Design Assistant panel, made further down
+  /* The project's own materials decide how some surfaces are built, so floors already built are built again. */
+  const useMaterials = () => { if (window.MatLib.setCustom(state.materials)) window.Mesh3D?.forgetFloors(); };
   function changed() {
-    window.MatLib.setCustom(state.materials);
+    useMaterials();
     followStairs();
     if (!state.layers.some((l) => l.id === state.active)) state.active = state.layers[state.layers.length - 1].id;
     renderLayers();
@@ -3193,7 +3195,7 @@
     save(materials, edited) {
       if (viewOnly) { refuseChange(); return false; }
       state.materials = window.MatLib.clean(materials);
-      window.MatLib.setCustom(state.materials);
+      useMaterials();
       if (edited && edited.was !== edited.now) {
         const floors = window.MatPick.recolour({ elements: state.elements, floors: state.floors }, edited);
         commit(floors.elements, state.layers, { floors: floors.floors });
@@ -8983,7 +8985,7 @@
   const firstVisit = !localStorage.getItem(STORE);
   const opened = localStorage.getItem(STORE) || '';
   load();
-  window.MatLib.setCustom(state.materials);
+  useMaterials();
   state.elements = window.Spaces.sync(state.elements, state.wallThickness); // plans with walls already drawn in a room
   function evenDepths() {
     const floors = floorsNow(), here = state.floor || Fl.GROUND;
