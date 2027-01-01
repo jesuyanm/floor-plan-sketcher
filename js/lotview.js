@@ -124,6 +124,12 @@
       drawing.replaceChildren();
     }
 
+    /* The time zones this browser knows, keeping one a project already has. */
+    const zones = (now) => {
+      const known = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['America/Edmonton', 'America/Vancouver', 'America/Regina', 'America/Winnipeg', 'America/Toronto', 'America/Halifax', 'America/St_Johns'];
+      return Object.fromEntries([['', 'Not said'], ...[...new Set([...(now ? [now] : []), ...known])].filter((z) => z.includes('/')).map((z) => [z, z.replace(/_/g, ' ')])]);
+    };
+
     function lotSection() {
       const l = lot(), edge = picked.startsWith('edge:') ? Lot.edges(l)[+picked.slice(5)] : null;
       const corner = picked.startsWith('corner:') ? +picked.slice(7) : -1;
@@ -146,7 +152,10 @@
           })) : null,
         corner >= 0 && l.pts.length > 3 ? button('Remove this corner', () => { picked = ''; patch({ pts: l.pts.filter((_, i) => i !== corner), sides: l.sides.filter((_, i) => i !== corner) }); }) : null,
         field('North, degrees clockwise from the top of the drawing', numberBox(l.north, (v) => patch({ north: v || 0 }), -360, 360)),
-        field('Latitude, for the sun (south is negative)', numberBox(l.lat, (v) => patch({ lat: v }), -90, 90, 0.1)));
+        field('Latitude, for the sun (south is negative)', numberBox(l.lat, (v) => patch({ lat: v }), -90, 90, 0.1)),
+        field('Longitude (west is negative)', numberBox(l.lon, (v) => patch({ lon: v }), -180, 180, 0.1)),
+        field('Time zone of the property', select(l.timeZone, zones(l.timeZone), (timeZone) => patch({ timeZone }))),
+        note('Longitude and time zone turn the sun’s time into clock time. The shadows here are still by sun time.'));
     }
 
     function houseSection(got) {
