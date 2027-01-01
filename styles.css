@@ -298,7 +298,15 @@ kbd {
 .sheet .note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
 
 /* looking at someone else's project: only moving about the plan and measuring nothing into it */
-body.view-only .tools [data-tool]:not([data-tool="pan"]), body.view-only .tools #library-open, body.view-only #undo, body.view-only #redo, body.view-only #three-edit { display: none; }
+body.view-only .tools [data-tool]:not([data-tool="pan"]), body.view-only .tools #library-toggle, body.view-only #undo, body.view-only #redo, body.view-only #three-edit { display: none; }
+
+/* two versions of one project */
+.sheet li.conflict { display: block; padding: 10px; border: 2px solid var(--accent); border-radius: var(--radius); }
+.conflict p { margin: 0 0 8px; }
+.conflict-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.conflict-pair > div { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; overflow-wrap: anywhere; }
+.conflict-pair svg { width: 112px; height: 88px; fill: none; stroke: currentColor; stroke-width: 1; }
+.sheet li.conflict .project-actions button:first-child { flex: none; }
 
 /* ground levels */
 .grade-corners { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }

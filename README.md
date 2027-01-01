@@ -231,13 +231,13 @@ account the app still works and keeps projects in the browser only. The older sh
 
 ## Account and sync
 
-Options > Files > Account signs in with a name and either a passkey (Face ID or Touch ID) or a password of 10 or more characters; you can add the other later. A password account gets a recovery code, shown once. The device stays signed in for 30 days after it was last used. Plans sync: changes go up a few seconds after you stop drawing, and come down when you open the app. A plan changed on two devices is kept as two plans. Email (optional) needs Cloudflare Email Service: uncomment the `send_email` binding and `MAIL_FROM` in `worker/wrangler.toml` once the sending domain is set up; until then the app says email is not set up yet. The server is `worker/account.mjs` (one Durable Object per account name); tests are in `tests/account.test.mjs` and `tests/sharing.test.mjs`.
+Options > Files > Account signs in with a name and either a passkey (Face ID or Touch ID) or a password of 10 or more characters; you can add the other later. A password account gets a recovery code, shown once. The device stays signed in for 30 days after it was last used. Plans sync: changes go up a few seconds after you stop drawing, and come down when you open the app. A plan changed on two devices is kept as two plans and shown side by side under Your projects, to keep either or both; the one not kept goes to Recently deleted. Email (optional) needs Cloudflare Email Service: uncomment the `send_email` binding and `MAIL_FROM` in `worker/wrangler.toml` once the sending domain is set up; until then the app says email is not set up yet. The server is `worker/account.mjs` (one Durable Object per account name); tests are in `tests/account.test.mjs` and `tests/sharing.test.mjs`.
 
 ## Managing and sharing projects
 
 The Projects window searches and sorts, and each project's More button renames it, adds a description and folder, duplicates it, starts an alternative design (listed under the original), shows earlier versions (from this device and from the account), exports, archives and deletes. Deleted projects can be brought back for 30 days. Import adds a saved file beside what is there.
 
-Share gives another account "view only" or "can edit" on one project. The server checks this on every request. Duplicate first to let someone experiment without touching the original. Changes made while only viewing stay on that device.
+Share gives another account "view only" or "can edit" on one project. The server checks this on every request. Duplicate first to let someone experiment without touching the original. A view-only project cannot be changed; "Make an editable copy" gives you one of your own.
 
 ## Import
 

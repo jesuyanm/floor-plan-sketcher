@@ -141,6 +141,34 @@
         write(storage, list);
         return gone;
       },
+      /* Settle two versions of one project. The first keeps its id, name, sharing and place online; with `second` it
+         takes the other's drawing. What is not kept goes to Recently deleted. Returns true when the open drawing changed. */
+      settle(firstId, secondId, second, extra = {}) {
+        const list = read(storage);
+        const first = list.items.find((p) => p.id === firstId), other = list.items.find((p) => p.id === secondId);
+        if (!first || !other) return false;
+        const data = (p) => (p.id === list.current ? storage.getItem(STORE) : p.data) || '';
+        const theirs = data(other), mine = data(first);
+        const drop = second ? { ...first, id: freshId(list), name: `${first.name} (replaced)`.slice(0, 40), data: mine } : { ...other, data: theirs };
+        delete drop.conflict; delete drop.shared; delete drop.sharedTo;
+        drop.trashed = Date.now();
+        Object.assign(drop, second ? {} : extra);
+        list.trash = [drop, ...(list.trash || [])];
+        list.items = list.items.filter((p) => p !== other);
+        const opened = list.current === firstId;
+        if (second && !opened) first.data = theirs;
+        first.updated = Date.now();
+        let changed = second && opened;
+        if (list.current === secondId) { // the one being looked at goes: the first takes its place
+          storage.setItem(STORE, second ? theirs : mine);
+          delete first.data;
+          list.current = firstId;
+          changed = true;
+        }
+        write(storage, list); // the dropped version is safe before anything is written over
+        if (second && opened) storage.setItem(STORE, theirs);
+        return changed;
+      },
       /* Empty a project that is not open, keeping its name. */
       clear(id) {
         const list = read(storage);

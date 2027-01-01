@@ -104,3 +104,29 @@ test('a plan brought back after deleting carries on under the same online id', (
   assert.deepEqual(Account.decide([{ id: 'p1', hash: 'a', empty: false }], meta, [{ id: 'p-remote-1', rev: 4, deleted: true }]),
     [{ do: 'push', local: 'p1', remote: 'p-remote-1', base: 4 }]);
 });
+
+test('two versions are compared across floors', () => {
+  const plan = (els, floors = []) => JSON.stringify({ elements: els, floor: 'g', floors });
+  const a = plan([{ id: 1, x: 1 }, { id: 2 }], [{ id: 'b', elements: [{ id: 3 }] }]);
+  const b = plan([{ id: 1, x: 2 }, { id: 4 }], [{ id: 'b', elements: [{ id: 3 }] }]);
+  assert.deepEqual(Manage.differences(a, b), { onlyMine: 1, onlyTheirs: 1, changed: 1 });
+  assert.deepEqual(Manage.differences(a, a), { onlyMine: 0, onlyTheirs: 0, changed: 0 });
+});
+
+test('choosing a version keeps the first project’s id and loses nothing', () => {
+  for (const [open, second] of [['first', true], ['first', false], ['second', true], ['second', false], ['neither', true], ['neither', false]]) {
+    const storage = memory(), projects = Projects.create(storage);
+    storage.setItem('floorplan.v1', 'mine');
+    const other = projects.add('Other device', 'theirs', { conflict: { of: 'p1' } });
+    const spare = projects.add('Unrelated', 'else');
+    if (open === 'second') projects.open(other);
+    if (open === 'neither') projects.open(spare);
+    projects.settle('p1', other, second);
+    const list = projects.list();
+    const data = (id) => (id === list.current ? storage.getItem('floorplan.v1') : list.items.find((p) => p.id === id).data);
+    assert.equal(data('p1'), second ? 'theirs' : 'mine', `${open} ${second}`);
+    assert.ok(!list.items.some((p) => p.id === other));
+    assert.deepEqual(projects.trashed().map((p) => p.data), [second ? 'mine' : 'theirs'], `${open} ${second}`);
+    assert.equal(data(spare), 'else');
+  }
+});

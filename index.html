@@ -279,6 +279,7 @@
       <input type="search" id="project-search" placeholder="Search by name, folder or description" aria-label="Search projects">
       <select id="project-sort" aria-label="Sort projects"><option value="recent">Newest first</option><option value="name">By name</option></select>
     </div>
+    <div id="project-conflicts-box" hidden><h3>Choose a version</h3><ul id="project-conflicts"></ul></div>
     <ul id="project-list"></ul>
     <datalist id="project-folders"></datalist>
     <div id="project-shared-box" hidden><h3>Shared with you</h3><ul id="project-shared"></ul></div>
@@ -909,6 +910,11 @@
       <span>Your newest work has no copy outside this browser.</span>
       <button type="button" id="remind-save" class="primary">Save a copy</button>
       <button type="button" id="remind-later">Later</button>
+    </div>
+    <div id="conflict-note" class="remind" role="status" hidden>
+      <span></span>
+      <button type="button" id="conflict-choose" class="primary">Compare</button>
+      <button type="button" id="conflict-later">Later</button>
     </div>
     <div id="shared-note" class="remind" role="status" hidden>
       <span></span>

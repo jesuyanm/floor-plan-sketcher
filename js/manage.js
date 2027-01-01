@@ -63,6 +63,24 @@
     return lines.slice(0, 400).map((line) => line.map((p, i) => `${i ? 'L' : 'M'}${at(p)}`).join('')).join('');
   }
 
+  /* What differs between two drawings of the same plan, counted across every floor. */
+  function differences(a, b) {
+    const things = (data) => {
+      const out = new Map();
+      let plan;
+      try { plan = typeof data === 'string' ? JSON.parse(data) : data; } catch { return out; }
+      if (!plan) return out;
+      const floors = (plan.floors || []).filter((f) => f.id !== plan.floor && Array.isArray(f.elements)).map((f) => f.elements);
+      for (const e of [...(plan.elements || []), ...floors.flat()]) out.set(e.id, JSON.stringify(e));
+      return out;
+    };
+    const mine = things(a), theirs = things(b);
+    let onlyMine = 0, onlyTheirs = 0, changed = 0;
+    for (const [id, text] of mine) { if (!theirs.has(id)) onlyMine++; else if (theirs.get(id) !== text) changed++; }
+    for (const id of theirs.keys()) if (!mine.has(id)) onlyTheirs++;
+    return { onlyMine, onlyTheirs, changed };
+  }
+
   /* ---------- the window ---------- */
 
   function create(app) {
@@ -331,6 +349,39 @@
       $('project-trash-title').textContent = `Recently deleted (${rows.length})`;
     }
 
+    const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+    /* Each pair of versions waiting for a choice. Whatever is chosen, the one not kept goes to Recently deleted. */
+    function renderConflicts(items) {
+      const pairs = items.filter((p) => p.conflict && items.some((o) => o.id === p.conflict.of));
+      $('project-conflicts-box').hidden = !pairs.length;
+      $('project-conflicts').replaceChildren(...pairs.map((other) => {
+        const mine = items.find((p) => p.id === other.conflict.of);
+        const diff = differences(dataOf(mine), dataOf(other));
+        const li = control('li', { className: 'conflict' });
+        li.append(control('p', { textContent: `“${mine.name}” was changed in two places. ${diff.changed || diff.onlyMine || diff.onlyTheirs
+          ? [diff.changed && `${many(diff.changed, 'item')} changed`,
+            diff.onlyMine && `${many(diff.onlyMine, 'item')} only in the first`,
+            diff.onlyTheirs && `${many(diff.onlyTheirs, 'item')} only in the second`].filter(Boolean).join(', ') + '.'
+          : 'The drawings are the same; only names or details differ.'}` }));
+        const pair = control('div', { className: 'conflict-pair' });
+        for (const [p, label] of [[mine, mine.name], [other, other.name]]) {
+          const side = control('div', {});
+          side.append(picture(p), control('small', { textContent: label }),
+            button('Open', () => app.open(p.id), { disabled: p.id === projects.list().current, 'aria-label': `Open ${p.name}` }));
+          pair.append(side);
+        }
+        const actions = control('div', { className: 'project-actions' });
+        const readOnly = mine.shared && mine.shared.role === 'view'; // changes put into it would be overwritten by the next sync
+        actions.append(
+          button('Keep both', () => { projects.update(other.id, { conflict: null }); done(); }),
+          button('Keep the first', () => app.settle(mine.id, other.id, false)),
+          ...(readOnly ? [] : [button('Keep the second', () => app.settle(mine.id, other.id, true))]));
+        li.append(pair, actions);
+        return li;
+      }));
+    }
+
     function renderSharedWithMe(items) {
       const waiting = (app.sharedList() || []).filter((s) => !items.some((p) => p.shared && p.shared.owner === s.owner && p.shared.remote === s.id));
       $('project-shared-box').hidden = !waiting.length;
@@ -352,6 +403,7 @@
       const rows = arrange(items, { ...view, current }).map(({ item, alternative }) => row(item, current, alternative));
       $('project-list').replaceChildren(...(rows.length ? rows : [control('li', { textContent: 'No project matches.' })]));
       $('project-folders').replaceChildren(...[...new Set(items.map((p) => p.info && p.info.folder).filter(Boolean))].map((f) => control('option', { value: f })));
+      renderConflicts(items);
       renderSharedWithMe(items);
       renderTrash();
     }
@@ -371,7 +423,7 @@
     return { render, refresh, reset() { view.open = ''; view.panel = ''; view.query = ''; $('project-search').value = ''; view.archived = false; } };
   }
 
-  const Manage = { create, arrange, outline, info };
+  const Manage = { create, arrange, outline, info, differences };
   if (typeof module !== 'undefined' && module.exports) module.exports = Manage;
   else root.Manage = Manage;
 })(this);

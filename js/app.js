@@ -7099,7 +7099,31 @@
       syncNow();
     },
     reload: () => { switching = true; location.reload(); },
+    settle: (first, second, takeSecond) => {
+      save();
+      const was = account.meta().map[second];
+      let changed;
+      try { changed = projects.settle(first, second, takeSecond, was ? { was: was.remote } : {}); }
+      catch { say('There is no room to keep both while choosing. Export one first.'); return; }
+      if (changed) { switching = true; location.reload(); return; }
+      manage.render();
+      showConflictNote();
+      syncNow();
+    },
   });
+
+  let conflictLater = false;
+  function showConflictNote() {
+    const { items } = projects.list();
+    const waiting = items.filter((p) => p.conflict && items.some((o) => o.id === p.conflict.of));
+    $('conflict-note').hidden = conflictLater || !waiting.length;
+    if (waiting.length) {
+      const first = items.find((o) => o.id === waiting[0].conflict.of);
+      $('conflict-note').querySelector('span').textContent = `“${first.name}” was changed in two places. Both versions are kept.`;
+    }
+  }
+  $('conflict-choose').addEventListener('click', () => openHome());
+  $('conflict-later').addEventListener('click', () => { conflictLater = true; showConflictNote(); });
 
   /* A file brought in from the Projects window is always added beside what is there, never written over it. */
   $('project-import').addEventListener('click', () => $('project-file').click());
@@ -7411,7 +7435,7 @@
         const drawn = (text) => { try { const data = JSON.parse(text); return JSON.stringify([Fl.all(data).map((f) => [f.id, f.elements]), data.lot || null, data.roof || null, data.grade || null]); } catch { return text; } };
         if (other.data && !other.deleted && !(other.name === item.name && drawn(other.data) === drawn(item.data))) {
           try {
-            projects.add(`${other.name} (other device)`, other.data);
+            projects.add(`${other.name} (other device)`, other.data, { conflict: { of: item.id } });
             notes.push(`"${item.name}" changed on two devices. The other version is saved as "${other.name} (other device)".`);
           } catch { notes.push(`"${item.name}" changed on two devices, and there was no room to keep the other version.`); return; }
         }
@@ -7500,6 +7524,7 @@
     } finally {
       sync.busy = false;
       refreshStatus();
+      showConflictNote();
       const next = sync.again;
       sync.again = null;
       const waiting = sync.waiting.splice(0);
@@ -7522,8 +7547,8 @@
       if (p.shared && p.shared.as !== account.user() && p.id !== projects.current().id
         && window.Account.hash(planText(p.name, p.data || '')) === p.shared.hash) projects.remove(p.id);
     }
-    const own = (name, data) => {
-      try { projects.add(`${name} (my changes)`.slice(0, 40), data); return true; } catch { return false; }
+    const own = (name, data, of) => {
+      try { projects.add(`${name} (my changes)`.slice(0, 40), data, { conflict: { of } }); return true; } catch { return false; }
     };
     for (const p of mine()) {
       const held = p.shared;
@@ -7561,7 +7586,7 @@
         const got = await account.request('GET', address);
         if (got.status !== 200 || !usable(got.data)) continue;
         if (todo === 'conflict' && got.data !== data) {
-          if (!own(p.name, data)) { notes.push(`There was no room to keep your changes to "${p.name}".`); continue; }
+          if (!own(p.name, data, p.id)) { notes.push(`There was no room to keep your changes to "${p.name}".`); continue; }
           notes.push(`Your changes to "${p.name}" are saved as "${p.name} (my changes)"; ${held.owner}’s version is now shown.`);
         }
         const name = got.name.trim().slice(0, 40);
@@ -8604,6 +8629,7 @@
   changed();
   settleFetched(opened);
   remind();
+  showConflictNote();
   refreshStatus();
   // what the sync had to say before it reloaded the page
   try {
