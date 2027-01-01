@@ -128,7 +128,7 @@
       const add = (label, action, more) => actions.append(button(label, action, more));
       const panel = (name) => () => show(p.id, name);
       if (p.shared) {
-        add('Make my own copy', () => copy(p, false));
+        add('Make an editable copy', () => copy(p, false));
         add('Export', () => app.exportPlan(p.name, dataOf(p)));
         add('History', panel('history'));
         add('Leave', () => leave(p), { className: 'danger' });

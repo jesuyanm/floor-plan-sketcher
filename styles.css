@@ -297,6 +297,9 @@ kbd {
 .sheet li button:first-child { flex: 1; text-align: left; }
 .sheet .note { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
 
+/* looking at someone else's project: only moving about the plan and measuring nothing into it */
+body.view-only .tools [data-tool]:not([data-tool="pan"]), body.view-only .tools #library-open, body.view-only #undo, body.view-only #redo, body.view-only #three-edit { display: none; }
+
 /* ground levels */
 .grade-corners { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .grade-corners input { min-width: 0; width: 100%; box-sizing: border-box; }

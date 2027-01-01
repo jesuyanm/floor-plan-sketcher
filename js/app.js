@@ -127,7 +127,7 @@
   function save() {
     clearTimeout(saveTimer);
     saveTimer = undefined;
-    if (switching) return;
+    if (switching || viewOnly) return;
     try {
       localStorage.setItem(STORE, JSON.stringify(stored()));
       localStorage.setItem(MEMORY, JSON.stringify(memory));
@@ -168,6 +168,7 @@
     floors: state.floors, floor: state.floor, wallHeight: state.wallHeight, design: state.design, lot: state.lot || null, roof: state.roof || null, grade: state.grade || null });
 
   function commit(next, layers = state.layers, floors = null) {
+    if (viewOnly) { refuseChange(); return; }
     history.past.push(snapshot());
     if (history.past.length > 200) history.past.shift();
     history.future.length = 0;
@@ -239,6 +240,9 @@
     }
   }
 
+  // someone else's project, shared to be looked at: nothing done here changes or is saved
+  let viewOnly = false;
+  const refuseChange = () => say('View only. Make an editable copy to change it.');
   let workspace = null; // where the 3D view sits; made with the rest of the 3D code below
   let edit3d = null; // changing things from the 3D view; made with the rest of the 3D code below
   let assist = null; // the Design Assistant panel, made further down
@@ -5742,6 +5746,7 @@
   };
 
   function setTool(next) {
+    if (viewOnly && next !== 'pan') next = 'pan';
     submitLabel();
     if (next !== tool) readWord(); // finish what was being written
     if (next !== 'draw') releaseHeld();
@@ -7131,11 +7136,15 @@
 
   function showSharedNote() {
     const now = projects.current();
+    const was = viewOnly;
+    viewOnly = !!(now.shared && now.shared.role === 'view');
+    document.body.classList.toggle('view-only', viewOnly);
+    if (viewOnly !== was) setTool(viewOnly ? 'pan' : 'draw');
     $('shared-note').hidden = !now.shared;
     if (now.shared) {
       $('shared-note').querySelector('span').textContent = now.shared.role === 'edit'
         ? `${now.shared.owner} shares this with you. Your changes are saved to their project.`
-        : `${now.shared.owner} shares this with you to look at. Anything you change stays on this device.`;
+        : `View only: this is ${now.shared.owner}’s project. To change things, make your own copy.`;
     }
   }
   $('shared-dismiss').addEventListener('click', () => { $('shared-note').hidden = true; });
@@ -7175,7 +7184,7 @@
   function backupNow() {
     clearTimeout(backupTimer);
     backupTimer = undefined;
-    if (switching || !Fl.everything(state).length) return Promise.resolve();
+    if (switching || viewOnly || !Fl.everything(state).length) return Promise.resolve();
     const { id, name } = projects.current();
     return backups.add(id, name, stored()).then(() => { backupsWork = true; }, () => { backupsWork = false; });
   }
@@ -7519,13 +7528,24 @@
     for (const p of mine()) {
       const held = p.shared;
       const current = p.id === projects.current().id;
-      const data = current ? JSON.stringify(stored()) : p.data || '';
+      const data = !current ? p.data || '' : held.role === 'view' ? localStorage.getItem(STORE) || '' : JSON.stringify(stored());
       const hash = window.Account.hash(planText(p.name, data));
       const there = list.plans.find((x) => x.owner === held.owner && x.id === held.remote);
       const todo = window.Account.decideShared({ hash }, held, there);
       const mark = (patch) => projects.update(p.id, { shared: { ...held, ...patch } });
       // (a clash records the new role itself, once your changes are safely copied out)
-      if (there && there.role !== held.role && todo !== 'conflict') { held.role = there.role; mark({}); }
+      if (there && there.role !== held.role && todo !== 'conflict') {
+        held.role = there.role;
+        mark({});
+        // what can be done with the open project has changed: load it afresh
+        if (current) {
+          save();
+          switching = true;
+          reload = true;
+          notes.push(held.role === 'edit' ? `You can now edit "${p.name}".` : `"${p.name}" is now view only.`);
+          continue;
+        }
+      }
       const address = `/sync/shared/plan?owner=${encodeURIComponent(held.owner)}&id=${encodeURIComponent(held.remote)}`;
       if (todo === 'remove') {
         if (projects.remove(p.id) !== 'removed') { switching = true; reload = true; }
@@ -7547,11 +7567,12 @@
         const name = got.name.trim().slice(0, 40);
         held.role = got.role;
         if (current) {
-          if (window.Account.hash(planText(projects.current().name, JSON.stringify(stored()))) !== hash) continue;
+          const now = held.role === 'view' || viewOnly ? localStorage.getItem(STORE) || '' : JSON.stringify(stored());
+          if (!viewOnly && window.Account.hash(planText(projects.current().name, now)) !== hash) continue;
           switching = true;
           localStorage.setItem(STORE, got.data);
           projects.rename(name);
-          mark({ rev: got.rev, rehash: true });
+          mark(got.role === 'view' ? { rev: got.rev, hash: window.Account.hash(planText(name, got.data)) } : { rev: got.rev, rehash: true });
           reload = true;
         } else {
           projects.replace(p.id, name, got.data);
@@ -7569,7 +7590,9 @@
     const info = window.Manage.info(now.info);
     if (now.shared && (now.shared.rehash || now.shared.hash === window.Account.hash(planText(now.name, opened)))) {
       const { rehash, ...shared } = now.shared;
-      projects.update(now.id, { shared: { ...shared, hash: window.Account.hash(planText(now.name, JSON.stringify(stored()))) } });
+      // a view-only copy is never written back, so it is remembered as it arrived
+      const kept = shared.role === 'view' ? opened : JSON.stringify(stored());
+      projects.update(now.id, { shared: { ...shared, hash: window.Account.hash(planText(now.name, kept)) } });
       return;
     }
     const entry = store.map[now.id];
