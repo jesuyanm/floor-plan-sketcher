@@ -62,7 +62,13 @@ const DONE = /Finished|could not|classic|no WebGPU|stopped|lost/i;
       await close();
       console.log(`render ${i}: ${r.seconds} s, script memory ${await heap()} MB, graphics memory ${graphicsMB()} MB | ${r.said}`);
     }
-    if (opt.only === 'memory') { await page.waitForTimeout(90000); console.log(`after 90 s idle: graphics memory ${graphicsMB()} MB`); console.log('problems', JSON.stringify([...new Set(problems)].slice(0, 5))); return; }
+    if (opt.only === 'memory') { // what gives the memory back: waiting, reloading the page, or leaving it
+      const after = async (what, ms) => { await new Promise((done) => setTimeout(done, ms)); console.log(`${what}: graphics memory ${graphicsMB()} MB`); };
+      await after('after 90 s idle', 90000);
+      await page.reload(); await after('after reloading the page', 15000);
+      await page.goto('about:blank'); await after('after leaving the page', 15000);
+      const other = await (await chrome.newContext()).newPage(); await page.close(); await other.goto('about:blank'); await after('after closing the tab', 15000);
+      console.log('problems', JSON.stringify([...new Set(problems)].slice(0, 5))); return; }
     for (let i = 0; i < 5; i++) { // closed while still working
       await page.click('#three-render');
       await page.waitForTimeout(1500 + i * 900);
