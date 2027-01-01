@@ -7765,6 +7765,54 @@
     return lastBuilt.mesh;
   }
 
+  /* ---------- carrying on where you left off ---------- */
+  const session = window.Session.create();
+  const RESTORING = 'floorplan.restoring3d';
+  let camera3d = null;      // the last 3D camera, kept after the view is closed
+  let resume3d = null;      // what to put back when 3D next opens
+  let sessionTimer;
+  function keepSession() {
+    clearTimeout(sessionTimer);
+    sessionTimer = undefined;
+    if (switching || !stage.clientWidth) return;
+    const open = $('three').open;
+    if (open && three && $('three-wait').hidden) {
+      const pressedView = $('three').querySelector('[data-view][aria-pressed="true"]');
+      camera3d = { open: true, view: pressedView ? pressedView.dataset.view : 'house', camera: three.pose() };
+    }
+    session.write(projects.current().id, {
+      view: { cx: (stage.clientWidth / 2 - view.x) / view.scale, cy: (stage.clientHeight / 2 - view.y) / view.scale, scale: view.scale },
+      tool, library: !$('library').hidden,
+      three: camera3d && { ...camera3d, open },
+    });
+  }
+  const keepSoon = () => { if (sessionTimer === undefined) sessionTimer = setTimeout(keepSession, 700); };
+  for (const type of ['pointerup', 'wheel', 'keyup']) document.addEventListener(type, keepSoon, { capture: true, passive: true });
+  window.addEventListener('pagehide', keepSession);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepSession(); });
+
+  function restoreSession() {
+    const kept = session.read(projects.current().id);
+    if (!kept) return;
+    if (kept.view) {
+      view.scale = kept.view.scale;
+      view.x = stage.clientWidth / 2 - kept.view.cx * view.scale;
+      view.y = stage.clientHeight / 2 - kept.view.cy * view.scale;
+      draw();
+    }
+    if (kept.tool && document.querySelector(`[data-tool="${CSS.escape(kept.tool)}"]`)) setTool(kept.tool);
+    if (kept.library) showLibrary(true);
+    camera3d = kept.three;
+    resume3d = kept.three;
+    // if putting 3D back is what crashed the page last time, leave it closed
+    let failed = false;
+    try { failed = !!sessionStorage.getItem(RESTORING); sessionStorage.removeItem(RESTORING); } catch { failed = true; }
+    if (kept.three && kept.three.open && !failed && !$('start').open) {
+      try { sessionStorage.setItem(RESTORING, '1'); } catch { return; }
+      $('three-open').click();
+    }
+  }
+
   $('preview-3d').addEventListener('click', () => {
     if ($('three-show')) localStorage.setItem(SHOW_KEY, 'all');
     $('three-open').click();
@@ -7799,7 +7847,13 @@
       put3d();
       if (!state.person) standAtStart();
       showView('house'); // needs the model, to know how big the house is; also the view to step back to
-      if (state.person && !preview) showView('eye');
+      if (resume3d && resume3d.camera && !preview) {
+        // back to the view and camera it was closed with
+        showView(resume3d.view);
+        three.setPose(resume3d.camera);
+      } else if (state.person && !preview) showView('eye');
+      resume3d = null;
+      setTimeout(() => { try { sessionStorage.removeItem(RESTORING); } catch { /* nothing to clear */ } }, 2500);
       doorsLabel();
       $('three-wait').hidden = true;
       $('three-wait').textContent = 'Building the 3D view…';
@@ -7975,7 +8029,8 @@
   }
   $('three-in').addEventListener('click', () => three.zoom(0.8));
   $('three-out').addEventListener('click', () => three.zoom(1.25));
-  $('three-close').addEventListener('click', () => $('three').close());
+  $('three-close').addEventListener('click', () => { keepSession(); $('three').close(); });
+  $('three').addEventListener('close', () => { resume3d = camera3d; keepSoon(); });
   /* The browser can throw the 3D drawing away when its graphics crash, leaving a blank page. The view is then
      rebuilt on a fresh canvas without the costly effects; if that goes too, only restarting the browser helps. */
   const CRASHED = 'The browser’s 3D graphics crashed. Your plan is saved: close the browser completely, open it again, and try 3D once more.';
@@ -8320,6 +8375,7 @@
   if (account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
   // ask the browser not to clear this site when it needs space
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if (!firstVisit) restoreSession();
   if (firstVisit) openStart(true); // a plan that was open before the page reloaded simply stays open
   if (firstVisit) {
     // the plan is gone but copies of it are still here: offer them

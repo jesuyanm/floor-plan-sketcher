@@ -1614,7 +1614,17 @@ void main() {
       const cam = camera();
       return { lists: mode === 'eye' ? [mesh.solid, mesh.ceiling || new Float32Array(0)] : [mesh.solid], lamps: mesh.lamps || [], ...frame(cam), fov: cam.fov || 0.35, sun: SUN, standing: mode === 'eye' };
     };
-    return { shot, ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
+    /* The camera, to be kept and put back: where it orbits from, and where you stand inside. */
+    function pose() {
+      return { mode: mode === 'eye' ? 'eye' : 'orbit', orbit: { target: [...orbit.target], turn: orbit.turn, tilt: orbit.tilt, far: orbit.far }, eye: { x: eye.x, z: eye.z, yaw: eye.yaw, pitch: eye.pitch } };
+    }
+    function setPose(kept) {
+      if (kept.mode === 'eye' && mode === 'eye') Object.assign(eye, { yaw: kept.eye.yaw, pitch: kept.eye.pitch });
+      else if (kept.mode === 'orbit' && mode !== 'eye') Object.assign(orbit, { ...kept.orbit, target: [...kept.orbit.target] });
+      redraw();
+    }
+
+    return { pose, setPose, shot, ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
       if (on && !follow) { heading = eye.yaw; Object.assign(focus, { x: eye.x, z: eye.z }); } else if (!on && follow) eye.yaw = heading; // look the way they were facing
       follow = !!on; walk.lx = null; shown = Infinity; close = false; redraw();
     } };
