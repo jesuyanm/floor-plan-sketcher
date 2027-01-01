@@ -1,6 +1,7 @@
 /* The photo renderer kept working, in one page: the same picture again and again, closed part way several times,
    and then the graphics device taken away in the middle of one. A generated house, no private plan.
-     node lab/stability.js [--gpu nvidia|intel] [--times 10] [--quality draft] [--house starter] */
+     node lab/stability.js [--gpu nvidia|intel] [--times 10] [--quality draft] [--house starter] [--only memory]
+   Extra browser switches, to tell what memory is held by: CHROME_ARGS="--enable-dawn-features=disable_blob_cache" */
 const { execFileSync } = require('child_process');
 const serve = require('./serve.js'), browser = require('./browser.js'), { house } = require('./perf.js');
 const opt = { gpu: 'nvidia', times: '10', quality: 'draft', house: 'starter' };
@@ -60,6 +61,7 @@ const DONE = /Finished|could not|classic|no WebGPU|stopped|lost/i;
       await close();
       console.log(`render ${i}: ${r.seconds} s, script memory ${await heap()} MB, graphics memory ${graphicsMB()} MB | ${r.said}`);
     }
+    if (opt.only === 'memory') { console.log('problems', JSON.stringify([...new Set(problems)].slice(0, 5))); return; }
     for (let i = 0; i < 5; i++) { // closed while still working
       await page.click('#three-render');
       await page.waitForTimeout(1500 + i * 900);

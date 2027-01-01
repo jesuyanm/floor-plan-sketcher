@@ -5,7 +5,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
    Playwright's own Chromium, a separate program. Every result also records the chip it really ran on. */
 module.exports = (gpu = 'nvidia') => chromium.launch({ ...(gpu === 'intel' ? { executablePath: process.env.CHROMIUM || chromium.executablePath() } : { channel: 'chrome' }),
   headless: process.env.HEADED !== '1',
-  args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--enable-unsafe-webgpu', '--enable-precise-memory-info', gpu === 'intel' ? '--force_low_power_gpu' : '--force_high_performance_gpu'] });
+  args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--enable-unsafe-webgpu', '--enable-precise-memory-info', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean), gpu === 'intel' ? '--force_low_power_gpu' : '--force_high_performance_gpu'] });
 
 /* the chip a page really gets, for 'webgl' or 'webgpu' */
 module.exports.chip = (page, api) => page.evaluate(async (which) => {
