@@ -102,6 +102,7 @@ Save new baselines (`--save`) only with a note below saying why they changed.
 3. Redrawing a large plan takes 100 to 200 ms in software graphics. Measure on real hardware, then keep a picture of
    what has not changed.
 4. The worker holds a second copy of the app's scripts in memory; check this on an 8 GB machine and an iPad.
-5. Opening 3D with the processor slowed takes 2 to 3 s: keep the shapes of unchanged pieces.
-6. A change of one object rebuilds the whole 3D model: keep geometry per element.
-7. Turning the plan into the photo scene still runs on the page (about 1.3 s): move it to a worker.
+
+3D: furniture already drawn is kept (`Mesh3D.pieces`, capped at about 56 MB) so an edit only draws what changed. Anything
+new that `build()` hands to a piece's drawing must be part of its key. `tests/mesh-pieces.test.js` checks that a scene
+from kept pieces is identical to a fresh one. Walls, floors and the upload to the graphics chip are still redone whole.

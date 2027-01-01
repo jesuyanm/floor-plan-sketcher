@@ -207,7 +207,41 @@
       this.length = n + 10;
     }
     packed() { return this.data.slice(0, this.length); }
+    append(values) { this.room(values.length).set(values, this.length); this.length += values.length; }
   }
+
+  /* Furniture already drawn, so that changing one thing does not draw the others again. A piece is found by all that
+     shapes it. The store is capped, for memory's sake, and drops what the last build did not use. */
+  const drawnPieces = new Map();
+  const PIECE_CAP = 14e6; // numbers, about 56 MB
+  let held = 0, turn = 0;
+  const pieces = {
+    next() { // a new scene: forget what the one before last needed
+      turn++;
+      for (const [key, got] of drawnPieces) if (got.turn < turn - 1) { held -= got.size; drawnPieces.delete(key); }
+    },
+    clear() { drawnPieces.clear(); held = 0; },
+    stats: () => ({ count: drawnPieces.size, held }),
+    draw(b3, key, draw) {
+      const lists = [b3.solid, b3.clear, b3.lines, b3.clearLines, b3.trimLines];
+      let got = drawnPieces.get(key);
+      if (got) {
+        got.turn = turn;
+        got.lists.forEach((values, i) => lists[i].append(values));
+        b3.panes += got.panes;
+        b3.handles += got.handles;
+        if (got.shelves) b3.shelves = got.shelves;
+        return;
+      }
+      const from = lists.map((v) => v.length), panes = b3.panes, handles = b3.handles, shelves = b3.shelves, posts = (b3.posts || []).length;
+      draw();
+      if ((b3.posts || []).length !== posts) return; // it shares posts with its neighbours, so it is not its own
+      const size = lists.reduce((n, v, i) => n + v.length - from[i], 0);
+      if (held + size > PIECE_CAP) return;
+      drawnPieces.set(key, { turn, size, lists: lists.map((v, i) => v.data.slice(from[i], v.length)), panes: b3.panes - panes, handles: b3.handles - handles, shelves: b3.shelves === shelves ? null : b3.shelves });
+      held += size;
+    },
+  };
 
   function builder() {
     const solid = new Verts(), clear = new Verts(), lines = new Verts(), clearLines = new Verts(), trimLines = new Verts();
@@ -2370,6 +2404,7 @@
       const hit = St.under(w.el, w.plan, poly);
       return hit ? Math.max(most, hit.high - w.climb + 1.95) : most;
     }, 0) : null;
+    const below = ways.length ? JSON.stringify(walked.map((w) => [w.el, w.climb])) : ''; // what must be kept clear over stairs
     const roomAt = (p) => elements.find((e) => e.type === 'room' && !e.zone && G.pointInPolygon(p, M.ring(e)));
 
     // open-plan areas: their own flooring laid over the room's, their own ceiling cut into it
@@ -2423,7 +2458,10 @@
         const from = [b3.lines.length, b3.trimLines.length];
         const room = St && St.is(el) && roomAt(el.c);
         b3.room = room ? trimOf(room) : null;
-        sized(b3, met.has(el.id) ? { ...el, join: met.get(el.id) } : el, height);
+        const piece = met.has(el.id) ? { ...el, join: met.get(el.id) } : el;
+        // stairs and railings depend on what is round them, and loaded models may not have arrived yet
+        if (el.model || (St && St.is(el)) || /rail|fence|guard|post/.test(el.style || '')) sized(b3, piece, height);
+        else pieces.draw(b3, `${below}|${height}|${JSON.stringify(piece)}`, () => sized(b3, piece, height));
         if (touching.has(el.id)) ranges.set(el.id, [b3.lines, b3.trimLines].map((v, i) => Object.assign([from[i], v.length], { lines: v })));
         b3.worktop = null;
       }
@@ -2795,6 +2833,7 @@
   }
 
   function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid', roof = null, grade: terrain = null } = {}) {
+    pieces.next();
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
     const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here) || (peek && Math.abs(i - here) === 1));
     const many = floors.length > 1, parts = [];
@@ -2878,8 +2917,10 @@
     const solid = join('solid'), clear = join('clear');
     let min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (const list of [solid, clear]) {
-      for (let i = 0; i < list.length; i += 10) {
-        for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], list[i + k]); max[k] = Math.max(max[k], list[i + k]); }
+      for (let k = 0; k < 3; k++) {
+        let lo = min[k], hi = max[k];
+        for (let i = k; i < list.length; i += 10) { const v = list[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+        min[k] = lo; max[k] = hi;
       }
     }
     if (!Number.isFinite(min[0])) { min = [-3, 0, -3]; max = [3, 0, 3]; }
@@ -2958,7 +2999,7 @@
     return { solid: b3.solid.packed(), clear: none, lines: b3.lines.packed(), clearLines: none, trimLines: none, ceiling: none, ceilingLines: none };
   }
 
-  const Mesh3D = { builder, colourAreas, CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
+  const Mesh3D = { pieces, builder, colourAreas, CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;
