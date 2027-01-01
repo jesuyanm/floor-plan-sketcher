@@ -325,6 +325,30 @@
     <ul id="matlib-list"></ul>
   </dialog>
 
+  <dialog id="floor-dialog" class="sheet" aria-labelledby="floor-title">
+    <form method="dialog">
+      <h2 id="floor-title">Set out the floor</h2>
+      <canvas id="floor-preview" width="480" height="360" role="img" aria-label="The floor as it will be laid, two metres across"></canvas>
+      <div class="floor-fields">
+        <label>Covering <select id="floor-type"></select></label>
+        <label>Pattern <select id="floor-pattern"></select></label>
+        <label><span>Width (<span class="floor-unit">in</span>)</span> <input type="number" id="floor-w" min="1" step="any" inputmode="decimal"></label>
+        <label><span>Length (<span class="floor-unit">in</span>)</span> <input type="number" id="floor-l" min="1" step="any" inputmode="decimal"></label>
+        <label>Direction <select id="floor-turn"></select></label>
+        <label>Grain <select id="floor-grain"></select></label>
+        <label>Colour or stain <input type="color" id="floor-colour"></label>
+        <label>Finish <select id="floor-finish"></select></label>
+        <label>Variation between pieces <select id="floor-vary"></select></label>
+        <label>Grain size <select id="floor-scale"></select></label>
+      </div>
+      <button type="button" id="floor-mat" class="mat-open">Choose a wood or stone…</button>
+      <div class="floor-actions">
+        <button type="button" id="floor-cancel">Cancel</button>
+        <button type="button" id="floor-apply" class="primary">Lay this floor</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="roof-dialog" class="sheet" aria-labelledby="roof-title">
     <form method="dialog">
       <h2 id="roof-title">Roof</h2>
@@ -1364,6 +1388,7 @@
         <div class="sec-body">
       <label id="sel-floor-row" hidden>Floor <select id="sel-floor"></select></label>
       <button type="button" id="sel-floor-lib" class="mat-open" hidden></button>
+      <button type="button" id="sel-floor-own" class="mat-open" hidden>Set out this floor your way…</button>
       <label id="sel-finish-row" hidden>Floor covering thickness <select id="sel-finish"></select></label>
       <div id="sel-walls-row" class="choice" hidden>
         <label>Wall colour <select id="sel-wall-paint"><option value="">Ivory</option><option value="#fbfaf7">White</option><option value="#d5cec2">Greige</option><option value="#cdbda0">Sand</option><option value="#a9b39d">Sage</option><option value="#8fa3b3">Dusty blue</option><option value="#b9705a">Terracotta</option><option value="#4c5650">Dark green</option><option value="#3a4658">Navy</option><option value="#2e2c2a">Black</option></select></label>
@@ -1470,6 +1495,7 @@
   <script src="js/matsets.js"></script>
   <script src="js/matlib.js"></script>
   <script src="js/flooring.js"></script>
+  <script src="js/floorpick.js"></script>
   <script src="js/dining.js"></script>
   <script src="js/replica.js"></script>
   <script src="js/curtains.js"></script>

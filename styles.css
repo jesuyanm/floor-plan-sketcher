@@ -779,6 +779,11 @@ h1 #home-button { display: block; }
 #render-info dt { font-size: 12px; opacity: 0.8; }
 #render-info dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #render-info p { margin: 8px 0 0; max-width: 70ch; }
+#floor-dialog canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.floor-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; margin: 12px 0; }
+.floor-fields label { display: grid; gap: 4px; align-content: start; font-size: 14px; }
+.floor-fields select, .floor-fields input { min-height: 44px; width: 100%; font-size: 16px; }
+.floor-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 #render-progress { width: 100%; height: 6px; flex: none; accent-color: #7a6a52; }
 #render-progress[hidden] { display: none; }
 #three-render-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px; }

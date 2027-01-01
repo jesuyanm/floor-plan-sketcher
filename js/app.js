@@ -3218,6 +3218,8 @@
     $('sel-floor').value = rooms.length && rooms.every((el) => el.floor === rooms[0].floor) ? rooms[0].floor || '' : '';
     const laid = rooms.length && rooms.every((el) => el.floorLib === rooms[0].floorLib) && window.MatLib.get(rooms[0].floorLib);
     $('sel-floor-lib').hidden = !rooms.length;
+    $('sel-floor-own').hidden = !rooms.length;
+    $('sel-floor-own').textContent = rooms.length && rooms.every((el) => el.lay) ? 'Your floor: change it…' : 'Set out this floor your way…';
     $('sel-floor-lib').textContent = laid ? laid.name : 'Choose floor from library…';
     $('sel-floor-lib').setAttribute('aria-label', `Floor material from the library${laid ? `: ${laid.name}` : ''}`);
     $('sel-finish-row').hidden = !rooms.length;
@@ -3266,11 +3268,11 @@
 
   /* ---------- room names ---------- */
 
-  $('sel-floor').replaceChildren(...[['', 'To suit the room’s name'], ['chevron', 'Chevron oak'], ['herringbone', 'Herringbone oak'],
+  $('sel-floor').replaceChildren(...[['', 'To suit the room’s name'], ['wood', 'Straight oak planks'], ['chevron', 'Chevron oak'], ['herringbone', 'Herringbone oak'],
     ['limestone', 'Limestone with dark insets'], ['paleoak', 'Pale oak planks'], ['marble', 'Polished marble'], ['tile', 'Square tile']].map(([value, name]) => new Option(name, value)));
   $('sel-floor').addEventListener('change', (e) => commit(state.elements.map((el) => {
     if (el.type !== 'room' || !selected.has(el.id)) return el;
-    const { floor, floorLib, ...rest } = el;
+    const { floor, floorLib, lay, ...rest } = el;
     return e.target.value ? { ...rest, floor: e.target.value } : rest;
   })));
   /* A floor from the material library. `floor` is kept as the nearest built-in one, for the drawing and older copies. */
@@ -3278,7 +3280,19 @@
     const room = state.elements.find((el) => el.type === 'room' && selected.has(el.id));
     window.MatPick.open({ current: room?.floorLib || '', show: 'Flooring', title: 'Floor material',
       onPick: (entry) => commit(state.elements.map((el) => (el.type === 'room' && selected.has(el.id)
-        ? { ...el, floor: entry.plan || 'paleoak', floorLib: entry.id } : el))) });
+        ? { ...el, floor: entry.plan || 'paleoak', floorLib: entry.id, lay: undefined } : el))) });
+  });
+  $('sel-floor-own').addEventListener('click', () => {
+    const room = state.elements.find((el) => el.type === 'room' && selected.has(el.id));
+    if (!room) return;
+    window.FloorPick.open({ room, base: R.floorKind(room.label), units: state.units, onApply: (lay) => {
+      commit(state.elements.map((el) => {
+        if (el.type !== 'room' || !selected.has(el.id)) return el;
+        const { floorLib, ...rest } = el; // a photographed floor gives way to the one set out
+        return { ...rest, lay };
+      }));
+      refreshInspector();
+    } });
   });
   /* A list of thicknesses, shown in the plan's units. */
   function thicknessChoices(select, sizes, usual, now) {
@@ -6000,7 +6014,9 @@
       const m = window.Checks.roomMaterials(room, openings, {
         usual: state.wallThickness, tall: wallHeight(), gaps: window.Mesh3D.gapsIn, height: window.Mesh3D.heights, outdoor,
       });
-      const finish = window.MatLib.get(room.floorLib)?.name || FLOOR_NAMES[kind] || 'Wood boards';
+      const own = room.lay && window.Flooring.spec(room, R.floorKind(room.label));
+      const finish = (own && `${window.Flooring.TYPES[own.type].name}, ${window.Flooring.PATTERNS[own.pattern].toLowerCase()}`)
+        || window.MatLib.get(room.floorLib)?.name || FLOOR_NAMES[kind] || 'Wood boards';
       if (room.space) { // a walled-off space: its own flooring; its walls are counted with the room around it
         const floor = G.polygonArea(room.pts);
         total.floor += floor;
