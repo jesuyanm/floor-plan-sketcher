@@ -8260,13 +8260,13 @@
       shown();
       $('three-render-save').disabled = false;
       sheet.dataset.made = JSON.stringify(made);
-      status.textContent = `Finished in ${Math.round(made.seconds)} seconds, ${made.width} × ${made.height}.${made.unclean ? ' The picture could not be cleaned of its grain.' : ''}${lightNote(made.meter)}${overheadNote()}`;
+      status.textContent = `Finished in ${Math.round(made.seconds)} seconds, ${made.width} × ${made.height}.${made.unclean ? ' The picture could not be cleaned of its grain.' : ''}${made.limited ? ' It was kept to a size that suits this device.' : ''}${lightNote(made.meter)}${overheadNote()}`;
     } catch (error) {
       if (photoJob !== job || error.name === 'AbortError') return;
       console.warn('photo renderer:', error);
       photoJob = null;
       bar.hidden = true;
-      classicPhoto('The photo renderer could not finish on this device, so the classic one is used.');
+      classicPhoto(error.tooLarge ? `${error.message} The classic renderer is used instead.` : 'The photo renderer could not finish on this device, so the classic one is used.');
       return;
     }
     bar.hidden = true;

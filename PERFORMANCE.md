@@ -28,6 +28,24 @@ work. Rendering measurements are detailed in [lab/PERFORMANCE.md](lab/PERFORMANC
 The asset library's size must not decide start time or memory: models, textures, the denoiser and the photo
 renderer are fetched when first used.
 
+## Whole-app totals
+
+Page memory alone misses the workers and the graphics process, so these are measured on all of them
+(`node lab/session.js --minutes 10`, Windows only).
+
+| What | Budget | Measured 2026-12-31, RTX 4060 laptop |
+|---|---|---|
+| All browser processes, private memory, long design session | under 1 GB, and not climbing | 400 to 600 MB over 9 min (starter), 550 to 730 MB over 4 min (large) |
+| Graphics memory in the same session | under 1 GB | 400 to 520 MB; rises about 7 MB a photo |
+| First download to open the app | under 4 MB | about 3.9 MB before server compression |
+| Extra download for the first photo | under 16 MB, then kept by the browser | about 15 MB (engine, sky, noise remover), 8 MB for Draft, plus textures used |
+| Battery and heat | nothing runs while nothing changes | not measured; no loop may keep drawing or computing when idle |
+| Large projects | a four-storey furnished house stays within every budget here | 464 objects tested; thousands not yet |
+
+Walking through in 3D is its own requirement, separate from photos: at least 30 frames a second (aim 60) on integrated
+graphics, walls and furniture that stop the walker, stairs that carry between floors, and touch, mouse and keyboard
+control. Not yet measured as a whole.
+
 ## Engineering rules
 
 - Recalculate only what changed. Keep surveys and estimates keyed by the floor's element list, which is replaced, not
