@@ -49,8 +49,9 @@ To do, in this order:
    disagreements listed). Still to do: levels at more points than the corners, including the site plan's spot levels;
    drawn window wells, retaining walls and exterior stairwells as real objects; sloping street and neighbour ground;
    walking on slopes in 3D; a switch to hide below-ground parts of elevations.
-4. Workspaces: full, side by side, stacked, resizable split and floating 2D and 3D; live updates; editing in 3D;
-   render size independent of the window; layout kept per device; nothing redrawn when nothing changed.
+4. Workspaces (built: full, side by side, stacked and floating 3D beside the plan, live updates, kept per device).
+   Still to do: full-screen 2D with a hidden 3D kept warm, render size independent of the window, incremental
+   rebuilding of only what changed, and real-iPad measurement of rebuild time on a large house.
 5. Sign-in later: Google, more passkey convenience. Then roofs, shared sun model, Edmonton zoning, drawings, freeform
    foundations, takeoff and estimating, as below.
 

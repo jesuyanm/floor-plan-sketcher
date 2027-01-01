@@ -659,8 +659,11 @@
   </dialog>
 
   <dialog id="three" class="three" aria-labelledby="three-title">
+    <div id="split-grip" role="separator" tabindex="0" aria-label="Drag to change how much room the 3D view takes" hidden></div>
+    <div id="float-corner" aria-hidden="true" hidden></div>
     <div class="three-bar">
       <h2 id="three-title">3D view</h2>
+      <label class="three-layout">Layout <select id="three-layout"><option value="full">Full screen</option><option value="side">Side by side</option><option value="stack">Stacked</option><option value="float">Floating</option></select></label>
       <div class="seg" role="group" aria-label="View">
         <button type="button" data-view="house" aria-pressed="true">Whole house</button>
         <button type="button" data-view="top" aria-pressed="false">From above</button>
@@ -1463,6 +1466,7 @@
   <script src="js/projects.js"></script>
   <script src="js/session.js"></script>
   <script src="js/manage.js"></script>
+  <script src="js/workspace.js"></script>
   <script src="js/model.js"></script>
   <script src="js/walls.js"></script>
   <script src="js/spaces.js"></script>

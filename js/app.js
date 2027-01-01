@@ -239,6 +239,7 @@
     }
   }
 
+  let workspace = null; // where the 3D view sits; made with the rest of the 3D code below
   let edit3d = null; // changing things from the 3D view; made with the rest of the 3D code below
   let assist = null; // the Design Assistant panel, made further down
   function changed() {
@@ -253,6 +254,7 @@
     refreshInspector();
     draw();
     if (edit3d) edit3d.sync();
+    if (workspace) workspace.stale();
     if (assist) assist.changed();
   }
 
@@ -5770,7 +5772,8 @@
   $('zoom-level').addEventListener('click', fit);
 
   window.addEventListener('keydown', (e) => {
-    if ($('three').open || $('backups').open || $('account').open || $('start').open) return; // shortcuts must not change the plan behind them
+    // shortcuts must not change the plan behind them; with the plan beside the 3D view they work, except while in it
+    if (($('three').open && (!workspace || !workspace.docked() || $('three').contains(e.target))) || $('backups').open || $('account').open || $('start').open) return;
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
     if (e.key === 'Escape') {
       clearTimeout(wordTimer);
@@ -7908,6 +7911,15 @@
   /* ---------- 3D view ---------- */
 
   let three = null;
+  // made before anything else listens for the 3D window closing
+  workspace = window.Workspace.create({
+    dialog: $('three'), stage, select: $('three-layout'), grip: $('split-grip'), corner: $('float-corner'), bar: $('three').querySelector('.three-bar'),
+    onPlaced: () => {
+      $('three-close').textContent = $('three').open && workspace && workspace.docked() ? 'Close 3D' : 'Back to plan';
+      if (three && $('three').open) three.redraw();
+    },
+    onRefresh: () => { if (three && $('three').open && $('three-wait').hidden) { put3d(true); levelButtons(); } },
+  });
   const HEIGHTS = { ft: [['7 ft', 2.1336], ['8 ft', 2.4384], ['9 ft', 2.7432], ['10 ft', 3.048], ['12 ft', 3.6576]],
     m: [['2.1 m', 2.1], ['2.4 m', 2.4], ['2.7 m', 2.7], ['3 m', 3], ['3.6 m', 3.6]] };
   const wallHeight = () => (state.wallHeight >= 1.5 && state.wallHeight <= 8 ? state.wallHeight : HEIGHTS[state.units][1][1]);
@@ -8018,6 +8030,8 @@
   $('three-open').addEventListener('click', () => {
     closePopups();
     if (!visible().some((el) => el.type !== 'image')) { say('Draw something first.'); return; }
+    // already beside the plan: bring it up to date rather than opening it again
+    if ($('three').open) { build3d(); return; }
     const choices = HEIGHTS[state.units];
     $('three-height').replaceChildren(...choices.map(([name, v]) => new Option(name, v)));
     const near = choices.reduce((best, c) => (Math.abs(c[1] - wallHeight()) < Math.abs(best[1] - wallHeight()) ? c : best));
@@ -8026,7 +8040,7 @@
     $('three-show').value = localStorage.getItem(SHOW_KEY) || 'up';
     levelButtons();
     inEye = false;
-    $('three').showModal();
+    workspace.show();
     // a big plan takes a moment to build, so the window and its notice are put on screen first
     $('three-wait').hidden = false;
     requestAnimationFrame(() => setTimeout(build3d));

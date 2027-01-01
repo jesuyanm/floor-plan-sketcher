@@ -795,7 +795,8 @@ export class Account {
     if ((await this.records()).filter((p) => !p.deleted).length >= MAX_PLANS) refuse(400, `Accounts hold up to ${MAX_PLANS} plans.`);
   }
 
-  async putPlan({ id: rawId, name, base, data, info }) {
+  /* `by` names a guest who is writing; the owner's own saves have none. */
+  async putPlan({ id: rawId, name, base, data, info }, by = '') {
     const id = this.planKey(rawId);
     if (typeof data !== 'string' || data[0] !== '{' || data.length > MAX_PLAN) refuse(413, 'This plan is too big to sync.');
     const meta = await this.storage.get(`plan:${id}`);
@@ -805,14 +806,15 @@ export class Account {
       throw error;
     }
     if (!meta || meta.deleted) await this.room();
-    const versions = meta ? await this.keepVersion(meta) : { versions: [], kept: 0 };
+    // when someone else is about to write over what was last saved, it is always copied first
+    const versions = meta ? await this.keepVersion(meta, !!by && meta.by !== by) : { versions: [], kept: 0 };
     const pieces = [];
     for (let at = 0; at < data.length; at += CHUNK) pieces.push(data.slice(at, at + CHUNK));
     const next = {
       id, name: String(name || 'My plan').slice(0, 40), rev: (meta ? meta.rev : 0) + 1,
       updated: Date.now(), size: data.length, chunks: pieces.length, deleted: false,
       info: info === undefined ? (meta && meta.info) || null : this.cleanInfo(info),
-      shares: (meta && meta.shares) || {}, ...versions,
+      shares: (meta && meta.shares) || {}, by, ...versions,
     };
     const writes = { [`plan:${id}`]: next };
     pieces.forEach((piece, i) => { writes[`data:${id}:${i}`] = piece; });
@@ -822,9 +824,10 @@ export class Account {
   }
 
   /* Before a drawing is written over, a copy of it is kept, at most one in a quarter of an hour. */
-  async keepVersion(meta) {
+  async keepVersion(meta, always = false) {
     const versions = meta.versions || [], kept = meta.kept || 0;
-    if (meta.deleted || !meta.chunks || Date.now() - kept < VERSION_GAP) return { versions, kept };
+    if (meta.deleted || !meta.chunks || (!always && Date.now() - kept < VERSION_GAP)) return { versions, kept };
+    if (versions.some((v) => v.rev === meta.rev)) return { versions, kept };
     for (let i = 0; i < meta.chunks; i++) await this.storage.put(`ver:${meta.id}:${meta.rev}:${i}`, await this.storage.get(`data:${meta.id}:${i}`));
     const all = [{ rev: meta.rev, name: meta.name, time: meta.updated, size: meta.size, chunks: meta.chunks }, ...versions];
     for (const old of all.slice(MAX_VERSIONS)) await this.dropChunks(`ver:${meta.id}:${old.rev}`, 0, old.chunks);
@@ -914,7 +917,7 @@ export class Account {
     if (op === 'get') return { ...about, data: await this.chunks(`data:${meta.id}`, meta.chunks) };
     if (share.role !== 'edit') refuse(403, 'This plan is shared with you to look at only.');
     // an editor changes the drawing; the name, the details and who sees it stay the owner's
-    return this.putPlan({ id: meta.id, name: meta.name, base, data });
+    return this.putPlan({ id: meta.id, name: meta.name, base, data }, by);
   }
 
   async share({ id: rawId, username, role }) {
