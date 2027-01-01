@@ -12,6 +12,7 @@
   const P = node ? require('./parts.js') : root.Parts;
   const St = node ? require('./stairs.js') : root.Stairs;
   const Roof = node ? require('./roof.js') : root.Roof;
+  const Grade = node ? require('./grade.js') : root.Grade;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Walk = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.Walk;
   const Site = typeof module !== 'undefined' && module.exports ? require('./site.js') : root.Site;
@@ -2462,7 +2463,7 @@
   /* A ground floor set above the yard: the foundation that shows under it, and steps down from each outside door.
      `floor` is the height of its floor, `grade` that of the yard, `under` the windows of the storey below (left
      clear). Returns what to draw, the steps to walk on and the outline of the house. */
-  function raisedUp(elements, floor, grade, usual, under = []) {
+  function raisedUp(elements, floor, grade, usual, under = [], levelAt = () => grade) {
     const b3 = builder();
     const rings = elements.filter((e) => e.type === 'room' && !e.zone).map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).outer))).filter((r) => r.length > 2);
     const inHouse = (p) => rings.some((r) => within(p, r));
@@ -2508,18 +2509,57 @@
       let face = 0;
       while (face < 0.45 && inHouse(G.add(mid, G.mul(out, face)))) face += 0.01;
       const half = G.dist(d.a, d.b) / 2 + 0.15, a = G.sub(mid, G.mul(u, half)), b = G.add(mid, G.mul(u, half));
-      const high = floor - grade, count = Math.max(1, Math.ceil(high / 0.19)), rise = high / count;
+      // the steps reach the ground in front of this door
+      const foot = levelAt(mid), high = floor - foot, count = Math.max(1, Math.ceil(high / 0.19)), rise = high / count;
+      if (high <= 0.03) continue;
       let from = face + 0.03;
       for (let i = 0; i < count; i++) { // the landing by the door, then each step down
         const to = from + (i ? 0.28 : 0.95), top = floor - 0.02 - i * rise;
-        if (top - grade < 0.03) break;
-        slabAt(a, b, out, from, to, top, C.paving);
+        if (top - foot < 0.03) break;
+        slabAt(a, b, out, from, to, top, C.paving, foot);
         const back = i ? from : -0.05; // the landing is walked on right from the doorway
         treads.push({ y: top, ring: [G.add(a, G.mul(out, back)), G.add(b, G.mul(out, back)), G.add(b, G.mul(out, to)), G.add(a, G.mul(out, to))] });
         from = to;
       }
     }
     return { built: { solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed() }, treads, rings };
+  }
+
+  /* Where the ground rises above the yard's lowest level, it is banked up against the house: at each place on the
+     wall it reaches the level given for the ground there, and falls away at one in two. The foundation, and any
+     window below that level, is covered just as far as the ground would cover it. */
+  function banks(elements, usual, levelAt, low, colour) {
+    const b3 = builder();
+    const rings = elements.filter((e) => e.type === 'room' && !e.zone).map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).outer))).filter((r) => r.length > 2);
+    const inHouse = (p) => rings.some((r) => within(p, r));
+    const at = (p, y) => [p.x, y, p.y];
+    const down = (p, out) => { const h = levelAt(p); return [at(p, h), at(G.add(p, G.mul(out, Math.max(0.05, (h - low) * 2))), low)]; };
+    const face = (pts) => b3.quad(pts, colour, 1, true, false, 'lawn');
+    for (const ring of rings) {
+      const outs = ring.map((a, i) => {
+        const b = ring[(i + 1) % ring.length], u = G.unit(G.sub(b, a)), n = { x: -u.y, y: u.x };
+        return inHouse(G.add(G.mid(a, b), G.mul(n, 0.08))) ? G.mul(n, -1) : n;
+      });
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length], long = G.dist(a, b), out = outs[i];
+        if (long < 0.05) return;
+        const pieces = Math.max(1, Math.ceil(long / 0.8));
+        for (let k = 0; k < pieces; k++) {
+          const p = G.add(a, G.mul(G.sub(b, a), k / pieces)), q = G.add(a, G.mul(G.sub(b, a), (k + 1) / pieces));
+          if (inHouse(G.add(G.mid(p, q), G.mul(out, 0.08)))) continue; // another room carries on here
+          if (Math.max(levelAt(p), levelAt(q)) - low < 0.03) continue;
+          const [pTop, pFoot] = down(p, out), [qTop, qFoot] = down(q, out);
+          face([pTop, qTop, qFoot, pFoot]);
+        }
+        // the ground carried round an outside corner
+        const before = outs[(i + ring.length - 1) % ring.length];
+        if (levelAt(a) - low >= 0.03 && !inHouse(G.add(a, G.mul(G.add(before, out), 0.08)))) {
+          const [top, one] = down(a, before), [, two] = down(a, out);
+          face([top, one, two, top]);
+        }
+      });
+    }
+    return { solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed() };
   }
 
   /* The outline of the house, taken generously (round every wall and room), and whether a piece stands clear of
@@ -2538,21 +2578,26 @@
     return (e) => !!e.c && !fixed.includes(e.type) && !(St && St.is(e)) && !(e.lift > 0.2) && !within(e.c, hull);
   }
 
-  function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid', roof = null } = {}) {
+  function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid', roof = null, grade: terrain = null } = {}) {
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
     const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here) || (peek && Math.abs(i - here) === 1));
     const many = floors.length > 1, parts = [];
     let mine = null;
+    // the ground's own levels, when some have been given: world height at a place on the plan
+    const land = Grade && Grade.clean(terrain), around0 = land ? Grade.box(floors) : null;
+    const levelAt = (p) => Grade.at(land, around0, p) - at[here];
     for (const i of shown) {
       const floor = floors[i];
       let elements = seen(floor);
       // on a raised ground floor, what stands out in the yard stays down on the yard
-      const outside = floor.id === 'g' && at[i] > Fl.slabOf(floor) + 0.05 ? yardTest(elements) : null;
+      const outside = floor.id === 'g' && (land || at[i] > Fl.slabOf(floor) + 0.05) ? yardTest(elements) : null;
       const yard = outside ? elements.filter(outside) : [];
       if (yard.length) {
         elements = elements.filter((e) => !outside(e));
         St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
-        parts.push({ built: build(yard, { height: floor.height, usual }), rise: -at[here], i });
+        // on uneven ground each thing stands at the level where it is
+        if (land) for (const e of yard) parts.push({ built: build([e], { height: floor.height, usual }), rise: levelAt(e.c), i });
+        else parts.push({ built: build(yard, { height: floor.height, usual }), rise: -at[here], i });
       }
       St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
       // double-height rooms below open this floor; stairs and floor openings cut floors and the ceilings under them
@@ -2629,26 +2674,30 @@
     const slabDown = many ? Fl.slabOf(floors[base]) : floors[base].slab || 0.08;
     const rooms0 = seen(floors[base]).some((e) => e.type === 'room' && !e.zone);
     const lifted = at[base] > slabDown + 0.05 && shown.includes(base) && rooms0 ? at[base] : 0; // how far the ground floor stands above the yard
-    const grade = rise(base) - (lifted || slabDown);
+    // with levels given, the yard is laid at the lowest of them and banked up where it is higher
+    const uneven = !!land && here >= base && shown.includes(base) && rooms0;
+    const grade = uneven ? Grade.lowest(land) - at[here] : rise(base) - (lifted || slabDown);
     const around = here >= base && shown.includes(base) && Site
       ? Site.make(seen(floors[base]), site, grade, { builder, cut })
       : null;
     let found = null;
-    if (lifted) {
+    if (uneven) min[1] = Math.min(min[1], grade);
+    if (uneven ? rise(base) - grade > slabDown + 0.05 : lifted) {
       min[1] = Math.min(min[1], grade); // so that plain ground is laid at the yard's height
       const below = base > 0 ? seen(floors[base - 1]).filter((e) => e.type === 'window' && e.a).map((e) => {
         const off = offFloor(e, floors[base - 1].height) || { low: 0.9, high: 2.1 };
         return { a: e.a, b: e.b, low: rise(base - 1) + off.low, high: rise(base - 1) + off.high };
       }) : [];
-      found = raisedUp(seen(floors[base]), rise(base), grade, usual, below);
+      found = raisedUp(seen(floors[base]), rise(base), grade, usual, below, uneven ? levelAt : undefined);
       if (here === base) {
         // the yard is walked at its own height, with the steps up to the doors
         steps.push(...found.treads.map((t) => ({ ...t, yard: true })));
         mine.walk.yard = { y: grade, outside: found.rings };
       }
     }
+    const banked = uneven ? banks(seen(floors[base]), usual, levelAt, grade, /winter/.test(site) ? '#e6eaf0' : '#8ea965') : null;
     const add = (key, mine2) => {
-      const more = [around && around[key], found && found.built[key]].filter((list) => list && list.length);
+      const more = [around && around[key], found && found.built[key], banked && banked[key]].filter((list) => list && list.length);
       if (!more.length) return mine2;
       const out = new Float32Array(more.reduce((n, list) => n + list.length, mine2.length));
       out.set(mine2, 0);

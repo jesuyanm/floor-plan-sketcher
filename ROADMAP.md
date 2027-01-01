@@ -45,9 +45,10 @@ To do, in this order:
 1. Continuation: panels and render settings; editing offline is kept and sent later, but a forced-quit has not been
    tried on a real iPad.
 2. Projects: tags, richer house plan families.
-3. Basements: above- and below-grade parts from floor levels and site grades (a level per side on slopes); exposed
-   windows, doors, wells, walkouts, foundation walls, steps and retaining walls in elevations, sections and 3D, from one
-   set of elevation data; inconsistencies flagged, never "fixed" by moving the person's windows.
+3. Basements (first version built: four corner levels shared by elevations, sections, site wells and 3D, with
+   disagreements listed). Still to do: levels at more points than the corners, including the site plan's spot levels;
+   drawn window wells, retaining walls and exterior stairwells as real objects; sloping street and neighbour ground;
+   walking on slopes in 3D; a switch to hide below-ground parts of elevations.
 4. Workspaces: full, side by side, stacked, resizable split and floating 2D and 3D; live updates; editing in 3D;
    render size independent of the window; layout kept per device; nothing redrawn when nothing changed.
 5. Sign-in later: Google, more passkey convenience. Then roofs, shared sun model, Edmonton zoning, drawings, freeform

@@ -130,6 +130,7 @@
         <hr>
         <button type="button" id="site-open">Site plan</button>
         <button type="button" id="roof-open">Roof</button>
+        <button type="button" id="grade-open">Ground levels</button>
       </div>
     </details>
     <details id="menu" class="menu">
@@ -331,6 +332,28 @@
       <label>Eaves stick out <select id="roof-eave"></select></label>
       <p id="roof-said" role="status"></p>
       <p class="note">Drawn over the rooms of each storey. In 3D it shows when all floors are shown. It is a shape for planning: framing, snow load, drainage and attic venting need a designer.</p>
+      <div class="actions"><button type="submit" class="primary">Done</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="grade-dialog" class="sheet" aria-labelledby="grade-title">
+    <form method="dialog">
+      <h2 id="grade-title">Ground around the house</h2>
+      <p class="note">Height of the ground at each corner of the house, as the plan is drawn. 0 is the usual ground level; minus is lower. Each side runs straight between its two corners.</p>
+      <div class="grade-corners">
+        <label>Top left <input type="text" id="grade-tl" inputmode="text" autocomplete="off"></label>
+        <label>Top right <input type="text" id="grade-tr" inputmode="text" autocomplete="off"></label>
+        <label>Bottom left <input type="text" id="grade-bl" inputmode="text" autocomplete="off"></label>
+        <label>Bottom right <input type="text" id="grade-br" inputmode="text" autocomplete="off"></label>
+      </div>
+      <p class="note">Floor levels: <span id="grade-floors"></span></p>
+      <div class="actions">
+        <button type="button" id="grade-walkout">Walkout along the top</button>
+        <button type="button" id="grade-level">Make level</button>
+      </div>
+      <p id="grade-said" role="status"></p>
+      <ul id="grade-flags" class="grade-flags"></ul>
+      <p class="note">Windows and doors are never moved and no window wells are added: this only shows where they and the ground disagree. Drainage and grading need a designer.</p>
       <div class="actions"><button type="submit" class="primary">Done</button></div>
     </form>
   </dialog>
@@ -1453,6 +1476,7 @@
   <script src="js/symbols.js"></script>
   <script src="js/stairs.js"></script>
   <script src="js/floors.js"></script>
+  <script src="js/grade.js"></script>
   <script src="js/floorshape.js"></script>
   <script src="js/square.js"></script>
   <script src="js/stairopt.js"></script>

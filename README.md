@@ -215,6 +215,10 @@ Back on the plan, they are where you walked to. **Options** can hide them.
 
 Every time the page opens it shows a start screen: sign in or create an account, continue the project you were on, start a new one, open a file, restore a backup, or jump to another project. Options > Files > Start screen brings it back.
 
+## Ground around the house
+
+Floors > Ground levels gives the height of the ground at each corner of the house (0 is the usual level, minus is lower), so each side can slope on its own. "Walkout along the top" lowers the back to the basement floor. Elevations, sections, the site plan's window wells and 3D all read the same four numbers. Windows and doors below the ground are listed; nothing is moved and no well is added. In 3D the ground is banked against the house at one in two above the lowest level, and the street and neighbours sit at that lowest level.
+
 ## Private accounts
 
 There is no public sign-up. The owner account is made with the server secret `OWNER_CODE`; the owner then issues

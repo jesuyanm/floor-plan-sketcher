@@ -12,6 +12,7 @@
   const Fit = need('./fit.js', 'Fit');
   const Codecheck = need('./codecheck.js', 'Codecheck');
   const Roof = need('./roof.js', 'Roof');
+  const Grade = need('./grade.js', 'Grade');
 
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const n = (v) => +v.toFixed(3);
@@ -78,15 +79,30 @@
     });
   }
 
-  // across the whole of an elevation; only outside the walls of a section
-  function ground(out, left, right, size, cut = false) {
-    if (cut) { out.line(left - size * 2, 0, left, 0, '#111', 2.5); out.line(right, 0, right + size * 0.5, 0, '#111', 2.5); }
-    else out.line(left - size * 2, 0, right + size * 0.5, 0, '#111', 2.5);
-    out.text(left - size * 2, size * 0.3, 'Grade', size * 0.8, 'start');
+  /* The ground line: across the whole of an elevation, only outside the walls of a section. `height(u)` is the
+     ground's level along the drawing. */
+  function ground(out, left, right, size, height, cut = false) {
+    const line = (a, b) => {
+      for (let i = 0; i < 12; i++) {
+        const u = a + ((b - a) * i) / 12, v = a + ((b - a) * (i + 1)) / 12;
+        out.line(u, height(u), v, height(v), '#111', 2.5);
+      }
+    };
+    if (cut) { line(left - size * 2, left); line(right, right + size * 0.5); }
+    else line(left - size * 2, right + size * 0.5);
+    out.text(left - size * 2, height(left - size * 2) + size * 0.3, 'Grade', size * 0.8, 'start');
+  }
+
+  /* The earth under the ground line, down to `floor`. */
+  function earth(out, left, right, height, floor, fill, opacity) {
+    const top = [];
+    for (let i = 0; i <= 24; i++) { const u = left + ((right - left) * i) / 24; top.push([u, height(u)]); }
+    if (top.every(([, z]) => z <= floor + 0.001)) return;
+    out.shape([...top, [right, floor], [left, floor]], fill, 'none', 0);
   }
 
   /* The house seen from one side. `towards` points from the house to the viewer. */
-  function side(floors, towards, { len, usual = 0.14, roof = null }) {
+  function side(floors, towards, { len, usual = 0.14, roof = null, grade = null, below = true }) {
     const at = Fl.levels(floors), right = { x: towards.y, y: -towards.x };
     const u = (p) => G.dot(p, right), depth = (p) => G.dot(p, towards);
     const walls = [];
@@ -129,12 +145,17 @@
         if (glazed) out.line((u(o.a) + u(o.b)) / 2, z + low, (u(o.a) + u(o.b)) / 2, z + high, '#111', 0.75);
       }
     }
-    // what is below the ground is shown through it, faintly
+    // the ground along the side of the house that is looked at
+    const around = Grade.box(floors);
+    const front = around ? Math.max(...[[around.x0, around.y0], [around.x1, around.y0], [around.x1, around.y1], [around.x0, around.y1]].map(([x, y]) => depth({ x, y }))) : 0;
+    const level = (x) => Grade.at(grade, around, { x: right.x * x + towards.x * front, y: right.y * x + towards.y * front });
+    // what is below the ground is shown through it, faintly, or hidden by it
     const low = Math.min(...floors.map((f, i) => at[i] - Fl.slabOf(f)));
-    if (low < 0) out.rect(left - size * 2, low - size, far + size * 0.5, 0, '#8d8577', 'none', 0, 'fill-opacity="0.28"');
-    ground(out, left, far, size);
+    const deep = Math.min(low, Grade.lowest(grade));
+    earth(out, left - size * 2, far + size * 0.5, level, deep - size, below ? 'rgba(141,133,119,0.28)' : '#cfc8bb');
+    ground(out, left, far, size, level);
     levelsBeside(out, floors, at, far, size, len);
-    const dim = Math.min(low, 0) - size * 2.5;
+    const dim = Math.min(low, deep, 0) - size * 2.5;
     out.line(left, dim, far, dim, '#111', 1);
     for (const x of [left, far]) out.line(x, dim - size * 0.4, x, dim + size * 0.4, '#111', 1);
     out.text((left + far) / 2, dim + size * 0.3, len(far - left), size);
@@ -160,7 +181,7 @@
   const corners = (e) => Lot.rect({ x: e.c.x, y: e.c.y, w: e.w, d: e.h, turn: ((e.angle || 0) * 180) / Math.PI });
 
   /* The house cut through by the upright plane axis·p = s, looking along `axis`. */
-  function section(floors, axis, s, { len, usual = 0.14, roof = null }) {
+  function section(floors, axis, s, { len, usual = 0.14, roof = null, grade = null }) {
     const at = Fl.levels(floors), along = { x: -axis.y, y: axis.x };
     const cuts = floors.map((floor) => roomsOf(floor).flatMap((room) => spans(M.ring(room), axis, along, s).map(([a, b]) => ({ room, a, b }))));
     if (!cuts.some((c) => c.length)) return null;
@@ -168,7 +189,13 @@
     const size = sizeFor({ x0: left, x1: far, y0: 0, y1: Math.max(...floors.map((f, i) => at[i] + f.height)) - Math.min(0, ...at) });
     const out = sheet();
     const lowest = Math.min(...floors.map((f, i) => at[i] - Fl.slabOf(f)));
-    if (lowest < 0) out.rect(left - size * 2, lowest - size, far + size * 0.5, 0, '#8d8577', 'none', 0, 'fill-opacity="0.18"');
+    const around = Grade.box(floors);
+    const level = (x) => Grade.at(grade, around, { x: axis.x * s + along.x * x, y: axis.y * s + along.y * x });
+    const deep = Math.min(lowest, Grade.lowest(grade)) - size;
+    // earth on each side of the house; what is cut through is drawn over it
+    earth(out, left - size * 2, left, level, deep, 'rgba(141,133,119,0.28)');
+    earth(out, far, far + size * 0.5, level, deep, 'rgba(141,133,119,0.28)');
+    if (lowest < 0) earth(out, left, far, level, deep, 'rgba(141,133,119,0.18)');
     floors.forEach((floor, i) => {
       const z = at[i], slab = Fl.slabOf(floor), here = cuts[i];
       for (const c of here) out.rect(c.a, z, c.b, z + floor.height, '#fff', 'none', 0);
@@ -218,7 +245,7 @@
       });
       if (hits.length === 2) out.line(hits[0][0], hits[0][1], hits[1][0], hits[1][1], '#111', face.kind === 'gable' ? 1 : 3);
     }
-    ground(out, left, far, size, true);
+    ground(out, left, far, size, level, true);
     levelsBeside(out, floors, at, far, size, len);
     return { svg: out.svg() };
   }
@@ -276,12 +303,13 @@
   const WAYS = [['Front elevation', 0], ['Right side elevation', -90], ['Rear elevation', 180], ['Left side elevation', 90]];
 
   /* The pages asked for. `front` is the way the house faces on the plan. */
-  function build(floors, { sets = ['elevations'], front = { x: 0, y: 1 }, len = (m) => `${m.toFixed(2)} m`, usual = 0.14, name, roof = null } = {}) {
-    const out = [], opts = { len, usual, roof }, about = Roof.clean(roof) ? ROOFED : NO_ROOF;
+  function build(floors, { sets = ['elevations'], front = { x: 0, y: 1 }, len = (m) => `${m.toFixed(2)} m`, usual = 0.14, name, roof = null, grade = null, below = true } = {}) {
+    const ground0 = Grade.clean(grade);
+    const out = [], opts = { len, usual, roof, grade: ground0, below }, about = Roof.clean(roof) ? ROOFED : NO_ROOF;
     if (sets.includes('elevations')) {
       for (const [title, turn] of WAYS) {
         const way = Lot.turned(front, turn), got = side(floors, { x: Math.round(way.x * 1e6) / 1e6, y: Math.round(way.y * 1e6) / 1e6 }, opts);
-        if (got) out.push(page(title, got, [about, 'Grade is drawn level. Finishes, trim and materials are not shown.']));
+        if (got) out.push(page(title, got, [about, ground0 ? 'Grade is drawn from the corner levels given for the plan. Finishes, trim and materials are not shown.' : 'Grade is drawn level. Finishes, trim and materials are not shown.', ...(ground0 ? Grade.check(floors, ground0, len).map((f) => f.text) : [])]));
       }
     }
     if (sets.includes('sections')) {
