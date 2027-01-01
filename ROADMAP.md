@@ -92,13 +92,34 @@ Detail and state: [lab/PROGRESS.md](lab/PROGRESS.md), [lab/RENDERER_V1.md](lab/R
 5. Parametric, modular furniture families with presets and saved custom assemblies.
 6. Dimension and asset standards (nominal, actual, open, clearances); better import that keeps materials.
 7. Parametric kitchen cabinetry.
-8. Material library: distinct, honestly named surfaces.
+8. Material library: distinct, honestly named surfaces (scope below).
 9. Every other asset category, starting with what saved designs use.
 10. Performance as above. 11. Regression scenes judged by eye as well as by test.
 
 Original designs are informed by many real references and construction practice; no maker's distinctive design,
 photograph, texture or geometry is copied. People's own imported models stay apart from the shipped library.
 Publishing, deleting source assets and rewriting history each need the owner's approval.
+
+### Materials and environments (owner's scope, added 2026-12-31)
+
+For affordable and luxury homes, commercial and hospitality work. Quality and real variation count, not the number
+of entries. It runs beside item 2 (renderer reliability) and does not replace items 4 to 7.
+
+M1. Audit the library category by category: gaps, wrong names, shared pictures, wrong scales, repetition, and
+    differences between live 3D, the photo renderer, the classic renderer and Cycles. Done before adding.
+M2. One way of laying surfaces in units, on floors and walls: patterns, unit sizes, joint width, colour and depth,
+    orientation, and several material zones in a room or wall. Floors started (`js/flooring.js`).
+M3. Physical properties kept apart from the picture: colour or stain, finish, roughness, reflectivity,
+    transparency, scale. People can save their own presets. Imitations are named as imitations.
+M4. Missing families, each original (procedural) or a licensed photograph with its source recorded: flooring,
+    tile, stone, wall and ceiling finishes, cabinetry and worktops, metals, glass, plastics, leather, fabrics,
+    roofing, siding, masonry, paving, decking, landscaping.
+M5. Environments: backdrops, panoramas a person uploads, transparent export, seasons, weather and times of day,
+    with background, light, shadows and reflections agreeing. A backdrop is labelled as decoration, never as a
+    modelled neighbour or site. Sun position, location and terrain come from the Design Assistant session
+    (`js/sun.js`); nothing of its work is duplicated.
+M6. Budgets: pictures fetched only when used, compressed, sized to need, held in bounded caches; startup and
+    editing do not grow with the library.
 
 ### Later: photo to 3D furniture (not before 2, 5 and 8 are solid)
 

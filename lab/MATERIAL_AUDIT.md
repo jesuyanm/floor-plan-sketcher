@@ -1,0 +1,70 @@
+# Material library audit (2026-12-31)
+
+Scope item M1 in `ROADMAP.md`. Numbers from `node lab/material_audit.js`.
+
+## What there is
+
+282 entries on 77 picture sets (40 MB in `assets/pbr`, all recorded as verified in `assets/manifest.json`).
+
+| Category | Entries | Pictures | Without a picture |
+|---|---|---|---|
+| Paint | 48 | 0 | 48 |
+| Stone | 71 | 33 | 0 |
+| Veneer | 50 | 20 | 0 |
+| Fabric | 31 | 6 | 0 |
+| Flooring | 29 | 20 | 0 |
+| Wood | 22 | 1 | 0 |
+| Metal | 12 | 0 | 12 |
+| Leather | 11 | 2 | 6 |
+| Ceramic | 5 | 0 | 5 |
+| Plaster | 3 | 1 | 0 |
+
+No two entries are the same picture, colour and roughness.
+
+## Problems, worst first
+
+1. **Live 3D and the classic renderer show no library pictures.** Both draw a library material as its colour plus one
+   of a few built-in patterns (`kind`). The photo renderer and Cycles use the photograph. So a walnut veneer, a
+   granite or a terracotta tile looks different depending on where it is seen. Fix: give live 3D and the classic
+   renderer the same pictures (a bounded set of those in the scene), or say plainly in the picker that they show in
+   photos only. The first is the aim.
+2. **Photographed floors carry their own pattern.** The 29 `floor.*` entries are pictures of laid floors, so pattern,
+   board size and direction cannot be changed, and they repeat every 1.2 to 3.4 m. Floors set out board by board
+   (`js/flooring.js`) avoid this. The photographed ones stay for saved designs; new floors should offer boards and
+   tiles first.
+3. **Variety is thinner than the count.** Oak "stains" are one veneer picture in eleven colours; 48 paints are 16
+   colours in three sheens; "marble-effect" white and warm white share one picture, as do grey and black.
+4. **No filters beyond category**, no stored thumbnails, no saved presets. Search, favourites and recents exist.
+5. **Physical properties are fixed per entry.** Colour can be changed on a piece; roughness, scale and transparency
+   cannot.
+6. **Scales not yet checked by eye.** Sizes run from 0.27 m (wool, linen) to 3.4 m (herringbone parquet). The
+   figures come from the sources; none has been checked against a ruler in a picture.
+7. **Unused:** `assets/pbr/foliage` is used by the tracers under another name; `leather_red` is not offered. Nothing
+   is deleted without the owner's agreement.
+
+Names are honest where checked: stone pictures used for a look they are not are called "-effect", and other colours
+of the oak picture are called "-stained oak". "Bamboo" and "Plywood" are veneers, not floorings.
+
+## Missing families
+
+| Family | Now | Best source |
+|---|---|---|
+| Hardwood, engineered, laminate, LVP floors | laid floors with 20 wood veneers; no named products | boards with the veneers; type sets thickness and sheen (done) |
+| Porcelain and ceramic tile: subway, zellige, hexagon, scallop, penny, mosaic, large format, patterned | grid and brick only, floors only | original procedural shapes in `js/flooring.js` |
+| Brick, block, stone masonry, mortar | none | procedural units + CC0 surface photographs |
+| Checkerboard, diagonal | diagonal only as a direction | two-colour rule on the stacked grid |
+| Carpet, cork, rubber, epoxy | one built-in carpet | CC0 photographs (carpet, cork), plain physical entries (rubber, epoxy) |
+| Wallpaper, limewash, Venetian plaster, microcement | none | original procedural patterns |
+| Panelling, wainscoting, fluted, acoustic, mouldings | geometry on some pieces only | wall geometry, like the floors |
+| Quartz and laminate worktops | stone "-effect" only | procedural speckle and vein, named quartz-effect |
+| Glass and plastics | glass by piece choice only | physical entries with transparency and roughness |
+| Fabrics | 6 weaves | more CC0 weaves; velvet, boucle and linen exist |
+| Roofing, siding, paving, decking, landscaping | built into the site, not choosable | bring the existing outdoor surfaces into the library, then add |
+
+## Order
+
+1. Wall and floor units (M2): tile shapes, checkerboard, brick; walls laid by the same code; joint width, colour,
+   depth. Most of the gap, no new downloads, and correct in every renderer at once.
+2. Pictures in live 3D and the classic renderer (problem 1), with a memory budget and a benchmark.
+3. Properties and presets (M3), filters and thumbnails.
+4. New families by photograph, each with its source recorded.
