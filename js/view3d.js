@@ -208,17 +208,20 @@
         gl_FragColor = vec4(albedo * band, 0.93);
         return;
       }
-      if (m == 1.0) { // a chevron oak floor, as in a Paris flat: short boards meeting in points
-        float col = floor(uv.x / 0.45), across = uv.x - col * 0.45;
-        float v = uv.y + (mod(col, 2.0) < 0.5 ? across : 0.45 - across);
-        float row = floor(v / 0.13);
-        tone = 0.95 + 0.09 * hash(vec2(col, row));
-        float edge = fract(v / 0.13) * 0.13;
-        float seam = (edge < 0.003 || across < 0.003) ? 1.0 : 0.0;
-        tone *= 1.0 - 0.22 * seam;
-        tone *= 0.97 + 0.05 * noise(vec2(across * 7.0, v * 70.0));
-        relief = -0.0014 * seam + 0.0003 * noise(vec2(across * 9.0, v * 90.0));
-        gloss = 0.3;
+      if (m >= 24.0 && m <= 30.0) { // a board or tile of a laid floor: its normal leans the way its grain runs
+        float far = length(n.xz);
+        vec2 way = far > 0.0002 ? n.xz / far : vec2(1.0, 0.0), on = vec2(dot(uv, way), dot(uv, vec2(-way.y, way.x))) / max(far / 0.002, 0.25);
+        if (m < 27.0) {
+          tone = 0.965 + 0.07 * noise(vec2(on.x * 4.0, on.y * 70.0));
+          gloss = m == 24.0 ? 0.12 : (m == 25.0 ? 0.3 : 0.55);
+        } else {
+          tone = 0.965 + 0.07 * noise(on * 7.0);
+          if (m == 30.0) {
+            float warp = noise(uv * 1.3) * 1.1 + noise(uv * 6.0) * 0.18;
+            tone -= 0.1 * smoothstep(0.988, 1.0, abs(sin(uv.x * 2.3 + uv.y * 1.3 + warp * 2.0)));
+          }
+          gloss = m == 27.0 ? 0.15 : (m == 28.0 ? 0.4 : 0.75);
+        }
       } else if (m == 15.0) { // herringbone: boards four widths long, each butting the side of the next
         vec2 p = vec2(uv.x + uv.y, uv.y - uv.x) * 0.7071 / 0.09;
         vec2 cell = floor(p), f = fract(p);
@@ -247,7 +250,7 @@
         tone = (0.99 - 0.1 * vein + 0.04 * (noise(p * 3.0) - 0.5)) * (1.0 - 0.14 * grout);
         relief = -0.0006 * grout;
         gloss = 0.75;
-      } else if (m == 18.0) { // pale oak planks, long and straight
+      } else if (m == 18.0 || m == 1.0) { // oak planks, long and straight
         float row = floor(uv.x / 0.19);
         float along = uv.y / 1.8 + hash(vec2(row, 3.0));
         float seam = (fract(uv.x / 0.19) * 0.19 < 0.003 || fract(along) * 1.8 < 0.003) ? 1.0 : 0.0;

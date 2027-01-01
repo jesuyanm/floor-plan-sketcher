@@ -124,7 +124,7 @@
           for (let k = 0; k < 3; k++) { tri[n * 9 + c * 3 + k] = v[i + c * 10 + k]; rest[n * 13 + c * 3 + k] = v[i + c * 10 + 3 + k]; }
         }
         const r = v[i + 6], g = v[i + 7], b = v[i + 8];
-        rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : leaf || chosen ? 0 : kindOf(r, g, b)); // a chosen material is not guessed from its colour
+        rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : leaf || chosen || (stuff % 64 >= 24 && stuff % 64 <= 30) ? 0 : kindOf(r, g, b)); // a chosen material is not guessed from its colour
         lib[n] = chosen;
         n++;
       }
@@ -274,21 +274,29 @@ vec3 oak(vec2 p, float board) {
   return vec3(tone, late * 0.4 + pore, pore);
 }
 /* The surface at a point of a flat face, in metres: its colour, its height (for the relief) and its finish. */
-void surface(int m, int kind, vec3 base, vec3 where, vec2 uv, out vec3 albedo, out float height, out float rough, out float metal, out float coat) {
+void surface(int m, int kind, vec3 base, vec3 where, vec2 uv, vec2 lean, out vec3 albedo, out float height, out float rough, out float metal, out float coat) {
   float tone = 1.0; vec3 tint = vec3(1.0);
   height = 0.0; rough = 0.75; metal = 0.0; coat = 0.04;
   if (kind == 1) { metal = 1.0; rough = 0.3; tone = 0.95 + 0.1 * noise(uv * vec2(900.0, 4.0)); height = 0.00004 * noise(uv * vec2(900.0, 4.0)); }
   else if (kind == 2) { metal = 1.0; rough = 0.06; }
   else if (kind == 3) { metal = 1.0; rough = 0.24; tone = 0.94 + 0.1 * noise(uv * 60.0); }
   else if (kind == 4) { metal = 0.6; rough = 0.42; tone = 0.85 + 0.3 * noise(uv * 40.0); }
-  else if (m == 1 || m == 15 || m == 18) { // timber floors: every board its own piece of the tree
+  else if (m >= 24 && m <= 30) { // a board or tile of a laid floor, already cut to shape: only its surface
+    float far = length(lean);
+    vec2 way = far > 0.0002 ? lean / far : vec2(1.0, 0.0), on = vec2(dot(uv, way), dot(uv, vec2(-way.y, way.x))) / max(far / 0.002, 0.25);
+    if (m < 27) {
+      vec3 g = oak(on.yx, fract(dot(base, vec3(17.0, 31.0, 47.0))));
+      tone = mix(1.0, g.x, 0.8); height = -0.00018 * g.y; coat = 0.05;
+      rough = (m == 24 ? 0.46 : m == 25 ? 0.24 : 0.08) + 0.1 * g.z;
+    } else {
+      tone = 0.96 + 0.08 * (fbm(on * 9.0) - 0.5);
+      if (m == 30) tone -= 0.14 * smoothstep(0.975, 1.0, abs(sin(uv.x * 2.3 + uv.y * 1.3 + fbm(uv * 1.3) * 5.0)));
+      height = 0.0001 * fbm(on * 40.0);
+      rough = m == 27 ? 0.55 : m == 28 ? 0.25 : 0.07;
+    }
+  } else if (m == 1 || m == 15 || m == 18) { // timber floors: every board its own piece of the tree
     vec2 along; float pick, seam;
-    if (m == 1) {
-      float col = floor(uv.x / 0.45), across = uv.x - col * 0.45;
-      float v = uv.y + (mod(col, 2.0) < 0.5 ? across : 0.45 - across), row = floor(v / 0.13);
-      pick = hash(vec2(col, row)); along = vec2(fract(v / 0.13) * 0.13, across);
-      seam = min(min(fract(v / 0.13), 1.0 - fract(v / 0.13)) * 0.13, min(across, 0.45 - across));
-    } else if (m == 15) {
+    if (m == 15) {
       vec2 p = vec2(uv.x + uv.y, uv.y - uv.x) * 0.7071 / 0.09, c = floor(p), f = fract(p);
       float k = mod(c.x - c.y, 8.0), flat_ = step(k, 3.5);
       vec2 board = flat_ > 0.5 ? vec2(c.x - k, c.y) : vec2(c.x, c.y - (7.0 - k) + 101.0);
@@ -504,6 +512,7 @@ void main() {
     vec4 paint = cell(uTri, hit + 6);
     vec3 p = o + d * t;
     int stuff = int(paint.w + 0.5), kind = stuff / 128, m = stuff % 64;
+    vec2 lean = n.xz; // which way a floor board's grain runs, before any bumps bend the normal
     if (kind == 5) { // a pane of glass: most light goes through, some is mirrored
       float mirrored = 0.07 + 0.93 * pow(1.0 - abs(dot(d, flat_)), 5.0);
       if (rnd() < mirrored) { d = reflect(d, flat_); o = p + flat_ * 0.002; sharp = true; aimed = false; bounce++; }
@@ -541,7 +550,7 @@ void main() {
       } else if (outdoors) {
         vec3 by = k == 1 ? side : k == 2 ? other : vec3(0.0);
         found = clamp(outside(m, p + by * 0.0012, flat_, paint.rgb, t, h_, r_), 0.0, 0.86); m_ = 0.0; c_ = 0.025;
-      } else surface(m, kind, paint.rgb, p, uv + shift, found, h_, r_, m_, c_);
+      } else surface(m, kind, paint.rgb, p, uv + shift, lean, found, h_, r_, m_, c_);
       if (k == 0) { albedo = found; height = h_; rough = r_; metal = m_; coat = c_; }
       else rise[k - 1] = h_;
     }

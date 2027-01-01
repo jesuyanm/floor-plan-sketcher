@@ -11,6 +11,7 @@
   const F = node ? require('./fixtures3d.js') : root.Fixtures3D;
   const P = node ? require('./parts.js') : root.Parts;
   const Lib = node ? require('./matlib.js') : root.MatLib;
+  const Flooring = node ? require('./flooring.js') : root.Flooring;
   const St = node ? require('./stairs.js') : root.Stairs;
   const Roof = node ? require('./roof.js') : root.Roof;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
@@ -58,7 +59,16 @@
   Object.assign(MATERIAL, { lawn: 32, asphalt: 33, paving: 34, shingle: 35, siding: 36, dirt: 37, gravel: 38, snow: 39, field: 40, bark: 41, card: 42, window: 43, plaster: 44, flame: 45 });
   /* A material chosen from the library travels as 'lib:<id>': the number holds how to draw it, and above that
      (in 128s, leaving room for the outdoor mark) which entry it is, for renderers that know more about it. */
+  /* A board or tile of a laid floor travels as 'board:<wood or mineral>:<finish>:<library id>': 24 to 26 are wood,
+     matte to polished, 27 to 29 tile and stone, and 30 a veined stone. */
+  const SHEENS = { matte: 0, satin: 1, polished: 2 };
+  const boardId = (name) => {
+    const [, family, finish, id] = name.split(':'), entry = id && Lib.get(id);
+    const number = entry && entry.kind === 'veined' ? 30 : (family === 'wood' ? 24 : 27) + (SHEENS[finish] ?? 1);
+    return number + (entry ? 128 * Lib.code(id) : 0);
+  };
   const matId = (hex, name) => {
+    if (name && name.startsWith('board:')) return boardId(name);
     if (name && name.startsWith('lib:')) {
       const id = name.slice(4), entry = Lib.get(id);
       return entry ? (MATERIAL[entry.kind] || 0) + 128 * Lib.code(id) : matId(hex);
@@ -516,6 +526,12 @@
       const nn = n.map((x) => (x / l) * ((up ? n[1] < 0 : n[1] > 0) ? -1 : 1)); // ceilings face down, roofs up
       for (let i = 1; i + 1 < pts.length; i++) tri(alpha < 1 ? clear : solid, pts[0], pts[i], pts[i + 1], nn, rgb(colour), alpha < 1 ? alpha : 1 + matId(colour, mat));
       if (inked) pts.forEach((x, i) => edge(alpha < 1 ? clearLines : lines, x, pts[(i + 1) % pts.length]));
+    };
+    /* One board or tile, flat, facing up. Its normal leans by a hair toward the way its grain runs, which is how the
+       renderers know it (and by how much, how large the grain is to be drawn); the light does not notice. */
+    api.board = (pts, y, colour, mat, dir, lean) => {
+      const l = Math.hypot(1, lean), n = [(dir.x * lean) / l, 1 / l, (dir.y * lean) / l], dyed = rgb(colour), id = 1 + matId(colour, mat);
+      for (let i = 1; i + 1 < pts.length; i++) tri(solid, [pts[0].x, y, pts[0].y], [pts[i].x, y, pts[i].y], [pts[i + 1].x, y, pts[i + 1].y], n, dyed, id);
     };
     api.line3 = (a, b) => edge(lines, a, b);
     const corners = [], walls = [];
@@ -2069,6 +2085,33 @@
     polygon.forEach((p, i) => b3.line(p, polygon[(i + 1) % polygon.length], y1));
     for (const [p, q] of outlineOf(rims)) b3.line(p, q, y1);
   }
+  /* The boards or tiles of a floor, laid flat at height `y` inside `ring` and round the holes. A piece wholly on the
+     floor is drawn whole; one that crosses an edge is cut to it. */
+  function boards(b3, ring, y, laid, holes = []) {
+    const mat = `board:${Flooring.TYPES[laid.type].family}:${laid.finish}:${laid.mat}`, T = 0.002 * laid.scale;
+    const box = (pts) => [Math.min(...pts.map((p) => p.x)), Math.min(...pts.map((p) => p.y)), Math.max(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.y))];
+    const meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    const voids = holes.filter((h) => meet(box(h), box(ring)));
+    const edges = [ring, ...voids].flatMap((loop) => loop.map((a, i) => { const b = loop[(i + 1) % loop.length]; return { a, b, box: box([a, b]) }; }));
+    const crosses = (p, q, e) => G.cross(G.sub(q, p), G.sub(e.a, p)) * G.cross(G.sub(q, p), G.sub(e.b, p)) < -1e-12
+      && G.cross(G.sub(e.b, e.a), G.sub(p, e.a)) * G.cross(G.sub(e.b, e.a), G.sub(q, e.a)) < -1e-12;
+    let parts = null;
+    for (const piece of Flooring.lay(laid, ring, b3.floorAngle || 0)) {
+      const here = box(piece.pts), near = edges.filter((e) => e.box[0] <= here[2] && here[0] <= e.box[2] && e.box[1] <= here[3] && here[1] <= e.box[3]);
+      const colour = Flooring.toneColour(laid, piece), lift = piece.inset ? y + 0.0002 : y;
+      const whole = piece.pts.every((p) => G.pointInPolygon(p, ring) && !voids.some((h) => G.pointInPolygon(p, h)))
+        && !near.some((e) => piece.pts.some((p, i) => crosses(p, piece.pts[(i + 1) % piece.pts.length], e)) || G.pointInPolygon(e.a, piece.pts));
+      if (whole) { b3.board(piece.pts, lift, colour, mat, piece.dir, T); continue; }
+      if (!near.length) continue; // wholly off the floor
+      parts ||= ((voids.length && cut(ring, voids)) || triangulate(ring)).map((p) => ({ pts: p, box: box(p), turn: area(p) < 0 ? -1 : 1 }));
+      for (const part of parts) {
+        if (!meet(here, part.box)) continue;
+        let left = piece.pts;
+        part.pts.forEach((a, i) => { const b = part.pts[(i + 1) % part.pts.length]; if (left.length && G.dist(a, b) > 1e-6) left = clip(left, a, b, part.turn); });
+        if (big(left)) b3.board(left, lift, colour, mat, piece.dir, T);
+      }
+    }
+  }
   /* The edges round the outside of several holes taken together: where two of them touch or overlap,
      as the steps of a staircase do, nothing is drawn between them. */
   const inAny = (p, rings) => rings.some((ring) => ring.reduce((odd, a, i) => {
@@ -2231,12 +2274,16 @@
       const ring = M.ring(room), inside = rect.every((p) => within(G.add(p, G.mul(G.sub(el.c, p), 0.02)), ring));
       if (inside) return;
       const mat = finish ? finish[1] : 'boards';
-      b3.prism(rect, -Math.max(0.012, finishOf(room, mat)), -0.0025, finish ? finish[0] : C.floor, { mat, flat: true, bare: true });
+      const { laid } = floorOf(room);
+      b3.prism(rect, -Math.max(0.012, finishOf(room, mat)), laid ? -0.004 : -0.0025, finish ? finish[0] : C.floor, { mat, flat: true, bare: true });
+      if (laid) boards(b3, rect, -0.0025, laid);
       return;
     }
     const lift = el.lift > 0 ? el.lift : 0, top = lift || 0.006, under = lift - slab;
     b3.prism(rect, under, top - 0.006, '#f4f2ee', { under: true });
-    b3.prism(rect, top - 0.006, top, finish ? finish[0] : C.floor, { mat: finish ? finish[1] : 'boards', flat: true });
+    const laid = room && floorOf(room).laid;
+    b3.prism(rect, top - 0.006, laid ? top - 0.0015 : top, finish ? finish[0] : C.floor, { mat: finish ? finish[1] : 'boards', flat: true });
+    if (laid) boards(b3, rect, top, laid);
     if (under > 0.01) rect.forEach((a, i) => { // the framed sides of a tall platform, down to the floor
       const b = rect[(i + 1) % rect.length], u = G.unit(G.sub(b, a)), n = { x: -u.y * 0.03, y: u.x * 0.03 };
       b3.prism([a, b, G.add(b, n), G.add(a, n)], 0, under, '#f4f2ee');
@@ -2245,7 +2292,7 @@
   /* The thickness of each kind of floor covering, unless the room is given its own. */
   const FINISH = { planks: 0.019, boards: 0.019, herringbone: 0.019, tile: 0.012, limestone: 0.02, marble: 0.02, deck: 0.025 };
   const finishOf = (el, mat) => (el.finish >= 0.003 && el.finish <= 0.15 ? el.finish
-    : FINISH[mat && mat.startsWith('lib:') ? Lib.get(mat.slice(4))?.kind : mat] || 0);
+    : el.lay && Flooring.TYPES[el.lay.type] ? Flooring.TYPES[el.lay.type].thick : FINISH[mat && mat.startsWith('lib:') ? Lib.get(mat.slice(4))?.kind : mat] || 0);
   /* Where the steps of a staircase come through the floor, in plan coordinates. */
   function stairHoles(elements, down) {
     return elements.filter((el) => el.type !== 'room' && el.c && St.is(el) && !!(el.stair && el.stair.down) === down).flatMap((el) => {
@@ -2258,6 +2305,8 @@
   function floorOf(el) {
     const kind = !(/^#[0-9a-f]{6}$/i.test(el.fill)) && root.Render && root.Render.floorKind ? root.Render.floorKind(el.label) : null;
     const picked = el.floorLib && Lib.get(el.floorLib); // a floor from the material library
+    const laid = Flooring.spec(picked ? el : { ...el, floorLib: '' }, kind); // real boards or tiles
+    if (laid) return { kind, laid, finish: [Flooring.shade(laid.colour, Flooring.TYPES[laid.type].joint), 'plain'] }; // what shows in its joints
     if (picked) return { kind, finish: [picked.colour, `lib:${picked.id}`] };
     const chosen = { chevron: [C.floor, 'boards'], herringbone: [C.floor, 'herringbone'], limestone: ['#d9d0bf', 'limestone'], tile: ['#ded5c6', 'tile'], marble: [C.marble, 'marble'], paleoak: ['#cbb293', 'planks'] }[el.floor];
     const finish = chosen || { wood: [C.floor, 'boards'], tile: ['#ded5c6', 'tile'], slab: ['#b9bbb8', 'slab'], grass: [C.lawn, 'grass'], deck: [C.deck, 'deck'], water: ['#bfe0ee', 'plain'] }[kind];
@@ -2268,9 +2317,10 @@
   function area_(b3, up, zone, elements, height, usual, holes, rims, above) {
     const ring = without(M.ring(zone));
     if (ring.length < 3) return;
-    const { kind, finish } = floorOf(zone);
+    const { kind, finish, laid } = floorOf(zone);
     const colour = finish ? finish[0] : /^#[0-9a-f]{6}$/i.test(zone.fill) ? zone.fill : null;
-    if (colour) layer(b3, ring, -0.006, 0.004, colour, { mat: finish && finish[1] }, holes, rims);
+    if (colour) layer(b3, ring, -0.006, laid ? 0.0025 : 0.004, colour, { mat: finish && finish[1] }, holes, rims);
+    if (laid) boards(b3, ring, 0.004, laid, holes);
     const strip = TRANSITIONS[zone.transition];
     if (strip) {
       // only where the area meets open floor, not where it runs along a wall
@@ -2293,6 +2343,7 @@
     const b3 = builder(), up = builder();
     elements = Kitchen.flush(elements); // cabinets nearly in line are drawn flush
     const met = Kitchen.joins(elements, height); // which cabinets share a countertop, and where a sink is set in one
+    b3.floorAngle = Flooring.houseAngle(elements);
     const fills = flatExtensions(elements, holes);
     holes = closeUp(holes, fills);
     rims = closeUp(rims, fills);
@@ -2321,14 +2372,15 @@
         const corners = M.ring(el);
         const f = W.faces(corners, usual);
         // a floor chosen for the room wins over the one its name suggests
-        const { kind, finish } = floorOf(el);
+        const { kind, finish, laid } = floorOf(el);
         const top = finish ? finish[0] : /^#[0-9a-f]{6}$/i.test(el.fill) ? el.fill : C.floor;
         const mat = finish ? finish[1] : undefined, outer = without(W.ring(f.outer));
         const thick = Math.min(finishOf(el, mat || matName(top)), slab - 0.005);
         if (thick > 0) { // the covering has its own thickness, on the floor's structure
           layer(b3, outer, -slab, -thick, under ? C.wall : C.ground, { under }, holes, rims);
-          layer(b3, outer, -thick, 0, top, { mat }, holes, rims);
-        } else layer(b3, outer, -slab, 0, under ? C.wall : C.ground, { top, mat, under }, holes, rims);
+          layer(b3, outer, -thick, laid ? -0.0015 : 0, top, { mat }, holes, rims);
+        } else layer(b3, outer, -slab, laid ? -0.0015 : 0, under ? C.wall : C.ground, { top, mat, under }, holes, rims);
+        if (laid) boards(b3, outer, 0, laid, holes);
         // a double-height room runs up through the floor above; where that floor has a room over it, its walls carry on
         const up2 = upper || { slab: Fl.SLAB.upper, height, covered: () => false };
         const roof = el.double ? height + up2.slab + up2.height : height;

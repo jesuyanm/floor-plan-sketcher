@@ -96,8 +96,8 @@ test('a room given a library floor is laid with it in the renders, and keeps a b
   const found = laid.find((m) => m.name === 'floor.parquet.herringbone.matte');
   assert.ok(found, laid.map((m) => m.name).join());
   assert.strictEqual(found.tile, 3.4);
-  assert.ok(names(room).some((m) => m.name === 'floor.herringbone'), 'without the library it is the built-in one');
-  assert.ok(names({ ...room, floorLib: 'floor.gone' }).some((m) => m.name === 'floor.herringbone'));
+  assert.ok(names(room).some((m) => m.name === 'floor.board.wood.satin'), 'without the library it is laid board by board');
+  assert.ok(names({ ...room, floorLib: 'floor.gone' }).some((m) => m.name === 'floor.board.wood.satin'));
   for (const e of Lib.list.filter((e) => e.category === 'Flooring')) assert.ok(e.plan && e.shows, e.id);
 });
 

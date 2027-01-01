@@ -182,6 +182,36 @@
   const FLOOR_COLOUR = { paleoak: '#eadcc6', marble: '#eeebe4', tile: '#edeae3', wood: '#efe2cc', slab: '#e9e6df', grass: '#e4e7d5', deck: '#e9d9bf', water: '#dde8e8' };
   const hashed = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
+  let floorAngle = 0; // the way floors are laid: the long way of the house, as in 3D
+  const laidFloors = new WeakMap();
+  /* The floor's own boards or tiles: their joints, each a slightly different tone. */
+  function drawLaid(ctx, el, laid, px, ink) {
+    if (Math.min(laid.w, laid.l) * px < 3) return; // too fine to tell apart at this size
+    let kept = laidFloors.get(el);
+    if (!kept || kept.angle !== floorAngle) {
+      kept = { angle: floorAngle, pieces: root.Flooring.lay({ ...laid, type: 'wood' }, M.outline(el), floorAngle) };
+      laidFloors.set(el, kept);
+    }
+    const outline = (piece) => {
+      piece.pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.closePath();
+    };
+    for (let level = 0; level < 4; level++) {
+      ctx.fillStyle = ink(0.012 + level * 0.018 * laid.vary * 2);
+      ctx.beginPath();
+      for (const piece of kept.pieces) if (!piece.inset && Math.floor(piece.tone * 4) === level) outline(piece);
+      ctx.fill();
+    }
+    ctx.fillStyle = ink(0.55);
+    ctx.beginPath();
+    for (const piece of kept.pieces) if (piece.inset) outline(piece);
+    ctx.fill();
+    ctx.strokeStyle = ink(0.2);
+    ctx.beginPath();
+    for (const piece of kept.pieces) outline(piece);
+    ctx.stroke();
+  }
+
   function drawFloor(ctx, view, el) {
     const kind = el.floor || floorKind(el.label);
     if (!kind || ctx.beginGroup || DRAFT) return;
@@ -190,7 +220,8 @@
     ctx.save();
     path(ctx, pts, true);
     ctx.clip();
-    if (COLOUR) { ctx.fillStyle = FLOOR_COLOUR[kind] || FLOOR_COLOUR.wood; ctx.fillRect(box.minX, box.minY, box.w, box.h); }
+    const own = el.lay?.colour;
+    if (COLOUR) { ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(own) ? `color-mix(in srgb, ${own} 40%, white)` : FLOOR_COLOUR[kind] || FLOOR_COLOUR.wood; ctx.fillRect(box.minX, box.minY, box.w, box.h); }
     const ink = (a) => (COLOUR ? `rgba(95, 70, 40, ${a})` : `rgba(40, 52, 58, ${a})`);
     const hair = 1 / px;
     ctx.lineWidth = hair;
@@ -201,82 +232,19 @@
       for (let y = Math.floor(box.minY / t) * t; y <= box.maxY; y += t) { ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y); }
       ctx.stroke();
     };
-    const boards = (plank, run, seam) => {
-      ctx.strokeStyle = ink(seam);
-      ctx.beginPath();
-      let row = 0;
-      for (let y = Math.floor(box.minY / plank) * plank; y <= box.maxY; y += plank, row++) {
-        ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y);
-        const shift = hashed(row, 1) * run;
-        for (let x = Math.floor(box.minX / run) * run + shift; x <= box.maxX + run; x += run) { ctx.moveTo(x, y); ctx.lineTo(x, y + plank); }
-      }
-      ctx.stroke();
-      // every board a slightly different tone, with a faint grain line down it
-      row = 0;
-      for (let y = Math.floor(box.minY / plank) * plank; y <= box.maxY; y += plank, row++) {
-        const shift = hashed(row, 1) * run;
-        for (let x = Math.floor(box.minX / run) * run + shift - run; x <= box.maxX; x += run) {
-          const tone = hashed(Math.round(x * 10), row);
-          ctx.fillStyle = ink(0.015 + tone * 0.05);
-          ctx.fillRect(x, y, run, plank);
-          if (plank * px >= 9) {
-            ctx.strokeStyle = ink(0.07);
-            ctx.beginPath();
-            ctx.moveTo(x + run * 0.08, y + plank * (0.3 + tone * 0.4)); ctx.lineTo(x + run * (0.5 + tone * 0.4), y + plank * (0.3 + tone * 0.4));
-            ctx.stroke();
-          }
-        }
-      }
-    };
-    if (kind === 'herringbone' || kind === 'chevron') {
-      const wide = 0.09;
-      if (wide * px >= 3) { // boards four widths long, laid corner to side and turned to point up the room
-        ctx.translate(box.minX, box.minY);
-        ctx.rotate(Math.PI / 4);
-        ctx.strokeStyle = ink(0.22);
-        ctx.beginPath();
-        const n = Math.ceil((box.w + box.h) / wide) + 8;
-        for (let y = -n; y <= n; y++) for (let x = -8; x <= n; x++) {
-          const k = (((x - y) % 8) + 8) % 8;
-          if (k === 0) ctx.rect(x * wide, y * wide, wide * 4, wide);
-          else if (k === 7) ctx.rect(x * wide, y * wide, wide, wide * 4);
-        }
-        ctx.stroke();
-      }
-    } else if (kind === 'limestone') {
-      if (0.6 * px >= 6) {
-        grid(0.6, 0.18);
-        ctx.fillStyle = ink(0.55);
-        for (let x = Math.floor(box.minX / 0.6) * 0.6; x <= box.maxX; x += 0.6) for (let y = Math.floor(box.minY / 0.6) * 0.6; y <= box.maxY; y += 0.6) {
-          ctx.beginPath(); ctx.moveTo(x - 0.06, y); ctx.lineTo(x, y - 0.06); ctx.lineTo(x + 0.06, y); ctx.lineTo(x, y + 0.06); ctx.fill();
-        }
-      }
-    } else if (kind === 'marble') {
-      if (0.8 * px >= 6) {
-        grid(0.8, 0.16);
-        ctx.strokeStyle = COLOUR ? 'rgba(110, 108, 104, 0.28)' : ink(0.22);
-        ctx.beginPath();
-        for (let x = Math.floor(box.minX / 0.8) * 0.8; x < box.maxX; x += 0.8) for (let y = Math.floor(box.minY / 0.8) * 0.8; y < box.maxY; y += 0.8) {
-          const a = hashed(x, y), b = hashed(y, x);
-          ctx.moveTo(x + a * 0.3, y); // one soft vein across each flag
-          ctx.bezierCurveTo(x + 0.2 + b * 0.3, y + 0.25, x + 0.3 + a * 0.2, y + 0.5, x + 0.5 + b * 0.3, y + 0.8);
-        }
-        ctx.stroke();
-      }
-    } else if (kind === 'tile') {
-      const t = 0.3;
-      if (t * px >= 6) {
-        for (let i = 0, x = Math.floor(box.minX / t) * t; x <= box.maxX; x += t, i++) {
-          for (let j = 0, y = Math.floor(box.minY / t) * t; y <= box.maxY; y += t, j++) {
-            if ((Math.round(x / t) + Math.round(y / t)) % 2) { ctx.fillStyle = ink(0.035); ctx.fillRect(x, y, t, t); }
-          }
-        }
-        grid(t, 0.2);
-      }
-    } else if (kind === 'wood' || kind === 'paleoak') {
-      if (0.18 * px >= 5) boards(0.18, 1.2, 0.2);
+    const laid = root.Flooring.spec({ ...el, floorLib: '' }, kind);
+    if (laid) {
+      drawLaid(ctx, el, laid, px, ink);
     } else if (kind === 'deck') {
-      if (0.14 * px >= 5) boards(0.14, 2.4, 0.26);
+      if (0.14 * px >= 5) {
+        ctx.strokeStyle = ink(0.26);
+        ctx.beginPath();
+        for (let y = Math.floor(box.minY / 0.14) * 0.14, row = 0; y <= box.maxY; y += 0.14, row++) {
+          ctx.moveTo(box.minX, y); ctx.lineTo(box.maxX, y);
+          for (let x = Math.floor(box.minX / 2.4) * 2.4 + hashed(row, 1) * 2.4; x <= box.maxX; x += 2.4) { ctx.moveTo(x, y); ctx.lineTo(x, y + 0.14); }
+        }
+        ctx.stroke();
+      }
     } else if (kind === 'slab') {
       if (1.2 * px >= 10) grid(1.2, 0.18);
       if (px >= 20) { // concrete speckle
@@ -1144,6 +1112,7 @@
   function drawElements(ctx, state, view, elements) {
     const line = 1 / view.scale;
     const of = (...types) => elements.filter((e) => types.includes(e.type));
+    floorAngle = root.Flooring.houseAngle(state.elements || elements);
 
     for (const el of of('image')) drawImage(ctx, el, state.images);
 

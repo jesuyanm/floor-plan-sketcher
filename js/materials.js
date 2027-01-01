@@ -54,8 +54,26 @@
 
   /* One surface: `stuff` is the view's material number, `metal` the tracer's kind, `colour` its 0..1 red, green, blue,
      `picked` the number of the library material chosen for it, if one was. */
+  /* The boards and tiles of a laid floor: 24 to 26 wood, matte to polished; 27 to 29 tile and stone; 30 veined. */
+  const BOARDS = {
+    24: ['wood', 'matte', 'veneer', 0.5], 25: ['wood', 'satin', 'veneer', 0.34], 26: ['wood', 'polished', 'veneer', 0.15],
+    27: ['stone', 'matte', 'concrete', 0.55], 28: ['stone', 'satin', null, 0.22], 29: ['stone', 'polished', null, 0.1], 30: ['stone', 'veined', 'quartz', 0.1],
+  };
+  function board(stuff, colour, entry) {
+    const [family, finish, texture, roughness] = BOARDS[stuff];
+    const name = entry ? entry.texture : texture, set = name && TEXTURES[name];
+    let factor = colour.map(linear);
+    if (set) factor = factor.map((v, k) => (set.photo ? v / set.light[k] : Math.min(1, v / set.mean)));
+    return {
+      board: true, library: !!entry, photo: !!(set && set.photo), name: `floor.board.${entry ? entry.id : family}.${finish}`, colour: hex(colour), factor, texture: name || null,
+      tile: set ? set.tile : 1, turn: 0, roughness, metalness: 0, bevel: 0, bump: family === 'wood' ? 0.5 : 0.3, grain: true, sheen: 0, ior: 1.5,
+      transmission: 0, thin: false, cutout: false, emission: 0,
+    };
+  }
+
   function describe(stuff, metal, colour, picked = 0) {
     const chosen = hex(colour), entry = picked && Lib.byCode(picked);
+    if (BOARDS[stuff]) return board(stuff, colour, entry);
     if (entry) { // everything is as the library says; only the colour is the design's
       const set = entry.texture && TEXTURES[entry.texture];
       let factor = colour.map(linear);
