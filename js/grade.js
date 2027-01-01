@@ -156,7 +156,10 @@
         steps.push({ top: rise * (i + 1), ring: [p(Math.min(a, b), 0), p(Math.max(a, b), 0), p(Math.max(a, b), w), p(Math.min(a, b), w)] });
       }
     }
-    return { ring, open, steps, count, rise };
+    // the level part by the door, and strips of it at a given distance out from the house
+    const lh = stair.turn === 'out' ? Math.max(landingHalf, stair.width / 2) : landingHalf, deep = stair.turn === 'out' ? stair.landing : stair.width;
+    const strip = (from, to) => [p(-lh, from), p(lh, from), p(lh, to), p(-lh, to)];
+    return { ring, open, steps, count, rise, landing: strip(0, deep), entry: strip(-0.05, 0.3), exit: strip(0.5, deep) };
   }
 
   /* Places where the ground and the drawing do not agree, in words. `len` writes a length. */

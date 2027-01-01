@@ -250,7 +250,7 @@
     return out;
   }
 
-  const Walk = { make, footing };
+  const Walk = { make, footing, onRing };
   if (typeof module !== 'undefined' && module.exports) module.exports = Walk;
   else root.Walk = Walk;
 })(this);
