@@ -568,6 +568,11 @@
       const l = Math.hypot(1, lean), n = [(dir.x * lean) / l, 1 / l, (dir.y * lean) / l], dyed = rgb(colour), id = 1 + matId(colour, mat);
       for (let i = 1; i + 1 < pts.length; i++) tri(solid, [pts[0].x, y, pts[0].y], [pts[i].x, y, pts[i].y], [pts[i + 1].x, y, pts[i + 1].y], n, dyed, id);
     };
+    /* One flat face standing any way, such as a tile on a wall: its corners in space and the way it looks. */
+    api.facet = (pts, n, colour, mat) => {
+      const dyed = rgb(colour), id = 1 + matId(colour, mat);
+      for (let i = 1; i + 1 < pts.length; i++) tri(solid, pts[0], pts[i], pts[i + 1], n, dyed, id);
+    };
     api.line3 = (a, b) => edge(lines, a, b);
     const corners = [], walls = [];
     /* A long side of a wall on the plan; `body` points from it into the wall. */
@@ -699,6 +704,9 @@
     return /^#[0-9a-f]{6}$/i.test(el.wallFill || '') ? { colour: el.wallFill, mat: 'plain' } : null;
   }
 
+  /* The tiles or brick chosen for the same walls, laid over whatever is beneath. */
+  const wallTiles = (el) => Flooring.wallSpec(el.wallLay);
+
   const HALF_WALL = 1.0668; // 42 inches
 
   /* One straight run of wall. `faces` are its two long sides, each [start, end]; `build` is what it is made as. */
@@ -781,14 +789,34 @@
       b3.prism([on(faces[0], from), on(faces[0], to), on(faces[1], to), on(faces[1], from)], y0, y1, C.wall,
         { top: y1 >= tall - 1e-3 ? C.top : C.wall, bare: true });
       // a chosen finish is a skin over the face looking into the room, or over both faces of a wall of its own
-      if (trim.face && !clad) faces.forEach((f, k) => (k === 0 || bothSides ? skin(from, to, y0, y1, f, k) : null));
+      if ((trim.face || trim.tiles) && !clad) faces.forEach((f, k) => (k === 0 || bothSides ? skin(from, to, y0, y1, f, k) : null));
       if (y0 <= 1e-3 && y1 > 0.3 && to - from > 0.04) faces.forEach((f, k) => clad && (bothSides || k === 0) ? null : along(from, to, f, k, BASEBOARDS[trim.base] || BASEBOARDS[''], k ? C.frame : paint)); // a baseboard along the foot of each face; the chosen colour is the room side
       if (y1 >= tall - 1e-3 && y1 - y0 > 0.15) crown(from, to);
     };
     function skin(from, to, y0, y1, f, k) {
       const side = { x: -u.y, y: u.x }, across = G.dot(G.sub(faces[1][0], faces[0][0]), side) >= 0 ? 1 : -1;
-      const out = G.mul(side, (k === 0 ? -across : across) * 0.002), A = on(f, from), B = on(f, to);
-      b3.prism([A, B, G.add(B, out), G.add(A, out)], y0, y1, trim.face.colour, { mat: trim.face.mat, bare: true, flat: true });
+      const way = G.mul(side, k === 0 ? -across : across);
+      const flat = (lo, hi, colour, mat) => {
+        const out = G.mul(way, 0.002), A = on(f, from), B = on(f, to);
+        b3.prism([A, B, G.add(B, out), G.add(A, out)], lo, hi, colour, { mat, bare: true, flat: true });
+      };
+      // tiles go up to the height asked for, and the wall's own paint or material carries on above them
+      const tiles = trim.tiles, top = tiles ? Math.min(y1, tiles.height || Infinity) : y0;
+      if (tiles && top - y0 > 0.002) { flat(y0, top, tiles.grout, 'plain'); tile(from, to, y0, top, f, way, tiles); }
+      if (trim.face && y1 - Math.max(y0, top) > 0.002) flat(Math.max(y0, top), y1, trim.face.colour, trim.face.mat);
+    }
+    /* The tiles on one stretch of a face. `s` runs along the wall and `y` up it, so courses line up round openings. */
+    function tile(from, to, y0, y1, f, way, spec) {
+      const lo = Math.max(from, G.dot(G.sub(f[0], a), u)), hi = Math.min(to, G.dot(G.sub(f[1], a), u));
+      if (hi - lo < 0.005) return;
+      const box = [{ x: lo, y: y0 }, { x: hi, y: y0 }, { x: hi, y: y1 }, { x: lo, y: y1 }], turn = area(box) < 0 ? -1 : 1;
+      const mat = spec.finish === 'matte' ? 'plain' : 'gloss', n = [way.x, 0, way.y];
+      for (const piece of Flooring.lay(spec, box, 0, 5000)) {
+        let left = piece.pts;
+        box.forEach((p, i) => { if (left.length) left = clip(left, p, box[(i + 1) % 4], turn); });
+        if (!big(left)) continue;
+        b3.facet(left.map((q) => { const at = G.add(on(f, q.x), G.mul(way, 0.0032)); return [at.x, q.y, at.y]; }), n, Flooring.toneColour(spec, piece), mat);
+      }
     }
     /* A trim profile run along one face of the wall. */
     function along(from, to, f, k, profile, colour) {
@@ -811,7 +839,7 @@
     }
     /* Wall trim on the face that looks into the room; `limit` keeps it under a window sill. */
     const mouldings = (from, to, limit) => {
-      if (!moulded || build || stop || trim.wall === 'none' || to - from < 0.3 || tall < 2) return;
+      if (!moulded || build || stop || trim.tiles || trim.wall === 'none' || to - from < 0.3 || tall < 2) return;
       const inner = faces[0], outer = faces[1], n = G.unit(G.sub(inner[0], outer[0])), side = { x: -u.y, y: u.x };
       const into = G.dot(n, side) >= 0 ? side : G.mul(side, -1);
       const strip = (s0, s1, y0, y1, proud, quiet) => {
@@ -2437,17 +2465,17 @@
           const q = corners[(i + 1) % corners.length];
           if (p.build === 'open') return;
           wallRun(b3, p, q, [f.inner[i], f.outer[i]], f.walls[i].t, walls, openings,
-            !OUTSIDE.includes(kind), OUTSIDE.includes(kind) ? {} : { ...trimOf(el), face: wallFinish(el) }, p.build, false, p.high);
+            !OUTSIDE.includes(kind), OUTSIDE.includes(kind) ? {} : { ...trimOf(el), face: wallFinish(el), tiles: wallTiles(el) }, p.build, false, p.high);
         });
         ceiling(up, el, f, roof, el.double ? [] : [...above, ...zoneRoofs], openings.filter((o) => o.style === 'gablewall'), b3);
       } else if (el.type === 'wall') {
-        wallRun(b3, el.a, el.b, W.freeFaces(el, elements, usual), el.thick || usual, height, openings, false, { face: wallFinish(el) }, el.build, true, el.high);
+        wallRun(b3, el.a, el.b, W.freeFaces(el, elements, usual), el.thick || usual, height, openings, false, { face: wallFinish(el), tiles: wallTiles(el) }, el.build, true, el.high);
       } else if (el.type === 'curve') {
         const line = M.outline(el), t = el.thick || usual;
         for (let i = 1; i < line.length; i++) {
           const a = line[i - 1], b = line[i];
           const u = G.unit(G.sub(b, a)), n = { x: (-u.y * t) / 2, y: (u.x * t) / 2 };
-          wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings, false, { face: wallFinish(el) }, el.build, true, el.high);
+          wallRun(b3, a, b, [[G.add(a, n), G.add(b, n)], [G.sub(a, n), G.sub(b, n)]], t, height, openings, false, { face: wallFinish(el), tiles: wallTiles(el) }, el.build, true, el.high);
         }
       } else if (M.BOXED.includes(el.type) && el.style === 'floorfill') {
         floorExtension(b3, el, elements.filter((e) => e.type === 'room'), slab);

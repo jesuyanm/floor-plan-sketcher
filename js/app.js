@@ -3199,6 +3199,16 @@
     $('sel-wall-paint').value = same(walls, 'wallFill');
     showLib('sel-wall-lib', same(walls, 'wallLib'), 'Choose wall material from library…', 'Wall');
     showLib('sel-ceiling-lib', same(rooms, 'ceilingLib'), 'Choose ceiling material from library…', 'Ceiling');
+    // tiles or brick: what the first tiled one has, and only its fields once there is one
+    const own = walls.find((e) => e.wallLay)?.wallLay, tiles = window.Flooring.wallSpec(own);
+    $('sel-tile').value = tiles && walls.every((e) => e.wallLay?.preset === own.preset) ? own.preset : '';
+    for (const row of document.querySelectorAll('.sel-tiled')) row.hidden = !tiles;
+    if (!tiles) return;
+    $('sel-tile-colour').value = tiles.colour;
+    $('sel-tile-grout').value = tiles.grout;
+    $('sel-tile-height').value = tiles.height ? String(tiles.height) : '';
+    $('sel-tile-w').value = lengthText(tiles.w);
+    $('sel-tile-l').value = lengthText(tiles.l);
   }
   const onWalls = (change) => commit(state.elements.map((el) => (hasWalls(el) && selected.has(el.id) ? change({ ...el }) : el)));
   $('sel-wall-paint').addEventListener('change', (e) => onWalls((el) => {
@@ -3206,6 +3216,27 @@
     if (e.target.value) el.wallFill = e.target.value; else delete el.wallFill;
     return el;
   }));
+  $('sel-tile').append(...Object.entries(window.Flooring.WALLS).map(([value, kind]) => new Option(kind.name, value)));
+  $('sel-tile').addEventListener('change', (e) => onWalls((el) => {
+    // another kind of tile starts from its own colours and sizes, up to the same height
+    if (e.target.value) el.wallLay = { preset: e.target.value, ...(el.wallLay?.height && { height: el.wallLay.height }) };
+    else delete el.wallLay;
+    return el;
+  }));
+  for (const [id, key] of [['sel-tile-colour', 'colour'], ['sel-tile-grout', 'grout'], ['sel-tile-height', 'height'], ['sel-tile-w', 'w'], ['sel-tile-l', 'l']]) {
+    $(id).addEventListener('change', (e) => {
+      const typed = e.target.value.trim(), length = key === 'w' || key === 'l';
+      const value = !typed ? 0 : length ? U.parseLength(typed, state.units) : key === 'height' ? +typed : typed;
+      onWalls((el) => {
+        if (!el.wallLay) return el;
+        const { [key]: old, ...rest } = el.wallLay;
+        el.wallLay = value ? { ...rest, [key]: value } : rest;
+        return el;
+      });
+      refreshInspector();
+    });
+  }
+
   /* A material for walls or a ceiling; its colour is kept too, so an older copy of the app still shows it. */
   for (const [button, lib, fill, title, on] of [['sel-wall-lib', 'wallLib', 'wallFill', 'Wall material', hasWalls], ['sel-ceiling-lib', 'ceilingLib', 'ceilingFill', 'Ceiling material', (e) => e.type === 'room']]) {
     $(button).addEventListener('click', () => {

@@ -68,3 +68,11 @@ of the oak picture are called "-stained oak". "Bamboo" and "Plywood" are veneers
 2. Pictures in live 3D and the classic renderer (problem 1), with a memory budget and a benchmark.
 3. Properties and presets (M3), filters and thumbnails.
 4. New families by photograph, each with its source recorded.
+
+## Done since: wall tiles and brick (2026-12-31)
+
+Ten wall facings (`Flooring.WALLS`): subway, square, upright, handmade glazed, large format, hexagon, penny round,
+checkerboard, brick and painted brick, with tile and grout colour, piece sizes and a height to tile up to. Drawn as
+real flat pieces, so every renderer shows the same. A very large wall of very small pieces is laid in bigger ones.
+Still open: panelling beyond the existing wall trims, more than one zone on a wall, textures and relief on the pieces
+(they are flat colour), grout depth, stone coursing and other masonry, tiles on countertops and showers' own panels.

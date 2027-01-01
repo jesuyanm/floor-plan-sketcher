@@ -11,6 +11,7 @@ const spec = (pattern, more = {}) => ({ ...F.spec({ floor: 'wood' }, 'wood'), pa
 
 test('every pattern covers the floor exactly once, whatever the sizes', () => {
   for (const pattern of Object.keys(F.PATTERNS)) {
+    if (pattern === 'penny') continue; // round, so the corners between are grout: checked below
     for (const [w, l] of [[0.19, 1.8], [0.09, 0.36], [0.12, 0.31], [0.6, 0.6]]) {
       const s = spec(pattern, { w, l: pattern === 'basketweave' ? w * 3 : l });
       const all = F.pieces(s, [-1, -1, 1, 1]);
@@ -72,4 +73,27 @@ test('the floor runs the long way of the house', () => {
   const room = (w, h) => ({ type: 'room', pts: [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }] });
   assert.strictEqual(F.houseAngle([room(5, 12)]), Math.PI / 2);
   assert.strictEqual(F.houseAngle([room(12, 5)]), 0);
+});
+
+test('penny rounds never overlap and fill most of the floor; a checkerboard alternates light and dark', () => {
+  const pennies = F.pieces(spec('penny', { w: 0.1, l: 0.1 }), [-1, -1, 1, 1]);
+  let covered = 0;
+  for (let i = 0; i < 400; i++) {
+    const x = -0.99 + ((i * 0.7548776662) % 1) * 1.98, y = -0.99 + ((i * 0.5698402909) % 1) * 1.98;
+    const on = pennies.filter((p) => inside(x, y, p.pts)).length;
+    assert.ok(on <= 1);
+    covered += on;
+  }
+  assert.ok(covered > 320 && covered < 380, `${covered} of 400`);
+  const board = F.pieces(spec('check', { w: 0.5, l: 0.5 }), [0, 0, 1, 1]);
+  for (const p of board) assert.strictEqual(p.dark, (((Math.round(p.pts[0][0] * 2) + Math.round(p.pts[0][1] * 2)) % 2) + 2) % 2 === 1);
+});
+
+test('a wall\'s tiles come from its preset, with the sizes, colours and height that were set', () => {
+  assert.strictEqual(F.wallSpec(undefined), null);
+  assert.strictEqual(F.wallSpec({ preset: 'gone' }), null);
+  const plain = F.wallSpec({ preset: 'subway' });
+  assert.deepStrictEqual([plain.w, plain.l, plain.height], [0.0762, 0.1524, 0]);
+  const own = F.wallSpec({ preset: 'brick', colour: '#112233', grout: 'nonsense', w: 0.1, height: 1.2192 });
+  assert.deepStrictEqual([own.colour, own.grout, own.w, own.height], ['#112233', '#cfc8ba', 0.1, 1.2192]);
 });
