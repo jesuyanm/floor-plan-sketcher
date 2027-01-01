@@ -209,6 +209,8 @@ At **Eye level**, drag to look around and tap or click a spot to walk there: rou
 
 On a phone, tablet or small window the 3D view's bar shows only the essentials; **Settings** brings out the rest.
 
+**Pencil with 3D beside the plan.** While the Pencil is down, a resting hand moves neither the plan nor the 3D view; a hand that touched just before the Pencil is put back where it was.
+
 ## Daylight from the site
 
 Give the site a latitude, longitude and time zone (Site plan, Boundary and street), then choose **Daylight: Sun at the site** under the 3D view's **Settings** and set the date, time and sky. The sun stands where it would at the property by its own clocks, daylight saving included, and the site plan's shadows agree. Best seen in the **Realistic** look; the drawn look stays softly lit indoors. It is for seeing the direction and character of the light, not a measured daylight study. The standard daylight stays the default.

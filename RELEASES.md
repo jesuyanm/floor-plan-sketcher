@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Resting your hand with the Pencil (rollback: live-2026-12-31-before-palm)
+On the iPad, with 3D side by side:
+- Rest your hand on the plan, then draw: a line, no zoom or slide.
+- Rest your hand on the 3D view while drawing on the plan: the camera stays put.
+- Lift the Pencil: two fingers still move and zoom as before.
+
 ## Walking through, and a smaller 3D bar (rollback: live-2026-12-31-before-walking)
 Try on laptop and iPad, in 3D at **Eye level**:
 - Tap or click a spot through a doorway, and another on a wall: you should walk there and stop short of the wall.

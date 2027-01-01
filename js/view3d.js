@@ -1415,8 +1415,22 @@ void main() {
 
     /* While editing, a finger that lands on the chosen piece takes hold of it, and a tap chooses one. */
     let grabbed = null, tapped = null;
+    /* While the Pencil is down anywhere, on the plan beside this view too, fingers do not move the camera: they are
+       the hand that holds it. A hand that landed just before the Pencil is forgotten and the camera put back. */
+    const pens = new Set();
+    let before = null;
+    root.document.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'pen') return;
+      pens.add(e.pointerId);
+      if (!before || !fingers.size) return;
+      if (e.timeStamp - before.time < 700) { setPose(before.pose); redraw(); }
+      fingers.clear(); tapped = null; before = null;
+    }, true);
+    for (const type of ['pointerup', 'pointercancel']) root.document.addEventListener(type, (e) => pens.delete(e.pointerId), true);
     canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && pens.size) return;
       canvas.setPointerCapture(e.pointerId);
+      if (e.pointerType === 'touch' && !fingers.size) before = { time: e.timeStamp, pose: pose() };
       if (!fingers.size && !grabbed && e.button !== 2 && options.onGrab) {
         const hold = options.onGrab(e.clientX, e.clientY);
         if (hold) { grabbed = { id: e.pointerId, hold }; tapped = null; return; }
