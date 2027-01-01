@@ -108,9 +108,9 @@
   function gather(lists, eye, reach = 45, leaves = false) {
     let most = 0;
     for (const v of lists) most += v.length / 30;
-    const tri = new Float32Array(most * 9), rest = new Float32Array(most * 13), lib = new Uint16Array(most);
+    const tri = new Float32Array(most * 9), rest = new Float32Array(most * 13), lib = new Uint16Array(most), from = new Uint32Array(most * 2);
     let n = 0;
-    for (const v of lists) {
+    for (const [list, v] of lists.entries()) {
       for (let i = 0; i + 29 < v.length; i += 30) {
         const a = v[i + 9], glass = a < 0.999;
         if (glass && a > 0.9) continue;
@@ -126,10 +126,11 @@
         const r = v[i + 6], g = v[i + 7], b = v[i + 8];
         rest[n * 13 + 9] = r; rest[n * 13 + 10] = g; rest[n * 13 + 11] = b; rest[n * 13 + 12] = stuff + 128 * (glass ? GLASSY : leaf || chosen || (stuff % 64 >= 24 && stuff % 64 <= 30) ? 0 : kindOf(r, g, b)); // a chosen material is not guessed from its colour
         lib[n] = chosen;
+        from[n * 2] = list; from[n * 2 + 1] = i / 30;
         n++;
       }
     }
-    return { tri: tri.subarray(0, n * 9), rest: rest.subarray(0, n * 13), lib: lib.subarray(0, n), count: n };
+    return { tri: tri.subarray(0, n * 9), rest: rest.subarray(0, n * 13), lib: lib.subarray(0, n), from: from.subarray(0, n * 2), count: n };
   }
 
   /* The window panes daylight comes through, so the tracer can aim at them: the biggest upright pieces of glass
@@ -188,6 +189,7 @@ in vec2 position; void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D uTri, uNode, uPrev, uNoise;
 uniform highp sampler2DArray uPhoto;
+uniform highp sampler2DArray uLib; uniform vec3 libMean[16]; uniform float libTile[16];
 uniform int photos;
 uniform float grain; // metres that one dot of the picture covers, a metre away
 uniform vec3 eye, right, up, back, sunDir, sunLight, zenith, horizon;
@@ -232,7 +234,7 @@ bool trace(vec3 o, vec3 d, float far, bool any, out float t, out int hit, out ve
         if (x > 1e-4 && x < t) {
           if (any) {
             float stuffed = cell(uTri, base + 6).w;
-            if (stuffed > 639.0) continue; // light goes through glass
+            if (mod(stuffed, 1024.0) > 639.0) continue; // light goes through glass; 1024s number its picture
             // and gets between the leaves of a card about half the time
             if (photos == 1 && int(stuffed + 0.5) % 64 == 42 && rnd() < 0.5) continue;
             t = x; hit = base; return true;
@@ -511,7 +513,7 @@ void main() {
     if (dot(n, flat_) < 0.0) n = -n;
     vec4 paint = cell(uTri, hit + 6);
     vec3 p = o + d * t;
-    int stuff = int(paint.w + 0.5), kind = stuff / 128, m = stuff % 64;
+    int stuff = int(paint.w + 0.5), worn = stuff / 1024, kind = (stuff / 128) % 8, m = stuff % 64;
     vec2 lean = n.xz; // which way a floor board's grain runs, before any bumps bend the normal
     if (kind == 5) { // a pane of glass: most light goes through, some is mirrored
       float mirrored = 0.07 + 0.93 * pow(1.0 - abs(dot(d, flat_)), 5.0);
@@ -551,6 +553,11 @@ void main() {
         vec3 by = k == 1 ? side : k == 2 ? other : vec3(0.0);
         found = clamp(outside(m, p + by * 0.0012, flat_, paint.rgb, t, h_, r_), 0.0, 0.86); m_ = 0.0; c_ = 0.025;
       } else surface(m, kind, paint.rgb, p, uv + shift, lean, found, h_, r_, m_, c_);
+      if (worn > 0 && !leaf) { // a library surface's own picture takes the place of the worked-out pattern
+        vec2 at_ = vec2(cell(uTri, hit).w, cell(uTri, hit + 1).w) * (1.0 - bary.x - bary.y) + vec2(cell(uTri, hit + 2).w, cell(uTri, hit + 3).w) * bary.x + vec2(cell(uTri, hit + 4).w, cell(uTri, hit + 5).w) * bary.y;
+        vec3 seen_ = textureLod(uLib, vec3(at_, float(worn - 1)), max(log2(t * grain * 512.0 / libTile[worn - 1]), 0.0)).rgb;
+        found = clamp(paint.rgb * seen_ / libMean[worn - 1], 0.0, 0.86); h_ = 0.0;
+      }
       if (k == 0) { albedo = found; height = h_; rough = r_; metal = m_; coat = c_; }
       else rise[k - 1] = h_;
     }
@@ -691,7 +698,7 @@ void main() {
 
   /* Starts tracing into `canvas` (already sized). `scene` is { lists, lamps, eye, right, up, back, fov, sun }.
      `tell(samples, done)` is called as it goes. Returns { stop }. Throws if the browser cannot do it. */
-  function start(canvas, scene, tell, { samples = 300, time = 'evening', lampsAt = 1, bright = 1, aperture = 0, upright = true, photos = null } = {}) {
+  function start(canvas, scene, tell, { samples = 300, time = 'evening', lampsAt = 1, bright = 1, aperture = 0, upright = true, photos = null, library = null } = {}) {
     const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!gl || !gl.getExtension('EXT_color_buffer_float')) throw new Error('This browser cannot render photos. Update it, or try Chrome or Safari on a newer device.');
     const pictures = photos && photos.length === PHOTOS.length && photos.every(Boolean) ? photos : null;
@@ -720,6 +727,10 @@ void main() {
       fill(data);
       return texture(WIDE, rows, data);
     };
+    // the library surfaces' pictures: which one each triangle wears, and where on it its corners fall
+    const looks = library ? library.looks.filter((l, i) => library.images[i]) : [];
+    const images = library ? library.images.filter(Boolean) : [];
+    const worn = looks.length ? scene.lists.map((v) => root.MatPics.assign(v, looks)) : null;
     const tris = table(picked.count * TEXELS, (data) => {
       const { tri, rest } = picked;
       boxes.order.forEach((from, to) => {
@@ -732,6 +743,12 @@ void main() {
           data[at + 24 + k] = rest[r + 9 + k];
         }
         data[at + 27] = rest[r + 12];
+        if (!worn) return;
+        const { slot, uv } = worn[picked.from[from * 2]], t = picked.from[from * 2 + 1];
+        if (!slot[t]) return;
+        data[at + 27] += 1024 * slot[t];
+        // the spare fourth number of the six texels before carries the corners' coordinates
+        [3, 7, 11, 15, 19, 23].forEach((spare, k) => { data[at + spare] = uv[t * 6 + k]; });
       });
     });
     const nodes = table(boxes.count * 2, (data) => data.set(boxes.nodes));
@@ -783,6 +800,24 @@ void main() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
+    // the library pictures, a stack of their own, and each one's average colour
+    const shelf = gl.createTexture(), side = looks.length ? 512 : 1, means = new Float32Array(48).fill(1);
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, shelf);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(side) + 1, gl.RGBA8, side, side, Math.max(1, looks.length));
+    if (looks.length) {
+      const sheet = document.createElement('canvas'), pen = (sheet.width = sheet.height = side, sheet.getContext('2d'));
+      images.forEach((image, i) => {
+        pen.drawImage(image, 0, 0, side, side);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, side, side, 1, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+        means.set(looks[i].mean, i * 3);
+      });
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    }
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, looks.length ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    const spans = new Float32Array(16).fill(1);
+    looks.forEach((look, i) => { spans[i] = look.tile; });
+
     // the photographs, one on each leaf of a stack, all the same size
     const album = gl.createTexture(), layers = pictures ? PHOTOS.length : 1, across = pictures ? 1024 : 1;
     gl.activeTexture(gl.TEXTURE4);
@@ -806,6 +841,7 @@ void main() {
       gl.activeTexture(gl.TEXTURE4);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, album);
       gl.uniform1i(tracer.at('uPhoto'), 4);
+      gl.uniform1i(tracer.at('uLib'), 5); gl.uniform3fv(tracer.at('libMean[0]'), means); gl.uniform1fv(tracer.at('libTile[0]'), spans);
       gl.uniform1i(tracer.at('photos'), pictures ? 1 : 0);
       gl.uniform1f(tracer.at('grain'), (2 * Math.tan(scene.fov || 0.35)) / h);
       for (const name of ['eye', 'right', 'up', 'back']) gl.uniform3fv(tracer.at(name), scene[name]);

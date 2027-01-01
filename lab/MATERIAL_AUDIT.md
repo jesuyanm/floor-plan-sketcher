@@ -23,11 +23,11 @@ No two entries are the same picture, colour and roughness.
 
 ## Problems, worst first
 
-1. **Live 3D and the classic renderer show no library pictures.** Both draw a library material as its colour plus one
-   of a few built-in patterns (`kind`). The photo renderer and Cycles use the photograph. So a walnut veneer, a
-   granite or a terracotta tile looks different depending on where it is seen. Fix: give live 3D and the classic
-   renderer the same pictures (a bounded set of those in the scene), or say plainly in the picker that they show in
-   photos only. The first is the aim.
+1. **Fixed 2026-12-31: live 3D and the classic renderer showed no library pictures.** They now wear the same
+   pictures at the same size, direction and tint as the photo renderer and Cycles (`js/matpics.js`): surfaces chosen
+   from the library, and laid boards and tiles; at most 16 different pictures a view, at 512 pixels (256 on small
+   views). Still different: gloss and relief are simpler there, no normal maps, and surfaces nobody chose keep each
+   renderer's own drawn look (fabric, joinery, plaster).
 2. **Photographed floors carry their own pattern.** The 29 `floor.*` entries are pictures of laid floors, so pattern,
    board size and direction cannot be changed, and they repeat every 1.2 to 3.4 m. Floors set out board by board
    (`js/flooring.js`) avoid this. The photographed ones stay for saved designs; new floors should offer boards and

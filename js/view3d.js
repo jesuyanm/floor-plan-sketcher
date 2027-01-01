@@ -5,14 +5,16 @@
   /* Solid faces carry what they are made of in their alpha, as 1 + a number (see MATERIAL in mesh3d.js).
      The pattern is worked out from where the surface is in the world, so it never stretches. */
   const VERTEX = `
-    attribute vec3 position; attribute vec3 normal; attribute vec4 colour;
+    attribute vec3 position; attribute vec3 normal; attribute vec4 colour; attribute vec2 libUv;
     uniform mat4 camera; uniform mat4 mirrorM; uniform mat4 lightCamera; uniform float plain; uniform vec4 paint; uniform vec3 sunDir;
+    varying vec2 libAt;
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
     void main() {
       float solid = colour.a >= 1.0 ? 1.0 : 0.0;
       stuff = solid > 0.5 ? mod(floor(colour.a - 0.5), 128.0) : 0.0; // above 128 is for other renderers
       float alpha = solid > 0.5 ? 1.0 : colour.a;
       albedo = colour.rgb;
+      libAt = libUv;
       shade = plain > 0.5 ? paint : vec4(colour.rgb, alpha);
       where = position;
       facing = normal;
@@ -79,6 +81,9 @@
     uniform sampler2D tGrass; uniform sampler2D tAsphalt; uniform sampler2D tConcrete; uniform sampler2D tShingle; uniform sampler2D tSoil;
     uniform sampler2D tGravel; uniform sampler2D tSnow; uniform sampler2D tBark; uniform sampler2D tFoliage;
     uniform sampler2D tSiding; uniform sampler2D tStone; uniform sampler2D tPlanks;
+    // a library surface's own picture: its average colour, and in w how glossy it is; all zero when there is none.
+    // It is bound where the stone picture normally is, to stay within the 16 pictures a phone allows.
+    uniform vec4 libPic; varying vec2 libAt;
     float near(float size, float foot) { return clamp(size / max(foot, 1e-5) * 0.8 - 0.3, 0.0, 1.0); }
     /* Stands in for the moment before the photographs of outdoor surfaces arrive. It is kept tiny on purpose: drawing
        each surface from scratch here made the whole shader take seconds longer to build, long enough on a laptop's
@@ -201,6 +206,7 @@
       // a flat patch of the surface, in metres: along the floor, or up the wall
       vec2 uv = level ? where.xz : (abs(n.x) > abs(n.z) ? vec2(where.z, where.y) : vec2(where.x, where.y));
       float m = m0, tone = 1.0, gloss = 0.0, relief = 0.0;
+      if (libPic.x > 0.0) m = -1.0; // its picture is its pattern
       if (m == 14.0) { // comic finish for people and animals: flat colour in three bands of light
         float ndl0 = max(dot(n, sunDir), 0.0);
         float t = 0.6 * ndl0 * lit(ndl0) + 0.4 * (n.y * 0.5 + 0.5);
@@ -336,12 +342,13 @@
       }` : ''}
       vec3 grain = vec3(1.0);
       if (m > 31.5 && m < 42.5 && outdoor && photos < 0.5) grain = land(where.xz);
+      if (libPic.x > 0.0) { grain = texture2D(tStone, libAt).rgb / libPic.xyz; gloss = libPic.w; }
       bool glass = stuff < 0.5 && shade.a < 0.999;
       if (glass) gloss = 0.95;
       float metal = m == 6.0 ? 1.0 : 0.0;
       float rough = clamp(1.0 - gloss, 0.06, 0.92);
       vec3 surface = albedo * grain;
-      if (outdoor && photos > 0.5) surface = m > 31.5 || m == 13.0 || m == 4.0 ? pictured(m, where.xz, n, albedo, ${derivatives ? 'length(fwidth(where))' : 'length(eyeAt - where) * 0.0016'}) : albedo;
+      if (outdoor && photos > 0.5 && libPic.x == 0.0) surface = m > 31.5 || m == 13.0 || m == 4.0 ? pictured(m, where.xz, n, albedo, ${derivatives ? 'length(fwidth(where))' : 'length(eyeAt - where) * 0.0016'}) : albedo;
       vec3 base = pow(surface, vec3(2.2)) * tone;
       float ndl = max(dot(n, sunDir), 0.0), ndv = max(dot(n, toEye), 0.0);
       float sun = ndl * lit(ndl);
@@ -652,6 +659,7 @@ void main() {
     const small = !!options.small; // little pictures: no shadows
     const gentle = !!options.plain; // after a graphics crash: none of the costly effects
     let gl = null, sky = null, ground = null, post = null, program = null, buffers = null, mesh = null, queued = false, drawing = 'lines';
+    let parts = null, pics = new Map(); // the solid things sorted by library picture, and the pictures held
     const orbit = { target: [0, 0, 0], turn: 0, tilt: 0.85, far: 10 };
     /* Standing inside the plan: a spot on the floor, which way you face, and how high your eyes are. */
     const eye = { x: 0, z: 0, yaw: 0, pitch: 0, height: 1.55, foot: 0, lift: 0 }; // foot: the step stood on; lift follows it smoothly
@@ -767,7 +775,7 @@ void main() {
         const made = gl.createProgram();
         gl.attachShader(made, compile(gl.VERTEX_SHADER, vertex));
         gl.attachShader(made, compile(gl.FRAGMENT_SHADER, fragment));
-        ['position', 'normal', 'colour'].forEach((name, i) => gl.bindAttribLocation(made, i, name));
+        ['position', 'normal', 'colour', 'libUv'].forEach((name, i) => gl.bindAttribLocation(made, i, name));
         gl.linkProgram(made);
         if (!gl.getProgramParameter(made, gl.LINK_STATUS)) console.warn('3D link', gl.getProgramInfoLog(made), [...made.__s || []]);
         return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
@@ -812,13 +820,82 @@ void main() {
       }
       shadowDirty = true;
       photoState = null;
+      pics = new Map(); // a new graphics context holds none of the old pictures
+      parts = null;
       for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
     }
 
+    /* The pictures of the library surfaces in this plan. Only those in view's plan are held, MatPics.MOST at the
+       very most, and at half size on a small view. */
+    function libPicture(url) {
+      let pic = pics.get(url);
+      if (pic) return pic;
+      pics.set(url, (pic = { texture: null }));
+      const image = new Image(), context = gl, mine = pics;
+      image.onload = () => {
+        if (pics !== mine || pics.get(url) !== pic || context.isContextLost()) return;
+        const side = small || gentle ? 256 : 512, fit = document.createElement('canvas');
+        fit.width = fit.height = side;
+        fit.getContext('2d').drawImage(image, 0, 0, side, side);
+        context.activeTexture(context.TEXTURE15);
+        context.bindTexture(context.TEXTURE_2D, (pic.texture = context.createTexture()));
+        context.texImage2D(context.TEXTURE_2D, 0, context.RGB, context.RGB, context.UNSIGNED_BYTE, fit);
+        context.generateMipmap(context.TEXTURE_2D);
+        context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MIN_FILTER, context.LINEAR_MIPMAP_LINEAR);
+        context.activeTexture(context.TEXTURE0);
+        redraw();
+      };
+      image.src = url;
+      return pic;
+    }
+
+    /* The solid things, those wearing a library picture last and with that picture bound. */
+    function drawSolid() {
+      if (!mesh.solid.length) return;
+      const where = gl.getUniformLocation(program, 'libPic');
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.solid);
+      point();
+      gl.drawArrays(gl.TRIANGLES, 0, parts.plain);
+      for (const group of parts.groups) {
+        const pic = libPicture(group.url);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.solid);
+        point();
+        if (pic.texture) { // until it arrives, the surface keeps its plain pattern
+          gl.activeTexture(gl.TEXTURE14);
+          gl.bindTexture(gl.TEXTURE_2D, pic.texture);
+          gl.uniform1i(gl.getUniformLocation(program, 'tStone'), 14);
+          gl.uniform4f(where, ...group.mean, Math.max(0.01, group.gloss));
+          gl.bindBuffer(gl.ARRAY_BUFFER, group.buffer);
+          gl.enableVertexAttribArray(3);
+          // the group's own list starts at nought, so its corners are pointed at from `first`
+          gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 8, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffers.solid);
+          gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, group.first * 40);
+          gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, group.first * 40 + 12);
+          gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, group.first * 40 + 24);
+          gl.drawArrays(gl.TRIANGLES, 0, group.count);
+          gl.disableVertexAttribArray(3);
+          gl.uniform4f(where, 0, 0, 0, 0);
+          if (photoState && photoState.textures[10]) gl.bindTexture(gl.TEXTURE_2D, photoState.textures[10]); // stone's own, back
+        } else gl.drawArrays(gl.TRIANGLES, group.first, group.count);
+        gl.activeTexture(gl.TEXTURE0);
+      }
+      point();
+    }
+
     function upload() {
+      for (const group of parts?.groups || []) gl.deleteBuffer(group.buffer);
+      parts = window.MatPics.split(mesh.solid);
+      for (const group of parts.groups) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, (group.buffer = gl.createBuffer()));
+        gl.bufferData(gl.ARRAY_BUFFER, group.uv, gl.STATIC_DRAW);
+        group.uv = null; // the graphics chip has it now
+      }
+      const wanted = new Set(parts.groups.map((g) => g.url));
+      for (const [url, pic] of pics) if (!wanted.has(url)) { gl.deleteTexture(pic.texture); pics.delete(url); }
       for (const key of ['solid', 'clear', 'lines', 'clearLines', 'trimLines', 'ceiling', 'ceilingLines']) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
-        gl.bufferData(gl.ARRAY_BUFFER, mesh[key] || new Float32Array(0), gl.STATIC_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, (key === 'solid' ? parts.data : mesh[key]) || new Float32Array(0), gl.STATIC_DRAW);
       }
       shadowDirty = true;
     }
@@ -1280,6 +1357,7 @@ void main() {
       const under = !overhead && ceilingSeen(cam);
       const draw = (key, kind = gl.TRIANGLES) => {
         if (!mesh[key] || !mesh[key].length) return;
+        if (key === 'solid' && kind === gl.TRIANGLES && !lined) { drawSolid(); return; }
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[key]);
         point();
         gl.drawArrays(kind, 0, mesh[key].length / 10);

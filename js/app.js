@@ -8574,6 +8574,13 @@
       size: `${sheet.width} × ${sheet.height} pixels`, quality: 'Classic: 300 passes of light', fallback, progress: 'Preparing' });
     requestAnimationFrame(() => setTimeout(async () => {
       const photos = await loadRenderPhotos();
+      const looks = window.MatPics.looksIn(view.lists);
+      const images = await Promise.all(looks.map((look) => new Promise((resolve) => {
+        const picture = new Image();
+        picture.onload = () => resolve(picture);
+        picture.onerror = () => resolve(null); // that surface keeps its plain pattern
+        picture.src = look.url;
+      })));
       if (!sheet.isConnected) return;
       try {
         const scene = { ...view, lamps: [...view.lamps, ...underCabinets()], fov: Math.atan(Math.tan(view.fov || 0.35) * lens) };
@@ -8585,7 +8592,7 @@
           if (wrong || done) window.RenderInfo.finish({ progress: wrong ? 'Stopped' : 'Finished' });
           else window.RenderInfo.set({ progress: `Painting with light, ${percent}%` });
           status.textContent = (note ? `${note} ` : '') + (wrong || (done ? `Finished in ${window.RenderInfo.clock(took)}.` : `Clearing up: ${percent}% after ${took} seconds. You can save it at any point.`));
-        }, { ...camera, photos });
+        }, { ...camera, photos, library: { looks, images } });
       } catch (error) {
         status.textContent = error.message;
         window.RenderInfo.finish({ progress: 'Stopped' });
