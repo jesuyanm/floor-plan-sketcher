@@ -4797,9 +4797,10 @@
     if (!$('library').hidden) { buildLibrary(); filterLibrary(); }
   }
   if (Mo) {
-    Mo.onChange(() => { lastBuilt.key = ''; syncModelEntries(); }); Mo.load();
+    Mo.onChange(() => { lastBuilt.key = ''; window.Mesh3D?.forgetFloors(); syncModelEntries(); }); Mo.load();
     Mo.onArrival((model) => { // a model that was still on its way is now ready to draw, and its pieces to list
       lastBuilt.key = '';
+      window.Mesh3D?.forgetFloors();
       draw();
       if ([...selected].some((id) => { const e = byId(id); return e && e.model === model.id; })) refreshInspector();
     });

@@ -2667,6 +2667,22 @@
     return (e) => !!e.c && !fixed.includes(e.type) && !(St && St.is(e)) && !(e.lift > 0.2) && !within(e.c, hull);
   }
 
+  /* The floors other than the one being worked on, as last built: an edit to one floor leaves the others exactly as
+     they were, so they are not built again. A floor is known by everything that went into building it; anything that
+     changes from outside (a model arriving) is told to `forgetFloors`. */
+  const floorBuilds = new Map();
+  const forgetFloors = () => floorBuilds.clear();
+  function otherFloor(id, elements, options) {
+    const rooms = elements.filter((e) => e.type === 'room');
+    const key = JSON.stringify([elements, St ? [options.climb, options.drop] : 0, { ...options, upper: options.upper && { ...options.upper, covered: rooms.map(options.upper.covered) } }],
+      (name, value) => (name === 'src' && typeof value === 'string' ? value.length : value)); // a traced picture is not drawn in 3D
+    const kept = floorBuilds.get(id);
+    if (kept && kept.key === key) return kept.built;
+    const built = build(elements, options);
+    floorBuilds.set(id, { key, built });
+    return built;
+  }
+
   function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid', roof = null, grade: terrain = null } = {}) {
     pieces.next();
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
@@ -2702,7 +2718,7 @@
       const lids = i < here ? [] : closeUp([...stairHoles(elements, false), ...stairHoles(over, true)], flatExtensions(over))
         .filter((ring) => { const mid = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length }; return !rooms.some((r) => within(mid, r)); });
       const lidTop = floor.height + (next ? Fl.slabOf(next) + next.height : Fl.SLAB.upper + floor.height);
-      const built = build(elements, { height: floor.height, usual, flights: below, lids, lidTop,
+      const options = { height: floor.height, usual, flights: below, lids, lidTop,
         holes: [...cuts, ...voids.flatMap((r) => triangulate(r))], rims: [...cuts, ...voids], open: voids,
         above: ((below) => closeUp(below, flatExtensions(over, below)))([...stairHoles(elements, false), ...voidHoles(over), ...stairHoles(over, true)]),
         upper: next ? { slab: Fl.slabOf(next), height: next.height, covered: (room) => {
@@ -2710,7 +2726,10 @@
           return shown.includes(i + 1) && over.some((e) => e.type === 'room' && within(mid, M.ring(e)));
         } } : null,
         slab: many ? Fl.slabOf(floor) : floor.slab || 0.08, under: i > 0,
-        shaft: shown.includes(i - 1) ? 0 : Fl.dropIn(floors, floor.id) || floor.height });
+        shaft: shown.includes(i - 1) ? 0 : Fl.dropIn(floors, floor.id) || floor.height };
+      // the floor being worked on is always built anew; it is not kept, so a house of one floor keeps nothing
+      if (i === here) floorBuilds.delete(floor.id);
+      const built = i === here ? build(elements, options) : otherFloor(floor.id, elements, { ...options, climb: Fl.climbIn(floors, floor.id), drop: Fl.dropIn(floors, floor.id) });
       parts.push({ built, rise: at[i] - at[here], i });
       if (i === here) mine = built;
       // a stair coming down from a floor that is out of sight still lands on this one
@@ -2737,6 +2756,7 @@
     // the floors that can be walked to, and how far up or down each is
     mine.walk.up = floors[here + 1] ? rise(here + 1) : 0;
     mine.walk.down = here > 0 ? -rise(here - 1) : 0;
+    for (const id of floorBuilds.keys()) if (!shown.some((i) => floors[i].id === id)) floorBuilds.delete(id);
     // a roof would hide what is being looked at, unless the whole house is being looked at
     if (roof && Roof && (show === 'all' || !many)) parts.push({ built: roofed(Roof.build(floors, roof, usual)), rise: -at[here], i: floors.length });
     const join = (key, list = parts) => {
@@ -2844,7 +2864,7 @@
     return { solid: b3.solid.packed(), clear: none, lines: b3.lines.packed(), clearLines: none, trimLines: none, ceiling: none, ceilingLines: none };
   }
 
-  const Mesh3D = { pieces, builder, colourAreas, CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
+  const Mesh3D = { pieces, forgetFloors, floorBuilds, builder, colourAreas, CASINGS, casingOf, insideMount, stack, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;

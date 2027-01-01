@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Quicker 3D after an edit on a house with several levels (rollback: live-2026-12-31-before-floor-reuse)
+With **All levels** shown, move furniture or a wall on one floor: the view should update noticeably sooner, and the
+other floors should look unchanged. Change something on a second floor and check it shows.
+
 ## Resting your hand with the Pencil (rollback: live-2026-12-31-before-palm)
 On the iPad, with 3D side by side:
 - Rest your hand on the plan, then draw: a line, no zoom or slide.
