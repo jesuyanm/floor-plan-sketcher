@@ -45,3 +45,17 @@ pictures to confirm how much they show.
 
 Constraint: the owner's approved colour balance is for the midday sky picture. Any change to lighting is checked
 against it (`lab/colour_check.py`).
+
+## Done since (2026-12-31)
+
+- One description of the sun and daylight (`js/sun.js`): latitude, longitude, date, clock time in the property's own
+  time zone with daylight saving, and true north, from the site plan. Sunrise and sunset at Edmonton checked against
+  published times.
+- One calculated sky with exactly one sun (`js/sky.js`), for the photo renderer. The photographed midday sky is not
+  mixed with it.
+- Under 3D settings, **Daylight: Sun at the site** drives live 3D, the classic renderer and the photo renderer.
+  **Standard** stays the default and is unchanged.
+
+Still open: Cycles; the Design Assistant's site shadows still use solar hours; no moon or town glow at night, and no
+outdoor lamps; rain, fog, snowfall, seasons' foliage, backdrops, photographed skies as a choice separate from the
+lighting, transparent export. The classic renderer looks darker than the photo renderer when the sun is low.
