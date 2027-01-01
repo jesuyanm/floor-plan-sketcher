@@ -105,9 +105,17 @@ function release(made) {
   }
 }
 
+/* Floats, top row first, laid out as the sky picture is when read. */
+function worked({ data, width, height }) {
+  const sky = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
+  Object.assign(sky, { flipY: true, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, colorSpace: THREE.LinearSRGBColorSpace, needsUpdate: true });
+  return sky;
+}
+
 async function loadScene(job) {
   const gltf = await new GLTFLoader().parseAsync(job.glb.buffer.slice(job.glb.byteOffset, job.glb.byteOffset + job.glb.byteLength), '');
-  const sky = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(job.sky);
+  // a sky worked out for the site's own hour, or the photographed one
+  const sky = job.panorama ? worked(job.panorama) : await new HDRLoader().setDataType(THREE.FloatType).loadAsync(job.sky);
   const scene = new THREE.Scene();
   scene.add(gltf.scene);
   thinPanes(gltf.scene);
@@ -170,7 +178,7 @@ async function colours(renderer, made, camera, width, height) {
 }
 
 /* A small quick trace of the view as it is, divided by the surfaces' colours, gives the light itself. */
-async function meter(renderer, tracer, made, camera, width, height, signal) {
+async function meter(renderer, tracer, made, camera, width, height, signal, adapt = LOOK.whiteAdapt) {
   const surface = await colours(renderer, made, camera, width, height);
   const target = new THREE.RenderTarget(width, height, { type: THREE.FloatType });
   const started = performance.now();
@@ -203,7 +211,7 @@ async function meter(renderer, tracer, made, camera, width, height, signal) {
   for (const [, l] of kept) for (let k = 0; k < 3; k++) light[k] += l[k] / kept.length;
   const middle = lit[Math.floor(lit.length / 2)][0];
   // no light at all would otherwise balance every lamp to nothing; a single coloured light is only partly evened out
-  const gain = light.map((v) => (luma(light) > 1e-6 ? Math.min(6, Math.max(0.15, (luma(light) / Math.max(v, 1e-6)) ** LOOK.whiteAdapt)) : 1));
+  const gain = light.map((v) => (luma(light) > 1e-6 ? Math.min(6, Math.max(0.15, (luma(light) / Math.max(v, 1e-6)) ** adapt)) : 1));
   return { gain, exposure: (LOOK.key / Math.max(middle, 1e-4)) * LOOK.exposure, seconds, count };
 }
 
@@ -279,7 +287,7 @@ async function paint(job, { show = () => {}, last = show, tell = () => {}, signa
     stopped(signal);
     stage('build');
     tell('Measuring the light', 0);
-    let read = await meter(renderer, tracer, made, camera, small[0], small[1], signal);
+    let read = await meter(renderer, tracer, made, camera, small[0], small[1], signal, job.adapt);
     if (read.exposure > UNLIT && !job.fill) read = { ...read, exposure: DARK, dark: true };
     if (read.exposure > UNLIT) {
       tell('Too dark to see, adding a soft light', 0);
@@ -287,7 +295,7 @@ async function paint(job, { show = () => {}, last = show, tell = () => {}, signa
       fillLight(made, camera);
       await tracer.setScene(made.scene, camera);
       stopped(signal);
-      read = { ...await meter(renderer, tracer, made, camera, small[0], small[1], signal), filled: true };
+      read = { ...await meter(renderer, tracer, made, camera, small[0], small[1], signal, job.adapt), filled: true };
     }
     stage('meter');
     balance(made, read.gain);

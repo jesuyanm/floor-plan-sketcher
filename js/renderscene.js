@@ -429,13 +429,24 @@
 
   /* with no surroundings shown there is still ground: without it the lower half of the sky shows, like a lake */
   const BARE = { colour: [0.42, 0.41, 0.38], stuff: 37, y: -0.05, sink: true };
+  /* With the site's own daylight (`day` is { env, north }), the photo is lit by a sky worked out for that hour, with
+     its one sun, in place of the photographed sky. The camera makes up only part of the darkness and of a low sun's
+     colour, so that the hours look different. Nothing changes without a `day`. */
+  function siteSky(day, rest) {
+    const Sky = day && (node ? require('./sky.js') : root.Sky);
+    if (!Sky) return {};
+    const panorama = Sky.panorama(day.env, day.north, 2048), up = day.env.altitude;
+    const held = up < -6 ? 0.45 : up < 1 ? 0.65 : up < 6 ? 0.82 : 1;
+    return { panorama, skyLux: panorama.lux, bright: (rest.bright || 1) * held, adapt: up < 15 ? 0.35 : 0.8 };
+  }
+
   /* What the photo engine is given, made from the view. `spec` holds plain data only, so it can be handed to a worker:
      { shot, under, aspect, base (the app's address), rest (everything else the engine wants) }. */
   function photoJob({ shot, under = [], aspect, base, rest }) {
     const addr = (file) => new URL(file, base).href;
     const scene = from(shot, { under, width: 1920, height: Math.round(1920 / aspect), ground: shot.ground || BARE });
     const file = glb(scene, (set, map) => (set === 'foliage' ? (map === 'color' ? addr('assets/pbr/foliage/color.png') : null) : addr(`assets/pbr/${set}/${map}.jpg`)));
-    return { ...rest, glb: file, side: sidecar(scene), aspect };
+    return { ...rest, ...siteSky(shot.day, rest), glb: file, side: sidecar(scene), aspect };
   }
 
   const RenderScene = { from, glb, sidecar, separate, grain, colourOf, photoJob, FIXTURES, BARE };

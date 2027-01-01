@@ -98,7 +98,7 @@
       // a chosen size is the longer side too, so that a tall window is not made twice the work
       const widths = sides(quality, want.size, fit).map((side) => Math.round(Math.min(side, info.largestImage) * Math.min(1, aspect)));
       // plain data only: the worker makes the scene from it, so the page is not held up
-      const spec = { shot: { lists: shot.lists, clear: shot.clear, lamps: shot.lamps, eye: shot.eye, right: shot.right, up: shot.up, back: shot.back, fov: shot.fov, sun: shot.sun, standing: shot.standing, ground: shot.ground },
+      const spec = { shot: { lists: shot.lists, clear: shot.clear, lamps: shot.lamps, eye: shot.eye, right: shot.right, up: shot.up, back: shot.back, fov: shot.fov, sun: shot.sun, standing: shot.standing, ground: shot.ground, day: shot.day },
         under, aspect, base: document.baseURI,
         rest: { sky: addr('assets/hdri/sky.hdr'), weights: addr(`vendor/photo/${want.quality === 'draft' ? 'clean-small' : 'clean'}.tza`), widths, seconds: q.seconds, least: q.least, floor: q.floor || q.least, most: q.most,
           lamps: want.lamps, skyLux: SKY[want.time] || SKY.day, bright: want.bright, upright: want.upright, blur: want.blur, fill: want.fill !== false } };

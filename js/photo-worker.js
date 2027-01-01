@@ -6,7 +6,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'start') {
       if (!self.OffscreenCanvas || !navigator.gpu) throw new Error('no WebGPU in a worker');
-      importScripts('matsets.js', 'matlib.js', 'materials.js', 'raytrace.js', 'renderscene.js');
+      importScripts('matsets.js', 'matlib.js', 'materials.js', 'raytrace.js', 'sun.js', 'sky.js', 'renderscene.js');
       engine = await import('../vendor/photo/photo.js');
       self.postMessage({ type: 'ready' });
       return;
