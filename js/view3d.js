@@ -50,6 +50,8 @@
     #endif
     varying vec4 shade; varying vec3 where; varying vec3 facing; varying float stuff; varying vec3 albedo; varying vec4 lightAt;
     uniform float sketch; uniform float standing; uniform vec4 lamps[LAMP_ROOM]; uniform int lampCount; uniform float shine; uniform float plain; uniform float tinted; uniform float finish; uniform vec3 eyeAt; uniform vec3 sunDir; uniform float fogFrom;
+    // the hour: how the sun and the sky light differ from full daylight, and the colour far things fade into
+    uniform vec3 sunTint; uniform vec3 fillTint; uniform vec3 haze;
     uniform sampler2D shadowMap; uniform float hasShadow; uniform float shadowSize;
     uniform vec4 clipPlane; uniform float clipOn; uniform sampler2D reflA; uniform sampler2D reflB; uniform sampler2D reflC; uniform vec4 planeA; uniform vec4 planeB; uniform vec4 planeC; uniform vec2 viewSize; uniform float reflOn;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -59,7 +61,7 @@
     }
     vec3 sky(vec3 d) {
       vec3 horizon = vec3(0.78, 0.83, 0.88), zenith = vec3(0.30, 0.48, 0.80), ground = vec3(0.26, 0.24, 0.22);
-      return d.y > 0.0 ? mix(horizon, zenith, pow(d.y, 0.55)) : mix(horizon * 0.8, ground, pow(-d.y, 0.45));
+      return (d.y > 0.0 ? mix(horizon, zenith, pow(d.y, 0.55)) : mix(horizon * 0.8, ground, pow(-d.y, 0.45))) * fillTint;
     }
     float lit(float ndl) {
       if (hasShadow < 0.5) return 1.0;
@@ -157,9 +159,9 @@
         vec3 c = leaf * albedo * (photos > 0.5 ? 1.45 : 2.2);
         c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.78); // leaves outdoors are duller than a scan on white
         float sun = lit(0.7);
-        c = pow(c, vec3(2.2)) * (vec3(1.5, 1.35, 1.1) * (0.18 + 0.62 * sun) + vec3(0.42, 0.5, 0.6));
+        c = pow(c, vec3(2.2)) * (vec3(1.5, 1.35, 1.1) * (0.18 * fillTint + 0.62 * sun * sunTint) + vec3(0.42, 0.5, 0.6) * fillTint);
         c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
-        c = mix(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
+        c = mix(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), haze, smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
         gl_FragColor = vec4(c, 0.965);
         return;
       }
@@ -189,14 +191,14 @@
         back = normalize(back);
         vec3 seen = sky(back);
         float cloud = smoothstep(0.45, 0.8, noise(back.xz / (abs(back.y) + 0.3) * 3.0) * 0.7 + noise(back.xz * 9.0) * 0.3);
-        seen = mix(seen, vec3(0.93, 0.94, 0.96), cloud * step(0.0, back.y) * 0.7);
+        seen = mix(seen, vec3(0.93, 0.94, 0.96) * fillTint, cloud * step(0.0, back.y) * 0.7);
         float line_ = 0.1 + 0.16 * noise(vec2(atan(back.z, back.x) * 5.0, 1.0)) + 0.06 * noise(vec2(atan(back.z, back.x) * 23.0, 2.0)); // the trees and roofs across the way
-        seen = mix(vec3(0.3, 0.33, 0.3) + 0.14 * noise(back.xy * 14.0), seen, smoothstep(line_ - 0.02, line_ + 0.02, back.y));
+        seen = mix((vec3(0.3, 0.33, 0.3) + 0.14 * noise(back.xy * 14.0)) * fillTint, seen, smoothstep(line_ - 0.02, line_ + 0.02, back.y));
         float ndv = max(dot(face, eye), 0.0), mirrored = 0.4 + 0.55 * pow(1.0 - ndv, 3.0);
         float shaded = smoothstep(0.88, 1.0, w.y) * 0.45 + smoothstep(0.06, 0.0, w.x) * 0.25; // the head and jamb throw a shadow on the glass
-        vec3 c = mix(room * (0.7 + 0.3 * lit(0.6)), seen, mirrored) * (1.0 - shaded);
-        c += vec3(1.0, 0.92, 0.75) * pow(max(dot(back, sunDir), 0.0), 90.0) * 0.6;
-        c = mix(c, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
+        vec3 c = mix(room * (0.7 + 0.3 * lit(0.6)) * mix(vec3(1.0), fillTint, 0.7), seen, mirrored) * (1.0 - shaded);
+        c += vec3(1.0, 0.92, 0.75) * sunTint * pow(max(dot(back, sunDir), 0.0), 90.0) * 0.6;
+        c = mix(c, haze, smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
         gl_FragColor = vec4(c, 0.965);
         return;
       }
@@ -355,7 +357,7 @@
       if (sketch > 0.5 && !glass && !outdoor && m != 44.0) { // drawn look: the surface colour and texture, softly lit, no gloss or haze
         float lightv = 0.73 + 0.19 * sun + 0.08 * (n.y * 0.5 + 0.5);
         vec3 flat1 = min(vec3(1.0), albedo * grain * mix(1.0, tone, m == 8.0 ? 0.2 : 1.0) * lightv * 1.13);
-        flat1 = mix(flat1, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where))); // the ground outside melts into the sky
+        flat1 = mix(flat1, haze, smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where))); // the ground outside melts into the sky
         gl_FragColor = vec4(flat1, shade.a < 0.999 ? 1.0 : (m == 11.0 ? 0.98 : (m == 23.0 ? 0.962 : 1.0)));
         return;
       }
@@ -369,6 +371,8 @@
         // a ceiling is lit by what comes up off a pale room, not by bare earth
         if (!outdoor && n.y < -0.7) ambient = vec3(0.56, 0.55, 0.53);
       }
+      sunLight *= sunTint;
+      ambient *= fillTint;
       float glowing = 0.0, pot = 0.0;
       vec3 lampLight = vec3(0.0);
       if (standing > 0.5 && sketch < 0.5 && !outdoor) { // indoors with the lights on: warm lamps, less daylight
@@ -404,7 +408,7 @@
       colour = (colour * (2.51 * colour + 0.03)) / (colour * (2.43 * colour + 0.59) + 0.14);
       colour = pow(clamp(colour, 0.0, 1.0), vec3(1.0 / 2.2));
       // far ground melts into the haze at the horizon
-      colour = mix(colour, vec3(0.80, 0.85, 0.90), smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
+      colour = mix(colour, haze, smoothstep(fogFrom, fogFrom * 3.5, length(eyeAt - where)));
       float alpha = glass ? clamp(shade.a + (fe.r) * 0.6, 0.0, 1.0) : shade.a;
       if ((glass || (shine > 0.5 && n.y > 0.9 && !outdoor)) && reflOn > 0.5) {
         vec2 suv = gl_FragCoord.xy / viewSize;
@@ -468,6 +472,8 @@
 varying vec2 uv;
 uniform vec3 right, up, back, sunDir;
 uniform vec2 lens;
+uniform vec3 sunTint, fillTint, horizon, zenith;
+uniform float cloudy;
 float spot(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float puff(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -476,16 +482,15 @@ float puff(vec2 p) {
 void main() {
   vec2 q = uv * 2.0 - 1.0;
   vec3 d = normalize(right * q.x * lens.x * lens.y + up * q.y * lens.y - back);
-  vec3 horizon = vec3(0.80, 0.85, 0.90), zenith = vec3(0.38, 0.57, 0.86);
   vec3 c = mix(horizon, zenith, pow(clamp(d.y, 0.0, 1.0), 0.5));
   if (d.y > 0.0) { // fair-weather cloud, thinning toward the horizon
     vec2 q2 = d.xz / (d.y + 0.16) * 1.3;
     float heap = puff(q2) * 0.55 + puff(q2 * 2.3 + 4.0) * 0.28 + puff(q2 * 5.1 + 9.0) * 0.12 + puff(q2 * 11.0) * 0.05;
-    float cloud = smoothstep(0.52, 0.76, heap) * smoothstep(0.0, 0.14, d.y);
-    c = mix(c, mix(vec3(0.83, 0.86, 0.9), vec3(1.0, 0.99, 0.97), smoothstep(0.6, 0.85, heap)), cloud * 0.92);
+    float cloud = smoothstep(0.52 - 0.5 * cloudy, 0.76 - 0.4 * cloudy, heap) * smoothstep(0.0, 0.14, d.y);
+    c = mix(c, mix(vec3(0.83, 0.86, 0.9), vec3(1.0, 0.99, 0.97), smoothstep(0.6, 0.85, heap)) * mix(fillTint, fillTint * 0.75, cloudy), cloud * 0.92);
   }
   float s = max(dot(d, sunDir), 0.0);
-  c += vec3(1.0, 0.86, 0.62) * (pow(s, 12.0) * 0.18 + pow(s, 600.0) * 1.2);
+  c += vec3(1.0, 0.86, 0.62) * sunTint * (pow(s, 12.0) * 0.18 + pow(s, 600.0) * 1.2);
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -743,7 +748,14 @@ void main() {
       return raised(follow ? behind() : firstPerson());
     };
 
-    const SUN = unit([0.7, 0.8, 0.45]);
+    const USUAL_SUN = unit([0.7, 0.8, 0.45]);
+    let SUN = USUAL_SUN, day = null; // `day` is { env, north } while the sun is the site's own at a chosen time
+    let air = { sunTint: [1, 1, 1], fillTint: [1, 1, 1], horizon: [0.8, 0.85, 0.9], zenith: [0.38, 0.57, 0.86], cloud: 0 };
+    /* What the hour changes, given to whichever program is in use. */
+    const hour = (prog) => {
+      for (const [name, v] of [['sunTint', air.sunTint], ['fillTint', air.fillTint], ['haze', air.horizon], ['horizon', air.horizon], ['zenith', air.zenith]]) gl.uniform3fv(gl.getUniformLocation(prog, name), v);
+      gl.uniform1f(gl.getUniformLocation(prog, 'cloudy'), air.cloud);
+    };
     const SHADOW_SIZE = 2048;
     let shadow = null, shadowDirty = true, shadowProgram = null, derivs = null;
     /* The matrix that looks along the sun's rays and fits the whole plan in view, for the shadow map. */
@@ -1077,6 +1089,7 @@ void main() {
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.useProgram(sky);
       for (const [name, v] of [['right', right], ['up', up], ['back', back], ['sunDir', SUN]]) gl.uniform3fv(gl.getUniformLocation(sky, name), v);
+      hour(sky);
       gl.uniform2f(gl.getUniformLocation(sky, 'lens'), aspect, Math.tan(cam.fov || 0.35));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.enableVertexAttribArray(1);
@@ -1229,6 +1242,7 @@ void main() {
         put('hasShadow', shaded ? 1 : 0); put('shadowSize', SHADOW_SIZE);
         usePhotos(program); put('photos', photoState && photoState.ready ? 1 : 0);
         gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), SUN);
+        hour(program);
         gl.uniform1i(gl.getUniformLocation(program, 'reflA'), 1); gl.uniform1i(gl.getUniformLocation(program, 'reflB'), 2); gl.uniform1i(gl.getUniformLocation(program, 'reflC'), 3);
         if (outdoors) paintGround();
         if (sketchOn) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); }
@@ -1350,6 +1364,7 @@ void main() {
       gl.uniform1f(gl.getUniformLocation(program, 'hasShadow'), shaded ? 1 : 0);
       gl.uniform1f(gl.getUniformLocation(program, 'shadowSize'), SHADOW_SIZE);
       gl.uniform3fv(gl.getUniformLocation(program, 'sunDir'), sunNow);
+      hour(program);
       const plain = gl.getUniformLocation(program, 'plain'), paint = gl.getUniformLocation(program, 'paint');
       gl.uniform1f(gl.getUniformLocation(program, 'finish'), lined ? 0 : 1);
       gl.uniform3fv(gl.getUniformLocation(program, 'eyeAt'), frame(cam).eye);
@@ -1693,7 +1708,7 @@ void main() {
     /* What is being looked at, for tracing a photograph of it. */
     const shot = () => {
       const cam = camera();
-      return { lists: mode === 'eye' ? [mesh.solid, mesh.ceiling || new Float32Array(0)] : [mesh.solid], lamps: mesh.lamps || [], clear: mesh.clear, ...frame(cam), fov: cam.fov || 0.35, sun: SUN, standing: mode === 'eye',
+      return { lists: mode === 'eye' ? [mesh.solid, mesh.ceiling || new Float32Array(0)] : [mesh.solid], lamps: mesh.lamps || [], clear: mesh.clear, ...frame(cam), fov: cam.fov || 0.35, sun: SUN, day, standing: mode === 'eye',
         // the land beyond what is modelled, for renderers that need it as a surface
         ground: mesh.land ? { colour: mesh.land, stuff: mesh.landStuff - 1, y: Math.min(-0.03, mesh.min[1] - 0.7) } : null };
     };
@@ -1707,7 +1722,18 @@ void main() {
       redraw();
     }
 
-    return { pose, setPose, shot, ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
+    /* The site's sun at a chosen time ({ env, north }, from js/sun.js), or null for the usual standing daylight. */
+    function daylight(next) {
+      day = next || null;
+      // a sun that is down casts nothing: it is parked overhead, with no light of its own
+      SUN = !day ? USUAL_SUN : day.env.altitude > 0.5 ? unit(window.Sun.direction(day.env.bearing, day.env.altitude, day.north)) : unit([0.3, 0.9, 0.3]);
+      air = window.Sun ? (day ? window.Sun.look(day.env) : window.Sun.PLAIN) : air;
+      sunNow = SUN;
+      shadowDirty = true;
+      redraw();
+    }
+
+    return { daylight, pose, setPose, shot, ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
       if (on && !follow) { heading = eye.yaw; Object.assign(focus, { x: eye.x, z: eye.z }); } else if (!on && follow) eye.yaw = heading; // look the way they were facing
       follow = !!on; walk.lx = null; shown = Infinity; close = false; redraw();
     } };

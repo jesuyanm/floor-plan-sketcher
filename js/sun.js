@@ -151,7 +151,34 @@
     return [Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h)];
   }
 
-  const Sun = { offset, instant, position, at, events, environment, light, kelvin, direction };
+  /* The same light as colours for a screen: what the live view and the classic renderer shade and paint the sky with.
+     `PLAIN` is the views' standing daylight, and full daylight comes out close to it. */
+  const PLAIN = { sunTint: [1, 1, 1], fillTint: [1, 1, 1], horizon: [0.8, 0.85, 0.9], zenith: [0.38, 0.57, 0.86], cloud: 0 };
+  // [height of the sun, horizon, zenith]
+  const PAINTED = [
+    [-18, [0.03, 0.04, 0.08], [0.01, 0.015, 0.04]], [-6, [0.36, 0.3, 0.38], [0.1, 0.16, 0.34]], [0, [0.96, 0.64, 0.44], [0.27, 0.4, 0.66]],
+    [8, [0.9, 0.82, 0.76], [0.34, 0.51, 0.8]], [30, PLAIN.horizon, PLAIN.zenith],
+  ];
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+  function look(env) {
+    const up = env.altitude, warm = kelvin(5500), noon = kelvin(12000);
+    const strength = clamp(env.sunLux / 90000, 0, 1) ** 0.4;
+    const bright = clamp((Math.log10(Math.max(env.skyLux, 1e-4)) + 0.8) / 5, 0.18, 1);
+    const tone = env.skyColour.map((v, i) => 1 + (v / noon[i] - 1) * 0.6);
+    const painted = [1, 2].map((part) => {
+      const colour = [0, 1, 2].map((i) => along(PAINTED.map((row) => [row[0], row[part][i]]), up));
+      const grey = 0.2126 * colour[0] + 0.7152 * colour[1] + 0.0722 * colour[2];
+      return mix(colour, [grey, grey, grey * 1.02], env.cloud * 0.9);
+    });
+    return {
+      sunTint: env.sunColour.map((v, i) => (v / warm[i]) * strength),
+      fillTint: tone.map((v) => v * bright),
+      horizon: painted[0], zenith: painted[1], cloud: env.cloud,
+    };
+  }
+
+  const Sun = { look, PLAIN, offset, instant, position, at, events, environment, light, kelvin, direction };
   root.Sun = Sun;
   if (typeof module !== 'undefined' && module.exports) module.exports = Sun;
 })(typeof window === 'undefined' ? globalThis : window);
