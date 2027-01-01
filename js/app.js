@@ -4548,6 +4548,8 @@
     for (const key of ['winShape', 'winBars', 'winTrim']) $(`oe-${key}-row`).hidden = !window_;
     $('oe-well-row').hidden = !window_;
     showWell(d);
+    $('oe-stair-row').hidden = window_;
+    showStair(d);
     $('opening-edit').showModal();
     paintOpeningPreview();
   }
@@ -4575,6 +4577,30 @@
     $(`oe-well-${key}`).addEventListener('change', () => { if (editing) showWell(editing.draft); });
   }
   for (const key of ['material', 'cover']) $(`oe-well-${key}`).addEventListener('change', (e) => wellChange({ [key]: e.target.value }));
+  function showStair(d) {
+    const stair = window.Grade.stairOf(d);
+    $('oe-stair').value = stair ? stair.turn : '';
+    $('oe-stair-fields').hidden = !stair;
+    if (!stair) return;
+    for (const key of ['landing', 'width']) $(`oe-stair-${key}`).value = lengthText(stair[key]);
+    $('oe-stair-landing-label').hidden = stair.turn !== 'out'; // along the wall, the landing is as deep as the stair is wide
+    $('oe-stair-material').value = stair.material;
+  }
+  const stairChange = (values) => opening((d) => ({ ...d, stairwell: { ...(d.stairwell || window.Grade.STAIR), ...values } }));
+  $('oe-stair').addEventListener('change', (e) => {
+    const turn = e.target.value;
+    if (turn) stairChange({ turn });
+    else opening((d) => { const next = { ...d }; delete next.stairwell; return next; });
+    if (editing) showStair(editing.draft);
+  });
+  for (const key of ['landing', 'width']) {
+    $(`oe-stair-${key}`).addEventListener('input', (e) => {
+      const value = U.parseLength(e.target.value.trim(), state.units);
+      if (value >= 0.5 && value <= 4) stairChange({ [key]: value });
+    });
+    $(`oe-stair-${key}`).addEventListener('change', () => { if (editing) showStair(editing.draft); });
+  }
+  $('oe-stair-material').addEventListener('change', (e) => stairChange({ material: e.target.value }));
   function opening(change) {
     if (!editing) return;
     editing.draft = change(editing.draft);

@@ -89,3 +89,24 @@ test('a well reaches the site plan, the elevation and the 3D view', () => {
   assert.ok(count(dug) > count(plain));
   assert.ok(Mesh3D.stack(dug, { current: 'g', show: 'all' }).solid.every(Number.isFinite), 'every corner has a real place and colour');
 });
+
+test('an outside stairwell climbs from its door to the ground and shows in every view', () => {
+  const room = { id: 1, type: 'room', pts: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 8 }, { x: 0, y: 8 }] };
+  const door = { id: 2, type: 'door', a: { x: 4, y: 0 }, b: { x: 4.9, y: 0 } };
+  const floors = (stairwell) => [{ id: 'b', height: 2.4, elev: -2.1, elements: [room, stairwell ? { ...door, stairwell } : door] }, { id: 'g', height: 2.7, elev: 0.6, elements: [{ ...room, id: 3 }] }];
+  assert.deepEqual(Grade.wells(floors(), null), []);
+  assert.ok(Grade.check(floors(), null).some((f) => f.kind === 'low-door'));
+  assert.ok(!Grade.check(floors({}), null).some((f) => f.kind === 'low-door'));
+  for (const turn of Grade.TURNS) {
+    const [w] = Grade.wells(floors({ turn }), null);
+    assert.ok(w.rise <= 0.19 + 1e-9);
+    assert.equal(+(w.rise * w.count).toFixed(3), 2.1);
+    assert.equal(w.steps.length, w.count - 1);
+    assert.ok(w.ring.every((p) => p.y < 0), `${turn} stays outside the house`);
+    const built = Mesh3D.stack(floors({ turn }), { current: 'g', show: 'all' }).solid;
+    assert.ok(built.every(Number.isFinite) && built.length > Mesh3D.stack(floors(), { current: 'g', show: 'all' }).solid.length);
+    assert.ok(Lot.wells(floors({ turn })).some((o) => o.drawn && o.steps.length));
+  }
+  const left = Grade.wells(floors({ turn: 'left' }), null)[0], right = Grade.wells(floors({ turn: 'right' }), null)[0];
+  assert.ok(Math.max(...left.ring.map((p) => p.x)) !== Math.max(...right.ring.map((p) => p.x)));
+});

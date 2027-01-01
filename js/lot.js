@@ -147,7 +147,7 @@
         out.push({ id: w.id, floor: floor.id, pts: [corner(-half, face), corner(half, face), corner(half, face + WELL), corner(-half, face + WELL)] });
       }
     });
-    for (const w of Grade.wells(floors, floors.grade, usual)) if (w.dug) out.push({ id: w.el.id, floor: w.floor.id, pts: w.ring, drawn: true });
+    for (const w of Grade.wells(floors, floors.grade, usual)) if (w.dug) out.push({ id: w.el.id, floor: w.floor.id, pts: w.ring, drawn: true, steps: w.stair ? w.steps.map((s) => s.ring) : [] });
     return out;
   }
 
@@ -250,8 +250,8 @@
     }
     for (const well of wells(floors, usual)) {
       const shape = place(lot.house, well.pts);
-      if (!within(shape, lot.pts)) say('short', 'Window well', 'A basement window well reaches past the boundary.');
-      else if (buildings.some((e) => overlap(shape, rect(e)))) say('short', 'Window well', 'A basement window well runs into another building.');
+      if (!within(shape, lot.pts)) say('short', 'Window well', 'A basement window well or stairwell reaches past the boundary.');
+      else if (buildings.some((e) => overlap(shape, rect(e)))) say('short', 'Window well', 'A basement window well or stairwell runs into another building.');
     }
     // grading should fall away from the house
     const graded = lot.grades.filter((g) => g.to !== null).map((g) => ({ ...g, out: house.length ? Math.min(...house.flatMap((r) => r.map((a, i) => G.projectOnSegment(g, a, r[(i + 1) % r.length]).distance))) : 0 }))

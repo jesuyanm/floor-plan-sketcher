@@ -2528,12 +2528,33 @@
   /* Where the ground rises above the yard's lowest level, it is banked up against the house: at each place on the
      wall it reaches the level given for the ground there, and falls away at one in two. The foundation, and any
      window below that level, is covered just as far as the ground would cover it. */
+  /* An outside stairwell: landing, steps, walls holding the soil back and, over a 600 mm drop, a rail. */
+  function stairPit(b3, w, here) {
+    const colour = Grade.MATERIALS[w.stair.material], foot = w.floorY - here, ground = w.ground - here, top = ground + 0.1;
+    const ring = w.ring, centre = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length };
+    b3.prism(ring, foot - 0.1, foot, '#b9b6ae', { flat: true });
+    for (const step of w.steps) b3.prism(step.ring, foot, foot + step.top, '#b9b6ae', { flat: true });
+    for (let i = 1; i < ring.length; i++) { // every edge but the one against the house
+      if (i === w.open) continue; // the steps come out here
+      const a = ring[i], b = ring[(i + 1) % ring.length], dir = G.unit(G.sub(b, a));
+      let n = { x: -dir.y, y: dir.x };
+      if (G.dot(n, G.sub(G.mid(a, b), centre)) < 0) n = G.mul(n, -1);
+      b3.prism([a, b, G.add(b, G.mul(n, 0.2)), G.add(a, G.mul(n, 0.2))], foot - 0.1, top, colour, { flat: true });
+      if (ground - foot <= 0.6) continue;
+      const mid = (p) => G.add(p, G.mul(n, 0.1)), long = G.dist(a, b), posts = Math.max(1, Math.ceil(long / 1.2));
+      const bar = (p, q, y0, y1, wide) => b3.prism([G.add(p, G.mul(n, -wide)), G.add(q, G.mul(n, -wide)), G.add(q, G.mul(n, wide)), G.add(p, G.mul(n, wide))], y0, y1, '#2f3234', { flat: true });
+      for (let k = 0; k <= posts; k++) { const p = mid(G.add(a, G.mul(dir, (long * k) / posts))); bar(p, G.add(p, G.mul(dir, 0.04)), top, ground + 1.07, 0.02); }
+      bar(mid(a), mid(b), ground + 1.03, ground + 1.07, 0.025);
+    }
+  }
+
   /* The window wells dug beside this house: walls in the chosen material from a gravel floor to just above the
      ground, and a cover where one is chosen. `here` is the level the scene stands at. */
   function welled(found, here) {
     const b3 = builder();
     for (const w of found) {
       if (!w.dug) continue;
+      if (w.stair) { stairPit(b3, w, here); continue; }
       const colour = Grade.MATERIALS[w.well.material], foot = w.floorY - here, top = w.ground - here + 0.1;
       const ring = w.ring, centre = { x: ring.reduce((t, p) => t + p.x, 0) / ring.length, y: ring.reduce((t, p) => t + p.y, 0) / ring.length };
       b3.prism(ring, foot - 0.06, foot, '#8f8a80', { flat: true });

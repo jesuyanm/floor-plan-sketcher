@@ -103,11 +103,60 @@
      floor. One whose floor would be above the ground has nothing to dig, and is marked. */
   function wells(floors, grade, usual = 0.14) {
     return openings(floors, grade).flatMap((o) => {
+      const stair = stairOf(o.el);
+      if (stair) {
+        const half = G.dist(o.el.a, o.el.b) / 2, face = usual / 2, depth = o.ground - o.low;
+        if (depth <= 0.1) return [];
+        return [{ ...o, stair, half, face, floorY: o.low, dug: true, ...stairwell(stair, o.mid, o.way, half, face, depth) }];
+      }
       const well = wellOf(o.el);
       if (!well) return [];
       const half = G.dist(o.el.a, o.el.b) / 2, face = usual / 2, floorY = o.low - well.drop;
       return [{ ...o, well, half, face, floorY, ring: wellRing(well, o.mid, o.way, half, face), dug: o.ground - floorY > 0.05 }];
     });
+  }
+
+  /* An outside stairwell is likewise a setting of the door it serves: a landing, steps up to the ground and walls
+     that hold the soil back. `turn` is which way the steps climb, seen from outside facing the door. */
+  const TURNS = ['out', 'left', 'right'];
+  const STAIR = { turn: 'out', landing: 1.219, width: 1.067, material: 'concrete' }; // 4 ft, 3 ft 6 in
+  const RISE = 0.19, RUN = 0.28;
+  function stairOf(el) {
+    const s = el && (el.type === 'door' || el.type === 'sliding') && el.stairwell;
+    if (!s || typeof s !== 'object') return null;
+    const size = (v, usual, lo, hi) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : usual);
+    return {
+      turn: TURNS.includes(s.turn) ? s.turn : STAIR.turn,
+      landing: size(s.landing, STAIR.landing, 0.9, 4),
+      width: size(s.width, STAIR.width, 0.8, 3),
+      material: Object.prototype.hasOwnProperty.call(MATERIALS, s.material) ? s.material : STAIR.material,
+    };
+  }
+
+  /* The stairwell dug for a door: its outline (first edge against the house), the edge left open where the steps
+     reach the ground, each step's outline and height above the landing, and how far it drops. */
+  function stairwell(stair, mid, way, half, face, depth) {
+    const u = { x: way.y, y: -way.x }; // to the viewer's left is +u
+    const p = (along, out) => ({ x: mid.x + u.x * along + way.x * (face + out), y: mid.y + u.y * along + way.y * (face + out) });
+    const count = Math.max(1, Math.ceil(depth / RISE - 1e-6)), rise = depth / count, run = (count - 1) * RUN;
+    const landingHalf = half + 0.15, steps = [];
+    let ring, open;
+    if (stair.turn === 'out') {
+      const h = Math.max(landingHalf, stair.width / 2), far = stair.landing + run;
+      ring = [p(-h, 0), p(h, 0), p(h, far), p(-h, far)];
+      open = 2;
+      for (let i = 0; i < count - 1; i++) { const from = stair.landing + i * RUN; steps.push({ top: rise * (i + 1), ring: [p(-h, from), p(h, from), p(h, from + RUN), p(-h, from + RUN)] }); }
+    } else {
+      const way2 = stair.turn === 'left' ? 1 : -1, far = way2 * (landingHalf + run), near = -way2 * landingHalf, w = stair.width;
+      const lo = Math.min(near, far), hi = Math.max(near, far);
+      ring = [p(lo, 0), p(hi, 0), p(hi, w), p(lo, w)];
+      open = way2 > 0 ? 1 : 3;
+      for (let i = 0; i < count - 1; i++) {
+        const a = way2 * (landingHalf + i * RUN), b = way2 * (landingHalf + (i + 1) * RUN);
+        steps.push({ top: rise * (i + 1), ring: [p(Math.min(a, b), 0), p(Math.max(a, b), 0), p(Math.max(a, b), w), p(Math.min(a, b), w)] });
+      }
+    }
+    return { ring, open, steps, count, rise };
   }
 
   /* Places where the ground and the drawing do not agree, in words. `len` writes a length. */
@@ -124,6 +173,9 @@
         const under = o.high <= o.ground + 0.01;
         flags.push({ id: o.el.id, floor: o.floor.id, kind: under ? 'buried' : 'low-window',
           text: `${name(o.floor)}: a window is ${under ? 'entirely below the ground' : o.low < o.ground ? `partly below the ground (sill ${len(o.ground - o.low) || '0'} under)` : 'almost at ground level'}. It needs a window well, or lower ground on that side.` });
+      } else if (!window && stairOf(o.el)) {
+        if (o.ground - o.low <= 0.1) flags.push({ id: o.el.id, floor: o.floor.id, kind: 'well-unneeded', text: `${name(o.floor)}: a door has an outside stairwell, but the ground there is not above it, so there is nothing to dig.` });
+        else flags.push({ id: o.el.id, floor: o.floor.id, kind: 'retaining', text: `${name(o.floor)}: the outside stairwell holds back ${len(o.ground - o.low)} of soil. Its walls, footings and drain need designing; drawing it does not show they will stand.` });
       } else if (!window && o.low < o.ground - 0.1) {
         flags.push({ id: o.el.id, floor: o.floor.id, kind: 'low-door',
           text: `${name(o.floor)}: a door opens ${len(o.ground - o.low)} below the ground. It needs a walkout with lower ground, or steps down in a stairwell.` });
@@ -139,7 +191,7 @@
     return flags;
   }
 
-  const Grade = { CORNERS, LIMIT, SHAPES, MATERIALS, COVERS, WELL, clean, box, at, lowest, highest, openings, wellOf, wellRing, wells, check };
+  const Grade = { CORNERS, LIMIT, SHAPES, MATERIALS, COVERS, WELL, TURNS, STAIR, stairOf, stairwell, clean, box, at, lowest, highest, openings, wellOf, wellRing, wells, check };
   if (typeof module !== 'undefined' && module.exports) module.exports = Grade;
   else root.Grade = Grade;
 })(this);
