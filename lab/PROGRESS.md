@@ -80,8 +80,12 @@ library addition with `node lab/perf.js --check 1`.
   Auto quality (default) and a rendering information panel.
 - Step 2 open: graphics memory still +7 MB a picture; Photo and Best not measured on the large house; no iPad, Mac or
   8 GB test.
-- Found, not changed: the live 3D view and classic renderer draw the ordinary wood floor as chevron, the photo renderer
-  as straight planks; a floor set to "Chevron oak" also comes out straight in photos. The owner chooses the default.
+- Owner: ordinary Wood boards are straight planks. Floors are now real boards and tiles (`js/flooring.js`), the same in
+  the plan, live 3D, classic, photo and Cycles geometry; "Set out this floor your way" dialog; colour checks pass
+  (dining +2.6, kitchen -0.5). A laid floor is kept between 3D rebuilds. Photographed `floor.*` entries unchanged.
+- Picture shape and longest side are chosen apart from the window.
+- Materials and environments scope recorded (ROADMAP M1-M6); audit in `lab/MATERIAL_AUDIT.md`. Next: M2 (tile
+  shapes, walls in units), then library pictures in live 3D and classic.
 - The owner's 297 s picture was the live site's classic renderer (210 to 215 s reproduced on Intel UHD, 38 s on the
   RTX 4060). The photo renderer is not published.
 - The other session owns `js/sun.js` (to be consumed by the renderers when built) and roofs (`js/roof.js`).

@@ -2087,8 +2087,19 @@
   }
   /* The boards or tiles of a floor, laid flat at height `y` inside `ring` and round the holes. A piece wholly on the
      floor is drawn whole; one that crosses an edge is cut to it. */
+  const laidBefore = new Map(); // floors already cut, since moving a chair should not cut them all again
   function boards(b3, ring, y, laid, holes = []) {
     const mat = `board:${Flooring.TYPES[laid.type].family}:${laid.finish}:${laid.mat}`, T = 0.002 * laid.scale;
+    const key = JSON.stringify([ring, laid, b3.floorAngle || 0, holes]);
+    let cutOut = laidBefore.get(key);
+    if (!cutOut) {
+      laidBefore.set(key, (cutOut = cutBoards(ring, laid, b3.floorAngle || 0, holes)));
+      if (laidBefore.size > 60) laidBefore.delete(laidBefore.keys().next().value);
+    }
+    for (const [pts, colour, dir, proud] of cutOut) b3.board(pts, proud ? y + 0.0002 : y, colour, mat, dir, T);
+  }
+  function cutBoards(ring, laid, angle, holes) {
+    const made = [];
     const box = (pts) => [Math.min(...pts.map((p) => p.x)), Math.min(...pts.map((p) => p.y)), Math.max(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.y))];
     const meet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
     const voids = holes.filter((h) => meet(box(h), box(ring)));
@@ -2096,21 +2107,22 @@
     const crosses = (p, q, e) => G.cross(G.sub(q, p), G.sub(e.a, p)) * G.cross(G.sub(q, p), G.sub(e.b, p)) < -1e-12
       && G.cross(G.sub(e.b, e.a), G.sub(p, e.a)) * G.cross(G.sub(e.b, e.a), G.sub(q, e.a)) < -1e-12;
     let parts = null;
-    for (const piece of Flooring.lay(laid, ring, b3.floorAngle || 0)) {
+    for (const piece of Flooring.lay(laid, ring, angle)) {
       const here = box(piece.pts), near = edges.filter((e) => e.box[0] <= here[2] && here[0] <= e.box[2] && e.box[1] <= here[3] && here[1] <= e.box[3]);
-      const colour = Flooring.toneColour(laid, piece), lift = piece.inset ? y + 0.0002 : y;
+      const colour = Flooring.toneColour(laid, piece);
       const whole = piece.pts.every((p) => G.pointInPolygon(p, ring) && !voids.some((h) => G.pointInPolygon(p, h)))
         && !near.some((e) => piece.pts.some((p, i) => crosses(p, piece.pts[(i + 1) % piece.pts.length], e)) || G.pointInPolygon(e.a, piece.pts));
-      if (whole) { b3.board(piece.pts, lift, colour, mat, piece.dir, T); continue; }
+      if (whole) { made.push([piece.pts, colour, piece.dir, piece.inset]); continue; }
       if (!near.length) continue; // wholly off the floor
       parts ||= ((voids.length && cut(ring, voids)) || triangulate(ring)).map((p) => ({ pts: p, box: box(p), turn: area(p) < 0 ? -1 : 1 }));
       for (const part of parts) {
         if (!meet(here, part.box)) continue;
         let left = piece.pts;
         part.pts.forEach((a, i) => { const b = part.pts[(i + 1) % part.pts.length]; if (left.length && G.dist(a, b) > 1e-6) left = clip(left, a, b, part.turn); });
-        if (big(left)) b3.board(left, lift, colour, mat, piece.dir, T);
+        if (big(left)) made.push([left, colour, piece.dir, piece.inset]);
       }
     }
+    return made;
   }
   /* The edges round the outside of several holes taken together: where two of them touch or overlap,
      as the steps of a staircase do, nothing is drawn between them. */
