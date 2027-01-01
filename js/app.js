@@ -4932,9 +4932,10 @@
     if (!$('library').hidden) { buildLibrary(); filterLibrary(); }
   }
   if (Mo) {
-    Mo.onChange(() => { lastBuilt.key = ''; syncModelEntries(); }); Mo.load();
+    Mo.onChange(() => { lastBuilt.key = ''; window.Mesh3D?.forgetFloors(); syncModelEntries(); }); Mo.load();
     Mo.onArrival((model) => { // a model that was still on its way is now ready to draw, and its pieces to list
       lastBuilt.key = '';
+      window.Mesh3D?.forgetFloors();
       draw();
       if ([...selected].some((id) => { const e = byId(id); return e && e.model === model.id; })) refreshInspector();
     });
@@ -5410,10 +5411,25 @@
     refreshInspector();
   }
 
+  const resting = new Map(); // fingers on the glass, with where the page was when each one landed
+  for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, (e) => resting.delete(e.pointerId));
+  /* The Pencil has landed, so whatever was already touching was the hand that holds it: its gesture is dropped,
+     and the page is put back if that hand had only just moved it. */
+  function dropHand(now) {
+    if (!resting.size || (action && !['pan', 'pinch', 'person'].includes(action.kind))) return;
+    const first = [...resting.values()][0];
+    for (const id of resting.keys()) pointers.delete(id);
+    resting.clear();
+    action = null;
+    fingerDown = null;
+    if (now - first.time < 700) { Object.assign(view, first.view); draw(); }
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const p = local(e), world = toWorld(p);
-    if (e.pointerType === 'pen' && fingerMoves) penSeen = true;
+    if (e.pointerType === 'pen' && fingerMoves) { penSeen = true; dropHand(e.timeStamp); }
+    if (e.pointerType === 'touch') resting.set(e.pointerId, { time: e.timeStamp, view: { ...view } });
     // only a lone finger can be a tap; a second one means the page is being pinched
     if (e.pointerType === 'touch') fingerDown = pointers.size ? null : { x: p.x, y: p.y, time: e.timeStamp };
     // a palm resting on the glass must not disturb the stylus

@@ -105,4 +105,8 @@ Save new baselines (`--save`) only with a note below saying why they changed.
 
 3D: furniture already drawn is kept (`Mesh3D.pieces`, capped at about 56 MB) so an edit only draws what changed. Anything
 new that `build()` hands to a piece's drawing must be part of its key. `tests/mesh-pieces.test.js` checks that a scene
-from kept pieces is identical to a fresh one. Walls, floors and the upload to the graphics chip are still redone whole.
+from kept pieces is identical to a fresh one.
+Floors other than the one being worked on are kept as last built (`Mesh3D.stack`), so an edit redraws one floor's walls,
+floors and openings, not the whole house (a three-level house here: 161 ms to 69 ms, about 36 MB kept; a single-floor
+house keeps nothing). Anything that changes how `build()` draws from outside its arguments must call `forgetFloors()`.
+The floor being worked on and the upload to the graphics chip are still redone whole.
