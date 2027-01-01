@@ -43,3 +43,9 @@ on a real 8 GB machine and a 16 GB one, and Render photo on an iPad.
 Where a worker cannot use WebGPU the page takes the picture itself, as before (checked by blocking the worker).
 Intel UHD through the worker: five Drafts of 20 s, cancels, device loss and recovery, all passed. Not yet
 checked: Safari, Edge.
+
+## Midday baseline and the chandelier (2027-01-01)
+
+The baseline pictures show our clear-globe chandelier. It is held back (`Redrawn.WAITING`) until the owner says, so
+saved furniture keeps its look; the downloaded one has white globes and the check then reads LOOK (dining -3.9,
+kitchen -7.0). With only that drawing in place: dining +2.5 PASS, kitchen -0.6 PASS. The renderer itself is unchanged.
