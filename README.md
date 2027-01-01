@@ -203,6 +203,12 @@ The round marker on the plan is the person the 3D view starts with. They move to
 moved or drew. Drag them to put them somewhere else, or drag the small dot in front of them to turn them.
 Back on the plan, they are where you walked to. **Options** can hide them.
 
+## Walking through
+
+At **Eye level**, drag to look around and tap or click a spot to walk there: round the furniture, through doorways and on the stairs. Tapping a wall walks up to it. The arrows on screen, or W A S D and the arrow keys, walk and turn; Shift hurries. Walls and furniture stop you. **Settings** has the walking speed, field of view and eye height, kept on this device. While **Edit** is on, a tap chooses a piece instead.
+
+On a phone, tablet or small window the 3D view's bar shows only the essentials; **Settings** brings out the rest.
+
 ## Daylight from the site
 
 Give the site a latitude, longitude and time zone (Site plan, Boundary and street), then choose **Daylight: Sun at the site** under the 3D view's **Settings** and set the date, time and sky. The sun stands where it would at the property by its own clocks, daylight saving included, and the site plan's shadows agree. Best seen in the **Realistic** look; the drawn look stays softly lit indoors. It is for seeing the direction and character of the light, not a measured daylight study. The standard daylight stays the default.

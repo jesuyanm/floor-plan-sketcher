@@ -8288,6 +8288,7 @@
     const open = $('three-settings-row').hidden;
     $('three-settings-row').hidden = !open;
     $('three-settings').setAttribute('aria-expanded', String(open));
+    $('three-settings').closest('.three-bar').classList.toggle('more', open); // on a small screen the rest of the bar shows with it
   });
   /* Standing inside: your height sets how high the eyes are, a little under the top of the head. */
   const PEOPLE = { ft: [['4 ft (child)', 1.2192], ['5 ft', 1.524], ['5 ft 6 in', 1.6764], ['6 ft', 1.8288], ['6 ft 6 in', 1.9812]],
@@ -8303,15 +8304,33 @@
     localStorage.setItem(PERSON_KEY, nearest[1]);
     $('three-person').value = nearest[1];
     three.person(e.target.value);
+    keepGait({ eye: undefined });
+    showEyeHigh(eyeOf(nearest[1]));
     three.eyeHeight(eyeOf(nearest[1]));
   });
+  const WALK_HINT = window.matchMedia('(pointer: coarse)').matches ? 'Drag to look. Tap a spot to walk there.'
+    : 'Drag to look around. Click a spot to walk there. Keyboard: W A S D, Shift to hurry.';
+  const showTour = (on) => {
+    $('three-tour').setAttribute('aria-pressed', String(on));
+    $('three-tour').textContent = on ? 'Stop' : 'Walk me through';
+  };
+  /* How walking feels, kept on this device: speed, the width of the view and the height of the eyes. */
+  const GAIT_KEY = 'floorplan.walking.v1';
+  const gaitKept = () => { try { return JSON.parse(localStorage.getItem(GAIT_KEY)) || {}; } catch { return {}; } };
+  const keepGait = (more) => { try { localStorage.setItem(GAIT_KEY, JSON.stringify({ ...gaitKept(), ...more })); } catch { /* for this visit only */ } };
+  const eyeSaid = (high) => (state.units === 'ft' ? `${Math.floor(high / 0.3048)} ft ${Math.round((high % 0.3048) / 0.0254) % 12} in` : `${high.toFixed(2)} m`);
+  const showEyeHigh = (high) => { $('three-eye-high').value = high.toFixed(2); $('three-eye-said').textContent = eyeSaid(+high.toFixed(2)); };
+  const pick = (select, value) => { select.value = [...select.options].reduce((best, o) => (Math.abs(+o.value - value) < Math.abs(+best.value - value) ? o : best)).value; };
+  $('three-speed').addEventListener('change', (e) => { keepGait({ speed: +e.target.value }); three.walking({ speed: +e.target.value }); });
+  $('three-fov').addEventListener('change', (e) => { keepGait({ fov: +e.target.value }); three.walking({ fov: +e.target.value }); });
+  $('three-eye-high').addEventListener('input', (e) => { keepGait({ eye: +e.target.value }); showEyeHigh(+e.target.value); three.eyeHeight(+e.target.value); });
   const showEye = (on) => {
     for (const id of ['three-eye-row', 'three-pad']) $(id).hidden = !on;
     $('three-zoom').hidden = on; // indoors, pinching walks instead
-    $('three-tour').setAttribute('aria-pressed', 'false');
-    $('three-tour').textContent = 'Walk me through';
+    for (const e of $('three-settings-row').querySelectorAll('.three-walking')) e.hidden = !on;
+    showTour(false);
     document.querySelector('.three-hint').textContent = on
-      ? 'Drag to look around. Pinch or hold the arrows to walk.'
+      ? WALK_HINT
       : 'Drag to turn. Pinch to zoom. Two fingers slide the view.';
   };
   const goInside = (at) => {
@@ -8323,7 +8342,12 @@
     const saved = Number(localStorage.getItem(PERSON_KEY)) || choices[2][1];
     $('three-person').value = choices.reduce((best, c) => (Math.abs(c[1] - saved) < Math.abs(best[1] - saved) ? c : best))[1];
     showEye(true);
-    three.stand(eyeOf(Number($('three-person').value)), at);
+    const gait = gaitKept(), high = gait.eye >= 0.9 && gait.eye <= 2 ? gait.eye : eyeOf(Number($('three-person').value));
+    pick($('three-speed'), gait.speed || 1.4);
+    pick($('three-fov'), gait.fov || 0.52);
+    three.walking({ speed: +$('three-speed').value, fov: +$('three-fov').value });
+    showEyeHigh(high);
+    three.stand(high, at);
     $('three-canvas').focus();
   };
   // back on the plan, the person is left where they walked to
@@ -8354,18 +8378,16 @@
   for (const b of $('three').querySelectorAll('[data-camera]')) {
     b.addEventListener('click', () => {
       three.follow(b.dataset.camera === 'behind'); pressed('camera', b.dataset.camera);
-      document.querySelector('.three-hint').textContent = b.dataset.camera === 'behind' ? 'Hold the arrows to walk them. Drag to look around them.' : 'Drag to look around. Pinch or hold the arrows to walk.';
+      document.querySelector('.three-hint').textContent = b.dataset.camera === 'behind' ? 'Hold the arrows to walk them. Drag to look around them.' : WALK_HINT;
     });
   }
   $('three-person').addEventListener('change', (e) => {
     localStorage.setItem(PERSON_KEY, e.target.value);
+    keepGait({ eye: undefined });
+    showEyeHigh(eyeOf(Number(e.target.value)));
     three.eyeHeight(eyeOf(Number(e.target.value)));
   });
-  $('three-tour').addEventListener('click', () => {
-    const on = three.walkthrough();
-    $('three-tour').setAttribute('aria-pressed', String(on));
-    $('three-tour').textContent = on ? 'Stop' : 'Walk me through';
-  });
+  $('three-tour').addEventListener('click', () => showTour(three.walkthrough()));
   for (const button of $('three-pad').querySelectorAll('button')) {
     const name = button.dataset.walk;
     const stop = () => { three.hold(name, false); button.classList.remove('held'); };
@@ -8374,8 +8396,7 @@
       button.setPointerCapture(e.pointerId);
       three.hold(name, true);
       button.classList.add('held');
-      $('three-tour').setAttribute('aria-pressed', 'false');
-      $('three-tour').textContent = 'Walk me through';
+      showTour(false);
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, stop);
   }
@@ -8429,7 +8450,11 @@
       levelButtons();
       put3d(true);
     },
-    onTap: (x, y) => edit3d && edit3d.tap(x, y),
+    // while editing a tap chooses a piece; otherwise, standing inside, it walks there
+    onTap: (x, y) => {
+      if ($('three-edit').getAttribute('aria-pressed') === 'true') edit3d && edit3d.tap(x, y);
+      else if (three.walkTo(x, y)) showTour(false);
+    },
     onGrab: (x, y) => edit3d && edit3d.grab(x, y),
     onPaint: () => edit3d && edit3d.painted(),
   };

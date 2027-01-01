@@ -658,6 +658,8 @@ void main() {
     /* Standing inside the plan: a spot on the floor, which way you face, and how high your eyes are. */
     const eye = { x: 0, z: 0, yaw: 0, pitch: 0, height: 1.55, foot: 0, lift: 0 }; // foot: the step stood on; lift follows it smoothly
     let mode = 'orbit', tour = null, held = {}, last = 0, running = false;
+    const pace = { ahead: 0, aside: 0, turn: 0 }; // how fast the walker is going, easing toward what is held
+    let gait = { speed: 1.4, fov: 0.52 };        // walking speed in metres a second; half the height of the view, radians
     /* At eye level you can follow a person walking about (default) or see through their eyes. */
     let follow = false; // eye level means through your own eyes unless asked otherwise
     const walk = { phase: 0, amp: 0, lx: null, lz: null };
@@ -722,9 +724,9 @@ void main() {
       if (close) return firstPerson();
       const high = Math.max(0.6, Math.min(2.15, eye.height + 0.15 + 0.3 * (1 - shown / AWAY) - eye.pitch * shown * 0.55));
       const aim = eye.height * 0.8 + eye.pitch, level = shown + 1;
-      return { target: [focus.x - bx, aim, focus.z - bz], turn: eye.yaw, tilt: Math.atan2(high - aim, level), far: Math.hypot(high - aim, level), near: 0.1, end: 400, fov: 0.6 };
+      return { target: [focus.x - bx, aim, focus.z - bz], turn: eye.yaw, tilt: Math.atan2(high - aim, level), far: Math.hypot(high - aim, level), near: 0.1, end: 400, fov: gait.fov + 0.08 };
     }
-    const firstPerson = () => ({ target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: 0.52 });
+    const firstPerson = () => ({ target: [eye.x, eye.height, eye.z], turn: eye.yaw, tilt: -eye.pitch, far: 0, near: 0.05, end: 400, fov: gait.fov });
     let liftedAt = 0;
     const raised = (cam) => ({ ...cam, target: [cam.target[0], cam.target[1] + eye.lift, cam.target[2]] });
     const camera = () => {
@@ -1469,7 +1471,7 @@ void main() {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('keydown', (e) => {
       if (mode === 'eye') {
-        const keys = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', a: 'left', A: 'left', d: 'right', D: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight' };
+        const keys = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', a: 'left', A: 'left', d: 'right', D: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight', Shift: 'fast' };
         if (keys[e.key]) { hold(keys[e.key], true); e.preventDefault(); return; }
       }
       const turns = { ArrowLeft: [30, 0], ArrowRight: [-30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key];
@@ -1480,7 +1482,7 @@ void main() {
       e.preventDefault();
     });
     canvas.addEventListener('keyup', (e) => {
-      const keys = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', a: 'left', A: 'left', d: 'right', D: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight' };
+      const keys = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', a: 'left', A: 'left', d: 'right', D: 'right', ArrowLeft: 'turnLeft', ArrowRight: 'turnRight', Shift: 'fast' };
       if (keys[e.key]) hold(keys[e.key], false);
     });
     canvas.addEventListener('blur', () => { held = {}; });
@@ -1490,10 +1492,14 @@ void main() {
     /* ---------- walking about inside ---------- */
 
     const stopTour = () => { tour = null; };
-    const stopMoving = () => { held = {}; tour = null; };
+    const halt = () => { pace.ahead = pace.aside = pace.turn = 0; };
+    const stopMoving = () => { held = {}; tour = null; halt(); };
     /* Move `ahead` metres the way you face and `aside` to your right. */
     function step(ahead, aside) {
       stopTour();
+      go(ahead, aside);
+    }
+    function go(ahead, aside) {
       if (follow && (ahead || aside)) heading = eye.yaw + Math.atan2(-aside, ahead); // they face the way they go
       const x = eye.x + -Math.sin(eye.yaw) * ahead + Math.cos(eye.yaw) * aside;
       const z = eye.z + -Math.cos(eye.yaw) * ahead - Math.sin(eye.yaw) * aside;
@@ -1515,51 +1521,88 @@ void main() {
       }
       redraw();
     }
-    const SPEED = 1.4; // a walking pace, metres a second
     function tick(now) {
       const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
       last = now;
-      if (mode !== 'eye') { running = false; return; }
-      const ahead = (held.up ? 1 : 0) - (held.down ? 1 : 0), aside = (held.right ? 1 : 0) - (held.left ? 1 : 0), turn = (held.turnRight ? 1 : 0) - (held.turnLeft ? 1 : 0);
-      if (follow && (ahead || aside || turn)) { // the arrows drive the person about the picture
-        const across = Math.max(-1, Math.min(1, aside + turn)), long = Math.hypot(ahead, across) || 1;
-        step((ahead / long) * SPEED * dt, (across / long) * SPEED * dt);
+      if (mode !== 'eye') { running = false; halt(); return; }
+      const want = { ahead: (held.up ? 1 : 0) - (held.down ? 1 : 0), aside: (held.right ? 1 : 0) - (held.left ? 1 : 0), turn: (held.turnRight ? 1 : 0) - (held.turnLeft ? 1 : 0) };
+      const speed = gait.speed * (held.fast ? 2 : 1), ease = 1 - Math.exp(-14 * dt);
+      // a short run-up and run-down, so that starting and stopping are not a jolt
+      for (const k of ['ahead', 'aside', 'turn']) {
+        pace[k] += (want[k] - pace[k]) * ease;
+        if (!want[k] && Math.abs(pace[k]) < 0.06) pace[k] = 0;
+      }
+      const { ahead, aside, turn } = pace, moving = ahead || aside || turn;
+      if (follow && moving) { // the arrows drive the person about the picture
+        const across = Math.max(-1, Math.min(1, aside + turn)), long = Math.max(1, Math.hypot(ahead, across));
+        step((ahead / long) * speed * dt, (across / long) * speed * dt);
         paint();
-      } else if (ahead || aside || turn) {
+      } else if (moving) {
         eye.yaw -= turn * 1.6 * dt;
-        const x = eye.x, z = eye.z;
-        step(ahead * SPEED * dt, aside * SPEED * dt);
-        if (x === eye.x && z === eye.z && !turn) redraw();
+        const long = Math.max(1, Math.hypot(ahead, aside)); // no faster cornerways
+        step((ahead / long) * speed * dt, (aside / long) * speed * dt);
+        redraw();
       } else if (tour) {
         if (tour.wait > 0) {
           tour.wait -= dt;
           eye.yaw += 0.35 * dt; // a slow look about while standing in a room
         } else if (!tour.path.length) {
-          leg();
+          if (tour.spots) leg(); else tour = null;
         } else {
           const goal = tour.path[0], dx = goal[0] - eye.x, dz = goal[1] - eye.z, d = Math.hypot(dx, dz);
-          if (d < 0.05) {
+          if (d < 0.08) {
             tour.path.shift();
-            if (!tour.path.length) tour.wait = 2.2;
+            if (!tour.path.length && tour.spots) tour.wait = 2.2;
           } else {
             let gap = Math.atan2(-dx, -dz) - eye.yaw;
             gap = Math.atan2(Math.sin(gap), Math.cos(gap));
             eye.yaw += Math.sign(gap) * Math.min(Math.abs(gap), Math.max(0.3, Math.abs(gap) * 3) * dt, 2.2 * dt);
-            eye.pitch += (0 - eye.pitch) * Math.min(1, 3 * dt);
+            if (tour.spots) eye.pitch += (0 - eye.pitch) * Math.min(1, 3 * dt);
             if (Math.abs(gap) < 0.6) {
-              const go = Math.min(d, SPEED * 0.8 * dt);
-              eye.x += (dx / d) * go; eye.z += (dz / d) * go;
+              const length = Math.min(d, gait.speed * (tour.spots ? 0.8 : 1) * dt), x = eye.x, z = eye.z, going = tour;
+              // the same move as the keys, so that stairs, doors, walls and furniture all count
+              const mx = (dx / d) * length, mz = (dz / d) * length;
+              go(-Math.sin(eye.yaw) * mx - Math.cos(eye.yaw) * mz, Math.cos(eye.yaw) * mx - Math.sin(eye.yaw) * mz);
               heading = eye.yaw;
+              going.stuck = Math.hypot(eye.x - x, eye.z - z) < length * 0.2 ? (going.stuck || 0) + dt : 0;
+              if (going.stuck > 0.6) { if (going.spots) { going.path = []; going.stuck = 0; } else tour = null; }
             }
           }
         }
         paint();
       }
-      if (Object.values(held).some(Boolean) || tour) requestAnimationFrame(tick); else running = false;
+      if (Object.values(held).some(Boolean) || pace.ahead || pace.aside || pace.turn || tour) requestAnimationFrame(tick); else running = false;
     }
     const kick = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
     /* Hold a direction: up, down, left, right (sidestep), turnLeft, turnRight. */
-    function hold(name, on) { held[name] = on; if (on) { tour = null; kick(); } }
+    function hold(name, on) { held[name] = on; if (on && name !== 'fast') { tour = null; kick(); } }
+    /* Walking speed (metres a second) and field of view (half the picture's height, in radians), as chosen. */
+    function walking(next) {
+      if (next) { gait = { ...gait, ...next }; redraw(); }
+      return { ...gait };
+    }
+    /* Walk to the place touched: to the floor there, or up to whatever is in the way. */
+    function walkTo(clientX, clientY) {
+      if (mode !== 'eye' || !mesh || !mesh.walk) return false;
+      const { origin, dir } = ray(clientX, clientY), floor = eye.foot;
+      let far = dir[1] < -0.04 ? (floor - origin[1]) / dir[1] : 6;
+      const end = [0, 1, 2].map((i) => origin[i] + dir[i] * far);
+      const hit = mesh.solid ? openWay(origin, end) : 1;
+      let level = Math.hypot(dir[0], dir[2]) * far * Math.min(1, hit);
+      if (hit < 0.98) level -= 0.35; // stop short of a wall or a piece of furniture
+      level = Math.min(level, 12);
+      const flat = Math.hypot(dir[0], dir[2]);
+      if (level < 0.2 || flat < 0.05) return false;
+      const to = [origin[0] + (dir[0] / flat) * level, origin[2] + (dir[2] / flat) * level];
+      // straight there if nothing stands between; round the furniture and through the doors if something does
+      const [x, z] = mesh.walk.move(eye.x, eye.z, to[0], to[1], 0.12, eye.foot);
+      const path = Math.hypot(x - to[0], z - to[1]) < 0.15 ? [to] : mesh.walk.path([eye.x, eye.z], to);
+      if (!path) return false;
+      held = {}; halt();
+      tour = { path: path.slice(), wait: 0 };
+      kick();
+      return true;
+    }
 
     /* Stand in the first room, looking along it. `high` is the height of the eyes in metres. */
     /* `at` {x, z, yaw} is where to stand, when the plan says so. */
@@ -1567,6 +1610,7 @@ void main() {
       walk.lx = null;
       if (high > 0) eye.height = high;
       eye.foot = eye.lift = 0;
+      halt();
       if (at) { stopMoving(); Object.assign(eye, { x: at.x, z: at.z, yaw: at.yaw, pitch: 0 }); mode = 'eye'; } // looking straight ahead
       else if (mode !== 'eye') {
         const first = (mesh.spots && mesh.spots[0]) || [(mesh.min[0] + mesh.max[0]) / 2, (mesh.min[2] + mesh.max[2]) / 2];
@@ -1652,7 +1696,7 @@ void main() {
       redraw();
     }
 
-    return { daylight, pose, setPose, shot, ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
+    return { daylight, pose, setPose, shot, ray, project, ceilings, show, lookDown, frameAll, zoom, redraw, orbit, look, paintNow: paint, stand, eyeHeight, walking, walkTo, hold, walkthrough, inside, eye, style: (on) => { if (on === undefined) return sketchOn; sketchOn = !!on; redraw(); }, person: (key) => { if (key) { who = key; walk.lx = null; redraw(); } return who; }, following: () => follow, follow: (on) => {
       if (on && !follow) { heading = eye.yaw; Object.assign(focus, { x: eye.x, z: eye.z }); } else if (!on && follow) eye.yaw = heading; // look the way they were facing
       follow = !!on; walk.lx = null; shown = Infinity; close = false; redraw();
     } };
