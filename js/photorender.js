@@ -7,6 +7,10 @@
   const SKY = { morning: 2500, day: 4000, evening: 900, night: 4 };
   /* how long to spend, how many samples are enough and too few, and the sizes to try for, each the picture's longer side */
   const QUALITY = {
+    // Auto holds to the Photo bar (32 passes) and takes the largest size that reaches it in Photo's time, so a fast
+    // chip gets a bigger picture and a slow one a smaller. Only a chip too slow even at the smallest size settles
+    // for fewer passes, never under `floor`.
+    auto: { seconds: 75, least: 32, floor: 16, most: 128, sides: [2560, 1920, 1280, 960] },
     draft: { seconds: 10, least: 8, most: 32, sides: [1280, 960, 640] },
     photo: { seconds: 75, least: 32, most: 128, sides: [1920, 1280, 960] },
     best: { seconds: 420, least: 96, most: 640, sides: [2560, 1920, 1280] },
@@ -15,8 +19,8 @@
      it does say: a tablet or phone, little memory, or a chip that takes only small buffers. These limits are estimates,
      not yet checked on the devices they are for. `triangles` is the most the scene may hold before the photo renderer
      is not tried at all, `side` the longest side of a picture. */
-  const SMALL = { small: true, side: { draft: 960, photo: 1280, best: 1920 }, triangles: 900000 };
-  const ORDINARY = { small: false, side: { draft: 1280, photo: 1920, best: 2560 }, triangles: 3000000 };
+  const SMALL = { small: true, side: { auto: 1280, draft: 960, photo: 1280, best: 1920 }, triangles: 900000 };
+  const ORDINARY = { small: false, side: { auto: 2560, draft: 1280, photo: 1920, best: 2560 }, triangles: 3000000 };
   function limits(device) {
     const touch = device.touch > 1 && /iPad|iPhone|Macintosh|Android/.test(device.agent || ''); // an iPad calls itself a Mac
     const little = device.memory > 0 && device.memory <= 4; // Chrome reports 0.25 to 8, others nothing
@@ -39,7 +43,9 @@
         if (!navigator.gpu) return null;
         const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
         if (!adapter || adapter.isFallbackAdapter || (adapter.info && adapter.info.isFallbackAdapter)) return null;
+        const said = adapter.info || {};
         return { largestImage: adapter.limits.maxTextureDimension2D,
+          gpu: { vendor: said.vendor || '', architecture: said.architecture || '', description: said.description || '' },
           device: { memory: navigator.deviceMemory || 0, touch: navigator.maxTouchPoints || 0, agent: navigator.userAgent, buffer: adapter.limits.maxStorageBufferBindingSize || 0 } };
       })().catch(() => null);
     }
@@ -68,7 +74,7 @@
           ready = true;
           try { worker.postMessage({ type: 'job', spec }); } catch { end(ok, null); } // something in it cannot be copied
         }
-        else if (data.type === 'tell') tell(data.stage, data.done);
+        else if (data.type === 'tell') tell(data.stage, data.done, data.facts);
         else if (data.type === 'frame') { show(data.bitmap); data.bitmap.close(); }
         else if (data.type === 'done') end(ok, data.result);
         else if (!ready) end(ok, null);
@@ -78,7 +84,7 @@
     });
   }
 
-  /* `want` is { quality, size, time, lamps, bright, upright, blur, fill }; size 'auto' or a width. */
+  /* `want` is { quality (auto, draft, photo or best), size, time, lamps, bright, upright, blur, fill }; size 'auto' or a width. */
   function render(shot, { under = [], aspect, want, show, tell }) {
     const stop = new AbortController();
     const done = (async () => {
@@ -86,7 +92,7 @@
       tell('Getting the camera ready', 0);
       const info = await supported();
       if (!info) throw new Error('This browser has no WebGPU.');
-      const quality = QUALITY[want.quality] ? want.quality : 'photo', q = QUALITY[quality], fit = limits(info.device);
+      const quality = QUALITY[want.quality] ? want.quality : 'auto', q = QUALITY[quality], fit = limits(info.device);
       const triangles = [...shot.lists, shot.clear || []].reduce((n, list) => n + list.length / 30, 0);
       if (triangles > fit.triangles) throw Object.assign(new Error('This view holds more than the photo renderer can safely take on this device.'), { tooLarge: true });
       // a chosen size is the longer side too, so that a tall window is not made twice the work
@@ -94,11 +100,11 @@
       // plain data only: the worker makes the scene from it, so the page is not held up
       const spec = { shot: { lists: shot.lists, clear: shot.clear, lamps: shot.lamps, eye: shot.eye, right: shot.right, up: shot.up, back: shot.back, fov: shot.fov, sun: shot.sun, standing: shot.standing, ground: shot.ground },
         under, aspect, base: document.baseURI,
-        rest: { sky: addr('assets/hdri/sky.hdr'), weights: addr(`vendor/photo/${want.quality === 'draft' ? 'clean-small' : 'clean'}.tza`), widths, seconds: q.seconds, least: q.least, most: q.most,
+        rest: { sky: addr('assets/hdri/sky.hdr'), weights: addr(`vendor/photo/${want.quality === 'draft' ? 'clean-small' : 'clean'}.tza`), widths, seconds: q.seconds, least: q.least, floor: q.floor || q.least, most: q.most,
           lamps: want.lamps, skyLux: SKY[want.time] || SKY.day, bright: want.bright, upright: want.upright, blur: want.blur, fill: want.fill !== false } };
       // building the scene and cleaning come on top of the painting time, and a slow chip needs much longer for them
       const made = await apart(spec, { show, tell, signal: stop.signal }, (q.seconds * 3 + 240) * 1000);
-      const told = (result) => (fit.small ? { ...result, limited: true } : result);
+      const told = (result) => ({ ...result, quality, limited: fit.small });
       if (made) return told(made);
       const engine = await import(addr('vendor/photo/photo.js'));
       return told(await engine.photo(root.RenderScene.photoJob(spec), { show, tell, signal: stop.signal }));

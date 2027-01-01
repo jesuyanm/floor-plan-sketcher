@@ -673,7 +673,7 @@
       </div>
       <progress id="render-progress" max="1" value="0" hidden></progress>
       <div class="three-render-bar three-camera" role="group" aria-label="Camera">
-        <label>Quality <select id="render-quality"><option value="draft">Draft, seconds</option><option value="photo" selected>Photo</option><option value="best">Best, several minutes</option><option value="classic">Classic renderer</option></select></label>
+        <label>Quality <select id="render-quality"><option value="auto" selected>Auto</option><option value="draft">Draft, seconds</option><option value="photo">Photo</option><option value="best">Best, several minutes</option><option value="classic">Classic renderer</option></select></label>
         <label>Size <select id="render-size"><option value="auto" selected>Automatic</option><option value="1280">1280 pixels</option><option value="1920">1920 pixels</option><option value="2560">2560 pixels</option></select></label>
         <label>Time <select id="render-time"><option value="morning">Morning</option><option value="day">Midday</option><option value="evening" selected>Evening</option><option value="night">Night</option></select></label>
         <label>Lamps <select id="render-lamps"><option value="1" selected>On</option><option value="0.4">Dimmed</option><option value="0">Off</option></select></label>
@@ -683,6 +683,19 @@
         <label><input type="checkbox" id="render-upright" checked> Straight walls</label>
         <label><input type="checkbox" id="render-fill" checked> Soft light in unlit views (picture only)</label>
       </div>
+      <details id="render-info" open>
+        <summary>Rendering information</summary>
+        <dl>
+          <div><dt>Renderer</dt><dd id="render-info-engine"></dd></div>
+          <div><dt>Graphics processor</dt><dd id="render-info-gpu"></dd></div>
+          <div><dt>Quality</dt><dd id="render-info-quality"></dd></div>
+          <div><dt>Picture size</dt><dd id="render-info-size"></dd></div>
+          <div><dt>Time taken</dt><dd id="render-info-time"></dd></div>
+          <div><dt>Progress</dt><dd id="render-info-progress"></dd></div>
+          <div><dt>Fallback renderer</dt><dd id="render-info-fallback"></dd></div>
+        </dl>
+        <p id="render-info-tip" hidden></p>
+      </details>
       <div id="three-render-stage"></div>
     </div>
     <div class="three-zoom" id="three-zoom">
@@ -1502,6 +1515,7 @@
   <script src="js/renderscene.js"></script>
   <script src="js/matpick.js"></script>
   <script src="js/studio.js"></script>
+  <script src="js/renderinfo.js"></script>
   <script src="js/photorender.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/photo.js"></script>

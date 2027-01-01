@@ -225,8 +225,8 @@ function balance(made, gain) {
   made.sky.needsUpdate = true;
 }
 
-/* job: { glb, side, sky, weights, widths, aspect, seconds, most, least, lamps, skyLux, bright, upright, blur }
-   `show(canvas)` is called while the picture clears; `tell(stage, fraction)` says how far it has got.
+/* job: { glb, side, sky, weights, widths, aspect, seconds, most, least, floor, lamps, skyLux, bright, upright, blur }
+   `show(canvas)` is called while the picture clears; `tell(stage, fraction, facts)` says how far it has got.
    Gives back { canvas, samples, seconds, stages, meter }. Frees the graphics chip before it returns. */
 let before = Promise.resolve(); // the picture before this one, until it has let go of everything
 
@@ -315,6 +315,7 @@ async function paint(job, { show = () => {}, last = show, tell = () => {}, signa
     denoiser.addEventListener('error', (e) => { unclean = String((e.error && e.error.message) || e.error); });
     tracer.setDenoiser(denoiser);
     let started = performance.now(), samples = 0, frame = 0, closing = false, first = null;
+    let least = job.least; // lowered, down to `floor`, only where the smallest size still cannot reach it
     while (!tracer.complete && !unclean) {
       stopped(signal);
       if (lost) throw new Error(lost);
@@ -326,10 +327,14 @@ async function paint(job, { show = () => {}, last = show, tell = () => {}, signa
         const spent = (performance.now() - started) / 1000;
         // speed is judged from the first whole sample on, leaving out the time taken to get going
         if (!first && samples >= 1) first = { samples, spent };
-        if (first && at < job.widths.length - 1 && spent - first.spent > Math.min(4, job.seconds / 4) && spent < job.seconds) {
+        if (first && spent - first.spent > Math.min(4, job.seconds / 4)) {
           const speed = (samples - first.samples) / (spent - first.spent);
-          if (speed * job.seconds < job.least) {
-            width = job.widths[++at];
+          if (at === job.widths.length - 1) least = Math.min(least, Math.max(job.floor || job.least, Math.floor(speed * job.seconds)));
+          else if (spent < job.seconds && speed * job.seconds < job.least) {
+            // straight to the widest size this speed can manage, not down one size at a time
+            const manages = (w) => speed * (width / w) ** 2 * job.seconds >= job.least;
+            do at++; while (at < job.widths.length - 1 && !manages(job.widths[at]));
+            width = job.widths[at];
             height = Math.round(width / job.aspect);
             renderer.setSize(width, height, false);
             started = performance.now();
@@ -339,9 +344,9 @@ async function paint(job, { show = () => {}, last = show, tell = () => {}, signa
           }
         }
         // the time allowed is up: stop here, once the picture is fair enough, and clean it
-        if (!closing && spent > job.seconds && samples >= job.least) { tracer.maxSamples = Math.ceil(samples); closing = true; }
-        const done = Math.min(0.97, Math.max(samples / job.most, spent / job.seconds));
-        tell(closing || samples >= job.most ? 'Cleaning the picture' : 'Painting with light', done);
+        if (!closing && spent > job.seconds && samples >= least) { tracer.maxSamples = Math.ceil(samples); closing = true; }
+        const done = Math.min(0.97, Math.max(samples / job.most, Math.min(spent / job.seconds, samples / least)));
+        tell(closing || samples >= job.most ? 'Cleaning the picture' : 'Painting with light', done, { width, height, samples: Math.round(samples) });
       }
     }
     tracer.renderSample();

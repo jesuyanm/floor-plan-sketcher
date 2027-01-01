@@ -8185,7 +8185,7 @@
   let tracing = null;
   let studioJob = null; // a picture Blender is taking for us
   let photoJob = null; // a picture the photo renderer is taking
-  const stopTracing = () => { if (photoJob) photoJob.cancel(); photoJob = null; $('render-progress').hidden = true; if (studioJob) studioJob.cancel(); studioJob = null; if (tracing) tracing.stop(); tracing = null; $('three-render-view').hidden = true; $('three-render-stage').replaceChildren(); };
+  const stopTracing = () => { if (photoJob) photoJob.cancel(); photoJob = null; $('render-progress').hidden = true; window.RenderInfo.stop(); if (studioJob) studioJob.cancel(); studioJob = null; if (tracing) tracing.stop(); tracing = null; $('three-render-view').hidden = true; $('three-render-stage').replaceChildren(); };
   /* The strip lights a kitchen has under its wall cupboards, which the live view does not draw. */
   function underCabinets() {
     const out = [];
@@ -8216,13 +8216,21 @@
     stopTracing();
     $('three-render-view').hidden = false;
     window.Studio.available().then((yes) => { $('three-render-studio').hidden = !yes; });
+    window.RenderInfo.start({ quality: QUALITY_NAMES[$('render-quality').value] });
     if ($('render-quality').value === 'classic') { classicPhoto(); return; }
     $('three-render-save').disabled = true;
     window.PhotoRender.supported().then((info) => {
       if ($('three-render-view').hidden || photoJob) return;
-      if (info) newPhoto();
-      else classicPhoto('This browser cannot run the photo renderer, so the classic one is used.');
+      if (info) newPhoto(info);
+      else classicPhoto('This browser cannot run the photo renderer, so the classic one is used.', 'Yes. This browser has no WebGPU.');
     });
+  }
+  const QUALITY_NAMES = { auto: 'Auto', draft: 'Draft', photo: 'Photo', best: 'Best', classic: 'Classic' };
+  /* What Auto settled on, and what any picture reached, in plain words. */
+  function qualityReached(made) {
+    const passes = `${made.samples} passes of light`;
+    if (made.quality !== 'auto') return `${QUALITY_NAMES[made.quality]}: ${passes}`;
+    return made.samples >= window.PhotoRender.QUALITY.photo.least ? `Auto: full photo quality, ${passes}` : `Auto: reduced to finish in reasonable time, ${passes}`;
   }
   /* What the picture shows that the design does not: a light put in for it, or a space left without a ceiling. */
   const lightNote = (meter) => (meter?.filled ? ' No lamp or window lights this view, so a soft light was added to the picture only; it is not part of your design. Add a lamp to light it properly.'
@@ -8232,7 +8240,7 @@
     return open.length ? ` ${open.join(' and ')} ${open.length > 1 ? 'have' : 'has'} no ceiling, so the sky shows above: select it and pick one under Ceiling.` : '';
   };
   /* The photo renderer: path traced and cleaned of noise, in the browser. */
-  async function newPhoto() {
+  async function newPhoto(info) {
     const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), sheet = document.createElement('canvas');
     const status = $('three-render-status'), bar = $('render-progress');
     const shown = () => {
@@ -8240,6 +8248,7 @@
     };
     bar.hidden = false;
     bar.value = 0;
+    window.RenderInfo.set({ engine: 'Photo renderer (WebGPU path tracing)', gpu: window.RenderInfo.gpuName(info.gpu, window.RenderInfo.webglName()) });
     const job = window.PhotoRender.render({ ...view, lamps: [...view.lamps], fov: Math.atan(Math.tan(view.fov || 0.35) * lens) }, {
       under: underCabinets(),
       aspect: seen.clientWidth / seen.clientHeight,
@@ -8251,7 +8260,12 @@
         sheet.getContext('2d').drawImage(from, 0, 0);
         shown();
       },
-      tell: (stage, done) => { if (photoJob === job) { status.textContent = `${stage}…`; bar.value = done; } },
+      tell: (stage, done, facts) => {
+        if (photoJob !== job) return;
+        status.textContent = `${stage}…`;
+        bar.value = done;
+        window.RenderInfo.set({ progress: done ? `${stage}, ${Math.round(done * 100)}%` : stage, ...(facts && { size: `${facts.width} × ${facts.height} pixels` }) });
+      },
     });
     photoJob = job;
     try {
@@ -8260,20 +8274,23 @@
       shown();
       $('three-render-save').disabled = false;
       sheet.dataset.made = JSON.stringify(made);
-      status.textContent = `Finished in ${Math.round(made.seconds)} seconds, ${made.width} × ${made.height}.${made.unclean ? ' The picture could not be cleaned of its grain.' : ''}${made.limited ? ' It was kept to a size that suits this device.' : ''}${lightNote(made.meter)}${overheadNote()}`;
+      window.RenderInfo.finish({ quality: qualityReached(made) + (made.limited ? ', size kept modest for this device' : ''),
+        size: `${made.width} × ${made.height} pixels`, progress: 'Finished' });
+      status.textContent = `Finished in ${window.RenderInfo.clock(window.RenderInfo.elapsed())}.${made.unclean ? ' The picture could not be cleaned of its grain.' : ''}${lightNote(made.meter)}${overheadNote()}`;
     } catch (error) {
       if (photoJob !== job || error.name === 'AbortError') return;
       console.warn('photo renderer:', error);
       photoJob = null;
       bar.hidden = true;
-      classicPhoto(error.tooLarge ? `${error.message} The classic renderer is used instead.` : 'The photo renderer could not finish on this device, so the classic one is used.');
+      classicPhoto(error.tooLarge ? `${error.message} The classic renderer is used instead.` : 'The photo renderer could not finish on this device, so the classic one is used.',
+        error.tooLarge ? 'Yes. This view is too large for the photo renderer on this device.' : 'Yes. The photo renderer stopped before finishing.');
       return;
     }
     bar.hidden = true;
     photoJob = null;
   }
   /* The app's first tracer, which needs no WebGPU. */
-  function classicPhoto(note = '') {
+  function classicPhoto(note = '', fallback = 'No, you chose it') {
     const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), sheet = document.createElement('canvas');
     const scale = Math.min(window.devicePixelRatio || 1, 1.5, 1400 / seen.clientWidth, 1100 / seen.clientHeight);
     sheet.width = Math.round(seen.clientWidth * scale);
@@ -8282,6 +8299,8 @@
     status.textContent = note || 'Preparing the photo…';
     $('three-render-save').disabled = true;
     $('three-render-stage').replaceChildren(sheet);
+    window.RenderInfo.set({ engine: 'Classic renderer (WebGL 2)', gpu: window.RenderInfo.tidy(window.RenderInfo.webglName()) || 'Not reported by this browser',
+      size: `${sheet.width} × ${sheet.height} pixels`, quality: 'Classic: 300 passes of light', fallback, progress: 'Preparing' });
     requestAnimationFrame(() => setTimeout(async () => {
       const photos = await loadRenderPhotos();
       if (!sheet.isConnected) return;
@@ -8291,11 +8310,14 @@
           aperture: +$('render-blur').value, upright: $('render-upright').checked };
         tracing = window.Raytrace.start(sheet, scene, (count, done, wrong) => {
           $('three-render-save').disabled = false;
-          const took = Math.round((Date.now() - started) / 1000);
-          status.textContent = (note ? `${note} ` : '') + (wrong || (done ? `Finished in ${took} seconds.` : `Clearing up: ${Math.round((count / (tracing?.total || 300)) * 100)}% after ${took} seconds. You can save it at any point.`));
+          const took = Math.round((Date.now() - started) / 1000), percent = Math.round((count / (tracing?.total || 300)) * 100);
+          if (wrong || done) window.RenderInfo.finish({ progress: wrong ? 'Stopped' : 'Finished' });
+          else window.RenderInfo.set({ progress: `Painting with light, ${percent}%` });
+          status.textContent = (note ? `${note} ` : '') + (wrong || (done ? `Finished in ${window.RenderInfo.clock(took)}.` : `Clearing up: ${percent}% after ${took} seconds. You can save it at any point.`));
         }, { ...camera, photos });
       } catch (error) {
         status.textContent = error.message;
+        window.RenderInfo.finish({ progress: 'Stopped' });
       }
     }, 30));
   }
@@ -8309,13 +8331,14 @@
     if (photoJob) photoJob.cancel();
     photoJob = null;
     $('render-progress').hidden = true;
+    window.RenderInfo.start({ engine: 'Studio photo (Blender on this computer)', gpu: 'Chosen by Blender', quality: 'Studio' });
     const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), status = $('three-render-status');
     const aspect = seen.clientWidth / seen.clientHeight, width = aspect >= 1 ? 1920 : Math.round(1920 * aspect);
     const height = Math.round(width / aspect);
     $('three-render-save').disabled = true;
     const job = (studioJob = window.Studio.photo({ ...view, fov: Math.atan(Math.tan(view.fov || 0.35) * lens) },
       { under: underCabinets(), width, height, want: { time: $('render-time').value, lamps: +$('render-lamps').value, bright: +$('render-bright').value } },
-      (message) => { if (studioJob === job) status.textContent = message; }));
+      (message) => { if (studioJob === job) { status.textContent = message; window.RenderInfo.set({ progress: message }); } }));
     try {
       const picture = await job.done;
       if (studioJob !== job || !picture) return;
@@ -8325,9 +8348,10 @@
       sheet.getContext('2d').drawImage(picture, 0, 0);
       $('three-render-stage').replaceChildren(sheet);
       $('three-render-save').disabled = false;
+      window.RenderInfo.finish({ size: `${picture.width} × ${picture.height} pixels`, progress: 'Finished' });
       status.textContent = 'Studio photo finished.';
     } catch (error) {
-      if (studioJob === job) status.textContent = error.message;
+      if (studioJob === job) { status.textContent = error.message; window.RenderInfo.finish({ progress: 'Stopped' }); }
     }
     if (studioJob === job) studioJob = null;
   }

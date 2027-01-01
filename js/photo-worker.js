@@ -16,7 +16,7 @@ self.onmessage = async ({ data }) => {
     const frame = (canvas) => createImageBitmap(canvas).then((bitmap) => self.postMessage({ type: 'frame', bitmap }, [bitmap]))
       .catch(() => {}); // a preview that cannot be made (the chip has gone) is only a preview
     const result = await engine.photo(job, {
-      tell: (stage, done) => self.postMessage({ type: 'tell', stage, done }),
+      tell: (stage, done, facts) => self.postMessage({ type: 'tell', stage, done, facts }),
       show: (from) => { // a few times a second is enough to watch it clear
         if (performance.now() - shown < 300) return;
         shown = performance.now();

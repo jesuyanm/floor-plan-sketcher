@@ -11,8 +11,9 @@ been used, so nothing is claimed for them.
 | Colour matches the approved renders | Done | `colour_check.py`, dining +2.6 and kitchen -0.5 levels, cast under 1: PASS |
 | Realistic lighting | Partly | physical units, sun, sky, lamps, exposure measured. Dim rooms stay a little blotchy at night |
 | Denoising that keeps detail | Partly | Open Image Denoise with colour and normal guides; fine grain still softens |
-| Adaptive quality | Done here | Draft steps down to a smaller size on a slow chip |
-| Responsiveness while rendering | Partly | the page pauses about 1.3 s while the scene is built; needs a worker |
+| Adaptive quality | Done here | Auto (the default) keeps the Photo bar of 32 passes and takes the largest size that reaches it: on the owner's plan 2560 x 947 in 63 s on the RTX 4060, 1280 x 473 in 96 s on Intel UHD. Tablets, phones and little memory are held to smaller sizes (estimates) |
+| Rendering information | Done | panel under the picture: renderer, graphics processor, quality reached, size, time, progress, fallback (`js/renderinfo.js`) |
+| Responsiveness while rendering | Done here | the scene is made in the worker; longest page pause on Render 17 ms (was 993 ms) |
 | Cancel | Done | the photo runs in a worker (`js/photo-worker.js`) that is shut down on cancel; five cancels leave no worker running |
 | Memory | Partly | page script memory 68 MB after a picture, steady (was 205 MB before the worker). Graphics memory of the test browser still rises: 327 to 663 MB over 50 Drafts (RTX), about 7 MB a picture, down from 16. Not caused by bare devices, buffers or canvases, nor by differing shader code; it starts when the path tracer builds its scene. Sharing one device was far worse (120 MB of script memory a picture). Not solved |
 | Device loss and recovery | Done here | device destroyed mid-picture: classic renderer in 5-9 s, next photo normal. It used to hang for ever |
