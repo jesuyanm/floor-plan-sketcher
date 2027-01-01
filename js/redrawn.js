@@ -1952,12 +1952,15 @@
      recoloured or removed by hand keeps its model, so that work is not lost. */
   const OWN = { 'furn-rm_std_king_bed': 'softking', 'scopia-beige_sofa': 'rollsofa', 'furn-rm_toilet_square': 'boxtoilet', 'furn-rm_curtain_sheer': 'curtain',
     'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed', 'real-p_stove': 'stove', // our own range, so its oven opens
-    'furn-rm_chandelier_brass_branch_globes': 'branchglobes', // clear globes that can be seen through
-    // downloads that may not be passed on
-    'furn-rm_barrel_chair_cream_dark_wood': 'woodbarrel', 'furn-kit_islA_stool': 'counterstool', 'furn-rm_clothes_rail_hangers': 'hangrail',
     // the downloaded bunk and loft beds drew ragged
     'furn-rm_bunk_bed_oak_ladder': 'bunk', 'furn-rm_std_bunk_bed': 'bunk', 'furn-rm_loft_bed_oak_ladder': 'highsleeper',
     'furn-rm_bunk_bed_dark_wood_stairs': 'widebunk', 'furn-rm_bunk_set_tower_slide': 'towerbunk' };
+  /* Drawn, but not put in place of the downloaded models they would stand in for: pieces already in people's plans
+     keep the look they were placed with until the owner says otherwise. The clear-globe chandelier, and three
+     downloads that may not be passed on. */
+  const WAITING = { 'furn-rm_chandelier_brass_branch_globes': 'branchglobes', 'furn-rm_barrel_chair_cream_dark_wood': 'woodbarrel',
+    'furn-kit_islA_stool': 'counterstool', 'furn-rm_clothes_rail_hangers': 'hangrail' };
+  const swap = (on) => { for (const [model, name] of Object.entries(WAITING)) if (on) OWN[model] = name; else delete OWN[model]; };
   /* these carry colours chosen for the old model's parts across to their own; taking a part away is not carried */
   const TAKES_COLOURS = ['woodbarrel', 'counterstool', 'hangrail'];
   function own(el) {
@@ -1967,7 +1970,7 @@
     return !changed.length || (TAKES_COLOURS.includes(name) && !changed.some((v) => v.off)) ? name : null;
   }
 
-  const Redrawn = { detail, own, made, OWN, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
+  const Redrawn = { detail, own, made, OWN, WAITING, swap, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
   if (typeof module !== 'undefined' && module.exports) module.exports = Redrawn;
   else root.Redrawn = Redrawn;
 })(this);

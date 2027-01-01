@@ -37,7 +37,7 @@ test('the distributable copy holds only verified assets', () => {
   assert.ok(lists['models/crowd/index.json'].length && lists['models/crowd/index.json'].every((e) => e.missing));
   // the entries still offered carry a name and a size for our own drawing, no downloaded file
   assert.deepStrictEqual(lists['models/furniture/index.json'].filter((e) => !Dist.drawnByUs(`furn-${e.id}`) && !e.missing), []);
-  for (const id of ['rm_barrel_chair_cream_dark_wood', 'kit_islA_stool', 'rm_clothes_rail_hangers', 'rm_peace_lily_stone_pot']) assert.ok(Dist.drawnByUs(`furn-${id}`), id);
+  for (const id of ['rm_peace_lily_stone_pot']) assert.ok(Dist.drawnByUs(`furn-${id}`), id);
   assert.ok(copy.includes('index.html') && copy.some((f) => f.startsWith('models/scopia/')));
 });
 
