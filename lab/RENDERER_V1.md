@@ -15,7 +15,7 @@ been used, so nothing is claimed for them.
 | Rendering information | Done | panel under the picture: renderer, graphics processor, quality reached, size, time, progress, fallback (`js/renderinfo.js`) |
 | Responsiveness while rendering | Done here | the scene is made in the worker; longest page pause on Render 17 ms (was 993 ms) |
 | Cancel | Done | the photo runs in a worker (`js/photo-worker.js`) that is shut down on cancel; five cancels leave no worker running |
-| Memory | Partly | page script memory 68 MB after a picture, steady (was 205 MB before the worker). Graphics memory of the test browser still rises: 327 to 663 MB over 50 Drafts (RTX), about 7 MB a picture, down from 16. Not caused by bare devices, buffers or canvases, nor by differing shader code; it starts when the path tracer builds its scene. Sharing one device was far worse (120 MB of script memory a picture). Not solved |
+| Memory | Partly | page script memory 68 MB after a picture, steady. Graphics memory, Draft photos of the starter house (2026-12-31): flat on the RTX 4060 (333 to 373 MB over 50). On Intel UHD it rises about 23 MB a picture without levelling off (350 to 1,754 MB over 70) and does not come back when idle. Same rise with the picture 320 pixels wide, with the noise remover not attached and with shader disk caches off; the same Chromium build is flat on the RTX. So it looks like the Intel driver or browser keeping each renderer's compiled programs (inferred, not proven). Tried keeping the renderer for the next picture: still rose about 17 MB a picture, so not adopted. Closing the browser clears it. Not solved |
 | Device loss and recovery | Done here | device destroyed mid-picture: classic renderer in 5-9 s, next photo normal. It used to hang for ever |
 | Repeated rendering | Done on RTX | 50 in a row plus cancels, device loss and recovery, no page errors (`lab/stability.js --times 50`). Intel: five only, before the worker |
 | Fallback without WebGPU | Done | `photo_check.js --nogpu 1` |
@@ -37,7 +37,7 @@ on a real 8 GB machine and a 16 GB one, and Render photo on an iPad.
 
 1. Run on a real iPad and one 8 GB laptop (needs the devices).
 2. Edge and Safari.
-3. Find the rest of the graphics memory rise.
+3. Intel graphics memory rise: retest after browser and driver updates; not fixable from the app by what was tried.
 4. Photo and Best on the large generated house, with memory recorded.
 
 Where a worker cannot use WebGPU the page takes the picture itself, as before (checked by blocking the worker).

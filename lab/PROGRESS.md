@@ -78,7 +78,7 @@ library addition with `node lab/perf.js --check 1`.
   in `js/thinker.js` PAGE_ONLY.
 - Since: scene made in the worker (page pause 993 ms to 17 ms); size limits from the device; whole-app memory measured;
   Auto quality (default) and a rendering information panel.
-- Step 2 open: graphics memory still +7 MB a picture; Photo and Best not measured on the large house; no iPad, Mac or
+- Step 2 open: graphics memory rises about 23 MB a photo on Intel graphics only (RTX flat; see RENDERER_V1.md); Photo and Best not measured on the large house; no iPad, Mac or
   8 GB test.
 - Owner: ordinary Wood boards are straight planks. Floors are now real boards and tiles (`js/flooring.js`), the same in
   the plan, live 3D, classic, photo and Cycles geometry; "Set out this floor your way" dialog; colour checks pass
@@ -92,4 +92,4 @@ library addition with `node lab/perf.js --check 1`.
 - Before parametric families: send it the asset fields (dimensions, material slots, assembly class, quantity basis,
   search words) so there is one registry.
 - Library pictures now show in live 3D and classic (`js/matpics.js`). Environment audit: `lab/ENVIRONMENT_AUDIT.md`.
-  Next: graphics memory rise, then M2 (tile shapes, walls in units), material properties and custom materials.
+  Next: M2 (tile shapes, walls in units), material properties and custom materials.
