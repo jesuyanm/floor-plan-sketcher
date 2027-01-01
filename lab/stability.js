@@ -39,6 +39,7 @@ const DONE = /Finished|could not|classic|no WebGPU|stopped|lost/i;
     await page.click('[data-view="eye"]');
     await page.waitForTimeout(1500);
     await page.evaluate((q) => { document.querySelector('#render-quality').value = q; }, opt.quality);
+    console.log(`browser ${chrome.version()}, chip ${await browser.chip(page, 'webgpu')}`);
     const status = () => page.textContent('#three-render-status');
     const one = async () => {
       const from = Date.now();
@@ -61,7 +62,7 @@ const DONE = /Finished|could not|classic|no WebGPU|stopped|lost/i;
       await close();
       console.log(`render ${i}: ${r.seconds} s, script memory ${await heap()} MB, graphics memory ${graphicsMB()} MB | ${r.said}`);
     }
-    if (opt.only === 'memory') { console.log('problems', JSON.stringify([...new Set(problems)].slice(0, 5))); return; }
+    if (opt.only === 'memory') { await page.waitForTimeout(90000); console.log(`after 90 s idle: graphics memory ${graphicsMB()} MB`); console.log('problems', JSON.stringify([...new Set(problems)].slice(0, 5))); return; }
     for (let i = 0; i < 5; i++) { // closed while still working
       await page.click('#three-render');
       await page.waitForTimeout(1500 + i * 900);

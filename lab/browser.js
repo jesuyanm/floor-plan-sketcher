@@ -2,8 +2,9 @@
    PLAYWRIGHT may name where the package is; HEADED=1 shows the window. */
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 /* A Windows graphics setting made for Chrome beats these switches, so the integrated chip is measured in
-   Playwright's own Chromium, a separate program. Every result also records the chip it really ran on. */
-module.exports = (gpu = 'nvidia') => chromium.launch({ ...(gpu === 'intel' ? { executablePath: process.env.CHROMIUM || chromium.executablePath() } : { channel: 'chrome' }),
+   Playwright's own Chromium, a separate program. Every result also records the chip it really ran on.
+   LAB_BROWSER=chrome or chromium picks the program whatever the chip, to tell a browser's behaviour from a chip's. */
+module.exports = (gpu = 'nvidia') => chromium.launch({ ...((process.env.LAB_BROWSER ? process.env.LAB_BROWSER === 'chromium' : gpu === 'intel') ? { executablePath: process.env.CHROMIUM || chromium.executablePath() } : { channel: 'chrome' }),
   headless: process.env.HEADED !== '1',
   args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--enable-unsafe-webgpu', '--enable-precise-memory-info', ...(process.env.CHROME_ARGS || '').split(' ').filter(Boolean), gpu === 'intel' ? '--force_low_power_gpu' : '--force_high_performance_gpu'] });
 
