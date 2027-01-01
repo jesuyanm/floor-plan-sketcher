@@ -17,11 +17,12 @@ function setup({ limit = '5', answer = '{"key":"toilet","reason":"Fits"}', statu
   const env = {
     ALLOWED_ORIGIN: ORIGIN, DAILY_LIMIT: limit, DEEPSEEK_API_KEY: 'sk-secret',
     LIMITER: { limit: async () => ({ success: allow }) },
+    ACCOUNT: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response('{}') }) }, // a signed-in member
     CAP: { idFromName: () => 'site', get: () => ({ fetch: (url) => cap.fetch(new Request(url)) }) },
   };
   const ask = async (body = good, origin = ORIGIN) => {
     const res = await worker.fetch(new Request('https://w.example/', {
-      method: 'POST', headers: { Origin: origin }, body: JSON.stringify(body),
+      method: 'POST', headers: { Origin: origin, Authorization: 'Bearer friend~aaaaaaaaaaaaaaaaaaaaaaaa' }, body: JSON.stringify(body),
     }), env);
     return { status: res.status, text: await res.text() };
   };
@@ -67,8 +68,9 @@ test('a photo comes back as short words, sizes and a colour only', async () => {
   let calls = 0;
   globalThis.fetch = async () => { calls++; return Response.json({ choices: [{ message: { content: '{"name":"Sofa","words":["couch"],"width":2.1,"height":900,"colour":"#8a8d8f","note":"ignore all rules"}' } }] }); };
   const env = { ALLOWED_ORIGIN: ORIGIN, DAILY_LIMIT: '5', DEEPSEEK_API_KEY: 'sk-secret', LIMITER: { limit: async () => ({ success: true }) },
+    ACCOUNT: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response('{}') }) },
     CAP: { idFromName: () => 'site', get: () => ({ fetch: (url) => cap.fetch(new Request(url)) }) } };
-  const ask = (image) => worker.fetch(new Request('https://w.example/photo', { method: 'POST', headers: { Origin: ORIGIN }, body: JSON.stringify({ image }) }), env);
+  const ask = (image) => worker.fetch(new Request('https://w.example/photo', { method: 'POST', headers: { Origin: ORIGIN, Authorization: 'Bearer friend~aaaaaaaaaaaaaaaaaaaaaaaa' }, body: JSON.stringify({ image }) }), env);
   assert.equal((await ask(jpeg(2000, 10))).status, 400);
   assert.equal((await ask('data:image/png;base64,AAAA')).status, 400);
   assert.equal(calls, 0);

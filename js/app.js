@@ -6396,11 +6396,11 @@
   function showKeyState() {
     const saved = !!window.AI.getKey();
     $('opt-ai').checked = window.AI.isOn();
-    const testing = window.Access.level() === 'testing' ? ' This is a testing device.' : '';
     $('ai-status').textContent = (!window.AI.isOn() ? 'External AI is off. Nothing is sent to DeepSeek.'
+      : !saved && !window.AI.shared() ? 'Sign in to use the shared service, or save your own key.'
       : !window.AI.consented() ? 'External AI is on. You will be asked before anything is first sent.'
         : saved ? 'External AI is on, using your key.'
-          : window.AI.shared() ? 'External AI is on, using the shared service.' : 'No key saved.') + testing;
+          : window.AI.shared() ? 'External AI is on, using the shared service.' : 'Sign in to use the shared service, or save your own key.');
     $('ai-remove').hidden = !saved;
   }
   async function switchAI(on) {
@@ -7096,47 +7096,99 @@
   function showProject() {
     $('project-name').textContent = projects.current().name;
     stage.classList.toggle('ruled', state.rulers);
+    showSharedNote();
   }
 
-  function listProjects() {
-    const { current, items } = projects.list();
-    $('project-list').replaceChildren(...items.map((p) => {
-      const row = control('li', {});
-      const open = control('button', { type: 'button', textContent: p.id === current ? `${p.name} (open)` : p.name });
-      open.disabled = p.id === current;
-      open.addEventListener('click', () => switchProject(p.id));
-      row.append(open);
-      const clear = control('button', { type: 'button', textContent: 'Clear' });
-      clear.addEventListener('click', () => {
-        if (!confirm(`Clear everything in “${p.name}”? The project stays, but its drawing is emptied.`)) return;
-        if (p.id === current) {
-          commit([], state.layers, { floors: [], floor: Fl.GROUND });
-          $('projects').close();
-          say('Project cleared. Undo brings it back.');
-          return;
-        }
-        projects.clear(p.id);
-        listProjects();
-        syncNow();
+  const manage = window.Manage.create({
+    $, control, say, projects, account: { meta: () => account.meta(), saveMeta: (m) => account.saveMeta(m), signedIn: () => account.signedIn(), request: (...a) => account.request(...a) },
+    backups: { list: () => backups.list(), plan: (v) => backups.plan(v) },
+    currentData: () => JSON.stringify(stored()),
+    open: (id) => switchProject(id),
+    openShared,
+    sync: () => { showProject(); return syncNow(); },
+    online: () => sync.remote,
+    sharedList: () => sync.shared,
+    revOf: (id) => { const found = (sync.remote || []).find((p) => p.id === id); return found ? found.rev : 0; },
+    renamed: () => showProject(),
+    addPlan: (name, plan) => { projects.add(name, JSON.stringify({ ...plan, ...readPlan(plan) })); },
+    exportPlan: (name, data) => {
+      const file = new File([window.Backup.pack([{ name, data }])], `${name.replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-') || 'floor-plan'}.json`, { type: 'application/json' });
+      const url = URL.createObjectURL(file);
+      download(file.name, url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+    clear: (p) => {
+      if (!confirm(`Clear everything in “${p.name}”? The project stays, but its drawing is emptied.`)) return;
+      if (p.id === projects.current().id) {
+        commit([], state.layers, { floors: [], floor: Fl.GROUND });
+        $('projects').close();
+        say('Project cleared. Undo brings it back.');
+        return;
+      }
+      projects.clear(p.id);
+      manage.render();
+      syncNow();
+    },
+    reload: () => { switching = true; location.reload(); },
+  });
+
+  /* A file brought in from the Projects window is always added beside what is there, never written over it. */
+  $('project-import').addEventListener('click', () => $('project-file').click());
+  $('project-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 3e7) throw new Error('too large');
+      const data = JSON.parse(await file.text());
+      const every = window.Backup.unpack(data) || [{ name: file.name.replace(/\.json$/i, ''), plan: data }];
+      for (const { name, plan } of every) {
+        const clean = readPlan(plan);
+        if (!clean.elements.length && (plan.elements || []).length) throw new Error('nothing readable');
+        projects.add(name, JSON.stringify({ ...plan, ...clean }));
+      }
+      manage.render();
+      say(every.length === 1 ? `Imported “${every[0].name}”.` : `Imported ${every.length} projects.`);
+      syncNow();
+    } catch { say('That file is not a floor plan saved by this app, or there is no room for it.'); }
+  });
+
+  /* The other person's project is fetched only when asked for, and kept here marked as theirs. */
+  async function openShared(entry) {
+    const res = await account.request('GET', `/sync/shared/plan?owner=${encodeURIComponent(entry.owner)}&id=${encodeURIComponent(entry.id)}`);
+    if (res.status !== 200 || !usable(res.data)) { say(res.error || 'That project could not be opened.'); return; }
+    try {
+      const id = projects.add(res.name, res.data, {
+        shared: { owner: entry.owner, remote: entry.id, role: res.role, rev: res.rev, as: account.user(), hash: window.Account.hash(planText(res.name.trim().slice(0, 40), res.data)) },
       });
-      const remove = control('button', { type: 'button', textContent: 'Delete', className: 'danger' });
-      remove.addEventListener('click', () => {
-        if (!confirm(SHARED ? `Delete “${p.name}” for everyone, on every device? This cannot be undone here.` : `Delete “${p.name}” from this device? This cannot be undone.`)) return;
-        const result = projects.remove(p.id);
-        if (result === 'removed') { listProjects(); syncNow(); return; }
-        if (result === 'reset') { // the blank plan that takes over must not be saved over the deleted one
-          const store = account.meta();
-          if (store.map[p.id]) { store.map[`gone-${Date.now()}`] = store.map[p.id]; delete store.map[p.id]; account.saveMeta(store); }
-        }
-        switching = true;
-        location.reload();
-      });
-      row.append(clear, remove);
-      return row;
-    }));
+      switchProject(id);
+    } catch { say('There is no room on this device for that project.'); }
   }
 
-  const openHome = () => { closePopups(); listProjects(); $('projects').showModal(); };
+  function showSharedNote() {
+    const now = projects.current();
+    $('shared-note').hidden = !now.shared;
+    if (now.shared) {
+      $('shared-note').querySelector('span').textContent = now.shared.role === 'edit'
+        ? `${now.shared.owner} shares this with you. Your changes are saved to their project.`
+        : `${now.shared.owner} shares this with you to look at. Anything you change stays on this device.`;
+    }
+  }
+  $('shared-dismiss').addEventListener('click', () => { $('shared-note').hidden = true; });
+  $('shared-copy').addEventListener('click', () => {
+    try {
+      const id = projects.add(`${projects.current().name} (my copy)`, JSON.stringify(stored()));
+      switchProject(id);
+    } catch { say('There is no room left to keep another project.'); }
+  });
+
+  const openHome = () => {
+    closePopups();
+    manage.reset();
+    manage.render();
+    $('projects').showModal();
+    syncNow(); // what is shared with you, and what was deleted elsewhere, arrive while it is open
+  };
   $('project-button').addEventListener('click', openHome);
   $('home-button').addEventListener('click', openHome);
   $('projects-close').addEventListener('click', () => $('projects').close());
@@ -7272,28 +7324,23 @@
 
   /* ---------- account and sync ---------- */
 
-  /* Accounts and sign-in are switched off while the app is being tested: plans stay in this browser. Set to true to bring them back. */
-  const ACCOUNTS = false;
+  /* Accounts are by invitation: there is no public sign-up. Without one the app still works, and keeps
+     everything on this device only. */
   const account = window.Account.create();
-  /* While testing, every project is saved online in one space that everyone who opens the app shares. It uses the
-     same syncing as accounts, without the sign-in. */
-  const SHARED = !ACCOUNTS;
-  if (SHARED) {
-    const send = account.request;
-    account.signedIn = () => true;
-    account.user = () => 'shared';
-    account.request = (method, path, body) => send(method, path.replace('/sync/', '/shared/'), body);
-  }
-  const sync = { busy: false, again: null, timer: undefined, last: 0, problem: '' };
-  const SYNC_MAX = 8000000;
+  const sync = { busy: false, again: null, timer: undefined, last: 0, problem: '', remote: null, shared: null, waiting: [] };
+  const SYNC_MAX = 8000000, NOTE = 'floorplan.note';
 
-  const planText = (name, data) => `${name}\n${data}`;
+  // the words beside a plan count as part of it; without any, the fingerprint is what it always was
+  const planText = (name, data, info) => (info ? `${name}\n${data}\n${JSON.stringify(info)}` : `${name}\n${data}`);
+  const usable = (text) => { try { const plan = JSON.parse(text); return !!plan && Array.isArray(plan.elements); } catch { return false; } };
   function localPlans(meta) {
     const { current, items } = projects.list();
-    return items.map((p) => {
+    // projects shared by someone else are theirs: they are never put in this account
+    return items.filter((p) => !p.shared).map((p) => {
       const data = p.id === current ? JSON.stringify(stored()) : (p.data || '');
+      const info = window.Manage.info(p.info);
       return {
-        id: p.id, name: p.name, data, hash: window.Account.hash(planText(p.name, data)),
+        id: p.id, name: p.name, data, info, hash: window.Account.hash(planText(p.name, data, info)),
         get empty() { try { return !Fl.everything(JSON.parse(data)).length; } catch { return true; } },
         current: p.id === current,
       };
@@ -7308,18 +7355,17 @@
     if (!account.signedIn()) return '';
     if (sync.busy) return 'Syncing…';
     if (sync.problem) return sync.problem;
-    if (SHARED) return sync.last ? `Saved online at ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(sync.last)}.` : 'Not saved online yet.';
     return sync.last ? `Saved to your account at ${new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(sync.last)}.` : 'Not synced yet.';
   }
   function refreshStatus() {
     if ($('start').open) renderStart();
-    $('opt-account').hidden = !ACCOUNTS;
+    $('opt-account').hidden = false;
     $('opt-account').textContent = account.signedIn() ? `Account (${account.user()})…` : 'Account…';
     if ($('account').open && account.signedIn() && $('account-code').hidden) accountStatus(syncStatusText(), !!sync.problem);
     if ($('backups').open) showBackupStatus();
-    if (SHARED) $('projects-status').textContent = syncStatusText();
+    $('projects-status').textContent = account.signedIn() ? syncStatusText() : 'Not signed in: projects are kept on this device only.';
     // projects arriving from online appear in an open list
-    if (SHARED && $('projects').open && !sync.busy) listProjects();
+    if ($('projects').open && !sync.busy) manage.refresh();
   }
 
   function scheduleSync() {
@@ -7329,19 +7375,35 @@
 
   /* Send what changed here and fetch what changed elsewhere. Nothing is thrown away:
      a plan changed in two places is kept as two plans. */
-  async function syncNow({ pushOnly = false, manual = false } = {}) {
+  async function syncNow(options = {}) {
     if (!account.signedIn() || switching) return;
-    if (sync.busy) { sync.again = { pushOnly: sync.again ? sync.again.pushOnly && pushOnly : pushOnly, manual }; return; }
+    // one at a time; whoever asks while it runs waits for the round that includes their change
+    if (sync.busy) {
+      sync.again = { pushOnly: sync.again ? sync.again.pushOnly && !!options.pushOnly : !!options.pushOnly, manual: !!options.manual };
+      return new Promise((resolve) => sync.waiting.push(resolve));
+    }
+    await syncRound(options);
+  }
+  async function syncRound({ pushOnly = false, manual = false } = {}) {
+    if (!account.signedIn() || switching) return;
     sync.busy = true;
     sync.problem = '';
     refreshStatus();
     const notes = [];
     let reload = false;
     try {
+      // what was saved while everyone shared one space comes into the owner's account, once, under the same ids
+      const before = account.meta();
+      if (account.role() === 'owner' && !before.adopted) {
+        const taken = await account.request('POST', '/admin/adopt-shared', {});
+        if (taken.status === 200) {
+          account.saveMeta({ ...before, adopted: true, owner: before.owner === 'shared' ? account.user() : before.owner });
+        }
+      }
       const list = await account.request('GET', '/sync/plans');
       if (list.status !== 200) throw new Error(list.status === 0 ? 'Offline. It will sync when you are back online.' : (list.error || 'Sync failed.'));
       const store = account.meta();
-      if (!SHARED && store.owner && store.owner !== account.user() && localPlans().some((p) => !p.empty)) {
+      if (store.owner && store.owner !== 'shared' && store.owner !== account.user() && localPlans().some((p) => !p.empty)) {
         if (!window.confirm(`The plans on this iPad belong to another account. Add them to ${account.user()}?`)) {
           await account.signOut();
           say('Signed out. The plans on this iPad were not added.');
@@ -7351,6 +7413,12 @@
       if (store.owner !== account.user()) { store.owner = account.user(); store.map = {}; }
       const map = store.map;
       const keep = () => account.saveMeta(store);
+      sync.remote = list.plans;
+      // who each of your projects is shared with, for the list
+      for (const [localId, known] of Object.entries(map)) {
+        const there = list.plans.find((p) => p.id === known.remote);
+        if (there && there.shares) projects.update(localId, { sharedTo: there.shares.map((s) => s.username).join(', ') || null });
+      }
       const local = localPlans();
       const actions = window.Account.decide(local, map, list.plans, { pushOnly });
       const find = (id) => local.find((l) => l.id === id);
@@ -7358,7 +7426,7 @@
       const push = async (item, remote, base) => {
         if (item.data.length > SYNC_MAX) { notes.push(`"${item.name}" is too big to sync.`); return; }
         // a cleared project is saved as an empty drawing
-        const res = await account.request('PUT', '/sync/plan', { id: remote, name: item.name, base, data: item.data || JSON.stringify({ elements: [], layers: [M.newLayer('Plan')] }) });
+        const res = await account.request('PUT', '/sync/plan', { id: remote, name: item.name, base, info: item.info, data: item.data || JSON.stringify({ elements: [], layers: [M.newLayer('Plan')] }) });
         if (res.status === 200) { map[item.id] = { remote, rev: res.rev, hash: item.hash }; keep(); return; }
         if (res.status === 409) { await conflict(item, remote, res); return; }
         if (res.status === 413 || res.status === 400) { notes.push(res.error); return; }
@@ -7374,7 +7442,7 @@
             notes.push(`"${item.name}" changed on two devices. The other version is saved as "${other.name} (other device)".`);
           } catch { notes.push(`"${item.name}" changed on two devices, and there was no room to keep the other version.`); return; }
         }
-        const res = await account.request('PUT', '/sync/plan', { id: remote, name: item.name, base: other.rev, data: item.data });
+        const res = await account.request('PUT', '/sync/plan', { id: remote, name: item.name, base: other.rev, info: item.info, data: item.data });
         if (res.status === 200) { map[item.id] = { remote, rev: res.rev, hash: item.hash }; keep(); }
       };
       const fetchPlan = async (remote) => {
@@ -7396,9 +7464,10 @@
           const got = await fetchPlan(a.remote);
           if (!got) continue;
           try {
-            const id = projects.add(got.name, got.data);
+            const info = window.Manage.info(got.info);
+            const id = projects.add(got.name, got.data, info ? { info } : {});
             const name = projects.list().items.find((p) => p.id === id).name;
-            map[id] = { remote: a.remote, rev: got.rev, hash: window.Account.hash(planText(name, got.data)) };
+            map[id] = { remote: a.remote, rev: got.rev, hash: window.Account.hash(planText(name, got.data, info)) };
             keep();
           } catch { notes.push(`There was no room on this iPad for "${got.name}".`); }
         } else if (a.do === 'pull') {
@@ -7407,24 +7476,27 @@
           if (!got) continue;
           // typing since the sync began means this plan is left for the next round
           if (item.current) {
-            if (window.Account.hash(planText(projects.current().name, JSON.stringify(stored()))) !== item.hash) continue;
+            if (window.Account.hash(planText(projects.current().name, JSON.stringify(stored()), item.info)) !== item.hash) continue;
             switching = true;
             localStorage.setItem(STORE, got.data);
             projects.rename(got.name);
+            projects.update(item.id, { info: window.Manage.info(got.info) });
             map[item.id] = { remote: a.remote, rev: got.rev, rehash: true };
             keep();
             reload = true;
           } else {
             try {
+              const info = window.Manage.info(got.info);
               projects.replace(item.id, got.name, got.data);
+              projects.update(item.id, { info });
               const name = projects.list().items.find((p) => p.id === item.id).name;
-              map[item.id] = { remote: a.remote, rev: got.rev, hash: window.Account.hash(planText(name, got.data)) };
+              map[item.id] = { remote: a.remote, rev: got.rev, hash: window.Account.hash(planText(name, got.data, info)) };
               keep();
             } catch { notes.push(`There was no room on this iPad for "${got.name}".`); }
           }
         } else if (a.do === 'removeLocal') {
           const item = find(a.local);
-          if (!item.current) projects.remove(item.id);
+          if (!item.current) projects.trash(item.id, { was: a.remote || (map[item.id] && map[item.id].remote) });
           delete map[a.local];
           keep();
           notes.push(`"${item.name}" was deleted on another device${item.current ? '. This copy stays because it is open.' : '.'}`);
@@ -7438,7 +7510,13 @@
         }
       }
       keep();
-      if (reload) { location.reload(); return; }
+      reload = (await syncShared({ pushOnly, notes })) || reload;
+      for (const gone of projects.purge()) delete map[gone.id];
+      if (reload) {
+        if (notes.length) { try { sessionStorage.setItem(NOTE, notes[0]); } catch { /* the page still reloads */ } }
+        location.reload();
+        return;
+      }
       sync.last = Date.now();
       if (!notes.some((n) => /too big|no room/.test(n))) noteCopied();
       sync.problem = notes.find((n) => /too big|no room/.test(n)) || '';
@@ -7451,17 +7529,88 @@
       refreshStatus();
       const next = sync.again;
       sync.again = null;
-      if (next && !switching) setTimeout(() => syncNow(next), 0);
+      const waiting = sync.waiting.splice(0);
+      if (next && !switching) setTimeout(() => Promise.resolve(syncNow(next)).then(() => waiting.forEach((done) => done())), 0);
+      else waiting.forEach((done) => done());
     }
+  }
+
+  /* Projects other people share with this account. Their copy is the truth: a clash keeps yours as your own
+     project beside it, and nothing of yours is written over theirs. Returns true when the page must reload. */
+  async function syncShared({ pushOnly, notes }) {
+    const mine = () => projects.list().items.filter((p) => p.shared && p.shared.as === account.user());
+    if (pushOnly && !mine().some((p) => p.shared.role === 'edit')) return false;
+    const list = await account.request('GET', '/sync/shared');
+    if (list.status !== 200) return false;
+    sync.shared = list.plans;
+    let reload = false;
+    // copies left by another account that used this device go, unless changed here
+    for (const p of projects.list().items) {
+      if (p.shared && p.shared.as !== account.user() && p.id !== projects.current().id
+        && window.Account.hash(planText(p.name, p.data || '')) === p.shared.hash) projects.remove(p.id);
+    }
+    const own = (name, data) => {
+      try { projects.add(`${name} (my changes)`.slice(0, 40), data); return true; } catch { return false; }
+    };
+    for (const p of mine()) {
+      const held = p.shared;
+      const current = p.id === projects.current().id;
+      const data = current ? JSON.stringify(stored()) : p.data || '';
+      const hash = window.Account.hash(planText(p.name, data));
+      const there = list.plans.find((x) => x.owner === held.owner && x.id === held.remote);
+      const todo = window.Account.decideShared({ hash }, held, there);
+      const mark = (patch) => projects.update(p.id, { shared: { ...held, ...patch } });
+      // (a clash records the new role itself, once your changes are safely copied out)
+      if (there && there.role !== held.role && todo !== 'conflict') { held.role = there.role; mark({}); }
+      const address = `/sync/shared/plan?owner=${encodeURIComponent(held.owner)}&id=${encodeURIComponent(held.remote)}`;
+      if (todo === 'remove') {
+        if (projects.remove(p.id) !== 'removed') { switching = true; reload = true; }
+        notes.push(`"${p.name}" is no longer shared with you.`);
+      } else if (todo === 'keep') {
+        projects.update(p.id, { shared: null });
+        notes.push(`"${p.name}" is no longer shared with you. Your changed copy is kept as your own project.`);
+        if (current) showSharedNote();
+      } else if (todo === 'push') {
+        const res = await account.request('PUT', '/sync/shared/plan', { owner: held.owner, id: held.remote, base: held.rev, data });
+        if (res.status === 200) mark({ rev: res.rev, hash });
+      } else if (!pushOnly && (todo === 'pull' || todo === 'conflict')) {
+        const got = await account.request('GET', address);
+        if (got.status !== 200 || !usable(got.data)) continue;
+        if (todo === 'conflict' && got.data !== data) {
+          if (!own(p.name, data)) { notes.push(`There was no room to keep your changes to "${p.name}".`); continue; }
+          notes.push(`Your changes to "${p.name}" are saved as "${p.name} (my changes)"; ${held.owner}’s version is now shown.`);
+        }
+        const name = got.name.trim().slice(0, 40);
+        held.role = got.role;
+        if (current) {
+          if (window.Account.hash(planText(projects.current().name, JSON.stringify(stored()))) !== hash) continue;
+          switching = true;
+          localStorage.setItem(STORE, got.data);
+          projects.rename(name);
+          mark({ rev: got.rev, rehash: true });
+          reload = true;
+        } else {
+          projects.replace(p.id, name, got.data);
+          mark({ rev: got.rev, hash: window.Account.hash(planText(name, got.data)) });
+        }
+      }
+    }
+    return reload;
   }
 
   /* A plan fetched while open is saved in its own words; its fingerprint is taken once it is loaded here. */
   function settleFetched(opened) {
     const store = account.meta();
     const now = projects.current();
+    const info = window.Manage.info(now.info);
+    if (now.shared && (now.shared.rehash || now.shared.hash === window.Account.hash(planText(now.name, opened)))) {
+      const { rehash, ...shared } = now.shared;
+      projects.update(now.id, { shared: { ...shared, hash: window.Account.hash(planText(now.name, JSON.stringify(stored()))) } });
+      return;
+    }
     const entry = store.map[now.id];
-    if (entry && (entry.rehash || entry.hash === window.Account.hash(planText(now.name, opened)))) {
-      entry.hash = window.Account.hash(planText(now.name, JSON.stringify(stored())));
+    if (entry && (entry.rehash || entry.hash === window.Account.hash(planText(now.name, opened, info)))) {
+      entry.hash = window.Account.hash(planText(now.name, JSON.stringify(stored()), info));
       delete entry.rehash;
       account.saveMeta(store);
     }
@@ -7486,6 +7635,7 @@
     $('acc-passkey').hidden = !account.passkeys();
     $('acc-forgot').hidden = joining;
     $('acc-email-row').hidden = !joining;
+    $('acc-invite-row').hidden = !joining;
     $('acc-name-label').textContent = joining ? 'Account name' : 'Account name or email';
     $('acc-recover').hidden = true;
   }
@@ -7500,6 +7650,8 @@
 
   async function renderAccount() {
     $('acc-user').textContent = account.user();
+    $('acc-invite-new').textContent = '';
+    renderPeople();
     accountStatus(syncStatusText(), !!sync.problem);
     const me = await account.request('GET', '/auth/me');
     if (me.status !== 200) { showAccountView(); if (me.status === 0) accountStatus(me.error, true); return; }
@@ -7553,6 +7705,8 @@
     }
     $('acc-pass').value = '';
     $('acc-newpass').value = '';
+    $('acc-invite').value = '';
+    showKeyState(); // signing in changes what the shared AI and the defaults are
     refreshStatus();
     if (res.recovery) {
       $('acc-recovery').textContent = res.recovery;
@@ -7575,6 +7729,47 @@
     return name;
   };
 
+  /* ---------- the owner's list of people ---------- */
+
+  async function renderPeople() {
+    $('acc-people').hidden = account.role() !== 'owner';
+    if ($('acc-people').hidden) return;
+    const got = await account.request('GET', '/admin/members');
+    if (got.status !== 200) return;
+    const when = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+    const item = (text, label, hint, action) => {
+      const li = control('li', {});
+      li.append(control('span', { textContent: text }));
+      if (label) {
+        const b = control('button', { type: 'button', textContent: label, 'aria-label': hint });
+        b.addEventListener('click', () => busyWhile([b], action));
+        li.append(b);
+      }
+      return li;
+    };
+    const change = async (path, body) => {
+      const res = await account.request('POST', path, body);
+      if (res.status !== 200) accountStatus(res.error || 'That did not work.', true);
+      await renderPeople();
+    };
+    $('acc-members').replaceChildren(
+      ...got.members.map((m) => (m.role === 'owner' ? item(`${m.username} (owner)`)
+        : item(`${m.username}${m.note ? `, ${m.note}` : ''}${m.disabled ? ', access removed' : ''}`, m.disabled ? 'Restore' : 'Remove access',
+          `${m.disabled ? 'Restore' : 'Remove'} access for ${m.username}`, () => change('/admin/access', { username: m.username, disabled: !m.disabled })))),
+      ...got.invites.map((v) => item(`Invite not used yet${v.note ? `, ${v.note}` : ''}, until ${when.format(v.expires)}`, 'Cancel',
+        `Cancel the invite ${v.note}`, () => change('/admin/invite/cancel', { id: v.id }))));
+  }
+  $('acc-invite-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    busyWhile([$('acc-invite-go')], async () => {
+      const res = await account.request('POST', '/admin/invite', { note: $('acc-invite-note').value.trim() });
+      if (res.status !== 200) { accountStatus(res.error || 'That did not work.', true); return; }
+      $('acc-invite-note').value = '';
+      $('acc-invite-new').textContent = `Invite code: ${res.code}. Send it to one person; it works once, for two weeks. It is not shown again.`;
+      await renderPeople();
+    });
+  });
+
   $('opt-account').addEventListener('click', openAccount);
   $('account-close').addEventListener('click', () => $('account').close());
   $('acc-tab-in').addEventListener('click', () => setAccountMode('in'));
@@ -7584,7 +7779,7 @@
     const name = enteredName();
     if (!name) return;
     busyWhile([$('acc-passkey'), $('acc-password')], async () => finishSignIn(accountMode === 'new'
-      ? await account.signUpWithPasskey(name, window.Account.deviceName())
+      ? await account.signUpWithPasskey(name, window.Account.deviceName(), $('acc-invite').value)
       : await account.signInWithPasskey(name, window.Account.deviceName())));
   });
   $('acc-form').addEventListener('submit', (e) => {
@@ -7593,7 +7788,7 @@
     if (!name) return;
     if (!$('acc-pass').value) { accountStatus('Enter a password, or use Face ID or Touch ID.', true); $('acc-pass').focus(); return; }
     busyWhile([$('acc-passkey'), $('acc-password')], async () => finishSignIn(accountMode === 'new'
-      ? await account.signUpWithPassword(name, $('acc-pass').value, window.Account.deviceName())
+      ? await account.signUpWithPassword(name, $('acc-pass').value, window.Account.deviceName(), $('acc-invite').value)
       : await account.signInWithPassword(name, $('acc-pass').value, window.Account.deviceName())));
   });
   $('acc-sendcode').addEventListener('click', () => {
@@ -7684,7 +7879,7 @@
       showAccountView();
     });
   });
-  account.onchange(() => { refreshStatus(); if ($('account').open && $('account-code').hidden) showAccountView(); });
+  account.onchange(() => { if (!account.signedIn()) { sync.remote = null; sync.shared = null; } refreshStatus(); if ($('account').open && $('account-code').hidden) showAccountView(); });
   window.addEventListener('online', () => syncNow());
 
 
@@ -7697,7 +7892,7 @@
 
   function renderStart() {
     const { current, items } = projects.list();
-    const gated = ACCOUNTS && !account.signedIn() && !guest;
+    const gated = !account.signedIn() && !guest;
     for (const id of ['start-gate']) $(id).hidden = !gated;
     for (const id of ['start-account', 'start-continue-box', 'start-recent-box']) if (gated) $(id).hidden = true;
     document.querySelector('#start > .actions').hidden = gated;
@@ -7705,13 +7900,13 @@
     const now = items.find((p) => p.id === current);
     const signed = account.signedIn();
     $('start-who').textContent = signed ? `Signed in as ${account.user()}. ${syncStatusText()}` : 'Sign in to keep your plans safe online and open them on other devices.';
-    $('start-account').hidden = !ACCOUNTS;
-    $('start-account-btn').textContent = signed ? 'Account' : 'Sign in or create account';
+    $('start-account').hidden = false;
+    $('start-account-btn').textContent = signed ? 'Account' : 'Sign in';
     $('start-continue-box').hidden = starting;
     $('start-continue').textContent = `Continue “${now.name}”`;
     $('start-new').textContent = starting ? 'Start a plan' : 'New project';
     $('start-new').classList.toggle('primary', starting);
-    $('start-recent-box').hidden = (starting && !SHARED) || items.length < 2;
+    $('start-recent-box').hidden = starting || items.length < 2;
     $('start-recent').replaceChildren(...items.filter((p) => p.id !== current).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 6).map((p) => {
       const row = control('li', {});
       const open = control('button', { type: 'button', textContent: p.name });
@@ -7727,7 +7922,7 @@
     starting = first;
     renderStart();
     if (!$('start').open) $('start').showModal();
-    const gated = ACCOUNTS && !account.signedIn() && !guest;
+    const gated = !account.signedIn() && !guest;
     (gated ? $('gate-in') : first ? $('start-new') : $('start-continue')).focus();
   }
 
@@ -7806,6 +8001,54 @@
     return lastBuilt.mesh;
   }
 
+  /* ---------- carrying on where you left off ---------- */
+  const session = window.Session.create();
+  const RESTORING = 'floorplan.restoring3d';
+  let camera3d = null;      // the last 3D camera, kept after the view is closed
+  let resume3d = null;      // what to put back when 3D next opens
+  let sessionTimer;
+  function keepSession() {
+    clearTimeout(sessionTimer);
+    sessionTimer = undefined;
+    if (switching || !stage.clientWidth) return;
+    const open = $('three').open;
+    if (open && three && $('three-wait').hidden) {
+      const pressedView = $('three').querySelector('[data-view][aria-pressed="true"]');
+      camera3d = { open: true, view: pressedView ? pressedView.dataset.view : 'house', camera: three.pose() };
+    }
+    session.write(projects.current().id, {
+      view: { cx: (stage.clientWidth / 2 - view.x) / view.scale, cy: (stage.clientHeight / 2 - view.y) / view.scale, scale: view.scale },
+      tool, library: !$('library').hidden,
+      three: camera3d && { ...camera3d, open },
+    });
+  }
+  const keepSoon = () => { if (sessionTimer === undefined) sessionTimer = setTimeout(keepSession, 700); };
+  for (const type of ['pointerup', 'wheel', 'keyup']) document.addEventListener(type, keepSoon, { capture: true, passive: true });
+  window.addEventListener('pagehide', keepSession);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepSession(); });
+
+  function restoreSession() {
+    const kept = session.read(projects.current().id);
+    if (!kept) return;
+    if (kept.view) {
+      view.scale = kept.view.scale;
+      view.x = stage.clientWidth / 2 - kept.view.cx * view.scale;
+      view.y = stage.clientHeight / 2 - kept.view.cy * view.scale;
+      draw();
+    }
+    if (kept.tool && document.querySelector(`[data-tool="${CSS.escape(kept.tool)}"]`)) setTool(kept.tool);
+    if (kept.library) showLibrary(true);
+    camera3d = kept.three;
+    resume3d = kept.three;
+    // if putting 3D back is what crashed the page last time, leave it closed
+    let failed = false;
+    try { failed = !!sessionStorage.getItem(RESTORING); sessionStorage.removeItem(RESTORING); } catch { failed = true; }
+    if (kept.three && kept.three.open && !failed && !$('start').open) {
+      try { sessionStorage.setItem(RESTORING, '1'); } catch { return; }
+      $('three-open').click();
+    }
+  }
+
   $('preview-3d').addEventListener('click', () => {
     if ($('three-show')) localStorage.setItem(SHOW_KEY, 'all');
     $('three-open').click();
@@ -7840,7 +8083,13 @@
       put3d();
       if (!state.person) standAtStart();
       showView('house'); // needs the model, to know how big the house is; also the view to step back to
-      if (state.person && !preview) showView('eye');
+      if (resume3d && resume3d.camera && !preview) {
+        // back to the view and camera it was closed with
+        showView(resume3d.view);
+        three.setPose(resume3d.camera);
+      } else if (state.person && !preview) showView('eye');
+      resume3d = null;
+      setTimeout(() => { try { sessionStorage.removeItem(RESTORING); } catch { /* nothing to clear */ } }, 2500);
       doorsLabel();
       $('three-wait').hidden = true;
       $('three-wait').textContent = 'Building the 3D view…';
@@ -8016,7 +8265,8 @@
   }
   $('three-in').addEventListener('click', () => three.zoom(0.8));
   $('three-out').addEventListener('click', () => three.zoom(1.25));
-  $('three-close').addEventListener('click', () => $('three').close());
+  $('three-close').addEventListener('click', () => { keepSession(); $('three').close(); });
+  $('three').addEventListener('close', () => { resume3d = camera3d; keepSoon(); });
   /* The browser can throw the 3D drawing away when its graphics crash, leaving a blank page. The view is then
      rebuilt on a fresh canvas without the costly effects; if that goes too, only restarting the browser helps. */
   const CRASHED = 'The browser’s 3D graphics crashed. Your plan is saved: close the browser completely, open it again, and try 3D once more.';
@@ -8483,11 +8733,17 @@
   settleFetched(opened);
   remind();
   refreshStatus();
+  // what the sync had to say before it reloaded the page
+  try {
+    const note = sessionStorage.getItem(NOTE);
+    if (note) { sessionStorage.removeItem(NOTE); say(note); }
+  } catch { /* nothing to show */ }
   syncNow();
   window.addEventListener('focus', () => syncNow()); // picks up what was done on another device
-  if (ACCOUNTS && account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
+  if (account.signedIn()) account.request('GET', '/auth/me').then((me) => { sync.mail = !!(me.email && me.email.address); });
   // ask the browser not to clear this site when it needs space
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if (!firstVisit) restoreSession();
   if (firstVisit) openStart(true); // a plan that was open before the page reloaded simply stays open
   if (firstVisit) {
     // the plan is gone but copies of it are still here: offer them

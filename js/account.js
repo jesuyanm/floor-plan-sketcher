@@ -41,6 +41,12 @@
     for (const item of local) {
       const known = meta[item.id];
       const there = known && held.get(known.remote);
+      // brought back after being deleted: it carries on as the same plan online
+      if (known && known.revive) {
+        taken.add(known.remote);
+        actions.push({ do: 'push', local: item.id, remote: known.remote, base: there ? there.rev : 0 });
+        continue;
+      }
       if (!known || !there || there.deleted && item.hash !== known.hash) {
         if (!item.empty) actions.push({ do: 'push', local: item.id, remote: newId(), base: 0 });
         continue;
@@ -70,6 +76,18 @@
     return actions;
   }
 
+  /* A plan someone else shares with this account. `held` is what this device last agreed with them
+     ({ rev, hash, role }), `remote` what they hold now, or undefined once it is no longer shared. */
+  function decideShared(item, held, remote) {
+    if (!remote) return item.hash === held.hash ? 'remove' : 'keep';
+    const edited = item.hash !== held.hash;
+    // changes made while only allowed to look are never sent, even if editing is allowed later
+    if (edited && held.role !== 'edit' && remote.role === 'edit') return 'conflict';
+    if (remote.rev === held.rev) return edited && remote.role === 'edit' ? 'push' : 'none';
+    if (!edited) return 'pull';
+    return 'conflict';
+  }
+
   /* ---------- talking to the server ---------- */
 
   function create({ storage = root.localStorage, fetcher = (...a) => root.fetch(...a), server = SERVER } = {}) {
@@ -81,6 +99,7 @@
       server,
       onchange: (fn) => listeners.push(fn),
       user: () => (session ? session.username : null),
+      role: () => (session ? session.role || 'tester' : null),
       signedIn: () => !!session,
       passkeys: () => !!(root.PublicKeyCredential && navigator.credentials),
       meta() {
@@ -142,22 +161,22 @@
 
     /* These return { ok, message, recovery }. Face ID being cancelled is not an error to shout about. */
     const kept = (res, extra = {}) => {
-      if (res.status === 200 && res.token) { api.set({ token: res.token, username: res.username }); return { ok: true, recovery: res.recovery, ...extra }; }
+      if (res.status === 200 && res.token) { api.set({ token: res.token, username: res.username, role: res.role }); return { ok: true, recovery: res.recovery, ...extra }; }
       return { ok: false, message: res.error || 'That did not work.' };
     };
     const cancelled = (error) => ({ ok: false, message: error && error.name === 'NotAllowedError'
       ? 'Cancelled, or Face ID did not match. Try again.' : (error && error.message) || 'That did not work.' });
 
-    api.signUpWithPasskey = async (username, device) => {
+    api.signUpWithPasskey = async (username, device, invite) => {
       try {
-        const options = await api.request('POST', '/auth/register/options', { username });
+        const options = await api.request('POST', '/auth/register/options', { username, invite });
         if (options.status !== 200) return { ok: false, message: options.error };
         const made = await api.makePasskey(options);
-        return kept(await api.request('POST', '/auth/register/passkey', { username, challengeId: options.challengeId, credential: made, device }));
+        return kept(await api.request('POST', '/auth/register/passkey', { username, challengeId: options.challengeId, credential: made, device, invite }));
       } catch (error) { return cancelled(error); }
     };
-    api.signUpWithPassword = async (username, password, device) =>
-      kept(await api.request('POST', '/auth/register/password', { username, password, device }));
+    api.signUpWithPassword = async (username, password, device, invite) =>
+      kept(await api.request('POST', '/auth/register/password', { username, password, device, invite }));
     api.signInWithPasskey = async (username, device) => {
       try {
         const options = await api.request('POST', '/auth/login/options', { username });
@@ -199,7 +218,7 @@
     return 'This device';
   }
 
-  const Account = { create, decide, hash, newId, deviceName, b64u };
+  const Account = { create, decide, decideShared, hash, newId, deviceName, b64u };
   if (typeof module !== 'undefined' && module.exports) module.exports = Account;
   else root.Account = Account;
 })(this);

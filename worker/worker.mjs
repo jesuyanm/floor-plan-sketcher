@@ -125,23 +125,13 @@ async function accounts(request, env, path, visitor, headers) {
   return new Response(answer.body, { status: answer.status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 }
 
-/* While the app is being tested there is one set of projects for everyone: no sign-in, and anyone who opens
-   the app can see, change and delete them. It lives in one storage object whose name no account can take. */
-async function shared(request, env, path, visitor, headers) {
-  const reply = (status, body) => Response.json(body, { status, headers: { ...headers, 'Cache-Control': 'no-store' } });
-  const allowed = (path === '/shared/plans' && request.method === 'GET') || (path === '/shared/plan' && ['GET', 'PUT', 'DELETE'].includes(request.method));
-  if (!allowed) return reply(404, { error: 'Not found.' });
-  if (!(await env.SYNC_LIMITER.limit({ key: visitor })).success) return reply(429, { error: 'Too many saves at once. Wait a minute.' });
-  let body;
-  if (request.method === 'PUT') {
-    body = await request.text();
-    if (body.length > MAX_ACCOUNT_BODY) return reply(413, { error: 'This plan is too big to save online.' });
-  }
-  const url = new URL(request.url);
-  const answer = await env.ACCOUNT.get(env.ACCOUNT.idFromName('shared/projects')).fetch(new Request(`https://account${path}${url.search}`, {
-    method: request.method, headers: { 'content-type': 'application/json' }, body,
-  }));
-  return new Response(answer.body, { status: answer.status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+/* The shared AI is for signed-in members: the account named in the token says whether the token is good. */
+async function member(request, env) {
+  const header = request.headers.get('Authorization') || '';
+  const name = (header.match(/^Bearer ([a-z0-9_-]{3,32})~[A-Za-z0-9_-]{20,64}$/) || [])[1];
+  if (!name) return false;
+  const answer = await env.ACCOUNT.get(env.ACCOUNT.idFromName(name)).fetch(new Request('https://account/auth/check', { headers: { Authorization: header } }));
+  return answer.status === 200;
 }
 
 export default {
@@ -160,13 +150,16 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const path = new URL(request.url).pathname;
     const visitor = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (path.startsWith('/shared/')) return shared(request, env, path, visitor, headers);
-    if (path.startsWith('/auth/') || path.startsWith('/sync/')) return accounts(request, env, path, visitor, headers);
+    // the space everyone shared while testing is closed
+    if (path.startsWith('/shared/')) return reply(410, { error: 'Shared saving has ended. Sign in to save online.' });
+    if (path.startsWith('/auth/') || path.startsWith('/sync/') || path.startsWith('/admin/')) return accounts(request, env, path, visitor, headers);
     if (request.method !== 'POST') return reply(405, { error: 'Not allowed.' });
 
     if (!(await env.LIMITER.limit({ key: visitor })).success) {
       return reply(429, { error: 'Too many questions. Wait a minute.' });
     }
+
+    if (!(await member(request, env))) return reply(401, { error: 'Sign in to use the shared AI, or save your own key.' });
 
     let input;
     try {

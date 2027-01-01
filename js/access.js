@@ -1,24 +1,20 @@
-/* Who this device is treated as, and what starts switched on for them. Nothing here is security:
-   the site is public and cannot tell who is using it, so no level unlocks anything another lacks.
-   It only chooses defaults. Real owner, tester and subscriber roles must be decided by the server. */
+/* Who is signed in here, and what starts switched on for them. Only defaults come from this: what anyone may
+   actually reach is decided by the server, which checks the account on every request. */
 (function (root) {
   'use strict';
-  const STORE = 'floorplan.testing';
+  const SESSION = 'floorplan.account.v1';
   const LEVELS = {
-    public: { ai: false },
-    testing: { ai: true }, // the owner's own devices: open the app once with ?testing=on
+    visitor: { ai: false },
+    tester: { ai: false },
+    owner: { ai: true },
   };
 
-  try {
-    const asked = new URLSearchParams(root.location.search).get('testing');
-    if (asked === 'on') root.localStorage.setItem(STORE, '1');
-    if (asked === 'off') root.localStorage.removeItem(STORE);
-  } catch { /* no address or no storage: an ordinary visitor */ }
-
-  const level = () => { try { return root.localStorage.getItem(STORE) ? 'testing' : 'public'; } catch { return 'public'; } };
+  const session = () => { try { return JSON.parse(root.localStorage.getItem(SESSION)) || null; } catch { return null; } };
+  const level = () => { const s = session(); return s && s.token ? (s.role === 'owner' ? 'owner' : 'tester') : 'visitor'; };
+  const token = () => { const s = session(); return (s && s.token) || ''; };
   const defaultFor = (feature) => !!LEVELS[level()][feature];
 
-  const api = { level, defaultFor };
+  const api = { level, token, defaultFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Access = api;
 })(this);

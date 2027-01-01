@@ -8,9 +8,12 @@ const png = (w, h) => {
   b.write('\x89PNG\r\n\x1a\n', 'latin1'); b.writeUInt32BE(13, 8); b.write('IHDR', 12); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20);
   return `data:image/png;base64,${b.toString('base64')}`;
 };
-const env = { ALLOWED_ORIGIN: 'https://site.test', LIMITER: { limit: async () => ({ success: true }) } };
+const env = {
+  ALLOWED_ORIGIN: 'https://site.test', LIMITER: { limit: async () => ({ success: true }) },
+  ACCOUNT: { idFromName: (n) => n, get: () => ({ fetch: async () => new Response('{}') }) }, // a signed-in member
+};
 const ask = (image) => worker.fetch(new Request('https://relay.test/', {
-  method: 'POST', headers: { Origin: 'https://site.test' }, body: JSON.stringify({ image, width: 1, height: 1, options: ['door'] }),
+  method: 'POST', headers: { Origin: 'https://site.test', Authorization: 'Bearer friend~aaaaaaaaaaaaaaaaaaaaaaaa' }, body: JSON.stringify({ image, width: 1, height: 1, options: ['door'] }),
 }), env);
 
 test('the size of a picture is read from its head', () => {

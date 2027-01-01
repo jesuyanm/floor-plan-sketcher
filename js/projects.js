@@ -13,6 +13,14 @@
   }
   const write = (storage, list) => storage.setItem(LIST, JSON.stringify(list));
 
+  let made = 0;
+  function freshId(list) {
+    const taken = new Set([...list.items, ...(list.trash || [])].map((p) => p.id));
+    let id;
+    do { id = `p${Date.now().toString(36)}${(made++).toString(36)}`; } while (taken.has(id));
+    return id;
+  }
+
   function create(storage = root.localStorage) {
     const api = {
       list: () => read(storage),
@@ -20,10 +28,26 @@
         const list = read(storage);
         return list.items.find((p) => p.id === list.current);
       },
-      rename(name) {
+      find: (id) => read(storage).items.find((p) => p.id === id),
+      /* The open project unless another id is given. The id never changes, so sync and history follow the name. */
+      rename(name, id) {
         const list = read(storage);
-        list.items.find((p) => p.id === list.current).name = name.trim().slice(0, 40) || 'My plan';
+        const item = list.items.find((p) => p.id === (id || list.current));
+        if (!item) return false;
+        item.name = name.trim().slice(0, 40) || (id ? item.name : 'My plan');
         write(storage, list);
+        return true;
+      },
+      /* Change the notes kept beside a project (description, folder, archived, who shares it). */
+      update(id, patch) {
+        const list = read(storage);
+        const item = list.items.find((p) => p.id === id);
+        if (!item) return false;
+        for (const [key, value] of Object.entries(patch)) {
+          if (value === null || value === undefined) delete item[key]; else item[key] = value;
+        }
+        write(storage, list);
+        return true;
       },
       /* Put the open plan away and bring out another. `id` null starts a new one
          holding `fresh`. Throws, changing nothing, if there is no room to save. */
@@ -33,7 +57,7 @@
         let arriving = list.items.find((p) => p.id === id);
         if (arriving === leaving) return;
         if (!arriving) {
-          arriving = { id: `p${Date.now().toString(36)}`, name: name.trim().slice(0, 40) || 'New plan', data: fresh };
+          arriving = { id: freshId(list), name: name.trim().slice(0, 40) || 'New plan', data: fresh };
           list.items.push(arriving);
         }
         leaving.data = storage.getItem(STORE);
@@ -45,10 +69,10 @@
         write(storage, list);
       },
       /* Keep another project without opening it. Throws if there is no room. */
-      add(name, data) {
+      add(name, data, extra = {}) {
         const list = read(storage);
-        const id = `p${Date.now().toString(36)}${list.items.length}`;
-        list.items.push({ id, name: name.trim().slice(0, 40) || 'Restored plan', data, updated: Date.now() });
+        const id = freshId(list);
+        list.items.push({ ...extra, id, name: name.trim().slice(0, 40) || 'Restored plan', data, updated: Date.now() });
         write(storage, list);
         return id;
       },
@@ -75,7 +99,8 @@
         const others = list.items.filter((p) => p.id !== id).sort((a, b) => (b.updated || 0) - (a.updated || 0));
         if (!others.length) {
           storage.removeItem(STORE);
-          list.items = [{ id: 'p1', name: 'My plan', updated: Date.now() }]; list.current = 'p1';
+          const blank = freshId(list); // never the id of the one just deleted
+          list.items = [{ id: blank, name: 'My plan', updated: Date.now() }]; list.current = blank;
           write(storage, list);
           return 'reset';
         }
@@ -85,6 +110,36 @@
         list.current = next.id;
         write(storage, list);
         return 'switched';
+      },
+      /* Like remove, but what is deleted can be brought back for a month. */
+      trash(id, extra = {}) {
+        const before = read(storage);
+        const item = before.items.find((p) => p.id === id);
+        if (!item) return '';
+        const kept = { ...item, ...extra, data: id === before.current ? storage.getItem(STORE) : item.data, trashed: Date.now() };
+        // written first: if there is no room, nothing has been deleted
+        write(storage, { ...before, trash: [kept, ...(before.trash || [])] });
+        return api.remove(id);
+      },
+      trashed: () => read(storage).trash || [],
+      untrash(id) {
+        const list = read(storage);
+        const item = (list.trash || []).find((p) => p.id === id);
+        if (!item) return null;
+        const { trashed, ...back } = item;
+        list.trash = list.trash.filter((p) => p !== item);
+        list.items.push(back);
+        write(storage, list);
+        return back;
+      },
+      /* Gone for good: one project, or all that have been deleted longer than `days`. */
+      purge(id, days = 30) {
+        const list = read(storage);
+        const gone = (list.trash || []).filter((p) => (id ? p.id === id : Date.now() - p.trashed > days * 86400000));
+        if (!gone.length) return [];
+        list.trash = list.trash.filter((p) => !gone.includes(p));
+        write(storage, list);
+        return gone;
       },
       /* Empty a project that is not open, keeping its name. */
       clear(id) {

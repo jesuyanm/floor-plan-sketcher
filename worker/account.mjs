@@ -9,6 +9,11 @@ const MAX_PLANS = 100;
 const MAX_PLAN = 8_000_000;
 const CHUNK = 500_000;
 const MAX_SESSIONS = 20;
+const TRASH_DAYS = 30;        // a deleted plan can be brought back for this long
+const MAX_VERSIONS = 20;      // earlier copies kept online for each plan
+const VERSION_GAP = 15 * 60000;
+const MAX_SHARES = 20;        // people one plan can be shared with
+const MAX_SHARED_WITH_ME = 200;
 
 export const NAME = /^[a-z0-9_-]{3,32}$/;
 
@@ -52,7 +57,12 @@ export const EMAIL = /^[^\s@]{1,64}@[^\s@.]+(\.[^\s@.]+)+$/;
 const MAX_EMAIL = 120;
 const addressKey = async (address) => `email:${b64u.enc(await sha256(address))}`;
 
-/* Which account holds each verified address. One object for the whole site. */
+/* Two objects of this kind: one for the whole site's verified addresses ('all'), and one that says who may
+   use the app at all ('members'). There is no public registration: an account is made only with the owner's
+   set-up code (a server secret, usable while there is no owner) or an invite the owner issued. */
+const INVITE_DAYS = 14;
+const codeHash = async (code) => b64u.enc(await sha256(cleanCode(code)));
+
 /* Changing RESET_EPOCH in wrangler.toml wipes every account, plan and address: each object
    empties itself the next time it is used, so everyone starts fresh. */
 async function startFresh(storage, env) {
@@ -67,7 +77,9 @@ export class Directory {
 
   async fetch(request) {
     await startFresh(this.storage, this.env);
-    const { op, address, username } = await request.json();
+    const body = await request.json();
+    const { op, address, username } = body;
+    if (op.startsWith('member:')) return Response.json(await this.members(op.slice(7), body));
     const key = await addressKey(address);
     const held = await this.storage.get(key);
     if (op === 'find') return Response.json({ username: held || null });
@@ -78,6 +90,44 @@ export class Directory {
     }
     if (op === 'release' && held === username) await this.storage.delete(key);
     return Response.json({ ok: true });
+  }
+
+  async members(op, { code, username, note, id, disabled }) {
+    const all = async (prefix) => [...(await this.storage.list({ prefix }))];
+    const now = Date.now();
+    if (op === 'check' || op === 'redeem') {
+      const hash = await codeHash(code);
+      const owner = (await all('member:')).find(([, m]) => m.role === 'owner');
+      const setUp = !owner && this.env && this.env.OWNER_CODE && hash === await codeHash(this.env.OWNER_CODE);
+      const invite = setUp ? null : await this.storage.get(`invite:${hash}`);
+      if (!setUp && (!invite || invite.expires < now)) return { ok: false };
+      const role = setUp ? 'owner' : 'tester';
+      if (op === 'redeem') {
+        if (invite) await this.storage.delete(`invite:${hash}`);
+        await this.storage.put(`member:${username}`, { username, role, joined: now, disabled: false, note: invite ? invite.note : '' });
+      }
+      return { ok: true, role };
+    }
+    if (op === 'invite') {
+      const fresh = recoveryCode(), hash = await codeHash(fresh), expires = now + INVITE_DAYS * DAY;
+      await this.storage.put(`invite:${hash}`, { id: b64u.enc(random(6)), note: String(note || '').slice(0, 40), created: now, expires });
+      return { code: fresh, expires };
+    }
+    if (op === 'cancel') {
+      for (const [key, v] of await all('invite:')) if (v.id === id) await this.storage.delete(key);
+      return {};
+    }
+    if (op === 'list') {
+      return {
+        members: (await all('member:')).map(([, m]) => m).sort((a, b) => a.joined - b.joined),
+        invites: (await all('invite:')).map(([, v]) => v).filter((v) => v.expires >= now),
+      };
+    }
+    const member = await this.storage.get(`member:${username}`);
+    if (op === 'forget') { await this.storage.delete(`member:${username}`); return {}; }
+    if (op !== 'access' || !member || member.role === 'owner') return { ok: false };
+    await this.storage.put(`member:${username}`, { ...member, disabled: !!disabled });
+    return { ok: true };
   }
 }
 
@@ -151,7 +201,9 @@ export class Account {
       const body = ['POST', 'PUT'].includes(request.method) ? await request.json().catch(() => ({})) : {};
       if (typeof body.username === 'string') body.username = body.username.toLowerCase();
       if ('username' in body && !NAME.test(body.username)) refuse(400, 'Use 3 to 32 letters, numbers, dashes or underscores for the name.');
-      const result = open ? await this.shared(op, body, url) : await this.route(op, body, url, request.headers.get('Authorization') || '');
+      // reachable only from other objects in this Worker: the public router forwards /auth/, /sync/ and /admin/
+      if (url.pathname.startsWith('/internal/')) return Response.json(await this.internal(url.pathname, body));
+      const result = open ? await this.shared(op, url) : await this.route(op, body, url, request.headers.get('Authorization') || '');
       return Response.json(result ?? {});
     } catch (error) {
       if (error instanceof Refused) return Response.json({ error: error.message, ...(error.extra || {}) }, { status: error.status });
@@ -159,13 +211,12 @@ export class Account {
     }
   }
 
-  /* No sign-in. A deleted project's drawing is kept, so one removed by mistake can be brought back. */
-  async shared(op, body, url) {
+  /* The projects saved while the app was shared with everyone. Closed to the outside; kept, and read only so
+     that the owner's account can take a copy of them. */
+  async shared(op, url) {
     switch (op) {
       case 'GET /shared/plans': return this.plans();
       case 'GET /shared/plan': return this.plan(url.searchParams.get('id'));
-      case 'PUT /shared/plan': return this.putPlan(body);
-      case 'DELETE /shared/plan': return this.deletePlan(url.searchParams.get('id'), Number(url.searchParams.get('base')) || 0, true);
       default: return refuse(404, 'Not found.');
     }
   }
@@ -186,6 +237,12 @@ export class Account {
     const session = await this.signedIn(header);
     switch (op) {
       case 'GET /auth/me': return this.me(session);
+      case 'GET /auth/check': { const user = await this.mustHave(); return { username: user.username, role: user.role }; }
+      case 'POST /admin/invite': await this.mustOwn(); return this.memberOp('invite', body);
+      case 'POST /admin/invite/cancel': await this.mustOwn(); return this.memberOp('cancel', body);
+      case 'GET /admin/members': await this.mustOwn(); return this.memberOp('list', {});
+      case 'POST /admin/access': return this.access(body);
+      case 'POST /admin/adopt-shared': return this.adoptShared();
       case 'POST /auth/logout': await this.storage.delete(`sess:${session.key}`); return {};
       case 'POST /auth/sessions/revoke': return this.revoke(body, session);
       case 'POST /auth/passkey/options': return this.passkeyOptions();
@@ -200,7 +257,15 @@ export class Account {
       case 'GET /sync/plans': return this.plans();
       case 'GET /sync/plan': return this.plan(url.searchParams.get('id'));
       case 'PUT /sync/plan': return this.putPlan(body);
-      case 'DELETE /sync/plan': return this.deletePlan(url.searchParams.get('id'), Number(url.searchParams.get('base')) || 0);
+      case 'DELETE /sync/plan': return this.deletePlan(url.searchParams.get('id'), Number(url.searchParams.get('base')) || 0, url.searchParams.get('forever') === '1');
+      case 'POST /sync/restore': return this.restorePlan(body.id);
+      case 'GET /sync/versions': return this.versions(url.searchParams.get('id'));
+      case 'GET /sync/version': return this.version(url.searchParams.get('id'), Number(url.searchParams.get('rev')));
+      case 'POST /sync/share': return this.share(body);
+      case 'GET /sync/shared': return this.sharedWithMe();
+      case 'GET /sync/shared/plan': return this.asGuest('get', { owner: url.searchParams.get('owner'), id: url.searchParams.get('id') });
+      case 'PUT /sync/shared/plan': return this.asGuest('put', body);
+      case 'POST /sync/shared/leave': return this.asGuest('leave', body);
       default: return refuse(404, 'Not found.');
     }
   }
@@ -232,7 +297,67 @@ export class Account {
     return held.challenge;
   }
 
+  /* ---------- who may ---------- */
+
+  mayUse(user) { return !!(user && user.role && !user.disabled); }
+
+  async mustOwn() {
+    const user = await this.mustHave();
+    if (user.role !== 'owner') refuse(403, 'Only the owner can do that.');
+    return user;
+  }
+
+  async memberOp(op, body) {
+    if (!this.env.DIRECTORY) refuse(503, 'Invites are not set up.');
+    const res = await this.env.DIRECTORY.get(this.env.DIRECTORY.idFromName('members')).fetch(new Request('https://directory/', {
+      method: 'POST', body: JSON.stringify({ ...body, op: `member:${op}` }),
+    }));
+    return res.json();
+  }
+
+  object(name) { return this.env.ACCOUNT.get(this.env.ACCOUNT.idFromName(name)); }
+
+  async access({ username, disabled }) {
+    await this.mustOwn();
+    const done = await this.memberOp('access', { username, disabled });
+    if (!done.ok) refuse(400, 'That account cannot be changed.');
+    await this.object(username).fetch(new Request('https://account/internal/access', { method: 'POST', body: JSON.stringify({ disabled: !!disabled }) }));
+    return {};
+  }
+
+  /* Removing access signs every device out; the account's plans are kept. */
+  async setAccess({ disabled }) {
+    const user = await this.user();
+    if (!user || user.role === 'owner') return {};
+    user.disabled = !!disabled;
+    await this.storage.put('user', user);
+    if (disabled) for (const [key] of await this.storage.list({ prefix: 'sess:' })) await this.storage.delete(key);
+    return {};
+  }
+
+  /* Copies what was saved in the shared space into the owner's account, under the same ids and revisions, so a
+     device that already holds a copy carries on with it instead of making another. */
+  async adoptShared() {
+    await this.mustOwn();
+    const from = this.object('shared/projects');
+    const read = async (path) => (await from.fetch(new Request(`https://account${path}`))).json();
+    const skip = new Set(String(this.env.ADOPT_SKIP || '').split(','));
+    let copied = 0;
+    for (const p of (await read('/shared/plans')).plans || []) {
+      if (p.deleted || skip.has(p.id) || (await this.storage.get(`plan:${p.id}`))) continue;
+      const got = await read(`/shared/plan?id=${encodeURIComponent(p.id)}`);
+      if (typeof got.data !== 'string' || !got.data) continue;
+      const pieces = [];
+      for (let at = 0; at < got.data.length; at += CHUNK) pieces.push(got.data.slice(at, at + CHUNK));
+      for (let i = 0; i < pieces.length; i++) await this.storage.put(`data:${p.id}:${i}`, pieces[i]);
+      await this.storage.put(`plan:${p.id}`, { id: p.id, name: got.name, rev: got.rev, updated: got.updated, size: got.data.length, chunks: pieces.length, deleted: false });
+      copied += 1;
+    }
+    return { copied };
+  }
+
   async startSession(device) {
+    if (!this.mayUse(await this.user())) refuse(403, 'This account does not have access.');
     const now = Date.now();
     const sessions = [...(await this.storage.list({ prefix: 'sess:' }))];
     sessions.sort((a, b) => a[1].last - b[1].last);
@@ -257,13 +382,15 @@ export class Account {
       if (held) await this.storage.delete(`sess:${key}`);
       refuse(401, 'Sign in again.');
     }
+    if (!this.mayUse(await this.user())) refuse(401, 'This account does not have access.');
     // stays valid for 30 days after the last visit
     if (now - held.last > 3600000) await this.storage.put(`sess:${key}`, { ...held, last: now, expires: now + SESSION_DAYS * DAY });
     return { key, id: held.id };
   }
 
   async granted(username, device, extra = {}) {
-    return { token: await this.startSession(device), username, ...extra };
+    const token = await this.startSession(device);
+    return { token, username, role: (await this.user()).role, ...extra };
   }
 
   /* ---------- creating an account ---------- */
@@ -272,8 +399,21 @@ export class Account {
     if (await this.user()) refuse(409, 'That name is taken. Try another.');
   }
 
-  async registerOptions({ username }) {
+  async mustBeInvited(invite) {
+    if (!(await this.memberOp('check', { code: invite })).ok) refuse(403, 'You need an invite to make an account. That code is not valid or has expired.');
+  }
+
+  /* Uses the invite up; the name must still be free once it has. */
+  async redeem(invite, username) {
+    const got = await this.memberOp('redeem', { code: invite, username });
+    if (!got.ok) refuse(403, 'You need an invite to make an account. That code is not valid or has expired.');
     await this.mustBeFree();
+    return got.role;
+  }
+
+  async registerOptions({ username, invite }) {
+    await this.mustBeFree();
+    await this.mustBeInvited(invite);
     const { id, challenge } = await this.challenge('register');
     return { challengeId: id, challenge, rp: { id: this.rpId, name: 'Floor Plan Sketcher' }, user: { id: b64u.enc(await sha256(`user:${username}`)), name: username } };
   }
@@ -287,10 +427,11 @@ export class Account {
     return { id, key: publicKey, counter: 0 };
   }
 
-  async registerPasskey({ username, challengeId, credential, device }) {
+  async registerPasskey({ username, challengeId, credential, device, invite }) {
     await this.mustBeFree();
     const passkey = await this.checkNewPasskey(credential, await this.spend(challengeId, 'register'));
-    await this.storage.put('user', { username, created: Date.now(), pw: null, recovery: null, passkeys: [{ ...passkey, name: String(device || 'Passkey').slice(0, 40), created: Date.now() }], failures: { count: 0, until: 0 } });
+    const role = await this.redeem(invite, username);
+    await this.storage.put('user', { role, username, created: Date.now(), pw: null, recovery: null, passkeys: [{ ...passkey, name: String(device || 'Passkey').slice(0, 40), created: Date.now() }], failures: { count: 0, until: 0 } });
     return this.granted(username, device);
   }
 
@@ -305,13 +446,14 @@ export class Account {
     return { salt: b64u.enc(salt), hash: b64u.enc(await stretch(password, salt)) };
   }
 
-  async registerPassword({ username, password, device }) {
+  async registerPassword({ username, password, device, invite }) {
     const problem = this.passwordProblem(password);
     if (problem) refuse(400, problem);
     await this.mustBeFree();
+    const role = await this.redeem(invite, username);
     const recovery = recoveryCode();
     await this.storage.put('user', {
-      username, created: Date.now(), pw: await this.makePassword(password),
+      role, username, created: Date.now(), pw: await this.makePassword(password),
       recovery: b64u.enc(await sha256(cleanCode(recovery))), passkeys: [], failures: { count: 0, until: 0 },
     });
     return this.granted(username, device, { recovery });
@@ -394,7 +536,7 @@ export class Account {
       id: v.id, device: v.device, created: v.created, last: v.last, current: key === `sess:${session.key}`,
     })).sort((a, b) => b.last - a.last);
     return {
-      username: user.username, hasPassword: !!user.pw, created: user.created,
+      username: user.username, role: user.role, hasPassword: !!user.pw, created: user.created,
       email: user.email ? { address: user.email, verified: true } : null,
       pendingEmail: user.pending ? user.pending.address : null,
       passkeys: user.passkeys.map((p) => ({ id: p.id, name: p.name, created: p.created })), sessions,
@@ -453,6 +595,8 @@ export class Account {
     const user = await this.mustHave();
     if (confirm !== user.username) refuse(400, 'Type your account name to confirm.');
     if (user.email) await this.directory('release', user.email, user.username);
+    await this.memberOp('forget', { username: user.username });
+    for (const meta of await this.records()) await this.unshareAll(meta);
     await this.storage.deleteAll();
     return {};
   }
@@ -587,56 +731,242 @@ export class Account {
 
   planKey = (id) => (/^[A-Za-z0-9_-]{6,40}$/.test(String(id)) ? String(id) : refuse(400, 'Bad plan id.'));
 
-  async plans() {
-    const all = await this.storage.list({ prefix: 'plan:' });
-    return { plans: [...all.values()].map(({ id, name, rev, updated, size, deleted }) => ({ id, name, rev, updated, size, deleted: !!deleted })) };
+  /* Every plan record, letting go of the drawings of those deleted too long ago. */
+  async records() {
+    const all = [...(await this.storage.list({ prefix: 'plan:' })).values()];
+    for (const meta of all) {
+      if (meta.deleted && (meta.chunks || (meta.versions || []).length) && Date.now() - meta.updated > TRASH_DAYS * DAY) await this.purge(meta);
+    }
+    return all;
   }
 
-  async chunks(id, meta) {
-    const keys = Array.from({ length: meta.chunks }, (_, i) => `data:${id}:${i}`);
+  async dropChunks(prefix, from, to) {
+    for (let i = from; i < to; i++) await this.storage.delete(`${prefix}:${i}`);
+  }
+
+  /* The drawing and its earlier copies go for good; a marker stays so other devices learn it was deleted. */
+  async purge(meta) {
+    await this.dropChunks(`data:${meta.id}`, 0, meta.chunks);
+    for (const v of meta.versions || []) await this.dropChunks(`ver:${meta.id}:${v.rev}`, 0, v.chunks);
+    await this.unshareAll(meta);
+    Object.assign(meta, { size: 0, chunks: 0, versions: [], shares: {}, info: null });
+    await this.storage.put(`plan:${meta.id}`, meta);
+  }
+
+  async plans() {
+    return {
+      plans: (await this.records()).map((p) => ({
+        id: p.id, name: p.name, rev: p.rev, updated: p.updated, size: p.size, deleted: !!p.deleted, info: p.info || null,
+        recoverable: !!p.deleted && p.chunks > 0,
+        shares: Object.entries(p.shares || {}).map(([username, s]) => ({ username, role: s.role })),
+      })),
+    };
+  }
+
+  async chunks(prefix, count) {
+    const keys = Array.from({ length: count }, (_, i) => `${prefix}:${i}`);
     const found = await this.storage.get(keys);
     return keys.map((k) => found.get(k) || '').join('');
   }
 
-  async plan(rawId) {
+  async record(rawId) {
     const id = this.planKey(rawId);
-    const meta = await this.storage.get(`plan:${id}`);
-    if (!meta) refuse(404, 'No such plan.');
-    return { ...meta, data: meta.deleted ? '' : await this.chunks(id, meta) };
+    return (await this.storage.get(`plan:${id}`)) || refuse(404, 'No such plan.');
   }
 
-  async putPlan({ id: rawId, name, base, data }) {
+  async plan(rawId) {
+    const meta = await this.record(rawId);
+    const { id, name, rev, updated, size, deleted, info } = meta;
+    return { id, name, rev, updated, size, deleted: !!deleted, info: info || null, data: deleted ? '' : await this.chunks(`data:${id}`, meta.chunks) };
+  }
+
+  /* The few words kept beside a plan; nothing else is accepted. */
+  cleanInfo(info) {
+    if (!info || typeof info !== 'object') return null;
+    const out = {};
+    if (typeof info.about === 'string' && info.about.trim()) out.about = info.about.slice(0, 300);
+    if (typeof info.folder === 'string' && info.folder.trim()) out.folder = info.folder.slice(0, 40);
+    if (typeof info.family === 'string' && /^[A-Za-z0-9_-]{2,40}$/.test(info.family)) out.family = info.family;
+    if (info.archived === true) out.archived = true;
+    return Object.keys(out).length ? out : null;
+  }
+
+  async room() {
+    if ((await this.records()).filter((p) => !p.deleted).length >= MAX_PLANS) refuse(400, `Accounts hold up to ${MAX_PLANS} plans.`);
+  }
+
+  async putPlan({ id: rawId, name, base, data, info }) {
     const id = this.planKey(rawId);
     if (typeof data !== 'string' || data[0] !== '{' || data.length > MAX_PLAN) refuse(413, 'This plan is too big to sync.');
     const meta = await this.storage.get(`plan:${id}`);
     if (meta && meta.rev !== (Number(base) || 0)) {
       const error = new Refused(409, 'This plan changed on another device.');
-      error.extra = { rev: meta.rev, name: meta.name, deleted: !!meta.deleted, data: meta.deleted ? '' : await this.chunks(id, meta) };
+      error.extra = { rev: meta.rev, name: meta.name, deleted: !!meta.deleted, data: meta.deleted ? '' : await this.chunks(`data:${id}`, meta.chunks) };
       throw error;
     }
-    if (!meta && [...(await this.storage.list({ prefix: 'plan:' })).values()].filter((p) => !p.deleted).length >= MAX_PLANS) {
-      refuse(400, `Accounts hold up to ${MAX_PLANS} plans.`);
-    }
+    if (!meta || meta.deleted) await this.room();
+    const versions = meta ? await this.keepVersion(meta) : { versions: [], kept: 0 };
     const pieces = [];
     for (let at = 0; at < data.length; at += CHUNK) pieces.push(data.slice(at, at + CHUNK));
     const next = {
       id, name: String(name || 'My plan').slice(0, 40), rev: (meta ? meta.rev : 0) + 1,
       updated: Date.now(), size: data.length, chunks: pieces.length, deleted: false,
+      info: info === undefined ? (meta && meta.info) || null : this.cleanInfo(info),
+      shares: (meta && meta.shares) || {}, ...versions,
     };
     const writes = { [`plan:${id}`]: next };
     pieces.forEach((piece, i) => { writes[`data:${id}:${i}`] = piece; });
     await this.storage.put(writes);
-    for (let i = pieces.length; meta && i < meta.chunks; i++) await this.storage.delete(`data:${id}:${i}`);
+    if (meta) await this.dropChunks(`data:${id}`, pieces.length, meta.chunks);
     return { rev: next.rev, updated: next.updated };
   }
 
-  async deletePlan(rawId, base, keep = false) {
+  /* Before a drawing is written over, a copy of it is kept, at most one in a quarter of an hour. */
+  async keepVersion(meta) {
+    const versions = meta.versions || [], kept = meta.kept || 0;
+    if (meta.deleted || !meta.chunks || Date.now() - kept < VERSION_GAP) return { versions, kept };
+    for (let i = 0; i < meta.chunks; i++) await this.storage.put(`ver:${meta.id}:${meta.rev}:${i}`, await this.storage.get(`data:${meta.id}:${i}`));
+    const all = [{ rev: meta.rev, name: meta.name, time: meta.updated, size: meta.size, chunks: meta.chunks }, ...versions];
+    for (const old of all.slice(MAX_VERSIONS)) await this.dropChunks(`ver:${meta.id}:${old.rev}`, 0, old.chunks);
+    return { versions: all.slice(0, MAX_VERSIONS), kept: Date.now() };
+  }
+
+  async versions(rawId) {
+    const meta = await this.record(rawId);
+    return { versions: (meta.versions || []).map(({ rev, name, time, size }) => ({ rev, name, time, size })) };
+  }
+
+  async version(rawId, rev) {
+    const meta = await this.record(rawId);
+    const held = (meta.versions || []).find((v) => v.rev === rev) || refuse(404, 'No such version.');
+    return { name: held.name, time: held.time, data: await this.chunks(`ver:${meta.id}:${held.rev}`, held.chunks) };
+  }
+
+  /* `forever` removes the drawing now; otherwise it can be brought back for a month. */
+  async deletePlan(rawId, base, forever = false) {
     const id = this.planKey(rawId);
     const meta = await this.storage.get(`plan:${id}`);
-    if (!meta || meta.deleted) return {};
-    if (meta.rev !== base) refuse(409, 'This plan changed on another device.');
-    await this.storage.put(`plan:${id}`, { ...meta, rev: meta.rev + 1, updated: Date.now(), size: keep ? meta.size : 0, chunks: keep ? meta.chunks : 0, deleted: true });
-    for (let i = 0; !keep && i < meta.chunks; i++) await this.storage.delete(`data:${id}:${i}`);
+    if (!meta) return {};
+    if (!meta.deleted) {
+      if (meta.rev !== base) refuse(409, 'This plan changed on another device.');
+      Object.assign(meta, { rev: meta.rev + 1, updated: Date.now(), deleted: true });
+      await this.storage.put(`plan:${id}`, meta);
+    }
+    if (forever) await this.purge(meta);
     return {};
+  }
+
+  async restorePlan(rawId) {
+    const meta = await this.record(rawId);
+    if (!meta.deleted) return { rev: meta.rev };
+    if (!meta.chunks) refuse(404, 'That plan is gone for good.');
+    await this.room();
+    Object.assign(meta, { rev: meta.rev + 1, updated: Date.now(), deleted: false });
+    await this.storage.put(`plan:${meta.id}`, meta);
+    return { rev: meta.rev };
+  }
+
+  /* ---------- sharing ---------- */
+
+  /* Who may open a plan is written on the plan itself, in the account that owns it, and checked there on every
+     request. The other account holds only a note of where to ask. */
+
+  async ask(name, path, body = {}) {
+    const res = await this.object(name).fetch(new Request(`https://account${path}`, { method: 'POST', body: JSON.stringify(body) }));
+    const out = await res.json();
+    if (res.ok) return out;
+    const error = new Refused(res.status, out.error);
+    const { error: _words, ...extra } = out;
+    error.extra = extra;
+    throw error;
+  }
+
+  /* Reached only from other objects in this Worker: the public router forwards /auth/, /sync/ and /admin/. */
+  async internal(path, body) {
+    if (path === '/internal/access') return this.setAccess(body);
+    const user = await this.user();
+    if (path === '/internal/who') return this.mayUse(user) ? { uid: user.created } : refuse(404, 'There is no account with that name.');
+    const key = `from:${body.owner}:${body.id}`;
+    if (path === '/internal/offer') {
+      if ((await this.storage.list({ prefix: 'from:' })).size >= MAX_SHARED_WITH_ME) refuse(400, 'That account has too many shared plans.');
+      await this.storage.put(key, { owner: body.owner, id: body.id });
+      return {};
+    }
+    if (path === '/internal/withdraw') { await this.storage.delete(key); return {}; }
+    if (path !== '/internal/guest') return refuse(404, 'Not found.');
+    return this.guest(body);
+  }
+
+  /* The owner's side of a request from someone the plan is shared with. */
+  async guest({ op, by, uid, id, base, data }) {
+    const meta = await this.storage.get(`plan:${this.planKey(id)}`);
+    const share = meta && meta.shares && meta.shares[by];
+    // the same words whether the plan is missing or simply not theirs, so ids cannot be probed
+    if (!share || share.uid !== uid || !this.mayUse(await this.user())) refuse(404, 'No such plan.');
+    if (op === 'leave') {
+      delete meta.shares[by];
+      await this.storage.put(`plan:${meta.id}`, meta);
+      return {};
+    }
+    if (meta.deleted) refuse(404, 'No such plan.');
+    const about = { name: meta.name, rev: meta.rev, updated: meta.updated, size: meta.size, role: share.role };
+    if (op === 'info') return about;
+    if (op === 'get') return { ...about, data: await this.chunks(`data:${meta.id}`, meta.chunks) };
+    if (share.role !== 'edit') refuse(403, 'This plan is shared with you to look at only.');
+    // an editor changes the drawing; the name, the details and who sees it stay the owner's
+    return this.putPlan({ id: meta.id, name: meta.name, base, data });
+  }
+
+  async share({ id: rawId, username, role }) {
+    const me = await this.mustHave();
+    const meta = await this.record(rawId);
+    if (!username || username === me.username) refuse(400, 'Give the account name of the person to share with.');
+    if (!['view', 'edit', 'none'].includes(role)) refuse(400, 'Choose view, edit or none.');
+    meta.shares = meta.shares || {};
+    const note = { owner: me.username, id: meta.id };
+    if (role === 'none') {
+      delete meta.shares[username];
+      await this.storage.put(`plan:${meta.id}`, meta);
+      await this.ask(username, '/internal/withdraw', note);
+      return {};
+    }
+    if (meta.deleted) refuse(404, 'No such plan.');
+    if (!meta.shares[username] && Object.keys(meta.shares).length >= MAX_SHARES) refuse(400, `A plan can be shared with up to ${MAX_SHARES} people.`);
+    const { uid } = await this.ask(username, '/internal/who');
+    await this.ask(username, '/internal/offer', note);
+    meta.shares[username] = { role, uid };
+    await this.storage.put(`plan:${meta.id}`, meta);
+    return {};
+  }
+
+  async unshareAll(meta) {
+    const me = await this.user();
+    for (const name of Object.keys(meta.shares || {})) {
+      if (me) await this.ask(name, '/internal/withdraw', { owner: me.username, id: meta.id });
+    }
+  }
+
+  async asGuest(op, { owner: rawOwner, id: rawId, base, data }) {
+    const me = await this.mustHave();
+    const owner = String(rawOwner || '').toLowerCase();
+    if (!NAME.test(owner) || owner === me.username) refuse(404, 'No such plan.');
+    const id = this.planKey(rawId);
+    const out = await this.ask(owner, '/internal/guest', { op, by: me.username, uid: me.created, id, base, data });
+    if (op === 'leave') await this.storage.delete(`from:${owner}:${id}`);
+    return out;
+  }
+
+  async sharedWithMe() {
+    const me = await this.mustHave();
+    const plans = [];
+    for (const [key, { owner, id }] of await this.storage.list({ prefix: 'from:' })) {
+      try {
+        plans.push({ owner, id, ...(await this.ask(owner, '/internal/guest', { op: 'info', by: me.username, uid: me.created, id })) });
+      } catch (error) {
+        if (!(error instanceof Refused) || error.status !== 404) throw error;
+        await this.storage.delete(key);
+      }
+    }
+    return { plans };
   }
 }

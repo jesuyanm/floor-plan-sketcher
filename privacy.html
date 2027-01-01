@@ -16,25 +16,27 @@
 <body>
   <p><a href="./">Back to the sketcher</a></p>
   <h1>Privacy</h1>
-  <p>Last updated 30 December 2026.</p>
+  <p>Last updated 31 December 2026.</p>
 
-  <h2>Projects are shared while the app is being tested</h2>
-  <p>Every project you draw, with its name and any pictures and text in it, is saved automatically to storage run by
-    this site on Cloudflare. There is no sign-in: <strong>anyone who opens the app can see, change and delete every
-    project</strong>. Do not put names, addresses or other private details in a project. A project deleted in the app
-    is hidden, but its drawing is kept on the server; open an issue to have it removed for good.</p>
+  <h2>Your projects are private</h2>
+  <p>Without an account, projects stay in this browser. With one (accounts are by invitation only), they are also saved to
+    storage run by this site on Cloudflare, where only your signed-in devices can reach them, and the people you share a particular project with. During an earlier test
+    period projects were saved to a space shared by everyone; that space is closed. The owner's account takes a copy
+    of the owner's projects from it; the rest are kept, unreachable, until the owner removes them.</p>
   <h2>Kept in your browser</h2>
   <p>A copy of each project, your past answers, what you typed to correct a guess and how you wrote or drew it, the library items you used lately, your settings and any DeepSeek key you enter are stored in this browser.
-    Only projects are also saved online, as described above. Cloudflare processes your IP address to limit how often one visitor can save.
+    
     There are no cookies or analytics. Clearing the site's data in your browser removes them.</p>
 
-  <h2>Accounts (optional)</h2>
-  <p>You can use the app without an account. If you make one, the Cloudflare relay run by this site stores:</p>
+  <h2>Accounts (by invitation)</h2>
+  <p>You can use the app without an account. If you are invited and make one, the Cloudflare relay run by this site stores:</p>
   <ul>
     <li>your account name (not your email), a salted and stretched hash of your password if you set one, a hash of your recovery code, and the public half of each passkey. Your fingerprint or face never leaves your device, and the passkey's secret half stays on it.</li>
     <li>an email address, only if you add one and confirm it with a code. It is used to send you codes (to confirm it and to reset your password), to let you sign in with it, and to send plans to yourself when you ask. Plans are only ever sent to your own confirmed address. The address is also kept in an index (as a one-way hash) so a sign-in by email can find the account.</li>
     <li>a list of devices that are signed in (a name such as "iPad" and when it was last used). A signed-in device stays signed in for 30 days after you last open the app; you can end any of them from the Account window.</li>
-    <li>every plan you sync, including pictures and anything you typed in it, in readable form. Plans are protected by your sign-in but are not end-to-end encrypted, so the site's operator could read them.</li>
+    <li>whether you are the owner or an invited tester, and whether your access has been removed;</li>\n    <li>every plan you sync, including pictures and anything you typed in it, in readable form. Plans are protected by your sign-in but are not end-to-end encrypted, so the site's operator could read them.</li>
+    <li>a short description, folder and archived mark for a project, if you set them; up to 20 earlier versions of each synced plan, no more than one every quarter of an hour; and, for a month, the plans you delete, so you can bring them back. "Delete for good" removes a deleted plan at once.</li>
+    <li>who you have shared each project with and whether they may only look or also edit. A person you share with sees that project's drawing, its name and your account name; an editor can change the drawing. Removing them stops further access, but cannot take back a copy they already saved.</li>
   </ul>
   <p>The sign-in token is kept in this browser's storage, not in a cookie. Deleting your account from the Account window removes the account, its devices and all its plans from the server. Plans on your device stay.
     Cloudflare processes your IP address to limit sign-in attempts, and Cloudflare sends the emails.</p>

@@ -34,6 +34,33 @@ asset track (on `render-lab`, not published) is the last section.
 - External AI is off until switched on, asks before the first send, and is separate from the on-device features.
   Server-decided owner, tester and public levels are still to do (PRODUCT.md, "Who gets what").
 
+## Owner's requirements of 2026-12-31 (private development)
+
+Done:
+- Invite-only accounts with an owner and testers, checked by the server; no public sign-up; the shared space closed;
+  the shared AI for members only. Projects are private and synchronise between a person's devices.
+- Sign-in lasts across reloads and restarts (30 days, renewed by use); last project, floor, position, zoom, tool,
+  library, 3D view and camera come back.
+- Projects: rename, describe, folders, search, sort, duplicate, alternative designs, archive, recently deleted (30
+  days), thumbnails, version history (device and account), import and export. Private sharing with view or edit
+  permission, checked by the server.
+
+To do, in this order:
+1. Continuation: panels and render settings; editing offline is kept and sent later, but a forced-quit has not been
+   tried on a real iPad.
+2. Projects: tags, richer house plan families.
+3. Basements: above- and below-grade parts from floor levels and site grades (a level per side on slopes); exposed
+   windows, doors, wells, walkouts, foundation walls, steps and retaining walls in elevations, sections and 3D, from one
+   set of elevation data; inconsistencies flagged, never "fixed" by moving the person's windows.
+4. Workspaces: full, side by side, stacked, resizable split and floating 2D and 3D; live updates; editing in 3D;
+   render size independent of the window; layout kept per device; nothing redrawn when nothing changed.
+5. Sign-in later: Google, more passkey convenience. Then roofs, shared sun model, Edmonton zoning, drawings, freeform
+   foundations, takeoff and estimating, as below.
+
+Hosting (owner's decision, 2026-12-31): stays as it is (GitHub Pages and the existing free Worker). The app's files
+are public; accounts and projects are protected by the server. Making the whole app invite-only stays a future option,
+only after discussing it with the owner.
+
 ## Next, in order
 
 0. Roofs: angled walls, shed roofs, a chosen direction for gables, roof colour and material, per-wing choices.

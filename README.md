@@ -215,16 +215,21 @@ Back on the plan, they are where you walked to. **Options** can hide them.
 
 Every time the page opens it shows a start screen: sign in or create an account, continue the project you were on, start a new one, open a file, restore a backup, or jump to another project. Options > Files > Start screen brings it back.
 
-## Shared projects (while testing)
+## Private accounts
 
-Every project saves itself online, with no sign-in, to one space shared by everyone who opens the app: start
-on an iPad, carry on on a laptop. Changes go up a few seconds after you stop drawing and come down when you
-open or return to the app. Anyone with the link can change or delete any project. The server keeps a deleted
-project's drawing. To go back to private plans, set `ACCOUNTS` to `true` in `js/app.js`.
+There is no public sign-up. The owner account is made with the server secret `OWNER_CODE`; the owner then issues
+single-use invites from Account, People. Roles and access are checked by the server on every request. Without an
+account the app still works and keeps projects in the browser only. The older shared space is closed (`/shared/` answers 410).
 
-## Account and sync (switched off)
+## Account and sync
 
-Options > Files > Account makes an account with a name and either a passkey (Face ID or Touch ID) or a password of 10 or more characters; you can add the other later. A password account gets a recovery code, shown once, since there is no email to reset by. The device stays signed in for 30 days after it was last used. Plans then sync: changes go up a few seconds after you stop drawing, and come down when you open the app. A plan changed on two devices is kept as two plans. Email (optional) is confirmed with a 6-digit code; it then lets you sign in with the address, reset a forgotten password with an emailed code, and email a plan to yourself from Export. Sending needs Cloudflare Email Service: uncomment the `send_email` binding and `MAIL_FROM` in `worker/wrangler.toml` once the sending domain is set up; until then the app says email is not set up yet. The server is `worker/account.mjs` (one Durable Object per account name); tests are in `tests/account.test.mjs`.
+Options > Files > Account signs in with a name and either a passkey (Face ID or Touch ID) or a password of 10 or more characters; you can add the other later. A password account gets a recovery code, shown once. The device stays signed in for 30 days after it was last used. Plans sync: changes go up a few seconds after you stop drawing, and come down when you open the app. A plan changed on two devices is kept as two plans. Email (optional) needs Cloudflare Email Service: uncomment the `send_email` binding and `MAIL_FROM` in `worker/wrangler.toml` once the sending domain is set up; until then the app says email is not set up yet. The server is `worker/account.mjs` (one Durable Object per account name); tests are in `tests/account.test.mjs` and `tests/sharing.test.mjs`.
+
+## Managing and sharing projects
+
+The Projects window searches and sorts, and each project's More button renames it, adds a description and folder, duplicates it, starts an alternative design (listed under the original), shows earlier versions (from this device and from the account), exports, archives and deletes. Deleted projects can be brought back for 30 days. Import adds a saved file beside what is there.
+
+Share gives another account "view only" or "can edit" on one project. The server checks this on every request. Duplicate first to let someone experiment without touching the original. Changes made while only viewing stay on that device.
 
 ## Import
 
