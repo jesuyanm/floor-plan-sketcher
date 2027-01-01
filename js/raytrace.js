@@ -180,6 +180,24 @@
     night: { sun: [0.3, 0.7, -0.4], light: [0.05, 0.07, 0.12], zenith: [0.012, 0.02, 0.05], horizon: [0.05, 0.07, 0.13], lamps: 1.15, balance: [0.93, 1.0, 1.15] },
   };
 
+  /* The same four things for the site's own sun (js/sun.js), `day` being { env, north }. At a clear midday it comes to
+     about what `TIMES.day` holds; the sun's height, the cloud and the hour take it from there. */
+  function siteTime({ env, north }) {
+    const Sun = root.Sun || require('./sun.js'), look = Sun.look(env), base = TIMES.day, up = env.altitude;
+    const between = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));
+    const strength = Math.max(0, Math.min(1, env.sunLux / 90000)) ** 0.2, warm = Sun.kelvin(5500), most = Math.max(...look.fillTint);
+    const amount = Math.max(0.012, Math.min(1, env.skyLux / 15000) ** 0.25);
+    const sky = (of, painted, plain) => of.map((v, i) => v * (painted[i] / plain[i]) * (look.fillTint[i] / most) * amount);
+    return {
+      sun: up > 0.5 ? Sun.direction(env.bearing, up, north) : [0.3, 0.9, 0.3],
+      light: base.light.map((v, i) => v * (env.sunColour[i] / warm[i]) * strength),
+      zenith: sky(base.zenith, look.zenith, Sun.PLAIN.zenith), horizon: sky(base.horizon, look.horizon, Sun.PLAIN.horizon),
+      lamps: up > 20 ? 0.7 : up > -6 ? 0.7 + (0.45 * (20 - up)) / 26 : 1.15,
+      balance: up > 0 ? between(TIMES.evening.balance, base.balance, up / 25) : between(TIMES.evening.balance, TIMES.night.balance, -up / 8),
+      night: up < -6,
+    };
+  }
+
   const QUAD = `#version 300 es
 in vec2 position; void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
 
@@ -688,7 +706,7 @@ void main() {
     const picked = gather(scene.lists, scene.eye, 45, !!pictures);
     if (!picked.count) throw new Error('There is nothing to photograph yet. Draw a room first.');
     const boxes = tree(picked.tri);
-    const day = TIMES[time] || TIMES.evening, sunDir = day.sun.map((v) => v / Math.hypot(...day.sun));
+    const day = scene.day ? siteTime(scene.day) : TIMES[time] || TIMES.evening, sunDir = day.sun.map((v) => v / Math.hypot(...day.sun));
     // every lamp of a planned house if the graphics chip has room for them
     const room = Math.max(64, Math.min(128, gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) - 96));
     const windows = portals(picked, scene.eye), paneData = new Float32Array(216);
@@ -851,7 +869,7 @@ void main() {
           logs.push(Math.log(0.01 + 0.3 * one[0] + 0.6 * one[1] + 0.1 * one[2]));
         }
         // (night is left a little darker than day, as it is to the eye)
-        exposure = Math.max(0.25, Math.min(4, (time === 'night' ? 0.17 : 0.27) / Math.exp(logs.reduce((a, b) => a + b, 0) / logs.length)));
+        exposure = Math.max(0.25, Math.min(4, ((scene.day ? day.night : time === 'night') ? 0.17 : 0.27) / Math.exp(logs.reduce((a, b) => a + b, 0) / logs.length)));
       }
       latest = from;
       show();
@@ -905,7 +923,7 @@ void main() {
     return { total: samples, brighten, stop: () => { stopped = true; cancelAnimationFrame(request); gl.getExtension('WEBGL_lose_context')?.loseContext(); }, triangles: picked.count };
   }
 
-  const api = { start, tree, gather, portals, reachOf, TIMES, PHOTOS };
+  const api = { start, tree, gather, portals, reachOf, siteTime, TIMES, PHOTOS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Raytrace = api;
 })(typeof self !== 'undefined' ? self : this);

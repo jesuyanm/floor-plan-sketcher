@@ -99,6 +99,10 @@
     doc.body.append(dialog);
 
     let picked = '', sunOn = false, month = 172, hour = 12, other = '';
+    /* The sun for the day and hour chosen: by the property's own clocks where the site says where and in which time
+       zone it is, and otherwise by the sun's own time, as on a sundial. */
+    const byClock = (l) => !!(window.Sun && l.lon !== null && l.timeZone);
+    const sunAt = (l) => (byClock(l) ? window.Sun.at(l, new Date(Date.UTC(new Date().getFullYear(), 0, month)).toISOString().slice(0, 10), hour) : Lot.sun(l.lat, month, hour));
     const usual = () => host.usual();
     const floors = () => host.floors();
     const lot = () => Lot.clean(host.lot());
@@ -155,7 +159,7 @@
         field('Latitude, for the sun (south is negative)', numberBox(l.lat, (v) => patch({ lat: v }), -90, 90, 0.1)),
         field('Longitude (west is negative)', numberBox(l.lon, (v) => patch({ lon: v }), -180, 180, 0.1)),
         field('Time zone of the property', select(l.timeZone, zones(l.timeZone), (timeZone) => patch({ timeZone }))),
-        note('Longitude and time zone are kept with the project, for showing the sun by clock time. The shadows here are by sun time.'));
+        note('With the longitude and time zone, the shadows here and the daylight in 3D follow the clocks at the property.'));
     }
 
     function houseSection(got) {
@@ -233,14 +237,14 @@
     function sunSection() {
       const l = lot();
       const faces = Lot.facings(l);
-      const up = l.lat === null ? null : Lot.sun(l.lat, month, hour);
+      const up = l.lat === null ? null : sunAt(l);
       return section('sun', 'Sun and orientation',
         faces.length ? el('ul', {}, ...faces.map((f) => el('li', { textContent: `The ${f.side === 'flank' ? 'street side' : f.side} looks ${f.points}.` }))) : note('Say which sides are front, rear and side.'),
         l.lat === null ? note('Give the latitude under Boundary and street to see the sun and its shadows.') : el('div', {},
           el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: sunOn, onchange: (e) => { sunOn = e.target.checked; render(); } }), 'Show the house’s shadow'),
           field('Time of year', select(String(month), Object.fromEntries(MONTHS.map(([t, d]) => [d, t])), (v) => { month = +v; render(); })),
-          field(`Sun time: ${hour}:00`, el('input', { type: 'range', min: 5, max: 20, value: hour, onchange: (e) => { hour = +e.target.value; render(); } })),
-          note(up.altitude > 2 ? `The sun is ${Math.round(up.altitude)}° up, bearing ${Math.round(up.bearing)}°. Shadows take the house as a block of its full height and ignore the slope and the neighbours. Sun time differs from clock time.` : 'The sun is down or barely up at this hour.')));
+          field(`${byClock(l) ? 'Clock time' : 'Sun time'}: ${hour}:00`, el('input', { type: 'range', min: 5, max: 20, value: hour, onchange: (e) => { hour = +e.target.value; render(); } })),
+          note(up.altitude > 2 ? `The sun is ${Math.round(up.altitude)}° up, bearing ${Math.round(up.bearing)}°. Shadows take the house as a block of its full height and ignore the slope and the neighbours.${byClock(l) ? '' : ' Sun time differs from clock time; add the longitude and time zone to use clock time.'}` : 'The sun is down or barely up at this hour.')));
     }
 
     function checkSection(got) {
@@ -272,7 +276,7 @@
 
     function picture(got, handles = true) {
       const l = lot();
-      return draw(l, got, { len, feet: host.feet(), floors: floors(), usual: usual(), handles, picked: handles ? picked : '', shade: sunOn && l.lat !== null ? Lot.sun(l.lat, month, hour) : null });
+      return draw(l, got, { len, feet: host.feet(), floors: floors(), usual: usual(), handles, picked: handles ? picked : '', shade: sunOn && l.lat !== null ? sunAt(l) : null });
     }
 
     function render() {

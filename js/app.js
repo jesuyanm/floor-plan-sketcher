@@ -8053,6 +8053,44 @@
     put3d(true);
   });
   let inEye = false, shownMesh = null; // standing inside, the floor above is built too
+
+  /* ---------- daylight: the usual one, or the sun where the house stands ---------- */
+  const DAYLIGHT_KEY = 'floorplan.daylight.v1';
+  let daylight = { on: false, date: '', time: 12, cloud: 0 };
+  try { daylight = { ...daylight, ...JSON.parse(localStorage.getItem(DAYLIGHT_KEY)) }; } catch { /* default */ }
+  if (!/^\d{4}-\d\d-\d\d$/.test(daylight.date)) daylight.date = new Date().toISOString().slice(0, 10);
+  const clockText = (t) => `${((Math.floor(t) + 11) % 12) + 1}:${String(Math.round((t % 1) * 60)).padStart(2, '0')} ${t < 12 ? 'am' : 'pm'}`;
+  /* The sun and light asked for, as { env, north }, or null for the usual daylight. */
+  const siteDay = () => {
+    const env = daylight.on ? window.Sun.environment(state.lot, daylight.date, daylight.time, { cloud: daylight.cloud }) : null;
+    return env && { env, north: state.lot.north || 0 };
+  };
+  /* Puts the controls and the live view in step with the daylight chosen and the site's own place. */
+  function showDaylight() {
+    const day = siteDay();
+    $('three-daylight').value = daylight.on ? 'site' : '';
+    for (const e of $('three-settings-row').querySelectorAll('.three-when')) e.hidden = !daylight.on;
+    for (const e of [$('three-date'), $('three-clock'), $('three-cloud')]) e.closest('label').hidden = !day;
+    $('three-date').value = daylight.date;
+    $('three-clock').value = daylight.time;
+    $('three-cloud').value = daylight.cloud;
+    $('three-clock-said').textContent = clockText(daylight.time);
+    $('three-sun-note').textContent = !daylight.on ? '' : !day ? 'Give the site a latitude first: Site, then Boundary and street.'
+      : `${day.env.phase[0].toUpperCase()}${day.env.phase.slice(1)}. Sun ${Math.round(day.env.altitude)}° up, bearing ${Math.round(day.env.bearing)}°.${day.env.offsetIsGuess ? ' The site has no time zone, so this is sun time, not clock time.' : ''}${three?.style() ? ' The drawn look stays softly lit indoors; choose Realistic to see this light on the walls.' : ''}`;
+    // the hour set here is the hour of a photo too
+    $('render-time').disabled = !!day;
+    $('render-time').title = day ? 'Taken from the site\'s date and time, under 3D settings' : '';
+    three?.daylight(day);
+  }
+  const setDaylight = (change) => {
+    daylight = { ...daylight, ...change };
+    try { localStorage.setItem(DAYLIGHT_KEY, JSON.stringify(daylight)); } catch { /* kept for this visit */ }
+    showDaylight();
+  };
+  $('three-daylight').addEventListener('change', (e) => setDaylight({ on: e.target.value === 'site' }));
+  $('three-date').addEventListener('change', (e) => { if (e.target.value) setDaylight({ date: e.target.value }); });
+  $('three-clock').addEventListener('input', (e) => setDaylight({ time: +e.target.value }));
+  $('three-cloud').addEventListener('change', (e) => setDaylight({ cloud: +e.target.value }));
   let proposed = null; // the plan with suggestions carried out, to look at in 3D before any is accepted
   function look3d(floors) {
     proposed = floors;
@@ -8063,6 +8101,7 @@
   function put3d(keep) {
     shownMesh = model3d();
     three.show(shownMesh, keep);
+    showDaylight();
   }
   let overhead = false;
   function model3d() {
@@ -8242,6 +8281,7 @@
       try { localStorage.setItem(STYLE_KEY, name); } catch { /* not kept */ }
     }
     pressed('look', name);
+    if (shownMesh) showDaylight(); // its note depends on the look
   }
   for (const b of $('three').querySelectorAll('[data-look]')) b.addEventListener('click', () => setLook(b.dataset.look));
   $('three-settings').addEventListener('click', () => {
