@@ -11,6 +11,7 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: 'ready' });
       return;
     }
+    self.MatLib.setCustom(data.spec.materials); // the project's own materials, which the worker has not seen
     const job = self.RenderScene.photoJob(data.spec);
     let shown = 0, sending = null;
     const frame = (canvas) => createImageBitmap(canvas).then((bitmap) => self.postMessage({ type: 'frame', bitmap }, [bitmap]))

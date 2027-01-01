@@ -1002,6 +1002,16 @@ div.palette .dropper svg { width: 18px; height: 18px; fill: none; stroke: curren
 .matlib .mat-use canvas { width: 100%; aspect-ratio: 1; height: auto; border-radius: 4px; }
 .matlib .mat-use[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
 .matlib .mat-fav { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; background: rgb(255 255 255 / 0.9); font-size: 18px; line-height: 1; }
+.matlib .mat-make { position: absolute; top: 10px; left: 10px; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; background: rgb(255 255 255 / 0.9); font-size: 17px; line-height: 1; }
+.matlib [hidden] { display: none; }
+#matlib-edit { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+#matlib-edit canvas { width: min(100%, 300px); height: auto; aspect-ratio: 1; flex: none; align-self: center; border-radius: 6px; }
+#matlib-edit label { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; gap: 8px; }
+#matlib-edit input[type="text"], #matlib-edit select { min-height: 44px; font: inherit; font-size: 16px; min-width: 0; }
+#matlib-edit input[type="color"] { width: 72px; height: 44px; }
+#matlib-edit p { margin: 0; color: var(--muted); font-size: 13px; }
+.matlib-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.matlib-actions button { min-height: 44px; }
 .piece .mat-open { grid-column: 1 / -1; text-align: left; }
 
 @media print {

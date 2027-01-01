@@ -113,6 +113,11 @@
   /* Grain and boards. Triangles that share a whole edge and face the same way are one flat face of one part; the
      grain runs along that face's longest edge, so a door's stile is grained upright and its rail across, a sloping
      handrail along its slope, and each part takes its own place on the veneer. Rewrites the uvs. */
+  /* A quarter turn of every corner's place on the picture. */
+  function quarter(uvs) {
+    for (let i = 0; i < uvs.length; i += 2) [uvs[i], uvs[i + 1]] = [-uvs[i + 1], uvs[i]];
+  }
+
   function grain(g, tile, board = false) {
     const p = g.positions, count = p.length / 9, parent = Int32Array.from({ length: count }, (_, i) => i), edges = new Map(), faces = [];
     const root_ = (i) => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
@@ -332,6 +337,7 @@
           g.uvs[i] = u * cos - v * sin; g.uvs[i + 1] = u * sin + v * cos;
         }
       }
+      if (m.spin) quarter(g.uvs); // a material of the person's own, with its pattern turned
     }
     /* The land beyond what is modelled: one wide sheet, just under it. `ground` is { colour, stuff, y, sink };
        `sink` puts it below whatever goes lower, such as a stair to a level that is not shown. */
@@ -449,7 +455,7 @@
     return { ...rest, ...siteSky(shot.day, rest), glb: file, side: sidecar(scene), aspect };
   }
 
-  const RenderScene = { from, glb, sidecar, separate, grain, colourOf, photoJob, FIXTURES, BARE };
+  const RenderScene = { from, glb, sidecar, separate, grain, quarter, colourOf, photoJob, FIXTURES, BARE };
   if (node) module.exports = RenderScene;
   else root.RenderScene = RenderScene;
 })(this);

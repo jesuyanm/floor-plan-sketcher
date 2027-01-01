@@ -84,3 +84,11 @@ roughness, computed by `tools/make_facings.py` (512 px, the project's own work, 
 own cut of the picture. Two facings added: limestone blocks and coursed split stone. Live and classic show the grain;
 the photo renderer and Cycles also the relief and shine. Still open: edges of pieces are square and thin (3 mm), so
 stone does not stand out in depth; no photographed brick or stone; tile thickness at a wall's end is not trimmed.
+
+## Done since: own materials (2027-01-01)
+
+Any library material can be changed (colour or stain, finish, pattern size, quarter turn, relief), named, copied,
+deleted and used again. Kept in the project (`materials`) and in this browser (`floorplan.mymaterials`). Editing one
+recolours what used it in its old colour. Not yet: transparency, freely chosen grain angle, own imported pictures,
+tile wall colours from own materials, and a floor laid by hand takes the colour chosen then, not a later edit.
+The live view is noticeably darker than a photo in an enclosed panelled room.

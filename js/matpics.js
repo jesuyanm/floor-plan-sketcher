@@ -14,7 +14,10 @@
   /* What picture one triangle wears, from its packed fourth number, or null. Only surfaces the person chose from
      the library, the boards and tiles of a laid floor, and wall facings: everything else keeps the view's own drawn look. */
   const seen = new Map();
+  const Lib = () => (node ? require('./matlib.js') : root.MatLib);
+  let revision = 0; // the person's own materials may have changed since a number was last looked up
   function lookOf(alpha) {
+    if (Lib().revision !== revision) { revision = Lib().revision; seen.clear(); }
     let found = seen.get(alpha);
     if (found !== undefined) return found;
     found = null;
@@ -26,7 +29,7 @@
         if (m.texture && (m.library || m.board || facing)) {
           const set = Mat().TEXTURES[m.texture];
           const light = set.photo ? set.light : [set.mean, set.mean, set.mean];
-          found = { key: `${m.texture}|${m.tile}|${m.grain ? 1 : 0}|${m.board ? 1 : 0}`, texture: m.texture, url: url(m.texture, set.photo), tile: m.tile,
+          found = { key: `${m.texture}|${m.tile}|${m.grain ? 1 : 0}|${m.board ? 1 : 0}|${m.spin || 0}`, spin: m.spin || 0, texture: m.texture, url: url(m.texture, set.photo), tile: m.tile,
             grain: !!m.grain, board: !!m.board, photo: !!set.photo, mean: light.map(srgb), gloss: Math.max(0, 1 - m.roughness) };
         }
       }
@@ -58,6 +61,11 @@
   }
 
   function uvs(v, at, look) {
+    const out = flatUvs(v, at, look);
+    if (look.spin) Scene().quarter(out);
+    return out;
+  }
+  function flatUvs(v, at, look) {
     if (look.board) return boardUvs(v, at, look);
     const count = at.length * 3, g = { positions: new Float32Array(count * 3), normals: new Float32Array(count * 3), colours: new Float32Array(count * 3), uvs: new Float32Array(count * 2) };
     let n = 0;

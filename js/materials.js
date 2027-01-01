@@ -73,7 +73,7 @@
     if (set) factor = factor.map((v, k) => (set.photo ? v / set.light[k] : Math.min(1, v / set.mean)));
     return {
       board: true, library: !!entry, photo: !!(set && set.photo), name: `floor.board.${entry ? entry.id : family}.${finish}`, colour: hex(colour), factor, texture: name || null,
-      tile: set ? set.tile : 1, turn: 0, roughness, metalness: 0, bevel: 0, bump: family === 'wood' ? 0.5 : 0.3, grain: true, sheen: 0, ior: 1.5,
+      tile: set ? set.tile * ((entry && entry.scale) || 1) : 1, turn: 0, spin: (entry && entry.spin) || 0, roughness, metalness: 0, bevel: 0, bump: family === 'wood' ? 0.5 : 0.3, grain: true, sheen: 0, ior: 1.5,
       transmission: 0, thin: false, cutout: false, emission: 0,
     };
   }
@@ -86,7 +86,7 @@
       let factor = colour.map(linear);
       if (set) factor = factor.map((v, k) => (set.photo ? v / set.light[k] : Math.min(1, v / set.mean)));
       return {
-        library: true, photo: !!(set && set.photo), name: entry.id, colour: chosen, factor, texture: entry.texture, tile: set ? set.tile : 1, turn: 0, roughness: entry.rough, metalness: entry.metal,
+        library: true, photo: !!(set && set.photo), name: entry.id, colour: chosen, factor, texture: entry.texture, tile: set ? set.tile * (entry.scale || 1) : 1, turn: 0, spin: entry.spin || 0, roughness: entry.rough, metalness: entry.metal,
         bevel: entry.bevel, bump: entry.bump, grain: entry.grain, sheen: entry.sheen, ior: 1.5, transmission: 0, thin: false, cutout: false, emission: 0,
       };
     }

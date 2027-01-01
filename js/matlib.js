@@ -222,13 +222,58 @@
     for (const [finish, label, rough] of STONE) photo(`stone.${key}.${finish}`, `${name} — ${label}`, 'Stone', set, '', /^(marble|onyx|travertine)/.test(key) ? 'veined' : 'slab', { rough, bump: 0.25, bevel: 0.003, shows: 0.6 });
   });
 
-  const get = (id) => known.get(id) || null;
+  /* ---------- materials of the person's own: a library one, changed ---------- */
+  /* What is saved: { id: 'my.…', slot, name, base, colour, rough, scale, turn, relief }. `slot` is the project's own
+     number for it and is never given to another, so that geometry already built still means the same material. */
+  const OWN = 1000, LIMIT = 200; // codes above OWN are a person's own; the library is far shorter
+  const own = new Map(), slots = new Map();
+  let saved = [], stamp = '[]';
+  const number = (v, low, high, usual) => (v !== null && v !== '' && Number.isFinite(+v) ? Math.min(high, Math.max(low, +v)) : usual);
+  /* Project files come from anywhere: only what is understood is kept, each value held to its range. */
+  function clean(defs) {
+    const ids = new Set(), taken = new Set(), out = [];
+    for (const d of Array.isArray(defs) ? defs : []) {
+      const base = d && known.get(d.base);
+      if (!base || out.length >= LIMIT || typeof d.id !== 'string' || !/^my\.[a-z0-9]{4,24}$/.test(d.id) || ids.has(d.id)) continue;
+      let slot = Math.floor(number(d.slot, 1, 9999, 1));
+      while (taken.has(slot)) slot++;
+      ids.add(d.id);
+      taken.add(slot);
+      out.push({ id: d.id, slot, name: String(d.name || '').trim().slice(0, 60) || base.name, base: base.id,
+        colour: /^#[0-9a-f]{6}$/i.test(d.colour) ? d.colour.toLowerCase() : base.colour,
+        rough: number(d.rough, 0.03, 1, base.rough), scale: number(d.scale, 0.25, 4, 1), turn: +d.turn === 90 ? 90 : 0, relief: number(d.relief, 0, 3, 1) });
+    }
+    return out;
+  }
+  /* One of them as every renderer reads it: the library entry it came from, with its changes. */
+  const made = (d) => {
+    const base = known.get(d.base);
+    return Object.freeze({ ...base, id: d.id, name: d.name, category: 'My materials', colour: d.colour, rough: d.rough,
+      bump: base.bump * d.relief, scale: d.scale, spin: d.turn, shows: base.shows, from: d.base, custom: true });
+  };
+  /* Sets which of the person's own materials exist; true if that changed anything. */
+  function setCustom(defs) {
+    const next = clean(defs), now = JSON.stringify(next);
+    if (now === stamp) return false;
+    [saved, stamp] = [next, now];
+    own.clear();
+    slots.clear();
+    for (const d of next) { const e = made(d); own.set(d.id, e); slots.set(d.slot, e); }
+    MatLib.revision++;
+    return true;
+  }
+  const customs = () => saved.map((d) => ({ ...d }));
+
+  const get = (id) => known.get(id) || own.get(id) || null;
   /* a number for the geometry to carry; 0 is none. Worked out afresh each visit, so it is never saved */
-  const code = (id) => list.indexOf(known.get(id)) + 1;
-  const byCode = (n) => list[n - 1] || null;
+  const code = (id) => {
+    const mine = saved.find((d) => d.id === id);
+    return mine ? OWN + mine.slot : list.indexOf(known.get(id)) + 1;
+  };
+  const byCode = (n) => (n > OWN ? slots.get(n - OWN) : list[n - 1]) || null;
   const categories = () => [...new Set(list.map((e) => e.category))];
 
-  const MatLib = { list, get, code, byCode, categories };
+  const MatLib = { list, get, code, byCode, categories, clean, made, setCustom, customs, revision: 0 };
   if (typeof module !== 'undefined' && module.exports) module.exports = MatLib;
   else root.MatLib = MatLib;
 })(this);

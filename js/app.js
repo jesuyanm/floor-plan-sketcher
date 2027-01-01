@@ -15,7 +15,7 @@
     show: { names: true, inside: true, outside: true, centre: false, openings: true, area: true, angles: true },
     together: true, doubleTap: true, pressure: false,
     grid: 0.5, snapTo: 'square', precision: 2, rulers: false, snap: 0.1,
-    wallThickness: 0.15, sizeAs: 'inside', lockWalls: false, snapping: 'light', holdOrigin: false };
+    wallThickness: 0.15, sizeAs: 'inside', lockWalls: false, snapping: 'light', holdOrigin: false, materials: [] };
   let switching = false; // another project is about to load; this one must not save over it
   const brush = { type: 'pen', color: '#1c2326', size: 3 };
   let fingerDown = null; // where a finger tap began
@@ -110,6 +110,7 @@
     });
     if (!floors.some((f) => f.id === data.floor) || !floors.some((f) => f.id === Fl.GROUND)) floors = [];
     return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND, design: window.Advice.clean(data.design),
+      materials: window.MatLib.clean(data.materials), // the person's own materials used here
       // the site plan is kept as written and read by its own module when opened; most plans have none
       lot: data.lot && typeof data.lot === 'object' ? data.lot : null, roof: window.Roof.clean(data.roof), grade: window.Grade.clean(data.grade) };
   }
@@ -247,6 +248,7 @@
   let edit3d = null; // changing things from the 3D view; made with the rest of the 3D code below
   let assist = null; // the Design Assistant panel, made further down
   function changed() {
+    window.MatLib.setCustom(state.materials);
     followStairs();
     if (!state.layers.some((l) => l.id === state.active)) state.active = state.layers[state.layers.length - 1].id;
     renderLayers();
@@ -3182,6 +3184,26 @@
       return el;
     }));
   }
+
+  /* ---------- the person's own materials ---------- */
+
+  window.MatPick.project({
+    materials: () => state.materials || [],
+    /* `was` and `now` are the colour an edited material had and has: wherever it was used in that colour, it follows. */
+    save(materials, edited) {
+      if (viewOnly) { refuseChange(); return false; }
+      state.materials = window.MatLib.clean(materials);
+      window.MatLib.setCustom(state.materials);
+      if (edited && edited.was !== edited.now) {
+        const floors = window.MatPick.recolour({ elements: state.elements, floors: state.floors }, edited);
+        commit(floors.elements, state.layers, { floors: floors.floors });
+      } else { noteChange(); changed(); }
+      saveSoon();
+      refreshInspector();
+      return true;
+    },
+    uses: (id) => JSON.stringify(Fl.everything(state)).split(`"${id}"`).length - 1,
+  });
 
   /* ---------- ceilings ---------- */
 
@@ -7444,6 +7466,7 @@
         closePopups();
         selected.clear();
         Object.assign(state.images, clean.images);
+        state.materials = window.MatLib.clean([...state.materials, ...clean.materials]); // none made since is lost
         state.active = clean.active;
         $('backups').close();
         commit(clean.elements, clean.layers, { floors: clean.floors, floor: clean.floor, wallHeight: plan.wallHeight, lot: clean.lot, roof: clean.roof, grade: clean.grade });
@@ -8919,6 +8942,7 @@
   const firstVisit = !localStorage.getItem(STORE);
   const opened = localStorage.getItem(STORE) || '';
   load();
+  window.MatLib.setCustom(state.materials);
   state.elements = window.Spaces.sync(state.elements, state.wallThickness); // plans with walls already drawn in a room
   function evenDepths() {
     const floors = floorsNow(), here = state.floor || Fl.GROUND;

@@ -335,6 +335,23 @@
     <p id="matlib-count" role="status"></p>
     <p id="matlib-none" hidden>Nothing matches. Try a shorter word, or another kind.</p>
     <ul id="matlib-list"></ul>
+    <form id="matlib-edit" hidden novalidate>
+      <canvas id="matlib-preview" width="360" height="360" role="img" aria-label="The material as set, 60 centimetres across"></canvas>
+      <label>Name <input type="text" id="matlib-name" maxlength="60" autocomplete="off"></label>
+      <label>Colour or stain <input type="color" id="matlib-colour"></label>
+      <label>Finish <select id="matlib-rough"></select></label>
+      <label class="matlib-pictured">Pattern size <select id="matlib-scale"></select></label>
+      <label class="matlib-pictured">Grain or pattern <select id="matlib-turn"><option value="0">As it is</option><option value="90">Turned a quarter</option></select></label>
+      <label class="matlib-pictured">Surface relief <select id="matlib-relief"></select></label>
+      <p class="matlib-note">The square shows 60 cm. Relief and sharp reflections appear in photos, not in the live view.</p>
+      <p id="matlib-said" role="status"></p>
+      <div class="matlib-actions">
+        <button type="submit" id="matlib-save" class="primary">Save and use</button>
+        <button type="button" id="matlib-copy" hidden>Save as a copy</button>
+        <button type="button" id="matlib-delete" hidden>Delete</button>
+        <button type="button" id="matlib-cancel">Cancel</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="floor-dialog" class="sheet" aria-labelledby="floor-title">
@@ -1470,7 +1487,7 @@
         </div>
       </details>
       <details class="sec" id="sec-floor">
-        <summary><svg class="ic" aria-hidden="true"><use href="#i-floor"/></svg><span>Floor and trim</span></summary>
+        <summary><svg class="ic" aria-hidden="true"><use href="#i-floor"/></svg><span>Floor, walls and trim</span></summary>
         <div class="sec-body">
       <label id="sel-floor-row" hidden>Floor <select id="sel-floor"></select></label>
       <button type="button" id="sel-floor-lib" class="mat-open" hidden></button>
