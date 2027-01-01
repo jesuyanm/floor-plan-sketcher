@@ -76,8 +76,14 @@ library addition with `node lab/perf.js --check 1`.
 - Step 2 mostly done: photo in a worker (`js/photo-worker.js`), shut down after each picture; 50 renders on RTX,
   five on Intel, three of the large generated house; colour checks pass. New scripts that need a page must be listed
   in `js/thinker.js` PAGE_ONLY.
-- Step 2 open: graphics memory still +7 MB a picture; plan-to-scene conversion still on the page; no quality or size
-  limit chosen from the device; Photo and Best not measured on the large house; no iPad, Mac or 8 GB test.
+- Since: scene made in the worker (page pause 993 ms to 17 ms); size limits from the device; whole-app memory measured;
+  Auto quality (default) and a rendering information panel.
+- Step 2 open: graphics memory still +7 MB a picture; Photo and Best not measured on the large house; no iPad, Mac or
+  8 GB test.
+- Found, not changed: the live 3D view and classic renderer draw the ordinary wood floor as chevron, the photo renderer
+  as straight planks; a floor set to "Chevron oak" also comes out straight in photos. The owner chooses the default.
+- The owner's 297 s picture was the live site's classic renderer (210 to 215 s reproduced on Intel UHD, 38 s on the
+  RTX 4060). The photo renderer is not published.
 - The other session owns `js/sun.js` (to be consumed by the renderers when built) and roofs (`js/roof.js`).
 - Before parametric families: send it the asset fields (dimensions, material slots, assembly class, quantity basis,
   search words) so there is one registry.
