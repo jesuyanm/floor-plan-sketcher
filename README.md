@@ -203,6 +203,10 @@ The round marker on the plan is the person the 3D view starts with. They move to
 moved or drew. Drag them to put them somewhere else, or drag the small dot in front of them to turn them.
 Back on the plan, they are where you walked to. **Options** can hide them.
 
+## Daylight from the site
+
+Give the site a latitude, longitude and time zone (Site plan, Boundary and street), then choose **Daylight: Sun at the site** under the 3D view's **Settings** and set the date, time and sky. The sun stands where it would at the property by its own clocks, daylight saving included, and the site plan's shadows agree. Best seen in the **Realistic** look; the drawn look stays softly lit indoors. It is for seeing the direction and character of the light, not a measured daylight study. The standard daylight stays the default.
+
 ## Layouts
 
 The Layout list at the top of the 3D view puts it over the whole screen, beside the plan, under it, or in a floating window. Drag the divider (or the floating window's bar and corner). While the plan stays beside it, the view is rebuilt a moment after each change and keeps its camera; nothing is redrawn when nothing changes. The choice and size are kept per device. A narrow screen stacks instead of splitting side by side.

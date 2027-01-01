@@ -56,7 +56,7 @@ To do, in this order:
 4. Workspaces (built: full, side by side, stacked and floating 3D beside the plan, live updates, kept per device).
    Still to do: full-screen 2D with a hidden 3D kept warm, render size independent of the window, incremental
    rebuilding of only what changed, and real-iPad measurement of rebuild time on a large house.
-5. Sign-in later: Google, more passkey convenience. Then roofs, shared sun model, Edmonton zoning, drawings, freeform
+5. Sign-in later: Google, more passkey convenience. Then roofs, daylight studies from the shared sun model (built into live 3D, the classic photo and site shadows), Edmonton zoning, drawings, freeform
    foundations, takeoff and estimating, as below.
 
 Hosting (owner's decision, 2026-12-31): stays as it is (GitHub Pages and the existing free Worker). The app's files

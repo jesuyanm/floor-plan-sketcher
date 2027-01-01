@@ -8192,7 +8192,7 @@
     $('three-cloud').value = daylight.cloud;
     $('three-clock-said').textContent = clockText(daylight.time);
     $('three-sun-note').textContent = !daylight.on ? '' : !day ? 'Give the site a latitude first: Site, then Boundary and street.'
-      : `${day.env.phase[0].toUpperCase()}${day.env.phase.slice(1)}. Sun ${Math.round(day.env.altitude)}° up, bearing ${Math.round(day.env.bearing)}°.${day.env.offsetIsGuess ? ' The site has no time zone, so this is sun time, not clock time.' : ''}`;
+      : `${day.env.phase[0].toUpperCase()}${day.env.phase.slice(1)}. Sun ${Math.round(day.env.altitude)}° up, bearing ${Math.round(day.env.bearing)}°.${day.env.offsetIsGuess ? ' The site has no time zone, so this is sun time, not clock time.' : ''}${three?.style() ? ' The drawn look stays softly lit indoors; choose Realistic to see this light on the walls.' : ''}`;
     // the hour set here is the hour of a photo too
     $('render-time').disabled = !!day;
     $('render-time').title = day ? 'Taken from the site\'s date and time, under 3D settings' : '';
@@ -8397,6 +8397,7 @@
       try { localStorage.setItem(STYLE_KEY, name); } catch { /* not kept */ }
     }
     pressed('look', name);
+    if (shownMesh) showDaylight(); // its note depends on the look
   }
   for (const b of $('three').querySelectorAll('[data-look]')) b.addEventListener('click', () => setLook(b.dataset.look));
   $('three-settings').addEventListener('click', () => {
