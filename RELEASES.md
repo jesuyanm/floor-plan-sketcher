@@ -2,6 +2,20 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Photo renderer and materials (rollback: live-2026-12-31-before-renderer)
+Try on laptop and iPad:
+- **Render photo** in 3D: Auto, Draft, Photo, Best and Classic. The photo renderer needs iPadOS 26 or a recent Chrome or
+  Edge; elsewhere the classic renderer is used and the app says so.
+- Select a room, **Floor, walls and trim**: pick a library material, make your own with the pencil, try tiles or brick,
+  and **Set out this floor your way**.
+- 3D, Settings, **Daylight: Sun at the site**, then Render photo.
+- Open your own projects: furniture should keep its models, sizes, places and colours. Room floors are now drawn as real
+  boards and tiles, which looks different; nothing in the saved plan is changed by that.
+
+Limits: not yet run on a real iPad, Mac or 8 GB laptop. On Intel graphics each detailed photo holds about 23 MB more
+memory until the browser is closed; after about 43 the classic renderer is offered, with a way to override. Live 3D is
+darker than a photo in enclosed rooms. No weather, backdrops or outdoor night lights yet.
+
 ## Quicker 3D after an edit on a house with several levels (rollback: live-2026-12-31-before-floor-reuse)
 With **All levels** shown, move furniture or a wall on one floor: the view should update noticeably sooner, and the
 other floors should look unchanged. Change something on a second floor and check it shows.
