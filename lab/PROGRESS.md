@@ -91,3 +91,5 @@ library addition with `node lab/perf.js --check 1`.
 - The other session owns `js/sun.js` (to be consumed by the renderers when built) and roofs (`js/roof.js`).
 - Before parametric families: send it the asset fields (dimensions, material slots, assembly class, quantity basis,
   search words) so there is one registry.
+- Library pictures now show in live 3D and classic (`js/matpics.js`). Environment audit: `lab/ENVIRONMENT_AUDIT.md`.
+  Next: graphics memory rise, then M2 (tile shapes, walls in units), material properties and custom materials.
