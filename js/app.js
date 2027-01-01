@@ -4546,9 +4546,35 @@
     for (const id of ['oe-casing-row', 'oe-casingW-row', 'oe-casing-all-row']) $(id).hidden = !trimDoors(d);
     casingWords();
     for (const key of ['winShape', 'winBars', 'winTrim']) $(`oe-${key}-row`).hidden = !window_;
+    $('oe-well-row').hidden = !window_;
+    showWell(d);
     $('opening-edit').showModal();
     paintOpeningPreview();
   }
+  function showWell(d) {
+    const well = window.Grade.wellOf(d);
+    $('oe-well').value = well ? well.shape : '';
+    $('oe-well-fields').hidden = !well;
+    if (!well) return;
+    for (const key of ['out', 'side', 'drop']) $(`oe-well-${key}`).value = lengthText(well[key]) || '0';
+    $('oe-well-material').value = well.material;
+    $('oe-well-cover').value = well.cover;
+  }
+  const wellChange = (values) => opening((d) => ({ ...d, well: { ...(d.well || window.Grade.WELL), ...values } }));
+  $('oe-well').addEventListener('change', (e) => {
+    const shape = e.target.value;
+    if (shape) wellChange({ shape });
+    else opening((d) => { const next = { ...d }; delete next.well; return next; });
+    if (editing) showWell(editing.draft);
+  });
+  for (const key of ['out', 'side', 'drop']) {
+    $(`oe-well-${key}`).addEventListener('input', (e) => {
+      const typed = e.target.value.trim(), value = typed === '0' ? 0 : U.parseLength(typed, state.units);
+      if (value >= 0 && value <= 3) wellChange({ [key]: value });
+    });
+    $(`oe-well-${key}`).addEventListener('change', () => { if (editing) showWell(editing.draft); });
+  }
+  for (const key of ['material', 'cover']) $(`oe-well-${key}`).addEventListener('change', (e) => wellChange({ [key]: e.target.value }));
   function opening(change) {
     if (!editing) return;
     editing.draft = change(editing.draft);

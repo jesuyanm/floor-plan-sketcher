@@ -153,6 +153,13 @@
     const low = Math.min(...floors.map((f, i) => at[i] - Fl.slabOf(f)));
     const deep = Math.min(low, Grade.lowest(grade));
     earth(out, left - size * 2, far + size * 0.5, level, deep - size, below ? 'rgba(141,133,119,0.28)' : '#cfc8bb');
+    // window wells on the side looked at: below the ground in broken lines, their rim drawn above it
+    for (const w of Grade.wells(floors, grade, usual)) {
+      if (!w.dug || G.dot(w.way, towards) < 0.5) continue;
+      const across = w.ring.map(u), a = Math.min(...across), b = Math.max(...across), colour = Grade.MATERIALS[w.well.material];
+      out.rect(a, w.floorY, b, w.ground, below ? 'none' : colour, below ? '#111' : 'none', below ? 1 : 0, below ? 'stroke-dasharray="4 3"' : '');
+      out.rect(a, w.ground, b, w.ground + 0.1, colour, '#111', 1);
+    }
     ground(out, left, far, size, level);
     levelsBeside(out, floors, at, far, size, len);
     const dim = Math.min(low, deep, 0) - size * 2.5;

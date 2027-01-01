@@ -62,3 +62,30 @@ test('3D banks the ground against the house only when levels are given', () => {
   assert.ok(sloped.solid.length > flat.solid.length);
   assert.ok(sloped.min[1] < flat.min[1] - 1, 'the yard is laid at the lowest level');
 });
+
+test('a window well follows its window, is only drawn when asked for, and clears the ground flag', () => {
+  const room = { id: 1, type: 'room', pts: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }] };
+  const win = { id: 2, type: 'window', a: { x: 1, y: 0 }, b: { x: 2.2, y: 0 }, lift: 1.5, tall: 0.6 };
+  const floors = (extra) => [{ id: 'b', height: 2.4, elements: [room, { ...win, ...extra }] }, { id: 'g', height: 2.7, elements: [room] }];
+  assert.deepEqual(Grade.wells(floors({}), null), []);
+  assert.ok(Grade.check(floors({}), null).some((f) => f.id === 2));
+  const [well] = Grade.wells(floors({ well: { shape: 'rect', out: 1, side: 0.2, drop: 0.2 } }), null);
+  assert.ok(well.dug);
+  assert.deepEqual([Math.min(...well.ring.map((p) => p.x)), Math.max(...well.ring.map((p) => p.x))].map((v) => +v.toFixed(2)), [0.8, 2.4]);
+  assert.equal(+Math.min(...well.ring.map((p) => p.y)).toFixed(2), -1.07); // outward, beyond the wall's face
+  assert.ok(!Grade.check(floors({ well: {} }), null).some((f) => f.id === 2));
+  assert.equal(Grade.wellOf({ type: 'window', well: { out: 99, shape: '<x>', material: '__proto__' } }).material, 'steel');
+  assert.equal(Grade.wellOf({ type: 'door', well: {} }), null);
+  for (const shape of Grade.SHAPES) assert.ok(Grade.wells(floors({ well: { shape } }), null)[0].ring.length >= 4);
+});
+
+test('a well reaches the site plan, the elevation and the 3D view', () => {
+  const plain = house(), dug = house();
+  for (const e of dug[0].elements) if (e.type === 'window') e.well = { shape: 'round' };
+  assert.equal(Lot.wells(dug).filter((w) => w.drawn).length, 2);
+  assert.equal(Lot.wells(dug).length, Lot.wells(plain).length);
+  assert.ok(Elevation.build(dug, {})[0].svg.length > Elevation.build(plain, {})[0].svg.length);
+  const count = (floors) => Mesh3D.stack(floors, { current: 'g', show: 'all' }).solid.length;
+  assert.ok(count(dug) > count(plain));
+  assert.ok(Mesh3D.stack(dug, { current: 'g', show: 'all' }).solid.every(Number.isFinite), 'every corner has a real place and colour');
+});

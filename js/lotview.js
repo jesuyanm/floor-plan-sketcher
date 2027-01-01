@@ -32,7 +32,7 @@
     out.push(...lot.items.filter((e) => order(e) === 0).map(item));
     const house = got.house.map((r) => `<path d="${path(r)}" fill="#f7f3ea" stroke="#111" stroke-width="2.5" ${line}/>`).join('')
       + got.garages.map((r) => `<path d="${path(r)}" fill="#c9b79c" stroke="#111" stroke-width="1" ${line}/>`).join('')
-      + Lot.wells(floors, usual).map((w) => `<path d="${path(Lot.place(lot.house, w.pts))}" fill="#fff" stroke="#111" stroke-width="1" stroke-dasharray="3 2" ${line}/>`).join('');
+      + Lot.wells(floors, usual).map((w) => `<path d="${path(Lot.place(lot.house, w.pts))}" fill="${w.drawn ? '#d9d6cf' : '#fff'}" stroke="#111" stroke-width="${w.drawn ? 1.5 : 1}" ${w.drawn ? '' : 'stroke-dasharray="3 2"'} ${line}/>`).join('');
     if (got.house.length) {
       const b = Lot.boxOf(got.house.flat());
       out.push(`<g data-hold="house">${house}${text((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 'House')}${text((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 + size * 1.3, `${len(b.x1 - b.x0)} × ${len(b.y1 - b.y0)}`)}</g>`);

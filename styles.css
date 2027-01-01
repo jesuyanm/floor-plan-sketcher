@@ -308,6 +308,9 @@ body.view-only .tools [data-tool]:not([data-tool="pan"]), body.view-only .tools 
 .conflict-pair svg { width: 112px; height: 88px; fill: none; stroke: currentColor; stroke-width: 1; }
 .sheet li.conflict .project-actions button:first-child { flex: none; }
 
+#oe-well-fields:not([hidden]) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 12px; }
+#oe-well-fields .note { grid-column: 1 / -1; margin: 0; }
+
 /* ground levels */
 .grade-corners { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .grade-corners input { min-width: 0; width: 100%; box-sizing: border-box; }
