@@ -8267,7 +8267,7 @@
     window.RenderInfo.set({ engine: 'Photo renderer (WebGPU path tracing)', gpu: window.RenderInfo.gpuName(info.gpu, window.RenderInfo.webglName()) });
     const job = window.PhotoRender.render({ ...view, lamps: [...view.lamps], fov: Math.atan(Math.tan(view.fov || 0.35) * lens) }, {
       under: underCabinets(),
-      aspect: seen.clientWidth / seen.clientHeight,
+      aspect: pictureShape(),
       want: { quality: $('render-quality').value, size: $('render-size').value, time: $('render-time').value, lamps: +$('render-lamps').value,
         bright: +$('render-bright').value, upright: $('render-upright').checked, blur: +$('render-blur').value, fill: $('render-fill').checked },
       show: (from) => {
@@ -8306,11 +8306,16 @@
     photoJob = null;
   }
   /* The app's first tracer, which needs no WebGPU. */
+  /* The picture's width over its height: the shape chosen, or that of the view on screen. */
+  const pictureShape = () => +$('render-shape').value || $('three-canvas').clientWidth / $('three-canvas').clientHeight;
   function classicPhoto(note = '', fallback = 'No, you chose it') {
     const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), sheet = document.createElement('canvas');
-    const scale = Math.min(window.devicePixelRatio || 1, 1.5, 1400 / seen.clientWidth, 1100 / seen.clientHeight);
-    sheet.width = Math.round(seen.clientWidth * scale);
-    sheet.height = Math.round(seen.clientHeight * scale);
+    const shape = pictureShape(), chosen = +$('render-size').value;
+    const across = shape >= seen.clientWidth / seen.clientHeight ? seen.clientWidth : seen.clientHeight * shape;
+    // a chosen size is the longer side; left alone, the size on screen, held to what this renderer manages
+    const wide = chosen ? chosen * Math.min(1, shape) : across * Math.min(window.devicePixelRatio || 1, 1.5, 1400 / across, (1100 * shape) / across);
+    sheet.width = Math.round(wide);
+    sheet.height = Math.round(wide / shape);
     const status = $('three-render-status'), started = Date.now();
     status.textContent = note || 'Preparing the photo…';
     $('three-render-save').disabled = true;
@@ -8349,7 +8354,7 @@
     $('render-progress').hidden = true;
     window.RenderInfo.start({ engine: 'Studio photo (Blender on this computer)', gpu: 'Chosen by Blender', quality: 'Studio' });
     const view = three.shot(), lens = +$('render-lens').value, seen = $('three-canvas'), status = $('three-render-status');
-    const aspect = seen.clientWidth / seen.clientHeight, width = aspect >= 1 ? 1920 : Math.round(1920 * aspect);
+    const aspect = pictureShape(), side = +$('render-size').value || 1920, width = aspect >= 1 ? side : Math.round(side * aspect);
     const height = Math.round(width / aspect);
     $('three-render-save').disabled = true;
     const job = (studioJob = window.Studio.photo({ ...view, fov: Math.atan(Math.tan(view.fov || 0.35) * lens) },
@@ -8374,7 +8379,7 @@
   $('three-render-studio').addEventListener('click', studioPhoto);
   // the camera: brightness is applied to the picture as it is, anything else takes it again
   $('render-bright').addEventListener('change', () => (tracing ? tracing.brighten(+$('render-bright').value) : renderPhoto()));
-  for (const id of ['quality', 'size', 'time', 'lamps', 'lens', 'blur', 'upright']) $(`render-${id}`).addEventListener('change', renderPhoto);
+  for (const id of ['quality', 'shape', 'size', 'time', 'lamps', 'lens', 'blur', 'upright']) $(`render-${id}`).addEventListener('change', renderPhoto);
   $('three-render-close').addEventListener('click', stopTracing);
   $('three').addEventListener('close', stopTracing);
   $('three-render-save').addEventListener('click', () => {
