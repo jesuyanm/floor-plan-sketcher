@@ -111,7 +111,7 @@
     if (!floors.some((f) => f.id === data.floor) || !floors.some((f) => f.id === Fl.GROUND)) floors = [];
     return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND, design: window.Advice.clean(data.design),
       // the site plan is kept as written and read by its own module when opened; most plans have none
-      lot: data.lot && typeof data.lot === 'object' ? data.lot : null, roof: window.Roof.clean(data.roof) };
+      lot: data.lot && typeof data.lot === 'object' ? data.lot : null, roof: window.Roof.clean(data.roof), grade: window.Grade.clean(data.grade) };
   }
 
   /* The plan with only the pictures it still uses. */
@@ -165,7 +165,7 @@
   /* ---------- history ---------- */
 
   const snapshot = () => JSON.stringify({ elements: state.elements, layers: state.layers,
-    floors: state.floors, floor: state.floor, wallHeight: state.wallHeight, design: state.design, lot: state.lot || null, roof: state.roof || null });
+    floors: state.floors, floor: state.floor, wallHeight: state.wallHeight, design: state.design, lot: state.lot || null, roof: state.roof || null, grade: state.grade || null });
 
   function commit(next, layers = state.layers, floors = null) {
     history.past.push(snapshot());
@@ -197,6 +197,7 @@
     if (data.design) state.design = data.design;
     state.lot = data.lot || null;
     state.roof = data.roof || null;
+    state.grade = data.grade || null;
     state.layers = data.layers.map((l) => {
       const c = now.get(l.id);
       return c ? { ...l, visible: c.visible, locked: c.locked, opacity: c.opacity } : l;
@@ -238,6 +239,7 @@
     }
   }
 
+  let workspace = null; // where the 3D view sits; made with the rest of the 3D code below
   let edit3d = null; // changing things from the 3D view; made with the rest of the 3D code below
   let assist = null; // the Design Assistant panel, made further down
   function changed() {
@@ -252,6 +254,7 @@
     refreshInspector();
     draw();
     if (edit3d) edit3d.sync();
+    if (workspace) workspace.stale();
     if (assist) assist.changed();
   }
 
@@ -5851,7 +5854,8 @@
   $('zoom-level').addEventListener('click', fit);
 
   window.addEventListener('keydown', (e) => {
-    if ($('three').open || $('backups').open || $('account').open || $('start').open) return; // shortcuts must not change the plan behind them
+    // shortcuts must not change the plan behind them; with the plan beside the 3D view they work, except while in it
+    if (($('three').open && (!workspace || !workspace.docked() || $('three').contains(e.target))) || $('backups').open || $('account').open || $('start').open) return;
     const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
     if (e.key === 'Escape') {
       clearTimeout(wordTimer);
@@ -6211,7 +6215,7 @@
     formats: () => ({ units: state.units, precision: state.precision }),
     elevations: async (floors, sets) => {
       for (const src of ['js/lot.js', 'js/elevation.js']) await fetchScript(src);
-      return window.Elevation.build(floors, { sets, roof: state.roof, front: frontWay(floors), usual: state.wallThickness,
+      return window.Elevation.build(floors, { sets, roof: state.roof, grade: state.grade, front: frontWay(floors), usual: state.wallThickness,
         len: (m) => (m > 0 ? U.formatLength(m, state.units, state.units === 'ft' ? 1 : state.precision) : '0'), name: itemName });
     },
     apply: takeFloors,
@@ -6245,7 +6249,7 @@
     try {
       const data = JSON.parse(projects.list().items.find((x) => x.id === id).data);
       const plan = readPlan(data);
-      return Object.assign(Fl.all({ ...data, ...plan }, data.wallHeight), { roof: plan.roof });
+      return Object.assign(Fl.all({ ...data, ...plan }, data.wallHeight), { roof: plan.roof, grade: plan.grade });
     } catch { return null; }
   };
   const frontWay = (floors) => {
@@ -6306,6 +6310,51 @@
     const roof = window.Roof.clean({ type: $('roof-type').value, pitch: Number($('roof-pitch').value), overhang: Number($('roof-eave').value) });
     commit(state.elements, state.layers, { roof });
     fillRoof();
+  });
+
+  /* ---------- the ground around the house ---------- */
+
+  const signedLength = (m) => (Math.abs(m) < 0.0005 ? '0' : `${m < 0 ? '-' : ''}${U.formatLength(Math.abs(m), state.units, state.units === 'ft' ? 2 : state.precision)}`);
+  function readSigned(text) {
+    const s = String(text).trim();
+    if (!s || s === '0') return 0;
+    const down = /^[-−]/.test(s), value = U.parseLength(s.replace(/^[-−+]\s*/, ''), state.units);
+    return value >= 0 ? (down ? -value : value) : null;
+  }
+  function fillGrade() {
+    const grade = window.Grade.clean(state.grade);
+    for (const k of window.Grade.CORNERS) $(`grade-${k}`).value = signedLength(grade ? grade[k] : 0);
+    const floors = floorsNow(), levels = Fl.levels(floors);
+    $('grade-floors').textContent = floors.map((f, i) => `${f.name} at ${signedLength(levels[i])}`).join(', ');
+    const flags = window.Grade.check(floors, grade, signedLength);
+    $('grade-flags').replaceChildren(...flags.slice(0, 12).map((f) => control('li', { textContent: f.text })));
+    const below = floors.findIndex((f, i) => levels[i] < 0);
+    $('grade-walkout').hidden = below < 0;
+    $('grade-said').textContent = flags.length ? 'To look at:' : 'No door or window disagrees with these levels.';
+  }
+  function setGrade(next) {
+    commit(state.elements, state.layers, { grade: window.Grade.clean(next) });
+    fillGrade();
+  }
+  $('grade-open').addEventListener('click', () => {
+    closePopups();
+    $('floors-menu').open = false;
+    fillGrade();
+    $('grade-dialog').showModal();
+  });
+  $('grade-dialog').addEventListener('change', (e) => {
+    const key = e.target.id.replace('grade-', '');
+    if (!window.Grade.CORNERS.includes(key)) return;
+    const value = readSigned(e.target.value);
+    if (value === null) { say('That is not a length. Try something like -4\' or 1.2 m.'); fillGrade(); return; }
+    setGrade({ ...(window.Grade.clean(state.grade) || { tl: 0, tr: 0, br: 0, bl: 0 }), [key]: value });
+  });
+  $('grade-level').addEventListener('click', () => setGrade(null));
+  // the back of the plan (its top) dropped to just above the basement floor
+  $('grade-walkout').addEventListener('click', () => {
+    const floors = floorsNow(), below = Math.min(0, ...Fl.levels(floors));
+    const now = window.Grade.clean(state.grade) || { tl: 0, tr: 0, br: 0, bl: 0 };
+    setGrade({ ...now, tl: below + 0.05, tr: below + 0.05 });
   });
   $('warnings-close').addEventListener('click', () => $('warnings').close());
 
@@ -6738,7 +6787,7 @@
       selected.clear();
       Object.assign(state.images, plan.images);
       state.active = plan.active;
-      commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight, design: plan.design, lot: plan.lot, roof: plan.roof });
+      commit(plan.elements, plan.layers, { floors: plan.floors, floor: plan.floor, wallHeight: data.wallHeight || state.wallHeight, design: plan.design, lot: plan.lot, roof: plan.roof, grade: plan.grade });
       $('backups').close();
       fit();
     } catch {
@@ -7066,7 +7115,7 @@
     const settings = chosenSettings(), name = $('setup-name').value;
     if (setupMode === 'new') {
       const layer = M.newLayer('Plan');
-      switchProject(null, name, JSON.stringify({ ...state, ...settings, elements: [], floors: [], floor: Fl.GROUND, layers: [layer], active: layer.id, images: {} }));
+      switchProject(null, name, JSON.stringify({ ...state, ...settings, elements: [], floors: [], floor: Fl.GROUND, layers: [layer], active: layer.id, images: {}, lot: null, roof: null, grade: null }));
       return;
     }
     Object.assign(state, settings);
@@ -7281,7 +7330,7 @@
         Object.assign(state.images, clean.images);
         state.active = clean.active;
         $('backups').close();
-        commit(clean.elements, clean.layers, { floors: clean.floors, floor: clean.floor, wallHeight: plan.wallHeight, lot: clean.lot, roof: clean.roof });
+        commit(clean.elements, clean.layers, { floors: clean.floors, floor: clean.floor, wallHeight: plan.wallHeight, lot: clean.lot, roof: clean.roof, grade: clean.grade });
         fit();
         say('Restored. Undo brings back what you had.');
       } else {
@@ -7435,7 +7484,7 @@
       // changed in two places: the other copy is kept as its own plan, and this one is sent on top
       const conflict = async (item, remote, other) => {
         // every floor's drawing, whichever floor each copy was left on
-        const drawn = (text) => { try { const data = JSON.parse(text); return JSON.stringify([Fl.all(data).map((f) => [f.id, f.elements]), data.lot || null, data.roof || null]); } catch { return text; } };
+        const drawn = (text) => { try { const data = JSON.parse(text); return JSON.stringify([Fl.all(data).map((f) => [f.id, f.elements]), data.lot || null, data.roof || null, data.grade || null]); } catch { return text; } };
         if (other.data && !other.deleted && !(other.name === item.name && drawn(other.data) === drawn(item.data))) {
           try {
             projects.add(`${other.name} (other device)`, other.data);
@@ -7947,10 +7996,19 @@
   /* ---------- 3D view ---------- */
 
   let three = null;
+  // made before anything else listens for the 3D window closing
+  workspace = window.Workspace.create({
+    dialog: $('three'), stage, select: $('three-layout'), grip: $('split-grip'), corner: $('float-corner'), bar: $('three').querySelector('.three-bar'),
+    onPlaced: () => {
+      $('three-close').textContent = $('three').open && workspace && workspace.docked() ? 'Close 3D' : 'Back to plan';
+      if (three && $('three').open) three.redraw();
+    },
+    onRefresh: () => { if (three && $('three').open && $('three-wait').hidden) { put3d(true); levelButtons(); } },
+  });
   const HEIGHTS = { ft: [['7 ft', 2.1336], ['8 ft', 2.4384], ['9 ft', 2.7432], ['10 ft', 3.048], ['12 ft', 3.6576]],
     m: [['2.1 m', 2.1], ['2.4 m', 2.4], ['2.7 m', 2.7], ['3 m', 3], ['3.6 m', 3.6]] };
   const wallHeight = () => (state.wallHeight >= 1.5 && state.wallHeight <= 8 ? state.wallHeight : HEIGHTS[state.units][1][1]);
-  const floorsNow = () => Object.assign(Fl.all(state, wallHeight()), { roof: state.roof || null });
+  const floorsNow = () => Object.assign(Fl.all(state, wallHeight()), { roof: state.roof || null, grade: state.grade || null });
   const climb = () => Fl.climb(state, wallHeight()); // how far a staircase here has to go
   const drop = () => Fl.drop(state, wallHeight()); // and how far one going down has to drop
   const SHOW_KEY = 'floorplan.floorshow.v1';
@@ -7994,7 +8052,8 @@
   let overhead = false;
   function model3d() {
     const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, lights: (state.design || {}).lights, site: `${siteKind().kind}:${siteKind().season}`,
-      roof: $('three-roof').checked && !overhead ? state.roof || null : null }; // from above is for looking into the rooms
+      roof: $('three-roof').checked && !overhead ? state.roof || null : null, // from above is for looking into the rooms
+      grade: state.grade || null };
     $('three-roof-row').hidden = !state.roof;
     const floors = proposed || (preview ? previewFloors() : floorsNow()), key = JSON.stringify([floors, state.layers, options]);
     if (lastBuilt.key !== key) lastBuilt = { key, mesh: window.Mesh3D.stack(floors, { ...options, seen: (f) => M.visibleElements(f) }) };
@@ -8056,6 +8115,8 @@
   $('three-open').addEventListener('click', () => {
     closePopups();
     if (!visible().some((el) => el.type !== 'image')) { say('Draw something first.'); return; }
+    // already beside the plan: bring it up to date rather than opening it again
+    if ($('three').open) { build3d(); return; }
     const choices = HEIGHTS[state.units];
     $('three-height').replaceChildren(...choices.map(([name, v]) => new Option(name, v)));
     const near = choices.reduce((best, c) => (Math.abs(c[1] - wallHeight()) < Math.abs(best[1] - wallHeight()) ? c : best));
@@ -8064,7 +8125,7 @@
     $('three-show').value = localStorage.getItem(SHOW_KEY) || 'up';
     levelButtons();
     inEye = false;
-    $('three').showModal();
+    workspace.show();
     // a big plan takes a moment to build, so the window and its notice are put on screen first
     $('three-wait').hidden = false;
     requestAnimationFrame(() => setTimeout(build3d));

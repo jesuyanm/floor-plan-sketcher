@@ -11,6 +11,7 @@
   const M = need('./model.js', 'Model');
   const Fl = need('./floors.js', 'Floors');
   const Roof = need('./roof.js', 'Roof');
+  const Grade = need('./grade.js', 'Grade');
   const Merge = need('./merge.js', 'Merge');
 
   const SIDES = { front: 'Front (street)', rear: 'Rear', side: 'Side', flank: 'Side on a street' };
@@ -130,13 +131,13 @@
   /* Basement windows below the grade, each with the well it needs outside it, in plan coordinates. */
   function wells(floors, usual = 0.14) {
     const at = Fl.levels(floors), out = [];
-    const prints = footprint(floors, usual).outlines;
+    const prints = footprint(floors, usual).outlines, around = Grade.box(floors);
     floors.forEach((floor, i) => {
       if (at[i] >= 0 || !prints.length) return;
       for (const w of floor.elements.filter((e) => e.type === 'window' && e.a && e.b)) {
-        const sill = at[i] + (w.lift >= 0 ? w.lift : 0.9);
-        if (sill > 0.15) continue; // clear of the ground without one
-        const mid = G.mid(w.a, w.b), u = G.unit(G.sub(w.b, w.a)), n = { x: -u.y, y: u.x };
+        const sill = at[i] + (w.lift >= 0 ? w.lift : 0.9), mid = G.mid(w.a, w.b);
+        if (sill > Grade.at(floors.grade, around, mid) + 0.15) continue; // clear of the ground without one
+        const u = G.unit(G.sub(w.b, w.a)), n = { x: -u.y, y: u.x };
         const inside = (p) => prints.some((r) => G.pointInPolygon(p, r));
         const dir = [1, -1].find((s) => !inside({ x: mid.x + n.x * s * 0.3, y: mid.y + n.y * s * 0.3 }));
         if (!dir) continue;

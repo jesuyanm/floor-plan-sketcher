@@ -166,3 +166,16 @@ test('nothing secret is ever sent back', async () => {
   const stored = JSON.stringify([...accounts.get('ada').storage.map]);
   assert.ok(!stored.includes(PASSWORD) && !stored.includes(ada.split('~')[1]), 'passwords and tokens are kept only as fingerprints');
 });
+
+test('what the owner last saved is copied before someone else writes over it', async () => {
+  const { call, ada, ben } = await people();
+  await call('POST', '/sync/share', { id: ID, username: 'ben', role: 'edit' }, ada);
+  await call('PUT', '/sync/plan', { id: ID, name: 'Ada house', base: 1, data: '{"n":"first"}' }, ada);
+  await call('PUT', '/sync/plan', { id: ID, name: 'Ada house', base: 2, data: '{"n":"latest by ada"}' }, ada);
+  await guestPut(call, ben, { base: 3, data: '{"n":"ben"}' });
+  const kept = (await call('GET', `/sync/versions?id=${ID}`, undefined, ada)).versions;
+  assert.equal((await call('GET', `/sync/version?id=${ID}&rev=${kept[0].rev}`, undefined, ada)).data, '{"n":"latest by ada"}');
+  // the guest's own further saves do not push the history out
+  await guestPut(call, ben, { base: 4, data: '{"n":"ben again"}' });
+  assert.equal((await call('GET', `/sync/versions?id=${ID}`, undefined, ada)).versions.length, kept.length);
+});

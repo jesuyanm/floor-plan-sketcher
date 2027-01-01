@@ -203,6 +203,10 @@ The round marker on the plan is the person the 3D view starts with. They move to
 moved or drew. Drag them to put them somewhere else, or drag the small dot in front of them to turn them.
 Back on the plan, they are where you walked to. **Options** can hide them.
 
+## Layouts
+
+The Layout list at the top of the 3D view puts it over the whole screen, beside the plan, under it, or in a floating window. Drag the divider (or the floating window's bar and corner). While the plan stays beside it, the view is rebuilt a moment after each change and keeps its camera; nothing is redrawn when nothing changes. The choice and size are kept per device. A narrow screen stacks instead of splitting side by side.
+
 ## Backups
 
 - Copies of each plan are made on this device while you work. **Options > Files > Backups** lists them and restores one.
@@ -214,6 +218,10 @@ Back on the plan, they are where you walked to. **Options** can hide them.
 ## Start screen
 
 Every time the page opens it shows a start screen: sign in or create an account, continue the project you were on, start a new one, open a file, restore a backup, or jump to another project. Options > Files > Start screen brings it back.
+
+## Ground around the house
+
+Floors > Ground levels gives the height of the ground at each corner of the house (0 is the usual level, minus is lower), so each side can slope on its own. "Walkout along the top" lowers the back to the basement floor. Elevations, sections, the site plan's window wells and 3D all read the same four numbers. Windows and doors below the ground are listed; nothing is moved and no well is added. In 3D the ground is banked against the house at one in two above the lowest level, and the street and neighbours sit at that lowest level.
 
 ## Private accounts
 
