@@ -8,6 +8,7 @@
   const W = node ? require('./walls.js') : root.Walls;
   const D = node ? require('./detail3d.js') : root.Detail3D;
   const R = node ? require('./redrawn.js') : root.Redrawn;
+  const Glass = node ? require('./glass.js') : root.Glass;
   const F = node ? require('./fixtures3d.js') : root.Fixtures3D;
   const P = node ? require('./parts.js') : root.Parts;
   const Lib = node ? require('./matlib.js') : root.MatLib;
@@ -289,13 +290,14 @@
     function pane(a, b, c, n, colour, alpha) {
       const style = api.pane;
       if (style === 'mirror') return tri(clear, a, b, c, n, rgb('#cfd6da'), 0.95);
-      if (style === 'frosted') return tri(clear, a, b, c, n, rgb('#e6eceb'), 0.86);
-      if (style === 'clear') return tri(clear, a, b, c, n, rgb('#cfe2e6'), 0.2);
-      if ((style !== 'fluted' && style !== 'stained') || Math.abs(n[1]) > 0.5) return tri(clear, a, b, c, n, rgb(colour), alpha);
+      const finish = Glass.FINISHES[style];
+      if (finish && !finish.ripple && !finish.ribs) return tri(clear, a, b, c, n, rgb(finish.hex), finish.alpha);
+      const uneven = !!(finish && finish.ripple);
+      if ((!uneven && style !== 'fluted' && style !== 'stained') || Math.abs(n[1]) > 0.5) return tri(clear, a, b, c, n, rgb(colour), alpha);
       const flat = Math.hypot(n[0], n[2]) || 1, ux = -n[2] / flat, uz = n[0] / flat;
       const sign = ux + uz * 0.001 < 0 ? -1 : 1; // the same way along for both faces, so their flutes agree
       const along = (p) => (p[0] * ux + p[2] * uz) * sign, up = (p) => p[1];
-      const wide = style === 'fluted' ? 0.03 : 0.15, tall = style === 'fluted' ? 1e3 : 0.19;
+      const wide = style === 'fluted' ? 0.03 : uneven ? 0.045 : 0.15, tall = style === 'fluted' ? 1e3 : uneven ? 0.045 : 0.19;
       const range = (at, step) => {
         const v = [at(a), at(b), at(c)];
         return [Math.floor(Math.min(...v) / step), Math.floor((Math.max(...v) - 1e-6) / step)];
@@ -304,8 +306,14 @@
       for (let i = i0; i <= i1; i++) {
         for (let j = j0; j <= j1; j++) {
           let part = cut(cut([a, b, c], along, i * wide, 1), along, (i + 1) * wide, -1);
-          if (style === 'stained') part = cut(cut(part, up, j * tall, 1), up, (j + 1) * tall, -1);
+          if (style !== 'fluted') part = cut(cut(part, up, j * tall, 1), up, (j + 1) * tall, -1);
           if (part.length < 3) continue;
+          if (uneven) { // each dimple faces its own way
+            const middle = [0, 1, 2].map((k) => part.reduce((s, p) => s + p[k], 0) / part.length);
+            const lean = Glass.textured(style, n, middle);
+            for (let k = 2; k < part.length; k++) tri(clear, part[0], part[k - 1], part[k], lean, rgb(finish.hex), finish.alpha);
+            continue;
+          }
           const shade = style === 'fluted' ? rgb('#d3e6e7') : rgb(STAINS[Math.abs(i * 7 + j * 11 + i * j * 3) % STAINS.length]);
           const solidness = style === 'fluted' ? (i & 1 ? 0.62 : 0.3) : 0.74;
           for (let k = 2; k < part.length; k++) tri(clear, part[0], part[k - 1], part[k], n, shade, solidness);
@@ -491,15 +499,34 @@
     /* A skin over a stack of closed rings, all of one length, each point with its own normal: cushions, rods
        and other rounded things. `inked` names the rings to outline, `ribs` the points to run a line up through. */
     function loft(rings, colour, { alpha = 1, mat, inked = [], ribs = [], caps = true } = {}) {
-      const [dyed, dyedMat] = dye(colour, mat);
-      const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines, c = rgb(dyed);
-      const shade = alpha < 1 ? alpha : 1 + matId(dyed, dyedMat), n = rings[0].length;
-      const put = (v, normal) => { const m = normal || v.n; to.push(v.p[0], v.p[1], v.p[2], m[0], m[1], m[2], c[0], c[1], c[2], shade); };
+      // a curved piece of glass, such as a globe, can be made another kind; it has no paint colour of its own
+      const glassware = alpha < 1 && (glassy(colour) || !!Glass.finishOf(...rgb(colour), alpha));
+      if (glassware) api.panes++;
+      const chosen = glassware ? api.pane : '', finish = Glass.FINISHES[chosen];
+      const [dyed, dyedMat] = glassware ? [colour, mat] : dye(colour, mat);
+      const to = alpha < 1 ? clear : solid, pen = alpha < 1 ? clearLines : lines;
+      const c = rgb(finish ? finish.hex : chosen === 'mirror' ? '#cfd6da' : dyed);
+      const solidness = finish ? finish.alpha : chosen === 'mirror' ? 0.95 : chosen === 'stained' ? 0.74 : alpha;
+      const shade = alpha < 1 ? solidness : 1 + matId(dyed, dyedMat), n = rings[0].length;
+      // relief is measured from the upright axis through the middle of the piece
+      const axis = finish && finish.ribs ? [0, 2].map((k) => rings.reduce((s, ring) => s + ring.reduce((t, v) => t + v.p[k], 0) / ring.length, 0) / rings.length) : null;
+      const put = (v, normal, paint = c, solidly = shade) => {
+        const m = normal || (finish ? Glass.textured(chosen, v.n, v.p) : v.n), p = finish ? Glass.raised(chosen, v.p, v.n, axis) : v.p;
+        to.push(p[0], p[1], p[2], m[0], m[1], m[2], paint[0], paint[1], paint[2], solidly);
+      };
       const face = (a, b, d, normal) => { put(a, normal); put(b, normal); put(d, normal); };
+      const groove = axis && Glass.FINISHES.groove, deep = groove && rgb(groove.hex);
       for (let r = 0; r + 1 < rings.length; r++) for (let i = 0; i < n; i++) {
         const j = (i + 1) % n, a = rings[r][i], b = rings[r][j], d = rings[r + 1][j], e = rings[r + 1][i];
-        face(a, b, d); face(a, d, e);
+        if (chosen === 'stained') { // pieces of coloured glass, three round by three up
+          const paint = rgb(STAINS[(Math.floor((i * 12) / n) * 7 + Math.floor(r / 3) * 11) % STAINS.length]);
+          for (const v of [a, b, d, a, d, e]) put(v, null, paint);
+        } else if (groove && Glass.inGroove([0, 1, 2].map((k) => (a.p[k] + b.p[k]) / 2), axis)) {
+          for (const v of [a, b, d, a, d, e]) put(v, null, deep, groove.alpha);
+        } else { face(a, b, d); face(a, d, e); }
       }
+      // upright ribs are inked as well, or the live view would hardly show them
+      if (finish && finish.ribs) for (let i = 0; i < n; i += Math.max(1, Math.round(n / 12))) for (let r = 0; r + 1 < rings.length; r++) edge(pen, Glass.raised(chosen, rings[r][i].p, rings[r][i].n, axis), Glass.raised(chosen, rings[r + 1][i].p, rings[r + 1][i].n, axis));
       const middle = (ring) => [0, 1, 2].map((k) => ring.reduce((s, v) => s + v.p[k], 0) / ring.length);
       if (caps) for (const [end, next] of [[0, 1], [rings.length - 1, rings.length - 2]]) {
         const ring = rings[end], o = middle(ring), inner = middle(rings[next]), d = [0, 1, 2].map((k) => o[k] - inner[k]), l = Math.hypot(...d) || 1;

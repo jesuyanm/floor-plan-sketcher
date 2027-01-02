@@ -354,6 +354,13 @@ body.view-only .tools [data-tool]:not([data-tool="pan"]), body.view-only .tools 
 #backup-list li { align-items: center; justify-content: space-between; }
 #backup-list span { font-size: 13px; }
 #backup-list li button:first-child { flex: 0; }
+#looks-list { list-style: none; margin: 0; padding: 0; max-height: 55vh; overflow: auto; }
+#looks-list li { padding: 10px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.1); }
+#looks-list p { margin: 2px 0 8px; }
+.looks-pair { display: flex; gap: 8px; }
+.looks-pair button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; height: auto; }
+.looks-pair button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.looks-pair canvas { width: 100%; max-width: 160px; height: auto; }
 .remind { position: absolute; z-index: 6; left: 50%; bottom: 56px; transform: translateX(-50%); width: max-content;
   max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }

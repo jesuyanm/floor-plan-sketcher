@@ -4,6 +4,7 @@
   'use strict';
   const node = typeof module !== 'undefined' && module.exports;
   const crafted = () => (node ? require('./crafted.js') : root.Crafted); // loaded after this file in the page
+  const Glass = node ? require('./glass.js') : root.Glass;
 
   const TAU = Math.PI * 2;
   const WHITE = '#f4f2ec', GLOW = '#fff1cd', LINEN = '#f1ead9', BRASS = '#c2a46a', BLACK = '#2b2a29', CHROME = '#b4babf', OAK = '#c3a276', STONE = '#d9d4ca';
@@ -290,7 +291,8 @@
       rod(T, [x, y, z + r * 2.25], [x * 0.5, y * 0.5, top - 0.03], BLACK, 0.0025);
     }
   };
-  /* A wide brass chandelier of straight arms at many heights, each ending in a clear globe with its bulb showing.
+  /* A wide brass chandelier of straight arms at many heights, each ending in a frosted globe round its bulb.
+     Which kind of glass can be chosen on the piece (see js/glass.js).
      Our own drawing: it stands in 3D where a downloaded model of this kind was placed. */
   const branchglobes = (k) => {
     const T = tools(k), { hw, hd } = k, top = reach(k, 1.25), hub = 0.64;
@@ -311,7 +313,7 @@
       ball(T, x, y, z - way * r * 0.04, r * 0.24, GLOW);
       // the globe, open where it meets the cup
       const curve = Array.from({ length: 14 }, (_, j) => { const q = -Math.PI / 2 + 0.34 + (j / 13) * (Math.PI - 0.35), c = way > 0 ? q : -q; return [Math.max(0.006, r * Math.cos(c)), z + r * Math.sin(c)]; });
-      glass(T, x, y, way > 0 ? curve : [...curve].reverse(), '#cfe2e4', 0.2, { sides: 30 });
+      glass(T, x, y, way > 0 ? curve : [...curve].reverse(), Glass.FINISHES.frosted.hex, Glass.FINISHES.frosted.alpha, { sides: 48 });
       circle(T, x, y, curve[0][0] + 0.001, curve[0][1]);
     });
     T.tube([[0, 0, hub + 0.23], [0, 0, top - 0.04]], 0.008, BRASS, { steps: 2, sides: 10, dome: false });

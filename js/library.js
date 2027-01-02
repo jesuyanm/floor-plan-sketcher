@@ -1155,7 +1155,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f("Wall light, gold, three globes", 'appliance', 0.098, 0.159, "globe wall light|gold wall light|gold sconce", { lift: 1.5, keepReal: true });
   f("Wall lamp, white swing arm", 'appliance', 0.412, 0.376, "swing arm lamp|wall reading lamp|bedside wall lamp", { lift: 1.2, keepReal: true });
   f("Pendant lamp, layered white globe", 'appliance', 0.676, 0.686, "layered pendant|white globe pendant|globe pendant lamp", { lift: 1.4, keepReal: true });
-  f("Chandelier, brass branches, clear globes", 'appliance', 1.303, 1.483, "chandelier|globe chandelier|branch chandelier", { lift: 1.2, keepReal: true });
+  f("Chandelier, brass branches, glass globes", 'appliance', 1.303, 1.483, "chandelier|globe chandelier|branch chandelier", { lift: 1.2, keepReal: true });
   f("Pendant lamp, cluster of white drops", 'appliance', 0.282, 0.283, "cluster pendant|drop pendant|pendant lamp", { lift: 1.75, keepReal: true });
   f("Chandelier, looped brass rings", 'appliance', 0.918, 0.791, "ring chandelier|loop pendant|modern chandelier", { lift: 1.45, keepReal: true });
   f("Pendant lamps, row of four black cones", 'appliance', 0.116, 1.216, "pendant row|island pendants|pendant lamps", { lift: 1.18, keepReal: true });
@@ -2353,7 +2353,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Sideboard', 'top'),
     on('Table lamp', 'top', 1.3), on('Table lamp', 'top', end(1.3)), on('Vases, gold woven, a pair', 'top'),
     on('Wall mirror', 'top', null, 1.3),
-    put('Plant in a gold pot on a gold stand', 3.4, 3.1), put('Chandelier, brass branches, clear globes', 1.9, 1.95),
+    put('Plant in a gold pot on a gold stand', 3.4, 3.1), put('Chandelier, brass branches, glass globes', 1.9, 1.95),
   ], 'coffered');
   room('Home office', 3.0, 2.8, 'Office', [
     on('Single door', 'bottom', end(0.15)), on('Window', 'left'),

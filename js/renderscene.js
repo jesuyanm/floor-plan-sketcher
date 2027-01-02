@@ -6,6 +6,7 @@
   const node = typeof module !== 'undefined' && module.exports;
   const Ray = node ? require('./raytrace.js') : root.Raytrace;
   const Mat = node ? require('./materials.js') : root.Materials;
+  const Glass = node ? require('./glass.js') : root.Glass;
 
   /* What a fixture gives out when the plan does not say. A plan item may carry `light` with any of these. */
   const FIXTURES = {
@@ -209,14 +210,15 @@
   /* The view's see-through list holds panes of glass, which are bluish, and thin cloth such as a sheer curtain. How
      solid the view drew a pane says which glass it is: clear, frosted or mirrored. */
   function seeThrough(list) {
-    const glass = [], frosted = [], mirror = [], cloth = [];
+    const glass = [], frosted = [], mirror = [], cloth = [], finished = [];
     for (let i = 0; i + 29 < list.length; i += 30) {
       const [r, g, b, a] = [list[i + 6], list[i + 7], list[i + 8], list[i + 9]];
       const bluish = r >= 0.6 && g > r && b > r;
-      const to = bluish ? (a > 0.92 ? mirror : a > 0.7 ? frosted : glass) : a < 0.9 ? cloth : null;
+      const kind = Glass.finishOf(r, g, b, a); // a named kind of glass; clear and smooth frosted go the old way
+      const to = kind && kind !== 'clear' && kind !== 'frosted' ? finished : bluish ? (a > 0.92 ? mirror : a > 0.7 ? frosted : glass) : a < 0.9 ? cloth : null;
       if (to) for (let k = 0; k < 30; k++) to.push(list[i + k]);
     }
-    return { glass, frosted, mirror, cloth };
+    return { glass, frosted, mirror, cloth, finished };
   }
 
   /* Flat surfaces out of the see-through list, as a material of their own. `own` says what it is, given a corner. */
@@ -246,6 +248,10 @@
     return { name: `sheer.${Math.round(opacity * 100)}`, factor: Mat.describe(0, 0, [list[i + 6], list[i + 7], list[i + 8]]).factor, roughness: 0.9, opacity };
   };
   const frosted = () => ({ name: 'glass.frosted', factor: GLASS_TINT, roughness: 0.45, transmission: 1, thin: true, ior: 1.5 });
+  const ofKind = (list, i) => {
+    const id = Glass.finishOf(list[i + 6], list[i + 7], list[i + 8], list[i + 9]), f = Glass.FINISHES[id];
+    return { name: `glass.${id}`, factor: f.tint, tint: f.tint, roughness: f.rough, transmission: f.passes || 1, thin: !(f.ripple || f.ribs), ior: 1.5 };
+  };
   const mirrored = () => ({ name: 'mirror.pane', factor: [0.93, 0.93, 0.93], roughness: 0, metalness: 1 });
 
   /* `shot` is what the view hands the tracer: { lists, lamps, eye, right, up, back, fov }.
@@ -324,6 +330,7 @@
     sheets(see.cloth, materials, groups, known, sheer);
     sheets(see.frosted, materials, groups, known, frosted);
     sheets(see.mirror, materials, groups, known, mirrored);
+    sheets(see.finished, materials, groups, known, ofKind);
     separate(groups.filter((g) => !materials[g.material].cutout));
     // boards run the long way of the house; some patterns are laid at an angle to it
     const lengthways = max[2] - min[2] > max[0] - min[0] ? 90 : 0;

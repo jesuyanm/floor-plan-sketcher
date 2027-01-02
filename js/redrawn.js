@@ -5,6 +5,8 @@
 (function (root) {
   'use strict';
 
+  const Versions = typeof module !== 'undefined' && module.exports ? require('./versions.js') : root.Versions;
+
   /* Upholstery colours offered in the panel; '' keeps the colour the piece is drawn in. */
   const UPHOLSTERY = [['', 'As drawn'], ['#e9e3d7', 'Cream'], ['#cdc0a9', 'Oatmeal'], ['#a7a39b', 'Grey'], ['#56585a', 'Charcoal'],
     ['#8f9b80', 'Sage green'], ['#4e6052', 'Deep green'], ['#46566e', 'Navy'], ['#b0694a', 'Rust'], ['#b0805a', 'Cognac leather'], ['#3a302b', 'Dark leather']];
@@ -1954,23 +1956,24 @@
     'furn-rm_std_queen_bed': 'ironbed', 'scopia-iron_bed': 'ironbed', 'furn-rm_std_cal_king_bed': 'plumpking', 'furn-rm_std_twin_xl_bed': 'kidbed', 'furn-rm_std_single_bed': 'kidbed', 'real-p_stove': 'stove', // our own range, so its oven opens
     // the downloaded bunk and loft beds drew ragged
     'furn-rm_bunk_bed_oak_ladder': 'bunk', 'furn-rm_std_bunk_bed': 'bunk', 'furn-rm_loft_bed_oak_ladder': 'highsleeper',
-    'furn-rm_bunk_bed_dark_wood_stairs': 'widebunk', 'furn-rm_bunk_set_tower_slide': 'towerbunk' };
-  /* Drawn, but not put in place of the downloaded models they would stand in for: pieces already in people's plans
-     keep the look they were placed with until the owner says otherwise. The clear-globe chandelier, and three
-     downloads that may not be passed on. */
-  const WAITING = { 'furn-rm_chandelier_brass_branch_globes': 'branchglobes', 'furn-rm_barrel_chair_cream_dark_wood': 'woodbarrel',
+    'furn-rm_bunk_bed_dark_wood_stairs': 'widebunk', 'furn-rm_bunk_set_tower_slide': 'towerbunk',
+    // the chandelier, and three downloads that may not be passed on (see js/versions.js for keeping the old look)
+    'furn-rm_chandelier_brass_branch_globes': 'branchglobes', 'furn-rm_barrel_chair_cream_dark_wood': 'woodbarrel',
     'furn-kit_islA_stool': 'counterstool', 'furn-rm_clothes_rail_hangers': 'hangrail' };
-  const swap = (on) => { for (const [model, name] of Object.entries(WAITING)) if (on) OWN[model] = name; else delete OWN[model]; };
   /* these carry colours chosen for the old model's parts across to their own; taking a part away is not carried */
   const TAKES_COLOURS = ['woodbarrel', 'counterstool', 'hangrail'];
+  /* How many looks a model has: the download, and each drawing of ours. A model redrawn again lists both drawings. */
+  const looks = (model) => (OWN[model] ? [].concat(OWN[model]).length + 1 : 1);
   function own(el) {
-    const name = el && el.style === 'model' ? OWN[el.model] : null;
+    if (!el || el.style !== 'model' || !OWN[el.model]) return null;
+    const draws = [].concat(OWN[el.model]), look = Versions.lookOf(el, draws.length + 1);
+    const name = look > 1 ? draws[look - 2] : null;
     if (!name) return null;
     const changed = Object.entries(el.parts || {}).filter(([k]) => /^g\d$/.test(k)).map(([, v]) => v);
     return !changed.length || (TAKES_COLOURS.includes(name) && !changed.some((v) => v.off)) ? name : null;
   }
 
-  const Redrawn = { detail, own, made, OWN, WAITING, swap, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
+  const Redrawn = { detail, own, looks, made, OWN, UPHOLSTERY, SOFT, styles: Object.keys(DRAW) };
   if (typeof module !== 'undefined' && module.exports) module.exports = Redrawn;
   else root.Redrawn = Redrawn;
 })(this);

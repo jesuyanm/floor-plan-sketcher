@@ -4,6 +4,7 @@
 (function (root) {
   'use strict';
 
+  const Glass = root.Glass || require('./glass.js');
   const WIDE = 2048; // texels across the data textures
   const TEXELS = 7; // to a triangle: a corner, two edges, three normals, colour and material
 
@@ -114,7 +115,10 @@
       for (let i = 0; i + 29 < v.length; i += 30) {
         const a = v[i + 9], glass = a < 0.999;
         if (glass && a > 0.9) continue;
-        const whole = glass ? 0 : Math.floor(a - 0.5), stuff = whole % 128, chosen = Math.floor(whole / 128); // a library material
+        const whole = glass ? 0 : Math.floor(a - 0.5), chosen = Math.floor(whole / 128); // a library material
+        // for glass the number says how far it spreads what comes through, and 32 more that it is coloured
+        const pane = glass && Glass.FINISHES[Glass.finishOf(v[i + 6], v[i + 7], v[i + 8], a)];
+        const stuff = !glass ? whole % 128 : pane ? Math.round(pane.rough * 20) + (Math.max(...pane.tint) < 0.9 ? 32 : 0) : 0;
         const leaf = stuff % 64 === LEAF;
         if (leaf && !leaves) continue;
         // how near any part of it comes: a long lawn strip passes close by with all its corners far off
@@ -535,8 +539,12 @@ void main() {
     vec2 lean = n.xz; // which way a floor board's grain runs, before any bumps bend the normal
     if (kind == 5) { // a pane of glass: most light goes through, some is mirrored
       float mirrored = 0.07 + 0.93 * pow(1.0 - abs(dot(d, flat_)), 5.0);
+      float spread = float(m % 32) / 20.0; // frosted and opal glass scatter what passes
       if (rnd() < mirrored) { d = reflect(d, flat_); o = p + flat_ * 0.002; sharp = true; aimed = false; bounce++; }
-      else { through *= mix(vec3(1.0), paint.rgb, 0.12); o = p + d * 0.002; }
+      else {
+        through *= mix(vec3(1.0), paint.rgb, m >= 32 ? 0.85 : 0.12); o = p + d * 0.002;
+        if (spread > 0.0) { d = normalize(d + (vec3(rnd(), rnd(), rnd()) - 0.5) * 2.4 * spread); sharp = false; aimed = false; }
+      }
       continue;
     }
     bool leaf = photos == 1 && m == 42, outdoors = photos == 1 && (stuff / 64) % 2 == 1 && !leaf;
