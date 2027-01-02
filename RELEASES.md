@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 A door may open over a porch or deck
+
+- Fixed: a door was warned as swinging into a porch, deck or other ground underfoot.
+- Roll back with the tag `live-2027-01-02-before-ground-swing`.
+
 ## 2027-01-02 Outdoor steps that follow the ground
 
 - New in the library, under Decks and ground: **Outdoor steps**. Place them across a change of level and the treads follow the ground at each end, in 3D and on the elevations.

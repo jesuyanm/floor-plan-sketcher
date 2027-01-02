@@ -33,3 +33,11 @@ test('a balcony upstairs is drawn at its floor', () => {
   const top = highest(mesh, 1, 4, 9.1, 9.3);
   assert.ok(top > 3.6, `the guard stands above the upper floor: ${top}`);
 });
+
+test('a door that opens over a porch or deck is not warned about', () => {
+  const Checks = require('../js/checks.js');
+  for (const style of ['porch', 'deck', 'gardensteps']) {
+    const got = Checks.warnings([room, door, { ...porch, style }], { describe: (e) => ({ name: e.style || e.type, group: '' }), len: (m) => m.toFixed(2) });
+    assert.deepStrictEqual(got.filter((w) => w.rule === 'door-swing'), [], style);
+  }
+});

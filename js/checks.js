@@ -32,6 +32,7 @@
 
   function solid(el, name, group) {
     if (!M.BOXED.includes(el.type) || !el.c || el.lift > 0.15) return false;
+    if (M.isGround(el)) return false; // a deck, porch or drive is underfoot, not in the way
     if (FLAT.test(el.style || '') || OFF_FLOOR.includes(group)) return false;
     return !NAMED_FLAT.test(name);
   }
