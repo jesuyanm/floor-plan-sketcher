@@ -334,9 +334,17 @@
 
     /* A countertop over `pts`, ruled only where it really ends: an edge named in `open` carries on into a
        neighbour and gets no line, so the run reads as one slab. */
-    const counter = (pts, open = [], z1 = TOP) => {
-      const z0 = z1 - SLAB;
-      prism(pts, z0, z1, C.marble, { bare: true, flat: true });
+    const counter = (pts, open = [], z1 = TOP, shaped = null, edge = '') => {
+      let z0 = z1 - SLAB;
+      if (!shaped) prism(pts, z0, z1, C.marble, { bare: true, flat: true });
+      else { // built up in slices, each reaching as far as the edge's profile does at that height
+        const set = b3.worktop, thick = (set && set.th) || SLAB, colour = (set && set.colour) || C.marble;
+        z0 = z1 - thick;
+        b3.worktop = null; // the chosen thickness and stone are already applied here, slice by slice
+        for (const [from, to, out] of D().EDGES[edge]) prism(shaped(out), z0 + thick * from, z0 + thick * to, colour, { bare: true, flat: true, mat: set && set.mat });
+        b3.worktop = set;
+        if (set) b3.sawTop = true;
+      }
       pts.forEach((p, i) => {
         if (open.includes(i)) return;
         const q = pts[(i + 1) % pts.length];
@@ -968,9 +976,10 @@
       return;
     }
     const over = PROUD * 2;
-    const slab = diagonal
-      ? [[L, B], [hw, B], [hw, iy + over], [ix + over, hd], [L, hd]]
-      : [[L, B], [hw, B], [hw, iy + over], [ix + over, iy + over], [ix + over, hd], [L, hd]];
+    const outline = (o) => diagonal
+      ? [[L, B], [hw, B], [hw, iy + o], [ix + o, hd], [L, hd]]
+      : [[L, B], [hw, B], [hw, iy + o], [ix + o, iy + o], [ix + o, hd], [L, hd]];
+    const slab = outline(over);
     // the run's backsplash carries round the corner, along both walls
     if (el.splash) {
       const [colour, mat] = D().TOPS[el.counter] || [C.marble];
@@ -978,7 +987,8 @@
       for (const p of D().splashParts(el.splash, h - 0.04, TOP, colour, mat)) box(L + p.v, -hd + 0.04 + p.u, L + p.v + p.thick, -hd + 0.04 + p.u + p.len, p.z0, p.z1, p.colour, p.o);
     }
     // edges that carry on into a neighbour: the end of the back arm and the end of the left arm
-    counter(slab, [join.r ? 1 : -1, join.f ? slab.length - 2 : -1]);
+    // a rounded or bevelled front turns the corner as it does on the straight cabinets beside it
+    counter(slab, [join.r ? 1 : -1, join.f ? slab.length - 2 : -1], TOP, D().EDGES[el.edge] && ((out) => outline(over - 0.012 + out)), el.edge);
   }
 
   /* ---------- ranges ---------- */

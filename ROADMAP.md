@@ -175,8 +175,8 @@ Published to the live site as each piece is finished; the branch is no longer pr
 Assistant session: this track has the asset and material libraries, cabinetry and furniture families, shared sizes,
 renderers and 3D pieces, stairs as objects, library browsing and the furniture parts of the editing panel.
 
-1. Seen in walkthroughs: on a phone the editing sheet covers the piece just added; the first eye-level 3D view in an
-   empty room faces a bare wall.
+1. Done: the first eye-level 3D view in an empty room looks across from a corner. The report of the phone sheet
+   covering a new piece did not reproduce in Chromium; check it on a real phone.
 2. Kitchen: corner cabinet toe, edge and inside; cooktop cut-outs; glass fronts; appliance garage opening kinds;
    crown and ceiling fillers; compact, standard and large kitchen tests.
 3. Wardrobes and walk-ins: corner unit, standard widths, materials; then the same cabinets for mudroom, laundry and

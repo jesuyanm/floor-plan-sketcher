@@ -664,9 +664,6 @@
     };
     const [TOP_COLOUR, TOP_MAT] = TOPS[el.counter] || [C.marble, undefined];
     const topThick = el.topThick >= 0.01 && el.topThick <= 0.15 ? el.topThick : 0.04;
-    /* A rounded or bevelled front edge, built up in slices: [from, to (parts of the thickness), how far out]. */
-    const EDGES = { bevel: [[0, 0.7, 0.012], [0.7, 0.85, 0.008], [0.85, 1, 0.003]],
-      round: [[0, 0.18, 0.004], [0.18, 0.34, 0.009], [0.34, 0.66, 0.012], [0.66, 0.82, 0.009], [0.82, 1, 0.004]] };
     const behind = (top) => {
       for (const p of splashParts(el.splash, w, top, TOP_COLOUR, TOP_MAT)) box(-hw + p.u, -front + p.v, p.len, p.thick, p.z0, p.z1, p.colour, p.o);
     };
@@ -2275,6 +2272,9 @@
   }
 
   /* What a countertop may be made of: [colour, texture]. The usual one is veined marble. */
+  /* A rounded or bevelled countertop front, built up in slices: [from, to (parts of the thickness), how far out]. */
+  const EDGES = { bevel: [[0, 0.7, 0.012], [0.7, 0.85, 0.008], [0.85, 1, 0.003]],
+    round: [[0, 0.18, 0.004], [0.18, 0.34, 0.009], [0.34, 0.66, 0.012], [0.66, 0.82, 0.009], [0.82, 1, 0.004]] };
   const TOPS = { quartz: ['#e4e1da', 'plain'], granite: ['#3b3a39', 'stone'], blackmarble: ['#2c2b2b', 'veined'], butcher: ['#b98a56', 'grain'],
     walnut: ['#6e4b33', 'grain'], concrete: ['#a9a8a3', 'limestone'], stainless: ['#c4c9cd', 'metal'], laminate: ['#cfc6b6', 'plain'] };
 
@@ -2296,7 +2296,7 @@
     return out;
   }
 
-  const Detail3D = { splashParts, TOPS, cased, hollow, detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
+  const Detail3D = { splashParts, TOPS, EDGES, cased, hollow, detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
   if (typeof module !== 'undefined' && module.exports) module.exports = Detail3D;
   else root.Detail3D = Detail3D;
 })(this);

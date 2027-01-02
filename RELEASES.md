@@ -6,6 +6,9 @@ Newest first. The rollback tag is the version that was live before.
 - **Surroundings** and **Time of year** are now under **Settings** in the 3D view, and the title steps aside on smaller
   windows, so more of the house shows.
 
+## Shaped countertop edges turn the corner (rollback: live-2027-01-02-before-corneredge)
+- A bevelled or rounded edge, and a chosen thickness, now carry round a corner cabinet as they do on the straight ones.
+
 ## Materials for the whole house (rollback: live-2027-01-02-before-allfloors)
 - **Materials and items** has **All floors of the house**: flooring, paint and trim added up over every floor, with
   each room and item saying which floor it is on. The spreadsheet and print follow what is shown.
