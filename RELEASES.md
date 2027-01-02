@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Library search finds what you mean (rollback: live-2027-01-02-before-search)
+- Search matches whole words and the start of words, in any order: **oven** no longer lists woven rugs, **ac** finds the air conditioner.
+- Everyday names work: couch, cooker, tv stand, mud room, king size bed, arm chair.
+
 ## Doors and drawers that cannot open are marked (rollback: live-2027-01-02-before-frontblocked)
 - A wardrobe, fridge or fitted cabinet with something standing where its doors or drawers go now has an orange mark.
 - Suggested storage is no longer placed where it could not be opened.
