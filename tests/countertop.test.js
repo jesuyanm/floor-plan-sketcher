@@ -34,3 +34,12 @@ test('the chosen countertop reaches a corner cabinet, which is drawn by another 
   const stone = Mesh3D.build([corner, beside], {});
   assert.notDeepStrictEqual(stone, plain);
 });
+
+test('a corner cabinet carries the shaped countertop edge round the turn', () => {
+  const Mesh3D = require('../js/mesh3d.js');
+  const room = { id: 'r', type: 'room', label: 'K', pts: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 0, y: 4 }] };
+  const corner = (more) => ({ id: 'c', type: 'furniture', style: 'cornercab', c: { x: 0.53, y: 0.53 }, w: 0.9144, h: 0.9144, angle: 0, ...more });
+  const size = (more) => Mesh3D.build([room, corner(more)], { height: 2.44 }).solid.length;
+  assert.ok(size({ edge: 'bevel', counter: 'butcher' }) > size({ counter: 'butcher' }));
+  assert.ok(size({ edge: 'round' }) > size({ edge: 'bevel' }));
+});
