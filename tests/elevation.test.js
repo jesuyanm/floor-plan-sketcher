@@ -47,6 +47,18 @@ test('an interior wall shows what stands against it and nothing from the other w
   assert.equal(pages.length, 16);
 });
 
+test('a porch shows on the front and the sides, and the house hides it from behind', () => {
+  const floors = house(), deck = { id: 'po', type: 'furniture', style: 'porch', layer: 't', c: { x: 2.5, y: 11.05 }, w: 4, h: 2, angle: 0 };
+  const grade = { tl: 0, tr: 0, br: 0, bl: 0 }, plain = Elevation.side(floors, { x: 0, y: 1 }, { len, grade });
+  floors[1].elements.push(deck);
+  const front = Elevation.side(floors, { x: 0, y: 1 }, { len, grade }), left = Elevation.side(floors, { x: -1, y: 0 }, { len, grade });
+  assert.ok(count(front.svg, '#c9a87c') > count(plain.svg, '#c9a87c') + 3, 'boards, posts and steps');
+  assert.equal(count(left.svg, '#d8c3a5'), 0);
+  assert.ok(count(left.svg, '#c9a87c') > 3);
+  const rear = Elevation.side(floors, { x: 0, y: -1 }, { len, grade });
+  assert.ok(rear.svg.indexOf('#c9a87c') < rear.svg.indexOf('#f4f1ea'), 'drawn before the walls that cover it');
+});
+
 test('names from the plan cannot put markup into a drawing', () => {
   const floors = [floor([room('<script>x</script>', 0, 0, 6, 6)], { id: 'g', name: '"<img>' })];
   const svg = Elevation.build(floors, { sets: ['sections', 'elevations'], len }).map((p) => p.svg).join('');
