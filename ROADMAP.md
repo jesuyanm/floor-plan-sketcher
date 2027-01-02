@@ -87,9 +87,8 @@ to be asked. Faults found in daily use go above new features. The rendering trac
    levels (porches and balconies at floor level are done). Then neighbours, streets, sidewalks and alleys on the same ground.
 4. **Roofs:** angled walls, material, per-wing choices (shed roofs, gable direction and colour are done).
 5. **Drawings:** done: room sizes and schedules, fixture legends and schedules, section cuts at markers, DXF out. Next: dimension strings to openings.
-6. **Quantities and cost:** the materials list covers this floor or the whole house. Still to do: foundations, roofing,
-   siding and drywall quantities; measured quantities told apart from allowances; prices the owner enters, never
-   invented ones.
+6. **Quantities and cost:** the materials list covers this floor or the whole house, with drywall, roofing, siding,
+   eaves and foundation length. Still to do: measured versus allowance marking, owner-entered prices only.
 7. **Code:** STANDATA bulletins and the plumbing code once readable; electrical code once the owner can give access.
 8. **Lighting layout:** rows lined up with windows and counters; symmetry about islands and tables in open rooms.
 9. **Mechanical:** arrangements side by side; routes between floors.

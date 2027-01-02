@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Roofing, siding and drywall on the materials list
+
+- Materials and items now lists drywall for walls and ceilings, and for the outside of the whole house: roofing (when a roof is chosen), siding or cladding with gables, gutter along the eaves and the length of foundation.
+- These are areas for early budgeting, not a supplier's take-off.
+- Roll back with the tag `live-2027-01-02-before-quantities`.
+
 ## Clearer toilets, and a shower room that leaves room for one (rollback: live-2027-01-02-before-bathset)
 - Thirteen downloaded bathroom pieces that drew washed out are no longer offered; the app's own toilets, taps, shower columns and pedestal basins replace them. Plans that already have them keep them.
 - The ready-made bathrooms use the sharper toilet.

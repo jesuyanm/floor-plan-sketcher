@@ -6506,6 +6506,7 @@
     const order = [...floors].map(([name, m2]) => [/floor|tile|parquet|paving|mosaic/i.test(name) ? name : `${name} flooring`, area(m2), 'Add about 10% for cutting and waste']);
     if (total.paint > 0) order.push(['Wall paint', `${window.Checks.litres(total.paint)} L`, `${window.Checks.COATS} coats`]);
     if (total.ceiling > 0) order.push(['Ceiling paint', `${window.Checks.litres(total.ceiling)} L`, `${window.Checks.COATS} coats`]);
+    if (total.paint + total.ceiling > 0) order.push(['Drywall, walls and ceilings', area(total.paint + total.ceiling), 'Add about 10% for cuts. Bathrooms need moisture-resistant board']);
     if (total.baseboard > 0) order.push(['Baseboard', length(total.baseboard), 'Add about 10% for cuts']);
     if (total.crown > 0) order.push(['Crown moulding', length(total.crown), 'Add about 10% for cuts']);
     return order;
@@ -6541,6 +6542,7 @@
     if (parts[0].length) parts[0].push(['All rooms', '', flat(total.floor), flat(total.paint), flat(total.ceiling), size(total.baseboard) || '–', size(total.crown) || '–']);
     return [
       ['To order', ORDER_HEADS, orderRows(total, finishes), 'Draw a room to see what it takes.'],
+      outsideSection(),
       ['Materials by room', MATERIAL_HEADS, parts[0], 'No rooms drawn yet.'],
       ['Room sizes', ROOM_HEADS, parts[1], 'No rooms drawn yet.'],
       ['Furniture and objects', ITEM_HEADS, parts[2], 'Nothing placed yet. Add things from the Library.'],
@@ -6549,11 +6551,28 @@
   }
   const manyFloors = () => (state.floors || []).length > 1;
 
+  /* What the outside of the whole house takes, whichever floor is being looked at. The working out is fetched when
+     the list is first opened. */
+  function outsideRows() {
+    if (!window.Takeoff) return [];
+    const got = window.Takeoff.outside(window.Floors.all(state, state.wallThickness), state.roof, state.wallThickness);
+    if (!got.foundation) return [];
+    const length = (m) => size(m) || '–';
+    return [
+      got.roofing > 0 ? ['Roofing', area(got.roofing), 'Sloping area. Add about 10% for waste, ridge and starter'] : ['Roofing', '–', 'Choose a roof under Floors to measure it'],
+      ['Siding or cladding', area(got.cladding), 'Outside walls and gables, less doors and windows. Add about 10%'],
+      ...(got.eaves > 0 ? [['Gutter, along the eaves', length(got.eaves), 'Downpipes and corners are extra']] : []),
+      ['Foundation, round the outside', length(got.foundation), 'Length only: depth and footings are a designer’s'],
+    ];
+  }
+  const outsideSection = () => ['Outside of the whole house', ORDER_HEADS, outsideRows(), 'Draw a room to see what it takes.'];
+
   function listSections() {
     if (manyFloors() && $('list-all').checked) return houseSections();
     const materials = materialList();
     return [
       ['To order', ORDER_HEADS, materials.order, 'Draw a room to see what it takes.'],
+      outsideSection(),
       ['Materials by room', MATERIAL_HEADS, materials.rows, 'No rooms drawn yet.'],
       ['Room sizes', ROOM_HEADS, roomList().map((r) => [r.name, r.w, r.h, area(r.m2)]), 'No rooms drawn yet.'],
       ['Furniture and objects', ITEM_HEADS, inventory(false), 'Nothing placed yet. Add things from the Library.'],
@@ -6984,7 +7003,13 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  $('opt-list').addEventListener('click', showList);
+  $('opt-list').addEventListener('click', () => {
+    showList();
+    if (window.Takeoff) return;
+    // the outside of the house joins the list when it arrives; without a connection the list stands as it is
+    (async () => { for (const src of ['js/lot.js', 'js/takeoff.js']) await fetchScript(src); })()
+      .then(() => { if ($('list').open) { $('list').close(); showList(); } }, () => {});
+  });
   $('list-all').addEventListener('change', () => { $('list').close(); showList(); });
   $('list-close').addEventListener('click', () => $('list').close());
   $('list-save').addEventListener('click', () => {
