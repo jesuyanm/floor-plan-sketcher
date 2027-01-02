@@ -51,6 +51,7 @@
   const cutOfWood = (hex) => (/^#[0-9a-f]{6}$/i.test(hex) && WOODS.some((w) => shadeOf(String(hex).toLowerCase(), w)) ? 'grain' : undefined);
   /* A timber piece given another stain is still timber. A stain is a brown or tan, light to nearly black; white,
      grey, black and clear colours are paint. */
+  const NO_SHELVES = ['dishwasher', 'walloven', 'chest', 'dog', 'lectern', 'windowseat', 'bayseat'];
   const STAINABLE = ['latticescreen', 'reededscreen', 'slatbench', 'halltree', 'slatwall', 'chairs'];
   function stainOf(el) {
     const chosen = el.cabColour || (STAINABLE.includes(el.style) ? el.fill : '');
@@ -1588,7 +1589,8 @@
       const drawn = R.detail(k) || F.detail(k) || D.detail(k), has = D.used();
       b3.plates += Lamps.count() - platesBefore;
       if (has.handles) b3.handles++;
-      if (has.shelves) b3.shelves = has.shelves;
+      // an appliance, a lidded box or a seat has wooden faces but no shelves anyone would move
+      if (has.shelves && !NO_SHELVES.includes(style) && !['dishwasher', 'dish'].includes((el.unit || {}).type)) b3.shelves = has.shelves;
       if (drawn) {
         if (['chimneyhood', 'flathood'].includes(style)) { // steel: the liner flush underneath, buttons on the front edge
           const z = base > 0 ? 0 : 1.6;
@@ -2685,7 +2687,8 @@
     const b3 = builder();
     b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick || 0.04 };
     thing(b3, el, 2.4);
-    return !!b3.sawTop;
+    // a top of another material is not seen by its colour, so these two are named
+    return !!b3.sawTop || el.style === 'kisland' || (el.style === 'kunit' && ((el.unit || {}).kind || 'base') === 'base' && (el.unit || {}).front !== 'garage');
   }
 
   /* The steps of these flights as places to stand: each one's outline on the plan and its height off the floor

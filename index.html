@@ -1291,17 +1291,20 @@
       <button type="button" id="sel-flip">Swing other side</button>
       <button type="button" id="sel-hinge">Move hinge</button>
       <div id="sel-unit-row" class="choice" hidden>
-        <label>Front <select id="unit-front"></select></label>
+        <label>Standard width <select id="unit-width"></select></label>
+        <label id="unit-front-row">Front <select id="unit-front"></select></label>
+        <label id="unit-inside-row">Fitted inside <select id="unit-inside"><option value="">A shelf</option><option value="pullouts">Pull-out trays</option><option value="bins">Pull-out bins</option><option value="spice">Spice racks</option><option value="trays">Dividers for trays and boards</option></select></label>
         <label id="unit-drawers-row">Drawers in each stack <select id="unit-drawers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
         <label id="unit-sink-row">Sink <select id="unit-sink"><option value="">No sink</option><option value="under">Under-mounted sink</option><option value="farm">Farmhouse sink</option></select></label>
         <label id="unit-split-row">Height of the lower section <input type="text" id="unit-split" autocomplete="off" autocorrect="off"></label>
         <label id="unit-ovens-row" class="row"><input type="checkbox" id="unit-ovens"> Double oven in the middle</label>
         <label id="unit-open-row" class="row"><input type="checkbox" id="unit-open"> Show it open</label>
-        <span class="note">Change the width and depth at the top of this panel.</span>
+        <span class="note">Any other size can be typed at the top of this panel.</span>
       </div>
       <div id="sel-isle-row" class="choice" hidden>
         <label>Seating overhang <input type="text" id="isle-seat" autocomplete="off" autocorrect="off"></label>
         <label>Ends <select id="isle-ends"><option value="open">Open, overhang shows</option><option value="panels">Side panels, overhang hidden</option><option value="fall">Waterfall, both ends</option><option value="fallleft">Waterfall, left end</option><option value="fallright">Waterfall, right end</option></select></label>
+        <label>Joined to other cabinets <select id="isle-join"><option value="">No, a free-standing island</option><option value="left">At the left end (peninsula)</option><option value="right">At the right end (peninsula)</option></select></label>
         <label>Cupboard fronts <select id="isle-front"><option value="mix">Drawers and doors</option><option value="drawers">Drawers</option><option value="doors">Doors</option><option value="wide">Wide doors</option></select></label>
         <label id="isle-drawers-row">Drawers in each stack <select id="isle-drawers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
         <label>Built-in appliance <select id="isle-appliance"><option value="">None</option><option value="micro">Microwave</option><option value="microshelf">Microwave on a shelf</option><option value="microdrawer">Microwave drawer</option><option value="oven">Oven</option><option value="winecooler">Wine cooler</option><option value="beverage">Beverage fridge</option><option value="coffee">Coffee machine</option></select></label>
@@ -1372,7 +1375,7 @@
       </div>
       <label id="sel-door-fit-row" hidden>Door fit <select id="sel-door-fit"><option value="">Overlay, covering the cabinet</option><option value="inset">Inset, inside a frame</option></select></label>
       <div id="sel-build-row" class="choice" hidden>
-        <label>Toe kick <select id="sel-toe"><option value="">Recessed</option><option value="flush">Flush plinth</option><option value="legs">Furniture feet</option></select></label>
+        <label id="sel-toe-row">Toe kick <select id="sel-toe"><option value="">Recessed</option><option value="flush">Flush plinth</option><option value="legs">Furniture feet</option></select></label>
         <label>Finished end panels <select id="sel-ends"><option value="">None</option><option value="left">Left end</option><option value="right">Right end</option><option value="both">Both ends</option></select></label>
       </div>
       <div id="sel-dine-row" class="choice" hidden>
@@ -1545,7 +1548,13 @@
         <label>Wall trim <select id="sel-wall-trim"><option value="">Picture-frame panels</option><option value="wainscot">Wainscoting</option><option value="chair">Chair rail</option><option value="picture">Picture rail</option><option value="batten">Board and batten, part height</option><option value="fullbatten">Board and batten, full height</option><option value="shiplap">Shiplap</option><option value="none">None</option></select></label>
         <label>Trim colour <select id="sel-trim-colour"><option value="">Ivory</option><option value="#fbfaf7">White</option><option value="#c6a57c">Oak</option><option value="#98775a">Walnut</option><option value="#d5cec2">Greige</option><option value="#a9b39d">Sage</option><option value="#4c5650">Dark green</option><option value="#2e2c2a">Black</option></select></label>
       </div>
-      <label id="sel-top-row" hidden>Countertop thickness <select id="sel-top"></select></label>
+      <label id="sel-slab-row" hidden>Countertop thickness <select id="sel-top"></select></label>
+      <div id="sel-counter-row" class="choice" hidden>
+        <label>Countertop material <select id="sel-counter"><option value="">Veined marble</option><option value="quartz">White quartz</option><option value="laminate">Laminate</option><option value="butcher">Butcher block</option><option value="walnut">Walnut</option><option value="granite">Dark granite</option><option value="blackmarble">Black marble</option><option value="concrete">Concrete</option><option value="stainless">Stainless steel</option></select></label>
+        <label>Countertop edge <select id="sel-edge"><option value="">Square</option><option value="bevel">Bevelled</option><option value="round">Rounded</option></select></label>
+        <label class="sel-run">Front overhang <select id="sel-over"><option value="">Usual, 1 in</option><option value="flush">Flush with the doors</option><option value="deep">Deep, 2 in</option></select></label>
+        <label class="sel-run">Backsplash <select id="sel-splash"><option value="">None</option><option value="upstand">4 in strip of the countertop</option><option value="full">Slab up to the wall cabinets</option><option value="tile">Subway tile up to the wall cabinets</option></select></label>
+      </div>
         </div>
       </details>
       <details class="sec" id="sec-ceiling">

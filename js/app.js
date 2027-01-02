@@ -2840,7 +2840,17 @@
     $('sel-cab-row').hidden = !all(CABINETS);
     $('sel-front-row').hidden = !(chosen.length && chosen.every((el) => M.BOXED.includes(el.type) && FRONTED.includes(el.style || el.type)));
     if (!$('sel-front-row').hidden) $('sel-front').value = same('front');
-    $('sel-build-row').hidden = !all(['kunit', 'kbase', 'ksink']) || chosen.some((el) => ((el.unit || {}).kind) === 'wall');
+    const part = (el) => ['filler', 'garage'].includes((el.unit || {}).front);
+    const onWall = (el) => (el.unit || {}).kind === 'wall';
+    // wall cabinets take end panels too, but have no toe kick; the drawn-to-fit ones only
+    $('sel-build-row').hidden = !all(['kunit', 'kbase', 'ksink']) || chosen.some((el) => part(el) || (onWall(el) && el.style !== 'kunit'));
+    $('sel-toe-row').hidden = chosen.some(onWall);
+    const topped = (el) => el.style === 'kisland' || (el.style === 'kunit' && ((el.unit || {}).kind || 'base') === 'base');
+    $('sel-counter-row').hidden = !(chosen.length && chosen.every(topped));
+    if (!$('sel-counter-row').hidden) {
+      for (const [id, key] of COUNTER) $(id).value = same(key);
+      for (const row of $('sel-counter-row').querySelectorAll('.sel-run')) row.hidden = chosen.some((el) => el.style !== 'kunit');
+    }
     if (!$('sel-build-row').hidden) for (const [id, key] of BUILD.slice(1)) $(id).value = same(key);
     $('sel-door-fit-row').hidden = $('sel-front-row').hidden;
     if (!$('sel-door-fit-row').hidden) $('sel-door-fit').value = same('doorFit');
@@ -2914,6 +2924,7 @@
   /* Handles, cabinet texture and the spacing of shelves. */
   const HW = [['sel-pull-style', 'pullStyle'], ['sel-pull-size', 'pullSize'], ['sel-pull-at', 'pullAt'], ['sel-pull-texture', 'pullTexture'], ['sel-pulls', 'pulls'], ['sel-cab-mat', 'cabMat']];
   const BUILD = [['sel-door-fit', 'doorFit'], ['sel-toe', 'toe'], ['sel-ends', 'ends']];
+  const COUNTER = [['sel-counter', 'counter'], ['sel-edge', 'edge'], ['sel-over', 'over'], ['sel-splash', 'splash']];
   const PLATE = [['sel-canopy', 'canopy'], ['sel-canopy-size', 'canopySize'], ['sel-canopy-finish', 'canopyFinish']];
   /* The space above each shelf in metres, bottom first, and the room there is for them all. */
   function gapsOf(el) {
@@ -2982,24 +2993,36 @@
   const FRONTS = {
     base: [['drawers', 'Drawers'], ['doors', 'Doors'], ['wide', 'Wide doors'], ['combo', 'Drawer over doors']],
     wall: [['doors', 'Doors'], ['wide', 'Wide doors'], ['glass', 'Glass doors'], ['open', 'Open shelves']],
-    tall: [['combo', 'Drawers below, doors above'], ['doors', 'Doors below and above'], ['shelves', 'Drawers below, open shelves above']],
+    tall: [['combo', 'Drawers below, doors above'], ['doors', 'Doors below and above'], ['shelves', 'Drawers below, open shelves above'], ['pullout', 'Pull-out pantry'], ['fridge', 'Hidden fridge and freezer']],
   };
+  /* The widths cabinets are sold in, in inches, for each sort of piece. */
+  const SOLD = { base: [9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45, 48], wall: [9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42],
+    tall: [12, 15, 18, 24, 30, 36, 48, 60, 72, 96], filler: [1, 2, 3, 4, 6, 9], garage: [18, 24, 30, 36] };
   function refreshUnit(chosen) {
     const first = chosen[0], kind = first && first.style === 'kunit' && ((first.unit || {}).kind || 'base');
     const all = !!kind && chosen.every((el) => el.style === 'kunit' && ((el.unit || {}).kind || 'base') === kind);
     $('sel-unit-row').hidden = !all;
     if (!all) return;
     const s = first.unit || {}, front = s.front || (kind === 'tall' ? 'combo' : kind === 'wall' ? 'doors' : 'drawers');
+    const part = front === 'filler' || front === 'garage';
+    const inches = (m) => Math.round((m / U.INCH) * 10) / 10;
+    const named = (n) => (state.units === 'ft' ? `${n}\u2033` : `${+(n * U.INCH * 100).toFixed(1)} cm (${n}\u2033)`);
+    const now = inches(first.w), sold = SOLD[part ? front : kind];
+    $('unit-width').replaceChildren(...(sold.includes(now) ? sold : [...sold, now].sort((a, b) => a - b)).map((n) => new Option(named(n), n)));
+    $('unit-width').value = String(now);
+    $('unit-front-row').hidden = part;
+    $('unit-inside-row').hidden = part || kind === 'wall' || !['doors', 'wide', 'combo'].includes(front) || !!s.sink;
+    $('unit-inside').value = s.inside || '';
     $('unit-front').replaceChildren(...FRONTS[kind].map(([value, name]) => new Option(name, value)));
     $('unit-front').value = front;
-    $('unit-drawers-row').hidden = !(kind === 'base' ? front === 'drawers' : kind === 'tall' && front !== 'doors');
+    $('unit-drawers-row').hidden = !(kind === 'base' ? front === 'drawers' : kind === 'tall' && (front === 'combo' || front === 'shelves'));
     $('unit-drawers').value = s.drawers || 3;
-    $('unit-sink-row').hidden = kind !== 'base';
+    $('unit-sink-row').hidden = kind !== 'base' || part;
     $('unit-sink').value = s.sink || '';
-    $('unit-split-row').hidden = $('unit-ovens-row').hidden = kind !== 'tall';
+    $('unit-split-row').hidden = $('unit-ovens-row').hidden = kind !== 'tall' || front === 'pullout' || front === 'fridge';
     $('unit-split').value = lengthText(s.split || 0.9);
     $('unit-ovens').checked = !!s.ovens;
-    $('unit-open-row').hidden = front === 'open';
+    $('unit-open-row').hidden = front === 'open' || front === 'filler';
     $('unit-open').checked = !!s.open;
   }
   /* Where the chairs go: round tables by how much of the edge they take up, long ones side by side. */
@@ -3088,6 +3111,7 @@
     const s = chosen[0].isle || {};
     $('isle-seat').value = lengthText(s.seat >= 0 ? s.seat : 0.3);
     $('isle-ends').value = s.ends || 'open';
+    $('isle-join').value = s.join || '';
     $('isle-front').value = s.front || 'mix';
     $('isle-drawers-row').hidden = !['drawers', 'mix'].includes(s.front || 'mix');
     $('isle-drawers').value = s.drawers || 3;
@@ -3099,14 +3123,15 @@
   function refreshCold(chosen) {
     const all = (style) => chosen.length > 0 && chosen.every((el) => el.style === style);
     $('sel-fridge-row').hidden = !all('kfridge');
-    $('sel-pantry-row').hidden = !all('kpantry');
+    const opens = all('kpantry') || all('kcorner');
+    $('sel-pantry-row').hidden = !opens;
     const s = (chosen[0] && chosen[0].unit) || {};
     if (all('kfridge')) {
       $('fridge-finish').value = s.finish || 'steel';
       $('fridge-grip').value = s.grip || 'bar';
       for (const key of ['surround', 'water', 'open', 'panel', 'curve']) $(`fridge-${key}`).checked = !!s[key];
     }
-    if (all('kpantry')) $('pantry-open').checked = !!s.open;
+    if (opens) $('pantry-open').checked = !!s.open;
     $('sel-shelf-row').hidden = !all('kshelf');
     if (all('kshelf')) { $('shelf-count').value = s.count || 3; $('shelf-bracket').value = s.bracket || 'hidden'; }
     $('sel-sink-row').hidden = !all('ksink');
@@ -3126,9 +3151,14 @@
     if (value === undefined || value === '' || value === false) delete set[key]; else set[key] = value;
     return { ...el, [field]: set };
   }));
-  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['isle-ends', 'isle', 'ends'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['fridge-grip', 'unit', 'grip'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket']]) {
+  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['unit-inside', 'unit', 'inside'], ['isle-ends', 'isle', 'ends'], ['isle-join', 'isle', 'join'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['fridge-grip', 'unit', 'grip'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
+  $('unit-width').addEventListener('change', (e) => {
+    const w = Number(e.target.value) * U.INCH;
+    commit(state.elements.map((el) => (selected.has(el.id) ? { ...el, w } : el)));
+    refreshInspector();
+  });
   $('shelf-count').addEventListener('change', (e) => { setPiece('unit', 'count', Number(e.target.value)); refreshInspector(); });
   for (const [id, field] of [['unit-drawers', 'unit'], ['isle-drawers', 'isle']]) $(id).addEventListener('change', (e) => setPiece(field, 'drawers', Number(e.target.value)));
   for (const [id, field, key] of [['unit-ovens', 'unit', 'ovens'], ['unit-open', 'unit', 'open'], ['isle-sink', 'isle', 'sink'], ['isle-hob', 'isle', 'hob'], ['isle-open', 'isle', 'open'], ['fridge-surround', 'unit', 'surround'], ['fridge-water', 'unit', 'water'], ['fridge-open', 'unit', 'open'], ['fridge-panel', 'unit', 'panel'], ['fridge-curve', 'unit', 'curve'], ['pantry-open', 'unit', 'open'], ['dish-open', 'unit', 'open']]) {
@@ -3181,7 +3211,7 @@
   $('sel-cloth').replaceChildren(...window.Redrawn.UPHOLSTERY.map(([value, name]) => new Option(name, value)));
   $('sel-cloth').addEventListener('change', (e) => setFinish('upholstery', e.target.value));
   $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));
-  for (const [id, key] of [['sel-cab', 'cab'], ...HW, ...PLATE, ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front'], ...BUILD]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
+  for (const [id, key] of [['sel-cab', 'cab'], ...HW, ...PLATE, ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front'], ...BUILD, ...COUNTER]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
   for (const [id, key] of [['sel-rod', 'finial'], ['sel-rod-colour', 'metal']]) {
     $(id).addEventListener('change', (e) => commit(state.elements.map((el) => (selected.has(el.id)
       ? { ...el, unit: { ...el.unit, curtain: { ...((el.unit && el.unit.curtain) || { kind: 'drapes' }), [key]: e.target.value } } } : el))));
@@ -3317,7 +3347,7 @@
       rooms.every((el) => el.finish === rooms[0].finish) ? rooms[0].finish : undefined);
     const chosen = [...selected].map(byId).filter(Boolean);
     const tops = chosen.length && chosen.every(hasTop);
-    $('sel-top-row').hidden = !tops;
+    $('sel-slab-row').hidden = !tops;
     if (tops) thicknessChoices($('sel-top'), [0.02, 0.03, 0.04, 0.06, 0.1], 'Usual (4 cm)',
       chosen.every((el) => el.topThick === chosen[0].topThick) ? chosen[0].topThick : undefined);
     for (const [id, key] of TRIM_FIELDS) {
