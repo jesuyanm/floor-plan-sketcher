@@ -6417,8 +6417,12 @@
     : nameOf(el) === M.TYPE_NAMES[el.type] ? (L.match(el) || {}).name || nameOf(el) : nameOf(el));
 
   /* The room a point is in; an open-plan area names the spot before the room around it does. */
+  /* The floor the list is being worked out for: the one on screen, or each in turn for the whole house. */
+  let listing = null;
+  const listed = () => (listing ? listing.shown : visible());
+  const listedAll = () => (listing ? listing.all : state.elements);
   function roomNamer() {
-    const rooms = visible().filter((e) => e.type === 'room').map((r, i) => ({ r, name: r.label || `Room ${i + 1}`, ring: M.ring(r) }));
+    const rooms = listed().filter((e) => e.type === 'room').map((r, i) => ({ r, name: r.label || `Room ${i + 1}`, ring: M.ring(r) }));
     rooms.sort((a, b) => !!b.r.zone - !!a.r.zone);
     return (p) => (rooms.find((q) => G.pointInPolygon(p, q.ring)) || { name: '' }).name;
   }
@@ -6426,7 +6430,7 @@
   /* Items alike in name, size and room are counted together. Doors and windows are counted for the whole floor. */
   function inventory(openings) {
     const items = new Map(), roomAt = roomNamer();
-    for (const el of visible()) {
+    for (const el of listed()) {
       const opening = OPENING_TYPES.includes(el.type);
       if (opening !== openings || (!opening && !M.BOXED.includes(el.type))) continue;
       const name = itemName(el);
@@ -6441,10 +6445,10 @@
       .map((v) => (openings ? [v.count, ...v.row] : [v.row[0], v.count, ...v.row.slice(1)]));
   }
 
-  const walledOff = (room) => state.elements.reduce((sum, z) => sum + (z.space === room.id ? G.polygonArea(z.pts) : 0), 0);
+  const walledOff = (room) => listedAll().reduce((sum, z) => sum + (z.space === room.id ? G.polygonArea(z.pts) : 0), 0);
 
   function roomList() {
-    return visible().filter((e) => e.type === 'room').map((room, i) => {
+    return listed().filter((e) => e.type === 'room').map((room, i) => {
       const around = M.ring(room);
       const wall = room.zone ? 0 : state.wallThickness; // an open-plan area is measured to its own edges
       const inside = W.roomSizes(around, wall, room.pts).inside;
@@ -6457,13 +6461,13 @@
   const FLOOR_NAMES = { chevron: 'Chevron wood', herringbone: 'Herringbone wood', paleoak: 'Pale oak', limestone: 'Limestone', tile: 'Tile', marble: 'Marble', wood: 'Wood boards', slab: 'Concrete', grass: 'Grass', deck: 'Decking', water: 'Water' };
   /* What each room takes: flooring, ceiling, wall paint and trim. Open-plan areas are part of their room. */
   function materialList() {
-    const openings = visible().filter((e) => OPENING_TYPES.includes(e.type));
+    const openings = listed().filter((e) => OPENING_TYPES.includes(e.type));
     const total = { floor: 0, ceiling: 0, paint: 0, baseboard: 0, crown: 0 }, floors = new Map();
     const length = (m) => size(m) || '–', flat = (m2) => (m2 > 0 ? area(m2) : '–');
-    const rows = visible().filter((e) => e.type === 'room' && (!e.zone || e.space)).map((room, i) => {
+    const rows = listed().filter((e) => e.type === 'room' && (!e.zone || e.space)).map((room, i) => {
       const kind = room.floor || R.floorKind(room.label), outdoor = ['grass', 'deck', 'water'].includes(kind);
       const m = window.Checks.roomMaterials(room, openings, {
-        usual: state.wallThickness, tall: wallHeight(), gaps: window.Mesh3D.gapsIn, height: window.Mesh3D.heights, outdoor,
+        usual: state.wallThickness, tall: listing ? listing.tall : wallHeight(), gaps: window.Mesh3D.gapsIn, height: window.Mesh3D.heights, outdoor,
       });
       const own = room.lay && window.Flooring.spec(room, R.floorKind(room.label));
       const finish = (own && `${window.Flooring.TYPES[own.type].name}, ${window.Flooring.PATTERNS[own.pattern].toLowerCase()}`)
@@ -6481,12 +6485,16 @@
       return [room.label || `Room ${i + 1}`, finish, flat(m.floor), walls ? `${flat(m.paint)}, ${walls}` : flat(m.paint), flat(m.ceiling), length(m.baseboard), length(m.crown)];
     });
     if (rows.length) rows.push(['All rooms', '', flat(total.floor), flat(total.paint), flat(total.ceiling), length(total.baseboard), length(total.crown)]);
+    return { rows, order: orderRows(total, floors), total, floors };
+  }
+  function orderRows(total, floors) {
+    const length = (m) => size(m) || '–';
     const order = [...floors].map(([name, m2]) => [/floor|tile|parquet|paving|mosaic/i.test(name) ? name : `${name} flooring`, area(m2), 'Add about 10% for cutting and waste']);
     if (total.paint > 0) order.push(['Wall paint', `${window.Checks.litres(total.paint)} L`, `${window.Checks.COATS} coats`]);
     if (total.ceiling > 0) order.push(['Ceiling paint', `${window.Checks.litres(total.ceiling)} L`, `${window.Checks.COATS} coats`]);
     if (total.baseboard > 0) order.push(['Baseboard', length(total.baseboard), 'Add about 10% for cuts']);
     if (total.crown > 0) order.push(['Crown moulding', length(total.crown), 'Add about 10% for cuts']);
-    return { rows, order };
+    return order;
   }
 
   const ITEM_HEADS = ['Room', 'Count', 'Item', 'Width', 'Depth', 'Height'];
@@ -6497,7 +6505,38 @@
   const MATERIAL_NOTE = 'Worked out from the drawing, with doors and windows taken out of the walls. Paint is at 10 m² a litre. Walls standing on their own are not counted. Measure on site before ordering.';
 
   /* Each part of the list: a heading, its columns, its rows and what to say when there are none. */
+  /* Every floor's list put together: quantities added up, and each row saying which floor it is on. */
+  function houseSections() {
+    const floors = window.Floors.all(state, state.wallThickness);
+    const total = { floor: 0, ceiling: 0, paint: 0, baseboard: 0, crown: 0 }, finishes = new Map(), parts = [[], [], [], []];
+    try {
+      for (const f of floors) {
+        const open = new Set((f.layers || []).filter((l) => l.visible === false).map((l) => l.id));
+        listing = { shown: f.elements.filter((e) => !open.has(e.layer)), all: f.elements, tall: f.height };
+        const got = materialList();
+        for (const key of Object.keys(total)) total[key] += got.total[key];
+        for (const [name, m2] of got.floors) finishes.set(name, (finishes.get(name) || 0) + m2);
+        const where = (cell) => (cell ? `${f.name}: ${cell}` : f.name);
+        parts[0].push(...got.rows.slice(0, -1).map(([room, ...rest]) => [where(room), ...rest]));
+        parts[1].push(...roomList().map((r) => [where(r.name), r.w, r.h, area(r.m2)]));
+        parts[2].push(...inventory(false).map(([room, ...rest]) => [where(room), ...rest]));
+        parts[3].push(...inventory(true).map(([count, ...rest]) => [count, `${rest[0]} (${f.name})`, ...rest.slice(1)]));
+      }
+    } finally { listing = null; }
+    const flat = (m2) => (m2 > 0 ? area(m2) : '–');
+    if (parts[0].length) parts[0].push(['All rooms', '', flat(total.floor), flat(total.paint), flat(total.ceiling), size(total.baseboard) || '–', size(total.crown) || '–']);
+    return [
+      ['To order', ORDER_HEADS, orderRows(total, finishes), 'Draw a room to see what it takes.'],
+      ['Materials by room', MATERIAL_HEADS, parts[0], 'No rooms drawn yet.'],
+      ['Room sizes', ROOM_HEADS, parts[1], 'No rooms drawn yet.'],
+      ['Furniture and objects', ITEM_HEADS, parts[2], 'Nothing placed yet. Add things from the Library.'],
+      ['Doors and windows', OPENING_HEADS, parts[3], 'No doors or windows yet.'],
+    ];
+  }
+  const manyFloors = () => (state.floors || []).length > 1;
+
   function listSections() {
+    if (manyFloors() && $('list-all').checked) return houseSections();
     const materials = materialList();
     return [
       ['To order', ORDER_HEADS, materials.order, 'Draw a room to see what it takes.'],
@@ -6524,6 +6563,8 @@
   function showList() {
     closePopups();
     $('menu').open = false;
+    $('list-all-row').hidden = !manyFloors();
+    $('list-title').textContent = manyFloors() && $('list-all').checked ? 'Materials and items, all floors' : 'Materials and items on this floor';
     $('list-body').replaceChildren(...listParts());
     $('list-save').disabled = $('list-print').disabled = !listSections().some(([, , rows]) => rows.length);
     $('list').showModal();
@@ -6923,6 +6964,7 @@
   });
 
   $('opt-list').addEventListener('click', showList);
+  $('list-all').addEventListener('change', () => { $('list').close(); showList(); });
   $('list-close').addEventListener('click', () => $('list').close());
   $('list-save').addEventListener('click', () => {
     const rows = [...listSections().flatMap(([title, heads, body]) => [[title], heads, ...body, []]), [MATERIAL_NOTE]];
