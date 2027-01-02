@@ -641,7 +641,49 @@
   const suitcase = (kit) => { const t = tools(kit), { el, w, h } = t; case_(t, 0, 0, 0, w, h - 0.015, el.tall > 0 ? el.tall : 0.66, own(el, '#cfc6b4')); };
   const handbag = (kit) => { const t = tools(kit), { el, w } = t; bag(t, 0, 0, 0, own(el, '#8a5a3a'), w / 0.32); };
 
-  const DRAW = { closetlit: closet, oakmirrors, legvanity, roundvanity, slabvanity, alcovetub, bathscreen, rainarm,
+  /* A kettle on its base: a rounded steel body, a lidded top, a spout in front and a handle behind. */
+  function kettle(kit) {
+    const t = tools(kit), { el, w } = t, c = own(el, '#c9ccce'), r = Math.min(0.085, w * 0.4);
+    turned(t, 0, 0, 0, [[r * 1.05, 0], [r * 1.05, 0.022]], BLACK);
+    turned(t, 0, 0, 0.022, [[r * 0.96, 0], [r, 0.02], [r * 0.93, 0.1], [r * 0.72, 0.17], [r * 0.5, 0.188]], c, { mat: own(el, '') ? 'gloss' : 'metal' });
+    turned(t, 0, 0, 0.21, [[r * 0.46, 0], [r * 0.32, 0.012], [0.012, 0.018], [0.016, 0.032], [0.002, 0.038]], BLACK);
+    t.T.tube([[0, r * 0.8, 0.09], [0, r * 1.25, 0.15], [0, r * 1.5, 0.2]], 0.011, c, { steps: 10, sides: 10, mat: 'metal' });
+    t.T.tube([[0, -r * 0.55, 0.205], [0, -r * 1.35, 0.225], [0, -r * 1.45, 0.12], [0, -r * 0.92, 0.06]], 0.012, BLACK, { steps: 20, sides: 10 });
+  }
+  /* A drip coffee maker: a tank at the back, a head over a glass pot on its plate. */
+  function coffeemaker(kit) {
+    const t = tools(kit), { el, hw, hd, box } = t, c = own(el, '#2f3032'), r = Math.min(hw - 0.025, 0.065);
+    box(-hw, -hd, hw, -hd + 0.09, 0, 0.34, c);
+    box(-hw, -hd + 0.09, hw, hd, 0, 0.035, c);
+    box(-hw, -hd + 0.09, hw, hd - 0.02, 0.24, 0.34, c);
+    box(-hw + 0.03, hd - 0.02, hw - 0.03, hd - 0.017, 0.265, 0.315, CHROME);
+    const y = hd - r - 0.018;
+    turned(t, 0, y, 0.035, [[r * 0.8, 0], [r, 0.02], [r * 0.92, 0.09], [r * 0.62, 0.13]], '#5a3a26'); // the pot, with coffee in it
+    turned(t, 0, y, 0.165, [[r * 0.66, 0], [r * 0.6, 0.016], [0.004, 0.02]], c);
+    t.T.tube([[r * 0.7, y, 0.15], [r * 1.35, y, 0.135], [r * 1.3, y, 0.07], [r * 0.95, y, 0.055]], 0.008, c, { steps: 14, sides: 8 });
+  }
+  /* A round wall clock, its back on the wall, showing ten past ten. */
+  function wallclock(kit) {
+    const t = tools(kit), { el, hw, hd } = t, rim = own(el, BRASS), r = hw, mid = r;
+    const ring = (radius) => Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * TAU; return [Math.cos(a) * radius, hd - 0.006, mid + Math.sin(a) * radius]; });
+    t.rod([0, -hd, mid], [0, hd - 0.012, mid], r * 0.94, r * 0.94, rim, { sides: 40 });
+    t.rod([0, hd - 0.012, mid], [0, hd - 0.009, mid], r * 0.86, r * 0.86, CERAMIC, { sides: 40 });
+    t.T.tube(ring(r * 0.93), r * 0.065, rim, { steps: 48, sides: 10, dome: false, mat: 'metal' });
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, q = i % 3 ? 0.72 : 0.66; t.rod([Math.sin(a) * r * q, hd - 0.008, mid + Math.cos(a) * r * q], [Math.sin(a) * r * 0.78, hd - 0.008, mid + Math.cos(a) * r * 0.78], 0.003, 0.003, BLACK, { sides: 6, ink: false }); }
+    for (const [turn, long, thick] of [[-TAU / 6, 0.46, 0.006], [TAU / 6, 0.68, 0.004]]) t.rod([0, hd - 0.005, mid], [Math.sin(turn) * r * long, hd - 0.005, mid + Math.cos(turn) * r * long], thick, thick * 0.6, BLACK, { sides: 8 });
+    t.rod([0, hd - 0.009, mid], [0, hd, mid], 0.01, 0.008, rim, { sides: 12 });
+  }
+  /* A toilet roll on its holder. */
+  function paperholder(kit) {
+    const t = tools(kit), { el, hw, hd } = t, metal = own(el, CHROME), z = 0.065, y = hd - 0.062;
+    t.rod([-hw + 0.012, -hd, z + 0.035], [-hw + 0.012, -hd + 0.012, z + 0.035], 0.024, 0.024, metal, { sides: 20 });
+    t.T.tube([[-hw + 0.012, -hd + 0.01, z + 0.035], [-hw + 0.012, y, z], [hw - 0.01, y, z]], 0.007, metal, { steps: 24, sides: 10, mat: 'metal' });
+    t.rod([-hw + 0.03, y, z], [hw - 0.018, y, z], 0.056, 0.056, CERAMIC, { sides: 28 });
+    t.rod([hw - 0.019, y, z], [hw - 0.016, y, z], 0.021, 0.021, '#b59a74', { sides: 16 });
+    t.box(-hw + 0.034, y + 0.052, hw - 0.022, y + 0.056, z - 0.1, z, CERAMIC); // the sheet hanging off the front
+  }
+
+  const DRAW = { kettle, coffeemaker, wallclock, paperholder, closetlit: closet, oakmirrors, legvanity, roundvanity, slabvanity, alcovetub, bathscreen, rainarm,
     showerslide: showerrail(false), showercolumn: showerrail(true), splashwall: walltile, tileniche, bottleshelf, hooktowel, towelstack, litshelves, archpantry, archmirrorbare,
     spindlestool, turnisland, fruitbowl, branchjug, dryvase, suitcase, handbag };
 
@@ -654,7 +696,11 @@
       if (s.kind === 'hang' || s.kind === 'double') { line(k, x + 0.03, cy, x + w - 0.03, cy); for (let px = x + 0.08; px < x + w - 0.05; px += 0.07) line(k, px - 0.015, y + 0.07, px + 0.015, y + h - 0.07); }
       else if (s.kind === 'drawers') { line(k, x, y + h - 0.04, x + w, y + h - 0.04); line(k, cx - 0.08, y + h - 0.015, cx + 0.08, y + h - 0.015); }
       else for (let i = 1; i < 3; i++) line(k, x, y + (h * i) / 3, x + w, y + (h * i) / 3);
-    } else if (style === 'oakmirrors') {
+    } else if (style === 'kettle') { dot(k, cx, cy, w * 0.4); line(k, cx, cy + w * 0.4, cx, y + h); line(k, cx, y, cx, cy - w * 0.4); }
+    else if (style === 'coffeemaker') { k.rect(x, y, w, h, 0.02); line(k, x, y + 0.09, x + w, y + 0.09); dot(k, cx, y + h - 0.075, Math.min(0.06, w * 0.3)); }
+    else if (style === 'wallclock') { k.rect(x, y, w, h); dot(k, cx, cy, Math.min(0.015, h / 3)); }
+    else if (style === 'paperholder') { k.rect(x + 0.02, y + h - 0.115, w - 0.04, 0.1, 0.02); line(k, x + 0.012, y, x + 0.012, y + h - 0.06); }
+    else if (style === 'oakmirrors') {
       k.rect(x, y, w, h);
       const n = Math.max(1, Math.round(w / 0.5));
       for (let i = 1; i < n; i++) line(k, x + (w * i) / n, y, x + (w * i) / n, y + h);

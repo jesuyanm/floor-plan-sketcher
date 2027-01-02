@@ -1949,6 +1949,13 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   piece('Mirrored closet doors in oak frames', 'oakmirrors', 60, 3, 'mirror doors|closet doors|full height mirror', { tall: inch(96) });
   piece('Suitcase, rolling', 'suitcase', 16, 10, 'suitcase|luggage|carry on', { tall: inch(26) });
   piece('Handbag', 'handbag', 13, 6, 'handbag|purse|bag', { tall: inch(12) });
+  group = 'On the counter';
+  piece('Electric kettle, steel', 'kettle', 8, 10, 'kettle|tea kettle|electric kettle', { lift: inch(36), tall: inch(10) });
+  piece('Coffee maker, drip', 'coffeemaker', 8, 11, 'coffee maker|coffee machine|coffee', { lift: inch(36), tall: inch(13.5) });
+  group = 'Decor';
+  piece('Wall clock, round, 12 in', 'wallclock', 12, 2, 'clock|wall clock', { lift: inch(66), tall: inch(12) });
+  group = 'Bathroom';
+  piece('Toilet roll holder with roll', 'paperholder', 7, 5, 'toilet paper|toilet roll|paper holder|tp', { lift: inch(24), tall: inch(7) });
   group = 'Laundry and utility';
   // front loaders are 27 in wide and 39 high; a stacked pair stands 68 to 76 in
   for (const [finish, fill, words] of [['platinum', '#b4aea5', 'stainless|silver'], ['black steel', '#3a3b3d', 'black']]) {
