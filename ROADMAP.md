@@ -82,6 +82,23 @@ to any one city.
   city; contour lines and drainage between spot levels; roof shape in the height and shadow; parking counts; fire
   separation between buildings; neighbouring buildings; a survey or DXF import for the boundary.
 
+## Site and terrain (owner's requirements of 2027-01-01)
+
+Built: heights at the four corners and extra points along each side; walkout levels; foundation shown above ground;
+basement windows, window wells and outside stairwells; retaining wall and raised terrace; yard pieces and ground
+surfaces laid on the slope in 3D; surfaces for grass, turf, gravel, concrete, asphalt, paving, mulch and soil; fences,
+gates, hedges, trees, shrubs and beds; a note where one side of the house dips; walking on the sloped yard; the site
+plan (any lot shape, setbacks, coverage, driveways, easements).
+
+To do, roughly in this order:
+1. Retaining walls: choice of material and cap, stepped runs. Materials from the shared asset library (rendering track).
+2. Exterior stairs, ramps with a real rise, porches and balconies as pieces that follow the floor level.
+3. One terrain for the whole lot: points anywhere (not only along the house), flat terraces, driveways meeting the
+   garage floor. This replaces the four-corner model underneath, keeping old plans reading the same. Design first.
+4. Terrain in elevations, sections and the site plan from that same model, and photo rendering checked against it.
+5. Drainage: fall arrows and low places over the lot. Always labelled a first look, never a drainage design.
+6. Neighbouring buildings, streets, sidewalks and alleys that can be edited; large and irregular sites.
+
 ## Later, in phases (described in PRODUCT.md)
 
 1. Ease of use: newcomer test, short typed or written commands, wider vocabulary and measurements.

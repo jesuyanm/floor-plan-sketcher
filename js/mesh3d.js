@@ -1405,6 +1405,8 @@
   /* ---------- furniture and other things ---------- */
 
   const GROUNDS = { lawn: C.lawn, deck: C.deck, paving: C.paving, pavers: C.paving, gravel: C.paving, driveway: C.grey, parking: C.grey };
+  // surfaces with a texture of their own
+  const SURFACES = { concreteslab: ['#bdbab3', 'slab'], asphalt: ['#63656a', 'asphalt'], mulch: ['#6d4f3b', 'dirt'], soil: ['#7d604a', 'dirt'], turf: ['#6f9d50', 'grass'] };
   const POOLS = /pool$/;
   const FLAT = ['north', 'arrow', 'turning', 'section', 'elevmark', 'exit', 'drain'];
   const OVERHEAD = ['ceilingfan', 'ceilinglight', 'recessed', 'pendant', 'chandelier', 'track', 'tube', 'panellight', 'skylight', 'hatch', 'smoke', 'codetector', 'accesspoint', 'beam'];
@@ -1585,7 +1587,8 @@
       const rug = style.endsWith('rug') || style === 'yogamat';
       const lift = rug ? 0.02 : 0.012;
       if (style === 'roundrug') return round(0, 0, w / 2, h / 2, 0, lift, C.rug);
-      return box(-w / 2, -h / 2, w, h, 0, lift, rug ? C.rug : GROUNDS[style] || C.paving);
+      const [surface, mat] = SURFACES[style] || [];
+      return box(-w / 2, -h / 2, w, h, 0, lift, surface || (rug ? C.rug : GROUNDS[style] || C.paving), surface ? { mat } : undefined);
     }
     // a light fitted to the ceiling: a shallow white bowl on a metal plate, seen from below when walking through
     if (style === 'ceilinglight') { round(0, 0, w * 0.4, h * 0.4, 0, 0.06, C.white); round(0, 0, w / 2, h / 2, 0.06, 0.08, C.metal); return; }
@@ -2838,6 +2841,39 @@
     return { solid, clear: b3.clear.packed(), lines: b3.lines.packed() };
   }
 
+  /* A flat surface laid over uneven ground: cut into pieces no more than `most` across, and each corner of them set
+     down on the ground under it. An edge is always halved the same way, so neighbouring pieces do not come apart.
+     A deck is not one of these: it is built level. */
+  const DRAPED = ['lawn', 'paving', 'pavers', 'gravel', 'driveway', 'parking', ...Object.keys(SURFACES)];
+  function drape(built, heightAt, most = 0.5) {
+    const over = (list, corners) => {
+      const out = [], size = 10;
+      const between = (a, b) => a.map((v, k) => (v + b[k]) / 2);
+      const far = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+      const lay = (shape) => {
+        let worst = -1, long = most;
+        for (let i = 0; i < (corners === 3 ? 3 : 1); i++) {
+          const d = far(shape[i], shape[(i + 1) % corners]);
+          if (d > long) { long = d; worst = i; }
+        }
+        if (worst < 0) {
+          for (const v of shape) { out.push(...v); out[out.length - size + 1] += heightAt({ x: v[0], y: v[2] }); }
+          return;
+        }
+        const a = shape[worst], b = shape[(worst + 1) % corners], mid = between(a, b);
+        if (corners === 2) { lay([a, mid]); lay([mid, b]); return; }
+        const c = shape[(worst + 2) % 3];
+        lay([a, mid, c]); lay([mid, b, c]);
+      };
+      for (let i = 0; i < list.length; i += size * corners) lay(Array.from({ length: corners }, (_, k) => Array.from(list.slice(i + k * size, i + (k + 1) * size))));
+      return new Float32Array(out);
+    };
+    const laid = { ...built };
+    for (const key of ['solid', 'clear', 'ceiling']) if (built[key]) laid[key] = over(built[key], 3);
+    for (const key of ['lines', 'clearLines', 'trimLines', 'ceilingLines']) if (built[key]) laid[key] = over(built[key], 2);
+    return laid;
+  }
+
   /* The outer faces of the house's rooms: where the yard begins. */
   const outline = (elements, usual) => elements.filter((e) => e.type === 'room' && !e.zone).map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).outer))).filter((r) => r.length > 2);
 
@@ -2957,6 +2993,10 @@
         // the same house outline the banks are laid against
         const lawn = land && yardSurface(outline(seen(floor), usual), levelAt, Grade.lowest(land) - at[here]);
         if (land) for (const e of yard) {
+          if (DRAPED.includes(e.style)) {
+            parts.push({ built: drape(build([e], { height: floor.height, usual }), (p) => lawn(p) + 0.01), rise: 0, i });
+            continue;
+          }
           const { el, rise } = footed(e, lawn);
           parts.push({ built: build([el], { height: floor.height, usual }), rise, i });
         }
@@ -3122,7 +3162,7 @@
     return { solid: b3.solid.packed(), clear: none, lines: b3.lines.packed(), clearLines: none, trimLines: none, ceiling: none, ceilingLines: none };
   }
 
-  const Mesh3D = { pieces, forgetFloors, floorBuilds, builder, colourAreas, CASINGS, casingOf, insideMount, stack, footed, yardSurface, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
+  const Mesh3D = { pieces, forgetFloors, floorBuilds, builder, colourAreas, CASINGS, casingOf, insideMount, stack, footed, yardSurface, drape, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;

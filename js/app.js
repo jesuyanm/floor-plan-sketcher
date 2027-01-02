@@ -7137,6 +7137,7 @@
   async function importDxf(file) {
     try {
       if (file.size > 2e7) throw new Error('That DXF is too large. Delete what you do not need in it and save it again.');
+      await fetchScript('js/dxfread.js').catch(() => { throw new Error('The DXF reader could not be loaded. Check your connection and try again.'); });
       const drawing = window.DxfRead.parse(await file.text());
       if (!drawing.paths.length) throw new Error('There are no lines in that DXF that can be read.');
       const unit = window.DxfRead.unitOf(drawing, state.units === 'ft');

@@ -1286,6 +1286,12 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Lawn', 'lawn', 5.0, 4.0, 'lawn|grass');
   f('Driveway', 'driveway', 3.0, 6.0, 'driveway');
   f('Parking space', 'parking', 2.5, 5.0, 'parking|parking space');
+  f('Concrete walk', 'concreteslab', 1.0, 4.0, 'concrete|walk|walkway|path|sidewalk');
+  f('Garden path', 'pavers', 0.9, 4.0, 'garden path|pathway');
+  f('Asphalt', 'asphalt', 3.0, 6.0, 'asphalt|tarmac');
+  f('Mulch bed', 'mulch', 2.4, 1.2, 'mulch|bark');
+  f('Bare soil', 'soil', 2.4, 1.8, 'soil|dirt');
+  f('Artificial turf', 'turf', 4.0, 3.0, 'artificial turf|synthetic grass|astroturf');
 
   group = 'Garden';
   f('Tree', 'tree', 3.0, 3.0, 'tree');

@@ -191,6 +191,16 @@
     return { ring, open, steps, count, rise, landing: strip(0, deep), entry: strip(-0.05, 0.3), exit: strip(0.5, deep) };
   }
 
+  /* Sides where a point lies below both of its neighbours, so water would run to the house there. Only the levels
+     given are looked at: nothing is known about the ground further out, or about any drain. */
+  function dips(grade) {
+    if (!grade || !grade.points) return [];
+    return Object.entries(SIDES).filter(([side, [a, b]]) => {
+      const line = [grade[a], ...grade.points.filter((p) => p.side === side).sort((p, q) => p.t - q.t).map((p) => p.z), grade[b]];
+      return line.some((z, i) => i > 0 && i < line.length - 1 && z < line[i - 1] - 0.05 && z < line[i + 1] - 0.05);
+    }).map(([side]) => side);
+  }
+
   /* Places where the ground and the drawing do not agree, in words. `len` writes a length. */
   function check(floors, grade, len = (m) => `${m.toFixed(2)} m`) {
     const flags = [];
@@ -215,6 +225,9 @@
         flags.push({ id: o.el.id, floor: o.floor.id, kind: 'high-door',
           text: `${name(o.floor)}: a door is ${len(o.low - o.ground)} above the ground outside. It needs steps, a deck or a balcony.` });
       }
+    }
+    for (const side of dips(clean(grade))) {
+      flags.push({ id: `dip-${side}`, kind: 'drainage', text: `The ground along the ${side} side of the plan dips between higher ground, so water would collect against the house there. This is a first look from your height points, not a drainage design: have the grading checked.` });
     }
     for (const floor of floors) {
       for (const el of floor.elements.filter((e) => /^retain/.test(e.style || '') && e.tall > 1)) {

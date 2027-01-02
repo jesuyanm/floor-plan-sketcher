@@ -2,6 +2,13 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Ground surfaces, slopes and drainage notes (rollback: live-2027-01-01-before-surfaces)
+- Library: concrete walk, garden path, asphalt, mulch bed, bare soil and artificial turf.
+- With ground levels set, driveways, paths and other ground surfaces lie on the slope in 3D. Decks stay level.
+- Floors, **Ground levels** notes where one side dips between higher ground, as somewhere water would collect. It is a
+  first look, not a drainage design.
+- The DXF reader is now fetched when a DXF is first imported, so the app needs to be online for that.
+
 ## Walking a sloped yard (rollback: live-2027-01-01-before-yard-walk)
 3D, **Eye level**, walk out into a yard with different ground levels: going up to the house you should climb the banks
 instead of passing through them.

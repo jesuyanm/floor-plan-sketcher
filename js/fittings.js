@@ -1880,6 +1880,30 @@
     fine(k, () => { for (let i = 0; i < n; i++) dot(k, k.x + 0.08 + spread(i) * (k.w - 0.16), k.y + 0.08 + spread(i, 2.7) * (k.h - 0.16), 0.025); });
   });
   add('driveway', (k) => { k.rect(k.x, k.y, k.w, k.h); dashed(k, () => { for (const px of [-k.w * 0.25, k.w * 0.25]) line(k, px, k.y + 0.2, px, -k.y - 0.2); }); });
+  add('concreteslab', (k) => {
+    k.rect(k.x, k.y, k.w, k.h);
+    const n = Math.max(1, Math.round(k.h / 1.2));
+    fine(k, () => { for (let i = 1; i < n; i++) line(k, k.x, k.y + (k.h * i) / n, -k.x, k.y + (k.h * i) / n); });
+  });
+  add('asphalt', (k) => {
+    k.rect(k.x, k.y, k.w, k.h);
+    const n = Math.min(200, Math.round(k.w * k.h * 8));
+    fine(k, () => { for (let i = 0; i < n; i++) dot(k, k.x + 0.08 + spread(i, 5.1) * (k.w - 0.16), k.y + 0.08 + spread(i, 1.3) * (k.h - 0.16), 0.012); });
+  });
+  add('mulch soil', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.08);
+    const n = Math.min(200, Math.round(k.w * k.h * 10));
+    fine(k, () => {
+      for (let i = 0; i < n; i++) {
+        const px = k.x + 0.1 + spread(i, 3.3) * (k.w - 0.2), py = k.y + 0.1 + spread(i, 4.4) * (k.h - 0.2);
+        line(k, px - 0.035, py, px + 0.035, py + (i % 2 ? 0.03 : -0.03));
+      }
+    });
+  });
+  add('turf', (k) => {
+    k.rect(k.x, k.y, k.w, k.h, 0.05); k.rect(k.x + 0.06, k.y + 0.06, k.w - 0.12, k.h - 0.12, 0.04);
+    fine(k, () => { for (let px = k.x + 0.3; px < -k.x - 0.15; px += 0.3) line(k, px, k.y + 0.12, px, -k.y - 0.12); });
+  });
   add('parking', (k) => { k.stroke([k.x, -k.y], [k.x, k.y], [-k.x, k.y], [-k.x, -k.y]); k.mark('P', k.s * 0.3); });
 
   /* ---------- outdoor living and play ---------- */
