@@ -2710,8 +2710,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Tray with two brown mugs': { style: 'mugtray', tall: 0.11 },
     'Tall white vases': { style: 'whitevases', tall: 0.273 },
     'Storage box, teal, with lid': { style: 'lidbox', tall: 0.24 },
-    'Cushion, teal': { style: 'scattercushion', tall: 0.41 },
-    'Cushion, beige, long': { style: 'scattercushion', tall: 0.355 },
+    'Cushion, teal': { style: 'scattercushion', w: 0.61, h: 0.19, tall: 0.41 },
+    'Cushion, beige, long': { style: 'scattercushion', w: 0.64, h: 0.19, tall: 0.36 },
     'Storage basket, woven wicker': { style: 'wickerbasket', tall: 0.26 },
     'Reed diffuser, black glass bottle': { style: 'reeddiffuser', tall: 0.262 },
   };
