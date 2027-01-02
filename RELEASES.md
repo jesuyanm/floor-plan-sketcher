@@ -6,6 +6,13 @@ Newest first. The rollback tag is the version that was live before.
 
 - In the Options menu, long names such as Code and clearance check now wrap inside their own button on iPad.
 
+## Fittings in awkward rooms, and a shorter switch panel (rollback: live-2027-01-02-before-awkward)
+- Suggested switches and outdoor fittings are no longer placed past the end of a wall.
+- A suggested wardrobe or pantry no longer stands in front of a suggested outlet.
+- A switch in a corner is no longer wrongly marked as being in the window on the other wall.
+- The panel for a switch, outlet or alarm drops **Type** and **Fill colour**, and its finishes start folded.
+- Try: run the Design Assistant on a room with little bare wall.
+
 ## Your saved sets are in the backup (rollback: live-2027-01-02-before-setsbackup)
 - **Save a copy of everything** now includes My sets, and opening that file brings them back. Sets still do not
   synchronise between devices.

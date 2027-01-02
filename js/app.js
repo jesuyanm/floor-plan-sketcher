@@ -447,6 +447,8 @@
      then joins and unjoins by tapping. */
   const SWITCHES = /^(switch|switch3|dimmer)$/;
   const isSwitchPiece = (e) => !!e && !!e.c && SWITCHES.test(e.style || '');
+  // small electrical fittings: the panel leaves out what means nothing for them
+  const isFitting = (e) => !!e && /^(outlet|gfci|outlet240|switch|switch3|dimmer|smoke|codetector|thermostat)$/.test(e.style || '');
   let linking = '', askedForLinks = false;
   function switchLinks() {
     const chosen = state.elements.filter((e) => selected.has(e.id) && e.c);
@@ -2143,7 +2145,9 @@
     const linear = M.LINEAR.includes(type), boxed = M.BOXED.includes(type);
     const show = (id, on) => { $(id).hidden = !on; };
     show('sel-label-row', !many && !['ink', 'image', 'measure'].includes(type));
-    show('sel-type-row', !many && !['text', 'ink', 'image', 'measure'].includes(type));
+    show('sel-type-row', !many && !['text', 'ink', 'image', 'measure'].includes(type) && !isFitting(el));
+    // their finishes start folded away; other pieces open as the person left the section
+    $('sec-style').open = !isFitting(el) && sections['sec-style'] !== false;
     show('sel-style-row', !!el && L.variants(el).length > 1);
     show('sel-parts-row', !!el && P.has(el));
     refreshColourAreas(el);
@@ -2400,7 +2404,7 @@
     el = el || (alike() || [])[0];
     const boxed = !!el && M.BOXED.includes(el.type);
     const colourable = items.filter((e) => M.BOXED.includes(e.type) || e.type === 'room');
-    $('sel-fill-row').hidden = !colourable.length;
+    $('sel-fill-row').hidden = !colourable.length || colourable.every(isFitting);
     const redrawable = items.filter(hasNewLook);
     $('sel-look-row').hidden = !redrawable.length;
     if (redrawable.length) $('sel-look').value = redrawable.every((e) => !window.Redrawn.own(e)) ? '1' : '';

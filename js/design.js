@@ -379,9 +379,17 @@
         });
         const lit = [], powered = [];
         for (const { d, u, n } of outside) {
-          const face = G.add(d.b, G.mul(n, s.usual / 2));
-          if (wanted('lighting') && !base.some((e) => e.c && Lighting.spec(e) && G.dist(e.c, G.projectOnSegment(e.c, d.a, d.b).point) < 1.2 && !S.roomOf(e.c, s.rooms))) lit.push({ ...S.onWall('Sconce, opal globe', G.add(face, G.mul(u, 0.3)), n, { lift: 1.8 }), light: { group: 'accent' } });
-          if (wanted('outlets') && tier !== 'budget' && !base.some((e) => e.c && OF.outlets(e) && G.dist(e.c, d.b) < 2 && !S.roomOf(e.c, s.rooms))) powered.push(S.onWall('Outdoor outlet, weatherproof GFCI', G.add(face, G.mul(u, 0.8)), n, { lift: 0.45 }));
+          // beside the door on the side where the wall goes on: never past the end of the house
+          const beside = (out) => {
+            for (const [end, way] of [[d.b, 1], [d.a, -1]]) {
+              const p = G.add(G.add(end, G.mul(n, s.usual / 2)), G.mul(u, way * out));
+              if (S.roomOf(G.add(p, G.add(G.mul(n, -(s.usual + 0.2)), G.mul(u, way * 0.1))), s.rooms)) return p;
+            }
+            return null;
+          };
+          const lamp = beside(0.3), plug = beside(0.8) || beside(0.3);
+          if (lamp && wanted('lighting') && !base.some((e) => e.c && Lighting.spec(e) && G.dist(e.c, G.projectOnSegment(e.c, d.a, d.b).point) < 1.2 && !S.roomOf(e.c, s.rooms))) lit.push({ ...S.onWall('Sconce, opal globe', lamp, n, { lift: 1.8 }), light: { group: 'accent' } });
+          if (plug && wanted('outlets') && tier !== 'budget' && !base.some((e) => e.c && OF.outlets(e) && G.dist(e.c, d.b) < 2 && !S.roomOf(e.c, s.rooms))) powered.push(S.onWall('Outdoor outlet, weatherproof GFCI', plug, n, { lift: 0.45 }));
         }
         push('lighting', null, lit, { card: { why: ['a light by each outside door, to find the lock and be seen'] } });
         push('outlets', null, powered, { card: { why: ['a weatherproof outlet by the outside doors, for the yard and for decorations'] } });

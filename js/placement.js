@@ -84,7 +84,11 @@
     // the wall face it is on is the nearest one, whichever way the piece was drawn turned
     const turned = G.rotate({ x: 0, y: 1 }, el.angle || 0);
     let n = turned, p = G.sub(el.c, G.mul(turned, (el.h || 0.06) / 2)), near = 0.16;
-    for (const f of S.faces(elements, usual)) {
+    // of the faces it touches, one it is turned to suit comes first: in a corner the other wall is just as near
+    const suits = (f) => G.dot(f.n, turned) > 0.7;
+    const faces = S.faces(elements, usual);
+    for (const f of [...faces.filter(suits), ...faces.filter((f) => !suits(f))]) {
+      if (near < 0.16 && suits({ n }) && !suits(f)) break;
       const hit = G.projectOnSegment(el.c, f.a, f.b), q = G.add(f.a, G.mul(G.sub(f.b, f.a), Math.max(0, Math.min(1, G.dot(G.sub(el.c, f.a), G.sub(f.b, f.a)) / (G.dot(G.sub(f.b, f.a), G.sub(f.b, f.a)) || 1)))));
       const front = G.dot(G.sub(el.c, q), f.n) >= -0.06; // drawn a little into the wall still counts
       if (front && hit.distance < near) { near = hit.distance; n = f.n; p = q; }
