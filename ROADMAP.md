@@ -192,7 +192,7 @@ audited.
    Done on 2027-01-02: one countertop and backsplash across a run including the corner, sink holes in islands,
    under-cabinet light, saving your own arrangements (included in backups), inside sizes and clearances for cabinets,
    wardrobes, beds and sofas, and doors on closet units. Still to do: corner cabinet toe, edge and inside, cooktop
-   cut-outs, appliance garage opening kinds, glass fronts using the glass kinds, basement kitchenette sets, crown and
+   cut-outs, appliance garage opening kinds, glass fronts using the glass kinds, more basement kitchenette sets (one is in), crown and
    ceiling fillers, and the compact, standard and large kitchen tests. Saved sets do not sync between devices yet.
 
 2. **Wardrobes and walk-ins**: hanging, drawers, shelves, shoes, corners, doors, lighting.
