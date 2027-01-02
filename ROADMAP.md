@@ -178,6 +178,12 @@ audited.
    integrated-fridge tall units, peninsula, countertop material, edge and overhang, backsplash, inside fittings,
    standard widths, one listing per cabinet). Next: toe, ends and inserts on corner cabinets, countertop choices on
    the older drawn cabinets, glass fronts using the glass kinds, usable sizes and clearances, basement kitchenette.
+
+   Asked for on 2027-01-02, before wardrobes: one countertop across adjoining cabinets (checked for every material and
+   edge), automatic alignment, real corner joins, appliance and sink cut-outs, adjustable island overhangs, crown and
+   ceiling fillers, under-cabinet lighting built into the cabinet, appliance garage opening kinds, and saving your own
+   kitchen arrangements to use again. Then test compact, standard and large kitchens, narrow houses and a basement
+   kitchenette, with better countertop grain, cabinet materials, joints and light, keeping Floorplan A's colours.
 2. **Wardrobes and walk-ins**: hanging, drawers, shelves, shoes, corners, doors, lighting.
 3. **Mudroom and laundry**: lockers, bench, shoe and coat storage, hampers, folding, drying, ironing.
 4. **Bathroom**: vanities, medicine cabinets, showers, niches, compact fixtures.
