@@ -4400,8 +4400,9 @@
   function placeSet(set, at) {
     const corner = G.snapPoint({ x: at.x - set.w / 2, y: at.y - set.h / 2 }, 0.05);
     const group = set.grouped ? M.uid() : null;
-    let parts = arrange(L.build(set, { x: corner.x + set.w / 2, y: corner.y + set.h / 2 }, state.wallThickness)
-      .map((part) => onActive({ id: M.uid(), ...part, ...(group ? { group } : {}), ...(set.split ? { part: true } : {}) })));
+    let parts = L.build(set, { x: corner.x + set.w / 2, y: corner.y + set.h / 2 }, state.wallThickness)
+      .map((part) => onActive({ id: M.uid(), ...part, ...(group ? { group } : {}), ...(set.split ? { part: true } : {}) }));
+    if (!set.own) parts = arrange(parts); // a saved set already has every height as it was left
     if (!set.walls && snapFeel().wall) { // a set without walls of its own goes against the wall it lands near
       const shift = flushShift(parts, visible(), 0.4);
       if (shift.x || shift.y) parts = parts.map((part) => M.translate(part, shift));
@@ -4578,6 +4579,7 @@
     if (k < 1.05) return canvas;
     const copy = control('canvas', { width: w, height: h });
     copy.getContext('2d').drawImage(canvas, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); // a plan drawing leaves its own zoom behind, which would move the crop
     if (d[3] < 12) c.clearRect(0, 0, w, h);
     else { c.fillStyle = `rgb(${d[0]},${d[1]},${d[2]})`; c.fillRect(0, 0, w, h); }
     c.imageSmoothingQuality = 'high';
@@ -4957,7 +4959,9 @@
     const box = canvas.getBoundingClientRect();
     let left = box.left, right = box.right;
     const lib = $('library');
-    if (!lib.hidden) { const r = lib.getBoundingClientRect(); if (r.left < box.left + box.width / 2) left = Math.max(left, r.right); else right = Math.min(right, r.left); }
+    // on a tablet the library closes and the panel for the new piece opens on the right: aim at what stays clear
+    if (stage.clientWidth < 1100 && box.width > 600) right = box.right - 290;
+    else if (!lib.hidden) { const r = lib.getBoundingClientRect(); if (r.left < box.left + box.width / 2) left = Math.max(left, r.right); else right = Math.min(right, r.left); }
     const at = toWorld({ x: (left + right) / 2 - box.left, y: box.height / 2 });
     let n = 0;
     while (n < 12 && state.elements.some((e) => e.c && G.dist(e.c, { x: at.x + 0.35 * n, y: at.y + 0.35 * n }) < 0.2)) n++;
@@ -4974,6 +4978,15 @@
       placeItem(entry, centreOfView());
       if (edit3d && edit3d.on) showLibraryInThree(false); // the view behind it is what you want to see
     });
+    if (entry.own) {
+      const x = control('b', { className: 'model-x', textContent: '×', title: 'Remove this set' });
+      x.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (confirm(`Remove your set “${entry.name}”? Copies already on a plan stay.`)) keepSets(mySets().filter((s) => s.name !== entry.name));
+      });
+      x.addEventListener('pointerdown', (e) => e.stopPropagation());
+      button.append(x);
+    }
     if (entry.model && !entry.picture) {
       const x = control('b', { className: 'model-x', textContent: '×', title: 'Remove this model' });
       x.addEventListener('click', (e) => {
@@ -5264,8 +5277,32 @@
     return out;
   }
 
+  /* Arrangements saved from a plan, kept on this device. */
+  const MY_SETS = 'floorplan.mysets.v1';
+  const mySets = () => {
+    try {
+      const kept = JSON.parse(localStorage.getItem(MY_SETS));
+      return Array.isArray(kept) ? kept.filter((s) => s && s.name && Array.isArray(s.own)) : [];
+    } catch (e) { return []; }
+  };
+  function keepSets(sets) {
+    try { localStorage.setItem(MY_SETS, JSON.stringify(sets)); } catch (e) { say('There is no room left on this device to save that.'); return false; }
+    libraryBuilt = false; // listed again next time the library is shown
+    if (!$('library').hidden) { buildLibrary(); filterLibrary(); }
+    return true;
+  }
+  $('sel-keep').addEventListener('click', () => {
+    const chosen = state.elements.filter((e) => selected.has(e.id)), sets = mySets();
+    const name = (window.prompt('Name this set. It will be listed in the library under My sets.', `My set ${sets.length + 1}`) || '').trim().slice(0, 60);
+    if (!name) return;
+    const set = L.ownSet(name, chosen);
+    if (!set) { say('Choose furniture or cabinets to save as a set. Walls and rooms are not saved.'); return; }
+    if (sets.some((s) => s.name === name) && !window.confirm(`Replace the set called “${name}”?`)) return;
+    if (keepSets([set, ...sets.filter((s) => s.name !== name)])) say(`${name} saved. Find it in the library under My sets.`);
+  });
+
   function buildLibrary() {
-    const everything = [...L.SETS, ...L.ITEMS.filter((i) => L.listed(i))];
+    const everything = [...mySets(), ...L.SETS, ...L.ITEMS.filter((i) => L.listed(i))];
     const recent = recentNames().map((n) => everything.find((i) => i.name === n)).filter(Boolean);
     const old = $('library-list').querySelector('[data-group="Used lately"]');
     if (old) old.remove();
@@ -5292,7 +5329,7 @@
   }
 
   /* The kinds of item down the side of the library, each with its picture. */
-  const CATEGORY_ICONS = { All: 'all', 'Ready-made rooms': 'home', Doors: 'door', Windows: 'window', Bedroom: 'bed', 'Seats and built-ins': 'chair', 'Mudroom and entry': 'mudroom',
+  const CATEGORY_ICONS = { All: 'all', 'My sets': 'save', 'Ready-made rooms': 'home', Doors: 'door', Windows: 'window', Bedroom: 'bed', 'Seats and built-ins': 'chair', 'Mudroom and entry': 'mudroom',
     Kids: 'kids', Living: 'sofa', Plants: 'plant', Decor: 'decor', Rugs: 'rug', 'Curtains and blinds': 'curtain', Dining: 'dining', Office: 'office', Kitchen: 'kitchen', Bathroom: 'bath',
     'Laundry and utility': 'laundry', 'Heating and cooling': 'heat', Lighting: 'light', Electrical: 'power', 'Stairs and structure': 'stairs',
     Outdoor: 'tree', Pools: 'pool', 'Decks and ground': 'deck', Garden: 'plant', 'Gym and leisure': 'gym', 'Garage and vehicles': 'car',

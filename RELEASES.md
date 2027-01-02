@@ -2,6 +2,15 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Save your own arrangements (rollback: live-2027-01-02-before-mysets)
+- Select cabinets or furniture, open **Line up, group and save**, choose **Save as my own set**. It is listed in the
+  library under **My sets**, with its finishes, and can be placed again or removed.
+- Fixed: some library pictures had a blank quarter or a black square where part had been painted over.
+- On a tablet a piece you add now lands where the editing panel will not cover it.
+- Try: fit out a sink run, save it, add it on another floor.
+
+Limits: sets are kept on this device only; they are not yet synchronised or included in backups. Walls are not saved.
+
 ## Easier to follow: editing panel, library and 3D marker (rollback: live-2027-01-02-before-tidy)
 - The panel for a selected piece is sorted: name, size and position, then **How it's built**, **Countertop** and
   **Style and finish**. Countertop choices had been filed under floors, below all the colour swatches.

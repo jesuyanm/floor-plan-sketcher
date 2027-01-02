@@ -2578,7 +2578,24 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   kitchenSet("Kitchen island with breakfast bar and two bar stools", 1.15, 3.68, [put("Kitchen island with breakfast bar, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put('Counter stool, cream and brass', 0.40, 1.05, 0, 0.00), put('Counter stool, cream and brass', 0.40, 0.42, 0, 0.00)]);
   kitchenSet("Kitchen island with two low stools", 1.38, 3.68, [put("Kitchen island with rail, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put("Counter stool, cream and brass", 1.14, 2.63, 0, 0.00), put("Counter stool, cream and brass", 1.14, 3.30, 0, 0.00)]);
 
+  /* A set saved from the plan: the chosen pieces, kept with their sizes and finishes about their own middle. */
+  function ownSet(name, elements) {
+    const pieces = elements.filter((e) => e.c && e.w > 0 && e.h > 0);
+    if (!pieces.length) return null;
+    const xs = [], ys = [];
+    for (const e of pieces) {
+      const cos = Math.abs(Math.cos(e.angle || 0)), sin = Math.abs(Math.sin(e.angle || 0));
+      const x = (e.w * cos + e.h * sin) / 2, y = (e.w * sin + e.h * cos) / 2;
+      xs.push(e.c.x - x, e.c.x + x);
+      ys.push(e.c.y - y, e.c.y + y);
+    }
+    const mid = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+    const own = pieces.map(({ id, group, layer, ...e }) => ({ ...e, c: { x: e.c.x - mid.x, y: e.c.y - mid.y } }));
+    return { group: 'My sets', name, type: 'set', w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), walls: false, grouped: true, own };
+  }
+
   function build(set, c, thickness = 0.12) {
+    if (set.own) return set.own.map((e) => ({ ...e, c: { x: c.x + e.c.x, y: c.y + e.c.y } }));
     const origin = { x: c.x - set.w / 2, y: c.y - set.h / 2 };
     const half = thickness / 2;
     const out = [];
@@ -2663,7 +2680,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     }
   }
 
-  const Library = { titled, standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
+  const Library = { ownSet, titled, standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Library;
   else root.Library = Library;
