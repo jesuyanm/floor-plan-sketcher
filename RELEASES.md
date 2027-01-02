@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## The exit sign looks like an exit sign in 3D (rollback: live-2027-01-02-before-exitsign)
+- It is now a green wall sign at its own height, not a plain block.
+- A new check builds all 1,910 library pieces and 50 sets in 3D before each release.
+
 ## An easier reach for switches and outlets (rollback: live-2027-01-02-before-reach)
 - Design Assistant, Settings, My preferences, **Reach of switches and outlets**: suggest switches at 1.05 m and low
   outlets at 0.45 m. A design choice for comfort; the building code we check sets no height for a house.
