@@ -84,3 +84,13 @@ test('terrain pieces stay on the land when the house is set elsewhere, unless ti
   assert.equal(moved[2], pieces[2]);
   assert.equal(Terrain.keepOnLand(pieces, from, { ...from }), pieces);
 });
+
+test('the fall of a driveway is measured along it, and said to run to the house when it does', () => {
+  const T = { at: (p) => p.y * 0.1, rings: [[{ x: -2, y: -4 }, { x: 2, y: -4 }, { x: 2, y: -2 }, { x: -2, y: -2 }]] };
+  const drive = { c: { x: 0, y: 3 }, w: 3, h: 6, angle: 0 };
+  const got = Terrain.fall(T, drive);
+  assert.ok(Math.abs(got.drop - 0.59) < 0.005, `${got.drop}`);
+  assert.ok(Math.abs(got.steepest - 0.1) < 1e-6);
+  assert.equal(got.toHouse, true);
+  assert.equal(Terrain.fall({ at: (p) => -p.y * 0.1, rings: T.rings }, drive).toHouse, false);
+});

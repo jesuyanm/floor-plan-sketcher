@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Driveways and paths say how they fall (rollback: live-2027-01-02-before-fall)
+- Select a driveway, path or paved area on sloped ground: the panel gives its fall and grade, says when it falls
+  toward the house, and when it is steep for a car. From the heights you typed in, so it is only as good as those.
+- Try: set ground levels, draw a driveway from the street to the house, and select it.
+
 ## Change a switch's type without replacing it (rollback: live-2027-01-02-before-switchtype)
 - The panel for a switch has **Switch type**: Switch, Three-way or Dimmer. What it works stays joined.
 - Data and TV jacks, doorbells, floor and double outlets get the same short panel as other fittings.
