@@ -1412,8 +1412,8 @@
   // surfaces with a texture of their own
   const SURFACES = { concreteslab: ['#bdbab3', 'slab'], asphalt: ['#63656a', 'asphalt'], mulch: ['#6d4f3b', 'dirt'], soil: ['#7d604a', 'dirt'], turf: ['#6f9d50', 'grass'] };
   const POOLS = /pool$/;
-  const FLAT = ['north', 'arrow', 'turning', 'section', 'elevmark', 'exit', 'drain', 'levelpoint', 'terrace'];
-  const OVERHEAD = ['ceilingfan', 'ceilinglight', 'recessed', 'pendant', 'chandelier', 'track', 'tube', 'panellight', 'skylight', 'hatch', 'smoke', 'codetector', 'accesspoint', 'beam'];
+  const FLAT = ['north', 'arrow', 'turning', 'section', 'elevmark', 'drain', 'levelpoint', 'terrace'];
+  const OVERHEAD = ['ceilingfan', 'ceilinglight', 'recessed', 'pendant', 'chandelier', 'track', 'tube', 'panellight', 'skylight', 'hatch', 'smoke', 'codetector', 'accesspoint', 'beam', 'exit'];
   /* Usual heights in metres for things drawn by style. */
   const TALL = {
     bookshelf: 1.9, cabinet: 1.8, closetshelf: 2, dresser: 0.85, sideboard: 0.6, nightstand: 0.55, vanity: 0.75,
@@ -1632,6 +1632,9 @@
       } else if (style === 'smoke' || style === 'codetector') {
         const z = up(0.05), r = Math.min(0.08, rx, ry);
         round(0, 0, r, r, z + 0.025, z + 0.05, C.white); round(0, 0, r * 0.75, r * 0.75, z, z + 0.025, C.white); round(r * 0.35, 0, 0.008, 0.008, z - 0.004, z, style === 'smoke' ? '#c9473a' : C.leaf);
+      } else if (style === 'exit') { // a lit green box on the wall, with a white bar for its lettering
+        const z = base > 0 ? 0 : 2.3; // a lifted piece is raised afterwards
+        box(-rx, -ry, w, 0.05, z, z + 0.2, '#2f8a57'); box(-rx + 0.07, -ry + 0.05, w - 0.14, 0.004, z + 0.065, z + 0.135, C.white);
       } else if (style === 'recessed') {
         const z = up(0.02), r = Math.min(0.09, rx, ry);
         round(0, 0, r, r, z, z + 0.02, C.metal); round(0, 0, r * 0.7, r * 0.7, z - 0.006, z, C.pillow);
