@@ -347,7 +347,18 @@
     };
     /* The recessed base, run through to a neighbour so there is no notch between them. */
     const toe = (x0 = -hw + (join.l ? 0 : 0.02), x1 = hw - (join.r ? 0 : 0.02), y1 = hd - 0.08) => {
-      box(x0, -hd + 0.02, x1, y1, 0, TOE, C.wood, { quiet: true }); // the same wood or paint as the cabinet
+      // finished end panels run to the floor beside the cabinet, as chosen
+      for (const [side, x] of [['left', -hw], ['right', hw - 0.019]]) {
+        if (el.ends === side || el.ends === 'both') box(x, -hd, x + 0.019, hd - 0.0005, 0, el.tall > 1.5 ? el.tall : TOP - SLAB, C.wood);
+      }
+      if (el.toe === 'legs') { // turned feet under a free-standing piece, the floor showing between them
+        for (const x of [x0 + 0.04, x1 - 0.04]) for (const y of [-hd + 0.07, hd - 0.09]) {
+          round(x, y, 0.022, 0.022, 0.018, TOE, C.wood);
+          round(x, y, 0.016, 0.016, 0, 0.018, DARKSTEEL);
+        }
+        return;
+      }
+      box(x0, -hd + 0.02, x1, el.toe === 'flush' ? hd - PROUD : y1, 0, TOE, C.wood, { quiet: true }); // the same wood or paint as the cabinet
     };
 
     /* An open-topped cabinet: two sides, back and floor, so what is inside can be seen. */

@@ -2,6 +2,14 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Cabinet doors and construction (rollback: live-2027-01-01-before-cabinets)
+- Select a cabinet, **Door and drawer fronts**: now also slim shaker, raised panel, beadboard and slatted.
+- **Door fit**: overlay, or inset inside a frame. Works wherever there are fronts.
+- On base and tall kitchen cabinets: **Toe kick** (recessed, flush plinth or furniture feet) and **Finished end panels**.
+- Try: add "Cabinet, drawer over doors", change these, open 3D, then Undo.
+
+Limits: corner cabinets and the fixed-width Shaker items do not have the toe and end choices yet.
+
 ## Clearer names (rollback: live-2027-01-01-before-names)
 Six pieces are now named for their design: Geometric lattice partition, Branch motif partition, Wavy slat partition,
 Branching globe chandelier and Fluted barrel armchair. The old names still work in search, typing and handwriting, and

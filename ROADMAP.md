@@ -157,8 +157,9 @@ original versions offered; peace lily: none yet). About 460 of 1,590 furniture n
 Only 7 items have no 3D picture, all drawing marks. Floorplans B to G are not on this computer, so they are not
 audited.
 
-1. **Kitchen**: door styles and construction (inset or overlay, end panels, fillers, toe styles), glass fronts using
-   the glass kinds, countertop edge and overhang, appliance towers, pantry and corner inserts, clearances.
+1. **Kitchen** (done 2027-01-01: slim, raised, beaded and slatted doors, inset or overlay, toe styles, end panels on
+   any-width, base and sink cabinets). Next: fillers, the same choices on corner cabinets, fold the fixed-width items
+   into presets, glass fronts using the glass kinds, countertop edge and overhang, appliance towers, pantry and corner inserts, clearances.
 2. **Wardrobes and walk-ins**: hanging, drawers, shelves, shoes, corners, doors, lighting.
 3. **Mudroom and laundry**: lockers, bench, shoe and coat storage, hampers, folding, drying, ironing.
 4. **Bathroom**: vanities, medicine cabinets, showers, niches, compact fixtures.

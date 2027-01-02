@@ -2840,6 +2840,10 @@
     $('sel-cab-row').hidden = !all(CABINETS);
     $('sel-front-row').hidden = !(chosen.length && chosen.every((el) => M.BOXED.includes(el.type) && FRONTED.includes(el.style || el.type)));
     if (!$('sel-front-row').hidden) $('sel-front').value = same('front');
+    $('sel-build-row').hidden = !all(['kunit', 'kbase', 'ksink']) || chosen.some((el) => ((el.unit || {}).kind) === 'wall');
+    if (!$('sel-build-row').hidden) for (const [id, key] of BUILD.slice(1)) $(id).value = same(key);
+    $('sel-door-fit-row').hidden = $('sel-front-row').hidden;
+    if (!$('sel-door-fit-row').hidden) $('sel-door-fit').value = same('doorFit');
     $('sel-cloth-row').hidden = !(chosen.length && chosen.every((el) => window.Redrawn.SOFT.includes(window.Redrawn.own(el)) || ((el.type === 'sofa' || el.type === 'furniture') && window.Redrawn.SOFT.includes(el.type === 'sofa' ? 'sofa' : el.style))));
     if (!$('sel-cloth-row').hidden) $('sel-cloth').value = same('upholstery');
     $('sel-styled-row').hidden = !all(SHELVES) || (all(['kshelf']) && chosen.some((el) => el.items));
@@ -2909,6 +2913,7 @@
 
   /* Handles, cabinet texture and the spacing of shelves. */
   const HW = [['sel-pull-style', 'pullStyle'], ['sel-pull-size', 'pullSize'], ['sel-pull-at', 'pullAt'], ['sel-pull-texture', 'pullTexture'], ['sel-pulls', 'pulls'], ['sel-cab-mat', 'cabMat']];
+  const BUILD = [['sel-door-fit', 'doorFit'], ['sel-toe', 'toe'], ['sel-ends', 'ends']];
   const PLATE = [['sel-canopy', 'canopy'], ['sel-canopy-size', 'canopySize'], ['sel-canopy-finish', 'canopyFinish']];
   /* The space above each shelf in metres, bottom first, and the room there is for them all. */
   function gapsOf(el) {
@@ -3166,7 +3171,7 @@
   $('sel-cloth').replaceChildren(...window.Redrawn.UPHOLSTERY.map(([value, name]) => new Option(name, value)));
   $('sel-cloth').addEventListener('change', (e) => setFinish('upholstery', e.target.value));
   $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));
-  for (const [id, key] of [['sel-cab', 'cab'], ...HW, ...PLATE, ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
+  for (const [id, key] of [['sel-cab', 'cab'], ...HW, ...PLATE, ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front'], ...BUILD]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
   for (const [id, key] of [['sel-rod', 'finial'], ['sel-rod-colour', 'metal']]) {
     $(id).addEventListener('change', (e) => commit(state.elements.map((el) => (selected.has(el.id)
       ? { ...el, unit: { ...el.unit, curtain: { ...((el.unit && el.unit.curtain) || { kind: 'drapes' }), [key]: e.target.value } } } : el))));
