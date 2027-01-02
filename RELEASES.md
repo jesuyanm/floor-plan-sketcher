@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Backsplash round the corner (rollback: live-2027-01-02-before-cornersplash)
+- A corner cabinet now carries the run's backsplash along both walls.
+
 ## 3D opens again with tiled walls and backsplashes (rollback: live-2027-01-02-before-underlight)
 - Fixed: since the faster start, the 3D view did not open on a plan with a tile backsplash, tiled wall or a surface
   chosen from the material library, unless a photo had been taken first. A test now loads the app in the same stages.
