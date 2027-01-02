@@ -2572,6 +2572,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const AWAY = { top: 0, right: 90, bottom: 180, left: -90 };
 
   /* The elements of a ready-made set, centred on c, without ids. */
+  // a basement or suite kitchen in 90 inches: a bar sink, a small fridge and a microwave, and no range
+  kitchenSet('Basement kitchenette wall, 90 in', 2.29, 0.61, [put('Compact fridge', 0.267, 0.254), put('Bar sink cabinet, round bowl', 0.8, 0.305), put('Cabinet, drawers, any width', 1.372, 0.305),
+    put('Cabinet with microwave drawer', 1.982, 0.305), put('Wall cabinet, any width', 0.971, 0.152, 0, 1.3716, { w: 0.8764 }), put('Wall cabinet, any width', 1.848, 0.152, 0, 1.3716, { w: 0.8764 })]);
   kitchenSet('Kitchen wall with island and stools', 4.5, 3.15, [put('Fridge in an oak surround', 0.46, 0.36), put('Shaker drawer base, 60 cm', 1.3, 0.3), put('Shaker sink cabinet with farmhouse sink', 2.05, 0.31),
     put('Shaker base cabinet, 60 cm', 2.8, 0.3), put('Shaker cooktop cabinet', 3.55, 0.31), put('Shaker base cabinet, 45 cm', 4.22, 0.3), put('Oak and plaster range hood', 3.55, 0.25, 0, 1.6),
     put('Shaker glass wall cabinet', 1.4, 0.17, 0, 1.45), put('Waterfall island, marble and oak', 2.5, 2.25), put('Counter stool, cream and brass', 1.8, 2.9), put('Counter stool, cream and brass', 2.5, 2.9), put('Counter stool, cream and brass', 3.2, 2.9)]);

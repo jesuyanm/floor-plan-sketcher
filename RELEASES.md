@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## A basement kitchenette set (rollback: live-2027-01-02-before-kitchenette)
+- **Basement kitchenette wall, 90 in** under Kitchen sets: compact fridge, bar sink, drawers, microwave drawer and wall cabinets.
+
 ## Ready-made kitchens close up properly (rollback: live-2027-01-02-before-kitchensets)
 - **Sink wall with open shelves** had a 14 cm hole in the counter between the sink and the drawers. It now runs unbroken.
 - The 24 in appliance set, the range wall and the fridge surround in the island kitchen now sit flush.
