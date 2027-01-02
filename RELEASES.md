@@ -2,6 +2,13 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Fittings in awkward rooms, and a shorter switch panel (rollback: live-2027-01-02-before-awkward)
+- Suggested switches and outdoor fittings are no longer placed past the end of a wall.
+- A suggested wardrobe or pantry no longer stands in front of a suggested outlet.
+- A switch in a corner is no longer wrongly marked as being in the window on the other wall.
+- The panel for a switch, outlet or alarm drops **Type** and **Fill colour**, and its finishes start folded.
+- Try: run the Design Assistant on a room with little bare wall.
+
 ## 3D opens again with tiled walls and backsplashes (rollback: live-2027-01-02-before-underlight)
 - Fixed: since the faster start, the 3D view did not open on a plan with a tile backsplash, tiled wall or a surface
   chosen from the material library, unless a photo had been taken first. A test now loads the app in the same stages.
