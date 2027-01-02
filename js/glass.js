@@ -18,6 +18,41 @@
     smoked: { name: 'Smoked', hex: '#596064', alpha: 0.58, rough: 0.02, tint: [0.22, 0.23, 0.24] },
     amber: { name: 'Amber', hex: '#c9822c', alpha: 0.52, rough: 0.02, tint: [0.78, 0.42, 0.09] },
   };
+  /* Colour, frosting and surface chosen separately. The named kinds above are the usual pairings; every other
+     pairing is a kind made here, with its own colour and solidness so that the renderers can tell it apart. */
+  const TINTS = {
+    clear: { name: 'No colour', hex: '#cfe2e6', tint: PALE }, smoked: { name: 'Smoked grey', hex: '#596064', tint: [0.22, 0.23, 0.24] },
+    bronze: { name: 'Bronze', hex: '#8d6a4c', tint: [0.5, 0.36, 0.24] }, amber: { name: 'Amber', hex: '#c9822c', tint: [0.78, 0.42, 0.09] },
+    green: { name: 'Green', hex: '#7fae93', tint: [0.5, 0.78, 0.62] }, blue: { name: 'Blue', hex: '#7fa6c9', tint: [0.45, 0.66, 0.86] },
+  };
+  const SURFACES = { smooth: 'Smooth', textured: 'Textured', ribbed: 'Ribbed' };
+  const NAMED = { 'clear.no.smooth': 'clear', 'clear.no.textured': 'seeded', 'clear.frost.smooth': 'frosted',
+    'clear.frost.textured': 'textfrost', 'clear.no.ribbed': 'fluted', 'smoked.no.smooth': 'smoked', 'amber.no.smooth': 'amber' };
+  const compose = (tint, frosted, surface) => {
+    const slot = `${tint}.${frosted ? 'frost' : 'no'}.${surface}`;
+    return NAMED[slot] || slot;
+  };
+  /* The three choices a kind is made of, or null for one that is not (opal, stained, mirror). */
+  function parts(id) {
+    const slot = Object.keys(NAMED).find((k) => NAMED[k] === id) || id;
+    const [tint, frost, surface] = String(slot).split('.');
+    return TINTS[tint] && SURFACES[surface] ? { tint, frosted: frost === 'frost', surface } : null;
+  }
+  for (const [tint, t] of Object.entries(TINTS)) {
+    for (const frosted of [false, true]) {
+      for (const [surface, surfaceName] of Object.entries(SURFACES)) {
+        const slot = `${tint}.${frosted ? 'frost' : 'no'}.${surface}`;
+        if (NAMED[slot]) continue;
+        // frosting whitens the colour and closes it up; a textured or ribbed surface is a shade darker than a smooth one
+        const darker = { smooth: 0, textured: 4, ribbed: 8 }[surface];
+        const hex = '#' + [1, 3, 5].map((i) => parseInt(t.hex.slice(i, i + 2), 16))
+          .map((v) => Math.max(0, Math.round(frosted ? v + (255 - v) * 0.45 : v) - darker).toString(16).padStart(2, '0')).join('');
+        const alpha = frosted ? 0.87 : tint === 'clear' ? 0.3 : 0.55;
+        FINISHES[slot] = { name: [t.name, frosted ? 'frosted' : '', surface === 'smooth' ? '' : surfaceName.toLowerCase()].filter(Boolean).join(', '),
+          hex, alpha, rough: frosted ? 0.5 : 0.05, tint: t.tint, ...(surface === 'textured' ? { ripple: frosted ? 0.32 : 0.24 } : {}), ...(surface === 'ribbed' ? { ribs: true } : {}) };
+      }
+    }
+  }
   const RIBS = 12; // flutes round a globe
   const key = (r, g, b, a) => `${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${Math.round(a * 100)}`;
   const known = new Map(Object.entries(FINISHES).map(([id, f]) => [key(...[1, 3, 5].map((i) => parseInt(f.hex.slice(i, i + 2), 16) / 255), f.alpha), id]));
@@ -60,7 +95,7 @@
   /* Whether the corner `p` of a ribbed piece about the axis `centre` lies in a groove between two flutes. */
   const inGroove = (p, centre) => Math.cos(Math.atan2(p[2] - centre[1], p[0] - centre[0]) * RIBS) < -0.35;
 
-  const Glass = { FINISHES, finishOf, textured, raised, inGroove };
+  const Glass = { FINISHES, TINTS, SURFACES, compose, parts, finishOf, textured, raised, inGroove };
   if (typeof module !== 'undefined' && module.exports) module.exports = Glass;
   else root.Glass = Glass;
 })(this);

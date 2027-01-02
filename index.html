@@ -1505,7 +1505,12 @@
       </div>
       <label id="sel-look-row" hidden>Look <select id="sel-look"><option value="">Newest</option><option value="1">Original</option></select></label>
       <label id="sel-glass-row" hidden>Glass <select id="sel-glass">
-        <option value="">As designed</option><option value="clear">Clear</option><option value="seeded">Textured clear</option><option value="frosted">Frosted</option><option value="textfrost">Textured frosted</option><option value="fluted">Ribbed</option><option value="opal">Opal white</option><option value="smoked">Smoked</option><option value="amber">Amber</option><option value="stained">Stained glass</option><option value="mirror">Mirror instead of glass</option></select></label>
+        <option value="">As designed</option><option value="clear">Clear</option><option value="seeded">Textured clear</option><option value="frosted">Frosted</option><option value="textfrost">Textured frosted</option><option value="fluted">Ribbed</option><option value="opal">Opal white</option><option value="smoked">Smoked</option><option value="amber">Amber</option><option value="stained">Stained glass</option><option value="mirror">Mirror instead of glass</option><option value="own" hidden>My own mix</option></select></label>
+      <details id="sel-glass-mix" hidden><summary>Colour, frosting and texture</summary>
+        <label>Glass colour <select id="sel-glass-tint"></select></label>
+        <label>Surface <select id="sel-glass-surface"></select></label>
+        <label class="row"><input type="checkbox" id="sel-glass-frost"> Frosted</label>
+      </details>
       <div id="sel-fill-row" class="choice">
         <span>Fill colour</span>
         <div id="sel-fills"></div>

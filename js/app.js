@@ -2456,7 +2456,8 @@
     // glass is offered for whatever has some: the piece is built once, and asked
     const panes = items.filter(hasGlass);
     $('sel-glass-row').hidden = !panes.length;
-    if (panes.length) $('sel-glass').value = panes[0].glass || '';
+    $('sel-glass-mix').hidden = !panes.length;
+    if (panes.length) showGlass(panes[0].glass || '');
     const shared = new Set(colourable.map((e) => e.fill || ''));
     press($('sel-fills'), shared.size === 1 ? [...shared][0] : null);
     $('sel-tall-row').hidden = !boxed;
@@ -9161,6 +9162,24 @@
   }
   $('sel-look').addEventListener('change', () => updateSelected((e) => (hasNewLook(e) ? withLook(e, Number($('sel-look').value)) : e)));
 
+  /* The named kind in its list, and the colour, frosting and surface it is made of. */
+  function showGlass(id) {
+    const list = $('sel-glass');
+    list.value = id;
+    if (list.value !== id) list.value = 'own';
+    const made = window.Glass.parts(id) || { tint: 'clear', frosted: false, surface: 'smooth' };
+    $('sel-glass-tint').value = made.tint;
+    $('sel-glass-surface').value = made.surface;
+    $('sel-glass-frost').checked = made.frosted;
+  }
+  $('sel-glass-tint').replaceChildren(...Object.entries(window.Glass.TINTS).map(([id, t]) => new Option(t.name, id)));
+  $('sel-glass-surface').replaceChildren(...Object.entries(window.Glass.SURFACES).map(([id, name]) => new Option(name, id)));
+  for (const control of ['sel-glass-tint', 'sel-glass-surface', 'sel-glass-frost']) {
+    $(control).addEventListener('change', () => {
+      const glass = window.Glass.compose($('sel-glass-tint').value, $('sel-glass-frost').checked, $('sel-glass-surface').value);
+      updateSelected((e) => (hasGlass(e) ? { ...e, glass } : e));
+    });
+  }
   $('sel-glass').addEventListener('change', () => updateSelected((e) => {
     const { glass, ...rest } = e;
     return $('sel-glass').value ? { ...rest, glass: $('sel-glass').value } : rest;
