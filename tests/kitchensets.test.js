@@ -17,3 +17,20 @@ test('cabinets and appliances in a ready-made kitchen meet, with no slivers, hol
     }
   }
 });
+
+test('no ready-made room stands one cabinet or machine inside another', () => {
+  const unit = /cabinet|drawer base|sink base|closet unit|fridge|washer|dryer|linen tower|laundry counter|range\b/i;
+  const box = (e) => {
+    const cos = Math.abs(Math.cos(e.angle || 0)), sin = Math.abs(Math.sin(e.angle || 0)), x = (e.w * cos + e.h * sin) / 2, y = (e.w * sin + e.h * cos) / 2;
+    return [e.c.x - x, e.c.y - y, e.c.x + x, e.c.y + y];
+  };
+  const bad = [];
+  for (const set of L.SETS) {
+    const floor = L.build(set, { x: 0, y: 0 }).filter((e) => e.type === 'furniture' && (e.lift || 0) < 0.3 && unit.test(e.item || ''));
+    floor.forEach((a, i) => floor.slice(i + 1).forEach((b) => {
+      const A = box(a), B = box(b);
+      if (Math.min(A[2], B[2]) - Math.max(A[0], B[0]) > 0.02 && Math.min(A[3], B[3]) - Math.max(A[1], B[1]) > 0.02) bad.push(`${set.name}: ${a.item} / ${b.item}`);
+    }));
+  }
+  assert.deepStrictEqual(bad, []);
+});

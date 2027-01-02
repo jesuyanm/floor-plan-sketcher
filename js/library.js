@@ -2385,9 +2385,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   ]);
   room('Kitchen, one wall', 4.4, 2.8, 'Kitchen', [
     on('Single door', 'bottom', end(0.2)), on('Window', 'top', 1.4),
-    on('Fridge in an oak surround', 'top', 0), on('Shaker sink cabinet with farmhouse sink', 'top', 1.55),
-    on('Shaker drawer base, 60 cm', 'top', 2.45), on('Shaker cooktop cabinet', 'top', 3.05),
-    on('Shaker base cabinet, 40 cm', 'top', end(0)), on('Oak and plaster range hood', 'top', 3.0, 1.6),
+    on('Fridge in an oak surround', 'top', 0), on('Shaker base cabinet, 40 cm', 'top', 1.069), on('Shaker sink cabinet with farmhouse sink', 'top', 1.454),
+    on('Shaker drawer base, 60 cm', 'top', 2.372), on('Shaker cooktop cabinet', 'top', 2.985),
+    on('Shaker base cabinet, 40 cm', 'top', end(0)), on('Oak and plaster range hood', 'top', 2.946, 1.6),
     on('Open oak shelves', 'left', 0.3, 1.4),
   ]);
   room('Kitchen, L-shaped', 3.8, 3.4, 'Kitchen', [
@@ -2458,19 +2458,19 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Shaker wall cabinet, 70 cm', 'top', 0.1, 1.52), on('Shaker wall cabinet, 70 cm', 'top', 0.75, 1.52),
     on('Round laundry basket, wooden slats', 'left', end(0.1)), put('Ceiling light', 1.2, 0.9),
   ]);
-  room('Laundry closet, stacked pair, lit shelves and pocket doors', 1.82, 0.9, 'Laundry', [
+  room('Laundry closet, stacked pair, lit shelves and pocket doors', 1.94, 0.9, 'Laundry', [
     on('Laundry closet unit, stacked washer and dryer with baskets above', 'top', 0.02),
     on('Laundry shelves, lit oak, baskets and jars, 36 in', 'top', end(0.02), 1.12),
     on('Laundry counter, quartz, cupboard one end, 40 in', 'top', end(0.02)),
     on('Pocket door, walnut with black pull', 'bottom', 0.04), on('Pocket door, walnut with black pull', 'bottom', end(0.04)),
-    put('Ceiling light', 0.91, 0.55),
+    put('Ceiling light', 0.97, 0.55),
   ]);
-  room('Laundry closet, oak with folding shelf and linen tower', 2.14, 0.9, 'Laundry', [
+  room('Laundry closet, oak with folding shelf and linen tower', 2.26, 0.9, 'Laundry', [
     on('Stacked washer and dryer', 'top', 0.04), on('Shelf over the machines with grey towels', 'top', 0.04, 1.78),
     on('Slatted oak panel', 'top', 0.74), on('Laundry shelves, white, towels and jars, 36 in', 'top', 0.74, 1.14),
     on('Fold-down folding shelf, oak', 'top', 0.77, 0.89), on('Linen tower with baskets and hanger rail', 'top', end(0.02)),
     on('Sliding door on a track, oak and frosted glass', 'bottom', end(0.04)),
-    put('Ceiling light', 1.07, 0.55),
+    put('Ceiling light', 1.13, 0.55),
   ]);
   room('Walk-in closet', 2.6, 2.2, 'Closet', [
     on('Single door', 'bottom'),
@@ -2567,7 +2567,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   room('Walk-in closet, hanging, drawers and pouf', 2.56, 2.5, 'Closet', [
     on('Single door', 'bottom'),
     on(DRAWERS, 'top', 0.01), on(SHELVES, 'top', 0.93),
-    on(SHOEWALL, 'left', end(0)), on(DOUBLE, 'right', end(0)), on(LONG, 'left', 0.62),
+    on(SHOEWALL, 'left', end(0)), on(DOUBLE, 'right', end(0)), on(LONG, 'left', 0.54),
     put('Knitted pouf', 1.3, 1.3), put('Handbag', 1.55, 1.75), put(DRUM, 1.28, 1.25),
   ]);
   room('Kitchen, arched oak and cream', 6.0, 4.6, 'Kitchen', [
