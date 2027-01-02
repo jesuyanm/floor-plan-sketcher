@@ -41,11 +41,11 @@
     const b = ring[(i + 1) % ring.length];
     return (a.y > y) !== (b.y > y) && x < a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x) ? !odd : odd;
   }, false);
-  // the yard of a raised house is everywhere outside its rooms, at `yard.y`
+  // the yard of a raised house is everywhere outside its rooms, at `yard.y`, or at `yard.at(x, y)` where it slopes
   const inYard = (yard, x, y) => !!yard && !yard.outside.some((r) => onRing(r, x, y));
   function footing(treads, yard, x, y, foot) {
     const here = treads.filter((t) => onRing(t.ring, x, y)).map((t) => t.y);
-    if (!here.length && inYard(yard, x, y)) here.push(yard.y); // a step is stood on, not walked under
+    if (!here.length && inYard(yard, x, y)) here.push(yard.at ? yard.at(x, y) : yard.y); // a step is stood on, not walked under
     // the floor itself, unless it is cut away for stairs going down, or a flight is too low to walk under
     if (!here.some((h) => h < -0.05 || (h > 0.05 && h < HEADROOM))) here.push(0);
     const best = here.sort((a, b) => Math.abs(a - foot) - Math.abs(b - foot))[0];
@@ -244,7 +244,7 @@
     const ground = (x, y) => {
       if (!inYard(out.yard, x, y)) return 0;
       const steps = out.treads.filter((t) => t.yard && onRing(t.ring, x, y)).map((t) => t.y);
-      return steps.length ? Math.max(...steps) : out.yard.y;
+      return steps.length ? Math.max(...steps) : out.yard.at ? out.yard.at(x, y) : out.yard.y;
     };
     const out = { wall, thing, path, stops, move, reach, ground, treads: [], yard: null };
     return out;

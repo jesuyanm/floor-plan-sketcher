@@ -180,3 +180,13 @@ test('things in an uneven yard stand on the lawn as it is drawn: banked at the h
   assert.equal(at({ x: 5, y: 14 }), 0);
   assert.equal(at({ x: 14, y: 4 }), 0);
 });
+
+test('walking a sloped yard follows the banked lawn', () => {
+  const Walk = require('../js/walk.js');
+  const walk = Walk.make([]);
+  walk.yard = { y: -1, outside: [[{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 8 }, { x: 0, y: 8 }]], at: (x, y) => Math.max(-1, -0.2 - Math.max(0, y - 8) / 2) };
+  assert.equal(walk.ground(5, 12), -1);
+  assert.ok(Math.abs(walk.ground(5, 8.4) + 0.4) < 1e-9);
+  const [, y, foot] = walk.move(5, 12, 5, 8.4, 0.12, -1); // up the bank to the wall
+  assert.ok(Math.abs(y - 8.4) < 0.05 && Math.abs(foot + 0.4) < 0.05);
+});

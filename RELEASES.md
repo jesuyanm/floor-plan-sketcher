@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Walking a sloped yard (rollback: live-2026-12-31-before-yard-walk)
+3D, **Eye level**, walk out into a yard with different ground levels: going up to the house you should climb the banks
+instead of passing through them.
+
 ## Yard pieces stand on a sloped lawn (rollback: live-2026-12-31-before-yard-surface)
 With different ground levels set, planters, walls, sheds and other yard pieces away from the house no longer float
 above the lawn. Nothing in the plan changes.

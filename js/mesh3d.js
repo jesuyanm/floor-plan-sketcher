@@ -2698,7 +2698,7 @@
      clear). Returns what to draw, the steps to walk on and the outline of the house. */
   function raisedUp(elements, floor, grade, usual, under = [], levelAt = () => grade) {
     const b3 = builder();
-    const rings = elements.filter((e) => e.type === 'room' && !e.zone).map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).outer))).filter((r) => r.length > 2);
+    const rings = outline(elements, usual);
     const inHouse = (p) => rings.some((r) => within(p, r));
     const slabAt = (a, b, out, from, to, top, colour, foot = grade) => b3.prism(
       [G.add(a, G.mul(out, from)), G.add(b, G.mul(out, from)), G.add(b, G.mul(out, to)), G.add(a, G.mul(out, to))], foot, top, colour, { mat: 'slab' });
@@ -2810,6 +2810,9 @@
     for (let i = 9; i < solid.length; i += 10) if (solid[i] >= 1) solid[i] += Site ? Site.OUTDOORS : 0; // lit by the sky, not as a room
     return { solid, clear: b3.clear.packed(), lines: b3.lines.packed() };
   }
+
+  /* The outer faces of the house's rooms: where the yard begins. */
+  const outline = (elements, usual) => elements.filter((e) => e.type === 'room' && !e.zone).map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).outer))).filter((r) => r.length > 2);
 
   function banks(elements, usual, levelAt, low, colour, gaps = []) {
     const b3 = builder();
@@ -2925,7 +2928,7 @@
         St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
         // on uneven ground each thing stands at the level where it is
         // the same house outline the banks are laid against
-        const lawn = land && yardSurface(seen(floor).filter((e) => e.type === 'room' && !e.zone).map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).outer))).filter((r) => r.length > 2), levelAt, Grade.lowest(land) - at[here]);
+        const lawn = land && yardSurface(outline(seen(floor), usual), levelAt, Grade.lowest(land) - at[here]);
         if (land) for (const e of yard) {
           const { el, rise } = footed(e, lawn);
           parts.push({ built: build([el], { height: floor.height, usual }), rise, i });
@@ -3033,7 +3036,8 @@
       if (here === base) {
         // the yard is walked at its own height, with the steps up to the doors
         steps.push(...found.treads.map((t) => ({ ...t, yard: true })));
-        mine.walk.yard = { y: grade, outside: found.rings };
+        const slope = uneven && yardSurface(outline(seen(floors[base]), usual), levelAt, grade);
+        mine.walk.yard = { y: grade, outside: found.rings, ...(slope ? { at: (x, y) => slope({ x, y }) } : null) };
       }
     }
     /* Walking an outside stairwell. Its steps are walked from the ground floor, out in the yard; at the bottom,
