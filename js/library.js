@@ -2116,7 +2116,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   /* What an item is, finely enough that only real alternatives are offered for it: a sink cabinet other sink
      cabinets and not taps, a dishwasher other dishwashers, a bed other beds. */
   const MAKEUP = ['vanity', 'builtinvanity', 'builtinvanityl', 'floatvanity', 'cornervanity', 'vanitytower', 'hollywoodvanity'];
-  const MIRRORS = ['mirror', 'wallmirror', 'roundmirror', 'ovalmirror', 'archmirror', 'sunburst', 'medcab', 'ledmirror', 'hollywoodmirror', 'chevalmirror', 'leanermirror', 'mirrorrobe', 'tablemirror', 'archmirrorbare'];
+  const MIRRORS = ['mirror', 'wallmirror', 'roundmirror', 'ovalmirror', 'archmirror', 'sunburst', 'medcab', 'ledmirror', 'hollywoodmirror', 'chevalmirror', 'leanermirror', 'mirrorrobe', 'tablemirror', 'archmirrorbare', 'strapmirror'];
   // by style first, where a style settles it
   const BY_KIND = {
     'sink cabinet': 'ksink sinkbase doublesink drainsink', 'kitchen tap': 'tapset kitchentap blacktap potfiller',
@@ -2689,7 +2689,16 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const SHAKER = ['Serving cart', 'Tall bookcase', 'Person sitting', 'Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
   // the laundry machines are drawn here, so no model stands in for them
   // (the beds, sofas and plain tables too: their models drew ragged, and the drawn ones are to size and can be changed)
-  const DRAWN = ['Washing machine', 'Floor lamp', 'Bicycle',
+  // mirrors that used downloaded models are our own framed ones now; those already on a plan keep theirs
+  const OURS = {
+    'Standing mirror in a wooden frame': { style: 'chevalmirror', tall: 1.7, fill: '#a9825a' },
+    'Large square wall mirror, dark frame': { style: 'wallmirror', tall: 2.21, lift: 0.3048, fill: '#3d2e23' },
+    'Mirror, large, dark wood frame': { style: 'leanermirror', tall: 2.21, fill: '#3d2e23' },
+    'Mirror, round, hanging on a leather strap': { style: 'strapmirror', tall: 0.8 },
+    'Floor mirror, 2.4 m tall, silver frame': { style: 'leanermirror', tall: 2.43, fill: '#c4c6c8' },
+  };
+  for (const entry of ITEMS) if (OURS[entry.name]) Object.assign(entry, OURS[entry.name]);
+  const DRAWN = [...Object.keys(OURS), 'Washing machine', 'Floor lamp', 'Bicycle',
     'Bunk bed', 'Day bed', 'Four-poster bed', 'Tall chest',
     'Vanity dresser', 'Coffee table', 'Round coffee table', 'Side table', 'Square table', 'Bare round table', 'Two-seat sofa', 'Three-seat sofa', 'Four-seat sofa',
     'L-shaped sofa', 'Dishwasher', 'Rocking chair', 'Picnic table', 'Fire pit',

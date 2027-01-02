@@ -974,6 +974,7 @@
       plate(outline, y0, -front, h, frameC);
       plate(shrink(outline, 0.035), y0, front - 0.004, 0.006, PANE);
     };
+    const framed = (usual) => (/^#[0-9a-f]{6}$/i.test(el.fill || '') ? el.fill : usual); // a mirror's frame takes the chosen colour
     const bulbs = (n, x0, x1, z) => { for (let i = 0; i <= n; i++) pole(x0 + ((x1 - x0) * i) / n, front + 0.004, 0.014, z, z + 0.028, C.pillow); };
 
     const legged = (seat, c = C.wood) => {
@@ -2083,10 +2084,16 @@
         const size = el.chairW > 0 ? el.chairW : Math.min(0.5, h * 0.4), tucked = y0 + dy - size / 2 + 0.07;
         if (!el.noChairs) g('chair', () => deskChair(0, tucked + (front - size / 2 - tucked) * (el.open > 0 ? el.open / 100 : 0), size));
       },
-      wallmirror: () => panel(C.darkwood, rectOutline(T(1.0))),
-      roundmirror: () => panel(GOLD, ring(hw, T(0.7) / 2, T(0.7) / 2)),
-      ovalmirror: () => panel(C.darkwood, ring(hw, T(0.9) / 2, T(0.9) / 2)),
-      archmirror: () => panel(C.black, archOutline(T(1.7))),
+      wallmirror: () => panel(framed(C.darkwood), rectOutline(T(1.0))),
+      roundmirror: () => panel(framed(GOLD), ring(hw, T(0.7) / 2, T(0.7) / 2)),
+      ovalmirror: () => panel(framed(C.darkwood), ring(hw, T(0.9) / 2, T(0.9) / 2)),
+      archmirror: () => panel(framed(C.black), archOutline(T(1.7))),
+      strapmirror: () => { // a round mirror hung from a peg by a leather strap
+        const tt = T(0.9), r = hw, strap = '#8a5a34';
+        panel(framed(C.black), ring(r, r, r));
+        for (const s of [-1, 1]) plate([[s * r * 0.99, r], [s * r * 0.9, r], [s * 0.004, tt - 0.03], [s * 0.03, tt - 0.012]], 0, front + 0.002, 0.004, strap);
+        plate(ring(0.022, 0.022, tt - 0.022, 14), 0, front + 0.004, 0.012, GOLD);
+      },
       sunburst: () => {
         const tt = T(0.8);
         panel(GOLD, ring(hw * 0.7, tt * 0.35, tt / 2));
@@ -2102,15 +2109,17 @@
       },
       chevalmirror: () => {
         const tt = T(1.6);
-        for (const x of [-hw, hw - 0.04]) { box(x, -0.02, 0.04, 0.04, 0, tt, C.darkwood); box(x - 0.01, -front, 0.06, h, 0, 0.04, C.darkwood); }
+        const wood = framed(C.darkwood);
+        for (const x of [-hw, hw - 0.04]) { box(x, -0.02, 0.04, 0.04, 0, tt, wood); box(x - 0.01, -front, 0.06, h, 0, 0.04, wood); }
         const body = [[-hw + 0.04, 0.22], [hw - 0.04, 0.22], [hw - 0.04, tt - 0.02], [-hw + 0.04, tt - 0.02]];
-        plate(body, 0, -0.015, 0.03, C.darkwood);
+        plate(body, 0, -0.015, 0.03, wood);
         plate(shrink(body, 0.03), 0, 0.012, 0.006, PANE); plate(shrink(body, 0.03), 0, -0.018, 0.006, PANE);
       },
       leanermirror: () => {
         const tt = T(1.7);
-        plate(rectOutline(tt), 0, -front, 0.04, C.darkwood); plate(shrink(rectOutline(tt), 0.03), 0, -front + 0.04, 0.006, PANE);
-        box(-hw * 0.8, -front, 0.04, 0.16, 0, 0.03, C.darkwood); box(hw * 0.8 - 0.04, -front, 0.04, 0.16, 0, 0.03, C.darkwood);
+        const wood = framed(C.darkwood);
+        plate(rectOutline(tt), 0, -front, 0.04, wood); plate(shrink(rectOutline(tt), 0.03), 0, -front + 0.04, 0.006, PANE);
+        box(-hw * 0.8, -front, 0.04, 0.16, 0, 0.03, wood); box(hw * 0.8 - 0.04, -front, 0.04, 0.16, 0, 0.03, wood);
       },
       mirrorrobe: () => {
         const tt = T(2.2), n = Math.max(2, Math.round(w / 0.6)), dw = w / n, share = opening();
