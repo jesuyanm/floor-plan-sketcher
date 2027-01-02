@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Design Assistant overview (rollback: live-2027-01-01-before-overview)
+The By system table listed Plumbing and mechanical, and networking, a second time as "not built yet". Those two rows
+are gone.
+
 ## Ground surfaces, slopes and drainage notes (rollback: live-2027-01-01-before-surfaces)
 - Library: concrete walk, garden path, asphalt, mulch bed, bare soil and artificial turf.
 - With ground levels set, driveways, paths and other ground surfaces lie on the slope in 3D. Decks stay level.
