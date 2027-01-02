@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Phone and iPad: the Design button is no longer hidden; furniture panels start at size (rollback: live-2027-01-02-before-panels)
+- Fixed: with the library open on a narrow screen, **Design** opened the assistant behind it. The two now take turns.
+- The panel for a piece of furniture starts with **Size and position**; **Name and type** is folded above it. Open it
+  once and it stays as you left it. Rooms are unchanged.
+- Try: on a phone, add a bed from the library, then press **Design**.
+
 ## The 3D starting marker stays off room names (rollback: live-2027-01-02-before-markername)
 - After you touch something on a wall, the marker no longer lands on top of the room's name, where the room is big enough.
 

@@ -2151,6 +2151,8 @@
     show('sel-type-row', !many && !['text', 'ink', 'image', 'measure'].includes(type) && !isFitting(el));
     // their finishes start folded away; other pieces open as the person left the section
     $('sec-style').open = !isFitting(el) && sections['sec-style'] !== false;
+    // a piece of furniture is rarely renamed, so its size comes first; a room's name is what it is picked for
+    $('sec-name').open = sections['sec-name'] ?? !boxed;
     show('sel-style-row', !!el && L.variants(el).length > 1);
     show('sel-parts-row', !!el && P.has(el));
     refreshColourAreas(el);
@@ -5485,6 +5487,7 @@
   let keptSearch = ''; // what was being looked for when the library closed itself
   function showLibrary(open) {
     if (open) { buildLibrary(); closePopups(); selected.clear(); refreshInspector(); draw(); }
+    if (open && assist && assist.isOpen() && stage.clientWidth < 1100) assist.close();
     $('library').hidden = !open;
     $('library-toggle').setAttribute('aria-expanded', String(open));
     markLibrary();
@@ -6659,7 +6662,13 @@
       },
     });
   };
-  $('assist-open').addEventListener('click', () => { closePopups(); if (assist.isOpen()) assist.close(); else assist.open(); });
+  $('assist-open').addEventListener('click', () => {
+    closePopups();
+    if (assist.isOpen()) { assist.close(); return; }
+    // on a narrow screen the two panels sit on each other, so the library makes way
+    if (stage.clientWidth < 1100) showLibrary(false);
+    assist.open();
+  });
   /* The site plan is a screen of its own, fetched when first asked for so that starting stays quick. */
   const fetched = new Map();
   const fetchScript = (src) => fetched.get(src) || fetched.set(src, new Promise((done, failed) => {
