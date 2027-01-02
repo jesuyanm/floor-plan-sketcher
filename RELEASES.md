@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Flower vases drawn by the app (rollback: live-2027-01-02-before-ownvases)
+- Six vases of flowers and dried grasses are now drawn by the app instead of downloaded, with new library pictures. Pieces already on a plan now show the new drawing at the same size.
+
 ## 2027-01-02 Each finding says what it rests on
 
 - In the Design Assistant's review, every line now gives its article and edition where one was read, and says plainly where it is design practice or not verified.
