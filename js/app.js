@@ -4024,7 +4024,7 @@
       let element = shaped(onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(centre, 0.05)) }), drawn);
       element = M.BOXED.includes(element.type) ? settle(element, visible(), 0, true) : E.snapToWall(element, visible(), 0.8);
       commit(state.elements.concat(element));
-      say(`${entry.title || entry.name} added. Use Select to move it.`);
+      say(`${said(entry.title || entry.name)} added. Use Select to move it.`);
       return;
     }
     if (rooms[0] && editable().includes(rooms[0])) {
@@ -4568,8 +4568,8 @@
     setTool('select');
     select(parts);
     commit(state.elements.concat(parts));
-    say(set.split ? `${set.name} added. Tap one piece again to change it, swap it or delete it.`
-      : set.grouped ? `${set.name} added as a group. Use Ungroup to move, edit or delete one part.` : `${set.name} added. Drag it to move it. Tap one thing to change just that.`);
+    say(set.split ? `${said(set.name)} added. Tap one piece again to change it, swap it or delete it.`
+      : set.grouped ? `${said(set.name)} added as a group. Use Ungroup to move, edit or delete one part.` : `${said(set.name)} added. Drag it to move it. Tap one thing to change just that.`);
   }
 
   /* The model an item is drawn from, if any: a model of its own, or the real model that stands in for a built-in shape. */
@@ -4605,7 +4605,7 @@
     select([element]);
     standBy(element.c || at);
     commit(state.elements.concat(element));
-    say(element.sits ? `${entry.title || entry.name} added on top of ${nameOf(byId(element.sits)).toLowerCase()}.` : `${entry.title || entry.name} added. Drag it to move it.`);
+    say(element.sits ? `${said(entry.title || entry.name)} added on top of ${nameOf(byId(element.sits)).toLowerCase()}.` : `${said(entry.title || entry.name)} added. Drag it to move it.`);
     // found and shown, never applied by themselves: a stair just chosen should stay the stair chosen
     if (window.Stairs.is(element) && autoLayouts) {
       $('sec-stairs').open = true;
