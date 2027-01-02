@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Our own mirrors, in the frame colour you choose (rollback: live-2027-01-02-before-ownmirrors)
+- The standing, large square, leaning, floor and round strap mirrors are now drawn by the app, with sharp frames that take whatever colour you pick. Mirrors already on a plan stay as they were.
+
 ## 2027-01-02 Porches and balconies
 
 - New in the library, under Decks and ground: **Porch** and **Balcony**.
