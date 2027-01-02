@@ -112,7 +112,8 @@ async function pdf(html, out) {
   }
 }
 
-async function build(milestone) {
+/* The milestone copy is short: `pick` chooses the sections and entries that go in it; without one it is the master. */
+async function build(milestone, pick) {
   const all = sections();
   if (!all.length) throw new Error(`Nothing to report: no section.json under ${SOURCE}`);
   const about = facts();
@@ -121,7 +122,7 @@ async function build(milestone) {
   await pdf(page(all, about, 'Visual review'), master);
   if (milestone) {
     const dated = path.join(REVIEW, 'milestones', `${about.date} ${milestone.replace(/[\\/:*?"<>|]/g, '')}.pdf`);
-    fs.copyFileSync(master, dated);
+    if (pick) await pdf(page(pick(all), about, milestone), dated); else fs.copyFileSync(master, dated);
   }
   return { master, sections: all.length, missing: all.flatMap((s) => (s.entries || []).flatMap((e) => e.images || []).filter((i) => !fs.existsSync(path.join(s.dir, i.file))).map((i) => i.file)) };
 }

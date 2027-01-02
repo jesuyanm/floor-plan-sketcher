@@ -95,6 +95,16 @@ const low = async (page) => {
   for (let i = 0; i < 2; i++) await page.click('#three-in');
   await page.waitForTimeout(1500);
 };
+// from behind the house, so that the faces of walls holding the back yard up are seen
+const behind = async (page) => {
+  await inThree(page);
+  await page.selectOption('#three-site', 'none'); // plain ground, so that no neighbour stands in the way
+  await page.waitForTimeout(1200);
+  const drag = async (dx, dy) => { await page.mouse.move(640, 500); await page.mouse.down(); await page.mouse.move(640 + dx, 500 + dy, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(900); };
+  await drag(0, -60); await drag(420, 0);
+  await page.click('#three-in');
+  await page.waitForTimeout(1500);
+};
 const atEye = async (page) => { await page.click('#three-open'); await page.waitForTimeout(3000); await page.click('[data-view="eye"]'); await page.waitForTimeout(3000); };
 const grading = async (page) => { await page.evaluate(() => document.querySelector('#grade-open').click()); await page.waitForTimeout(600); };
 const assistant = async (page) => { await page.click('#assist-open'); await page.waitForTimeout(800); await page.click('#assist-check'); await page.waitForTimeout(3500); };
@@ -124,12 +134,12 @@ async function site(now) {
   }
   const lot = plan(LOT, { tl: -1.2, tr: -1.2, br: 0, bl: 0 });
   const before = version('live-2027-01-01-before-terrain');
-  await shoot(await before.url, lot, 'desktop', path.join(dir, 'terrain-before.jpg'), inThree);
+  await shoot(await before.url, lot, 'desktop', path.join(dir, 'terrain-before.jpg'), behind);
   fs.rmSync(before.dir, { recursive: true, force: true });
-  await shoot(now, lot, 'desktop', path.join(dir, 'terrain-after.jpg'), inThree);
+  await shoot(now, lot, 'desktop', path.join(dir, 'terrain-after.jpg'), behind);
   await shoot(now, lot, 'desktop', path.join(dir, 'terrain-contours.jpg'), sitePlan);
   await shoot(now, lot, 'desktop', path.join(dir, 'terrain-plan.jpg'));
-  entries.unshift({ title: 'One terrain for the whole lot', status: 'working', note: 'Level areas behind the house, a retaining wall making a step between them, and a high point at the side. The older version ignores these pieces. Same house and camera.',
+  entries.unshift({ title: 'One terrain for the whole lot', status: 'working', note: 'Level areas behind the house, a retaining wall making a step between them, and a high point at the side. The older version does not know these pieces and draws them as plain blocks. Same house and camera.',
     images: [{ file: 'terrain-before.jpg', label: 'Before' }, { file: 'terrain-after.jpg', label: 'After' }] },
   { title: 'The same ground on the plan and the site plan', status: 'working', images: [{ file: 'terrain-plan.jpg', label: 'Plan' }, { file: 'terrain-contours.jpg', label: 'Site plan contours, every 0.25 m' }] },
   { title: 'Terrain: limits', status: 'limitation', list: ['Steps are hard to read in the whole-house view: no shading or lines mark a change of level.',
@@ -192,7 +202,8 @@ function status() {
   await site(now);
   await screens(now);
   servers.forEach((s) => s.close());
-  const built = await build(process.argv[2]);
+  // the dated copy holds only what this milestone changed
+  const built = await build(process.argv[2], (all) => all.filter((s) => s.id === 'site').map((s) => ({ ...s, entries: s.entries.slice(0, 3) })));
   console.log(`${built.master}: ${built.sections} sections`);
   if (problems.length) console.log(`Look into these:\n${problems.join('\n')}`);
 })().catch((error) => { console.error(error); process.exit(1); });
