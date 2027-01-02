@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## An easier reach for switches and outlets (rollback: live-2027-01-02-before-reach)
+- Design Assistant, Settings, My preferences, **Reach of switches and outlets**: suggest switches at 1.05 m and low
+  outlets at 0.45 m. A design choice for comfort; the building code we check sets no height for a house.
+- Try: choose **Easier**, then **Design my house**.
+
 ## Phone and iPad: the Design button is no longer hidden; furniture panels start at size (rollback: live-2027-01-02-before-panels)
 - Fixed: with the library open on a narrow screen, **Design** opened the assistant behind it. The two now take turns.
 - The panel for a piece of furniture starts with **Size and position**; **Name and type** is folded above it. Open it

@@ -134,6 +134,8 @@
     for (const sw of switches) if (sw.lift > 0 && (sw.lift < 0.9 || sw.lift > 1.4)) say('switch-reach', `A switch is ${sw.lift.toFixed(2)} m up; 1.0 to 1.2 m is easy to reach.`, sw.c, [sw.id], null);
   }
 
+  const REACH = { switch: 1.05, outlet: 0.45 }; // metres from the floor to the middle
+
   /* What a set of floors has in it, for comparing one design with another. */
   function measure(floors, usual, prefs = {}) {
     const costs = { ...COSTS, ...(prefs.costs || {}) };
@@ -231,6 +233,9 @@
         const here = space ? s.elements.filter(inSpace(s, space)) : [];
         const need = needs(system, add, { space, convenience: !!(more.card && more.card.convenience),
           lit: here.some((e) => Lighting.spec(e) && !['lamp', 'tablelamp', 'under'].includes(Lighting.spec(e).kind) && !gone.includes(e)), switched: here.some((e) => OF.controls(e) && !gone.includes(e)) });
+        // easier reach, if asked for: switches lower and the low outlets higher. A choice of ours, not a code figure
+        if (prefs.reach === 'easy') add = add.map((e) => (/^(switch|switch3|dimmer)$/.test(e.style) ? { ...e, lift: REACH.switch }
+          : /^(outlet|gfci)$/.test(e.style) && (e.lift ?? 0.3) < REACH.outlet ? { ...e, lift: REACH.outlet } : e));
         const ops = more.ops || [...gone.map((e) => ({ op: 'remove', floor: floor.id, id: e.id })),
           ...add.map((e) => ({ op: 'add', floor: floor.id, element: { ...e, layerName: system === 'lighting' ? 'Lighting' : 'Electrical' }, need: need.get(e.id) }))];
         const watts = add.reduce((n, e) => n + (Lighting.spec(e) ? Lighting.spec(e).watts : 0), 0);
@@ -416,7 +421,7 @@
     return { kind, label: kind === 'flush' ? 'surface-mounted fittings' : 'recessed lights', ops: got.ops, count: got.count, cost: got.cost, watts: got.watts, lux: got.luxAfter };
   }
 
-  const Design = { alternative, NEEDS, needs, TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, schedule, lightMap };
+  const Design = { REACH, alternative, NEEDS, needs, TIERS, COSTS, SYSTEMS, OF, costOf, survey, audit, packages, measure, schedule, lightMap };
   if (typeof module !== 'undefined' && module.exports) module.exports = Design;
   else root.Design = Design;
 })(this);

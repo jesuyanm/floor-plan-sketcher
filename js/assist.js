@@ -98,6 +98,8 @@
             ...Object.entries(names).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: (p[key] || []).includes(id),
               onchange: (e) => setPrefs({ [key]: e.target.checked ? [...(p[key] || []), id] : (p[key] || []).filter((x) => x !== id) }) }), label))])),
         field('Ceiling lights', select(p.ceilingLights || '', { '': 'Choose for me', recessed: 'Recessed where it suits', flush: 'Surface mounted' }, (v) => setPrefs({ ceilingLights: v }))),
+        field('Reach of switches and outlets', select(p.reach || '', { '': 'Usual (switches 1.2 m)', easy: 'Easier (switches 1.05 m, outlets 0.45 m)' }, (v) => setPrefs({ reach: v }))),
+        note('A design choice for comfort, also from a chair. The code we check sets no height for a house.'),
         field('Budget for lighting and electrical ($)', el('input', { type: 'number', min: 0, step: 500, value: p.budget || '', onchange: (e) => setPrefs({ budget: +e.target.value || 0 }) })),
         field('3D view shows', select(d.lights, { hybrid: 'My fittings; temporary lights elsewhere', actual: 'Only fittings on the plan', auto: 'Temporary lights everywhere' }, (lights) => setDesign({ lights }))),
         el('details', {}, el('summary', { textContent: 'Cost allowances, installed' }),

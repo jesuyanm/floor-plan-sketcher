@@ -34,3 +34,13 @@ test('a basement suite entrance that comes out past the floor above needs a ligh
   // under a floor that reaches further, the same door opens to somewhere not drawn
   assert.equal(missing([floors[0], floor([room('Living room', 0, 0, 7.2, 8)])]).length, 0);
 });
+
+test('easier reach lowers the suggested switches and raises the low outlets, and nothing else changes', () => {
+  const floors = SCENES['bedroom, closet and ensuite'](), design = Advice.clean({});
+  const added = (prefs) => Advice.propose(floors, Rules.evaluate(floors, design), design, { prefs }).list.flatMap((p) => p.ops).filter((o) => o.op === 'add').map((o) => o.element);
+  const usual = added({}), easy = added({ reach: 'easy' });
+  assert.equal(easy.length, usual.length);
+  assert.ok(usual.some((e) => e.style === 'switch' && e.lift === 1.2));
+  assert.ok(easy.filter((e) => /^(switch|switch3|dimmer)$/.test(e.style)).every((e) => e.lift === 1.05));
+  assert.ok(easy.filter((e) => e.style === 'outlet').every((e) => e.lift >= 0.45));
+});
