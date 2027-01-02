@@ -2955,6 +2955,13 @@
     const robes = chosen().length > 0 && chosen().every((el) => el.style === 'closetlit');
     $('sel-robe-row').hidden = !robes;
     if (robes) $('robe-doors').value = (chosen()[0].unit || {}).doors || '';
+    $('sel-robe-width-row').hidden = !robes;
+    if (robes) { // the usual widths of closet units, with this one's own where it is something else
+      const now = Math.round((chosen()[0].w / U.INCH) * 10) / 10, sold = [12, 18, 24, 30, 36, 48];
+      const named = (n) => (state.units === 'ft' ? `${n}\u2033` : `${+(n * U.INCH * 100).toFixed(1)} cm (${n}\u2033)`);
+      $('robe-width').replaceChildren(...(sold.includes(now) ? sold : [...sold, now].sort((a, b) => a - b)).map((n) => new Option(named(n), n)));
+      $('robe-width').value = String(now);
+    }
     const tables = chairable();
     $('sel-chairs-row').hidden = !tables.length;
     $('sel-chairs').checked = tables.some((el) => !el.noChairs);
@@ -3364,6 +3371,11 @@
   for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['unit-inside', 'unit', 'inside'], ['isle-ends', 'isle', 'ends'], ['isle-join', 'isle', 'join'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['fridge-grip', 'unit', 'grip'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket'], ['robe-doors', 'unit', 'doors']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
+  $('robe-width').addEventListener('change', (e) => {
+    const w = Number(e.target.value) * U.INCH;
+    commit(state.elements.map((el) => (selected.has(el.id) ? { ...el, w } : el)));
+    refreshInspector();
+  });
   $('unit-width').addEventListener('change', (e) => {
     const w = Number(e.target.value) * U.INCH;
     commit(state.elements.map((el) => (selected.has(el.id) ? { ...el, w } : el)));
