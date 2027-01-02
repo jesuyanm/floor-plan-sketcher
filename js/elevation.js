@@ -14,6 +14,7 @@
   const Roof = need('./roof.js', 'Roof');
   const Grade = need('./grade.js', 'Grade');
   const Terrain = need('./terrain.js', 'Terrain');
+  const Porch = need('./porch.js', 'Porch');
 
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const n = (v) => +v.toFixed(3);
@@ -102,6 +103,24 @@
     out.shape([...top, [right, floor], [left, floor]], fill, 'none', 0);
   }
 
+  /* A porch or balcony seen from the side: posts, boards, steps and the guard. */
+  function porched(out, plan, u) {
+    const span = (points) => { const across = points.map(u); return [Math.min(...across), Math.max(...across)]; };
+    for (const post of plan.posts) out.rect(u(post.c) - post.size / 2, post.foot, u(post.c) + post.size / 2, post.top, '#c9a87c');
+    out.rect(...((at) => [at[0], plan.under, at[1], plan.top])(span(plan.ring)), '#c9a87c');
+    for (const step of plan.steps) { // the lower steps are the nearer ones from in front
+      const [a, b] = span(step.ring);
+      out.rect(a, Math.min(step.foot, step.top - 0.04), b, step.top, '#c9a87c', '#111', 0.75);
+    }
+    for (const rail of plan.rails) {
+      const a = u(rail.a), b = u(rail.b), top = plan.top + plan.guard, wide = Math.abs(b - a), count = Math.floor(wide / 0.125);
+      out.line(a, top, b, top, '#111', 1.5);
+      out.line(a, plan.top + 0.09, b, plan.top + 0.09, '#111', 0.75);
+      // seen end on, a guard is one post; otherwise its pickets
+      for (let k = 0; k <= count; k++) { const x = a + ((b - a) * k) / (count || 1); out.line(x, plan.top, x, top, '#333', 0.75); }
+    }
+  }
+
   /* The house seen from one side. `towards` points from the house to the viewer. */
   function side(floors, towards, { len, usual = 0.14, roof = null, grade = null, below = true }) {
     const at = Fl.levels(floors), right = { x: towards.y, y: -towards.x };
@@ -132,7 +151,24 @@
     // the farthest first, so that nearer walls cover what is behind them
     // roof faces that look this way, or are seen edge on, go in among the walls by how near their nearest point is
     const roofs = topping.faces.filter((f) => G.dot(f.facing, towards) > -0.001).map((f) => ({ face: f, depth: Math.max(...f.pts.map(depth)) }));
-    for (const w of [...walls, ...roofs].sort((p, q) => p.depth - q.depth)) {
+    const around = Grade.box(floors);
+    const T = Terrain.make(floors, grade, usual);
+    const height = (p) => (T ? T.at(p) : Grade.at(grade, around, p));
+    // the ground along the side of the house that is looked at
+    const front = around ? Math.max(...[[around.x0, around.y0], [around.x1, around.y0], [around.x1, around.y1], [around.x0, around.y1]].map(([x, y]) => depth({ x, y }))) : 0;
+    const level = (x) => height({ x: right.x * x + towards.x * front, y: right.y * x + towards.y * front });
+    // porches and balconies, built as they are in 3D; one behind the house is drawn first and so hidden by it
+    const ground0 = Math.max(0, floors.findIndex((f) => f.id === Fl.GROUND));
+    const porches = floors.flatMap((floor, i) => (i < ground0 ? [] : floor.elements.filter(Porch.is).map((el) => {
+      const rooms = roomsOf(floor).map((r) => M.ring(r)), deck = at[i] - 0.02, upstairs = i > ground0;
+      const plan = Porch.plan(el, { top: upstairs ? deck : Math.max(deck, height(el.c) + 0.025), ground: height, wall: (p) => rooms.some((r) => G.pointInPolygon(p, r)), posts: !upstairs });
+      return { porch: plan, depth: depth(el.c) };
+    })));
+    for (const w of [...walls, ...roofs, ...porches].sort((p, q) => p.depth - q.depth)) {
+      if (w.porch) {
+        porched(out, w.porch, u);
+        continue;
+      }
       if (w.face) {
         out.shape(w.face.pts.map((p) => [u(p), p.z]), w.face.kind === 'gable' ? '#f4f1ea' : '#8b857c');
         for (const [a, b] of w.face.edges) out.line(u(a), a.z, u(b), b.z, '#111', 1);
@@ -140,22 +176,24 @@
       }
       const slab = Fl.slabOf(w.floor), z = at[w.i];
       out.rect(u(w.a), z - slab, u(w.b), z + w.floor.height, '#f4f1ea');
+      // with no basement drawn, the foundation stands between the ground and the lowest floor
+      if (w.i === 0) {
+        const [a, b] = [u(w.a), u(w.b)].sort((p, q) => p - q), foot = [a, (a + b) / 2, b].map((x) => [x, Math.min(level(x), z - slab)]);
+        if (foot.some(([, y]) => y < z - slab - 0.02)) out.shape([[a, z - slab], [b, z - slab], ...foot.reverse()], '#dcd8d0', '#111', 1);
+      }
       for (const o of w.openings) {
         const [low, high] = reach(o, w.floor.height), glazed = o.type === 'window' || o.type === 'sliding';
         out.rect(u(o.a), z + low, u(o.b), z + high, glazed ? '#cfe0ea' : '#d8c3a5', '#111', 1.25);
         if (glazed) out.line((u(o.a) + u(o.b)) / 2, z + low, (u(o.a) + u(o.b)) / 2, z + high, '#111', 0.75);
       }
     }
-    // the ground along the side of the house that is looked at
-    const around = Grade.box(floors);
-    const front = around ? Math.max(...[[around.x0, around.y0], [around.x1, around.y0], [around.x1, around.y1], [around.x0, around.y1]].map(([x, y]) => depth({ x, y }))) : 0;
-    const T = Terrain.make(floors, grade, usual);
-    const height = (p) => (T ? T.at(p) : Grade.at(grade, around, p));
-    const level = (x) => height({ x: right.x * x + towards.x * front, y: right.y * x + towards.y * front });
     // what is below the ground is shown through it, faintly, or hidden by it
     const low = Math.min(...floors.map((f, i) => at[i] - Fl.slabOf(f)));
     const deep = Math.min(low, T ? T.lowest : Grade.lowest(grade));
-    earth(out, left - size * 2, far + size * 0.5, level, deep - size, below ? 'rgba(141,133,119,0.28)' : '#cfc8bb', undefined, T || grade?.points ? 96 : 24);
+    // the labels and the ground clear whatever stands out to the sides
+    const beside = porches.flatMap((p) => [...p.porch.ring, ...p.porch.steps.flatMap((step) => step.ring)].map(u));
+    const wide = [Math.min(left, ...beside), Math.max(far, ...beside)];
+    earth(out, wide[0] - size * 2, wide[1] + size * 0.5, level, deep - size, below ? 'rgba(141,133,119,0.28)' : '#cfc8bb', undefined, T || grade?.points ? 96 : 24);
     // window wells on the side looked at: below the ground in broken lines, their rim drawn above it
     for (const w of Grade.wells(floors, grade, usual)) {
       if (!w.dug || G.dot(w.way, towards) < 0.5) continue;
@@ -163,8 +201,8 @@
       out.rect(a, w.floorY, b, w.ground, below ? 'none' : colour, below ? '#111' : 'none', below ? 1 : 0, below ? 'stroke-dasharray="4 3"' : '');
       out.rect(a, w.ground, b, w.ground + 0.1, colour, '#111', 1);
     }
-    ground(out, left, far, size, level, false, T || grade?.points ? 48 : 12); // finer where the ground has points to turn at
-    levelsBeside(out, floors, at, far, size, len);
+    ground(out, wide[0], wide[1], size, level, false, T || grade?.points ? 48 : 12); // finer where the ground has points to turn at
+    levelsBeside(out, floors, at, wide[1], size, len);
     const dim = Math.min(low, deep, 0) - size * 2.5;
     out.line(left, dim, far, dim, '#111', 1);
     for (const x of [left, far]) out.line(x, dim - size * 0.4, x, dim + size * 0.4, '#111', 1);

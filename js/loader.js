@@ -4,7 +4,7 @@
   'use strict';
   const GROUPS = {
     // 3D: the shapes of everything, the views, the walk and the plan's coloured furniture pictures
-    engine: ['terrain', 'porch', 'detail3d', 'fixtures3d', 'crafted', 'redrawn', 'walk', 'site', 'lighting', 'fit', 'mesh3d', 'walker3d', 'materials', 'matpics', 'sun', 'view3d', 'edit3d'],
+    engine: ['terrain', 'detail3d', 'fixtures3d', 'crafted', 'redrawn', 'walk', 'site', 'lighting', 'fit', 'mesh3d', 'walker3d', 'materials', 'matpics', 'sun', 'view3d', 'edit3d'],
     // the Design Assistant
     design: ['analysis', 'outlets', 'controls', 'alarms', 'network', 'design', 'services', 'mechroom', 'rules-ab', 'codecheck', 'rules', 'space', 'advice', 'pipeline', 'thinker', 'assist'],
     // photographs of the 3D view

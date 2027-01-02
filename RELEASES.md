@@ -2,6 +2,13 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Porches and foundations on elevations
+
+- The elevation drawings now show porches and balconies, with their posts, steps and guards.
+- Where no basement is drawn, the foundation is drawn between the ground and the ground floor, so the house no longer appears to float.
+- Level labels and the ground line now clear anything standing out to the side.
+- Roll back with the tag `live-2027-01-02-before-porch-elevations`.
+
 ## 2027-01-02 Porches and balconies
 
 - New in the library, under Decks and ground: **Porch** and **Balcony**.

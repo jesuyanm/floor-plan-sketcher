@@ -177,7 +177,7 @@ async function porch(now) {
   section('porch', { title: 'Porches and balconies', order: 25, intro: 'A made-up two-storey house.', entries: [
     { title: 'A porch at floor level', status: 'working', note: 'Place "Porch" against a door: it is built level with the ground floor, on posts, with steps down to the ground and a guard where the drop is over 600 mm. The door needs no landing of its own.', images: [{ file: 'front.jpg', label: 'From the front' }, { file: 'side.jpg', label: 'From the side' }, { file: 'plan.jpg', label: 'Plan' }] },
     { title: 'A balcony upstairs', status: 'working', note: 'Place "Balcony" on an upper floor against the wall. It has a 1,070 mm guard on its open sides and no posts.', images: [{ file: 'ipad.jpg', label: 'iPad size (simulated)' }] },
-    { title: 'Limits', status: 'limitation', list: ['A planning picture only: no structure, footings or ledger are designed.', 'Steps come off the front only.', 'Porches and balconies do not yet show on the elevation drawings.'] }] });
+    { title: 'Limits', status: 'limitation', list: ['A planning picture only: no structure, footings or ledger are designed.', 'Steps come off the front only.'] }] });
 }
 
 /* The kinds of property the terrain is tested on, each before this milestone, after it, and on the site plan. */
