@@ -392,7 +392,7 @@
       ctx.stroke();
       ctx.restore();
     }
-    if (state.show.warnings !== false && !drafting) drawWarnings(px);
+    if (state.show.warnings !== false && !drafting && !linking) drawWarnings(px); // marks would cover the lights being chosen
     paintLinks(px);
     if (assist) { assist.picked([...selected].join()); assist.paint(ctx, px); }
     if (personShown()) drawPerson(px);
@@ -532,7 +532,7 @@
   /* state.person is { x, y, yaw }; they face (-sin yaw, -cos yaw), as the 3D view counts it. */
   const facing = (yaw) => ({ x: -Math.sin(yaw), y: -Math.cos(yaw) });
   const yawTo = (from, to) => Math.atan2(from.x - to.x, from.y - to.y);
-  const personShown = () => !drafting && state.show.person !== false && !!state.person && state.elements.length > 0;
+  const personShown = () => !drafting && !linking && state.show.person !== false && !!state.person && state.elements.length > 0;
   const turnDot = () => { const s = toScreen(state.person), f = facing(state.person.yaw); return { x: s.x + f.x * 30, y: s.y + f.y * 30 }; };
 
   /* Far enough inside a room that a person standing there is clear of its walls. */
@@ -5641,7 +5641,7 @@
     canvas.focus({ preventScroll: true });
 
     // tapping a warning mark says what is wrong there
-    const warned = !placing && !pasting && e.button === 0 && !spaceDown
+    const warned = !placing && !pasting && !linking && e.button === 0 && !spaceDown
       && (['select', 'lasso', 'pan'].includes(tool) || (penSeen && e.pointerType === 'touch')) && warningAt(p);
     if (warned) {
       say(`${warned.level === 'tip' ? 'Tip: ' : warned.level === 'code' ? 'Code: ' : ''}${warned.text.charAt(0).toUpperCase()}${warned.text.slice(1)}`);
@@ -6429,7 +6429,7 @@
   const checksElectric = () => (typeof state.show.electrical === 'boolean' ? state.show.electrical : state.elements.some(window.Electric.is));
   const houseFacts = () => (window.Advice ? window.Advice.clean(state.design) : state.design)?.facts || {};
   function clearances() {
-    const units = `${state.show.electrical}|${state.units}|${state.precision}|${state.wallThickness}|${climb()}|${drop()}|${JSON.stringify(houseFacts())}`;
+    const units = `${!!(window.Fit && window.Mesh3D)}|${state.show.electrical}|${state.units}|${state.precision}|${state.wallThickness}|${climb()}|${drop()}|${JSON.stringify(houseFacts())}`;
     // while something is being drawn or dragged the marks stay as they were, so the drag stays smooth
     if (!action && (checked.from !== state.elements || checked.units !== units)) {
       checked = {

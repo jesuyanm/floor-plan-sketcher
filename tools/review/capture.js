@@ -195,14 +195,14 @@ async function properties(now) {
 
 /* Switches in awkward rooms: what is suggested, what is flagged, and what a switch works. */
 // where a place on the plan is on the screen, from the transform the app last drew with
-const watchBoard = () => { const was = CanvasRenderingContext2D.prototype.setTransform; CanvasRenderingContext2D.prototype.setTransform = function (...a) { if (this.canvas.id === 'board' && a.length === 6) window.__t = a; return was.apply(this, a); }; };
+const watchBoard = () => { const was = CanvasRenderingContext2D.prototype.setTransform; CanvasRenderingContext2D.prototype.setTransform = function (...a) { if (this.canvas.id === 'board' && a.length === 6 && a[0] > 20) window.__t = a; return was.apply(this, a); }; };
 const tapPlan = async (page, x, y) => {
   const at = await page.evaluate(([px, py]) => { const [a, , , d, e, f] = window.__t, box = document.getElementById('board').getBoundingClientRect(), ratio = document.getElementById('board').width / box.width; return { x: box.left + (a * px + e) / ratio, y: box.top + (d * py + f) / ratio }; }, [x, y]);
   await page.mouse.click(at.x, at.y);
   await page.waitForTimeout(700);
 };
-const chosenSwitch = async (page) => { await page.keyboard.press('v'); await tapPlan(page, 0.07, 2.4); await page.waitForTimeout(1500); };
-const joining = async (page) => { await chosenSwitch(page); await page.click('#sel-link'); await tapPlan(page, 1.7, 1.6); };
+const chosenSwitch = async (page) => { await page.keyboard.press('v'); await page.waitForTimeout(800); await tapPlan(page, 0.09, 2.4); await page.waitForTimeout(1500); };
+const joining = async (page) => { await chosenSwitch(page); await page.click('#sel-link'); await tapPlan(page, 1.1, 2.2); };
 const warnings = async (page) => { await page.evaluate(() => document.querySelector('#opt-warnings').click()); await page.waitForTimeout(900); };
 async function electrical(now) {
   const dir = dirOf('electrical'), entries = [];
