@@ -9,7 +9,7 @@ test('what loads at start stays within its budget, and no model or texture is am
   const scripts = [...page.matchAll(/<script[^>]*\ssrc="([^"?]+)/g)].map((m) => m[1]).filter((s) => !/^https:/.test(s));
   // as the site serves them: a Windows working copy ends its lines with two characters, the repository with one
   const bytes = scripts.reduce((t, s) => t + Buffer.byteLength(fs.readFileSync(path.join(ROOT, s), 'utf8').replace(/\r\n/g, '\n')), 0);
-  assert.ok(bytes < 3.9e6, `the scripts loaded at start are ${(bytes / 1e6).toFixed(2)} MB; the budget is 3.9 MB`);
+  assert.ok(bytes < 3e6, `the scripts loaded at start are ${(bytes / 1e6).toFixed(2)} MB; the budget is 3 MB`);
   assert.ok(!scripts.some((s) => /^(models|assets|vendor\/photo)\//.test(s)), 'a model, texture or the photo renderer is loaded at start');
 });
 

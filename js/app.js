@@ -111,7 +111,7 @@
       return f.id === data.floor ? about : { ...about, ...readDrawing(f) };
     });
     if (!floors.some((f) => f.id === data.floor) || !floors.some((f) => f.id === Fl.GROUND)) floors = [];
-    return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND, design: window.Advice.clean(data.design),
+    return { ...drawing, images, floors, floor: floors.length ? data.floor : Fl.GROUND, design: window.Advice ? window.Advice.clean(data.design) : data.design, // cleaned when the assistant's rules arrive
       materials: window.MatLib.clean(data.materials), // the person's own materials used here
       // the site plan is kept as written and read by its own module when opened; most plans have none
       lot: data.lot && typeof data.lot === 'object' ? data.lot : null, roof: window.Roof.clean(data.roof), grade: window.Grade.clean(data.grade) };
@@ -176,7 +176,7 @@
     if (history.past.length > 200) history.past.shift();
     history.future.length = 0;
     if (floors) Object.assign(state, floors); // another floor, or other floors, come with it
-    if (window.Versions.LAUNCHED) { // a piece newly placed notes its look, so later drawings leave it alone
+    if (window.Versions.LAUNCHED && window.Redrawn) { // a piece newly placed notes its look, so later drawings leave it alone
       const had = new Set(state.elements.map((e) => e.id));
       next = next.map((e) => (e.style === 'model' && !had.has(e.id) ? window.Versions.stamp(e, window.Redrawn.looks(e.model)) : e));
     }
@@ -253,6 +253,7 @@
   let workspace = null; // where the 3D view sits; made with the rest of the 3D code below
   let edit3d = null; // changing things from the 3D view; made with the rest of the 3D code below
   let assist = null; // the Design Assistant panel, made further down
+  const loaded = {}; // which of the later groups of scripts are here and set up
   /* The project's own materials decide how some surfaces are built, so floors already built are built again. */
   const useMaterials = () => { if (window.MatLib.setCustom(state.materials)) window.Mesh3D?.forgetFloors(); };
   function changed() {
@@ -1980,8 +1981,9 @@
 
   function refreshInspector() {
     const single = only();
-    inspector.hidden = !selected.size;
-    if (!selected.size) return;
+    // the panel asks the 3D shapes about the piece; it opens as soon as they are here
+    inspector.hidden = !selected.size || !loaded.engine;
+    if (!selected.size || !loaded.engine) return;
     const many = !single, same = many ? alike() : null, el = single || (same && same[0]);
     const items = state.elements.filter((e) => selected.has(e.id));
     const oneNote = items.length > 0 && items[0].note && items.every((e) => e.note === items[0].note);
@@ -2218,7 +2220,7 @@
   const optionalLength = (m) => (m > 0 ? lengthText(m) : '');
 
   /* Height and height off the floor are read off the piece as drawn: from its lowest point to its highest. */
-  const standing = (el) => (M.BOXED.includes(el.type) && !window.Stairs.is(el) && !M.isGround(el) ? window.Mesh3D.offFloor(el, wallHeight()) : null);
+  const standing = (el) => (window.Mesh3D && M.BOXED.includes(el.type) && !window.Stairs.is(el) && !M.isGround(el) ? window.Mesh3D.offFloor(el, wallHeight()) : null);
   const flush = (m) => (Math.abs(m) < 0.004 ? 0 : m);
   /* The piece with its lowest point `want` off the floor. */
   function raised(el, want) {
@@ -3208,7 +3210,6 @@
       onPick: (entry) => commit(state.elements.map((el) => (selected.has(el.id)
         ? { ...el, cabColour: entry.colour, cabMat: entry.kind, cabLib: entry.id } : el))) });
   });
-  $('sel-cloth').replaceChildren(...window.Redrawn.UPHOLSTERY.map(([value, name]) => new Option(name, value)));
   $('sel-cloth').addEventListener('change', (e) => setFinish('upholstery', e.target.value));
   $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));
   for (const [id, key] of [['sel-cab', 'cab'], ...HW, ...PLATE, ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front'], ...BUILD, ...COUNTER]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
@@ -3247,7 +3248,7 @@
 
   /* ---------- the person's own materials ---------- */
 
-  window.MatPick.project({
+  const projectMaterials = () => window.MatPick.project({
     materials: () => state.materials || [],
     /* `was` and `now` are the colour an edited material had and has: wherever it was used in that colour, it follows. */
     save(materials, edited) {
@@ -4691,7 +4692,6 @@
   /* ---------- door and window editor ---------- */
 
   const OE_KEYS = ['frame', 'panes', 'glaze', 'bars', 'leaf', 'winShape', 'winBars', 'winTrim', 'casing'];
-  $('oe-casing').replaceChildren(...window.Mesh3D.CASINGS.map(([value, name]) => new Option(name, value)));
   const trimDoors = (d) => d.style !== 'garage' && d.style !== 'revolving' && d.style !== 'barn';
   /* How big the whole thing is, trim and all, beside the size that was typed. */
   function casingWords() {
@@ -6280,7 +6280,7 @@
   }
   /* Worked out again only when the plan changes. Hidden layers are checked too: hiding one changes nothing found. */
   const checksElectric = () => (typeof state.show.electrical === 'boolean' ? state.show.electrical : state.elements.some(window.Electric.is));
-  const houseFacts = () => window.Advice.clean(state.design).facts;
+  const houseFacts = () => (window.Advice ? window.Advice.clean(state.design) : state.design)?.facts || {};
   function clearances() {
     const units = `${state.show.electrical}|${state.units}|${state.precision}|${state.wallThickness}|${climb()}|${drop()}|${JSON.stringify(houseFacts())}`;
     // while something is being drawn or dragged the marks stay as they were, so the drag stays smooth
@@ -6389,39 +6389,41 @@
     });
     commit(now.elements || state.elements, now.layers || state.layers, { floors });
   }
-  assist = window.Assist.mount({
-    floors: () => floorsNow(),
-    floorId: () => state.floor || Fl.GROUND,
-    selected: () => [...selected],
-    design: () => state.design,
-    setDesign: (design) => { state.design = design; save(); draw(); },
-    options: () => ({ usual: state.wallThickness, len: (m) => size(m) || '0', describe: (el) => ({ name: itemName(el), group: (L.match(el) || {}).group || '' }),
-      preset: window.Efficiency.PRESETS[prefs().use] || prefs().custom || window.Efficiency.PRESETS.starter }),
-    area: (m2) => U.formatArea(m2, state.units),
-    formats: () => ({ units: state.units, precision: state.precision }),
-    sheets: () => fetchScript('js/sheets.js'),
-    elevations: async (floors, sets) => {
-      for (const src of ['js/lot.js', 'js/elevation.js']) await fetchScript(src);
-      return window.Elevation.build(floors, { sets, roof: state.roof, grade: state.grade, front: frontWay(floors), usual: state.wallThickness,
-        len: (m) => (m > 0 ? U.formatLength(m, state.units, state.units === 'ft' ? 1 : state.precision) : '0'), name: itemName });
-    },
-    apply: takeFloors,
-    look3d,
-    prefs: () => prefs().design || {},
-    savePrefs: (design) => savePrefs({ design }),
-    modify: (ids, change) => commit(state.elements.map((el) => (ids.includes(el.id) ? change(el) : el))),
-    stroke: (ctx2, el, colour, width) => R.strokeElement(ctx2, el, colour, width),
-    draw,
-    say,
-    show: (floorId, at) => {
-      if ((state.floor || Fl.GROUND) !== floorId) goFloor(Fl.switchTo(state, floorId, wallHeight()));
-      const box = $('assist').getBoundingClientRect(), stageBox = stage.getBoundingClientRect();
-      const beside = box.width < stageBox.width * 0.8; // else the panel lies along the bottom
-      view.x = (beside ? (stageBox.width - box.width) / 2 : stageBox.width / 2) - at.x * view.scale;
-      view.y = (beside ? stageBox.height / 2 : Math.max(60, (box.top - stageBox.top) / 2)) - at.y * view.scale;
-      draw();
-    },
-  });
+  const mountAssist = () => {
+    assist = window.Assist.mount({
+      floors: () => floorsNow(),
+      floorId: () => state.floor || Fl.GROUND,
+      selected: () => [...selected],
+      design: () => state.design,
+      setDesign: (design) => { state.design = design; save(); draw(); },
+      options: () => ({ usual: state.wallThickness, len: (m) => size(m) || '0', describe: (el) => ({ name: itemName(el), group: (L.match(el) || {}).group || '' }),
+        preset: window.Efficiency.PRESETS[prefs().use] || prefs().custom || window.Efficiency.PRESETS.starter }),
+      area: (m2) => U.formatArea(m2, state.units),
+      formats: () => ({ units: state.units, precision: state.precision }),
+      sheets: () => fetchScript('js/sheets.js'),
+      elevations: async (floors, sets) => {
+        for (const src of ['js/lot.js', 'js/elevation.js']) await fetchScript(src);
+        return window.Elevation.build(floors, { sets, roof: state.roof, grade: state.grade, front: frontWay(floors), usual: state.wallThickness,
+          len: (m) => (m > 0 ? U.formatLength(m, state.units, state.units === 'ft' ? 1 : state.precision) : '0'), name: itemName });
+      },
+      apply: takeFloors,
+      look3d,
+      prefs: () => prefs().design || {},
+      savePrefs: (design) => savePrefs({ design }),
+      modify: (ids, change) => commit(state.elements.map((el) => (ids.includes(el.id) ? change(el) : el))),
+      stroke: (ctx2, el, colour, width) => R.strokeElement(ctx2, el, colour, width),
+      draw,
+      say,
+      show: (floorId, at) => {
+        if ((state.floor || Fl.GROUND) !== floorId) goFloor(Fl.switchTo(state, floorId, wallHeight()));
+        const box = $('assist').getBoundingClientRect(), stageBox = stage.getBoundingClientRect();
+        const beside = box.width < stageBox.width * 0.8; // else the panel lies along the bottom
+        view.x = (beside ? (stageBox.width - box.width) / 2 : stageBox.width / 2) - at.x * view.scale;
+        view.y = (beside ? stageBox.height / 2 : Math.max(60, (box.top - stageBox.top) / 2)) - at.y * view.scale;
+        draw();
+      },
+    });
+  };
   $('assist-open').addEventListener('click', () => { closePopups(); if (assist.isOpen()) assist.close(); else assist.open(); });
   /* The site plan is a screen of its own, fetched when first asked for so that starting stays quick. */
   const fetched = new Map();
@@ -8356,10 +8358,9 @@
   const SITE_KEY = 'floorplan.site.v1';
   const SEASON_KEY = 'floorplan.season.v1';
   const siteKind = () => window.Site.choice(`${localStorage.getItem(SITE_KEY) || window.Site.DEFAULT}${localStorage.getItem(SEASON_KEY) ? `:${localStorage.getItem(SEASON_KEY)}` : ''}`);
-  $('three-site').replaceChildren(...window.Site.KINDS.map(([v, name]) => new Option(name, v)));
-  $('three-season').replaceChildren(...window.Site.SEASONS.map(([v, name]) => new Option(name, v)));
   // only homes can be seen half built
   const showSite = () => {
+    if (!window.Site) return; // shown when the 3D shapes arrive
     const { kind, season } = siteKind();
     $('three-site').value = kind;
     $('three-season').value = season;
@@ -9130,37 +9131,39 @@
     photoOfThree(picture, filled ? 'photo-with-added-light' : 'photo');
   });
   let floorsShown = null;
-  edit3d = window.Edit3D.create({
-    view: () => three,
-    pieces: () => visible().filter((el) => (M.BOXED.includes(el.type) && el.w > 0 && el.h > 0 && el.style !== 'floorfill') || (el.a && ['wall', 'door', 'sliding', 'opening', 'window'].includes(el.type))),
-    length: (m) => lengthText(m),
-    marks: () => window.Render.marks(window.Export.recorder(10, 10, measureWords), state, visible()),
-    boxOf,
-    isSelected: (id) => selected.has(id),
-    select: (el) => { if (el) select([el]); else selected.clear(); refreshInspector(); draw(); },
-    describe: (el) => {
-      const box = boxOf(el), high = lengthText(box.hi - box.lo);
-      return el.c ? `${nameOf(el)}: ${lengthText(el.w)} wide, ${lengthText(el.h)} deep, ${high} high${el.lift > 0 ? `, ${lengthText(el.lift)} off the floor` : ''}`
-        : `${nameOf(el)}: ${lengthText(box.w)} long, ${high} high`;
-    },
-    act: actInThree,
-    moveTo: moveInThree,
-    rebuild: () => { if (three && $('three').open) put3d(true); },
-    mode: (on) => {
-      if (on) { // only this floor can be changed, so it is the only one shown
-        floorsShown = $('three-show').value;
-        $('three-show').value = 'this';
-        three.walkthrough(false);
-        borrowInspector(true);
-      } else {
-        showLibraryInThree(false);
-        borrowInspector(false);
-        if (floorsShown) $('three-show').value = floorsShown;
-      }
-      levelButtons();
-      put3d(true);
-    },
-  });
+  const makeEdit3d = () => {
+    edit3d = window.Edit3D.create({
+      view: () => three,
+      pieces: () => visible().filter((el) => (M.BOXED.includes(el.type) && el.w > 0 && el.h > 0 && el.style !== 'floorfill') || (el.a && ['wall', 'door', 'sliding', 'opening', 'window'].includes(el.type))),
+      length: (m) => lengthText(m),
+      marks: () => window.Render.marks(window.Export.recorder(10, 10, measureWords), state, visible()),
+      boxOf,
+      isSelected: (id) => selected.has(id),
+      select: (el) => { if (el) select([el]); else selected.clear(); refreshInspector(); draw(); },
+      describe: (el) => {
+        const box = boxOf(el), high = lengthText(box.hi - box.lo);
+        return el.c ? `${nameOf(el)}: ${lengthText(el.w)} wide, ${lengthText(el.h)} deep, ${high} high${el.lift > 0 ? `, ${lengthText(el.lift)} off the floor` : ''}`
+          : `${nameOf(el)}: ${lengthText(box.w)} long, ${high} high`;
+      },
+      act: actInThree,
+      moveTo: moveInThree,
+      rebuild: () => { if (three && $('three').open) put3d(true); },
+      mode: (on) => {
+        if (on) { // only this floor can be changed, so it is the only one shown
+          floorsShown = $('three-show').value;
+          $('three-show').value = 'this';
+          three.walkthrough(false);
+          borrowInspector(true);
+        } else {
+          showLibraryInThree(false);
+          borrowInspector(false);
+          if (floorsShown) $('three-show').value = floorsShown;
+        }
+        levelButtons();
+        put3d(true);
+      },
+    });
+  };
 
   const firstVisit = !localStorage.getItem(STORE);
   const opened = localStorage.getItem(STORE) || '';
@@ -9267,6 +9270,42 @@
       try { localStorage.setItem(SECTIONS_KEY, JSON.stringify(sections)); } catch (e) { /* it is only a convenience */ }
     });
   }
+
+  /* ---------- what is fetched after starting (loader.js) ---------- */
+  const SET_UP = {
+    engine() {
+      $('sel-cloth').replaceChildren(...window.Redrawn.UPHOLSTERY.map(([value, name]) => new Option(name, value)));
+      $('oe-casing').replaceChildren(...window.Mesh3D.CASINGS.map(([value, name]) => new Option(name, value)));
+      $('three-site').replaceChildren(...window.Site.KINDS.map(([v, name]) => new Option(name, v)));
+      $('three-season').replaceChildren(...window.Site.SEASONS.map(([v, name]) => new Option(name, v)));
+      makeEdit3d();
+      showSite();
+      useMaterials();
+      refreshInspector();
+      draw(); // the coloured furniture pictures can be made now
+    },
+    design() { state.design = window.Advice.clean(state.design); mountAssist(); },
+    picker: projectMaterials,
+  };
+  const need = (...groups) => Promise.all(groups.map((g) => window.Loader.need(g))).then(() => {
+    for (const g of groups) if (!loaded[g]) { loaded[g] = true; SET_UP[g]?.(); }
+  });
+  /* A button that opens something not yet fetched waits for it, then is pressed again. */
+  const OPENS = { 'three-open': ['engine'], 'sel-opening': ['engine'], 'site-open': ['engine'], 'opt-export': ['engine'], 'opt-list': ['engine'],
+    'opt-schedule': ['engine'], 'assist-open': ['engine', 'design'], 'three-render': ['engine', 'photo'] };
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest?.('button');
+    const groups = button && (OPENS[button.id] || (button.classList.contains('mat-open') && ['engine', 'picker']));
+    if (!groups || groups.every((g) => loaded[g])) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    need(...groups).then(() => button.click(), () => say('That part of the app could not be loaded. Check your connection and try again.'));
+  }, true);
+  // the 3D engine straight after the first picture of the plan, so that it is there by the time it is wanted
+  requestAnimationFrame(() => setTimeout(() => need('engine').catch(() => say('The 3D engine could not be loaded. Check your connection and reload.'))));
+
+  // a copy of the app kept on the device, for when there is no connection (sw.js); only where the site is served securely
+  if (location.protocol === 'https:' && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { /* it works without */ });
 
   // once for each plan saved before this, now that everything is set up
   if (!state.squared) squareWalls(false);

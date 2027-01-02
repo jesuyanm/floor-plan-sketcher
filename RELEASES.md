@@ -2,6 +2,15 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Faster start, and it opens without a connection (rollback: live-2027-01-01-before-loading)
+- Only what draws and changes a plan loads at start (2.5 MB of scripts, was 3.9). The 3D engine follows at once; the
+  Design Assistant, photo renderer and material library load the first time you use them.
+- The app keeps its own files on the device, so it opens and works with no connection. A new release still arrives on
+  the next load.
+- Try on a laptop and iPad: open the site, open 3D once, then switch on airplane mode and reload.
+
+Limits: the offline copy has not been tried on a real iPad. Pictures and models not yet used are not in it.
+
 ## Kitchen cabinets: countertops, fillers, insides, tall units (rollback: live-2027-01-01-before-kitchen)
 - New in Library, Kitchen: filler panel, appliance garage, pull-out pantry, integrated fridge cabinet, peninsula.
 - Select a drawn-to-fit cabinet: **Standard width**, **Fitted inside** (pull-out trays, bins, spice racks, dividers),

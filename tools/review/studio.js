@@ -47,6 +47,7 @@ async function open(repo) {
     body: fs.readFileSync(path.join(repo, 'js/app.js'), 'utf8').replace('const thumbnail = (entry) =>', HOOK) }));
   await page.goto(server.url);
   await page.waitForFunction(() => window.__studio);
+  await page.evaluate(() => window.Loader && window.Loader.need('engine')); // an older checkout has it already
   return { page, errors, close: async () => { await browser.close(); server.close(); } };
 }
 

@@ -18,7 +18,8 @@ public, so every branch pushed to it is public: audit before pushing (no private
    rollback check.
 2. Nothing private in the commits: no projects, renders, credentials, recovery codes or unlicensed assets.
 3. Tag the version that is live now: `live-DATE-before-NAME`, and push the tag.
-4. Publish, then check the live site.
+4. Run `node tools/stamp.js` and commit `sw.js`: it renews the copy that devices keep for use without a connection.
+   Then publish, and check the live site.
 5. Add an entry to RELEASES.md saying what to try on a laptop and an iPad.
 
 Releasing unfinished functionality to the live site is the owner's decision, separate from backing it up.

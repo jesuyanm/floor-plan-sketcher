@@ -11,8 +11,8 @@ work. Rendering measurements are detailed in [lab/PERFORMANCE.md](lab/PERFORMANC
 
 | What | Budget | Measured |
 |---|---|---|
-| App start, local files | under 2 s (limit 4 s) | 1.2 to 1.5 s |
-| Scripts loaded at start | under 4 MB (test holds 3.9 MB) | 3.5 MB |
+| App start, local files | under 2 s (limit 4 s) | 1.7 to 2.4 s, three furnished houses on a laptop (2027-01-02) |
+| Scripts loaded at start | under 3 MB (a test holds this) | 2.5 MB |
 | Pan, zoom, drag, turning the view | aim 60, at least 30 frames a second | see note below |
 | One edit to the screen | aim 50 ms, limit 100 ms | 29 to 35 ms (Intel UHD) |
 | One large edit (undo or redo) to the screen | under 150 ms | 50 ms desktop, 100 ms iPad-size |
@@ -55,6 +55,10 @@ control. Not yet measured as a whole.
 - Work out once what is asked often: a piece's kind, its height, what a fitting puts on each point.
 - Load models and textures when first needed, never the whole library at start. Catalogues use small thumbnails and
   draw only what is on screen. Set a memory limit on every cache and release what is unused.
+- A new module loads with a later group unless the plan cannot be drawn or changed without it. Groups are in
+  [js/loader.js](js/loader.js): the 3D engine follows straight after the first picture; the Design Assistant, photo
+  renderer and material windows wait until asked for. A module must not hold, while loading, one that arrives later
+  (`const X = root.X` at the top); a test checks this. Do not raise a budget to fit new code.
 - Device claims need the device. A slowed processor or a narrow window is not an iPad or a MacBook Air.
 - Lower detail for editing and live 3D must keep true size, position, turn and material. Photo rendering must not drop
   geometry that casts shadows, shows in reflections or bounces light.
