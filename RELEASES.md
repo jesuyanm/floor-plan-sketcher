@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Driveways and paths say how they fall (rollback: live-2027-01-02-before-fall)
+- Select a driveway, path or paved area on sloped ground: the panel gives its fall and grade, says when it falls
+  toward the house, and when it is steep for a car. From the heights you typed in, so it is only as good as those.
+- Try: set ground levels, draw a driveway from the street to the house, and select it.
+
 ## The first 3D look into an empty room shows the room (rollback: live-2027-01-02-before-firstview)
 - Opening 3D for the first time in a room with nothing in it now looks across from a corner, not at one bare wall.
 - A marker you have dragged yourself is left where you put it.

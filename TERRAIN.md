@@ -47,6 +47,7 @@ placed, with `at(point)`, `lowest`, `highest` and the grid itself.
 | Site plan | Existing (dashed) and proposed contours, fall arrows, rough cut and fill |
 | Floor plan | Level lines, when switched on under Ground levels (3D shows them too) |
 | Window and door checks, wells, stairwells | Use `grade` against the house, which the model keeps |
+| Driveway and path panel | Fall over the length, steepest part, whether it runs to the house (`Terrain.fall`) |
 | Drainage | Site plan arrows follow the proposed ground; red where it falls toward the house |
 
 ## Phases

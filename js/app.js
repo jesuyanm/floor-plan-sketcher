@@ -286,6 +286,20 @@
   const activeLayer = () => state.layers.find((l) => l.id === state.active);
   const onActive = (el) => ({ ...el, layer: state.active });
   const only = () => (selected.size === 1 ? byId([...selected][0]) : undefined);
+  /* Which way a driveway, path or paving runs downhill, from the same ground as 3D and the site plan. */
+  const PAVED = /^(driveway|parking|concreteslab|asphalt|paving|pavers|gravel)$/;
+  function fallLines(el) {
+    if (!el || !el.c || !PAVED.test(el.style || '') || !window.Terrain || (state.floor || Fl.GROUND) !== Fl.GROUND) return [];
+    const T = window.Terrain.make(floorsNow(), groundNow(), state.wallThickness);
+    if (!T) return [];
+    const { drop, length, steepest, toHouse } = window.Terrain.fall(T, el);
+    if (drop < 0.02 && steepest < 0.01) return ['Level ground here'];
+    const percent = (v) => `${Math.round(v * 100)}%`;
+    const out = [`Falls ${signedLength(drop)} over its length (${percent(drop / length)}, steepest ${percent(steepest)})`];
+    if (toHouse) out.push('It falls toward the house: water needs somewhere else to go');
+    if (steepest > 0.12 && /^(driveway|parking|asphalt)$/.test(el.style)) out.push('Steep for a car. Your city’s bylaw sets its own limit');
+    return out;
+  }
   /* What fits inside a piece, how far it opens and the room to leave (assetinfo.js). */
   function showSizes(el) {
     const list = $('sel-info'), lines = [];
@@ -302,6 +316,7 @@
       else if (sides.includes('back')) lines.push(`Leave ${long(info.clear[0].depth)} on both long sides`);
       else if (sides.includes('front')) lines.push(`Leave ${long(info.clear[0].depth)} clear in front`);
     }
+    lines.push(...fallLines(el));
     list.replaceChildren(...lines.map((line) => control('li', { textContent: line })));
     list.hidden = !lines.length;
   }

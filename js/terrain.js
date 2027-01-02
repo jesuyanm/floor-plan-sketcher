@@ -336,7 +336,23 @@
     return out;
   }
 
-  const Terrain = { make, contours, existing, volumes, falls, OF_LAND, within, nearest, land, against, spots, surface, keepOnLand, onLand, toLot, toPlan };
+  /* How the ground falls along a driveway, path or paved area: { drop, length, steepest, toHouse }. Its length runs
+     the longer way of the piece; `steepest` is the sharpest metre or so, as rise over run. */
+  function fall(T, el) {
+    const along = el.w > el.h, length = along ? el.w : el.h;
+    const steps = Math.max(2, Math.ceil(length)), pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps - 0.5) * (length - 0.1);
+      pts.push(turn(el, along ? t : 0, along ? 0 : t));
+    }
+    const z = pts.map(T.at), run = (length - 0.1) / steps;
+    const steepest = Math.max(...z.slice(1).map((v, i) => Math.abs(v - z[i]) / run));
+    const low = z[0] < z[z.length - 1] ? pts[0] : pts[pts.length - 1], high = low === pts[0] ? pts[pts.length - 1] : pts[0];
+    const from = (p) => (T.rings.length ? nearest(p, T.rings).d : Infinity);
+    return { drop: Math.abs(z[z.length - 1] - z[0]), length, steepest, toHouse: from(low) < from(high) - 0.5 };
+  }
+
+  const Terrain = { fall, make, contours, existing, volumes, falls, OF_LAND, within, nearest, land, against, spots, surface, keepOnLand, onLand, toLot, toPlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = Terrain;
   else root.Terrain = Terrain;
 })(this);
