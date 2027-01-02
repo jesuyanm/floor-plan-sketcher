@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 3D opens again with tiled walls and backsplashes (rollback: live-2027-01-02-before-underlight)
+- Fixed: since the faster start, the 3D view did not open on a plan with a tile backsplash, tiled wall or a surface
+  chosen from the material library, unless a photo had been taken first. A test now loads the app in the same stages.
+- Photos now light the counter under drawn-to-fit wall cabinets too, as they already did under the other wall
+  cabinets.
 ## Switches: placed where they can be reached, and shown with their lights (rollback: live-2027-01-02-before-placement)
 - Suggested switches avoid windows, the swing of doors, trim and furniture standing in front of the wall.
 - A switch or other fitting later covered by a piece, a window or a door is marked on the plan. These are physical

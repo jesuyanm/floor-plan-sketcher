@@ -9144,7 +9144,7 @@
     const here = M.visibleElements((proposed || floorsNow()).find((f) => f.id === state.floor));
     if (here.some((el) => { const s = window.Lighting.spec(el); return s && s.kind === 'under'; })) return out;
     for (const el of here) {
-      if (!el.c || !/^(wallcab|glasscab|reededcab)$/.test(el.style || '')) continue;
+      if (!el.c || !window.Spatial.isWallCab(el)) continue;
       const off = window.Mesh3D.offFloor(el, wallHeight());
       if (!off || off.low < 0.9) continue;
       const turn = el.angle || 0, count = Math.max(1, Math.round(el.w / 0.45));

@@ -1,11 +1,10 @@
 /* The pictures of the library surfaces in a view, so that live 3D and the classic renderer show the same wood, stone
    and cloth as the photo renderer. Which picture, how large, which way round and how it is tinted all come from
-   the photo renderer's own rules (Materials.describe, RenderScene.grain), so they cannot drift apart. */
+   the photo renderer's own rules (Materials.describe and Materials.grain), so they cannot drift apart. */
 (function (root) {
   'use strict';
   const node = typeof module !== 'undefined' && module.exports;
   const Mat = () => (node ? require('./materials.js') : root.Materials);
-  const Scene = () => (node ? require('./renderscene.js') : root.RenderScene);
 
   const MOST = 16; // different pictures in one view; further surfaces keep their plain pattern
   const srgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -62,7 +61,7 @@
 
   function uvs(v, at, look) {
     const out = flatUvs(v, at, look);
-    if (look.spin) Scene().quarter(out);
+    if (look.spin) Mat().quarter(out);
     return out;
   }
   function flatUvs(v, at, look) {
@@ -76,7 +75,7 @@
       g.uvs[n * 2] = (axis === 0 ? v[i + 2] : v[i]) / look.tile;
       g.uvs[n * 2 + 1] = (axis === 1 ? v[i + 2] : -v[i + 1]) / look.tile;
     }
-    if (look.grain) Scene().grain(g, look.tile, look.board);
+    if (look.grain) Mat().grain(g, look.tile, look.board);
     return g.uvs;
   }
 
