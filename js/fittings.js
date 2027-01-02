@@ -873,6 +873,8 @@
   add('shed', (k) => { k.rect(k.x, k.y, k.w, k.h); line(k, k.x, 0, -k.x, 0); cross(k, k.x, k.y, k.w, k.h); k.mark('SHED', k.s * 0.14); });
   add('pergola', (k) => { dashed(k, () => { k.ctx.strokeRect(k.x, k.y, k.w, k.h); columns(k, k.x, k.y, k.w, k.h, Math.max(3, Math.round(k.w / 0.5))); }); for (const px of [k.x, -k.x - 0.14]) for (const py of [k.y, -k.y - 0.14]) solid(k, () => k.rect(px, py, 0.14, 0.14)); });
   add('fence', (k) => { line(k, k.x, 0, -k.x, 0); for (let s = k.x + 0.15; s < -k.x; s += 0.3) cross(k, s - 0.05, -0.05, 0.1, 0.1); k.rect(k.x, -0.05, 0.08, 0.1); k.rect(-k.x - 0.08, -0.05, 0.08, 0.1); });
+  add('retainwall', (k) => { k.rect(k.x, k.y, k.w, k.h); for (let s = k.x + 0.2; s < -k.x; s += 0.4) line(k, s, k.y, s - Math.min(0.15, k.h), -k.y); });
+  add('retainbed', (k) => { const t = Math.min(0.25, k.h / 3, k.w / 6); k.rect(k.x, k.y, k.w, k.h); line(k, k.x + t, k.y, k.x + t, -k.y - t); line(k, k.x + t, -k.y - t, -k.x - t, -k.y - t); line(k, -k.x - t, -k.y - t, -k.x - t, k.y); k.mark('RAISED', Math.min(k.w, k.h) * 0.14); });
   add('gate', (k) => { const { x, y, w, h, ctx } = k; k.rect(x, -y - 0.1, 0.1, 0.1); k.rect(-x - 0.1, -y - 0.1, 0.1, 0.1); line(k, x + 0.05, -y - 0.05, x + 0.05, y); dashed(k, () => { ctx.beginPath(); ctx.arc(x + 0.05, y + h - 0.05, Math.min(w, h) - 0.1, -Math.PI / 2, 0); ctx.stroke(); }); });
   add('mailbox', (k) => { k.rect(k.x, k.y, k.w, k.h, k.w * 0.4); k.mark('MB', k.w * 0.45); });
   add('bins', (k) => { for (let i = 0; i < 3; i++) { const bw = k.w / 3 - 0.05, bx = k.x + (k.w / 3) * i + 0.025; k.rect(bx, k.y, bw, k.h, 0.05); line(k, bx, k.y + k.h * 0.2, bx + bw, k.y + k.h * 0.2); } });

@@ -151,3 +151,22 @@ test('the ground never goes past the levels given, and bad points are dropped', 
   assert.strictEqual(Grade.at(grade, box, { x: 5, y: 4 }), -2, 'the middle, where all four meet');
   assert.strictEqual(Grade.clean({ tl: 0, points: [] }), null);
 });
+
+test('a tall retaining wall piece is flagged for engineering, a low one is not', () => {
+  const wall = (tall) => ({ id: `w${tall}`, type: 'item', style: 'retainwall', c: { x: 12, y: 3 }, w: 3, h: 0.3, tall });
+  const floors = [{ id: 'g', name: 'Ground floor', height: 2.4, elements: [wall(0.9), wall(1.5)] }];
+  const said = Grade.check(floors, null).filter((f) => f.kind === 'retaining');
+  assert.deepStrictEqual(said.map((f) => f.id), ['w1.5']);
+});
+
+test('a retaining wall across a slope reaches the lowest ground under it and keeps its top', () => {
+  const { footed } = require('../js/mesh3d.js');
+  const wall = { type: 'furniture', style: 'retainwall', c: { x: 0, y: 0 }, w: 4, h: 0.3, tall: 1, angle: 0 };
+  const slope = (p) => p.x * 0.1; // 0.4 m of fall along its length
+  const { el, rise } = footed(wall, slope);
+  assert.ok(Math.abs(rise + 0.2) < 1e-9);
+  assert.ok(Math.abs(rise + el.tall - (slope(wall.c) + 1)) < 1e-9);
+  assert.equal(wall.tall, 1, 'the plan is not changed');
+  assert.equal(footed({ ...wall, style: 'planter' }, slope).rise, 0);
+  assert.equal(footed(wall, () => 0.3).el, wall);
+});

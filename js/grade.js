@@ -216,6 +216,11 @@
           text: `${name(o.floor)}: a door is ${len(o.low - o.ground)} above the ground outside. It needs steps, a deck or a balcony.` });
       }
     }
+    for (const floor of floors) {
+      for (const el of floor.elements.filter((e) => /^retain/.test(e.style || '') && e.tall > 1)) {
+        flags.push({ id: el.id, floor: floor.id, kind: 'retaining', text: `${name(floor)}: a retaining wall is ${len(el.tall)} high. Walls much over ${len(1)} commonly need an engineered design, and sometimes a permit: ask the municipality. This is guidance, not a code check.` });
+      }
+    }
     const levels = Fl.levels(floors), i = floors.findIndex((f) => f.id === Fl.GROUND);
     if (i >= 0 && ringsOf([floors[i]]).length && highest(grade) > levels[i] - 0.15) {
       flags.push({ kind: 'soil', text: `The ground reaches ${len(highest(grade))} above the usual level, at or above the ground floor (${len(levels[i]) || '0'}). Soil would rest against the framed wall: raise the floor or lower the ground.` });

@@ -235,6 +235,8 @@ Every time the page opens it shows a start screen: sign in or create an account,
 
 **Add a point on a side** puts a height anywhere along one side: a dip by a walkout door, a rise along a drive. The side runs straight from point to point; the other sides are not changed.
 
+Retaining walls and a raised terrace are in the library under Garden. Set the length and height; on sloped ground they reach down to the lowest point under them. They are drawings, not designs: one over 1 m high is listed under Ground levels as needing advice.
+
 Floors > Ground levels gives the height of the ground at each corner of the house (0 is the usual level, minus is lower), so each side can slope on its own. "Walkout along the top" lowers the back to the basement floor. Elevations, sections, the site plan's window wells and 3D all read the same four numbers. Windows and doors below the ground are listed; nothing is moved and no well is added for you. In 3D the ground is banked against the house at one in two above the lowest level, and the street and neighbours sit at that lowest level.
 
 A window well is set in a window’s own settings (Edit door or window): rectangle, angled or rounded, how far it reaches, how much wider than the window, how far its floor is below the sill, what it is made of, and an optional grate or dome. It moves with its window and shows in 3D, photos, elevations and the site plan. The 760 mm clearance for a basement bedroom is checked against it. Drainage is not designed.
