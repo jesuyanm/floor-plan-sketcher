@@ -168,6 +168,26 @@ Original designs are informed by many real references and construction practice;
 photograph, texture or geometry is copied. People's own imported models stay apart from the shipped library.
 Publishing, deleting source assets and rewriting history each need the owner's approval.
 
+### Backlog for this track, in order (reconciled 2027-01-02)
+
+Published to the live site as each piece is finished; the branch is no longer private. Split agreed with the Design
+Assistant session: this track has the asset and material libraries, cabinetry and furniture families, shared sizes,
+renderers and 3D pieces, stairs as objects, library browsing and the furniture parts of the editing panel.
+
+1. Seen in walkthroughs: on a phone the editing sheet covers the piece just added; the first eye-level 3D view in an
+   empty room faces a bare wall.
+2. Kitchen: corner cabinet toe, edge and inside; cooktop cut-outs; glass fronts; appliance garage opening kinds;
+   crown and ceiling fillers; compact, standard and large kitchen tests.
+3. Wardrobes and walk-ins: corner unit, standard widths, materials; then the same cabinets for mudroom, laundry and
+   vanities.
+4. Sizes and clearances for the other families (bookcases, fridges, wall units first: asked for by the assistant).
+5. Glass: colour, frosting and texture chosen separately, with presets.
+6. Library browsing: filters, favourites and recent, larger preview.
+7. Original models in place of the downloaded ones, starting with those in saved plans; plants as families.
+8. Photo renderer: memory growth, abandoned jobs, 50 renders in a row, large houses, colour regression.
+
+Waiting on the owner or on hardware: a real iPad test; floor plans B to G for their audit.
+
 ### Asset development, in priority order (owner's brief of 2027-01-01)
 
 For houses about 18 to 30 ft wide (Floorplans A to G). Families with choices, not hundreds of near-copies. Standards
