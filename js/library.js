@@ -1819,6 +1819,11 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Toilet, close-coupled, round seat', 'Toilet, one-piece, seat lid up', 'Toilet, one-piece, long bowl', 'Toilet, two-piece, top button', 'Toilet, square, modern',
     'Toilet, round front, side lever', 'Toilet, wall-hung, with flush plate and brush', 'Toilet bowl, wall-hung', 'Basin tap, tall single lever',
     'Shower column with rain head and hand shower', 'Shower column, black, rain head', 'Pedestal basin, wide ledge', 'Pedestal basin, classic square',
+    // downloaded chairs and pendants that our own drawings do better
+    'Dining chair, round back, dark green, metal legs', 'Tub dining chair, dark green bouclé', 'Dining chair, patterned fabric, walnut shell', 'Dining chair, cream bouclé, dark wood legs',
+    'Dining chair, round bouclé back, black legs', 'Dining chair, walnut frame, cream seat', 'Dining chair, dark wood, tall slatted back', 'Dining armchair, walnut, open curved arms',
+    'Dining armchair, woven frame, cream seat', 'Pendant lamp, black dome shade', 'Pendant lamp, cage shade', 'Pendant lamps, wire cage, set of three', 'Pendant lamp, layered white globe',
+    'Pendant lamps, row of four black cones',
     // and the same for a fan, a tap and a dishwasher we already draw
     'Ceiling fan, four grey blades', 'Kitchen tap, swan neck, chrome', 'Dishwasher, black, steel handle',
     // other widths of a cabinet that is listed once: the width is chosen after it is put down
@@ -2451,7 +2456,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Square table', 'top'), on('Desktop computer with keyboard and mouse', 'top', 0.88),
     on('Table lamp', 'top', end(0.88)), put('Office chair', 1.5, 1.15, 180),
     on('Tall bookcase', 'right', 0.2), on('Filing cabinet', 'bottom', 0.1),
-    on('Snake plant in a stone pot', 'top', 0.1), put('Pendant lamp, black dome shade', 1.5, 0.5),
+    on('Snake plant in a stone pot', 'top', 0.1), put('Black dome pendant', 1.5, 0.5),
   ]);
   room('Window seat room', 2.8, 2.8, 'Reading nook', [
     on('Open doorway', 'bottom'), on('Wide window', 'top'),
@@ -2483,7 +2488,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   room('Walk-in closet', 2.6, 2.2, 'Closet', [
     on('Single door', 'bottom'),
     on('Walk-in shelving', 'top'), on('Walk-in shelving', 'left', end(0)), on('Walk-in shelving', 'right', end(0)),
-    put('Ottoman', 1.3, 0.8), put('Pendant lamp, layered white globe', 1.3, 1.1),
+    put('Ottoman', 1.3, 0.8), put('Pendant, layered white petals', 1.3, 1.1),
   ]);
   room('Mudroom', 2.4, 1.8, 'Mudroom', [
     on('Open doorway', 'left'), on('Single door', 'bottom', end(0.7)),
