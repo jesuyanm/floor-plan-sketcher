@@ -43,6 +43,15 @@
     return out;
   }
 
+  /* A lit closet unit: a case with what was chosen inside it, and doors only where they were asked for. */
+  function closetUnit(el, out) {
+    const tall = el.tall > 0 ? el.tall : 2.4384;
+    out.usable = { w: Math.max(0, el.w - 0.04), d: Math.max(0, el.h - 0.012), h: Math.max(0, tall - 0.1) };
+    if ((el.unit || {}).doors) out.moves = doors(el.w);
+    out.clear = [use('front', 0.76)];
+    return out;
+  }
+
   /* Beds are drawn at their mattress size. */
   function bed(el, out) {
     out.sleep = { w: el.w, d: el.h };
@@ -57,6 +66,7 @@
     if (el.type === 'bed') return bed(el, out);
     if (el.type === 'wardrobe' || el.style === 'wardrobe' || el.style === 'kidwardrobe') return wardrobe(el, out);
     if (el.type === 'sofa') { out.clear = [use('front', 0.46)]; return out; }
+    if (el.style === 'closetlit') return closetUnit(el, out);
     if (el.style === 'kunit') return cabinet(el, out);
     if (el.style === 'kisland') { out.clear = ['front', 'back'].map((side) => use(side, 1.07)); return out; }
     return out;

@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Doors for closet units (rollback: live-2027-01-02-before-closetdoors)
+- The lit closet units can now have doors: choose **With doors** under How it's built. They open with the
+  **How far open** slider, and the panel gives the inside size.
+- Try: add a long hanging closet unit, give it doors, and view it in 3D.
+
 ## Inside sizes and room to use (rollback: live-2027-01-02-before-sizes)
 - Select a drawn-to-fit cabinet, wardrobe or bed: the panel says what fits inside, how far doors and drawers come out
   and how much space to leave. Beds say their mattress size.

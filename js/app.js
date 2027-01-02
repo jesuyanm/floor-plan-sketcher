@@ -2902,6 +2902,9 @@
   });
 
   function refreshOpening(items) {
+    const robes = chosen().length > 0 && chosen().every((el) => el.style === 'closetlit');
+    $('sel-robe-row').hidden = !robes;
+    if (robes) $('robe-doors').value = (chosen()[0].unit || {}).doors || '';
     const tables = chairable();
     $('sel-chairs-row').hidden = !tables.length;
     $('sel-chairs').checked = tables.some((el) => !el.noChairs);
@@ -3308,7 +3311,7 @@
     if (value === undefined || value === '' || value === false) delete set[key]; else set[key] = value;
     return { ...el, [field]: set };
   }));
-  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['unit-inside', 'unit', 'inside'], ['isle-ends', 'isle', 'ends'], ['isle-join', 'isle', 'join'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['fridge-grip', 'unit', 'grip'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket']]) {
+  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['unit-inside', 'unit', 'inside'], ['isle-ends', 'isle', 'ends'], ['isle-join', 'isle', 'join'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['fridge-grip', 'unit', 'grip'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket'], ['robe-doors', 'unit', 'doors']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
   $('unit-width').addEventListener('change', (e) => {

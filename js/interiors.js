@@ -185,6 +185,11 @@
       box(x0 + 0.02, hd - 0.035, x1 - 0.02, hd - 0.012, z - 0.028, z - 0.022, GLOW, { bare: true }); // and under every shelf
     };
     shelf(0.1); shelf(tall);
+    if (s.doors) { // closed in front: the chosen fronts, a pair once the unit is wide enough
+      const n = hw * 2 > 0.55 ? 2 : 1, each = (hw * 2) / n;
+      D().cased(-hw, hw, 0, tall); // the inside is drawn here, so opened doors paint no shadow over it
+      for (let i = 0; i < n; i++) face(t, -hw + i * each + 0.002, each - 0.004, 0.02, tall - 0.002, hd, wood, i ? 'left' : 'right', BLACK);
+    }
     const deep = Math.min(0.32, hd * 2 - 0.1), wide = x1 - x0, full = el.bare !== true;
     const ry = rodAt(el, y, yb, hd), high = (usual, low) => (el.rod > 0 ? Math.max(low, Math.min(tall - 0.12, el.rod)) : usual);
     const clothes = (z, long, seed) => (full ? rail(t, x0, x1, ry, z, long, seed) : t.rod([x0, ry, z], [x1, ry, z], 0.011, 0.011, BRASS));

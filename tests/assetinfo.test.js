@@ -22,3 +22,10 @@ test('a bed says its mattress and the room to get in; a plain piece says only it
   assert.strictEqual(bed.clear.length, 3);
   assert.deepStrictEqual(A.of({ type: 'furniture', style: 'vase', w: 0.2, h: 0.2 }), { footprint: { w: 0.2, d: 0.2 }, usable: null, sleep: null, moves: [], clear: [] });
 });
+
+test('a closet unit swings doors only where they were asked for', () => {
+  const unit = (more) => ({ type: 'furniture', style: 'closetlit', w: 0.9144, h: 0.6, unit: { kind: 'hang', ...more } });
+  assert.strictEqual(A.of(unit()).moves.length, 0);
+  assert.strictEqual(A.of(unit({ doors: 'yes' })).moves.length, 2);
+  assert.ok(A.of(unit()).usable.h > 2.3);
+});
