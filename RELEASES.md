@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Make your own glass (rollback: live-2027-01-02-before-glassmix)
+- Any piece or window with glass now has **Colour, frosting and texture** under Glass: six colours, smooth, textured or ribbed, frosted or not.
+- The named kinds are still there as shortcuts.
+
 ## A shorter toolbar in 3D (rollback: live-2027-01-02-before-3dbar)
 - **Surroundings** and **Time of year** are now under **Settings** in the 3D view, and the title steps aside on smaller
   windows, so more of the house shows.

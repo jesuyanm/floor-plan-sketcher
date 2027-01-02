@@ -521,7 +521,7 @@
         to.push(p[0], p[1], p[2], m[0], m[1], m[2], paint[0], paint[1], paint[2], solidly);
       };
       const face = (a, b, d, normal) => { put(a, normal); put(b, normal); put(d, normal); };
-      const groove = axis && Glass.FINISHES.groove, deep = groove && rgb(groove.hex);
+      const groove = axis && chosen === 'fluted' && Glass.FINISHES.groove, deep = groove && rgb(groove.hex); // tinted ribbed glass keeps its colour in the grooves
       for (let r = 0; r + 1 < rings.length; r++) for (let i = 0; i < n; i++) {
         const j = (i + 1) % n, a = rings[r][i], b = rings[r][j], d = rings[r + 1][j], e = rings[r + 1][i];
         if (chosen === 'stained') { // pieces of coloured glass, three round by three up
