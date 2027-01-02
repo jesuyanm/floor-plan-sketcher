@@ -9,6 +9,12 @@ Two sessions work on this app. To avoid overwriting each other, each edits only 
 the planning and Design Assistant track (on `main`) is everything down to "Needs a decision"; the rendering and
 asset track (on `render-lab`, not published) is the last section.
 
+## Visual review
+
+PDF reports for the owner are kept locally in `review/` in the main folder, never published: `Visual review.pdf` (master),
+`milestones/` (dated) and `Asset catalogue.pdf`. Rebuild with `node tools/review/capture.js "Milestone"` (status, site
+and interface pictures) or `node tools/review/build.js "Milestone"` (report only).
+
 ## Done
 
 - Design Assistant: checks, verified building-code rules with article numbers, printed review.

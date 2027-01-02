@@ -108,7 +108,7 @@ const dirOf = (id) => { fs.mkdirSync(path.join(SOURCE, id), { recursive: true })
 async function site(now) {
   const dir = dirOf('site');
   const pairs = [
-    ['walls', 'live-2026-12-31-before-retaining', 'Retaining wall and raised terrace', WALLS, SLOPE, 'New pieces. The older version does not have them, so it draws nothing in their place.'],
+    ['walls', 'live-2026-12-31-before-retaining', 'Retaining wall and raised terrace', WALLS, SLOPE, 'New pieces. The older version does not know them and draws plain blocks in their place.'],
     ['yard', 'live-2026-12-31-before-yard-surface', 'Planters and a shed on a sloped yard', YARD, SLOPE, 'Found in testing: pieces away from the house were placed at the height of the nearest wall and floated above the lawn. They now stand on it.'],
     ['surfaces', 'live-2027-01-01-before-surfaces', 'Driveway, path and other ground surfaces on a slope', SURFACES, SLOPE, 'Surfaces now follow the slope. Asphalt, mulch, turf and concrete are new kinds. Decks are left level on purpose.'],
   ];
@@ -150,6 +150,11 @@ async function screens(now) {
     }
     entries.push({ title, status: 'working', images });
   }
+  const earlier = version('live-2027-01-01-before-overview');
+  await shoot(await earlier.url, data, 'desktop', path.join(dir, 'overview-before.jpg'), assistant);
+  fs.rmSync(earlier.dir, { recursive: true, force: true });
+  entries.unshift({ title: 'Found by looking at these pictures: two rows listed twice', status: 'working', note: 'Under By system, Plumbing and mechanical and networking also appeared as "not built yet", beside their real results. The two old rows are gone. No automated test had noticed.',
+    images: [{ file: 'overview-before.jpg', label: 'Before' }, { file: 'assistant-desktop.jpg', label: 'After' }] });
   entries.push({ title: 'Known usability issues', status: 'limitation', list: [
     'Apple Pencil, palm resting and touch gestures have only been tested with simulated input.',
     'On a phone the library and the assistant cover most of the drawing.',
