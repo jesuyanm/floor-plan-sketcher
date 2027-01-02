@@ -8,6 +8,11 @@ Newest first. The rollback tag is the version that was live before.
 - These are areas for early budgeting, not a supplier's take-off.
 - Roll back with the tag `live-2027-01-02-before-quantities`.
 
+## Clearer toilets, and a shower room that leaves room for one (rollback: live-2027-01-02-before-bathset)
+- Thirteen downloaded bathroom pieces that drew washed out are no longer offered; the app's own toilets, taps, shower columns and pedestal basins replace them. Plans that already have them keep them.
+- The ready-made bathrooms use the sharper toilet.
+- The ready-made shower room is 4 in wider, so the toilet has the 15 in each side that the code asks for.
+
 ## 2027-01-02 Section cuts where you mark them, and room sizes
 
 - Place a **Section marker** from the library and the section drawing is cut through it, looking the way its arrow points. Up to six. With none placed, sections are as before.

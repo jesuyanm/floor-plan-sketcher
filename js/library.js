@@ -1815,6 +1815,10 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
 
   // still found by writing their name, but left off the shelves beside the fuller versions
   const SUPERSEDED = ['Cooker', 'Corner cabinet',
+    // downloaded bathroom pieces that our own drawings do better: not offered now, still shown on plans that have them
+    'Toilet, close-coupled, round seat', 'Toilet, one-piece, seat lid up', 'Toilet, one-piece, long bowl', 'Toilet, two-piece, top button', 'Toilet, square, modern',
+    'Toilet, round front, side lever', 'Toilet, wall-hung, with flush plate and brush', 'Toilet bowl, wall-hung', 'Basin tap, tall single lever',
+    'Shower column with rain head and hand shower', 'Shower column, black, rain head', 'Pedestal basin, wide ledge', 'Pedestal basin, classic square',
     // other widths of a cabinet that is listed once: the width is chosen after it is put down
     'Shaker base cabinet, 100 cm', 'Shaker base cabinet, 80 cm, wide', 'Shaker base cabinet, 80 cm', 'Shaker base cabinet, 45 cm', 'Shaker base cabinet, 40 cm',
     'Shaker wall cabinet, 70 cm', 'Shaker wall cabinet, 110 cm',
@@ -2371,17 +2375,17 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Bathtub', 'top', 0), on('Vanity unit, wood top, dark front', 'bottom', 0, 0.4),
     on('Basin, rectangular, countertop', 'bottom', 0.1, 0.85), on('Round wall mirror', 'bottom', 0.05),
     on('Plant, small, bushy, in a white pot', 'bottom', 0.62, 0.85),
-    on('Toilet, close-coupled, round seat', 'bottom', 1.1), on('Towel radiator, chrome ladder', 'right', 0.1),
+    on('Round-front toilet', 'bottom', 1.1), on('Towel radiator, chrome ladder', 'right', 0.1),
     put('Ceiling light', 1.2, 1.05),
   ]);
-  room('Shower room', 2.2, 1.7, 'Bathroom', [
+  room('Shower room', 2.3, 1.7, 'Bathroom', [
     on('Narrow door', 'bottom', end(0.1)),
-    on('Shower', 'top', 0), on('Toilet, close-coupled, round seat', 'top', 1.1),
+    on('Shower', 'top', 0), on('Round-front toilet', 'top', 1.11),
     on('Round wall basin with tap and trap', 'top', end(0)), on('Mirrored medicine cabinet', 'top', end(0)),
-    on('Towel rail with white towels', 'left', 0.98), put('Ceiling light', 1.1, 0.85),
+    on('Towel rail with white towels', 'left', 0.98), put('Ceiling light', 1.15, 0.85),
   ]);
   room('Powder room', 1.6, 1.5, 'Powder room', [
-    on('Narrow door', 'bottom'), on('Toilet, close-coupled, round seat', 'top', 0.25),
+    on('Narrow door', 'bottom'), on('Round-front toilet', 'top', 0.25),
     on('Round wall basin with tap and trap', 'right', 0.15), on('Round wall mirror', 'right', 0.04),
     on('Wall mirror', 'left'), put('Pendant lamp, cluster of white drops', 0.8, 0.75),
   ]);
@@ -2531,7 +2535,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Vanity, oak on slim legs, square basin and wall tap, 48 in', 'left', 0.95),
     on('Arched mirror, frameless', 'left', 1.21, 1.08), on(SCONCE, 'left', 0.97, 1.55), on(SCONCE, 'left', 1.97, 1.55),
     on('Ceramic vase with dried flowers', 'left', 0.99, 0.91),
-    on('Toilet, close-coupled, round seat', 'left', 2.45), on('Hand towel on a brass hook', 'right', 0.9),
+    on('Round-front toilet', 'left', 2.45), on('Hand towel on a brass hook', 'right', 0.9),
     put(DRUM, 0.82, 1.6),
   ]);
   room('Bathroom, floating walnut vanity and glass screen', 1.644, 3.2, 'Bathroom', [
@@ -2541,7 +2545,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     put('Glass bath screen, brass', 0.47, 0.84), on('Hand shower on a slide rail', 'left', 0.3),
     on('Vanity, floating walnut, round basin and wall tap, 36 in', 'left', 1.2),
     on('Backlit LED mirror', 'left', 1.3, 1.12, { w: 0.7112, tall: 0.8 }),
-    on('Floating shelf with bottles and towel', 'right', 0.95), on('Toilet, close-coupled, round seat', 'left', 2.38),
+    on('Floating shelf with bottles and towel', 'right', 0.95), on('Round-front toilet', 'left', 2.38),
     on('Rolled towels, stack of three', 'right', 1.3, 0.02), on('Olive tree in a pot', 'right', 1.75, 0, { w: 0.45, h: 0.45 }),
     put(DRUM, 0.82, 1.6),
   ]);
@@ -2552,7 +2556,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Shower column, rain head and hand shower', 'left', 0.3), put('Glass bath screen, brass', 0.47, 0.84),
     on('Vanity, floating oak, two drawers, moulded basin, 36 in', 'left', 1.2),
     on('Backlit LED mirror', 'left', 1.2, 1.12, { tall: 0.75 }),
-    on('Hand towel on a brass hook', 'right', 0.95), on('Toilet, close-coupled, round seat', 'left', 2.38),
+    on('Hand towel on a brass hook', 'right', 0.95), on('Round-front toilet', 'left', 2.38),
     put(DRUM, 0.82, 1.6),
   ]);
   const SHELVES = 'Closet unit, lit, open shelves, 36 in', LONG = 'Closet unit, lit, long hanging, 36 in', DOUBLE = 'Closet unit, lit, double hanging, 36 in';
