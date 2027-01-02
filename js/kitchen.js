@@ -216,28 +216,49 @@
     }
   }
 
+  const TOP_KEYS = ['counter', 'edge', 'over', 'splash', 'topThick'];
+  /* Every cabinet sharing a countertop with any of `ids`, through the joins found by `joins`. */
+  function runOf(met, ids) {
+    const all = new Set(ids);
+    for (const id of all) for (const next of (met.get(id) || {}).next || []) all.add(next);
+    return all;
+  }
+
   /* For each cabinet, the sides that meet a neighbour ({ l, r, f }) and the hole a sink set over it needs. */
   function joins(elements, height = 2.74) {
     const out = new Map();
     const of = (el) => { if (!out.has(el.id)) out.set(el.id, {}); return out.get(el.id); };
     const bases = elements.filter((e) => e.c && topped(e));
+    const link = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { const o = of(p); if (!o.next) Object.defineProperty(o, 'next', { value: [] }); o.next.includes(q.id) || o.next.push(q.id); } };
     for (const a of bases) {
       for (const b of bases) {
         if (a === b) continue;
         const rel = wrap((b.angle || 0) - (a.angle || 0)), p = local(a, b.c);
         if (Math.abs(rel) < 0.04) {
           if (Math.abs((p.y - b.h / 2) + a.h / 2) > 0.06) continue;
-          if (Math.abs(p.x - (a.w + b.w) / 2) < 0.03) { of(a).r = true; of(b).l = true; }
+          if (Math.abs(p.x - (a.w + b.w) / 2) < 0.03) { of(a).r = true; of(b).l = true; link(a, b); }
         } else if (isCorner(a) && Math.abs(rel + Math.PI / 2) < 0.04) { // the run going off along the corner's left wall
-          if (Math.abs(p.x - b.h / 2 + a.w / 2) < 0.06 && Math.abs(p.y - (a.h + b.w) / 2) < 0.03) { of(a).f = true; of(b).r = true; }
+          if (Math.abs(p.x - b.h / 2 + a.w / 2) < 0.06 && Math.abs(p.y - (a.h + b.w) / 2) < 0.03) { of(a).f = true; of(b).r = true; link(a, b); }
         }
       }
     }
     splashes(elements, height, of);
     crowns(elements, of);
+    // a run shares one countertop: whoever has no choice of their own takes the first one made in it
+    const byId = new Map(bases.map((e) => [e.id, e]));
+    for (const a of bases) {
+      if (!out.has(a.id) || out.get(a.id).top) continue;
+      const ids = runOf(out, [a.id]), top = {};
+      for (const key of TOP_KEYS) {
+        const from = [...ids].map((id) => byId.get(id)).find((e) => e && e[key]);
+        if (from) top[key] = from[key];
+      }
+      if (Object.keys(top).length) for (const id of ids) of({ id }).top = top;
+    }
+    const holed = elements.filter((e) => e.c && (topped(e) || e.style === 'kisland'));
     for (const s of elements) {
       if (s.type !== 'sink' || !s.c) continue;
-      for (const a of bases) {
+      for (const a of holed) {
         const p = local(a, s.c), rel = Math.abs(wrap((s.angle || 0) - (a.angle || 0)));
         const w = Math.min(s.w - 0.04, a.w - 0.08), d = Math.min(s.h - 0.04, a.h - 0.08);
         if (rel > 0.04 || w < 0.2 || d < 0.2 || Math.abs(p.x) + w / 2 > a.w / 2 || Math.abs(p.y) + d / 2 > a.h / 2 + 0.03) continue;
@@ -1931,7 +1952,7 @@
     }
   }
 
-  const Kitchen = { shelfSpace, standard, insert, tools, DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, topped, inRun, isCorner, seams, flush };
+  const Kitchen = { shelfSpace, standard, insert, tools, DRAW, plan, PLANS: ['kbase', 'ksink', 'kcorner', 'krange', 'kcooktop', 'ktower', 'khood', 'kfridge', 'kpantry', 'kdishtop', 'kshelf'], run, nook, joins, runOf, TOP_KEYS, topped, inRun, isCorner, seams, flush };
   if (typeof module !== 'undefined' && module.exports) module.exports = Kitchen;
   else root.Kitchen = Kitchen;
 })(typeof window !== 'undefined' ? window : globalThis);

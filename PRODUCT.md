@@ -52,7 +52,26 @@ The depth of professional software with the feel of sketching a house on paper.
   its size and materials, and make a render. Record the time and where it stuck. Automated runs do not replace a
   person trying it.
 
-## 3. Long-term capabilities (phased; finish and settle what exists first)
+## 3. Refinement comes with every feature (owner's requirement, 2027-01-02)
+
+Usability, intuitiveness, consistency and refinement of what already exists are permanent requirements. The app must be
+approachable for someone designing a first home and still powerful enough for experienced designers and developers,
+and it must not grow more cluttered as features are added.
+
+- **Improve before adding.** Anything confusing, needlessly difficult, inconsistent, duplicated, unreliable or poorly
+  presented is work in its own right. No wholesale redesign and no second copy of a working feature.
+- **Keep the screen for drawing.** Controls appear where they apply, advanced ones one step further in, with the same
+  word for the same thing everywhere, useful defaults and touch targets big enough for a finger.
+- **Keep the warm, approachable identity** while bettering hierarchy, spacing, type, icons and consistency.
+- **Audit continually**, on desktop, iPad and phone: toolbars, editing panels, menus, furniture browsing, material
+  selection, dimension editing, snapping, alignment, grouping, multi-selection, undo and redo, keyboard shortcuts,
+  Apple Pencil, accessibility and discoverability.
+- **Test whole journeys** on realistic projects from an empty canvas: plan, furnish, customise, site, Design Assistant
+  review, 3D, render, save, share, export.
+- **A release is judged on** beginner usability, visual quality, workflow efficiency, saved-project compatibility,
+  privacy, reliability and performance. A count of features or of automated tests is not a measure of it.
+
+## 4. Long-term capabilities (phased; finish and settle what exists first)
 
 ### House generation
 Describe storeys, bedrooms, bathrooms, sizes, layout, style, accessibility, budget, lot, garage, landscaping, pool.

@@ -2847,7 +2847,7 @@
     // wall cabinets take end panels too, but have no toe kick; the drawn-to-fit ones only
     $('sel-build-row').hidden = !all(['kunit', 'kbase', 'ksink']) || chosen.some((el) => part(el) || (onWall(el) && el.style !== 'kunit'));
     $('sel-toe-row').hidden = chosen.some(onWall);
-    const topped = (el) => el.style === 'kisland' || (el.style === 'kunit' && ((el.unit || {}).kind || 'base') === 'base');
+    const topped = (el) => el.style === 'kisland' || window.Kitchen.topped(el);
     $('sel-counter-row').hidden = !(chosen.length && chosen.every(topped));
     if (!$('sel-counter-row').hidden) {
       for (const [id, key] of COUNTER) $(id).value = same(key);
@@ -3191,8 +3191,10 @@
     refreshInspector();
   });
   // one field on everything selected; the usual choice is stored as nothing at all
-  const setFinish = (key, value) => commit(state.elements.map((el) => {
-    if (!selected.has(el.id)) return el;
+  /* A countertop runs on across joined cabinets, so a choice for it goes to the whole run. */
+  const reach = (key) => (window.Kitchen.TOP_KEYS.includes(key) ? window.Kitchen.runOf(window.Kitchen.joins(state.elements), selected) : selected);
+  const setFinish = (key, value, ids = reach(key)) => commit(state.elements.map((el) => {
+    if (!ids.has(el.id)) return el;
     const next = { ...el };
     if (value === '' || value === undefined) delete next[key]; else next[key] = value;
     if (key === 'cabColour' || key === 'cabMat') delete next.cabLib; // a plain colour or texture takes over
@@ -3424,12 +3426,12 @@
     select.value = now || '';
   }
   for (const [id, key, fits] of [['sel-finish', 'finish', (el) => el.type === 'room'], ['sel-top', 'topThick', (el) => M.BOXED.includes(el.type)]]) {
-    $(id).addEventListener('change', (e) => commit(state.elements.map((el) => {
-      if (!selected.has(el.id) || !fits(el)) return el;
+    $(id).addEventListener('change', (e) => { const ids = reach(key); commit(state.elements.map((el) => {
+      if (!ids.has(el.id) || !fits(el)) return el;
       const next = { ...el };
       if (e.target.value) next[key] = Number(e.target.value); else delete next[key];
       return next;
-    })));
+    })); });
   }
 
   /* ---------- floors ---------- */

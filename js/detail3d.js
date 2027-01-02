@@ -662,9 +662,6 @@
       const n = Math.max(1, Math.round(wide / (front === 'wide' ? 0.9 : 0.45))), each = wide / n;
       for (let i = 0; i < n; i++) door(yf, dir, x + i * each + 0.004, each - 0.008, y0 + 0.003, top - 0.003, n === 1 || i % 2 === 0 ? 'left' : 'right', open, glass);
     };
-    /* What a countertop may be made of: [colour, texture]. The usual one is veined marble. */
-    const TOPS = { quartz: ['#e4e1da', 'plain'], granite: ['#3b3a39', 'stone'], blackmarble: ['#2c2b2b', 'veined'], butcher: ['#b98a56', 'grain'],
-      walnut: ['#6e4b33', 'grain'], concrete: ['#a9a8a3', 'limestone'], stainless: ['#c4c9cd', 'metal'], laminate: ['#cfc6b6', 'plain'] };
     const [TOP_COLOUR, TOP_MAT] = TOPS[el.counter] || [C.marble, undefined];
     const topThick = el.topThick >= 0.01 && el.topThick <= 0.15 ? el.topThick : 0.04;
     /* A rounded or bevelled front edge, built up in slices: [from, to (parts of the thickness), how far out]. */
@@ -902,7 +899,7 @@
       run(yf, 1, -hw, w, 0.11, farm ? t - 0.22 : t - 0.008, shown, rows, open, h);
       if (open && s.inside && !bowl && shown !== 'drawers') inside(s.inside, -hw, w, 0.118, (shown === 'combo' ? t - 0.18 : t) - 0.01, h);
       const over = el.over === 'flush' ? 0 : el.over === 'deep' ? 0.05 : 0.025;
-      slab(-front, h + over, t, top, bowl && { ...bowl, d: farm ? front + over - bowl.y : bowl.d });
+      slab(-front, h + over, t, top, bowl ? { ...bowl, d: farm ? front + over - bowl.y : bowl.d } : el.join && el.join.hole);
       behind(top);
       if (bowl) basin(bowl, top, farm, 1);
       if (farm) box(bowl.x - 0.02, front - 0.02, bowl.w + 0.04, 0.055, t - 0.215, top + 0.004, C.white);
@@ -958,7 +955,7 @@
           }
         } else if (seat > 0.34) box(side < 0 ? -hw + 0.04 : hw - 0.1, front - 0.1, 0.06, 0.06, 0, t, C.wood); // a long overhang stands on legs
       }
-      slab(-front, h, t, top, bowl, [1, -1]);
+      slab(-front, h, t, top, bowl || (el.join && el.join.hole), [1, -1]);
       if (bowl) basin(bowl, top, false, -1);
       if (s.hob) {
         const bw = Math.min(0.76, w * 0.4), bx = s.sink ? w * 0.22 - bw / 2 : -bw / 2, by = -front + 0.08, bd = Math.min(0.52, deep - 0.12);
@@ -2292,7 +2289,11 @@
     return false;
   }
 
-  const Detail3D = { cased, hollow, detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
+  /* What a countertop may be made of: [colour, texture]. The usual one is veined marble. */
+  const TOPS = { quartz: ['#e4e1da', 'plain'], granite: ['#3b3a39', 'stone'], blackmarble: ['#2c2b2b', 'veined'], butcher: ['#b98a56', 'grain'],
+    walnut: ['#6e4b33', 'grain'], concrete: ['#a9a8a3', 'limestone'], stainless: ['#c4c9cd', 'metal'], laminate: ['#cfc6b6', 'plain'] };
+
+  const Detail3D = { TOPS, cased, hollow, detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
   if (typeof module !== 'undefined' && module.exports) module.exports = Detail3D;
   else root.Detail3D = Detail3D;
 })(this);
