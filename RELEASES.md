@@ -9,6 +9,14 @@ Newest first. The rollback tag is the version that was live before.
   first look, not a drainage design.
 - The DXF reader is now fetched when a DXF is first imported, so the app needs to be online for that.
 
+## Ceiling plates on lights (rollback: live-2027-01-01-before-canopy)
+- The brass branch chandelier now fits between its height and the ceiling, so its plate shows instead of being buried
+  among the globes. Pendants, fans and ceiling lights no longer pass through a low ceiling either; each stays hung
+  where you put it.
+- Select a hanging light: **Ceiling plate**, **Plate size**, **Plate finish**.
+- Options, **Furniture updates** now appears. It was missing in the last release.
+- Try: select the chandelier, change the plate, open 3D, then Undo.
+
 ## Walking a sloped yard (rollback: live-2027-01-01-before-yard-walk)
 3D, **Eye level**, walk out into a yard with different ground levels: going up to the house you should climb the banks
 instead of passing through them.

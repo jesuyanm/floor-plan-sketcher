@@ -2909,6 +2909,7 @@
 
   /* Handles, cabinet texture and the spacing of shelves. */
   const HW = [['sel-pull-style', 'pullStyle'], ['sel-pull-size', 'pullSize'], ['sel-pull-at', 'pullAt'], ['sel-pull-texture', 'pullTexture'], ['sel-pulls', 'pulls'], ['sel-cab-mat', 'cabMat']];
+  const PLATE = [['sel-canopy', 'canopy'], ['sel-canopy-size', 'canopySize'], ['sel-canopy-finish', 'canopyFinish']];
   /* The space above each shelf in metres, bottom first, and the room there is for them all. */
   function gapsOf(el) {
     const s = probe(el).shelves;
@@ -2923,6 +2924,9 @@
     const handles = boxed && chosen.every((el) => probe(el).handles > 0);
     $('sel-hw-row').hidden = !handles;
     if (handles) for (const [id, key] of HW) $(id).value = same(key);
+    const hung = chosen.length > 0 && chosen.every((el) => probe(el).plates > 0);
+    $('sel-canopy-row').hidden = !hung;
+    if (hung) for (const [id, key] of PLATE) $(id).value = same(key);
     const shelves = boxed && chosen.every((el) => probe(el).shelves) ? gapsOf(chosen[0]) : null;
     $('sel-gaps-row').hidden = !shelves;
     if (!shelves) return;
@@ -3162,7 +3166,7 @@
   $('sel-cloth').replaceChildren(...window.Redrawn.UPHOLSTERY.map(([value, name]) => new Option(name, value)));
   $('sel-cloth').addEventListener('change', (e) => setFinish('upholstery', e.target.value));
   $('sel-cab-colour').replaceChildren(...window.Schedule.COLOURS.map(([value, name]) => new Option(name, value)));
-  for (const [id, key] of [['sel-cab', 'cab'], ...HW, ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
+  for (const [id, key] of [['sel-cab', 'cab'], ...HW, ...PLATE, ['sel-leaf', 'leaf'], ['sel-cab-colour', 'cabColour'], ['sel-front', 'front']]) $(id).addEventListener('change', (e) => setFinish(key, e.target.value));
   for (const [id, key] of [['sel-rod', 'finial'], ['sel-rod-colour', 'metal']]) {
     $(id).addEventListener('change', (e) => commit(state.elements.map((el) => (selected.has(el.id)
       ? { ...el, unit: { ...el.unit, curtain: { ...((el.unit && el.unit.curtain) || { kind: 'drapes' }), [key]: e.target.value } } } : el))));
@@ -7502,6 +7506,8 @@
     $('looks').showModal();
   }
   $('opt-looks').addEventListener('click', openLooks);
+  // offered in the menu only while this plan holds a piece that has more than one drawing
+  $('menu').addEventListener('toggle', () => { if ($('menu').open) $('opt-looks').hidden = !redrawnHere(0).length; });
   $('looks-see').addEventListener('click', openLooks);
   $('looks-ok').addEventListener('click', seenLooks);
   $('looks-close').addEventListener('click', () => $('looks').close());
@@ -8734,12 +8740,12 @@
   };
   const spans = new WeakMap(); // the lowest and highest point of each piece, for choosing it by touch
   const probed = new WeakMap();
-  const NOTHING = { panes: 0, handles: 0, shelves: null };
+  const NOTHING = { panes: 0, handles: 0, plates: 0, shelves: null };
   function probe(el) {
     if (!(el.a || el.c) || el.type === 'room') return NOTHING;
-    if (!probed.has(el)) { const b = window.Mesh3D.build([el], { height: wallHeight(), usual: state.wallThickness }); probed.set(el, { panes: b.panes, handles: b.handles, shelves: b.shelves }); }
-    const { panes, handles, shelves } = probed.get(el);
-    return { panes, handles, shelves };
+    if (!probed.has(el)) { const b = window.Mesh3D.build([el], { height: wallHeight(), usual: state.wallThickness }); probed.set(el, { panes: b.panes, handles: b.handles, plates: b.plates, shelves: b.shelves }); }
+    const { panes, handles, plates, shelves } = probed.get(el);
+    return { panes, handles, plates, shelves };
   }
   const hasGlass = (el) => !!el.glass || probe(el).panes > 0;
   /* Whether we have drawn a piece ourselves, so that there is a look to choose. */

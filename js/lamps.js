@@ -30,13 +30,29 @@
   /* How high the ceiling is over the foot of a fitting, and where a flush one starts. */
   const reach = (k, usual) => (k.base > 0 ? Math.max(0.3, k.tall - k.base) : k.high(usual));
   const flush = (k, deep) => (k.base > 0 ? 0 : k.tall - deep);
-  /* The plate that fixes a fitting to the ceiling: a stepped disc with a collar and two screws, big enough to see. */
-  const canopy = (T, x, y, top, c, r = 0.075) => {
-    turn(T, x, y, [[0.011, top - 0.05], [0.02, top - 0.046], [0.022, top - 0.03], [r * 0.9, top - 0.027], [r, top - 0.02], [r, top - 0.004], [r + 0.008, top - 0.003], [r + 0.008, top]], c, { inkRows: [3, 4, 5, 7], sides: 36 });
-    for (const s of [-1, 1]) ball(T, x + s * r * 0.55, y, top - 0.029, 0.007, CHROME);
+  /* ---------- ceiling plates ----------
+     What hides the wiring and carries the weight. Its shape, size and finish can be chosen on the piece; left
+     alone it is a slim disc in the fitting's own metal. */
+  const PLATE_FINISHES = { brass: BRASS, black: BLACK, chrome: '#d3d6d8', nickel: '#b9b5ac', bronze: '#5d4a38', white: WHITE };
+  const PLATE_SIZES = { small: 0.8, large: 1.35 };
+  let asked = {}, plates = 0;
+  const setCanopy = (el) => { asked = el || {}; };
+  const count = () => plates;
+  const finished = (usual) => PLATE_FINISHES[asked.canopyFinish] || usual;
+  const canopy = (T, x, y, top, usual, across = 0.075) => {
+    const c = finished(usual), r = across * (PLATE_SIZES[asked.canopySize] || 1), shape = asked.canopy || '';
+    plates += 1;
+    // the collar the rod or cord screws into
+    turn(T, x, y, [[0.01, top - 0.042], [0.015, top - 0.037], [0.015, top - 0.016]], c, { inkRows: [1], sides: 20 });
+    if (shape === 'square') {
+      const ring = (half, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => [x + sx * half, y + sy * half, z]);
+      T.skin([ring(0.004, top - 0.019), ring(r - 0.005, top - 0.018), ring(r, top - 0.013), ring(r, top)], c, { mat: 'gloss', inkRows: [1, 2, 3] });
+    } else if (shape === 'dome') turn(T, x, y, [[0.012, top - r * 0.5], [r * 0.48, top - r * 0.43], [r * 0.82, top - r * 0.25], [r * 0.98, top - r * 0.07], [r, top]], c, { inkRows: [4], sides: 36 });
+    else if (shape === 'stepped') turn(T, x, y, [[0.014, top - 0.03], [r * 0.62, top - 0.027], [r * 0.66, top - 0.016], [r * 0.95, top - 0.014], [r, top - 0.009], [r, top]], c, { inkRows: [1, 2, 3, 5], sides: 36 });
+    else turn(T, x, y, [[0.014, top - 0.019], [r - 0.005, top - 0.018], [r, top - 0.013], [r, top]], c, { inkRows: [3], sides: 36 });
   };
   /* The long plate under which a bar of lights hangs from two or more stems. */
-  const plate = (T, half, deep, top, c) => T.stack([[top - 0.03, half - 0.012, -deep + 0.008, deep - 0.008, 0.02], [top - 0.022, half, -deep, deep, 0.025], [top, half, -deep, deep, 0.025]], c, { inkRows: [0, 1, 2] });
+  const plate = (T, half, deep, top, usual) => { plates += 1; T.stack([[top - 0.022, half - 0.006, -deep + 0.004, deep - 0.004, 0.02], [top - 0.017, half, -deep, deep, 0.025], [top, half, -deep, deep, 0.025]], finished(usual), { inkRows: [0, 1, 2] }); };
   const stem = (T, x, y, from, c, top) => {
     T.tube([[x, y, from], [x, y, top - 0.03]], 0.005, c, { steps: 2, sides: 8 });
     ball(T, x, y, from + 0.012, 0.011, c);
@@ -295,14 +311,18 @@
      Which kind of glass can be chosen on the piece (see js/glass.js).
      Our own drawing: it stands in 3D where a downloaded model of this kind was placed. */
   const branchglobes = (k) => {
-    const T = tools(k), { hw, hd } = k, top = reach(k, 1.25), hub = 0.64;
+    const T = tools(k), { hw, hd } = k, top = reach(k, 1.25);
     const r = Math.min(0.085, hw * 0.16, hd * 0.16);
+    // the globes are spread over the height it has, leaving room for the stem and the ceiling plate: they are never
+    // squashed, and nothing passes through the ceiling
+    const body = Math.max(2 * r + 0.25, Math.min(top - 0.13, k.el.tall > 0 ? k.el.tall : 1.1));
+    const up = (z) => r + 0.005 + ((z - 0.11) / 0.88) * (body - 2 * r - 0.005), hub = up(0.64);
     // degrees round, how far out, height of the globe's middle, whether it sits on its arm or hangs under it
     const ARMS = [[8, 1, 0.66, 1], [57, 0.66, 0.34, -1], [88, 0.97, 0.82, 1], [128, 0.6, 0.93, 1], [160, 0.95, 0.5, -1],
       [198, 0.7, 0.2, -1], [224, 1, 0.74, 1], [268, 0.56, 0.99, 1], [292, 0.93, 0.36, -1], [332, 0.68, 0.14, -1], [350, 0.5, 0.87, 1], [112, 0.34, 0.11, -1]];
     turn(T, 0, 0, [[0.008, hub - 0.15], [0.018, hub - 0.13], [0.012, hub - 0.1], [0.026, hub - 0.06], [0.05, hub - 0.02], [0.052, hub + 0.05], [0.024, hub + 0.1], [0.016, hub + 0.2], [0.022, hub + 0.215], [0.008, hub + 0.24]], BRASS, { inkRows: [3, 6] });
-    ARMS.forEach(([deg, out, z, way], i) => {
-      const a = (deg * Math.PI) / 180, x = Math.cos(a) * (hw - r) * out, y = Math.sin(a) * (hd - r) * out;
+    ARMS.forEach(([deg, out, level, way], i) => {
+      const z = up(level), a = (deg * Math.PI) / 180, x = Math.cos(a) * (hw - r) * out, y = Math.sin(a) * (hd - r) * out;
       const seat = z - way * (r + 0.016), from = hub + ((i % 3) - 1) * 0.035; // where the arm meets the socket
       T.tube([[0, 0, from], [x * 0.45, y * 0.45, from + (seat - from) * 0.55], [x, y, seat]], 0.0065, BRASS, { steps: 14, sides: 8, dome: false });
       ball(T, x, y, seat, 0.011, BRASS);
@@ -317,7 +337,7 @@
       circle(T, x, y, curve[0][0] + 0.001, curve[0][1]);
     });
     T.tube([[0, 0, hub + 0.23], [0, 0, top - 0.04]], 0.008, BRASS, { steps: 2, sides: 10, dome: false });
-    canopy(T, 0, 0, top, BRASS, 0.085);
+    canopy(T, 0, 0, top, BRASS, 0.075);
   };
   /* One lit band looping through the air. */
   const ribbon = (k) => {
@@ -717,7 +737,7 @@
   /* Just the cover plate on the ceiling, `r` across its half. */
   const cover = (b3kit, top, c, r) => canopy(tools(b3kit), 0, 0, top, c, r);
 
-  const Lamps = { DRAW, FANS, fixing, cover };
+  const Lamps = { DRAW, FANS, fixing, cover, setCanopy, count };
   if (typeof module !== 'undefined' && module.exports) module.exports = Lamps;
   else root.Lamps = Lamps;
 })(this);
