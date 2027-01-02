@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## A shorter toolbar in 3D (rollback: live-2027-01-02-before-3dbar)
+- **Surroundings** and **Time of year** are now under **Settings** in the 3D view, and the title steps aside on smaller
+  windows, so more of the house shows.
+
 ## Materials for the whole house (rollback: live-2027-01-02-before-allfloors)
 - **Materials and items** has **All floors of the house**: flooring, paint and trim added up over every floor, with
   each room and item saying which floor it is on. The spreadsheet and print follow what is shown.
