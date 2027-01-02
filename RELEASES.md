@@ -8,6 +8,15 @@ Newest first. The rollback tag is the version that was live before.
 - As on other floors, the check starts once some light or switch is drawn there.
 - Try: draw a side entrance to a basement suite and run the Design Assistant.
 
+## Ready-made kitchens close up properly (rollback: live-2027-01-02-before-kitchensets)
+- **Sink wall with open shelves** had a 14 cm hole in the counter between the sink and the drawers. It now runs unbroken.
+- The 24 in appliance set, the range wall and the fridge surround in the island kitchen now sit flush.
+- Kitchens already placed on a plan are not changed.
+
+## Menu buttons no longer run into each other (rollback: live-2027-01-02-before-menuwrap)
+
+- In the Options menu, long names such as Code and clearance check now wrap inside their own button on iPad.
+
 ## Fittings in awkward rooms, and a shorter switch panel (rollback: live-2027-01-02-before-awkward)
 - Suggested switches and outdoor fittings are no longer placed past the end of a wall.
 - A suggested wardrobe or pantry no longer stands in front of a suggested outlet.

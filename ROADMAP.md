@@ -189,6 +189,12 @@ audited.
    ceiling fillers, under-cabinet lighting built into the cabinet, appliance garage opening kinds, and saving your own
    kitchen arrangements to use again. Then test compact, standard and large kitchens, narrow houses and a basement
    kitchenette, with better countertop grain, cabinet materials, joints and light, keeping Floorplan A's colours.
+   Done on 2027-01-02: one countertop and backsplash across a run including the corner, sink holes in islands,
+   under-cabinet light, saving your own arrangements (included in backups), inside sizes and clearances for cabinets,
+   wardrobes, beds and sofas, and doors on closet units. Still to do: corner cabinet toe, edge and inside, cooktop
+   cut-outs, appliance garage opening kinds, glass fronts using the glass kinds, basement kitchenette sets, crown and
+   ceiling fillers, and the compact, standard and large kitchen tests. Saved sets do not sync between devices yet.
+
 2. **Wardrobes and walk-ins**: hanging, drawers, shelves, shoes, corners, doors, lighting.
 3. **Mudroom and laundry**: lockers, bench, shoe and coat storage, hampers, folding, drying, ironing.
 4. **Bathroom**: vanities, medicine cabinets, showers, niches, compact fixtures.
