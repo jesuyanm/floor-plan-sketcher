@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 3D opens again with tiled walls and backsplashes (rollback: live-2027-01-02-before-underlight)
+- Fixed: since the faster start, the 3D view did not open on a plan with a tile backsplash, tiled wall or a surface
+  chosen from the material library, unless a photo had been taken first. A test now loads the app in the same stages.
+- Photos now light the counter under drawn-to-fit wall cabinets too, as they already did under the other wall
+  cabinets.
+
 ## Save your own arrangements (rollback: live-2027-01-02-before-mysets)
 - Select cabinets or furniture, open **Line up, group and save**, choose **Save as my own set**. It is listed in the
   library under **My sets**, with its finishes, and can be placed again or removed.

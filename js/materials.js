@@ -107,7 +107,65 @@
     };
   }
 
-  const Materials = { describe, TEXTURES, KINDS };
+  /* Grain and boards. Triangles that share a whole edge and face the same way are one flat face of one part; the
+     grain runs along that face's longest edge, so a door's stile is grained upright and its rail across, a sloping
+     handrail along its slope, and each part takes its own place on the veneer. Rewrites the uvs. */
+  /* A quarter turn of every corner's place on the picture. */
+  function quarter(uvs) {
+    for (let i = 0; i < uvs.length; i += 2) [uvs[i], uvs[i + 1]] = [-uvs[i + 1], uvs[i]];
+  }
+
+  function grain(g, tile, board = false) {
+    const p = g.positions, count = p.length / 9, parent = Int32Array.from({ length: count }, (_, i) => i), edges = new Map(), faces = [];
+    const root_ = (i) => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+    const key = (i) => `${Math.round(p[i] * 5000)},${Math.round(p[i + 1] * 5000)},${Math.round(p[i + 2] * 5000)}`;
+    for (let t = 0; t < count; t++) {
+      const i = t * 9, ux = p[i + 3] - p[i], uy = p[i + 4] - p[i + 1], uz = p[i + 5] - p[i + 2], vx = p[i + 6] - p[i], vy = p[i + 7] - p[i + 1], vz = p[i + 8] - p[i + 2];
+      const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], long = Math.hypot(...n) || 1;
+      faces.push(n.map((x) => x / long));
+      const corners = [key(i), key(i + 3), key(i + 6)];
+      for (let k = 0; k < 3; k++) {
+        const a = corners[k], b = corners[(k + 1) % 3], edge = a < b ? `${a}|${b}` : `${b}|${a}`, other = edges.get(edge);
+        if (other === undefined) edges.set(edge, t);
+        else if (faces[t][0] * faces[other][0] + faces[t][1] * faces[other][1] + faces[t][2] * faces[other][2] > 0.999) parent[root_(t)] = root_(other);
+      }
+    }
+    // a board says which way its grain runs by leaning its normal that way, and how large by how far
+    const lean = (t) => [g.normals[t * 9], g.normals[t * 9 + 2]];
+    // the longest edge of each face gives its direction
+    const along = new Map();
+    for (let t = 0; t < count; t++) {
+      const face = root_(t), i = t * 9;
+      for (const [a, b] of [[0, 3], [3, 6], [6, 0]]) {
+        const d = [p[i + b] - p[i + a], p[i + b + 1] - p[i + a + 1], p[i + b + 2] - p[i + a + 2]], long = Math.hypot(...d);
+        // a two-triangle face's longest edge is its diagonal: take the longer of the sides instead
+        const side = d.filter((x) => Math.abs(x) > long * 0.02).length === 1;
+        const score = long * (side ? 4 : 1);
+        if (long > 1e-6 && (!along.has(face) || score > along.get(face).score)) along.set(face, { score, d: d.map((x) => x / long) });
+      }
+    }
+    for (let t = 0; t < count; t++) {
+      const face = root_(t), n = faces[face];
+      let { d } = along.get(face) || { d: [1, 0, 0] };
+      let size = tile, own = face;
+      if (board && n[1] > 0.99) {
+        const [x, z] = lean(t), far = Math.hypot(x, z);
+        if (far > 2e-4) { d = [x / far, 0, z / far]; size = tile * (far / 0.002); }
+        // each piece takes its own place on the veneer, the same for every triangle it was cut into
+        own = Math.round(g.colours[t * 9] * 997) + Math.round(g.positions[t * 9] * 3) * 0;
+      }
+      if (d[1] < -1e-6 || (Math.abs(d[1]) <= 1e-6 && d[0] + d[2] * 0.001 < 0)) d = d.map((x) => -x);
+      const c = [n[1] * d[2] - n[2] * d[1], n[2] * d[0] - n[0] * d[2], n[0] * d[1] - n[1] * d[0]];
+      const s = Math.abs(Math.sin(own * 12.9898) * 43758.5453), shift = [s % 1, (s * 37) % 1];
+      for (let k = 0; k < 3; k++) {
+        const i = t * 9 + k * 3, at = [p[i], p[i + 1], p[i + 2]];
+        g.uvs[t * 6 + k * 2] = (at[0] * d[0] + at[1] * d[1] + at[2] * d[2]) / size + shift[0];
+        g.uvs[t * 6 + k * 2 + 1] = (at[0] * c[0] + at[1] * c[1] + at[2] * c[2]) / size + shift[1];
+      }
+    }
+  }
+
+  const Materials = { grain, quarter, describe, TEXTURES, KINDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Materials;
   else root.Materials = Materials;
 })(this);
