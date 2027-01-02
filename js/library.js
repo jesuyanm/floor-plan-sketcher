@@ -2689,13 +2689,31 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const SHAKER = ['Serving cart', 'Tall bookcase', 'Person sitting', 'Sideboard', 'Bar stool', 'Chair', 'Armchair', 'Ottoman', 'Console table', 'Dresser', 'Bench', 'Bookshelf', 'Microwave', 'Double vanity', 'Whirlpool bath', 'Base cabinet', 'Wall cabinet', 'Corner cabinet', 'Pantry cabinet', 'Cabinet', 'Linen cabinet', 'Display cabinet', 'Media cabinet'];
   // the laundry machines are drawn here, so no model stands in for them
   // (the beds, sofas and plain tables too: their models drew ragged, and the drawn ones are to size and can be changed)
-  // mirrors that used downloaded models are our own framed ones now; those already on a plan keep theirs
+  // pieces that used downloaded models and are drawn by us now; those already on a plan keep theirs
   const OURS = {
     'Standing mirror in a wooden frame': { style: 'chevalmirror', tall: 1.7, fill: '#a9825a' },
     'Large square wall mirror, dark frame': { style: 'wallmirror', tall: 2.21, lift: 0.3048, fill: '#3d2e23' },
     'Mirror, large, dark wood frame': { style: 'leanermirror', tall: 2.21, fill: '#3d2e23' },
     'Mirror, round, hanging on a leather strap': { style: 'strapmirror', tall: 0.8 },
     'Floor mirror, 2.4 m tall, silver frame': { style: 'leanermirror', tall: 2.43, fill: '#c4c6c8' },
+    'Casserole pot, orange': { style: 'casserole', tall: 0.199 },
+    'Saucepan with long handle': { style: 'saucepan', tall: 0.174 },
+    'Beer bottle, green': { style: 'beerbottle', tall: 0.22 },
+    'Pint glass': { style: 'pintglass', tall: 0.185 },
+    'Wine bottles, red and white, with a glass': { style: 'winebottles', tall: 0.365 },
+    'Chopping board with knife and tomato, and bowl': { style: 'choppingboard', tall: 0.11 },
+    'Oil bottle with herb sprigs': { style: 'oilherbs', tall: 0.296 },
+    'Oil and vinegar cruet': { style: 'cruet', tall: 0.195 },
+    'Potted rosemary': { style: 'rosemarypot', tall: 0.345 },
+    'Kitchen canisters with lids': { style: 'canisters', tall: 0.2 },
+    'Storage jar with wooden lid': { style: 'woodjar', tall: 0.175 },
+    'Tray with two brown mugs': { style: 'mugtray', tall: 0.11 },
+    'Tall white vases': { style: 'whitevases', tall: 0.273 },
+    'Storage box, teal, with lid': { style: 'lidbox', tall: 0.24 },
+    'Cushion, teal': { style: 'scattercushion', tall: 0.41 },
+    'Cushion, beige, long': { style: 'scattercushion', tall: 0.355 },
+    'Storage basket, woven wicker': { style: 'wickerbasket', tall: 0.26 },
+    'Reed diffuser, black glass bottle': { style: 'reeddiffuser', tall: 0.262 },
   };
   for (const entry of ITEMS) if (OURS[entry.name]) Object.assign(entry, OURS[entry.name]);
   const DRAWN = [...Object.keys(OURS), 'Washing machine', 'Floor lamp', 'Bicycle',

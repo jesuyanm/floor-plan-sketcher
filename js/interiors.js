@@ -683,7 +683,127 @@
     t.box(-hw + 0.034, y + 0.052, hw - 0.022, y + 0.056, z - 0.1, z, CERAMIC); // the sheet hanging off the front
   }
 
-  const DRAW = { kettle, coffeemaker, wallclock, paperholder, closetlit: closet, oakmirrors, legvanity, roundvanity, slabvanity, alcovetub, bathscreen, rainarm,
+  /* ---------- small things for the counter and the shelf ---------- */
+  /* A see-through turned solid: the same rows of [radius, height] as turned(). */
+  const glassy = (t, x, y, z, rows, c, alpha = 0.35) => t.T.skin(rows.map(([r, h]) => Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * TAU; return [x + Math.cos(a) * r, y + Math.sin(a) * r, z + h]; })), c, { mat: 'gloss', alpha, caps: false, inkRows: [0, rows.length - 1] });
+  function casserole(kit) {
+    const t = tools(kit), { el, hw } = t, c = own(el, '#c8642d'), r = hw * 0.8;
+    turned(t, 0, 0, 0, [[r * 0.86, 0], [r, 0.02], [r, 0.1], [r * 1.04, 0.11]], c);
+    turned(t, 0, 0, 0.11, [[r * 1.04, 0], [r * 0.9, 0.025], [r * 0.4, 0.045], [0.004, 0.048]], c);
+    turned(t, 0, 0, 0.156, [[0.012, 0], [0.012, 0.014], [0.026, 0.022], [0.02, 0.03], [0.002, 0.032]], BRASS, { mat: 'metal' });
+    for (const s of [-1, 1]) t.T.tube([[s * r, -0.05, 0.088], [s * (r + 0.035), -0.035, 0.092], [s * (r + 0.035), 0.035, 0.092], [s * r, 0.05, 0.088]], 0.011, c, { steps: 14, sides: 8 });
+  }
+  function saucepan(kit) {
+    const t = tools(kit), { el, hw, hd } = t, c = own(el, '#b9bcbf'), r = hw * 0.62, y = -hd + r + 0.005;
+    turned(t, 0, y, 0, [[r * 0.94, 0], [r, 0.012], [r, 0.105], [r * 1.05, 0.11]], c, { mat: 'metal' });
+    turned(t, 0, y, 0.11, [[r * 1.02, 0], [r * 0.7, 0.022], [0.004, 0.03]], c, { mat: 'metal' });
+    turned(t, 0, y, 0.138, [[0.01, 0], [0.022, 0.018], [0.002, 0.026]], BLACK);
+    t.T.tube([[0, y + r, 0.092], [0, y + r + 0.05, 0.1], [0, hd - 0.012, 0.104]], 0.012, BLACK, { steps: 12, sides: 10 });
+  }
+  const beer = (t, x, y, z, c) => {
+    turned(t, x, y, z, [[0.03, 0], [0.032, 0.012], [0.032, 0.125], [0.024, 0.15], [0.0125, 0.172], [0.012, 0.205], [0.015, 0.208]], c);
+    turned(t, x, y, z + 0.208, [[0.0155, 0], [0.0155, 0.009], [0.004, 0.011]], BRASS, { mat: 'metal' });
+    turned(t, x, y, z + 0.05, [[0.0327, 0], [0.0327, 0.055]], '#e9e1c9', { inkRows: [0, 1] });
+  };
+  const beerbottle = (kit) => { const t = tools(kit); beer(t, 0, 0, 0, own(t.el, '#3f6b3a')); };
+  function pintglass(kit) {
+    const t = tools(kit), { el } = t;
+    turned(t, 0, 0, 0.004, [[0.03, 0], [0.034, 0.08], [0.037, 0.13]], own(el, '#d29a2e'));
+    turned(t, 0, 0, 0.134, [[0.037, 0], [0.038, 0.022], [0.012, 0.03]], '#f3ecd9');
+    glassy(t, 0, 0, 0, [[0.033, 0], [0.04, 0.12], [0.043, 0.182]], GLASSY);
+  }
+  function winebottles(kit) {
+    const t = tools(kit), { hw, hd } = t;
+    for (const [x, y, glass, foil] of [[-hw + 0.055, -hd + 0.06, '#243a22', '#7a2a2a'], [-hw + 0.145, -hd + 0.1, '#b9b46a', BRASS]]) {
+      turned(t, x, y, 0, [[0.036, 0], [0.038, 0.012], [0.038, 0.2], [0.028, 0.235], [0.0135, 0.27], [0.013, 0.33], [0.016, 0.335]], glass);
+      turned(t, x, y, 0.292, [[0.0145, 0], [0.0165, 0.043], [0.004, 0.046]], foil, { mat: 'metal' });
+      turned(t, x, y, 0.07, [[0.0386, 0], [0.0386, 0.085]], '#ece5d2', { inkRows: [0, 1] });
+    }
+    const gx = hw - 0.08, gy = hd - 0.09;
+    turned(t, gx, gy, 0.103, [[0.012, 0], [0.032, 0.022], [0.035, 0.05]], '#6d1f2c');
+    glassy(t, gx, gy, 0, [[0.034, 0], [0.005, 0.006], [0.004, 0.09], [0.014, 0.105], [0.035, 0.125], [0.038, 0.155], [0.031, 0.195]], GLASSY);
+  }
+  function choppingboard(kit) {
+    const t = tools(kit), { el, hw, hd, box } = t, wood = own(el, '#b98d5c'), top = 0.032;
+    box(-hw, -hd * 0.2, hw, hd, 0, top, wood, { mat: 'grain' });
+    ball(t, -hw * 0.35, hd * 0.55, top, 0.036, '#c0392b'); turned(t, -hw * 0.35, hd * 0.55, top + 0.07, [[0.012, 0], [0.002, 0.006]], '#4f7a36');
+    box(-0.02, hd * 0.25, hw * 0.75, hd * 0.25 + 0.032, top, top + 0.002, '#c9cdd1', { mat: 'metal' });
+    box(hw * 0.75, hd * 0.25 + 0.004, hw * 0.96, hd * 0.25 + 0.026, top, top + 0.016, BLACK);
+    const y = -hd * 0.62, r = Math.min(hw * 0.62, hd * 0.34);
+    turned(t, 0, y, 0, [[r * 0.45, 0], [r, 0.07], [r * 0.93, 0.072], [r * 0.4, 0.014]], CERAMIC);
+    for (const [a, b] of [[-0.25, 0], [0.25, -0.15], [0.05, 0.3]]) ball(t, a * r, y + b * r, 0.02, r * 0.28, '#6f8f3d');
+  }
+  function oilherbs(kit) {
+    const t = tools(kit), { el } = t;
+    turned(t, 0, 0, 0.004, [[0.03, 0], [0.032, 0.14], [0.024, 0.18]], own(el, '#b7a83c'));
+    stems(t, 0, 0, 0.08, 0.13, 0.014, 3, 11);
+    glassy(t, 0, 0, 0, [[0.033, 0], [0.036, 0.16], [0.012, 0.22], [0.012, 0.25]], GLASSY);
+    turned(t, 0, 0, 0.25, [[0.015, 0], [0.013, 0.028], [0.002, 0.034]], '#a9825a', { mat: 'grain' });
+  }
+  function cruet(kit) {
+    const t = tools(kit);
+    for (const [x, fill] of [[-0.024, '#b7a83c'], [0.024, '#5d2a1e']]) {
+      turned(t, x, 0, 0.004, [[0.018, 0], [0.022, 0.07], [0.016, 0.09]], fill);
+      glassy(t, x, 0, 0, [[0.021, 0], [0.025, 0.08], [0.008, 0.13], [0.009, 0.165]], GLASSY);
+      turned(t, x, 0, 0.165, [[0.011, 0], [0.008, 0.02], [0.002, 0.03]], CHROME, { mat: 'metal' });
+    }
+  }
+  function rosemarypot(kit) {
+    const t = tools(kit), { el, hw } = t, r = hw * 0.75;
+    turned(t, 0, 0, 0, [[r * 0.75, 0], [r, 0.12], [r * 1.08, 0.122], [r * 1.08, 0.145], [r * 0.9, 0.145]], own(el, '#b8704a'), { mat: 'stone' });
+    turned(t, 0, 0, 0.13, [[r * 0.9, 0], [0.002, 0.008]], '#4d3b2c', { mat: 'stone' });
+    stems(t, 0, 0, 0.16, 0.19, r * 0.9, 11, 5);
+  }
+  function canisters(kit) {
+    const t = tools(kit), { el, hw } = t, c = own(el, CERAMIC);
+    [[0.046, 0.17], [0.038, 0.13], [0.031, 0.1]].reduce((x, [r, h]) => {
+      turned(t, x + r, 0, 0, [[r * 0.94, 0], [r, 0.012], [r, h]], c);
+      turned(t, x + r, 0, h, [[r * 1.03, 0], [r * 1.03, 0.018], [0.012, 0.022], [0.012, 0.03], [0.002, 0.033]], '#a9825a', { mat: 'grain' });
+      return x + r * 2 + 0.006;
+    }, -hw + 0.004);
+  }
+  function woodjar(kit) {
+    const t = tools(kit), { el, hw } = t, r = hw * 0.9;
+    turned(t, 0, 0, 0, [[r * 0.9, 0], [r, 0.02], [r, 0.115], [r * 0.82, 0.135]], own(el, CERAMIC));
+    turned(t, 0, 0, 0.135, [[r * 0.9, 0], [r * 0.9, 0.022], [r * 0.25, 0.028], [r * 0.25, 0.038], [0.002, 0.04]], '#a9825a', { mat: 'grain' });
+  }
+  function mugtray(kit) {
+    const t = tools(kit), { el, hw, hd, box } = t, wood = own(el, '#a9825a');
+    box(-hw, -hd, hw, hd, 0, 0.012, wood, { mat: 'grain' });
+    for (const [x0, y0, x1, y1] of [[-hw, -hd, hw, -hd + 0.014], [-hw, hd - 0.014, hw, hd], [-hw, -hd, -hw + 0.014, hd], [hw - 0.014, -hd, hw, hd]]) box(x0, y0, x1, y1, 0.012, 0.035, wood, { mat: 'grain' });
+    for (const [x, y] of [[-hw * 0.34, -hd * 0.28], [hw * 0.34, hd * 0.28]]) {
+      turned(t, x, y, 0.012, [[0.036, 0], [0.042, 0.01], [0.042, 0.095], [0.037, 0.095], [0.035, 0.02]], '#6e4a34');
+      turned(t, x, y, 0.08, [[0.036, 0], [0.002, 0.002]], '#3a2216');
+      t.T.tube([[x + 0.041, y, 0.09], [x + 0.068, y, 0.08], [x + 0.068, y, 0.045], [x + 0.041, y, 0.032]], 0.007, '#6e4a34', { steps: 14, sides: 8 });
+    }
+  }
+  function whitevases(kit) {
+    const t = tools(kit), { el, hw } = t, c = own(el, WHITE), r = hw * 0.48;
+    turned(t, -hw + r, -r * 0.4, 0, [[r * 0.6, 0], [r, 0.07], [r * 0.85, 0.16], [r * 0.34, 0.23], [r * 0.46, 0.273]], c);
+    turned(t, hw - r * 0.85, r * 0.6, 0, [[r * 0.55, 0], [r * 0.85, 0.05], [r * 0.7, 0.11], [r * 0.3, 0.16], [r * 0.38, 0.19]], c);
+  }
+  function lidbox(kit) {
+    const t = tools(kit), { el, hw, hd, box } = t, tall = el.tall > 0 ? el.tall : 0.24, c = own(el, '#3f7f7c');
+    box(-hw + 0.008, -hd + 0.008, hw - 0.008, hd - 0.008, 0, tall - 0.045, c, { mat: 'weave' });
+    box(-hw, -hd, hw, hd, tall - 0.045, tall, c, { mat: 'weave' });
+    box(-0.055, hd - 0.008, 0.055, hd - 0.005, tall * 0.45, tall * 0.62, '#efe8da');
+  }
+  /* A square cushion standing on its edge, plump in the middle, leaning a little back. */
+  function scattercushion(kit) {
+    const t = tools(kit), { el, w, hd } = t, tall = el.tall > 0 ? el.tall : 0.4;
+    const c = own(el, el.item && /teal/i.test(el.item) ? '#3f7f7c' : '#d9cbb2'), wide = Math.max(w, 0.3);
+    const ring = (k, y) => oblong(0, 0, (wide / 2) * k, (tall / 2) * k, 0.06, 5).map(([x, z]) => [x, y - (z / tall) * 0.05, tall / 2 + z]);
+    const deep = Math.min(0.075, hd);
+    t.T.skin([ring(0.86, -deep), ring(0.98, -deep * 0.6), ring(1, 0), ring(0.98, deep * 0.6), ring(0.86, deep)], c, { mat: 'weave', inkRows: [2] });
+  }
+  function wickerbasket(kit) { const t = tools(kit), { el, w, h } = t; basket(t, 0, 0, 0, w, h, el.tall > 0 ? el.tall : 0.26, own(el, '#b99a6b')); }
+  function reeddiffuser(kit) {
+    const t = tools(kit), { el } = t;
+    turned(t, 0, 0, 0, [[0.03, 0], [0.034, 0.01], [0.034, 0.08], [0.014, 0.1], [0.014, 0.115]], own(el, '#2b2a29'));
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU, o = 0.028 + 0.016 * seeded(i + 2); t.T.tube([[0, 0, 0.1], [Math.cos(a) * o, Math.sin(a) * o, 0.24 + 0.022 * seeded(i)]], 0.0017, '#b99a6b', { steps: 2, sides: 5 }); }
+  }
+
+  const DRAW = { casserole, saucepan, beerbottle, pintglass, winebottles, choppingboard, oilherbs, cruet, rosemarypot, canisters, woodjar, mugtray, whitevases, lidbox, scattercushion, wickerbasket, reeddiffuser, kettle, coffeemaker, wallclock, paperholder, closetlit: closet, oakmirrors, legvanity, roundvanity, slabvanity, alcovetub, bathscreen, rainarm,
     showerslide: showerrail(false), showercolumn: showerrail(true), splashwall: walltile, tileniche, bottleshelf, hooktowel, towelstack, litshelves, archpantry, archmirrorbare,
     spindlestool, turnisland, fruitbowl, branchjug, dryvase, suitcase, handbag };
 
@@ -696,7 +816,15 @@
       if (s.kind === 'hang' || s.kind === 'double') { line(k, x + 0.03, cy, x + w - 0.03, cy); for (let px = x + 0.08; px < x + w - 0.05; px += 0.07) line(k, px - 0.015, y + 0.07, px + 0.015, y + h - 0.07); }
       else if (s.kind === 'drawers') { line(k, x, y + h - 0.04, x + w, y + h - 0.04); line(k, cx - 0.08, y + h - 0.015, cx + 0.08, y + h - 0.015); }
       else for (let i = 1; i < 3; i++) line(k, x, y + (h * i) / 3, x + w, y + (h * i) / 3);
-    } else if (style === 'kettle') { dot(k, cx, cy, w * 0.4); line(k, cx, cy + w * 0.4, cx, y + h); line(k, cx, y, cx, cy - w * 0.4); }
+    } else if (['casserole', 'beerbottle', 'pintglass', 'rosemarypot', 'woodjar', 'reeddiffuser', 'oilherbs'].includes(style)) { dot(k, cx, cy, Math.min(w, h) * 0.45); if (style === 'casserole') { line(k, x, cy, x + w * 0.05, cy); line(k, x + w * 0.95, cy, x + w, cy); } }
+    else if (style === 'saucepan') { dot(k, cx, y + w * 0.31, w * 0.31); line(k, cx, y + w * 0.62, cx, y + h); }
+    else if (style === 'cruet') { dot(k, cx - 0.024, cy, 0.022); dot(k, cx + 0.024, cy, 0.022); }
+    else if (style === 'canisters') { dot(k, x + 0.05, cy, 0.046); dot(k, x + 0.14, cy, 0.038); dot(k, x + 0.215, cy, 0.031); }
+    else if (style === 'winebottles') { dot(k, x + 0.055, y + 0.06, 0.038); dot(k, x + 0.145, y + 0.1, 0.038); dot(k, x + w - 0.08, y + h - 0.09, 0.035); }
+    else if (style === 'whitevases') { dot(k, x + w * 0.24, cy, w * 0.24); dot(k, x + w * 0.8, cy, w * 0.2); }
+    else if (style === 'mugtray') { k.rect(x, y, w, h, 0.01); dot(k, x + w * 0.33, y + h * 0.36, 0.042); dot(k, x + w * 0.67, y + h * 0.64, 0.042); }
+    else if (style === 'choppingboard') { k.rect(x, y + h * 0.4, w, h * 0.6, 0.02); dot(k, cx, y + h * 0.19, Math.min(w * 0.31, h * 0.17)); }
+    else if (style === 'kettle') { dot(k, cx, cy, w * 0.4); line(k, cx, cy + w * 0.4, cx, y + h); line(k, cx, y, cx, cy - w * 0.4); }
     else if (style === 'coffeemaker') { k.rect(x, y, w, h, 0.02); line(k, x, y + 0.09, x + w, y + 0.09); dot(k, cx, y + h - 0.075, Math.min(0.06, w * 0.3)); }
     else if (style === 'wallclock') { k.rect(x, y, w, h); dot(k, cx, cy, Math.min(0.015, h / 3)); }
     else if (style === 'paperholder') { k.rect(x + 0.02, y + h - 0.115, w - 0.04, 0.1, 0.02); line(k, x + 0.012, y, x + 0.012, y + h - 0.06); }
