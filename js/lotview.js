@@ -57,6 +57,7 @@
     }
     const house = got.house.map((r) => `<path d="${path(r)}" fill="#f7f3ea" stroke="#111" stroke-width="2.5" ${line}/>`).join('')
       + got.garages.map((r) => `<path d="${path(r)}" fill="#c9b79c" stroke="#111" stroke-width="1" ${line}/>`).join('')
+      + got.porches.map((r) => `<path d="${path(r)}" fill="#d9b98c" stroke="#111" stroke-width="1" ${line}/>`).join('')
       + Lot.wells(floors, usual).map((w) => `<path d="${path(Lot.place(lot.house, w.pts))}" fill="${w.drawn ? '#d9d6cf' : '#fff'}" stroke="#111" stroke-width="${w.drawn ? 1.5 : 1}" ${w.drawn ? '' : 'stroke-dasharray="3 2"'} ${line}/>`
         + (w.steps || []).map((s) => `<path d="${path(Lot.place(lot.house, s))}" fill="none" stroke="#111" stroke-width="0.5" ${line}/>`).join('')).join('');
     if (got.house.length) {

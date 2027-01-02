@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Porches on the site plan
+
+- The site plan now draws porches and says how far they are from the street boundary, and from any other boundary they come nearer than your setback figure.
+- What a bylaw lets a porch project into a setback is not assumed: confirm it.
+- Roll back with the tag `live-2027-01-02-before-porch-site`.
+
 ## 2027-01-02 Dimensions to every window and door on the drawing set
 
 - The architectural sheet now carries a chain of dimensions along each outside wall, to both sides of every window and door, with the overall length outside it.

@@ -100,3 +100,14 @@ test('items left on the plan do not make a house', () => {
   const floors = [floor([thing('Toilet', 0, 0)], { id: 'g' })];
   assert.ok(Lot.measure(lot(), floors).findings.some((f) => /No rooms/.test(f.detail)));
 });
+
+test('a porch is set on the lot with the house, and its distance to the street is said', () => {
+  const floors = house();
+  const l = set(lot({ rules: { front: 6 } }), floors, 0.2);
+  floors[1] = { ...floors[1], elements: [...floors[1].elements, { id: 'po', type: 'furniture', style: 'porch', layer: 'a', c: { x: 3, y: 11.1 }, w: 4, h: 2, angle: 0 }] }; // a change to the plan makes a new list
+  const got = Lot.measure(l, floors, 0.2);
+  assert.equal(got.porches.length, 1);
+  near(got.clearances.front, 6, 0.02, 'the house is where it was');
+  const said = got.findings.find((f) => f.what === 'Porch');
+  assert.match(said.detail, /^4\.00 m from the front boundary; your setback figure is 6\.00 m/);
+});

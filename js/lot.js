@@ -10,6 +10,7 @@
   const G = need('./geometry.js', 'Geo');
   const M = need('./model.js', 'Model');
   const Fl = need('./floors.js', 'Floors');
+  const Porch = need('./porch.js', 'Porch');
   const Roof = need('./roof.js', 'Roof');
   const Grade = need('./grade.js', 'Grade');
   const Merge = need('./merge.js', 'Merge');
@@ -118,6 +119,8 @@
     const value = {
       outlines: joined(rings).map((r) => outward(r, wallOf(floors[ground], usual) / 2)),
       garages: garages.map((r) => outward(M.ring(r), wallOf(floors[ground], usual) / 2)),
+      // porches stand out from the house, and bylaws look at them: kept apart from the house itself
+      porches: ((floors[ground] || {}).elements || []).filter(Porch.is).map((e) => Porch.ring(e)),
     };
     if (key[0]) seen.set(key[0], { usual, key, value });
     return value;
@@ -238,6 +241,17 @@
       say(lot.rules.height === null ? 'info' : height > lot.rules.height + 0.005 ? 'over' : 'ok', 'Height',
         `${len(height)} from grade to ${floors.roof ? 'the top of the roof' : 'the highest ceiling, no roof chosen'}${lot.rules.height === null ? '' : `; your figure is ${len(lot.rules.height)}`}.`);
     }
+    const porches = print.porches.map((r) => place(lot.house, r));
+    for (const porch of porches) {
+      if (!within(porch, lot.pts)) { say('short', 'Porch', 'Part of the porch is outside the lot.'); continue; }
+      for (const side of Object.keys(clearances)) {
+        const got = Math.min(...sides.filter((e) => e.side === side).map((e) => gap(porch, e))), want = lot.rules[side];
+        // said for the street, and wherever a porch comes nearer than the figure given for the house
+        if (side === 'front' || (want !== null && got + 0.005 < want)) {
+          say('info', 'Porch', `${len(got)} from the ${side === 'flank' ? 'street side' : side} boundary${want === null ? '' : `; your setback figure is ${len(want)}`}. Bylaws often let an open porch reach into a setback by a set amount: confirm it.`);
+        }
+      }
+    }
     for (const item of lot.items.filter((e) => e.kind !== 'easement')) {
       const shape = rect(item);
       if (!within(shape, lot.pts)) say('short', nameOf(item), 'Partly outside the lot.');
@@ -259,7 +273,7 @@
     const graded = lot.grades.filter((g) => g.to !== null).map((g) => ({ ...g, out: house.length ? Math.min(...house.flatMap((r) => r.map((a, i) => G.projectOnSegment(g, a, r[(i + 1) % r.length]).distance))) : 0 }))
       .sort((a, b) => a.out - b.out);
     if (graded.length > 1 && graded[graded.length - 1].to > graded[0].to + 0.005) say('short', 'Grading', 'A proposed level far from the house is higher than one near it: water may run toward the house. Have the grading designed.');
-    return { findings, lotArea, houseArea, otherArea, coverage, height, clearances, house, garages: print.garages.map((r) => place(lot.house, r)) };
+    return { findings, lotArea, houseArea, otherArea, coverage, height, clearances, house, porches, garages: print.garages.map((r) => place(lot.house, r)) };
   }
 
   /* ---------- the sun ---------- */
