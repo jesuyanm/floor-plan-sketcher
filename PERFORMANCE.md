@@ -110,3 +110,11 @@ Floors other than the one being worked on are kept as last built (`Mesh3D.stack`
 floors and openings, not the whole house (a three-level house here: 161 ms to 69 ms, about 36 MB kept; a single-floor
 house keeps nothing). Anything that changes how `build()` draws from outside its arguments must call `forgetFloors()`.
 The floor being worked on and the upload to the graphics chip are still redone whole.
+
+## Seen in real use
+
+The owner's own reports, on their laptop with the published photo renderer. Observations, not controlled runs.
+
+| Date | What | Time |
+|---|---|---|
+| 2027-01-01 | Photo renders of Floorplan A | 53 to 90 s each; colour and lighting judged good, keep this balance |

@@ -233,15 +233,16 @@
         got.lists.forEach((values, i) => lists[i].append(values));
         b3.panes += got.panes;
         b3.handles += got.handles;
+        b3.plates += got.plates;
         if (got.shelves) b3.shelves = got.shelves;
         return;
       }
-      const from = lists.map((v) => v.length), panes = b3.panes, handles = b3.handles, shelves = b3.shelves, posts = (b3.posts || []).length;
+      const from = lists.map((v) => v.length), panes = b3.panes, handles = b3.handles, plates = b3.plates, shelves = b3.shelves, posts = (b3.posts || []).length;
       draw();
       if ((b3.posts || []).length !== posts) return; // it shares posts with its neighbours, so it is not its own
       const size = lists.reduce((n, v, i) => n + v.length - from[i], 0);
       if (held + size > PIECE_CAP) return;
-      drawnPieces.set(key, { turn, size, lists: lists.map((v, i) => v.data.slice(from[i], v.length)), panes: b3.panes - panes, handles: b3.handles - handles, shelves: b3.shelves === shelves ? null : b3.shelves });
+      drawnPieces.set(key, { turn, size, lists: lists.map((v, i) => v.data.slice(from[i], v.length)), panes: b3.panes - panes, handles: b3.handles - handles, plates: b3.plates - plates, shelves: b3.shelves === shelves ? null : b3.shelves });
       held += size;
     },
   };
@@ -554,7 +555,7 @@
       const c = rgb(colour), shade = 1 + mat;
       for (const i of [0, 1, 2, 0, 2, 3]) solid.push(points[i][0], points[i][1], points[i][2], uvs[i][0], uvs[i][1], z, c[0], c[1], c[2], shade);
     }
-    const api = { stain: '', pane: '', areas: null, paint: null, role: '', panes: 0, handles: 0, shelves: null, face: null, prism, shell, mesh, verts, beam, loft, leaf, card, stroke, solid, clear, lines, clearLines, trimLines };
+    const api = { stain: '', pane: '', areas: null, paint: null, role: '', panes: 0, handles: 0, plates: 0, shelves: null, face: null, prism, shell, mesh, verts, beam, loft, leaf, card, stroke, solid, clear, lines, clearLines, trimLines };
     /* Doors and drawers: note how much is drawn, draw the front, then swing or slide what was added. `h` is the
        hinge on the floor plan, `a` the way along the closed front and `n` the way out of it. */
     const all = [solid, clear, lines, clearLines, trimLines];
@@ -1437,6 +1438,8 @@
   }
   const BUILT_HIGH = ['bunk', 'highsleeper', 'widebunk', 'towerbunk'];
   const OWNTALL = ['kunit', 'wallcab', 'glasscab', 'kcorner', 'kpantry', 'pantry', 'ktower'];
+  const lampsLib = () => (typeof module !== 'undefined' && module.exports ? require('./lamps.js') : root.Lamps);
+  const HUNG = ['ceilinglight', 'pendant', 'chandelier', 'track', 'tube', 'panellight', 'ceilingfan', 'brasspendant', 'fmcage'];
   /* Stretch what was added since `from`, from its own foot, until its top is at `target`. */
   function stretchTo(lists, from, target) {
     const { foot, top } = extent(lists, from);
@@ -1448,6 +1451,13 @@
   /* One piece, at the height it was given. Many shapes are drawn to a fixed height, so one that takes no notice of a
      typed height (or of "up to the ceiling") is stretched to it. A shape that does answer to it is left as drawn. */
   function sized(b3, el, ceiling) {
+    const lists = listsOf(b3), from = lists.map((v) => v.length), plates = b3.plates;
+    fitHeight(b3, el, ceiling);
+    // a fitting hung from the ceiling never passes through it: drawn taller than the drop it has, it is drawn up
+    // into that drop, its foot staying where it was hung
+    if (el.lift > 0 && el.lift < ceiling && (b3.plates > plates || HUNG.includes(el.style)) && extent(lists, from).top > ceiling + 0.004) stretchTo(lists, from, ceiling);
+  }
+  function fitHeight(b3, el, ceiling) {
     const lists = listsOf(b3), from = lists.map((v) => v.length);
     const outer = [b3.areas, b3.paint, b3.role];
     [b3.areas, b3.paint, b3.role] = [b3.collect || (el.parts ? [] : null), el.parts || null, ''];
@@ -1478,6 +1488,8 @@
   function thing(b3, el, tall) {
     const style = el.style || '', w = el.w, h = el.h;
     if (!(w > 0 && h > 0) || FLAT.includes(style)) return;
+    const Lamps = lampsLib(), platesBefore = Lamps.count(); // loaded after this file in the page
+    Lamps.setCanopy(el);
     b3.stain = stainOf(el);
     const drawn = R.own(el);
     if (drawn) { thing(b3, { ...el, type: 'furniture', style: drawn }, tall); return; }
@@ -1527,7 +1539,6 @@
       if (!model) return box(-w / 2, -h / 2, w, h, 0, high(0.5), C.grey);
       const sx = w / model.dims.w, sz = h / model.dims.d, sy = el.tall > 0 ? el.tall / model.dims.h : Math.sqrt(sx * sz);
       if (base > 0 && /pendant|chandelier/i.test(el.item || '')) { // fixed to the ceiling by a plate at each cord, not hanging from nothing
-        const Lamps = typeof module !== 'undefined' && module.exports ? require('./lamps.js') : root.Lamps;
         const top = model.dims.h * sy, ends = [], slack = /set of/i.test(el.item) ? 0.3 : 0.02; // cords of a set need not be one length
         const verts = b3.verts(model); // looked at only, to find where its cords end
         for (let i = 0; i < verts.length; i += 3) {
@@ -1555,6 +1566,7 @@
           const world = (x, y, z) => [cx + x, base + z, cy + y];
           Lamps.cover({ b3, world, normal: (x, y, z) => [x, z, y] }, ceiling, /black/i.test(el.item) ? '#2b2a29' : '#c2a46a', Math.max(0.075, ...g.map((e) => Math.hypot(e.x - cx, e.y - cy) + 0.05)));
         }
+        b3.plates += Lamps.count() - platesBefore;
         // lifting only the top of the cord or rod draws it out to reach, and the fitting stays at the height it was hung
         return b3.mesh(model, (x, y, z) => { const q = at(x * sx, z * sz); return [q.x, base + y * sy, q.y]; }, (x, up, y) => {
           const e = own.find((o) => up - base > o.hi - (/cones/i.test(el.item) ? 0.17 : 0.06) && Math.hypot(o.x - x, o.y - y) < 0.16);
@@ -1571,6 +1583,7 @@
       D.setOpening(b3, Number.isFinite(el.open) ? M.doorOpen(el) / 100 : 0); // untouched pieces draw as they were made
       const k = { style: kind, el, w, h, box, round, C: stain ? { ...C, wood: stain } : C, high, top: usual, at, b3, base, tall, group };
       const drawn = R.detail(k) || F.detail(k) || D.detail(k), has = D.used();
+      b3.plates += Lamps.count() - platesBefore;
       if (has.handles) b3.handles++;
       if (has.shelves) b3.shelves = has.shelves;
       if (drawn) {
@@ -2649,7 +2662,7 @@
       spots.forEach((p, i) => { if (Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.hypot(spots[best][0] - from[0], spots[best][1] - from[1])) best = i; });
       route.push(spots.splice(best, 1)[0]);
     }
-    return { panes: b3.panes, handles: b3.handles, shelves: b3.shelves, walk: Walk.make(elements, usual), spots: route, solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed(),
+    return { panes: b3.panes, handles: b3.handles, plates: b3.plates, shelves: b3.shelves, walk: Walk.make(elements, usual), spots: route, solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed(),
       clearLines: b3.clearLines.packed(), trimLines: b3.trimLines.packed(), ceiling: up.solid.packed(), ceilingLines: up.lines.packed(), ceilingAt: height, min, max };
   }
 
