@@ -6515,7 +6515,21 @@
   const LEVELS = { code: ['Possible code issue (not verified)', '#c0392b', '!'], block: ['Gets in the way', '#e8741c', '!'],
     info: ['Missing information', '#6b5b95', '?'], tip: ['Comfort tips, not code', '#3b7ab8', 'i'] };
   const shownWarnings = () => (state.show.tips === false ? clearances().filter((w) => w.level !== 'tip') : clearances());
-  const warningAt = (p) => (state.show.warnings === false || drafting ? null : shownWarnings().find((w) => G.dist(p, toScreen(w.at)) < 16));
+  const warningAt = (p) => (state.show.warnings === false || drafting ? null : shownWarnings().find((w) => G.dist(p, toScreen(markAt(w))) < 16));
+  /* Where a mark is drawn: a mark about a whole room would cover its name and area, so it sits just above them. */
+  let spotsFor = null, nameSpots = [];
+  function markAt(w) {
+    if (spotsFor !== state.elements) {
+      spotsFor = state.elements;
+      nameSpots = spotsFor.filter((e) => e.type === 'room').map((e) => R.nameSpot(e, spotsFor));
+    }
+    const s = toScreen(w.at);
+    for (const spot of nameSpots) {
+      const c = toScreen(spot);
+      if (Math.abs(s.x - c.x) < 55 && s.y - c.y > -19 && s.y - c.y < 32) return { x: w.at.x, y: w.at.y + (c.y - 24 - s.y) / view.scale };
+    }
+    return w.at;
+  }
 
   function drawWarnings(px) {
     ctx.save();
@@ -6524,7 +6538,8 @@
     ctx.font = `700 ${13 * px}px system-ui, sans-serif`;
     // the gravest are drawn last, so they sit on top
     const rank = Object.keys(LEVELS);
-    for (const { at, level } of [...shownWarnings()].sort((p, q) => rank.indexOf(q.level) - rank.indexOf(p.level))) {
+    for (const w of [...shownWarnings()].sort((p, q) => rank.indexOf(q.level) - rank.indexOf(p.level))) {
+      const at = markAt(w), { level } = w;
       const [, colour, mark] = LEVELS[level];
       ctx.beginPath();
       ctx.arc(at.x, at.y, 9 * px, 0, Math.PI * 2);

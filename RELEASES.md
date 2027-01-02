@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Warning marks no longer cover room names (rollback: live-2027-01-02-before-marks)
+- A mark about a whole room now sits just above its name and area, which also uncovers a light in the middle of it.
+
 ## A basement's own entrance gets its outside light (rollback: live-2027-01-02-before-basemententry)
 - A basement door that comes out past the floor above is now checked for an exterior light (NBC 2023 Alberta Edition
   9.34.2.1), and the Design Assistant suggests the light, its switch and an outdoor outlet.
