@@ -8,6 +8,7 @@
   const G = need('./geometry.js', 'Geo');
   const S = need('./spatial.js', 'Spatial');
   const Lighting = need('./lighting.js', 'Lighting');
+  const Placement = need('./placement.js', 'Placement');
 
   const SWITCH = /^(switch|switch3|dimmer)$/;
   // a group is a layer of light, and in an open room the area it is in: "task-kitchen"
@@ -101,23 +102,29 @@
   function spot(way, room, rooms, items, usual, taken, elements) {
     const ways = S.doorways(room, rooms, elements, usual);
     const baths = items.filter((e) => e.type === 'bath' || e.type === 'shower');
-    let fallback = null;
+    let fallback = null; // on the trim or near a corner: only when nowhere better will do
     for (const jamb of way.jambs) {
-      for (let along = 0.18; along <= 0.7; along += 0.13) {
+      // the usual places first; last, a narrow strip right beside the frame, as between a door and a window
+      for (const along of [0.18, 0.31, 0.44, 0.57, 0.7, 0.83, 0.96, 0.08, 0.1, 0.12]) {
         const p = G.add(G.add(jamb.p, G.mul(jamb.out, along)), G.mul(way.n, usual / 2)), c = G.add(p, G.mul(way.n, 0.1));
         if (S.roomOf(c, rooms) !== room || taken.some((t) => G.dist(t, c) < 0.11) || hidden(c, ways, usual)) continue;
-        if (baths.every((b) => S.away(c, b) >= 1)) return { p, n: way.n };
+        if (!baths.every((b) => S.away(c, b) >= 1)) continue;
+        const wrong = troubles(p, way.n, rooms, elements, usual);
+        if (!wrong.length) return { p, n: way.n };
+        if (!fallback && wrong.every((w) => w.kind === 'trim' || w.kind === 'corner')) fallback = { p, n: way.n };
       }
     }
-    if (!baths.length) return null;
+    if (fallback || !baths.length) return fallback;
     // no dry place inside: just outside the door
     const out = G.mul(way.n, -1);
     for (const jamb of way.jambs) {
       const p = G.add(G.add(jamb.p, G.mul(jamb.out, 0.2)), G.mul(out, usual / 2)), c = G.add(p, G.mul(out, 0.1)), other = S.roomOf(c, rooms);
-      if (other && !taken.some((t) => G.dist(t, c) < 0.11) && !hidden(c, S.doorways(other, rooms, elements, usual), usual)) return { p, n: out, outside: true };
+      if (other && !taken.some((t) => G.dist(t, c) < 0.11) && !hidden(c, S.doorways(other, rooms, elements, usual), usual) && !troubles(p, out, rooms, elements, usual).some((w) => w.grade === 'conflict')) return { p, n: out, outside: true };
     }
     return fallback;
   }
+
+  const troubles = (p, n, rooms, elements, usual) => Placement.at(p, n, { kind: 'switch', lift: 1.2, elements, rooms, usual });
 
   /* `ctx`: { room, rooms, elements, usual, use, tier, items, planned, runs, ways } → { add, why, notes } */
   function layout(ctx) {
@@ -154,7 +161,7 @@
     }
     const dry = (c) => items.every((b) => (b.type !== 'bath' && b.type !== 'shower') || S.away(c, b) >= 1);
     if (!places.length) { // no doorway will do: the first dry stretch of wall
-      const p = runs.flatMap((r) => r.pts.slice(4)).find((q) => dry(G.add(q, G.mul(q.n, 0.1))) && !hidden(G.add(q, G.mul(q.n, 0.1)), ways, usual) && !taken.some((t) => G.dist(t, q) < 0.2));
+      const p = runs.flatMap((r) => r.pts.slice(4)).find((q) => dry(G.add(q, G.mul(q.n, 0.1))) && !troubles(q, q.n, rooms, elements, usual).length && !hidden(G.add(q, G.mul(q.n, 0.1)), ways, usual) && !taken.some((t) => G.dist(t, q) < 0.2));
       if (p) { places.push({ p, n: p.n, way: null }); notes.push('No doorway here has a good place for a switch, so check it is where you would reach for it.'); }
     }
     if (!places.length) { notes.push('No wall was found for a switch. Place one by hand.'); return { add, why, notes }; }
@@ -182,7 +189,8 @@
         // the next free place along: never on another switch, behind a door, by a bath or past the end of its wall
         const free = [0, 1, 2, 3, 4, 5, -1, -2, -3].map((i) => G.add(place.p, G.mul(step, i * 0.12))).find((q) => {
           const c = G.add(q, G.mul(place.n, 0.1));
-          return S.roomOf(c, rooms) === home && !taken.some((t) => G.dist(t, c) < 0.11) && !hidden(c, seen, usual) && (place.outside || dry(c));
+          return S.roomOf(c, rooms) === home && !taken.some((t) => G.dist(t, c) < 0.11) && !hidden(c, seen, usual) && (place.outside || dry(c))
+            && !troubles(q, place.n, rooms, elements, usual).some((w) => w.grade === 'conflict');
         });
         if (!free) { notes.push('Not every switch found a clear place by the door. Place the rest by hand.'); return; }
         const p = free;
@@ -219,14 +227,15 @@
     for (const e of elements) {
       if (!e.c || !SWITCH.test(e.style || '') || S.roomOf(e.c, rooms) !== room || out.some((m) => m.el === e) || !ways.length) continue;
       const n = { x: -Math.sin(e.angle || 0), y: Math.cos(e.angle || 0) }, lift = e.lift > 0 ? e.lift : 1.2;
+      const wrong = Placement.of(e, { elements, rooms, usual }).find((w) => w.grade === 'conflict' || w.kind === 'curtain');
       const shut = !Fit.wallSpot(G.sub(e.c, G.mul(n, (e.h || 0.1) / 2)), n, { elements: elements.filter((x) => x !== e), low: lift - 0.05, high: lift + 0.05 }).ok;
       const far = ways.every((w) => w.jambs.every((j) => G.dist(j.p, e.c) > 1.5)) && !meant(e);
-      if (!shut && !far) continue;
+      if (!shut && !far && !wrong) continue;
       const way = ways.slice().sort((a, b) => (b.door.type === 'door') - (a.door.type === 'door') || G.dist(a.mid, e.c) - G.dist(b.mid, e.c))[0];
       const at = spot(way, room, rooms, items, usual, [], elements);
       if (!at) continue;
       const d = S.onWall('Switch', at.p, at.n);
-      out.push({ el: e, to: { c: d.c, angle: d.angle }, why: shut ? 'it is shut behind a tall piece' : 'it is not by any way into the room' });
+      out.push({ el: e, to: { c: d.c, angle: d.angle }, why: wrong ? wrong.text.replace(/^this switch /, 'it ').replace(/\.$/, '') : shut ? 'it is shut behind a tall piece' : 'it is not by any way into the room' });
     }
     return out;
   }

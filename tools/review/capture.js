@@ -9,6 +9,7 @@ const fs = require('fs'), path = require('path'), http = require('http'), os = r
 const { execFileSync, spawnSync } = require('child_process');
 const { build, SOURCE, playwright } = require('./build.js');
 const { SITES } = require('../../tests/scenes/sites.js');
+const SWITCHING = require('../../tests/scenes/switching.js');
 
 const HERE = path.resolve(__dirname, '../..');
 const { chromium, webkit, devices } = playwright();
@@ -68,7 +69,7 @@ const SCREENS = {
   phone: [webkit, { viewport: { width: 390, height: 760 }, hasTouch: true }],
 };
 const problems = [];
-async function shoot(url, data, screen, file, steps = async () => {}) {
+async function shoot(url, data, screen, file, steps = async () => {}, early = null) {
   const [engine, options] = SCREENS[screen];
   const browser = await engine.launch(engine === chromium ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {});
   try {
@@ -76,6 +77,7 @@ async function shoot(url, data, screen, file, steps = async () => {}) {
     page.on('pageerror', (e) => problems.push(`${path.basename(file)}: ${e.message}`));
     await context.route(/workers\.dev/, (route) => route.abort()); // never the real accounts
     await page.addInitScript((d) => { if (!sessionStorage.s) { localStorage.clear(); localStorage.setItem('floorplan.reset', '2026-12-02'); localStorage.setItem('floorplan.v1', d); sessionStorage.s = 1; } }, JSON.stringify(data));
+    if (early) await page.addInitScript(early);
     await page.goto(url);
     await page.waitForTimeout(1500);
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
@@ -191,6 +193,42 @@ async function properties(now) {
   section('properties', { title: 'Property types', order: 31, intro: 'Made-up houses on made-up lots.', entries });
 }
 
+/* Switches in awkward rooms: what is suggested, what is flagged, and what a switch works. */
+// where a place on the plan is on the screen, from the transform the app last drew with
+const watchBoard = () => { const was = CanvasRenderingContext2D.prototype.setTransform; CanvasRenderingContext2D.prototype.setTransform = function (...a) { if (this.canvas.id === 'board' && a.length === 6 && a[0] > 20) window.__t = a; return was.apply(this, a); }; };
+const tapPlan = async (page, x, y) => {
+  const at = await page.evaluate(([px, py]) => { const [a, , , d, e, f] = window.__t, box = document.getElementById('board').getBoundingClientRect(), ratio = document.getElementById('board').width / box.width; return { x: box.left + (a * px + e) / ratio, y: box.top + (d * py + f) / ratio }; }, [x, y]);
+  await page.mouse.click(at.x, at.y);
+  await page.waitForTimeout(700);
+};
+const chosenSwitch = async (page) => { await page.keyboard.press('v'); await page.waitForTimeout(800); await tapPlan(page, 0.09, 2.4); await page.waitForTimeout(1500); };
+const joining = async (page) => { await chosenSwitch(page); await page.click('#sel-link'); await tapPlan(page, 1.1, 2.2); };
+const warnings = async (page) => { await page.evaluate(() => document.querySelector('#opt-warnings').click()); await page.waitForTimeout(900); };
+async function electrical(now) {
+  const dir = dirOf('electrical'), entries = [];
+  const before = version('live-2027-01-02-before-placement');
+  await shoot(await before.url, SWITCHING.tight(), 'desktop', path.join(dir, 'suggest-before.jpg'), assistant);
+  await shoot(now, SWITCHING.tight(), 'desktop', path.join(dir, 'suggest-after.jpg'), assistant);
+  await shoot(await before.url, SWITCHING.wrong(), 'desktop', path.join(dir, 'flag-before.jpg'), warnings);
+  await shoot(now, SWITCHING.wrong(), 'desktop', path.join(dir, 'flag-after.jpg'), warnings);
+  fs.rmSync(before.dir, { recursive: true, force: true });
+  await shoot(now, SWITCHING.fine(), 'desktop', path.join(dir, 'links.jpg'), chosenSwitch, watchBoard);
+  await shoot(now, SWITCHING.fine(), 'ipad', path.join(dir, 'joining.jpg'), joining, watchBoard);
+  entries.push(
+    { title: 'Switches are no longer suggested where they cannot go', status: 'working', note: 'A wardrobe stands beside the bedroom door and a window beside the front door. The same two rooms, before and after.',
+      images: [{ file: 'suggest-before.jpg', label: 'Before' }, { file: 'suggest-after.jpg', label: 'After' }] },
+    { title: 'A switch moved or covered later is flagged', status: 'working', note: 'One switch behind the wardrobe and one in the window. These are physical conflicts, not code rules.',
+      images: [{ file: 'flag-before.jpg', label: 'Before' }, { file: 'flag-after.jpg', label: 'After' }] },
+    { title: 'Select a switch to see what it works', status: 'working', note: 'Choose lights, then tap fittings to join or unjoin them.',
+      images: [{ file: 'links.jpg', label: 'Selected' }, { file: 'joining.jpg', label: 'iPad size (WebKit, not a real iPad), choosing lights' }] },
+    { title: 'What is verified, and what is not', status: 'limitation', list: [
+      'Verified against the National Building Code, 2023 Alberta Edition: a wall switch for lights in the named rooms (9.34.2.2), an exterior light at each entrance switched from inside (9.34.2.1), three-way switches at the head and foot of stairs of four or more risers (9.34.2.3), garage lighting (9.34.2.6).',
+      'Not verified: every receptacle spacing and protection rule, and switch distances from baths. The Canadian Electrical Code text has not been read.',
+      'Design practice, not code: the side of the door, mounting height, clear of trim, doors, curtains and corners.',
+      'Not yet checked: wiring, circuits, panel load, or anything on a wall drawn only as a surface finish.'] });
+  section('electrical', { title: 'Switches and placement', order: 32, intro: 'Made-up rooms built to be awkward.', entries });
+}
+
 async function screens(now) {
   const dir = dirOf('interface'), data = plan(), entries = [];
   const views = [['editor', 'Drawing the plan', async () => {}], ['library', 'Library', library], ['three', '3D view', inThree], ['assistant', 'Design Assistant', assistant]];
@@ -231,10 +269,11 @@ function status() {
   if (!only) status(); // first, so that the pictures being taken do not slow its timings
   const now = await serve(HERE);
   if (!only) { await site(now); await screens(now); }
-  await properties(now);
+  if (!only || only === 'properties') await properties(now);
+  if (!only || only === 'electrical') await electrical(now);
   servers.forEach((s) => s.close());
   // the dated copy holds only what this milestone changed
-  const built = await build(process.argv[2], (all) => all.filter((s) => s.id === 'properties'));
+  const built = await build(process.argv[2], (all) => all.filter((s) => s.id === (only || 'electrical')));
   console.log(`${built.master}: ${built.sections} sections`);
   if (problems.length) console.log(`Look into these:\n${problems.join('\n')}`);
 })().catch((error) => { console.error(error); process.exit(1); });

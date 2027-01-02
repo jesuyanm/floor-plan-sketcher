@@ -6,7 +6,7 @@
   const SYSTEMS = ['lighting', 'controls', 'outlets', 'alarms', 'space', 'services', 'network'];
   const SHORT = { lighting: 'Lighting', controls: 'Switches', outlets: 'Outlets', alarms: 'Alarms', code: 'Other checks', space: 'Space', services: 'Plumbing and mechanical', network: 'Network and low voltage' };
   // the worst first
-  const ORDER = ['violation', 'possible', 'missing', 'professional', 'recommendation', 'meets', 'passed', 'not-applicable', 'not-assessed'];
+  const ORDER = ['violation', 'conflict', 'possible', 'missing', 'professional', 'recommendation', 'meets', 'passed', 'not-applicable', 'not-assessed'];
   const QUIET = ['meets', 'passed', 'not-applicable', 'not-assessed'];
 
   const VIEWS = { elevations: 'Exterior elevations (four sides)', sections: 'Building sections (two cuts)', interiors: 'Interior wall elevations (every room, many pages)' };
@@ -173,7 +173,7 @@
 
     function overview() {
       const out = [], d = found.design;
-      const problems = found.findings.filter((f) => ['violation', 'possible'].includes(f.result) && f.module !== 'space');
+      const problems = found.findings.filter((f) => ['violation', 'conflict', 'possible'].includes(f.result) && f.module !== 'space');
       out.push(el('h3', { textContent: problems.length ? `${plural(problems.length, 'thing')} to sort out first` : 'No likely code problem found in what is checked' }));
       // alike problems are said once, with where
       const groups = new Map();

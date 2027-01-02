@@ -7,6 +7,14 @@ Newest first. The rollback tag is the version that was live before.
   chosen from the material library, unless a photo had been taken first. A test now loads the app in the same stages.
 - Photos now light the counter under drawn-to-fit wall cabinets too, as they already did under the other wall
   cabinets.
+## Switches: placed where they can be reached, and shown with their lights (rollback: live-2027-01-02-before-placement)
+- Suggested switches avoid windows, the swing of doors, trim and furniture standing in front of the wall.
+- A switch or other fitting later covered by a piece, a window or a door is marked on the plan. These are physical
+  clashes, not code rules.
+- Select a switch to see dashed lines to what it works. **Choose lights**, then tap fittings to join or unjoin them.
+- Stairs of four or more risers are checked for a switch at the head and the foot (NBC 2023 Alberta Edition 9.34.2.3).
+  Receptacle spacing and bathroom distances from the electrical code are still unverified.
+- Try: select a switch beside a door and choose **Choose lights**.
 
 ## Save your own arrangements (rollback: live-2027-01-02-before-mysets)
 - Select cabinets or furniture, open **Line up, group and save**, choose **Save as my own set**. It is listed in the

@@ -225,7 +225,7 @@
     if (design.jurisdiction === 'other') for (const p of got) for (const o of p.ops) if (o.need && o.need.level === 'required') o.need = { ...o.need, level: 'likely' };
     return got.map((p) => {
       const words = WORDS[p.module];
-      const faults = findings.filter((f) => f.module === p.module && f.floor === p.floor && f.room === p.room && (f.result === 'possible' || f.result === 'violation'));
+      const faults = findings.filter((f) => f.module === p.module && f.floor === p.floor && f.room === p.room && ['violation', 'conflict', 'possible'].includes(f.result));
       const moving = p.ops.every((o) => o.op === 'move');
       // a fault found by a verified rule carries its article; anything else coded stays provisional
       const proven = moving || p.convenience ? null : faults.find((f) => f.result === 'violation'), rule = proven && Rules.get(proven.rule);
@@ -381,8 +381,8 @@
 
   const lockedBy = (floors, p) => p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked);
   // what a change must not bring about; comfort ideas do not stop it
-  const FAULTS = ['violation', 'possible', 'recommendation', 'professional'];
-  const COMFORT = ['light-none', 'light-low', 'switch-none'];
+  const FAULTS = ['violation', 'conflict', 'possible', 'recommendation', 'professional'];
+  const COMFORT = ['light-none', 'light-low', 'switch-none', 'device-access'];
 
   /* Lights and switches can be accepted in either order. A light added after its switch joins it: a switch the
      assistant placed, in the same room and for the same layer of light, when no switch names the light yet. */
@@ -437,7 +437,7 @@
     // outlets are planned after furniture, so their unverified spacing does not hold a rearrangement back
     const later = chosen.every((p) => p.module === 'space') ? ['outlet-wall', 'outlet-hall', 'outlet-counter'] : [];
     // a room or door with no light is only checked once the floor has one: adding pieces cannot cause it
-    const onlyAdds = ops.every((o) => o.op === 'add'), ABSENT = ['light-required', 'light-garage', 'light-entrance', 'switch-idle', 'switch-cover']; // or its light or switch is still to come
+    const onlyAdds = ops.every((o) => o.op === 'add'), ABSENT = ['stair-switches', 'light-required', 'light-garage', 'light-entrance', 'switch-idle', 'switch-cover']; // or its light or switch is still to come
     const added = Rules.evaluate(next, design, evaluate).filter((f) => FAULTS.includes(f.result) && !COMFORT.includes(f.rule) && !(onlyAdds && ABSENT.includes(f.rule)) && !later.includes(f.rule) && !(before.get(sign(f)) > 0 && before.set(sign(f), before.get(sign(f)) - 1)));
     if (added.length && !(allowNew && !bulk)) return no('This would cause a new problem.', { added });
     return { ok: true, floors: stamp(floors, next, chosen, design), applied: chosen.map((p) => p.key), skipped, added };
@@ -472,7 +472,7 @@
 
   /* The plan as it is beside each design level carried out in full, measured the same way. */
   function compare(floors, design, opts = {}) {
-    const faultsIn = (found) => found.filter((f) => ['violation', 'possible'].includes(f.result) && f.module !== 'space').length;
+    const faultsIn = (found) => found.filter((f) => ['violation', 'conflict', 'possible'].includes(f.result) && f.module !== 'space').length;
     const out = [{ id: 'now', name: 'Your plan now', ...Design.measure(floors, opts.usual, opts.prefs), faults: faultsIn(Rules.evaluate(floors, design, opts)), added: 0 }];
     for (const [id, name] of Object.entries(PROFILES)) {
       const d = { ...design, profile: id, rejected: [] };

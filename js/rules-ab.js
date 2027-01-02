@@ -73,6 +73,7 @@
     air('fan-bath', '9.32.3.7', 'Bathroom exhaust', 'An exhaust fan drawn in the room.', { has: rooms('bathroom'), exceptions: 'Not needed where the main fan draws from the bathroom.' }),
     air('fan-kitchen', '9.32.3.7', 'Kitchen exhaust', 'A range hood or exhaust fan in the kitchen.', { has: rooms('kitchen'), exceptions: 'Not needed where the main fan draws from the kitchen.' }),
     light('light-required', '9.34.2.2', 'Lights in the rooms that need one', 'A light fitting in the room and a switch in it or by its door.', { has: anyRoom, exceptions: 'A switched outlet may serve a bedroom or living room.' }),
+    verified('controls')('stair-switches', '9.34.2.3', 'Stairs are switched from the head and the foot', 'A three-way switch within 3 m of each end of a stair of four or more risers. The distance is our measure: the article says at the head and foot.', { has: stairsHere, exceptions: 'A basement with no finished space, outside door or built-in garage, serving one dwelling, may have one switch at the head.', caveat: 'Which light the switches work is not checked by this rule.' }),
     light('light-garage', '9.34.2.6', 'Garage light', 'A light and switch in the garage.', { has: rooms('garage') }),
     light('light-entrance', '9.34.2.1', 'Light at each entrance', 'A light outside each outside door on the ground floor.', { has: doors }),
     alarm('smoke-storey', '9.10.19.3', 'A smoke alarm on each storey', 'Counts alarms on the floor.', { has: anyRoom }),
@@ -105,18 +106,18 @@
     electrical('panel-height', 'Breaker height', 'No breaker above 1.7 m.', { has: any(is(/^panel$/)) }),
     electrical('panel-clearance', 'Clear floor at the panel', '1 m in front.', { has: any(is(/^panel$/)) }),
     switching('switch-bath', 'Switches near a bath or shower', '500 mm at least; GFCI within 1 m.', { has: any(is(/^(switch|switch3|dimmer)$/)) }),
-    switching('switch-stair', 'Stair lighting switches', 'Looks for a three-way switch.', { has: stairs, partial: 'Only looks for a three-way switch somewhere on the floor, not one at each end of each flight.' }),
 
     tidy('outlets')('duplicate-device', 'No device drawn twice', 'Two devices of one kind within 5 cm.', { has: any(is(/^(outlet|outlet2|gfci|outlet240|switch|switch3|dimmer|smoke|codetector|datajack|tvjack)$/)) }),
     tidy('lighting')('light-none', 'Every room has a light', 'A light fitting inside the room.', { has: (floor) => floor.rooms.length > 0 }),
     tidy('lighting')('light-low', 'Light levels suit what the room is for', 'Estimated average light on a surface 0.8 m up, against a usual design level.', { has: (floor) => floor.rooms.length > 0 }),
     tidy('alarms')('alarm-place', 'Alarms are where they can work', 'Clear of tall pieces, ceiling fans and the stove. Follow the maker’s instructions for the exact distances.', { has: any(is(/^(smoke|codetector)$/)) }),
     tidy('outlets')('outlet-place', 'Outlets can be reached', 'Not shut behind a wardrobe, pantry or other tall piece.', { has: any(is(/^(outlet|outlet2|gfci)$/)) }),
+    tidy('controls')('device-conflict', 'Switches, outlets and jacks are on clear wall', 'Not in a window or doorway, off a wall, or shut behind a tall piece.', { has: any(is(/^(switch|switch3|dimmer|outlet|outlet2|gfci|outlet240|datajack|tvjack)$/)) }),
+    tidy('controls')('device-access', 'Switches can be reached comfortably', 'Not behind an open door or a curtain, on door or window trim, or tight in a corner.', { has: any(is(/^(switch|switch3|dimmer)$/)) }),
     tidy('controls')('switch-none', 'Lit rooms have a switch', 'A switch inside a room that has lights and a doorway.', { has: (floor) => floor.rooms.length > 0 }),
     tidy('controls')('switch-cover', 'Every fixed light has a switch', 'Each fixed light is linked to a switch that names it, or to one for its layer of light in its room.', { has: (floor) => floor.rooms.length > 0 }),
     tidy('controls')('switch-idle', 'Every switch works a light', 'A switch with no light linked to it.', { has: any(is(/^(switch|switch3|dimmer)$/)) }),
     tidy('controls')('switch-reach', 'Switches are within easy reach', 'Between 0.9 and 1.4 m up, a usual comfortable height.', { has: any(is(/^(switch|switch3|dimmer)$/)) }),
-    tidy('controls')('switch-landing', 'Stairs are switched from both ends', 'A three-way switch within 3 m of the stair on each floor it serves.', { has: stairs }),
   ];
 
   /* What the assistant does not look at yet, said rather than left out. */

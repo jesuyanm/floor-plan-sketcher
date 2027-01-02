@@ -6,6 +6,7 @@
   const S = need('./spatial.js', 'Spatial');
   const Electric = need('./electric.js', 'Electric');
   const Fit = need('./fit.js', 'Fit');
+  const Placement = need('./placement.js', 'Placement');
 
   const ISLAND = /^(kisland|shakerisland|island|turnisland)$/;
   const RANGE = /^(range|krange|stove)$/, DRYER = /^(dryer|washstack|washtower|washpair|washpedestal|washcentre|dryertop)$/;
@@ -57,6 +58,8 @@
       const wetted = wet.some((w) => S.away(G.add(p, G.mul(n, 0.11)), w) <= 1.55);
       const d = S.onWall(wetted && name !== '240V outlet' ? (lift > 0.9 ? 'GFCI outlet' : 'GFCI outlet') : name, p, n, { lift });
       if (baths.some((b) => S.away(d.c, b) < 0.5)) return null;
+      // nor in a window or a doorway
+      if (Placement.at(p, n, { kind: 'outlet', lift, elements, usual }).some((w) => w.kind === 'window' || w.kind === 'doorway')) return null;
       // nor shut behind a wardrobe or pantry. One serving the appliance that stands there may sit behind its
       // surround, but never behind a vehicle
       if (shutBehind(p, n, lift, elements).some((b) => !behind || VEHICLE.test(s(b.el)))) return null;
