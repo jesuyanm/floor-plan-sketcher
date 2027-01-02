@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## More of our own pieces: tables, towel rails, wall taps, computers (rollback: live-2027-01-02-before-ownmore)
+- Seventeen more pieces are now drawn by the app, not downloaded: side and coffee tables, a pouf, glass dome, magazine rack, soap pump, towel rails, wall taps, laundry basket, laptop and desktop computer.
+- They are crisp in photos and take any colour. Pieces already on a plan stay as they were.
+
 ## 2027-01-02 Roofing, siding and drywall on the materials list
 
 - Materials and items now lists drywall for walls and ceilings, and for the outside of the whole house: roofing (when a roof is chosen), siding or cladding with gables, gutter along the eaves and the length of foundation.
