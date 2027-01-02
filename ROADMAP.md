@@ -7,7 +7,7 @@ labelled as such; drawings are planning drawings until a professional verifies t
 
 Two sessions work on this app. To avoid overwriting each other, each edits only its own track here:
 the planning and Design Assistant track (on `main`) is everything down to "Needs a decision"; the rendering and
-asset track (on `render-lab`, not published) is the last section.
+asset track (on `render-lab`, published to `main` as its milestones are ready) is the last section.
 
 ## Visual review
 
@@ -74,15 +74,27 @@ only after discussing it with the owner.
 Runs alongside everything below. Each round: walk a whole journey from an empty canvas on desktop, iPad and phone,
 write down where it stuck or looked inconsistent, fix the worst first and check saved projects still open.
 
-## Next, in order
+## Next, in order (planning track backlog, reconciled 2027-01-02)
 
-0. Roofs: angled walls, shed roofs, a chosen direction for gables, roof colour and material, per-wing choices.
+Standing authority from the owner (2027-01-02): work down this list and publish each stable milestone without waiting
+to be asked. Faults found in daily use go above new features. The rendering track keeps its own list below.
 
-1. Code: read the STANDATA bulletins (the listing site was failing on 2026-12-31), then the plumbing code once readable.
-2. Drawings: room-by-room dimensions and fixture schedules; choose where sections are cut.
-3. Performance: reuse unchanged floors, load the assistant and 3D on first use, measure edit latency.
-4. Lighting: line rows up with windows and counters; symmetry about islands and tables in open rooms.
-5. Mechanical: compare arrangements side by side; routes between floors.
+1. **Journey audit** (PRODUCT.md 3): empty canvas to export on desktop, iPad and phone; fix what stalls or misleads.
+2. **Electrical, finishing the owner's brief:** dimmers and lighting groups shown and chosen on the plan; reach and
+   mounting heights, including an accessible option; a switch for rooms with almost no bare wall; a record of rule,
+   edition, scope and status for each electrical finding; receptacle and network placement in the awkward test plans.
+3. **Terrain phase 3:** driveways and ramps with a stated fall that meet the garage floor; exterior stairs between two
+   levels; porches and balconies at floor level. Then neighbours, streets, sidewalks and alleys on the same ground.
+4. **Roofs:** angled walls, shed roofs, chosen gable direction, colour and material, per-wing choices.
+5. **Drawings:** room-by-room dimensions, fixture schedules, a chosen place for each section cut; DXF out.
+6. **Quantity takeoff** from the model (areas, lengths, counts, each marked measured or allowance), then estimating
+   with price books the owner enters. No invented prices.
+7. **Code:** STANDATA bulletins and the plumbing code once readable; electrical code once the owner can give access.
+8. **Lighting layout:** rows lined up with windows and counters; symmetry about islands and tables in open rooms.
+9. **Mechanical:** arrangements side by side; routes between floors.
+10. **Continuation and workspaces:** as listed above under the 2026-12-31 requirements.
+
+Blocked, worked around: electrical code text (no access); real iPad, Pencil and low-end hardware (none here).
 
 ## Site planning and zoning (first version built)
 
@@ -134,7 +146,6 @@ professional import and export (DXF out, IFC), accessibility and energy assessme
 ## Needs a decision or action from the owner
 
 - Electrical code verification needs access to the CSA code (a free account may give read access).
-- The site module adds a new kind of drawing to saved projects: confirm before Phase A begins.
 
 ## Rendering and asset track (render-lab)
 
