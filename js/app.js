@@ -465,15 +465,19 @@
   const personShown = () => !drafting && state.show.person !== false && !!state.person && state.elements.length > 0;
   const turnDot = () => { const s = toScreen(state.person), f = facing(state.person.yaw); return { x: s.x + f.x * 30, y: s.y + f.y * 30 }; };
 
+  /* Far enough inside a room that a person standing there is clear of its walls. */
+  const clearIn = (ring, q) => [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].every(([x, y]) => G.pointInPolygon({ x: q.x + x, y: q.y + y }, ring));
   /* Stand a few steps from what was last touched, in the same room, looking at it. */
   function standBy(p) {
     const rooms = visible().filter((e) => e.type === 'room' && !e.zone).map((e) => M.outline(e));
-    const room = rooms.filter((r) => G.pointInPolygon(p, r)).sort((a, b) => G.polygonArea(a) - G.polygonArea(b))[0];
+    // touched on a wall counts as the room beside it, so that they never stand in the wall
+    const holds = (r, q) => G.pointInPolygon(q, r) || G.pointInPolygon(G.add(q, G.mul(G.unit(G.sub(G.centroid(r), q)), 0.4)), r);
+    const room = rooms.filter((r) => holds(r, p)).sort((a, b) => G.polygonArea(a) - G.polygonArea(b))[0];
     let at = { x: p.x, y: p.y + 1.6 };
     if (room) {
       const middle = G.centroid(room), away = G.dist(p, middle) > 0.3 ? G.unit(G.sub(middle, p)) : { x: 0, y: 1 };
       const spots = [1.8, 1.4, 1, 0.6].flatMap((d) => [away, { x: -away.x, y: -away.y }].map((u) => G.add(p, G.mul(u, d))));
-      at = spots.find((q) => G.pointInPolygon(q, room)) || middle;
+      at = spots.find((q) => clearIn(room, q)) || middle;
     }
     state.person = { x: at.x, y: at.y, yaw: yawTo(at, p) };
   }
@@ -483,7 +487,14 @@
     if (first) standBy(M.center(first));
   }
 
+  const SEEN_3D = 'floorplan.3d-seen';
+  let seen3d = (() => { try { return !!localStorage.getItem(SEEN_3D); } catch (e) { return false; } })();
   function drawPerson(px) {
+    // a stroke becomes a room only after the pen has lifted: until 3D has been used, step into it once it exists
+    if (!seen3d) {
+      const rooms = visible().filter((e) => e.type === 'room' && !e.zone);
+      if (rooms.length && !rooms.some((r) => clearIn(M.outline(r), state.person))) standAtStart();
+    }
     const p = state.person, f = facing(p.yaw), side = { x: -f.y, y: f.x };
     const at = (along, across) => ({ x: p.x + (f.x * along + side.x * across) * px, y: p.y + (f.y * along + side.y * across) * px });
     const dot = (c, r, fill) => { ctx.beginPath(); ctx.arc(c.x, c.y, r * px, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
@@ -499,6 +510,14 @@
     dot(p, 13, '#7a5a3e');
     dot(at(0, 0), 5.5, '#f1e6d8'); // head
     dot(at(30, 0), 6, '#7a5a3e'); // drag to turn them
+    if (!seen3d) { // says what the marker is, until the 3D view has been opened once
+      ctx.font = `${12 * px}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4 * px;
+      ctx.strokeText('3D view starts here', p.x, p.y + 28 * px);
+      ctx.fillStyle = '#5a4330';
+      ctx.fillText('3D view starts here', p.x, p.y + 28 * px);
+    }
     ctx.restore();
   }
 
@@ -4413,6 +4432,8 @@
       return;
     }
     noteRecent(entry.name);
+    // on a tablet or phone the library and the panel for the new piece would cover the plan between them
+    if (!$('library').hidden && stage.clientWidth < 1100) { keptSearch = $('library-search').value; showLibrary(false); }
     if (entry.type === 'set') { placeSet(entry, at); return; }
     let element = onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(at, 0.05)) });
     element = keepStair(element);
@@ -5320,12 +5341,13 @@
     $('library-none').hidden = found > 0;
   }
 
+  let keptSearch = ''; // what was being looked for when the library closed itself
   function showLibrary(open) {
     if (open) { buildLibrary(); closePopups(); selected.clear(); refreshInspector(); draw(); }
     $('library').hidden = !open;
     $('library-toggle').setAttribute('aria-expanded', String(open));
     markLibrary();
-    if (open) { $('library-search').value = ''; filterLibrary(); }
+    if (open) { $('library-search').value = keptSearch; keptSearch = ''; filterLibrary(); }
   }
   $('library-group').addEventListener('change', (e) => {
     category = e.target.value;
@@ -8592,6 +8614,7 @@
       three.ceilings($('three-ceiling').value);
       put3d();
       if (!state.person) standAtStart();
+      if (!seen3d) { seen3d = true; try { localStorage.setItem(SEEN_3D, '1'); } catch (e) { /* only a hint */ } draw(); }
       showView('house'); // needs the model, to know how big the house is; also the view to step back to
       if (resume3d && resume3d.camera && !preview) {
         // back to the view and camera it was closed with

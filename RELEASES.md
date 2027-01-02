@@ -2,6 +2,14 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Easier to follow: editing panel, library and 3D marker (rollback: live-2027-01-02-before-tidy)
+- The panel for a selected piece is sorted: name, size and position, then **How it's built**, **Countertop** and
+  **Style and finish**. Countertop choices had been filed under floors, below all the colour swatches.
+- On iPad and phone the library now closes once you pick something, so the new piece is not hidden between two panels.
+  Open it again and your search is still there.
+- The round marker on the plan now says **3D view starts here** until you have opened 3D, and no longer lands on a wall.
+- Try: on an iPad, draw a room, add a sofa from the library and change its width.
+
 ## One countertop across a run of cabinets (rollback: live-2027-01-02-before-countertop)
 - Choose the countertop material, edge, thickness, overhang or backsplash on any one cabinet and the whole joined run
   takes it, corner cabinets included. A cabinet added to a run picks up its top.

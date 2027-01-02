@@ -1205,6 +1205,56 @@
         <p id="sel-over-facts"></p>
         <label>Shape <select id="sel-over-shape"><option value="auto">Best for the money</option><option value="polygon">The most possible</option><option value="rect">Rectangle</option><option value="ortho">Square-cornered</option><option value="area" disabled>A set number of square feet</option><option value="size" disabled>A set width and depth</option><option value="drawn" disabled>The shape you drew</option></select></label>
       </div>
+      <details class="sec" id="sec-size" open>
+        <summary><svg class="ic" aria-hidden="true"><use href="#i-size"/></svg><span>Size and position</span></summary>
+        <div class="sec-body">
+      <p id="sel-sizes"></p>
+      <div id="sel-wall-row" class="choice" hidden>
+        <label>Inside length <input type="text" id="sel-wall-inside"></label>
+        <label>Outside length <input type="text" id="sel-wall-outside"></label>
+        <label>Centre length <input type="text" id="sel-wall-centre"></label>
+      </div>
+      <label id="sel-size-as-row">Typed sizes are
+        <select id="sel-size-as">
+          <option value="inside">Inside the walls</option>
+          <option value="outside">Outside the walls</option>
+          <option value="centre">Wall centre to centre</option>
+        </select>
+      </label>
+      <label id="sel-w-row"><span id="sel-w-name"></span> <input type="text" id="sel-w"></label>
+      <label id="sel-h-row"><span id="sel-h-name"></span> <input type="text" id="sel-h"></label>
+      <label id="sel-angle-row">Angle (°) <input type="text" id="sel-angle" inputmode="text" autocomplete="off" autocorrect="off"></label>
+      <label id="sel-sweep-row">Arc extent (°) <input type="text" id="sel-sweep" inputmode="text" autocomplete="off" autocorrect="off"></label>
+      <label id="sel-radius-row"><span id="sel-radius-name"></span> <input type="text" id="sel-radius"></label>
+      <label id="sel-tall-row">Height <input type="text" id="sel-tall" placeholder="Not set"></label>
+      <label id="sel-lift-row">Height off the floor <input type="text" id="sel-lift" placeholder="On the floor"></label>
+      <div id="sel-fit-row" class="choice">
+        <span>Size to the room</span>
+        <div>
+          <button type="button" id="sel-to-ceiling" aria-pressed="false">Up to the ceiling</button>
+          <button type="button" id="sel-cab-top" aria-pressed="false" hidden>Cabinet on top, to the ceiling</button>
+          <button type="button" id="sel-fill-width">Fill the space sideways</button>
+        </div>
+      </div>
+      <label id="sel-closet-row" hidden><span id="sel-closet-name">Closet rod height</span> <input type="text" id="sel-closet" placeholder="Usual"></label>
+      <label id="sel-closet-out-row" hidden>Closet rod, front to back <select id="sel-closet-out"><option value="-0.1">Further back</option><option value="0">Usual</option><option value="0.07">Forward</option><option value="0.14">Near the front</option></select></label>
+      <label id="sel-things-row" class="row" hidden><input type="checkbox" id="sel-things" checked> <span id="sel-things-name">Clothes, shoes and baskets inside</span></label>
+      <button type="button" id="sel-split-run" hidden>Split into separate pieces</button>
+      <div id="sel-rest-row" class="choice">
+        <span>Stands</span>
+        <div>
+          <button type="button" id="sel-on-floor" aria-pressed="false">On the floor</button>
+          <button type="button" id="sel-on-top" aria-pressed="false">On what is under it</button>
+          <button type="button" id="sel-on-ceiling" aria-pressed="false">Hangs from the ceiling</button>
+        </div>
+      </div>
+      <button type="button" id="sel-left" aria-label="Turn 15 degrees anticlockwise">↺ 15°</button>
+      <button type="button" id="sel-right" aria-label="Turn 15 degrees clockwise">↻ 15°</button>
+      <button type="button" id="sel-rotate">Rotate 90°</button>
+      <button type="button" id="sel-mirror-x">Mirror ↔</button>
+      <button type="button" id="sel-mirror-y">Mirror ↕</button>
+        </div>
+      </details>
       <details class="sec" id="sec-stairs" open hidden>
         <summary><svg class="ic" aria-hidden="true"><use href="#i-stairs"/></svg><span>Stairs</span></summary>
         <div class="sec-body">
@@ -1278,21 +1328,9 @@
       </div>
         </div>
       </details>
-      <details class="sec" id="sec-style" open>
-        <summary><svg class="ic" aria-hidden="true"><use href="#i-style"/></svg><span>Style and finish</span></summary>
+      <details class="sec" id="sec-built" open>
+        <summary><svg class="ic" aria-hidden="true"><use href="#i-cabinet"/></svg><span>How it’s built</span></summary>
         <div class="sec-body">
-      <label id="sel-rod-row" hidden>Curtain rod <select id="sel-rod"><option value="ball">Ball ends</option><option value="cap">Cap ends</option><option value="crystal">Crystal ends</option><option value="spear">Spear ends</option><option value="scroll">Scroll ends</option><option value="return">Returns to the wall</option><option value="pipe">Industrial pipe</option><option value="wood">Thick wooden pole</option></select></label>
-      <label id="sel-rod-colour-row" hidden>Rod colour <select id="sel-rod-colour"><option value="brass">Brass</option><option value="black">Black</option><option value="nickel">Brushed nickel</option><option value="chrome">Chrome</option><option value="bronze">Bronze</option><option value="wood">Wood</option><option value="white">White</option><option value="none">Ceiling track, no rod</option></select></label>
-      <label id="sel-mount-row" hidden>Blind is mounted <select id="sel-mount"><option value="">Outside, over the trim</option><option value="inside">Inside the window</option></select></label>
-      <label id="sel-leaf-row" hidden>Door style <select id="sel-leaf"><option value="">Shaker, two panels</option><option value="shaker1">Shaker, one panel</option><option value="shaker5">Shaker, five panels</option><option value="half">Shaker, half glass</option><option value="glass">Full glass</option><option value="flush">Plain flat</option><option value="sixpanel">Six panel</option><option value="archpanel">Arched panels</option><option value="craftsman">Craftsman</option><option value="french10">French, 10 panes</option><option value="french15">French, 15 panes</option><option value="frosted">Frosted glass</option><option value="reededglass">Reeded glass</option><option value="steelgrid">Black steel and glass</option><option value="steelarch">Black steel, arched</option><option value="lites3">Modern, three windows</option><option value="slimlite">Modern, slim window</option><option value="oval">Oval window</option><option value="fanlite">Fan window</option><option value="louvre">Louvred</option><option value="slats">Slatted wood</option><option value="planks">Plank</option><option value="zbrace">Barn, Z brace</option><option value="xbrace">Barn, X brace</option><option value="grooves">Grooved</option><option value="inlay">Brass inlay</option></select></label>
-      <label id="sel-chairs-row" class="row" hidden><input type="checkbox" id="sel-chairs"> With chairs</label>
-      <div id="sel-open-row" class="choice">
-        <label><span id="sel-open-name">How far open</span> <output id="sel-open-value"></output> <input type="range" id="sel-open" min="0" max="180" step="5"></label>
-        <div id="sel-open-choices"></div>
-      </div>
-      <button type="button" id="sel-opening">Edit door or window…</button>
-      <button type="button" id="sel-flip">Swing other side</button>
-      <button type="button" id="sel-hinge">Move hinge</button>
       <div id="sel-unit-row" class="choice" hidden>
         <label>Standard width <select id="unit-width"></select></label>
         <label id="unit-front-row">Front <select id="unit-front"></select></label>
@@ -1347,6 +1385,48 @@
       <div id="sel-pantry-row" class="choice" hidden>
         <label class="row"><input type="checkbox" id="pantry-open"> Show the doors open</label>
       </div>
+      <div id="sel-front-row" class="choice" hidden>
+        <label>Door and drawer fronts <select id="sel-front"><option value="">Shaker</option><option value="slim">Slim shaker</option><option value="raised">Raised panel</option><option value="beaded">Beadboard panel</option><option value="slat">Slatted</option><option value="flat">Flat slab</option><option value="fluted">Fluted</option><option value="flutedmarble">Fluted marble</option><option value="frosted">Frosted glass doors</option><option value="mirror">Mirror doors</option></select></label>
+      </div>
+      <label id="sel-door-fit-row" hidden>Door fit <select id="sel-door-fit"><option value="">Overlay, covering the cabinet</option><option value="inset">Inset, inside a frame</option></select></label>
+      <div id="sel-build-row" class="choice" hidden>
+        <label id="sel-toe-row">Toe kick <select id="sel-toe"><option value="">Recessed</option><option value="flush">Flush plinth</option><option value="legs">Furniture feet</option></select></label>
+        <label>Finished end panels <select id="sel-ends"><option value="">None</option><option value="left">Left end</option><option value="right">Right end</option><option value="both">Both ends</option></select></label>
+      </div>
+      <div id="sel-gaps-row" class="choice" hidden>
+        <label id="sel-shelf-n-row">Number of shelf spaces <select id="sel-shelf-n"></select></label>
+        <div id="sel-gaps" class="gaps" role="group" aria-label="Space above each shelf"></div>
+        <button type="button" id="sel-gaps-even">Space them evenly</button>
+      </div>
+      <div id="sel-open-row" class="choice">
+        <label><span id="sel-open-name">How far open</span> <output id="sel-open-value"></output> <input type="range" id="sel-open" min="0" max="180" step="5"></label>
+        <div id="sel-open-choices"></div>
+      </div>
+      <button type="button" id="sel-opening">Edit door or window…</button>
+      <button type="button" id="sel-flip">Swing other side</button>
+      <button type="button" id="sel-hinge">Move hinge</button>
+        </div>
+      </details>
+      <details class="sec" id="sec-counter" open>
+        <summary><svg class="ic" aria-hidden="true"><use href="#i-island"/></svg><span>Countertop</span></summary>
+        <div class="sec-body">
+      <div id="sel-counter-row" class="choice" hidden>
+        <label>Material <select id="sel-counter"><option value="">Veined marble</option><option value="quartz">White quartz</option><option value="laminate">Laminate</option><option value="butcher">Butcher block</option><option value="walnut">Walnut</option><option value="granite">Dark granite</option><option value="blackmarble">Black marble</option><option value="concrete">Concrete</option><option value="stainless">Stainless steel</option></select></label>
+        <label>Edge <select id="sel-edge"><option value="">Square</option><option value="bevel">Bevelled</option><option value="round">Rounded</option></select></label>
+        <label class="sel-run">Front overhang <select id="sel-over"><option value="">Usual, 1 in</option><option value="flush">Flush with the doors</option><option value="deep">Deep, 2 in</option></select></label>
+        <label class="sel-run">Backsplash <select id="sel-splash"><option value="">None</option><option value="upstand">4 in strip of the countertop</option><option value="full">Slab up to the wall cabinets</option><option value="tile">Subway tile up to the wall cabinets</option></select></label>
+      </div>
+      <label id="sel-slab-row" hidden>Thickness <select id="sel-top"></select></label>
+        </div>
+      </details>
+      <details class="sec" id="sec-style" open>
+        <summary><svg class="ic" aria-hidden="true"><use href="#i-style"/></svg><span>Style and finish</span></summary>
+        <div class="sec-body">
+      <label id="sel-rod-row" hidden>Curtain rod <select id="sel-rod"><option value="ball">Ball ends</option><option value="cap">Cap ends</option><option value="crystal">Crystal ends</option><option value="spear">Spear ends</option><option value="scroll">Scroll ends</option><option value="return">Returns to the wall</option><option value="pipe">Industrial pipe</option><option value="wood">Thick wooden pole</option></select></label>
+      <label id="sel-rod-colour-row" hidden>Rod colour <select id="sel-rod-colour"><option value="brass">Brass</option><option value="black">Black</option><option value="nickel">Brushed nickel</option><option value="chrome">Chrome</option><option value="bronze">Bronze</option><option value="wood">Wood</option><option value="white">White</option><option value="none">Ceiling track, no rod</option></select></label>
+      <label id="sel-mount-row" hidden>Blind is mounted <select id="sel-mount"><option value="">Outside, over the trim</option><option value="inside">Inside the window</option></select></label>
+      <label id="sel-leaf-row" hidden>Door style <select id="sel-leaf"><option value="">Shaker, two panels</option><option value="shaker1">Shaker, one panel</option><option value="shaker5">Shaker, five panels</option><option value="half">Shaker, half glass</option><option value="glass">Full glass</option><option value="flush">Plain flat</option><option value="sixpanel">Six panel</option><option value="archpanel">Arched panels</option><option value="craftsman">Craftsman</option><option value="french10">French, 10 panes</option><option value="french15">French, 15 panes</option><option value="frosted">Frosted glass</option><option value="reededglass">Reeded glass</option><option value="steelgrid">Black steel and glass</option><option value="steelarch">Black steel, arched</option><option value="lites3">Modern, three windows</option><option value="slimlite">Modern, slim window</option><option value="oval">Oval window</option><option value="fanlite">Fan window</option><option value="louvre">Louvred</option><option value="slats">Slatted wood</option><option value="planks">Plank</option><option value="zbrace">Barn, Z brace</option><option value="xbrace">Barn, X brace</option><option value="grooves">Grooved</option><option value="inlay">Brass inlay</option></select></label>
+      <label id="sel-chairs-row" class="row" hidden><input type="checkbox" id="sel-chairs"> With chairs</label>
       <div id="sel-cab-row" class="choice" hidden>
         <label>Cabinet moulding <select id="sel-cab"><option value="">Usual</option><option value="none">No crown</option><option value="full">Crown, light rail and plinth</option><option value="ceiling">Panel and crown to the ceiling</option><option value="stacked">Second cabinet on top, to the ceiling</option></select></label>
         <label>Cabinet colour <select id="sel-cab-colour"></select></label>
@@ -1370,19 +1450,6 @@
         <label>Ceiling plate <select id="sel-canopy"><option value="">Slim disc</option><option value="stepped">Stepped disc</option><option value="dome">Dome</option><option value="square">Square</option></select></label>
         <label>Plate size <select id="sel-canopy-size"><option value="small">Small</option><option value="">Standard</option><option value="large">Large</option></select></label>
         <label>Plate finish <select id="sel-canopy-finish"><option value="">Matches the fitting</option><option value="brass">Brass</option><option value="black">Matte black</option><option value="chrome">Polished chrome</option><option value="nickel">Brushed nickel</option><option value="bronze">Aged bronze</option><option value="white">White</option></select></label>
-      </div>
-      <div id="sel-gaps-row" class="choice" hidden>
-        <label id="sel-shelf-n-row">Number of shelf spaces <select id="sel-shelf-n"></select></label>
-        <div id="sel-gaps" class="gaps" role="group" aria-label="Space above each shelf"></div>
-        <button type="button" id="sel-gaps-even">Space them evenly</button>
-      </div>
-      <div id="sel-front-row" class="choice" hidden>
-        <label>Door and drawer fronts <select id="sel-front"><option value="">Shaker</option><option value="slim">Slim shaker</option><option value="raised">Raised panel</option><option value="beaded">Beadboard panel</option><option value="slat">Slatted</option><option value="flat">Flat slab</option><option value="fluted">Fluted</option><option value="flutedmarble">Fluted marble</option><option value="frosted">Frosted glass doors</option><option value="mirror">Mirror doors</option></select></label>
-      </div>
-      <label id="sel-door-fit-row" hidden>Door fit <select id="sel-door-fit"><option value="">Overlay, covering the cabinet</option><option value="inset">Inset, inside a frame</option></select></label>
-      <div id="sel-build-row" class="choice" hidden>
-        <label id="sel-toe-row">Toe kick <select id="sel-toe"><option value="">Recessed</option><option value="flush">Flush plinth</option><option value="legs">Furniture feet</option></select></label>
-        <label>Finished end panels <select id="sel-ends"><option value="">None</option><option value="left">Left end</option><option value="right">Right end</option><option value="both">Both ends</option></select></label>
       </div>
       <div id="sel-dine-row" class="choice" hidden>
         <label class="dine-table">Table base <select id="dine-base"></select></label>
@@ -1481,56 +1548,6 @@
       <button type="button" id="sel-whole" hidden>Select whole room</button>
         </div>
       </details>
-      <details class="sec" id="sec-size" open>
-        <summary><svg class="ic" aria-hidden="true"><use href="#i-size"/></svg><span>Size and position</span></summary>
-        <div class="sec-body">
-      <p id="sel-sizes"></p>
-      <div id="sel-wall-row" class="choice" hidden>
-        <label>Inside length <input type="text" id="sel-wall-inside"></label>
-        <label>Outside length <input type="text" id="sel-wall-outside"></label>
-        <label>Centre length <input type="text" id="sel-wall-centre"></label>
-      </div>
-      <label id="sel-size-as-row">Typed sizes are
-        <select id="sel-size-as">
-          <option value="inside">Inside the walls</option>
-          <option value="outside">Outside the walls</option>
-          <option value="centre">Wall centre to centre</option>
-        </select>
-      </label>
-      <label id="sel-w-row"><span id="sel-w-name"></span> <input type="text" id="sel-w"></label>
-      <label id="sel-h-row"><span id="sel-h-name"></span> <input type="text" id="sel-h"></label>
-      <label id="sel-angle-row">Angle (°) <input type="text" id="sel-angle" inputmode="text" autocomplete="off" autocorrect="off"></label>
-      <label id="sel-sweep-row">Arc extent (°) <input type="text" id="sel-sweep" inputmode="text" autocomplete="off" autocorrect="off"></label>
-      <label id="sel-radius-row"><span id="sel-radius-name"></span> <input type="text" id="sel-radius"></label>
-      <label id="sel-tall-row">Height <input type="text" id="sel-tall" placeholder="Not set"></label>
-      <label id="sel-lift-row">Height off the floor <input type="text" id="sel-lift" placeholder="On the floor"></label>
-      <div id="sel-fit-row" class="choice">
-        <span>Size to the room</span>
-        <div>
-          <button type="button" id="sel-to-ceiling" aria-pressed="false">Up to the ceiling</button>
-          <button type="button" id="sel-cab-top" aria-pressed="false" hidden>Cabinet on top, to the ceiling</button>
-          <button type="button" id="sel-fill-width">Fill the space sideways</button>
-        </div>
-      </div>
-      <label id="sel-closet-row" hidden><span id="sel-closet-name">Closet rod height</span> <input type="text" id="sel-closet" placeholder="Usual"></label>
-      <label id="sel-closet-out-row" hidden>Closet rod, front to back <select id="sel-closet-out"><option value="-0.1">Further back</option><option value="0">Usual</option><option value="0.07">Forward</option><option value="0.14">Near the front</option></select></label>
-      <label id="sel-things-row" class="row" hidden><input type="checkbox" id="sel-things" checked> <span id="sel-things-name">Clothes, shoes and baskets inside</span></label>
-      <button type="button" id="sel-split-run" hidden>Split into separate pieces</button>
-      <div id="sel-rest-row" class="choice">
-        <span>Stands</span>
-        <div>
-          <button type="button" id="sel-on-floor" aria-pressed="false">On the floor</button>
-          <button type="button" id="sel-on-top" aria-pressed="false">On what is under it</button>
-          <button type="button" id="sel-on-ceiling" aria-pressed="false">Hangs from the ceiling</button>
-        </div>
-      </div>
-      <button type="button" id="sel-left" aria-label="Turn 15 degrees anticlockwise">↺ 15°</button>
-      <button type="button" id="sel-right" aria-label="Turn 15 degrees clockwise">↻ 15°</button>
-      <button type="button" id="sel-rotate">Rotate 90°</button>
-      <button type="button" id="sel-mirror-x">Mirror ↔</button>
-      <button type="button" id="sel-mirror-y">Mirror ↕</button>
-        </div>
-      </details>
       <details class="sec" id="sec-floor">
         <summary><svg class="ic" aria-hidden="true"><use href="#i-floor"/></svg><span>Floor, walls and trim</span></summary>
         <div class="sec-body">
@@ -1553,13 +1570,6 @@
         <label>Crown moulding <select id="sel-crown"><option value="">Classic</option><option value="deep">Deep, stepped</option><option value="square">Flat modern</option><option value="none">None</option></select></label>
         <label>Wall trim <select id="sel-wall-trim"><option value="">Picture-frame panels</option><option value="wainscot">Wainscoting</option><option value="chair">Chair rail</option><option value="picture">Picture rail</option><option value="batten">Board and batten, part height</option><option value="fullbatten">Board and batten, full height</option><option value="shiplap">Shiplap</option><option value="none">None</option></select></label>
         <label>Trim colour <select id="sel-trim-colour"><option value="">Ivory</option><option value="#fbfaf7">White</option><option value="#c6a57c">Oak</option><option value="#98775a">Walnut</option><option value="#d5cec2">Greige</option><option value="#a9b39d">Sage</option><option value="#4c5650">Dark green</option><option value="#2e2c2a">Black</option></select></label>
-      </div>
-      <label id="sel-slab-row" hidden>Countertop thickness <select id="sel-top"></select></label>
-      <div id="sel-counter-row" class="choice" hidden>
-        <label>Countertop material <select id="sel-counter"><option value="">Veined marble</option><option value="quartz">White quartz</option><option value="laminate">Laminate</option><option value="butcher">Butcher block</option><option value="walnut">Walnut</option><option value="granite">Dark granite</option><option value="blackmarble">Black marble</option><option value="concrete">Concrete</option><option value="stainless">Stainless steel</option></select></label>
-        <label>Countertop edge <select id="sel-edge"><option value="">Square</option><option value="bevel">Bevelled</option><option value="round">Rounded</option></select></label>
-        <label class="sel-run">Front overhang <select id="sel-over"><option value="">Usual, 1 in</option><option value="flush">Flush with the doors</option><option value="deep">Deep, 2 in</option></select></label>
-        <label class="sel-run">Backsplash <select id="sel-splash"><option value="">None</option><option value="upstand">4 in strip of the countertop</option><option value="full">Slab up to the wall cabinets</option><option value="tile">Subway tile up to the wall cabinets</option></select></label>
       </div>
         </div>
       </details>
