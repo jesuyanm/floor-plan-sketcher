@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## A kettle, a coffee maker, a clock and a toilet roll holder (rollback: live-2027-01-02-before-smallpieces)
+- New pieces: electric kettle, drip coffee maker, round wall clock and a toilet roll holder with its roll. Search finds them by everyday names.
+
 ## Library search finds what you mean (rollback: live-2027-01-02-before-search)
 - Search matches whole words and the start of words, in any order: **oven** no longer lists woven rugs, **ac** finds the air conditioner.
 - Everyday names work: couch, cooker, tv stand, mud room, king size bed, arm chair.
