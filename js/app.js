@@ -604,6 +604,22 @@
     if (first) standBy(M.center(first));
   }
 
+  /* The first look into a room with nothing in it: from the corner with the longest view, looking across, so that the
+     floor and two walls are seen and not one bare wall. */
+  let personPlaced = false; // the person dragged the marker themselves: leave it where they put it
+  function openFirstView() {
+    if (personPlaced) return;
+    const room = visible().find((e) => e.type === 'room' && !e.zone);
+    if (!room) return;
+    const ring = M.outline(room);
+    if (visible().some((e) => e.type === 'furniture' && e.c && G.pointInPolygon(e.c, ring))) return;
+    const middle = G.centroid(ring);
+    const corners = ring.map((v) => G.add(v, G.mul(G.unit(G.sub(middle, v)), 0.9))).filter((q) => clearIn(ring, q));
+    // the farthest from the middle; of equals, the nearest the bottom left, which looks up and right across the plan
+    const at = corners.sort((a, b) => G.dist(b, middle) - G.dist(a, middle) || (b.y - b.x) - (a.y - a.x))[0];
+    if (at) state.person = { x: at.x, y: at.y, yaw: yawTo(at, middle) };
+  }
+
   const SEEN_3D = 'floorplan.3d-seen';
   let seen3d = (() => { try { return !!localStorage.getItem(SEEN_3D); } catch (e) { return false; } })();
   function drawPerson(px) {
@@ -5893,6 +5909,7 @@
     }
 
     if (action && action.kind === 'person') {
+      personPlaced = true;
       state.person = action.turning ? { ...state.person, yaw: yawTo(state.person, world) } : { ...state.person, x: world.x, y: world.y };
       draw();
       return;
@@ -8860,7 +8877,7 @@
       three.ceilings($('three-ceiling').value);
       put3d();
       if (!state.person) standAtStart();
-      if (!seen3d) { seen3d = true; try { localStorage.setItem(SEEN_3D, '1'); } catch (e) { /* only a hint */ } draw(); }
+      if (!seen3d) { openFirstView(); seen3d = true; try { localStorage.setItem(SEEN_3D, '1'); } catch (e) { /* only a hint */ } draw(); }
       showView('house'); // needs the model, to know how big the house is; also the view to step back to
       if (resume3d && resume3d.camera && !preview) {
         // back to the view and camera it was closed with
