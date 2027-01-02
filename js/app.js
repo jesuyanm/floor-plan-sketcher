@@ -286,6 +286,25 @@
   const activeLayer = () => state.layers.find((l) => l.id === state.active);
   const onActive = (el) => ({ ...el, layer: state.active });
   const only = () => (selected.size === 1 ? byId([...selected][0]) : undefined);
+  /* What fits inside a piece, how far it opens and the room to leave (assetinfo.js). */
+  function showSizes(el) {
+    const list = $('sel-info'), lines = [];
+    if (el && el.c && window.AssetInfo) {
+      const info = window.AssetInfo.of(el), step = state.units === 'm' ? 0.01 : 0.0127; // working sizes: to the half inch or centimetre
+      const long = (m) => U.formatLength(Math.round(m / step) * step, state.units, state.precision);
+      if (info.usable) lines.push(`Inside: ${long(info.usable.w)} wide, ${long(info.usable.d)} deep, ${long(info.usable.h)} high`);
+      if (info.sleep) lines.push(`Mattress ${long(info.sleep.w)} by ${long(info.sleep.d)}. A real bed frame is usually 3 to 6 in (8 to 15 cm) wider and longer.`);
+      const out = (kinds) => Math.max(0, ...info.moves.filter((m) => kinds.includes(m.kind)).map((m) => m.depth));
+      if (out(['door'])) lines.push(`Doors swing out ${long(out(['door']))}`);
+      if (out(['drawer', 'pullout'])) lines.push(`Drawers pull out ${long(out(['drawer', 'pullout']))}`);
+      const sides = info.clear.map((c) => c.side);
+      if (sides.includes('left')) lines.push(`Leave ${long(info.clear[0].depth)} each side and at the foot to get in`);
+      else if (sides.includes('back')) lines.push(`Leave ${long(info.clear[0].depth)} on both long sides`);
+      else if (sides.includes('front')) lines.push(`Leave ${long(info.clear[0].depth)} clear in front`);
+    }
+    list.replaceChildren(...lines.map((line) => control('li', { textContent: line })));
+    list.hidden = !lines.length;
+  }
   function select(elements) {
     selected.clear();
     for (const el of elements) selected.add(el.id);
@@ -1122,6 +1141,7 @@
     $('stair-depth').value = turns ? '' : small(depth);
     // the general height box says the same thing as "Height it climbs"
     $('sel-tall-row').hidden = true;
+    $('sel-info').hidden = true;
     const turn = St.turning(el);
     $('stair-split-row').hidden = !turn;
     if (turn) $('stair-split').value = turn.before;
@@ -2391,6 +2411,7 @@
     const shared = new Set(colourable.map((e) => e.fill || ''));
     press($('sel-fills'), shared.size === 1 ? [...shared][0] : null);
     $('sel-tall-row').hidden = !boxed;
+    showSizes(only());
     $('sel-lift-row').hidden = !boxed;
     $('sel-rest-row').hidden = !boxed || !one || M.isGround(el);
     $('sel-fit-row').hidden = !boxed || window.Stairs.is(el);

@@ -2,6 +2,13 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Inside sizes and room to use (rollback: live-2027-01-02-before-sizes)
+- Select a drawn-to-fit cabinet, wardrobe or bed: the panel says what fits inside, how far doors and drawers come out
+  and how much space to leave. Beds say their mattress size.
+- Try: select a wall cabinet and change its width.
+
+Limits: comfortable working room, not building-code figures. Other furniture does not have these yet.
+
 ## Backsplash round the corner (rollback: live-2027-01-02-before-cornersplash)
 - A corner cabinet now carries the run's backsplash along both walls.
 
