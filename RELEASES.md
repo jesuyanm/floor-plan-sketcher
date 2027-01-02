@@ -19,6 +19,14 @@ Limits: the shaped (bevelled or rounded) edge is not drawn on corner cabinets. C
 
 Limits: the offline copy has not been tried on a real iPad. Pictures and models not yet used are not in it.
 
+## The land stays put: property levels, existing and proposed ground (rollback: live-2027-01-02-before-property)
+- Spot levels on the site plan now shape the ground in 3D, walking, elevations and sections, and stay where they are
+  when the house is moved or turned. Height points, level areas and retaining walls stay on the land too, unless tied
+  to the house. Projects that already have spot levels other than 0 will now show that ground.
+- Site plan: survey height of level 0, existing and proposed contours, arrows showing which way the ground falls,
+  rough cut and fill.
+- Ground levels: **Show level lines** on the floor plan and in 3D; heights against the house can follow the property.
+
 ## Terrain follow-up: lawn patch around a shed (rollback: live-2027-01-01-before-lawn-lift)
 - Fixed: with Plain ground, a pale rectangle showed through the lawn around sheds where the yard had been given heights.
 

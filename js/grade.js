@@ -29,7 +29,9 @@
       .slice(0, MOST)
       .map((p) => ({ side: p.side, t: Math.round(Math.max(0.01, Math.min(0.99, p.t)) * 10000) / 10000, z: level(p.z) }));
     if (points.length) out.points = points;
-    return points.length || CORNERS.some((k) => out[k] !== 0) ? out : null;
+    // set on the house on purpose: level ground there even where the property slopes
+    if (data.own === true) out.own = true;
+    return out.own || points.length || CORNERS.some((k) => out[k] !== 0) ? out : null;
   }
 
   /* How far a side stands above or below the straight line between its corners, at `t` along it. */

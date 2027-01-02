@@ -12,29 +12,8 @@
   const path = (pts) => `M${pts.map((p) => `${n(p.x)} ${n(p.y)}`).join('L')}Z`;
 
   /* The drawing, as SVG text in metres. `handles` adds what the screen needs to take hold of things. */
-  /* Where the ground is at each whole multiple of `step`, as short lines across the cells of the terrain. */
-  function contours(T, step) {
-    const out = [], named = new Set();
-    for (let j = 0; j < T.ny - 1; j++) {
-      for (let i = 0; i < T.nx - 1; i++) {
-        const at = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ x: T.x0 + a * T.cell, y: T.y0 + b * T.cell, z: T.z[b * T.nx + a] }));
-        const low = Math.min(...at.map((p) => p.z)), high = Math.max(...at.map((p) => p.z));
-        for (let k = Math.floor(low / step) + 1; k * step <= high; k++) {
-          const z = k * step, cut = [];
-          at.forEach((a, s) => {
-            const b = at[(s + 1) % 4];
-            if ((a.z < z) !== (b.z < z)) { const t = (z - a.z) / (b.z - a.z); cut.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }); }
-          });
-          if (cut.length < 2) continue;
-          out.push({ z, line: [cut[0], cut[1]], named: !named.has(k) });
-          named.add(k);
-        }
-      }
-    }
-    return out;
-  }
 
-  function draw(lot, got, { len = (m) => `${m.toFixed(2)} m`, floors = [], usual = 0.14, handles = false, picked = '', shade = null, feet = false } = {}) {
+  function draw(lot, got, { len = (m) => `${m.toFixed(2)} m`, floors = [], usual = 0.14, handles = false, picked = '', shade = null, feet = false, ground = true } = {}) {
     const all = [...lot.pts, ...got.house.flat(), ...lot.items.flatMap((e) => Lot.rect(e))];
     const box = Lot.boxOf(all), span = Math.max(box.x1 - box.x0, box.y1 - box.y0, 5), pad = span * 0.1;
     const size = span / 45, out = [];
@@ -53,12 +32,27 @@
     if (shade) out.push(...got.house.map((r) => { const s = Lot.shadow(lot, r, got.height, shade); return s.length ? `<path d="${path(s)}" fill="#1c2326" fill-opacity="0.18" pointer-events="none"/>` : ''; }));
     out.push(...lot.items.filter((e) => order(e) === 0).map(item));
     // contour lines from the terrain the 3D view and elevations read
-    const T = floors.length && window.Terrain ? window.Terrain.make(floors, floors.grade) : null;
+    const Land = window.Terrain, T = floors.length && Land ? Land.make(floors, floors.grade, usual, lot) : null;
     if (T) {
-      for (const c of contours(T, 0.25)) {
-        const [a, b] = Lot.place(lot.house, c.line);
-        out.push(`<path d="M${n(a.x)} ${n(a.y)}L${n(b.x)} ${n(b.y)}" stroke="#8a6a3a" stroke-width="${c.z % 1 ? 0.5 : 1.2}" stroke-opacity="0.75" pointer-events="none" ${line}/>`);
-        if (c.named) out.push(text(a.x, a.y, `${c.z < 0 ? '-' : ''}${len(Math.abs(c.z))}`, 'fill="#7a4b12" pointer-events="none"'));
+      const level = (z) => (lot.datum === undefined ? `${z < 0 ? '-' : ''}${len(Math.abs(z))}` : (lot.datum + z).toFixed(2));
+      const lines = (from, colour, dash, named) => {
+        for (const c of Land.contours(from, 0.25)) {
+          const [a, b] = Lot.place(lot.house, c.line);
+          out.push(`<path d="M${n(a.x)} ${n(a.y)}L${n(b.x)} ${n(b.y)}" stroke="${colour}" stroke-width="${Math.abs(c.z % 1) > 0.01 ? 0.5 : 1.2}" stroke-opacity="0.75" ${dash} pointer-events="none" ${line}/>`);
+          if (named && c.named) out.push(text(a.x, a.y, level(c.z), 'fill="#7a4b12" pointer-events="none"'));
+        }
+      };
+      // the ground as it is, dashed and grey, under the ground as proposed
+      if (ground && lot.grades.some((g) => g.was !== null)) lines(Land.existing(T, lot), '#8b9096', 'stroke-dasharray="5 4"', false);
+      lines(T, '#8a6a3a', '', true);
+      if (ground) {
+        for (const f of Land.falls(T, lot, Math.max(2, span / 14))) {
+          if (f.flat) continue;
+          const [a] = Lot.place(lot.house, [f.p]), [b] = Lot.place(lot.house, [{ x: f.p.x + f.way.x, y: f.p.y + f.way.y }]);
+          const u = { x: b.x - a.x, y: b.y - a.y }, long = size * 1.5, tip = { x: a.x + u.x * long, y: a.y + u.y * long };
+          const barb = (s) => `${n(tip.x - u.x * long * 0.35 - u.y * s * long * 0.22)} ${n(tip.y - u.y * long * 0.35 + u.x * s * long * 0.22)}`;
+          out.push(`<path d="M${n(a.x)} ${n(a.y)}L${n(tip.x)} ${n(tip.y)}M${barb(1)}L${n(tip.x)} ${n(tip.y)}L${barb(-1)}" fill="none" stroke="${f.toward ? '#b3261e' : '#1f6f8b'}" stroke-width="${f.toward ? 2 : 1.2}" pointer-events="none" ${line}/>`);
+        }
       }
     }
     const house = got.house.map((r) => `<path d="${path(r)}" fill="#f7f3ea" stroke="#111" stroke-width="2.5" ${line}/>`).join('')
@@ -253,16 +247,32 @@
         field('Where these figures came from', el('input', { type: 'text', value: l.rules.source, maxLength: 200, placeholder: 'Bylaw, section and date', onchange: (e) => patch({ rules: { ...l.rules, source: e.target.value } }) })));
     }
 
+    /* What the levels amount to: soil moved, and water led toward the house. */
+    function groundNotes(l) {
+      const T = window.Terrain && floors().length && window.Terrain.make(floors(), floors().grade, usual(), l);
+      if (!T) return [];
+      const cubic = (v) => (host.feet() ? `${Math.round(v * 1.30795)} yd\u00b3` : `${Math.round(v)} m\u00b3`);
+      const moved = window.Terrain.volumes(T, l), toward = window.Terrain.falls(T, l, 1.5).filter((f) => f.toward).length;
+      return [el('p', { textContent: `Soil moved, roughly: cut ${cubic(moved.cut)}, fill ${cubic(moved.fill)}.` }),
+        toward ? el('p', { textContent: 'Red arrows: the proposed ground falls toward the house there. Have the drainage designed.' }) : null,
+        note('Conceptual only. Blue and red arrows show which way the ground falls; dashed grey lines are the existing ground. Volumes leave out the house excavation, topsoil and bases. Not a survey, grading plan or drainage design.')];
+    }
+    let showGround = true;
+
     function gradeSection() {
       const l = lot(), g = l.grades.find((e) => e.id === picked);
       const change = (more) => patch({ grades: l.grades.map((e) => (e.id === g.id ? { ...e, ...more } : e)) });
       return section('grades', `Grades (${l.grades.length})`,
-        note('Spot levels in metres, above or below the same mark. 0 is the ground the floor heights are measured from.'),
-        button('Add a spot level', () => { const id = `g${Date.now().toString(36)}`, c = centre(l.pts); picked = id; patch({ grades: [...l.grades, { id, x: c.x, y: c.y, was: 0, to: null }] }); }),
+        note('Spot levels in metres. They belong to the land: moving the house leaves them where they are, and they shape the ground in 3D, elevations and sections.'),
+        field('Survey height of level 0, m (optional)', numberBox(l.datum ?? null, (v) => patch({ datum: v === null ? undefined : v }), -500, 9000, 0.01)),
+        note(l.datum === undefined ? 'Without it, type levels above or below 0, the ground the floor heights are measured from.' : 'Type levels as the survey gives them. Level 0 is the ground the floor heights are measured from.'),
+        button('Add a spot level', () => { const id = `g${Date.now().toString(36)}`, c = centre(l.pts); picked = id; patch({ grades: [...l.grades, { id, x: c.x, y: c.y, was: l.datum ?? 0, to: null }] }); }),
         g ? el('div', {},
-          field('Existing level, m', numberBox(g.was, (v) => change({ was: v }), -200, 200, 0.01)),
-          field('Proposed level, m', numberBox(g.to, (v) => change({ to: v }), -200, 200, 0.01)),
-          button('Remove it', () => { picked = ''; patch({ grades: l.grades.filter((e) => e.id !== g.id) }); })) : null);
+          field('Existing level, m', numberBox(g.was, (v) => change({ was: v }), -500, 9000, 0.01)),
+          field('Proposed level, m', numberBox(g.to, (v) => change({ to: v }), -500, 9000, 0.01)),
+          button('Remove it', () => { picked = ''; patch({ grades: l.grades.filter((e) => e.id !== g.id) }); })) : null,
+        el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: showGround, onchange: (e) => { showGround = e.target.checked; render(); } }), 'Show existing contours and fall arrows'),
+        ...groundNotes(l));
     }
 
     function sunSection() {
@@ -307,7 +317,7 @@
 
     function picture(got, handles = true) {
       const l = lot();
-      return draw(l, got, { len, feet: host.feet(), floors: floors(), usual: usual(), handles, picked: handles ? picked : '', shade: sunOn && l.lat !== null ? sunAt(l) : null });
+      return draw(l, got, { len, feet: host.feet(), ground: showGround, floors: floors(), usual: usual(), handles, picked: handles ? picked : '', shade: sunOn && l.lat !== null ? sunAt(l) : null });
     }
 
     function render() {

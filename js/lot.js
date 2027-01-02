@@ -49,11 +49,13 @@
       timeZone: /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){1,2}$/.test(data.timeZone) ? data.timeZone : '',
       house: { x: num(house.x, -2000, 2000, 0), y: num(house.y, -2000, 2000, 0), turn: turnOf(house.turn) },
       rules: { ...Object.fromEntries(Object.keys(RULES).map((k) => [k, num(rules[k], 0, k === 'coverage' ? 100 : 200)])), source: text(rules.source, 200) },
+      // what level 0 is on the survey, where the owner has said
+      ...(num(data.datum, -500, 9000) === null ? {} : { datum: data.datum }),
       items: (Array.isArray(data.items) ? data.items : []).filter((e) => e && KINDS[e.kind] && point(e)).slice(0, 200)
         .map((e) => ({ id: text(e.id, 40) || M.uid(), kind: e.kind, name: text(e.name, 40), x: e.x, y: e.y, turn: turnOf(e.turn),
           w: num(e.w, 0.1, 200, KINDS[e.kind].w), d: num(e.d, 0.1, 200, KINDS[e.kind].d), height: num(e.height, 0, 30, KINDS[e.kind].height || 0) })),
       grades: (Array.isArray(data.grades) ? data.grades : []).filter((e) => e && point(e)).slice(0, 200)
-        .map((e) => ({ id: text(e.id, 40) || M.uid(), x: e.x, y: e.y, was: num(e.was, -200, 200), to: num(e.to, -200, 200) })),
+        .map((e) => ({ id: text(e.id, 40) || M.uid(), x: e.x, y: e.y, was: num(e.was, -500, 9000), to: num(e.to, -500, 9000) })),
     };
   }
 
