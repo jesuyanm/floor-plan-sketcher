@@ -13,7 +13,7 @@
   const Codecheck = need('./codecheck.js', 'Codecheck');
   const Design = need('./design.js', 'Design');
 
-  const RESULTS = { violation: 'Does not meet the code, as drawn', possible: 'Possible code issue (not verified)', recommendation: 'Design recommendation', professional: 'Needs professional review',
+  const RESULTS = { violation: 'Does not meet the code, as drawn', possible: 'Possible code issue (not verified)', recommendation: 'Design recommendation', professional: 'Needs professional review', conflict: 'Physical placement conflict',
     missing: 'Missing information', passed: 'Nothing found by a verified check', meets: 'Meets our own check (not verified code)', 'not-applicable': 'Not applicable', 'not-assessed': 'Not yet assessed' };
   const CATEGORIES = { verified: 'Verified requirement', unverified: 'Unverified code guidance', design: 'Design recommendation', preference: 'Personal preference', professional: 'Professional review' };
   const FACTS = { fuel: 'whether the house has fuel-burning equipment', garage: 'whether there is an attached garage' };
@@ -124,7 +124,7 @@
       }
       return [...same.values()];
     };
-    const sections = [['violation', 'Does not meet a verified requirement, as drawn'], ['possible', 'Possible issues from unverified guidance'],
+    const sections = [['violation', 'Does not meet a verified requirement, as drawn'], ['conflict', 'Physical placement conflicts'], ['possible', 'Possible issues from unverified guidance'],
       ['missing', 'Missing information'], ['professional', 'Needs a person to check'], ['recommendation', 'Design recommendations (not code)']]
       .map(([result, title]) => ({ result, title, rows: rows(result) }));
     // a verified rule is listed as clean only when it found nothing anywhere and applied somewhere

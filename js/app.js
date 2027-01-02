@@ -393,6 +393,7 @@
       ctx.restore();
     }
     if (state.show.warnings !== false && !drafting) drawWarnings(px);
+    paintLinks(px);
     if (assist) { assist.picked([...selected].join()); assist.paint(ctx, px); }
     if (personShown()) drawPerson(px);
     if (action && action.kind === 'measure') R.drawMeasure(ctx, view, state, { a: action.from, b: action.to });
@@ -419,6 +420,75 @@
       if (t >= 1) ghost = null;
       else { ink(ghost.pts, R.ACCENT, (1 - t) * 0.6); draw(); }
     }
+  }
+
+  /* ---------- what a switch works ---------- */
+
+  /* Select a switch or a light and the plan shows what is joined to what, as the assistant reads it. "Choose lights"
+     then joins and unjoins by tapping. */
+  const SWITCHES = /^(switch|switch3|dimmer)$/;
+  const isSwitchPiece = (e) => !!e && !!e.c && SWITCHES.test(e.style || '');
+  let linking = '', askedForLinks = false;
+  function switchLinks() {
+    const chosen = state.elements.filter((e) => selected.has(e.id) && e.c);
+    if (!chosen.length || !chosen.some((e) => isSwitchPiece(e) || window.Lighting?.spec(e))) return null;
+    if (!window.Controls) {
+      if (!askedForLinks) { askedForLinks = true; need('engine', 'design').then(() => { refreshInspector(); draw(); }, () => { askedForLinks = false; }); }
+      return null;
+    }
+    const rooms = state.elements.filter((e) => e.type === 'room' && (!e.zone || e.space)).map((e) => ({ id: e.id, ring: M.ring(e) }));
+    const { by } = window.Controls.coverage(state.elements, rooms);
+    const pairs = state.elements.filter((l) => by.has(l.id)).flatMap((l) => by.get(l.id).filter((sw) => selected.has(sw.id) || selected.has(l.id)).map((sw) => [sw, l]));
+    return { chosen, pairs, by };
+  }
+  function paintLinks(px) {
+    const got = switchLinks();
+    if (!got) return;
+    ctx.save();
+    ctx.strokeStyle = '#7b3fb5';
+    ctx.lineWidth = px * 1.6;
+    ctx.setLineDash([6 * px, 4 * px]);
+    for (const [sw, light] of got.pairs) {
+      // bowed a little, so that lines to lights in one row can be told apart
+      const mid = G.mid(sw.c, light.c), bow = { x: -(light.c.y - sw.c.y) * 0.12, y: (light.c.x - sw.c.x) * 0.12 };
+      ctx.beginPath();
+      ctx.moveTo(sw.c.x, sw.c.y);
+      ctx.quadraticCurveTo(mid.x + bow.x, mid.y + bow.y, light.c.x, light.c.y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.lineWidth = px * 2;
+    for (const e of new Set(got.pairs.flat())) { ctx.beginPath(); ctx.arc(e.c.x, e.c.y, 9 * px, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+  }
+  function refreshSwitchRow() {
+    const got = switchLinks(), one = got && got.chosen.length === 1 ? got.chosen[0] : null;
+    if (linking && (!one || one.id !== linking)) linking = '';
+    const row = $('sel-switch-row');
+    row.hidden = !one || !(isSwitchPiece(one) || got.by.has(one.id));
+    if (row.hidden) return;
+    const count = new Set(got.pairs.map(([sw, l]) => (isSwitchPiece(one) ? l.id : sw.id))).size;
+    $('sel-switch-says').textContent = isSwitchPiece(one)
+      ? (linking ? `Tap a light to join or unjoin it. ${count} joined.` : `Works ${count} light${count === 1 ? '' : 's'}.`)
+      : (count ? `Worked by ${count} switch${count === 1 ? '' : 'es'}.` : 'No switch works this light.');
+    $('sel-link').hidden = !isSwitchPiece(one);
+    $('sel-link').textContent = linking ? 'Done' : 'Choose lights';
+    $('sel-link').setAttribute('aria-pressed', String(!!linking));
+  }
+  $('sel-link').addEventListener('click', () => { linking = linking ? '' : [...selected][0]; refreshSwitchRow(); draw(); });
+  /* A tap while choosing: join or unjoin the light nearest the tap. The switch stays selected. */
+  function linkAt(world) {
+    const got = switchLinks();
+    if (!got) { linking = ''; return; }
+    const reach = Math.max(0.2, 22 / view.scale);
+    const light = state.elements.filter((e) => got.by.has(e.id) && G.dist(e.c, world) <= Math.max(reach, Math.min(e.w, e.h) / 2))
+      .sort((a, b) => G.dist(a.c, world) - G.dist(b.c, world))[0];
+    if (!light) { say('Tap a light fitting, or press Done.'); return; }
+    const now = new Set(got.pairs.filter(([sw]) => sw.id === linking).map(([, l]) => l.id));
+    if (now.has(light.id)) now.delete(light.id); else now.add(light.id);
+    // joined to nothing is written as such, or the switch would go back to its room's lights by itself
+    commit(state.elements.map((e) => (e.id === linking ? { ...e, lights: [...now], controls: now.size ? e.controls === 'none' ? undefined : e.controls : 'none' } : e)));
+    refreshSwitchRow();
   }
 
   /* ---------- level lines ---------- */
@@ -2997,6 +3067,7 @@
     if (!$('sel-level-row').hidden) $('sel-level').value = chosen.every((el) => el.level === chosen[0].level) ? signedLength(chosen[0].level || 0) : '';
     $('sel-tied-row').hidden = !(state.lot && chosen.length && chosen.every(ofLand));
     if (!$('sel-tied-row').hidden) $('sel-tied').value = chosen.every((el) => el.tied === 'house') ? 'house' : '';
+    refreshSwitchRow();
     $('sel-canopy-row').hidden = !hung;
     if (hung) for (const [id, key] of PLATE) $(id).value = same(key);
     const shelves = boxed && chosen.every((el) => probe(el).shelves) ? gapsOf(chosen[0]) : null;
@@ -5552,6 +5623,8 @@
       say(`${warned.level === 'tip' ? 'Tip: ' : warned.level === 'code' ? 'Code: ' : ''}${warned.text.charAt(0).toUpperCase()}${warned.text.slice(1)}`);
       fingerDown = null;
       pointers.delete(e.pointerId);
+      // the mark sits on the piece it is about, so it is chosen too, ready to move
+      if (selecting() && (warned.ids || []).length) { select([warned.ids[0]]); refreshInspector(); draw(); }
       return;
     }
 
@@ -5573,6 +5646,11 @@
     }
     if (e.button === 1 || e.button === 2 || spaceDown || tool === 'pan' || (penSeen && e.pointerType === 'touch')) {
       action = { kind: 'pan', last: p, down: { x: p.x, y: p.y, time: e.timeStamp } };
+      return;
+    }
+    if (linking) {
+      linkAt(world);
+      pointers.delete(e.pointerId);
       return;
     }
     if (pasting) {
@@ -5913,7 +5991,8 @@
     if (e.pointerType !== 'touch' || !penSeen || !fingerDown || pointers.size) return;
     const at = local(e), still = G.dist(at, fingerDown) < 10 && e.timeStamp - fingerDown.time < 500;
     fingerDown = null;
-    if (still && pasting) pasteAt(toWorld(at));
+    if (still && linking) linkAt(toWorld(at));
+    else if (still && pasting) pasteAt(toWorld(at));
     else if (still) { standBy(toWorld(at)); save(); dismiss(); }
   });
   function dismiss() {

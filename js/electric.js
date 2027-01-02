@@ -167,9 +167,6 @@
       else if (d < 1) say('switch-bath', `this switch is within 3′ 3″ (1 m) of the bath or shower, so it must be GFCI protected.`, s.c, 'tip', [s.id]);
     }
 
-    const flight = things.find((e) => stairs(e));
-    if (flight && switches.filter((s) => style(s) === 'switch3').length === 0) say('switch-stair', 'stairs of four or more steps need a three-way switch at the top and the bottom.', flight.c, 'code', [flight.id]);
-
     const panels = things.filter((e) => style(e) === 'panel');
     for (const p of panels) {
       const r = roomOf(p.c, rooms);

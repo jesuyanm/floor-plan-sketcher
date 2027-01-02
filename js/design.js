@@ -49,7 +49,7 @@
         const general = (e.controls || 'general').split(',').some((g) => g.startsWith('general') || g.startsWith('task'));
         if (!space) got = is('required', 'The entrance light is switched from inside (NBC Alberta 9.34.2).');
         else if (asked && !switched && !first && general) { first = true; got = is('required', 'A wall switch for this room’s light (NBC Alberta 9.34.2).'); }
-        else if (e.style === 'switch3' && space.kinds.includes('hall')) got = is('likely', 'Stair and hall lights switched from both ends. Not verified.');
+        else if (e.style === 'switch3' && space.kinds.includes('hall')) got = is('likely', 'Lights along a way through, switched from both ends (required for stairs: NBC Alberta 9.34.2.3).');
         else got = is('recommended', 'Saves walking across the room. Not a code requirement.');
       } else if (system === 'outlets') got = is('likely', 'Outlet spacing and protection come from an unverified summary of the electrical code.');
       else if (system === 'network') got = is('optional', 'For convenience.');
@@ -112,20 +112,13 @@
       if (low.length) say('light-low', `about ${Math.round(low[0].avg)} lux${space.open ? ` in the ${(Analysis.USES[low[0].z.use] || 'open').toLowerCase()} part` : ''}, under the ${low[0].want} usually wanted.`);
       if (!s.elements.some((e) => e.c && OF.controls(e) && Controls.served(e, s.rooms) === space.room) && space.ways.length) say('switch-none', 'it has lights but no switch.');
     }
-    switching(floors, index, s, out);
-    for (const v of Outlets.judge({ rooms: s.rooms, elements: s.elements, usual: s.usual, spaces: s.spaces })) out.push({ rule: 'outlet-place', text: `An outlet cannot be reached: ${v.why}.`, at: { x: v.el.c.x, y: v.el.c.y }, level: 'tip', ids: [v.el.id], room: null });
+    switching(s, out);
     for (const v of Alarms.judge({ spaces: s.spaces, elements: s.elements, height: s.height })) out.push({ rule: 'alarm-place', text: `An alarm is badly placed: ${v.why}.`, at: { x: v.el.c.x, y: v.el.c.y }, level: 'tip', ids: [v.el.id], room: null });
     return out;
   }
 
-  // the flights with a landing on this floor: those starting here, and those coming up from the floor below
-  function landings(floors, index) {
-    const flights = (i, keep) => ((floors[i] || {}).elements || []).filter((e) => e.c && Stairs.is(e) && keep(!!(e.stair && e.stair.down)));
-    return [...flights(index, (down) => (down ? index > 0 : index < floors.length - 1)), ...flights(index - 1, (down) => !down), ...flights(index + 1, (down) => down)];
-  }
-
   /* Do the switches reach every light, and can a stair be switched from both ends? */
-  function switching(floors, index, s, out) {
+  function switching(s, out) {
     const { uncovered, idle } = Controls.coverage(s.elements, s.rooms), say = (rule, text, at, ids, room) => out.push({ rule, text, at: { x: at.x, y: at.y }, level: 'tip', ids, room });
     const switches = s.elements.filter((e) => e.c && OF.controls(e));
     for (const space of s.spaces) {
@@ -139,12 +132,6 @@
       if (space) say('switch-idle', `${space.name}: a switch is not linked to any light on the plan.`, sw.c, [sw.id], space.room.id);
     }
     for (const sw of switches) if (sw.lift > 0 && (sw.lift < 0.9 || sw.lift > 1.4)) say('switch-reach', `A switch is ${sw.lift.toFixed(2)} m up; 1.0 to 1.2 m is easy to reach.`, sw.c, [sw.id], null);
-    for (const flight of landings(floors, index)) {
-      if (!switches.some((e) => (e.style === 'switch3' || /three-way/i.test(e.item || '')) && S.away(e.c, flight) < 3)) {
-        say('switch-landing', 'No three-way switch is near this end of the stair, so its light cannot be switched from both floors.', flight.c, [flight.id], null);
-        break;
-      }
-    }
   }
 
   /* What a set of floors has in it, for comparing one design with another. */

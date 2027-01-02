@@ -96,6 +96,33 @@
     }
   }
 
+  /* A stair of four or more risers is switched with three-way switches at its foot and its head (9.34.2.3). The
+     article gives no distance: within 3 m of the end is our measure of "at". */
+  function stairSwitches(floor, say, ground) {
+    const three = floor.elements.filter((e) => e.c && (e.style === 'switch3' || (isSwitch(e) && /three-way/i.test(e.item || ''))));
+    const begun = floor.elements.some((e) => e.c && (isSwitch(e) || isLight(e)));
+    // a basement with nothing finished in it and no door outside may be switched at the head alone
+    const plain = floor.index < ground && floor.rooms.every((r) => ['mechanical', 'closet', 'other', '', undefined].includes(r.use))
+      && !floor.elements.some((e) => e.type === 'door' && e.a && exterior(e, floor.rooms, 0.14));
+    const ends = [];
+    const add = (list, climb, drop, head) => {
+      for (const el of list) {
+        const plan = planOf(el, climb, drop), step = plan.steps[head ? plan.steps.length - 1 : 0];
+        if (!step || plan.risers < 4 || (el.stair && el.stair.down)) continue;
+        const i = head ? step.left.length - 1 : 0;
+        ends.push({ el, head, at: St.place(el, mid([step.left[i], step.right[head ? step.right.length - 1 : 0]])) });
+      }
+    };
+    add(stairsIn(floor.elements), floor.climb, floor.drop, false);
+    if (floor.below) add(stairsIn(floor.below.elements), floor.below.climb, 0, true);
+    for (const e of ends) {
+      if (three.some((s) => G.dist(s.c, e.at) <= 3)) continue;
+      const where = e.head ? 'head' : 'foot';
+      if (!e.head && plain) say('stair-switches', 'No three-way switch is at the foot of these stairs. One switch at the head is enough only if this basement is unfinished and has no outside door.', e.at, [e.el.id], 'missing');
+      else say('stair-switches', `No three-way switch is at the ${where} of these stairs. Stairs of four or more risers need one at the head and one at the foot.`, e.at, [e.el.id], begun ? undefined : 'missing');
+    }
+  }
+
   /* ---------- rooms ---------- */
 
   /* The narrowest way across a room: between walls that face each other. */
@@ -262,6 +289,7 @@
     const out = [], say = (rule, text, at, ids = [], as) => out.push({ rule, text, at, ids, ...(as ? { as } : {}) });
     stairs(floor, say);
     landings(floor, say);
+    stairSwitches(floor, say, ground);
     ceilings(floor, ground, facts, say);
     halls(floor, model.usual, say);
     bathDoors(floor, model.usual, say);

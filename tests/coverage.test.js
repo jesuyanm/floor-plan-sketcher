@@ -78,7 +78,7 @@ test('a stair with a switch at one end only is reported on the other floor', () 
   const stairs = () => thing('Straight stairs', 0.6, 2);
   const three = thing('Three-way switch', 0.1, 4.4);
   const two = [floor([room('Hall', 0, 0, 3, 5), door(1, 5, 2, 5), stairs(), three], { id: 'g' }), floor([room('Hall', 0, 0, 3, 5), door(1, 5, 2, 5)], { id: 'u' })];
-  const got = found(two, 'switch-landing');
+  const got = found(two, 'stair-switches');
   assert.deepStrictEqual(got.map((f) => f.floor), ['u']);
 });
 

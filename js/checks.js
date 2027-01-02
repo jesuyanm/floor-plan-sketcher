@@ -357,7 +357,14 @@
     }
     // outlets and alarms are checked once any are drawn, or when asked for
     const E = need('./electric.js', 'Electric');
-    if (electric === true || (electric !== false && elements.some(E.is))) E.check(elements, { rooms, wet, len, warn, roomOf, stairs: St.is, usual, facts });
+    if (electric === true || (electric !== false && elements.some(E.is))) {
+      E.check(elements, { rooms, wet, len, warn, roomOf, stairs: St.is, usual, facts });
+      // whether each fitting can be where it is drawn: moving a door or a wardrobe shows what it spoiled
+      for (const p of need('./placement.js', 'Placement').all({ elements, rooms, usual })) {
+        warn(p.text, p.el.c, roomOf(p.el.c, rooms), p.grade === 'conflict' ? 'block' : 'tip', null, p.grade === 'conflict' ? 'device-conflict' : 'device-access', [p.el.id]);
+        if (p.grade === 'conflict') out[out.length - 1].as = 'conflict';
+      }
+    }
     return out.filter((w, i) => out.findIndex((o) => o.text === w.text && G.dist(o.at, w.at) < 0.3) === i);
   }
 

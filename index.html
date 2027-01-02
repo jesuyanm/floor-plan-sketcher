@@ -1366,6 +1366,10 @@
       <div id="sel-tied-row" class="choice" hidden>
         <label>If the house moves on the lot <select id="sel-tied"><option value="">Stays on the land</option><option value="house">Moves with the house</option></select></label>
       </div>
+      <div id="sel-switch-row" class="choice" hidden>
+        <p id="sel-switch-says" class="note" role="status"></p>
+        <button type="button" id="sel-link" aria-pressed="false">Choose lights</button>
+      </div>
       <div id="sel-canopy-row" class="choice" hidden>
         <label>Ceiling plate <select id="sel-canopy"><option value="">Slim disc</option><option value="stepped">Stepped disc</option><option value="dome">Dome</option><option value="square">Square</option></select></label>
         <label>Plate size <select id="sel-canopy-size"><option value="small">Small</option><option value="">Standard</option><option value="large">Large</option></select></label>
@@ -1696,6 +1700,7 @@
   <script src="js/ai.js"></script>
   <script src="js/photo.js"></script>
   <script src="js/schedule.js"></script>
+  <script src="js/placement.js"></script>
   <script src="js/electric.js"></script>
   <script src="js/checks.js"></script>
   <script src="js/loader.js"></script>
