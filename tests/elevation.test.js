@@ -64,3 +64,14 @@ test('names from the plan cannot put markup into a drawing', () => {
   const svg = Elevation.build(floors, { sets: ['sections', 'elevations'], len }).map((p) => p.svg).join('');
   assert.ok(!/<script|<img/.test(svg));
 });
+
+test('Section markers say where the house is cut and which way it is looked at', () => {
+  const floors = house(), mark = (id, x, y, angle) => ({ id, type: 'furniture', style: 'section', layer: 't', c: { x, y }, w: 0.6, h: 0.6, angle });
+  floors[1].elements.push(mark('s1', 3, 9.9, 0), mark('s2', 6.5, 2, -Math.PI / 2));
+  const got = Elevation.build(floors, { sets: ['sections'], len });
+  assert.deepStrictEqual(got.map((p) => p.title), ['Section A, at its marker']);
+  floors[1].elements.find((e) => e.id === 's1').c.y = 4.5;
+  assert.deepStrictEqual(Elevation.build(floors, { sets: ['sections'], len }).map((p) => p.title), ['Section A, at its marker']);
+  floors[1].elements.find((e) => e.id === 's2').c.x = 4.5;
+  assert.strictEqual(Elevation.build(floors, { sets: ['sections'], len }).length, 2);
+});

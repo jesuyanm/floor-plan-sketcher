@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Section cuts where you mark them, and room sizes
+
+- Place a **Section marker** from the library and the section drawing is cut through it, looking the way its arrow points. Up to six. With none placed, sections are as before.
+- The architectural sheet of the drawing set gives each room's width and depth between its walls, in the room and in the room table.
+- Roll back with the tag `live-2027-01-02-before-sections`.
+
 ## 2027-01-02 Shed roofs, ridge direction and roofing colour
 
 - Roof, under the floors menu: a new **Shed** shape, one slope down to whichever side of the plan you choose.
