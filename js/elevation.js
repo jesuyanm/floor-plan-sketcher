@@ -170,7 +170,7 @@
         continue;
       }
       if (w.face) {
-        out.shape(w.face.pts.map((p) => [u(p), p.z]), w.face.kind === 'gable' ? '#f4f1ea' : '#8b857c');
+        out.shape(w.face.pts.map((p) => [u(p), p.z]), w.face.kind === 'gable' ? '#f4f1ea' : (Roof.COLOURS[(roof || {}).colour] || Roof.COLOURS.weathered)[1]);
         for (const [a, b] of w.face.edges) out.line(u(a), a.z, u(b), b.z, '#111', 1);
         continue;
       }

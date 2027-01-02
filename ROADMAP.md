@@ -85,7 +85,7 @@ to be asked. Faults found in daily use go above new features. The rendering trac
    chosen on the plan; awkward test plans.)
 3. **Terrain phase 3:** driveways and ramps with a stated fall that meet the garage floor; exterior stairs between two
    levels (porches and balconies at floor level are done). Then neighbours, streets, sidewalks and alleys on the same ground.
-4. **Roofs:** angled walls, shed roofs, chosen gable direction, colour and material, per-wing choices.
+4. **Roofs:** angled walls, material, per-wing choices (shed roofs, gable direction and colour are done).
 5. **Drawings:** room-by-room dimensions, fixture schedules, a chosen place for each section cut; DXF out.
 6. **Quantities and cost:** the materials list covers this floor or the whole house. Still to do: foundations, roofing,
    siding and drywall quantities; measured quantities told apart from allowances; prices the owner enters, never

@@ -1,4 +1,4 @@
-/* A roof over the floors as drawn: hip, gable or flat. Nothing is kept in the plan but the choice of roof; the
+/* A roof over the floors as drawn: hip, gable, shed or flat. Nothing is kept in the plan but the choice of roof; the
    faces are worked out from the rooms each time. It is a shape for looking at and for drawings. It says nothing
    about framing, snow load, drainage or attic ventilation.
 
@@ -17,7 +17,14 @@
   const M = need('./model.js', 'Model');
   const Fl = need('./floors.js', 'Floors');
 
-  const TYPES = ['hip', 'gable', 'flat'];
+  const TYPES = ['hip', 'gable', 'shed', 'flat'];
+  const FALLS = ['bottom', 'top', 'left', 'right']; // the side of the plan a shed roof runs down to
+  const RIDGES = ['auto', 'across', 'down'];
+  /* Roofing colours: as built in 3D, and as filled on an elevation. The first is the usual one. */
+  const COLOURS = {
+    weathered: ['#5b5650', '#8b857c'], charcoal: ['#3f4043', '#6f7074'], black: ['#2b2b2d', '#55565a'],
+    brown: ['#6e4f3a', '#98755a'], red: ['#8a4436', '#b0685a'], green: ['#4d5a47', '#76856d'], blue: ['#46566a', '#6c7f96'],
+  };
   const PITCHES = [3, 4, 5, 6, 8, 10, 12]; // rise in twelve
   const EPS = 1e-6, TIE = 1e-5, SNAP = 0.05;
 
@@ -25,7 +32,12 @@
   function clean(data) {
     if (!data || typeof data !== 'object' || !TYPES.includes(data.type)) return null;
     const within = (v, lo, hi, usual) => (Number.isFinite(v) && v >= lo && v <= hi ? v : usual);
-    return { type: data.type, pitch: within(data.pitch, 1, 18, 6), overhang: within(data.overhang, 0, 1.2, 0.4) };
+    const out = { type: data.type, pitch: within(data.pitch, 1, 18, 6), overhang: within(data.overhang, 0, 1.2, 0.4) };
+    // the other choices are kept only where they differ from the usual, and only where they mean something
+    if (data.type === 'shed') out.falls = FALLS.includes(data.falls) ? data.falls : 'bottom';
+    if (data.type === 'gable' && data.ridge !== 'auto' && RIDGES.includes(data.ridge)) out.ridge = data.ridge;
+    if (data.colour !== 'weathered' && Object.prototype.hasOwnProperty.call(COLOURS, data.colour)) out.colour = data.colour;
+    return out;
   }
 
   /* ---------- the flat geometry: cutting convex polygons by straight lines ---------- */
@@ -148,7 +160,7 @@
 
   /* The solid under the roof of one rectangle: its footprint with the eaves, the sloping planes z = a·x + b·y + c
      over it, and the upright gable ends. `out` is how far the walls are beyond the room lines. */
-  function solid(rect, { type, rise, overhang }, z0, out) {
+  function solid(rect, { type, rise, overhang, falls, ridge }, z0, out) {
     const h = rect.house;
     // the wall face, and the eave beyond it; neither where the house carries on upward
     const x0 = rect.x0 - (h.left ? 0 : out), x1 = rect.x1 + (h.right ? 0 : out);
@@ -160,6 +172,20 @@
     let alongX = x1 - x0 >= y1 - y0;
     if (h.top !== h.bottom && !h.left && !h.right) alongX = false;
     if (h.left !== h.right && !h.top && !h.bottom) alongX = true;
+    if (ridge) alongX = ridge === 'across';
+    if (type === 'shed') {
+      const opposite = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
+      // down to the side chosen; away from the house instead where that side is against it
+      const down = [falls, opposite[falls], 'bottom', 'top', 'left', 'right'].find((s) => !h[s]);
+      if (!down) return { box, z0, planes: [[0, 0, z0 + 0.12]], gables: [] };
+      const every = { left: ['x', x0, y0, y1, -1], right: ['x', x1, y0, y1, 1], top: ['y', y0, x0, x1, -1], bottom: ['y', y1, x0, x1, 1] };
+      // the two sides that slope, and the tall wall at the high side
+      const gables = Object.keys(every).filter((name) => name !== down && !h[name]).map((name) => {
+        const [axis, at, from, to, way] = every[name];
+        return { axis, at, from, to, out: way };
+      });
+      return { box, z0, planes: [sides[down]], gables };
+    }
     const slopes = type === 'hip' ? ['left', 'right', 'top', 'bottom'] : alongX ? ['top', 'bottom'] : ['left', 'right'];
     let used = slopes.filter((s) => !h[s]);
     if (!used.length) used = ['left', 'right', 'top', 'bottom'].filter((s) => !h[s]);
@@ -262,7 +288,7 @@
     const turn = squareTurn(rings.flat());
     const c = Math.cos(turn), s = Math.sin(turn);
     const level = rings.map((list) => list.map((r) => r.map((p) => turned(p, c, -s))));
-    const set = { type: roof.type, rise: roof.pitch / 12, overhang: roof.overhang };
+    const set = { type: roof.type, rise: roof.pitch / 12, overhang: roof.overhang, falls: roof.falls, ridge: roof.ridge };
     const faces = [], notes = [];
     level.forEach((list, i) => {
       const k = ground + i, floor = floors[k];
@@ -304,7 +330,7 @@
     });
   }
 
-  const Roof = { TYPES, PITCHES, clean, build, rectangles, subtract };
+  const Roof = { TYPES, PITCHES, clean, build, rectangles, subtract, COLOURS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Roof;
   else root.Roof = Roof;
 })(this);

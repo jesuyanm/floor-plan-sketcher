@@ -6830,6 +6830,12 @@
     $('roof-eave').value = eave;
     $('roof-pitch').disabled = !roof || roof.type === 'flat';
     $('roof-eave').disabled = !roof;
+    $('roof-colour').value = (roof && roof.colour) || 'weathered';
+    $('roof-colour').disabled = !roof;
+    $('roof-falls-row').hidden = !roof || roof.type !== 'shed';
+    $('roof-falls').value = (roof && roof.falls) || 'bottom';
+    $('roof-ridge-row').hidden = !roof || roof.type !== 'gable';
+    $('roof-ridge').value = (roof && roof.ridge) || 'auto';
     if (!roof) { $('roof-said').textContent = 'No roof. 3D, elevations and sections stop at the ceilings.'; return; }
     const floors = floorsNow(), got = window.Roof.build(floors, roof, state.wallThickness);
     $('roof-said').textContent = got.faces.length
@@ -6843,7 +6849,8 @@
     $('roof-dialog').showModal();
   });
   $('roof-dialog').addEventListener('change', () => {
-    const roof = window.Roof.clean({ type: $('roof-type').value, pitch: Number($('roof-pitch').value), overhang: Number($('roof-eave').value) });
+    const roof = window.Roof.clean({ type: $('roof-type').value, pitch: Number($('roof-pitch').value), overhang: Number($('roof-eave').value),
+      falls: $('roof-falls').value, ridge: $('roof-ridge').value, colour: $('roof-colour').value });
     commit(state.elements, state.layers, { roof });
     fillRoof();
   });
