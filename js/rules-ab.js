@@ -79,6 +79,7 @@
     alarm('smoke-storey', '9.10.19.3', 'A smoke alarm on each storey', 'Counts alarms on the floor.', { has: anyRoom }),
     alarm('smoke-bedroom', '9.10.19.3', 'A smoke alarm in each bedroom', 'An alarm inside each bedroom.', { has: rooms('bedroom') }),
     alarm('co-bedroom', '9.32.3.9', 'Carbon monoxide alarms for sleeping rooms', 'An alarm in the bedroom or within 5 m of its door, when the house burns fuel or has an attached garage.', { has: rooms('bedroom'), inputs: ['fuel', 'garage'], caveat: 'Distance is measured straight; along the hallway it may be longer.' }),
+    comfort('front-blocked', 'Doors and drawers can open', 'What stands on the floor within most of the reach of a door or drawer.', { has: any((e) => e.type === 'wardrobe' || /^(kunit|closetlit|kfridge|frenchfridge|steelfridge|wardrobe|kidwardrobe)$/.test(e.style || '')) }),
     comfort('door-swing', 'Doors swing clear', 'Sample points over the swept leaf against what stands on the floor.', { has: doors }),
     comfort('doorway-blocked', 'Clear way through doorways', 'A 60 cm lane to each side of the opening.', { has: any((e) => ['door', 'sliding', 'opening'].includes(e.type)) }),
     comfort('stair-reach', 'Stairs reach the next floor', 'Set climbing height against the floor-to-floor height.', { has: stairs, module: 'code' }),

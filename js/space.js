@@ -13,7 +13,7 @@
 
   const COMFORT = { bedroom: 2.7, living: 3.3, dining: 3.0, kitchen: 2.4, bathroom: 1.5, office: 2.4, laundry: 1.6, hall: 1.0, closet: 0.6, other: 2.4 };
   const SPARE = { bedroom: 11, living: 16, dining: 11, kitchen: 10, bathroom: 5, office: 8, laundry: 4, other: 8 }; // above this a room has floor to give, m²
-  const WEIGHT = { 'door-swing': 5, 'doorway-blocked': 5, 'bed-access': 4, 'passage-width': 2, 'dining-chairs': 2, 'kitchen-aisle': 2, 'island-wall': 2 };
+  const WEIGHT = { 'door-swing': 5, 'doorway-blocked': 5, 'front-blocked': 0, 'bed-access': 4, 'passage-width': 2, 'dining-chairs': 2, 'kitchen-aisle': 2, 'island-wall': 2 };
   const PLUMBED = ['toilet', 'bath', 'shower', 'sink', 'stove', 'fridge', 'counter'];
   const FITTED = /^(kbase|ksink|kcorner|krange|ktower|kunit|basecab|cornercab|drawerbase|sinkbase|hobbase|doublesink|walloven|dishwasher|range|washer|dryer|washstack|washpair|washpedestal|washcentre|laundrysink|heater|furnace|softener|sump|hrv)/;
   const ISLAND = /^(kisland|shakerisland|island|turnisland)$/;
@@ -109,7 +109,7 @@
   function measure(floor, room, elements, usual) {
     const mine = elements.filter((e) => e.type === 'room' || e.type === 'wall' || (e.a && M.distanceToEdges(G.mid(e.a, e.b), room.ring, true) < 0.3) || (e.c && G.pointInPolygon(e.c, room.ring)));
     const found = Checks.warnings(mine, { usual, describe, len: m, climb: floor.climb, drop: floor.drop, electric: false })
-      .filter((w) => WEIGHT[w.rule] && (w.room === room.id || w.ids.some((id) => { const e = mine.find((x) => x.id === id); return e && e.c && G.pointInPolygon(e.c, room.ring); })));
+      .filter((w) => w.rule in WEIGHT && (w.room === room.id || w.ids.some((id) => { const e = mine.find((x) => x.id === id); return e && e.c && G.pointInPolygon(e.c, room.ring); })));
     return { score: found.reduce((n, w) => n + WEIGHT[w.rule], 0), found };
   }
 
@@ -169,7 +169,7 @@
         if (room.use === 'outdoor') continue;
         const now = measure(floor, room, elements, model.usual);
         if (now.score) {
-          const named = new Set(now.found.flatMap((w) => w.ids));
+          const named = new Set(now.found.filter((w) => WEIGHT[w.rule]).flatMap((w) => w.ids));
           for (const piece of elements.filter((e) => named.has(e.id) && movable(e) && G.pointInPolygon(e.c, room.ring)).slice(0, 4)) {
             const island = ISLAND.test(piece.style || '');
             const spots = island ? [] : better(piece, room, floor, elements, model.usual, now);
@@ -216,7 +216,8 @@
       for (const t of tries.slice(0, 40)) {
         const piece = { ...made, c: t.c, angle: t.angle };
         if (keep.some((k) => S.away(k.c, piece) < 0.2)) continue;
-        if (measure(floor, room, [...elements, piece], usual).score > now.score) continue;
+        const got = measure(floor, room, [...elements, piece], usual);
+        if (got.score > now.score || got.found.some((w) => w.rule === 'front-blocked' && w.ids.includes(piece.id))) continue;
         return item(floor, room, t.c, {
           key: `space:${want}:${room.id}`, title: `${room.name || Analysis.USES[room.use]}: add a ${want}`, cost: ALLOW[want], count: 1,
           change: `Add a ${made.w.toFixed(2)} m ${want} against a free stretch of wall.`, gap: want === 'wardrobe' ? 'This bedroom has nowhere to hang clothes.' : 'The kitchen has no tall food storage.',

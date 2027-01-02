@@ -6,6 +6,9 @@
   const G = need('./geometry.js', 'Geo');
   const M = need('./model.js', 'Model');
   const W = need('./walls.js', 'Walls');
+  // looked up when asked: assetinfo.js may load after this
+  let assetInfo;
+  const assets = () => assetInfo || (assetInfo = need('./assetinfo.js', 'AssetInfo'));
 
   const OPENINGS = ['door', 'sliding', 'opening', 'window'];
   const HINGED = ['', 'double', 'french', 'swing', 'pivot'];
@@ -18,6 +21,8 @@
   const NAMED_FLAT = /\b(rug|mat|runner|painting|artwork|wall art|mirror|pendant|chandelier|ceiling light|shelf, wall)\b/i;
 
   const SEAT = /chair|stool|ottoman|pouf|bench/i;
+  const OPENS = /^(kunit|closetlit|kfridge|frenchfridge|steelfridge|wardrobe|kidwardrobe)$/;
+  const reaches = new WeakMap(); // a piece is not changed in place, so its doors are worked out once
   const ISLAND = /island/i;
   const KITCHEN = /^(kbase|ksink|kcorner|krange|ktower|kunit|kisland|basecab|cornercab|drawerbase|sinkbase|hobbase|doublesink|pantry|larder4|openlarder|larderwall|pantrywall|ovenwall|oventower|fridgesurround|steelfridge|frenchfridge|freezer|range|walloven|dishwasher|l|ucounter|island|bar|shakerisland|waterfall)$/;
   const BIG_TYPES = ['bed', 'sofa', 'wardrobe', 'counter', 'stove', 'fridge', 'bath', 'shower', 'column'];
@@ -284,6 +289,18 @@
       if (faults.length) warn(`Stairs: ${faults.join(' ')}`, el.c, roomOf(el.c, rooms), 'code', null, 'stair-geometry', [el.id]);
       const off = reachFault(el, el.stair && el.stair.down ? drop : climb, len);
       if (off) warn(`Stairs: ${off}`, el.c, roomOf(el.c, rooms), 'block', null, 'stair-reach', [el.id]);
+    }
+
+    // doors and drawers that cannot come out: something stands where they have to go
+    for (const t of things) {
+      if (!(t.el.type === 'wardrobe' || OPENS.test(t.el.style || ''))) continue; // asked only of what has doors or drawers
+      let out = reaches.get(t.el);
+      if (!out) reaches.set(t.el, out = (assets() ? assets().of(t.el).moves : []).filter((m) => m.side === 'front' && m.kind !== 'lid' && m.kind !== 'extend'));
+      if (!out.length) continue;
+      const depth = Math.max(...out.map((m) => m.depth)) * 0.6, x0 = Math.min(...out.map((m) => m.x0)) + 0.05, x1 = Math.max(...out.map((m) => m.x1)) - 0.05;
+      const front = t.el.h / 2, zone = [[x0, front + 0.02], [x1, front + 0.02], [x1, front + depth], [x0, front + depth]].map(([x, y]) => local(t.el, x, y));
+      const blocker = things.find((o) => o !== t && o.room === t.room && !SEAT.test(o.name) && overlaps(o.shape, zone));
+      if (blocker) warn(`${t.name} cannot be opened properly: ${blocker.name} stands in front of it.`, G.centroid(zone), t.room, 'block', null, 'front-blocked', [t.el.id, blocker.el.id]);
     }
 
     const isIsland = (t) => t.el.style === 'kisland' || ISLAND.test(t.name);

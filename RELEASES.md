@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Doors and drawers that cannot open are marked (rollback: live-2027-01-02-before-frontblocked)
+- A wardrobe, fridge or fitted cabinet with something standing where its doors or drawers go now has an orange mark.
+- Suggested storage is no longer placed where it could not be opened.
+- Try: put a dresser right in front of a wardrobe.
+
 ## A corner closet unit for walk-ins (rollback: live-2027-01-02-before-cornercloset)
 - **Closet corner unit**, 42 in each way: hanging along one wall and lit shelves down the other. Find it under Bedroom, or search for corner closet.
 - It is drawn as a square on the plan, including the small open part at its front.
