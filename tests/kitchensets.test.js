@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const L = require('../js/library.js');
 
 test('cabinets and appliances in a ready-made kitchen meet, with no slivers, holes or overlaps', () => {
-  for (const set of L.SETS.filter((s) => s.group === 'Kitchen sets' && /appliances|wall/i.test(s.name))) {
+  for (const set of L.SETS.filter((s) => s.group === 'Kitchen sets' && /appliances|wall|kitchenette/i.test(s.name))) {
     let n = 0;
     const built = L.build(set, { x: 0, y: 0 }, () => `e${++n}`);
     // what stands on the floor along the wall, left to right
