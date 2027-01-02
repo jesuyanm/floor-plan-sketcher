@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## The library opens with 3D pictures (rollback: live-2027-01-02-before-lib3d)
+- The library now starts with the solid 3D pictures, which tell one cabinet from another. The 2D button still shows the flat ones, and your choice is remembered.
+
 ## Messages use inches when you do (rollback: live-2027-01-02-before-saidnames)
 - The message after adding a piece now names its size in inches when the plan is in feet, the same as the panel does.
 
