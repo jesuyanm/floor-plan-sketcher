@@ -54,3 +54,16 @@ test('dropped near any outside wall, a porch backs onto it with its steps facing
   assert.deepStrictEqual(drop(3, 12).c, { x: 3, y: 12 }, 'away from the house it is left alone');
   assert.deepStrictEqual(drop(6, 4).c, { x: 6, y: 4 }, 'and a wall between rooms is not outside');
 });
+
+test('outdoor steps climb the difference in the ground between their ends, and lie flat where there is none', () => {
+  const steps = { type: 'furniture', style: 'gardensteps', c: { x: 0, y: 0 }, w: 1.2, h: 2.4, angle: 0 };
+  const slope = (p) => -0.5 * (p.y + 1.2); // falls 1.2 m from the back end to the front
+  const got = Porch.plan(steps, { ground: slope });
+  assert.strictEqual(got.steps.length, 7);
+  assert.ok(got.steps.every((s, i) => i === 0 || s.top < got.steps[i - 1].top), 'each lower than the last');
+  assert.ok(got.steps.every((s) => s.top >= slope({ y: (s.ring[0].y + s.ring[2].y) / 2 }) + 0.019), 'none buried');
+  const up = Porch.plan(steps, { ground: (p) => -slope(p) });
+  assert.ok(up.steps.every((s, i) => i === 0 || s.top > up.steps[i - 1].top), 'and climbing the other way');
+  const flat = Porch.plan(steps, { ground: () => 0 });
+  assert.strictEqual(flat.steps.length, 1);
+});

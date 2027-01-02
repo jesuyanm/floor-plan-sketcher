@@ -9,7 +9,23 @@
   const GUARD = { drop: 0.6, low: 0.9, high: 1.07, until: 1.8 };
   const RISE = 0.19, RUN = 0.28, DECK = 0.2, POST = 0.12, STAIR = 1.2;
 
-  const is = (el) => !!el && el.type === 'furniture' && (el.style === 'porch' || el.style === 'balcony') && !!el.c && el.w > 0 && el.h > 0;
+  const is = (el) => !!el && el.type === 'furniture' && (el.style === 'porch' || el.style === 'balcony' || el.style === 'gardensteps') && !!el.c && el.w > 0 && el.h > 0;
+
+  /* Outdoor steps between two levels of the ground: as many treads as the difference between its two ends asks,
+     spread along its length, none of them buried. Level ground gets flat stepping. */
+  function flight(el, ground) {
+    const at = frame(el), w = el.w / 2, h = el.h / 2;
+    const back = ground(at(0, -h)), front = ground(at(0, h)), drop = Math.abs(back - front);
+    const count = drop > 0.03 ? Math.ceil(drop / RISE - 1e-6) : 1, run = el.h / count;
+    const steps = [];
+    for (let i = 0; i < count; i++) { // from the back end to the front
+      const from = -h + i * run, to = from + run, middle = ground(at(0, from + run / 2));
+      const even = back >= front ? back - (drop * i) / count : back + (drop * (i + 1)) / count;
+      const top = Math.max(drop > 0.03 ? even : Math.max(back, front), middle) + 0.02;
+      steps.push({ top, foot: Math.min(ground(at(-w, from)), ground(at(w, to)), back, front) - 0.02, ring: [at(-w, from), at(w, from), at(w, to), at(-w, to)] });
+    }
+    return { ring: null, top: Math.max(back, front), under: Math.min(back, front), steps, rails: [], posts: [], guard: 0, drop, run };
+  }
 
   function frame(el) {
     const cos = Math.cos(el.angle || 0), sin = Math.sin(el.angle || 0);
@@ -25,6 +41,7 @@
      Heights returned are in the same terms. Steps come only off a porch; a balcony has neither steps nor, upstairs,
      posts (`posts: false`). */
   function plan(el, { top, ground, wall = () => false, posts = true }) {
+    if (el.style === 'gardensteps') return flight(el, ground);
     const at = frame(el), w = el.w / 2, h = el.h / 2;
     const steps = [], rails = [], legs = [];
     const drop = (p) => top - ground(p);

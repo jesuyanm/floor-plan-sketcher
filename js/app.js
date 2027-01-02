@@ -306,6 +306,11 @@
     const floors = floorsNow(), i = floors.findIndex((f) => f.id === (state.floor || Fl.GROUND)), ground0 = floors.findIndex((f) => f.id === Fl.GROUND);
     if (i < ground0 || i < 0) return ['Below ground: it is drawn only on the ground floor and above'];
     const grade = groundNow(), T = window.Terrain && window.Terrain.make(floors, grade, state.wallThickness), around = window.Grade.box(floors);
+    if (el.style === 'gardensteps') {
+      const got = window.Porch.plan(el, { ground: (q) => (T ? T.at(q) : window.Grade.at(grade, around, q)) });
+      if (got.drop <= 0.03) return ['The ground is level here, so it is drawn flat. Set ground levels under Floors and the steps follow them'];
+      return [`Climbs ${signedLength(got.drop)} in ${got.steps.length} step${got.steps.length > 1 ? 's' : ''}, each ${signedLength(got.run)} deep`, ...(got.run < 0.28 ? ['The treads are shallow: make it longer for an easier climb'] : [])];
+    }
     const rooms = floors[i].elements.filter((e) => e.type === 'room' && !e.zone).map((e) => M.ring(e));
     const plan = window.Porch.plan(el, { top: window.Floors.levels(floors)[i] - 0.02, ground: (q) => (T ? T.at(q) : window.Grade.at(grade, around, q)),
       wall: (q) => rooms.some((r) => G.pointInPolygon(q, r)), posts: i === ground0 });

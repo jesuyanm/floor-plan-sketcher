@@ -1411,7 +1411,7 @@
 
   /* ---------- furniture and other things ---------- */
 
-  const GROUNDS = { lawn: C.lawn, deck: C.deck, porch: C.deck, balcony: C.deck, paving: C.paving, pavers: C.paving, gravel: C.paving, driveway: C.grey, parking: C.grey };
+  const GROUNDS = { lawn: C.lawn, deck: C.deck, porch: C.deck, balcony: C.deck, gardensteps: C.paving, paving: C.paving, pavers: C.paving, gravel: C.paving, driveway: C.grey, parking: C.grey };
   // surfaces with a texture of their own
   const SURFACES = { concreteslab: ['#bdbab3', 'slab'], asphalt: ['#63656a', 'asphalt'], mulch: ['#6d4f3b', 'dirt'], soil: ['#7d604a', 'dirt'], turf: ['#6f9d50', 'grass'] };
   const POOLS = /pool$/;
@@ -2824,8 +2824,10 @@
       const u = G.unit(G.sub(b, a)), n = G.mul({ x: -u.y, y: u.x }, wide / 2);
       b3.prism([G.add(a, n), G.add(b, n), G.sub(b, n), G.sub(a, n)], y0, y1, colour, { flat: true });
     };
-    b3.prism(plan.ring, plan.under, plan.top, C.deck, { mat: 'deck' });
-    for (const s of plan.steps) b3.prism(s.ring, Math.min(s.foot, s.top - 0.04), s.top, C.deck, { mat: 'deck' });
+    // garden steps have no platform, and are of paving rather than boards
+    const colour = plan.ring ? C.deck : C.paving, mat = plan.ring ? 'deck' : 'slab';
+    if (plan.ring) b3.prism(plan.ring, plan.under, plan.top, colour, { mat });
+    for (const s of plan.steps) b3.prism(s.ring, Math.min(s.foot, s.top - 0.04), s.top, colour, { mat });
     for (const p of plan.posts) {
       const h = p.size / 2;
       along({ x: p.c.x - h, y: p.c.y }, { x: p.c.x + h, y: p.c.y }, p.foot, p.top, p.size, TIMBER);
@@ -3104,6 +3106,7 @@
         const house = porches.length ? outline(seen(floor), usual) : [];
         for (const el of porches) {
           const level = lawn || (() => -at[here]), upstairs = i > ground0, deck = at[i] - at[here] - 0.02;
+          if (upstairs && el.style === 'gardensteps') continue;
           const plan = Porch.plan(el, { top: upstairs ? deck : Math.max(deck, level(el.c) + 0.025), ground: level,
             wall: (p) => house.some((r) => within(p, r)), posts: !upstairs });
           parts.push({ built: porched(plan), rise: 0, i });
@@ -3219,11 +3222,11 @@
         const off = offFloor(e, floors[base - 1].height) || { low: 0.9, high: 2.1 };
         return { a: e.a, b: e.b, low: rise(base - 1) + off.low, high: rise(base - 1) + off.high };
       }) : [];
-      found = raisedUp(seen(floors[base]), rise(base), grade, usual, below, uneven ? levelAt : undefined, porchFloors.map((plan) => plan.ring));
+      found = raisedUp(seen(floors[base]), rise(base), grade, usual, below, uneven ? levelAt : undefined, porchFloors.map((plan) => plan.ring).filter(Boolean));
       if (here === base) {
         // the yard is walked at its own height, with the steps up to the doors
         steps.push(...found.treads.map((t) => ({ ...t, yard: true })));
-        for (const plan of porchFloors) steps.push({ ring: plan.ring, y: plan.top, yard: true }, ...plan.steps.map((s) => ({ ring: s.ring, y: s.top, yard: true })));
+        for (const plan of porchFloors) steps.push(...(plan.ring ? [{ ring: plan.ring, y: plan.top, yard: true }] : []), ...plan.steps.map((s) => ({ ring: s.ring, y: s.top, yard: true })));
         const slope = uneven && (onLot || yardSurface(outline(seen(floors[base]), usual), levelAt, grade));
         mine.walk.yard = { y: grade, outside: found.rings, ...(slope ? { at: (x, y) => slope({ x, y }) } : null) };
       }

@@ -2,6 +2,13 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Outdoor steps that follow the ground
+
+- New in the library, under Decks and ground: **Outdoor steps**. Place them across a change of level and the treads follow the ground at each end, in 3D and on the elevations.
+- Selecting them says the climb, the number of steps and how deep each is. On level ground they are drawn flat.
+- A planning picture: handrails and construction are not designed.
+- Roll back with the tag `live-2027-01-02-before-garden-steps`.
+
 ## 2027-01-02 Porches turn to fit the house
 
 - Drag a porch or balcony near any outside wall and it sets its back against it, with the steps facing away.

@@ -1880,6 +1880,11 @@
     for (const out of [0.28, 0.56]) line(k, -half, -k.y + out, half, -k.y + out);
     line(k, -half, -k.y, -half, -k.y + 0.56); line(k, half, -k.y, half, -k.y + 0.56);
   });
+  add('gardensteps', (k) => {
+    k.rect(k.x, k.y, k.w, k.h);
+    const n = Math.max(3, Math.round(k.h / 0.3));
+    for (let i = 1; i < n; i++) line(k, k.x, k.y + (k.h * i) / n, -k.x, k.y + (k.h * i) / n);
+  });
   add('paving', (k) => { k.rect(k.x, k.y, k.w, k.h); fine(k, () => { columns(k, k.x, k.y, k.w, k.h, Math.max(2, Math.round(k.w / 0.6))); rows(k, k.x, k.y, k.w, k.h, Math.max(2, Math.round(k.h / 0.6))); }); });
   add('pavers', (k) => {
     k.rect(k.x, k.y, k.w, k.h);

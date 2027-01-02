@@ -120,7 +120,7 @@
       outlines: joined(rings).map((r) => outward(r, wallOf(floors[ground], usual) / 2)),
       garages: garages.map((r) => outward(M.ring(r), wallOf(floors[ground], usual) / 2)),
       // porches stand out from the house, and bylaws look at them: kept apart from the house itself
-      porches: ((floors[ground] || {}).elements || []).filter(Porch.is).map((e) => Porch.ring(e)),
+      porches: ((floors[ground] || {}).elements || []).filter((e) => Porch.is(e) && e.style !== 'gardensteps').map((e) => Porch.ring(e)),
     };
     if (key[0]) seen.set(key[0], { usual, key, value });
     return value;

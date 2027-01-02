@@ -107,10 +107,10 @@
   function porched(out, plan, u) {
     const span = (points) => { const across = points.map(u); return [Math.min(...across), Math.max(...across)]; };
     for (const post of plan.posts) out.rect(u(post.c) - post.size / 2, post.foot, u(post.c) + post.size / 2, post.top, '#c9a87c');
-    out.rect(...((at) => [at[0], plan.under, at[1], plan.top])(span(plan.ring)), '#c9a87c');
+    if (plan.ring) out.rect(...((at) => [at[0], plan.under, at[1], plan.top])(span(plan.ring)), '#c9a87c');
     for (const step of plan.steps) { // the lower steps are the nearer ones from in front
       const [a, b] = span(step.ring);
-      out.rect(a, Math.min(step.foot, step.top - 0.04), b, step.top, '#c9a87c', '#111', 0.75);
+      out.rect(a, Math.min(step.foot, step.top - 0.04), b, step.top, plan.ring ? '#c9a87c' : '#d5d1c8', '#111', 0.75);
     }
     for (const rail of plan.rails) {
       const a = u(rail.a), b = u(rail.b), top = plan.top + plan.guard, wide = Math.abs(b - a), count = Math.floor(wide / 0.125);
@@ -159,7 +159,7 @@
     const level = (x) => height({ x: right.x * x + towards.x * front, y: right.y * x + towards.y * front });
     // porches and balconies, built as they are in 3D; one behind the house is drawn first and so hidden by it
     const ground0 = Math.max(0, floors.findIndex((f) => f.id === Fl.GROUND));
-    const porches = floors.flatMap((floor, i) => (i < ground0 ? [] : floor.elements.filter(Porch.is).map((el) => {
+    const porches = floors.flatMap((floor, i) => (i < ground0 ? [] : floor.elements.filter((e) => Porch.is(e) && (i === ground0 || e.style !== 'gardensteps')).map((el) => {
       const rooms = roomsOf(floor).map((r) => M.ring(r)), deck = at[i] - 0.02, upstairs = i > ground0;
       const plan = Porch.plan(el, { top: upstairs ? deck : Math.max(deck, height(el.c) + 0.025), ground: height, wall: (p) => rooms.some((r) => G.pointInPolygon(p, r)), posts: !upstairs });
       return { porch: plan, depth: depth(el.c) };
@@ -191,7 +191,7 @@
     const low = Math.min(...floors.map((f, i) => at[i] - Fl.slabOf(f)));
     const deep = Math.min(low, T ? T.lowest : Grade.lowest(grade));
     // the labels and the ground clear whatever stands out to the sides
-    const beside = porches.flatMap((p) => [...p.porch.ring, ...p.porch.steps.flatMap((step) => step.ring)].map(u));
+    const beside = porches.flatMap((p) => [...(p.porch.ring || []), ...p.porch.steps.flatMap((step) => step.ring)].map(u));
     const wide = [Math.min(left, ...beside), Math.max(far, ...beside)];
     earth(out, wide[0] - size * 2, wide[1] + size * 0.5, level, deep - size, below ? 'rgba(141,133,119,0.28)' : '#cfc8bb', undefined, T || grade?.points ? 96 : 24);
     // window wells on the side looked at: below the ground in broken lines, their rim drawn above it

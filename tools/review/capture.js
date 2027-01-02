@@ -95,7 +95,7 @@ const inThree = async (page) => { await page.click('#three-open'); await page.wa
 const low = async (page) => {
   await inThree(page);
   await page.mouse.move(760, 600); await page.mouse.down(); await page.mouse.move(760, 460, { steps: 10 }); await page.mouse.up();
-  for (let i = 0; i < 2; i++) await page.click('#three-in');
+  for (let i = 0; i < 2; i++) await page.mouse.wheel(0, -160);
   await page.waitForTimeout(1500);
 };
 // from behind the house, so that the faces of walls holding the back yard up are seen
@@ -105,7 +105,7 @@ const behind = async (page) => {
   await page.waitForTimeout(1200);
   const drag = async (dx, dy) => { await page.mouse.move(640, 500); await page.mouse.down(); await page.mouse.move(640 + dx, 500 + dy, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(900); };
   await drag(0, -60); await drag(420, 0);
-  await page.click('#three-in');
+  await page.mouse.wheel(0, -160);
   await page.waitForTimeout(1500);
 };
 const atEye = async (page) => { await page.click('#three-open'); await page.waitForTimeout(3000); await page.click('[data-view="eye"]'); await page.waitForTimeout(3000); };
@@ -185,11 +185,13 @@ async function porch(now) {
     .concat(opening('ud', 'door', 2, 8, 2.95, 8), piece('ba', 'balcony', 2.5, 8.7, 3, 1.2));
   const data = { ...plan([deep]), floor: 'g', floors: [{ id: 'g', name: 'Ground floor' }, { id: 'u', name: 'Upper floor', height: 2.5, elements: upper, layers: plan().layers, active: 'l1' }] };
   await shoot(now, data, 'desktop', path.join(dir, 'front.jpg'), low);
-  await shoot(now, data, 'desktop', path.join(dir, 'side.jpg'), async (page) => { await inThree(page); await page.mouse.move(640, 500); await page.mouse.down(); await page.mouse.move(900, 450, { steps: 12 }); await page.mouse.up(); await page.click('#three-in'); await page.click('#three-in'); await page.waitForTimeout(2000); });
+  await shoot(now, data, 'desktop', path.join(dir, 'side.jpg'), async (page) => { await inThree(page); await page.mouse.move(640, 500); await page.mouse.down(); await page.mouse.move(900, 450, { steps: 12 }); await page.mouse.up(); await page.mouse.wheel(0, -160); await page.mouse.wheel(0, -160); await page.waitForTimeout(2000); });
   await shoot(now, data, 'desktop', path.join(dir, 'plan.jpg'));
+  await shoot(now, plan([piece('t1', 'terrace', 3, 13.2, 8, 3, { level: -1.2 }), piece('gs', 'gardensteps', 3, 10.4, 1.6, 2.4)]), 'desktop', path.join(dir, 'steps.jpg'), low);
   await shoot(now, data, 'ipad', path.join(dir, 'ipad.jpg'), async (page) => { await inThree(page); await page.click('#three-levels button:has-text("All levels")'); await page.waitForTimeout(3000); });
   section('porch', { title: 'Porches and balconies', order: 25, intro: 'A made-up two-storey house.', entries: [
     { title: 'A porch at floor level', status: 'working', note: 'Place "Porch" against a door: it is built level with the ground floor, on posts, with steps down to the ground and a guard where the drop is over 600 mm. The door needs no landing of its own.', images: [{ file: 'front.jpg', label: 'From the front' }, { file: 'side.jpg', label: 'From the side' }, { file: 'plan.jpg', label: 'Plan' }] },
+    { title: 'Outdoor steps between two levels', status: 'working', note: 'Place "Outdoor steps" across a change of level: the treads follow the ground at each end.', images: [{ file: 'steps.jpg', label: 'Steps down to a lower level area' }] },
     { title: 'A balcony upstairs', status: 'working', note: 'Place "Balcony" on an upper floor against the wall. It has a 1,070 mm guard on its open sides and no posts.', images: [{ file: 'ipad.jpg', label: 'iPad size (simulated)' }] },
     { title: 'Limits', status: 'limitation', list: ['A planning picture only: no structure, footings or ledger are designed.', 'Steps come off the front only.'] }] });
 }
