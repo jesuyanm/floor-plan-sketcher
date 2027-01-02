@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 A porch says how high it stands
+
+- Selecting a porch or balcony shows its height above the ground, the number of steps and the guard it gets.
+- Roll back with the tag `live-2027-01-02-before-porch-info`.
+
 ## 2027-01-02 Porches on the site plan
 
 - The site plan now draws porches and says how far they are from the street boundary, and from any other boundary they come nearer than your setback figure.

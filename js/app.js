@@ -300,6 +300,21 @@
     if (steepest > 0.12 && /^(driveway|parking|asphalt)$/.test(el.style)) out.push('Steep for a car. Your city’s bylaw sets its own limit');
     return out;
   }
+  /* How high a porch or balcony stands, and what that asks of it (porch.js). */
+  function porchLines(el) {
+    if (!window.Porch.is(el)) return [];
+    const floors = floorsNow(), i = floors.findIndex((f) => f.id === (state.floor || Fl.GROUND)), ground0 = floors.findIndex((f) => f.id === Fl.GROUND);
+    if (i < ground0 || i < 0) return ['Below ground: it is drawn only on the ground floor and above'];
+    const grade = groundNow(), T = window.Terrain && window.Terrain.make(floors, grade, state.wallThickness), around = window.Grade.box(floors);
+    const rooms = floors[i].elements.filter((e) => e.type === 'room' && !e.zone).map((e) => M.ring(e));
+    const plan = window.Porch.plan(el, { top: window.Floors.levels(floors)[i] - 0.02, ground: (q) => (T ? T.at(q) : window.Grade.at(grade, around, q)),
+      wall: (q) => rooms.some((r) => G.pointInPolygon(q, r)), posts: i === ground0 });
+    const high = Math.max(...plan.ring.map((q) => plan.top - (T ? T.at(q) : window.Grade.at(grade, around, q))));
+    const out = [`Stands ${signedLength(Math.max(0, high))} above the ground`];
+    if (el.style === 'porch') out.push(plan.steps.length ? `${plan.steps.length} step${plan.steps.length > 1 ? 's' : ''} down from the front` : 'No steps: it is at ground level, or the house is in front of it');
+    out.push(plan.rails.length ? `Guard ${signedLength(plan.guard)} high on the open sides` : 'No guard needed: the drop is not over 600 mm');
+    return out;
+  }
   /* What fits inside a piece, how far it opens and the room to leave (assetinfo.js). */
   function showSizes(el) {
     const list = $('sel-info'), lines = [];
@@ -317,7 +332,7 @@
       else if (sides.includes('back')) lines.push(`Leave ${long(info.clear[0].depth)} on both long sides`);
       else if (sides.includes('front')) lines.push(`Leave ${long(info.clear[0].depth)} clear in front`);
     }
-    lines.push(...fallLines(el));
+    lines.push(...fallLines(el), ...porchLines(el));
     list.replaceChildren(...lines.map((line) => control('li', { textContent: line })));
     list.hidden = !lines.length;
   }
