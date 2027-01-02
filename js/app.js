@@ -2953,10 +2953,11 @@
 
   function refreshOpening(items) {
     const robes = chosen().length > 0 && chosen().every((el) => el.style === 'closetlit');
-    $('sel-robe-row').hidden = !robes;
+    const cornered = robes && chosen().some((el) => (el.unit || {}).kind === 'corner'); // the corner unit stays open, one size pair
+    $('sel-robe-row').hidden = !robes || cornered;
     if (robes) $('robe-doors').value = (chosen()[0].unit || {}).doors || '';
-    $('sel-robe-width-row').hidden = !robes;
-    if (robes) { // the usual widths of closet units, with this one's own where it is something else
+    $('sel-robe-width-row').hidden = !robes || cornered;
+    if (robes && !cornered) { // the usual widths of closet units, with this one's own where it is something else
       const now = Math.round((chosen()[0].w / U.INCH) * 10) / 10, sold = [12, 18, 24, 30, 36, 48];
       const named = (n) => (state.units === 'ft' ? `${n}\u2033` : `${+(n * U.INCH * 100).toFixed(1)} cm (${n}\u2033)`);
       $('robe-width').replaceChildren(...(sold.includes(now) ? sold : [...sold, now].sort((a, b) => a - b)).map((n) => new Option(named(n), n)));

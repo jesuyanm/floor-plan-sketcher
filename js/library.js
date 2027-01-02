@@ -1945,6 +1945,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     ['Closet unit, lit, open shelves, 36 in', 'shelves', 16, 'closet shelves|shoe shelves|open shelving'], ['Closet unit, lit, long hanging, 36 in', 'hang', 24, 'closet rod|hanging rod|wardrobe|clothes'],
     ['Closet unit, lit, double hanging, 36 in', 'double', 24, 'closet rod|double hang|clothes'], ['Closet unit, lit, drawers and shelves, 36 in', 'drawers', 20, 'closet drawers|closet organizer'],
     ['Closet unit, lit, shoe wall, 36 in', 'shoes', 14, 'shoe wall|shoe shelves|shoes']]) piece(name, 'closetlit', 36, d, `closet|walk-in closet|dressing room|${words}`, { tall: inch(96), unit: { kind }, front: 'flat' });
+  piece('Closet corner unit, lit, hanging and shelves, 42 in', 'closetlit', 42, 42, 'closet|walk-in closet|corner closet|corner wardrobe|dressing room|L-shaped closet', { tall: inch(96), unit: { kind: 'corner' }, front: 'flat' });
   piece('Mirrored closet doors in oak frames', 'oakmirrors', 60, 3, 'mirror doors|closet doors|full height mirror', { tall: inch(96) });
   piece('Suitcase, rolling', 'suitcase', 16, 10, 'suitcase|luggage|carry on', { tall: inch(26) });
   piece('Handbag', 'handbag', 13, 6, 'handbag|purse|bag', { tall: inch(12) });

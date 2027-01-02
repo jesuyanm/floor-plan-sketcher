@@ -179,7 +179,7 @@ renderers and 3D pieces, stairs as objects, library browsing and the furniture p
    covering a new piece did not reproduce in Chromium; check it on a real phone.
 2. Kitchen: corner cabinet toe, edge and inside; cooktop cut-outs; glass fronts; appliance garage opening kinds;
    crown and ceiling fillers; compact, standard and large kitchen tests.
-3. Wardrobes and walk-ins: corner unit, standard widths, materials; then the same cabinets for mudroom, laundry and
+3. Wardrobes and walk-ins (corner unit and standard widths done): materials and corner sizes; then the same cabinets for mudroom, laundry and
    vanities.
 4. Sizes and clearances for the other families (bookcases, fridges, wall units first: asked for by the assistant).
 5. Done: glass colour, frosting and surface chosen separately, with the named kinds as presets.

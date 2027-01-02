@@ -47,7 +47,9 @@
   /* A lit closet unit: a case with what was chosen inside it, and doors only where they were asked for. */
   function closetUnit(el, out) {
     const tall = el.tall > 0 ? el.tall : 2.4384;
-    out.usable = { w: Math.max(0, el.w - 0.04), d: Math.max(0, el.h - 0.012), h: Math.max(0, tall - 0.1) };
+    // a corner unit is two arms; its inside depth is the arm's, not the whole square
+    const deep = (el.unit || {}).kind === 'corner' ? Math.max(0.3, Math.min(0.6, Math.min(el.w, el.h) - 0.3)) : el.h;
+    out.usable = { w: Math.max(0, el.w - 0.04), d: Math.max(0, deep - 0.012), h: Math.max(0, tall - 0.1) };
     if ((el.unit || {}).doors) out.moves = doors(el.w);
     out.clear = [use('front', 0.76)];
     return out;

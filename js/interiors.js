@@ -176,6 +176,7 @@
   function closet(kit) {
     const t = tools(kit), { el, hw, hd, box } = t, s = unitOf(el), wood = own(el, PALE), kind = s.kind || 'shelves';
     const tall = el.tall > 0 ? el.tall : 2.4384, P = 0.02, x0 = -hw + P, x1 = hw - P, mid = (x0 + x1) / 2, yb = -hd + 0.012, y = (yb + hd) / 2 - 0.02;
+    if (kind === 'corner') return cornerCloset(t, el, wood, tall);
     box(-hw, -hd, hw, yb, 0, tall, shade(wood, 1.04), { mat: 'grain' });
     for (const x of [-hw, x1]) box(x, yb, x + P, hd, 0, tall, wood, { mat: 'grain' });
     const lit = (x, z0, z1) => box(x, hd - 0.028, x + 0.012, hd - 0.016, z0, z1, GLOW, { bare: true });
@@ -238,6 +239,37 @@
       hat(t, x0 + wide * 0.27, y, 1.8, '#b98f5f'); bag(t, x0 + wide * 0.72, y, 1.8, '#d9cdb8', 0.9);
       top(tall - 0.34);
     }
+  }
+
+  /* The unit that turns a walk-in's corner: hanging along the back wall (-y), shelves down the left one (-x). */
+  function cornerCloset(t, el, wood, tall) {
+    const { hw, hd, box } = t, P = 0.02, deep = Math.max(0.3, Math.min(0.6, Math.min(hw, hd) * 2 - 0.3)), full = el.bare !== true, grain = { mat: 'grain' };
+    const x0 = -hw + 0.012, y0 = -hd + 0.012, ax = -hw + deep, ay = -hd + deep; // the inner faces of the two arms
+    box(-hw, -hd, hw, y0, 0, tall, shade(wood, 1.04), grain); // the two backs
+    box(-hw, y0, x0, hd, 0, tall, shade(wood, 1.04), grain);
+    box(hw - P, y0, hw, ay, 0, tall, wood, grain); // and an end to each arm
+    box(x0, hd - P, ax, hd, 0, tall, wood, grain);
+    box(x0, ay - P, ax, ay, 0, tall, wood, grain); // between the hanging and the shelves, which open to the room (+x)
+    const shelf = (z, sideOnly) => {
+      if (!sideOnly) {
+        box(x0, y0, hw - P, ay - 0.004, z - 0.022, z, wood, grain);
+        box(ax, ay - 0.035, hw - P - 0.02, ay - 0.012, z - 0.028, z - 0.022, GLOW, { bare: true });
+      }
+      box(x0, ay, ax, hd - P, z - 0.022, z, wood, grain);
+      box(ax - 0.055, ay + 0.02, ax - 0.032, hd - P - 0.02, z - 0.028, z - 0.022, GLOW, { bare: true });
+    };
+    const over = Math.min(tall - 0.4, 1.9);
+    shelf(0.1); shelf(tall);
+    shelf(over);
+    const ry = y0 + deep / 2, z = over - 0.1;
+    if (full) rail(t, ax, hw - P, ry, z, Math.min(1.15, z - 0.45), 13);
+    else t.rod([x0, ry, z], [hw - P, ry, z], 0.011, 0.011, BRASS);
+    for (const level of [0.5, 0.9, 1.3]) shelf(level, true);
+    if (!full) return;
+    const my = (ay + hd - P) / 2, wide = ax - x0, mx = x0 + wide / 2;
+    for (const [level, seed] of [[0.5, 23], [0.9, 47], [1.3, 59]]) piles(t, x0 + 0.04, ax - 0.04, my, level, Math.min(0.32, deep - 0.1), seed);
+    basket(t, mx, my, over, wide * 0.75, Math.min(0.32, deep - 0.1), 0.2);
+    basket(t, (ax + hw) / 2, ry, over, (hw - ax) * 0.8, Math.min(0.32, deep - 0.1), 0.2, '#d8cfbd');
   }
 
   /* Full-height mirrored doors in oak frames. */
