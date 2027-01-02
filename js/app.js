@@ -307,6 +307,7 @@
       const info = window.AssetInfo.of(el), step = state.units === 'm' ? 0.01 : 0.0127; // working sizes: to the half inch or centimetre
       const long = (m) => U.formatLength(Math.round(m / step) * step, state.units, state.precision);
       if (info.usable) lines.push(`Inside: ${long(info.usable.w)} wide, ${long(info.usable.d)} deep, ${long(info.usable.h)} high`);
+      if (info.height && info.height.from > 0) lines.push(`Bottom ${long(info.height.from)} above the floor, top ${long(info.height.to)}`);
       if (info.sleep) lines.push(`Mattress ${long(info.sleep.w)} by ${long(info.sleep.d)}. A real bed frame is usually 3 to 6 in (8 to 15 cm) wider and longer.`);
       const out = (kinds) => Math.max(0, ...info.moves.filter((m) => kinds.includes(m.kind)).map((m) => m.depth));
       if (out(['door'])) lines.push(`Doors swing out ${long(out(['door']))}`);

@@ -3,7 +3,8 @@
    Everything is in metres in the piece's own frame, +y its front:
      { footprint: {w, d},  usable: {w, d, h} | null,  sleep: {w, d} | null,
        moves: [{ kind: 'door'|'drawer'|'lid'|'pullout'|'extend', side: 'front'|'back'|'left'|'right', depth, x0, x1, hinge? }],
-       clear: [{ side, depth, kind: 'use'|'install'|'service', basis: 'guideline'|'maker-typical' }] }
+       clear: [{ side, depth, kind: 'use'|'install'|'service', basis: 'guideline'|'maker-typical' }],
+       height: { from, to } | null }   above the floor, where it is known
    Clearances are comfortable working room, not building-code figures: those stay with their rule packs. */
 (function (root) {
   'use strict';
@@ -60,13 +61,37 @@
     return out;
   }
 
+  /* A fridge opens by its kind: a pair of doors, one door, or drawers only. */
+  function fridge(el, out) {
+    const type = el.style === 'frenchfridge' ? 'french' : (el.unit || {}).type || '';
+    if (type === 'drawers') out.moves = [drawers(el.w, el.h)];
+    else if (['french', 'french4', 'side', 'twin'].includes(type) || (type === 'glass' && el.w > 0.9)) {
+      const half = el.w / 2;
+      out.moves = [0, 1].map((i) => ({ kind: 'door', side: 'front', depth: half, x0: -half + i * half, x1: i * half, hinge: i ? 'right' : 'left' }));
+    } else out.moves = [{ kind: 'door', side: 'front', depth: el.w, x0: -el.w / 2, x1: el.w / 2, hinge: 'left' }];
+    out.clear = [use('front', 0.9)];
+    return out;
+  }
+
+  /* Usual heights of tall and hung pieces that carry none of their own. */
+  const USUAL = { frenchfridge: 1.8, freezer: 0.9, bookshelf: 1.9, cabinet: 1.8, wallcab: 0.7, glasscab: 0.76 };
+  function heights(el) {
+    const kind = el.style === 'kunit' ? (el.unit || {}).kind || 'base' : '';
+    const tall = el.tall > 0 ? el.tall : kind ? { base: COUNTER, wall: 0.76, tall: 2.13 }[kind] : USUAL[el.style];
+    const from = el.lift > 0 ? el.lift : 0;
+    return tall ? { from, to: from + tall } : null;
+  }
+
   function of(el) {
-    const out = { footprint: { w: el.w, d: el.h }, usable: null, sleep: null, moves: [], clear: [] };
+    const out = { footprint: { w: el.w, d: el.h }, usable: null, sleep: null, moves: [], clear: [], height: null };
     if (!(el.w > 0 && el.h > 0)) return out;
+    out.height = heights(el);
     if (el.type === 'bed') return bed(el, out);
     if (el.type === 'wardrobe' || el.style === 'wardrobe' || el.style === 'kidwardrobe') return wardrobe(el, out);
     if (el.type === 'sofa') { out.clear = [use('front', 0.46)]; return out; }
     if (el.style === 'closetlit') return closetUnit(el, out);
+    if (['kfridge', 'frenchfridge', 'steelfridge'].includes(el.style)) return fridge(el, out);
+    if (['bookshelf', 'builtinshelves', 'brassshelves', 'cabinet'].includes(el.style)) { out.clear = [use('front', 0.6)]; return out; }
     if (el.style === 'kunit') return cabinet(el, out);
     if (el.style === 'kisland') { out.clear = ['front', 'back'].map((side) => use(side, 1.07)); return out; }
     return out;
