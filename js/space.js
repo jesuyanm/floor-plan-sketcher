@@ -159,7 +159,7 @@
   });
 
   /* Alternatives for the floors asked for: [{ key, floor, room, title, change, why, pros, cons, ops, arch, ... }]. */
-  function proposals(floors, { usual, only, len, area } = {}) {
+  function proposals(floors, { usual, only, len, area, keep = [] } = {}) {
     written({ len, area });
     const model = Analysis.build(floors, { usual }), out = [];
     for (const floor of model.floors) {
@@ -196,7 +196,7 @@
         const want = room.use === 'bedroom' && !room.items.some(storage) && !closetBeside(room, floor, model.usual) ? 'wardrobe'
           : room.use === 'kitchen' && !room.items.some((e) => /pantry|larder/i.test(`${e.item || ''} ${e.style || ''}`)) && !floor.rooms.some((r) => /pantry/i.test(r.name)) ? 'pantry' : '';
         if (want) {
-          const added = addStorage(want, room, floor, elements, model.usual, now);
+          const added = addStorage(want, room, floor, elements, model.usual, now, keep.filter((k) => k.floor === floor.id));
           if (added) out.push(added);
         }
       }
@@ -205,7 +205,7 @@
     return out;
   }
 
-  function addStorage(want, room, floor, elements, usual, now) {
+  function addStorage(want, room, floor, elements, usual, now, keep) {
     for (const name of ADDS[want]) {
       const entry = L.ITEMS.find((i) => i.name === name);
       if (!entry) continue;
@@ -215,6 +215,7 @@
       tries.sort((a, b) => G.dist(b.c, G.mid(b.face.a, b.face.b)) - G.dist(a.c, G.mid(a.face.a, a.face.b)));
       for (const t of tries.slice(0, 40)) {
         const piece = { ...made, c: t.c, angle: t.angle };
+        if (keep.some((k) => S.away(k.c, piece) < 0.2)) continue;
         if (measure(floor, room, [...elements, piece], usual).score > now.score) continue;
         return item(floor, room, t.c, {
           key: `space:${want}:${room.id}`, title: `${room.name || Analysis.USES[room.use]}: add a ${want}`, cost: ALLOW[want], count: 1,

@@ -105,10 +105,11 @@
     let fallback = null; // on the trim or near a corner: only when nowhere better will do
     for (const jamb of way.jambs) {
       // the usual places first; last, a narrow strip right beside the frame, as between a door and a window
-      for (const along of [0.18, 0.31, 0.44, 0.57, 0.7, 0.83, 0.96, 0.08, 0.1, 0.12]) {
+      for (const along of [0.18, 0.31, 0.44, 0.57, 0.7, 0.83, 0.96, 0.08, 0.1, 0.12, 0.05]) {
         const p = G.add(G.add(jamb.p, G.mul(jamb.out, along)), G.mul(way.n, usual / 2)), c = G.add(p, G.mul(way.n, 0.1));
         if (S.roomOf(c, rooms) !== room || taken.some((t) => G.dist(t, c) < 0.11) || hidden(c, ways, usual)) continue;
         if (!baths.every((b) => S.away(c, b) >= 1)) continue;
+        if (S.roomOf(G.add(c, G.mul(jamb.out, usual / 2 + 0.02)), rooms) !== room) continue; // the wall ends before it
         const wrong = troubles(p, way.n, rooms, elements, usual);
         if (!wrong.length) return { p, n: way.n };
         if (!fallback && wrong.every((w) => w.kind === 'trim' || w.kind === 'corner')) fallback = { p, n: way.n };

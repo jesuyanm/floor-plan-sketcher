@@ -249,8 +249,8 @@
   }
 
   /* Better use of the space: furniture, storage, door swings and inside walls. */
-  function arrangements(floors, design, opts) {
-    return Space.proposals(floors, { usual: opts.usual, only: opts.floors, len: opts.len, area: opts.area }).map((p) => ({
+  function arrangements(floors, design, opts, keep) {
+    return Space.proposals(floors, { usual: opts.usual, only: opts.floors, len: opts.len, area: opts.area, keep }).map((p) => ({
       ...p, kind: 'space', module: 'space', target: null, finding: '', statement: false, redo: false, provisional: false,
       exists: p.gap, locked: p.ops.some((o) => o.id && (find(floors, o.floor, o.id) || {}).locked),
       basis: { rule: 'Design practice', status: 'guideline', article: '', source: 'Common residential design practice. Comfortable sizes are preferences, not code.' },
@@ -315,7 +315,11 @@
     }
     for (const p of layouts(floors, findings, design, opts)) all.set(p.key, p); // beside the fixes, the layouts
     if (!opts.systems || opts.systems.includes('controls')) for (const p of plainer(floors, design, opts)) all.set(p.key, p);
-    if (!opts.systems || opts.systems.includes('space')) for (const p of arrangements(floors, design, opts)) all.set(p.key, p);
+    if (!opts.systems || opts.systems.includes('space')) {
+      // storage is not suggested in front of an outlet or switch that is being suggested
+      const keep = [...all.values()].flatMap((p) => p.ops.filter((o) => o.op === 'add' && o.element.c && /^(outlet|gfci|outlet240|switch|switch3|dimmer)$/.test(o.element.style || '')).map((o) => ({ floor: o.floor, c: o.element.c })));
+      for (const p of arrangements(floors, design, opts, keep)) all.set(p.key, p);
+    }
     if (!opts.systems || opts.systems.includes('services')) for (const p of equipment(floors, design, opts)) all.set(p.key, p);
     const rejected = new Set(design.rejected);
     let list = [...all.values()].filter((p) => !rejected.has(p.key));
