@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Roofing, siding and drywall on the materials list
+
+- Materials and items now lists drywall for walls and ceilings, and for the outside of the whole house: roofing (when a roof is chosen), siding or cladding with gables, gutter along the eaves and the length of foundation.
+- These are areas for early budgeting, not a supplier's take-off.
+- Roll back with the tag `live-2027-01-02-before-quantities`.
+
 ## 2027-01-02 Section cuts where you mark them, and room sizes
 
 - Place a **Section marker** from the library and the section drawing is cut through it, looking the way its arrow points. Up to six. With none placed, sections are as before.
