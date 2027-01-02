@@ -185,7 +185,10 @@ renderers and 3D pieces, stairs as objects, library browsing and the furniture p
 5. Done: glass colour, frosting and surface chosen separately, with the named kinds as presets.
 6. Library browsing. Done: search by words and everyday names, recently used, 3D pictures by default. Left:
    favourites, larger preview, filters.
-7. Original models in place of the downloaded ones, starting with those in saved plans; plants as families.
+7. Original pieces in place of the downloaded ones whose licence was never confirmed (`furn-rm`). Done 2027-01-02:
+   mirrors, counter and shelf pieces, small tables, towel rails, wall taps, computers; weaker bathroom models no
+   longer offered. Left: dining chairs, lights, vanities and basins, some living pieces. Check `js/redrawn.js` and
+   `js/plants.js` before counting: many downloads are already redrawn. No model file has been deleted.
 8. Photo renderer: large houses and colour regression. Rechecked 2027-01-02 on the laptop's RTX: ten in a row with
    cancels and a lost device, graphics memory flat near 330 MB; Intel and iPad still unmeasured.
 
