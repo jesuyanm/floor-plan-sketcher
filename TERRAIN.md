@@ -46,6 +46,7 @@ placed, with `at(point)`, `lowest`, `highest` and the grid itself.
 | Elevations and sections | Yes: the ground line |
 | Site plan | Existing (dashed) and proposed contours, fall arrows, rough cut and fill |
 | Floor plan | Level lines, when switched on under Ground levels (3D shows them too) |
+| Porches and balconies (`porch.js`) | Built to their floor: posts reach the ground under each one, steps come down from the front, guards where the drop is over 600 mm. The door behind a porch gets no steps of its own |
 | Window and door checks, wells, stairwells | Use `grade` against the house, which the model keeps |
 | Driveway and path panel | Fall over the length, steepest part, whether it runs to the house (`Terrain.fall`) |
 | Drainage | Site plan arrows follow the proposed ground; red where it falls toward the house |
@@ -56,7 +57,8 @@ placed, with `at(point)`, `lowest`, `highest` and the grid itself.
 2. Draw contours and the level of each point on the floor plan; drainage arrows and low places; checks that a
    retaining wall is as high as the step it holds.
 3. Driveways and ramps with a stated fall, meeting the garage floor; exterior stairs between two levels; porches and
-   balconies (floors at their own level, standing on or above this ground).
+   balconies (floors at their own level, standing on or above this ground). Porches and balconies are done; drives
+   meeting the garage floor and free-standing stairs between two levels are still to come.
 4. Neighbouring buildings, streets, sidewalks and alleys as editable pieces standing on the same ground.
 5. Large sites: finer cells only where something is, and terrain built in the assistant's worker.
 

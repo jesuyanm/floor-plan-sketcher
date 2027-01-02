@@ -1285,6 +1285,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   group = 'Decks and ground';
   f('Wood deck', 'deck', 4.0, 3.0, 'deck|decking');
   f('Large deck', 'deck', 8.0, 5.0, 'large deck');
+  f('Porch', 'porch', 3.6, 1.8, 'porch|front porch|back porch|veranda|raised deck');
+  f('Balcony', 'balcony', 3.0, 1.2, 'balcony');
   f('Paved patio', 'paving', 3.6, 3.0, 'patio|paving');
   f('Brick paving', 'pavers', 3.0, 2.4, 'brick|bricks');
   f('Gravel area', 'gravel', 3.0, 2.4, 'gravel');

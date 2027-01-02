@@ -1865,6 +1865,21 @@
       for (let i = 0; i < n; i++) for (let px = k.x + 0.4 + spread(i) * 1.4; px < -k.x - 0.1; px += 1.8) line(k, px, k.y + (k.h * i) / n, px, k.y + (k.h * (i + 1)) / n);
     });
   });
+  // a porch or balcony: boards, the guard round its open sides, and the porch's steps coming off the front (+y)
+  const railed = (k) => {
+    k.rect(k.x, k.y, k.w, k.h);
+    const n = Math.max(3, Math.round(k.h / 0.15));
+    fine(k, () => rows(k, k.x, k.y, k.w, k.h, n));
+    line(k, k.x + 0.07, k.y, k.x + 0.07, -k.y - 0.07); line(k, -k.x - 0.07, k.y, -k.x - 0.07, -k.y - 0.07);
+    line(k, k.x + 0.07, -k.y - 0.07, -k.x - 0.07, -k.y - 0.07);
+  };
+  add('balcony', railed);
+  add('porch', (k) => {
+    railed(k);
+    const half = Math.min(0.6, k.w / 2);
+    for (const out of [0.28, 0.56]) line(k, -half, -k.y + out, half, -k.y + out);
+    line(k, -half, -k.y, -half, -k.y + 0.56); line(k, half, -k.y, half, -k.y + 0.56);
+  });
   add('paving', (k) => { k.rect(k.x, k.y, k.w, k.h); fine(k, () => { columns(k, k.x, k.y, k.w, k.h, Math.max(2, Math.round(k.w / 0.6))); rows(k, k.x, k.y, k.w, k.h, Math.max(2, Math.round(k.h / 0.6))); }); });
   add('pavers', (k) => {
     k.rect(k.x, k.y, k.w, k.h);
