@@ -177,13 +177,15 @@ renderers and 3D pieces, stairs as objects, library browsing and the furniture p
 
 1. Done: the first eye-level 3D view in an empty room looks across from a corner. The report of the phone sheet
    covering a new piece did not reproduce in Chromium; check it on a real phone.
-2. Kitchen: corner cabinet toe, edge and inside; cooktop cut-outs; glass fronts; appliance garage opening kinds;
-   crown and ceiling fillers; compact, standard and large kitchen tests.
+2. Kitchen: corner cabinet toe and inside; glass fronts using the glass kinds; appliance garage opening kinds. Done:
+   corner countertop edge, crown and ceiling fill (already there), every ready-made room checked for cabinets inside
+   each other (test). Dropped: cooktop cut-outs, which the cooktop hides.
 3. Wardrobes and walk-ins (corner unit and standard widths done): materials and corner sizes; then the same cabinets for mudroom, laundry and
    vanities.
 4. Sizes and clearances for the other families (bookcases, fridges, wall units first: asked for by the assistant).
 5. Done: glass colour, frosting and surface chosen separately, with the named kinds as presets.
-6. Library browsing: filters, favourites and recent, larger preview.
+6. Library browsing. Done: search by words and everyday names, recently used, 3D pictures by default. Left:
+   favourites, larger preview, filters.
 7. Original models in place of the downloaded ones, starting with those in saved plans; plants as families.
 8. Photo renderer: large houses and colour regression. Rechecked 2027-01-02 on the laptop's RTX: ten in a row with
    cancels and a lost device, graphics memory flat near 330 MB; Intel and iPad still unmeasured.
