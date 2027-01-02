@@ -9,11 +9,21 @@ Newest first. The rollback tag is the version that was live before.
 - Walls set back from the furthest face of the house do not get a chain yet.
 - Roll back with the tag `live-2027-01-02-before-dimensions`.
 
+## Fewer, better chairs and pendants (rollback: live-2027-01-02-before-chairspendants)
+- Nine downloaded dining chairs and five downloaded pendant lamps are no longer offered: the app's own chairs and pendants are sharper. Plans that already have them keep them.
+
+## Flower vases drawn by the app (rollback: live-2027-01-02-before-ownvases)
+- Six vases of flowers and dried grasses are now drawn by the app instead of downloaded, with new library pictures. Pieces already on a plan now show the new drawing at the same size.
+
 ## 2027-01-02 Each finding says what it rests on
 
 - In the Design Assistant's review, every line now gives its article and edition where one was read, and says plainly where it is design practice or not verified.
 - A room with no wall for a switch is told what else can serve.
 - Roll back with the tag `live-2027-01-02-before-standing`.
+
+## More of our own pieces: tables, towel rails, wall taps, computers (rollback: live-2027-01-02-before-ownmore)
+- Seventeen more pieces are now drawn by the app, not downloaded: side and coffee tables, a pouf, glass dome, magazine rack, soap pump, towel rails, wall taps, laundry basket, laptop and desktop computer.
+- They are crisp in photos and take any colour. Pieces already on a plan stay as they were.
 
 ## 2027-01-02 Roofing, siding and drywall on the materials list
 
