@@ -11,6 +11,27 @@ Newest first. The rollback tag is the version that was live before.
 - Not yet: porches and balconies on the elevation drawings.
 - Saved plans are unchanged. Roll back with the tag `live-2027-01-02-before-porches`.
 
+## Sliders match the app's colours (rollback: live-2027-01-02-before-warmcontrols)
+- Sliders, round choice buttons and the search box's clear button now use the app's warm brown instead of the browser's blue.
+
+## The library opens with 3D pictures (rollback: live-2027-01-02-before-lib3d)
+- The library now starts with the solid 3D pictures, which tell one cabinet from another. The 2D button still shows the flat ones, and your choice is remembered.
+
+## Messages use inches when you do (rollback: live-2027-01-02-before-saidnames)
+- The message after adding a piece now names its size in inches when the plan is in feet, the same as the panel does.
+
+## Ready-made rooms no longer have cabinets inside each other (rollback: live-2027-01-02-before-roomfits)
+- Kitchen, one wall: the cooktop and its neighbour no longer overlap, and the counter is unbroken from the fridge.
+- The two laundry closets are a little wider, so the machines, counter, shelves and linen tower fit.
+- Walk-in closet with pouf: the two units on the left no longer cross.
+
+## A kettle, a coffee maker, a clock and a toilet roll holder (rollback: live-2027-01-02-before-smallpieces)
+- New pieces: electric kettle, drip coffee maker, round wall clock and a toilet roll holder with its roll. Search finds them by everyday names.
+
+## Library search finds what you mean (rollback: live-2027-01-02-before-search)
+- Search matches whole words and the start of words, in any order: **oven** no longer lists woven rugs, **ac** finds the air conditioner.
+- Everyday names work: couch, cooker, tv stand, mud room, king size bed, arm chair.
+
 ## Doors and drawers that cannot open are marked (rollback: live-2027-01-02-before-frontblocked)
 - A wardrobe, fridge or fitted cabinet with something standing where its doors or drawers go now has an orange mark.
 - Suggested storage is no longer placed where it could not be opened.

@@ -1951,6 +1951,13 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   piece('Mirrored closet doors in oak frames', 'oakmirrors', 60, 3, 'mirror doors|closet doors|full height mirror', { tall: inch(96) });
   piece('Suitcase, rolling', 'suitcase', 16, 10, 'suitcase|luggage|carry on', { tall: inch(26) });
   piece('Handbag', 'handbag', 13, 6, 'handbag|purse|bag', { tall: inch(12) });
+  group = 'On the counter';
+  piece('Electric kettle, steel', 'kettle', 8, 10, 'kettle|tea kettle|electric kettle', { lift: inch(36), tall: inch(10) });
+  piece('Coffee maker, drip', 'coffeemaker', 8, 11, 'coffee maker|coffee machine|coffee', { lift: inch(36), tall: inch(13.5) });
+  group = 'Decor';
+  piece('Wall clock, round, 12 in', 'wallclock', 12, 2, 'clock|wall clock', { lift: inch(66), tall: inch(12) });
+  group = 'Bathroom';
+  piece('Toilet roll holder with roll', 'paperholder', 7, 5, 'toilet paper|toilet roll|paper holder|tp', { lift: inch(24), tall: inch(7) });
   group = 'Laundry and utility';
   // front loaders are 27 in wide and 39 high; a stacked pair stands 68 to 76 in
   for (const [finish, fill, words] of [['platinum', '#b4aea5', 'stainless|silver'], ['black steel', '#3a3b3d', 'black']]) {
@@ -2027,6 +2034,32 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     const offered = ITEMS.filter((i) => !retired(i));
     const exact = (w) => offered.find((i) => i.name.toLowerCase() === w) || offered.find((i) => (i.words || []).includes(w));
     return exact(word) || (word.endsWith('s') && exact(word.slice(0, -1))) || null;
+  }
+
+  /* Searching the library as people type: each word of the query must begin (or end) a word of the entry, in any
+     order, so "oven" finds no woven rug and "tv stand" finds the TV unit. */
+  const SAID = [ // what people call things, and what the library calls them
+    [/\bmud room/g, 'mudroom'], [/\barm chair/g, 'armchair'], [/\bside board/g, 'sideboard'], [/\bbook (shelf|case)/g, 'book$1'],
+    [/\btv stand/g, 'tv unit'], [/\b(king|queen) size(d)?\b/g, '$1'], [/\bcooker\b/g, 'stove'], [/\b(loo|wc)\b/g, 'toilet'], [/\bcouch(es)?\b/g, 'sofa'],
+    [/\bair condition(er|ing)\b/g, 'ac'], [/\bfridge freezer\b/g, 'fridge'],
+  ];
+  const WHOLE = ['ac', 'art', 'car', 'tap', 'bed', 'tub', 'cat', 'dog', 'pot', 'pan']; // too many words start with these
+  const wordsOf = (text) => String(text).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const indexed = new WeakMap();
+  function matches(entry, query, extra = '') {
+    let asked = String(query).toLowerCase().trim().replace(/^add\s+(an?\s+)?/, '');
+    for (const [from, to] of SAID) asked = asked.replace(from, to);
+    let have = indexed.get(entry);
+    if (!have) {
+      have = [...new Set(wordsOf(`${entry.name} ${entry.title || ''} ${entry.group} ${(entry.words || []).join(' ')}`))];
+      indexed.set(entry, have);
+    }
+    const also = extra ? wordsOf(extra) : [];
+    return wordsOf(asked).every((w) => {
+      const one = w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w;
+      const fits = (t) => (WHOLE.includes(one) ? t === one || t === `${one}s` : t.startsWith(one) || (one.length >= 4 && t.length - one.length >= 3 && (t.endsWith(one) || t.endsWith(`${one}s`))));
+      return have.some(fits) || also.some(fits);
+    });
   }
 
   /* A new element of this kind centred on c. */
@@ -2354,9 +2387,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   ]);
   room('Kitchen, one wall', 4.4, 2.8, 'Kitchen', [
     on('Single door', 'bottom', end(0.2)), on('Window', 'top', 1.4),
-    on('Fridge in an oak surround', 'top', 0), on('Shaker sink cabinet with farmhouse sink', 'top', 1.55),
-    on('Shaker drawer base, 60 cm', 'top', 2.45), on('Shaker cooktop cabinet', 'top', 3.05),
-    on('Shaker base cabinet, 40 cm', 'top', end(0)), on('Oak and plaster range hood', 'top', 3.0, 1.6),
+    on('Fridge in an oak surround', 'top', 0), on('Shaker base cabinet, 40 cm', 'top', 1.069), on('Shaker sink cabinet with farmhouse sink', 'top', 1.454),
+    on('Shaker drawer base, 60 cm', 'top', 2.372), on('Shaker cooktop cabinet', 'top', 2.985),
+    on('Shaker base cabinet, 40 cm', 'top', end(0)), on('Oak and plaster range hood', 'top', 2.946, 1.6),
     on('Open oak shelves', 'left', 0.3, 1.4),
   ]);
   room('Kitchen, L-shaped', 3.8, 3.4, 'Kitchen', [
@@ -2427,19 +2460,19 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     on('Shaker wall cabinet, 70 cm', 'top', 0.1, 1.52), on('Shaker wall cabinet, 70 cm', 'top', 0.75, 1.52),
     on('Round laundry basket, wooden slats', 'left', end(0.1)), put('Ceiling light', 1.2, 0.9),
   ]);
-  room('Laundry closet, stacked pair, lit shelves and pocket doors', 1.82, 0.9, 'Laundry', [
+  room('Laundry closet, stacked pair, lit shelves and pocket doors', 1.94, 0.9, 'Laundry', [
     on('Laundry closet unit, stacked washer and dryer with baskets above', 'top', 0.02),
     on('Laundry shelves, lit oak, baskets and jars, 36 in', 'top', end(0.02), 1.12),
     on('Laundry counter, quartz, cupboard one end, 40 in', 'top', end(0.02)),
     on('Pocket door, walnut with black pull', 'bottom', 0.04), on('Pocket door, walnut with black pull', 'bottom', end(0.04)),
-    put('Ceiling light', 0.91, 0.55),
+    put('Ceiling light', 0.97, 0.55),
   ]);
-  room('Laundry closet, oak with folding shelf and linen tower', 2.14, 0.9, 'Laundry', [
+  room('Laundry closet, oak with folding shelf and linen tower', 2.26, 0.9, 'Laundry', [
     on('Stacked washer and dryer', 'top', 0.04), on('Shelf over the machines with grey towels', 'top', 0.04, 1.78),
     on('Slatted oak panel', 'top', 0.74), on('Laundry shelves, white, towels and jars, 36 in', 'top', 0.74, 1.14),
     on('Fold-down folding shelf, oak', 'top', 0.77, 0.89), on('Linen tower with baskets and hanger rail', 'top', end(0.02)),
     on('Sliding door on a track, oak and frosted glass', 'bottom', end(0.04)),
-    put('Ceiling light', 1.07, 0.55),
+    put('Ceiling light', 1.13, 0.55),
   ]);
   room('Walk-in closet', 2.6, 2.2, 'Closet', [
     on('Single door', 'bottom'),
@@ -2536,7 +2569,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   room('Walk-in closet, hanging, drawers and pouf', 2.56, 2.5, 'Closet', [
     on('Single door', 'bottom'),
     on(DRAWERS, 'top', 0.01), on(SHELVES, 'top', 0.93),
-    on(SHOEWALL, 'left', end(0)), on(DOUBLE, 'right', end(0)), on(LONG, 'left', 0.62),
+    on(SHOEWALL, 'left', end(0)), on(DOUBLE, 'right', end(0)), on(LONG, 'left', 0.54),
     put('Knitted pouf', 1.3, 1.3), put('Handbag', 1.55, 1.75), put(DRUM, 1.28, 1.25),
   ]);
   room('Kitchen, arched oak and cream', 6.0, 4.6, 'Kitchen', [
@@ -2686,7 +2719,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     }
   }
 
-  const Library = { ownSet, titled, standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
+  const Library = { matches, ownSet, titled, standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Library;
   else root.Library = Library;
