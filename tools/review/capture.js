@@ -169,13 +169,18 @@ async function roofs(now) {
   const dir = dirOf('roofs'), roofed = (roof) => ({ ...plan(), roof: { pitch: 6, overhang: 0.4, ...roof } });
   await shoot(now, roofed({ type: 'shed', falls: 'bottom', pitch: 3, colour: 'charcoal' }), 'desktop', path.join(dir, 'shed.jpg'), low);
   await shoot(now, roofed({ type: 'gable', ridge: 'down', colour: 'red' }), 'desktop', path.join(dir, 'gable.jpg'), low);
+  const cut = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 5 }, { x: 7, y: 8 }, { x: 0, y: 8 }];
+  const angled = { ...roofed({ type: 'hip', colour: 'charcoal' }), elements: [{ id: 'r', type: 'room', layer: 'l1', label: 'Living room', pts: cut },
+    ...cut.map((a, i) => ({ id: `a${i}`, type: 'wall', layer: 'l1', a, b: cut[(i + 1) % cut.length], thick: 0.15 }))] };
+  await shoot(now, angled, 'desktop', path.join(dir, 'angled.jpg'), low);
   const dialog = async (page) => { await page.evaluate(() => document.querySelector('#roof-open').click()); await page.waitForTimeout(800); };
   await shoot(now, roofed({ type: 'shed' }), 'phone', path.join(dir, 'dialog-phone.jpg'), dialog);
   await shoot(now, roofed({ type: 'gable' }), 'ipad', path.join(dir, 'dialog-ipad.jpg'), dialog);
   section('roofs', { title: 'Roofs', order: 27, intro: 'A made-up one-storey house.', entries: [
     { title: 'Shed roof, ridge direction and roofing colour', status: 'working', note: 'A single slope down to any side, a gable turned either way, and seven roofing colours.', images: [{ file: 'shed.jpg', label: 'Shed, 3 in 12, charcoal' }, { file: 'gable.jpg', label: 'Gable turned, red' }] },
+    { title: 'A house with an angled wall', status: 'working', note: 'An outline without dents is roofed from every wall. It used to be left without a roof.', images: [{ file: 'angled.jpg', label: 'Clipped corner, hip' }] },
     { title: 'Choosing', status: 'working', images: [{ file: 'dialog-phone.jpg', label: 'Phone (simulated)' }, { file: 'dialog-ipad.jpg', label: 'iPad (simulated)' }] },
-    { title: 'Limits', status: 'limitation', list: ['One roof choice for the whole house; wings cannot differ yet.', 'Rooms with angled walls are still left without a roof.', 'A shape to look at: no framing, snow load, drainage or venting.'] }] });
+    { title: 'Limits', status: 'limitation', list: ['One roof choice for the whole house; wings cannot differ yet.', 'Angled walls on an L-shaped or notched outline are still left without a roof.', 'A shape to look at: no framing, snow load, drainage or venting.'] }] });
 }
 
 /* A porch at the front door and a balcony over it. */

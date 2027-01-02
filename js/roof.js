@@ -156,6 +156,46 @@
     });
   }
 
+  /* ---------- an outline with angled walls ---------- */
+
+  /* The smallest outline without dents round every corner of the rooms. */
+  function hull(points) {
+    const sorted = [...points].sort((p, q) => p.x - q.x || p.y - q.y);
+    const half = (list) => list.reduce((out, p) => {
+      while (out.length > 1 && G.cross(G.sub(out[out.length - 1], out[out.length - 2]), G.sub(p, out[out.length - 2])) <= 1e-9) out.pop();
+      out.push(p);
+      return out;
+    }, []).slice(0, -1);
+    return [...half(sorted), ...half([...sorted].reverse())];
+  }
+
+  // whether the rooms fill that outline: an L or a notched plan with an angled wall does not
+  function fills(outline, rings) {
+    const xs = outline.map((p) => p.x), ys = outline.map((p) => p.y), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    let within = 0, covered = 0;
+    for (let i = 0; i < 40; i++) {
+      for (let j = 0; j < 40; j++) {
+        const p = { x: x0 + ((Math.max(...xs) - x0) * (i + 0.5)) / 40, y: y0 + ((Math.max(...ys) - y0) * (j + 0.5)) / 40 };
+        if (!G.pointInPolygon(p, outline)) continue;
+        within++;
+        if (rings.some((r) => G.pointInPolygon(p, r))) covered++;
+      }
+    }
+    return within > 0 && covered / within > 0.97;
+  }
+
+  /* A hip roof over an outline without dents: one plane rising from each wall, the lowest of them showing. */
+  function overPolygon(wall, { type, rise, overhang }, z0) {
+    const way = wall.reduce((t, p, i) => t + G.cross(p, wall[(i + 1) % wall.length]), 0) > 0 ? 1 : -1;
+    const halves = (ring) => ring.map((a, i) => {
+      const u = G.unit(G.sub(ring[(i + 1) % ring.length], a)), n = { x: -u.y * way, y: u.x * way }; // inward
+      return [n.x, n.y, -(n.x * a.x + n.y * a.y)];
+    });
+    const eave = overhang ? grown(wall, overhang) : wall;
+    const planes = type === 'flat' ? [[0, 0, z0 + 0.12]] : halves(wall).map(([a, b, c]) => [a * rise, b * rise, c * rise + z0]);
+    return { poly: eave, halves: halves(eave), z0, planes, gables: [] };
+  }
+
   /* ---------- one rectangle's roof ---------- */
 
   /* The solid under the roof of one rectangle: its footprint with the eaves, the sloping planes z = a·x + b·y + c
@@ -217,7 +257,7 @@
     solids.forEach((one, i) => {
       // sloping faces: where this plane is the lowest of its own solid
       for (const plane of one.planes) {
-        let poly = corners(one.box);
+        let poly = one.poly || corners(one.box);
         for (const other of one.planes) {
           if (other !== plane) poly = clip(poly, [other[0] - plane[0], other[1] - plane[1], other[2] - plane[2]]);
         }
@@ -226,7 +266,7 @@
           if (i === j) return;
           // hidden where it is under every plane of the other; where they lie flush, the earlier one is kept
           const slack = j < i ? TIE : -TIE;
-          const under = [...bounds(by.box), ...by.planes.map((q) => [q[0] - plane[0], q[1] - plane[1], q[2] - plane[2] + slack])];
+          const under = [...(by.halves || bounds(by.box)), ...by.planes.map((q) => [q[0] - plane[0], q[1] - plane[1], q[2] - plane[2] + slack])];
           pieces = pieces.flatMap((p) => subtract(p, under));
         });
         for (const p of pieces) faces.push({ kind: plane[0] || plane[1] ? 'slope' : 'flat', level, facing: unit(-plane[0], -plane[1]), key: plane.map((v) => v.toFixed(3)).join(), flat: p, to3: (q) => ({ x: q.x, y: q.y, z: zOn(plane, q) }) });
@@ -240,6 +280,7 @@
         let pieces = real(poly) ? [poly] : [];
         solids.forEach((by, j) => {
           if (i === j) return;
+          if (by.poly) return; // an angled roof is a storey's only one
           const b = by.box, fixed = g.at, lo = g.axis === 'x' ? b.x0 : b.y0, hi = g.axis === 'x' ? b.x1 : b.y1;
           const slack = j < i ? TIE : -TIE;
           if (fixed < lo - slack || fixed > hi + slack) return;
@@ -293,7 +334,18 @@
     level.forEach((list, i) => {
       const k = ground + i, floor = floors[k];
       const good = list.filter(square);
-      if (good.length < list.length) notes.push(`${floor.name}: rooms with angled walls are left without a roof.`);
+      if (good.length < list.length) {
+        // angled walls: where nothing stands on this storey and the rooms make an outline without dents, it is roofed
+        // from every wall
+        const wall = Math.max(usual, 0.05), fat = list.map((r) => grown(r, wall / 2 + 0.01));
+        const outline = hull(fat.flat());
+        if (!(level[i + 1] || []).length && outline.length > 2 && fills(outline, fat)) {
+          if (roof.type === 'gable' || roof.type === 'shed') notes.push(`${floor.name}: with angled walls the roof is drawn as a hip.`);
+          faces.push(...shell([overPolygon(outline, set, at[k] + floor.height + 0.02)], k));
+          return;
+        }
+        notes.push(`${floor.name}: rooms with angled walls are left without a roof.`);
+      }
       if (!good.length) return;
       const wall = Math.max(usual, 0.05);
       const over = (level[i + 1] || []).filter(square);

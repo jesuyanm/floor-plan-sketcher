@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Roofs on houses with angled walls
+
+- A house with an angled wall, a clipped corner or a three-sided plan now gets a roof, rising from every wall, where the outline has no dents and no storey stands on it. Gable and shed choices are drawn as a hip there, and the roof window says so.
+- L-shaped or notched plans with angled walls are still left without a roof.
+- Roll back with the tag `live-2027-01-02-before-angled-roofs`.
+
 ## 2027-01-02 A door may open over a porch or deck
 
 - Fixed: a door was warned as swinging into a porch, deck or other ground underfoot.

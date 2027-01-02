@@ -75,11 +75,11 @@ test('a house drawn at an angle on the page is roofed squarely to itself', () =>
   assert.ok(Math.abs(got.top - (EAVE + (3 + OUT) * 0.5)) < 0.001);
 });
 
-test('angled walls are said to be left without a roof, never guessed', () => {
+test('a triangular house is roofed from its three walls', () => {
   const tri = { id: 't', type: 'room', pts: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 0, y: 4 }] };
   const got = roof([floor([tri])], 'hip');
-  assert.strictEqual(got.faces.length, 0);
-  assert.match(got.notes[0], /angled walls/);
+  assert.strictEqual(got.faces.length, 3);
+  assert.deepStrictEqual(got.notes, []);
 });
 
 test('every edge drawn belongs to a real line: none across the middle of a slope', () => {
@@ -153,4 +153,22 @@ test('only choices that differ from the usual are kept with the plan', () => {
   assert.deepStrictEqual(Roof.clean({ type: 'hip', colour: 'red', ridge: 'down' }), { type: 'hip', pitch: 6, overhang: 0.4, colour: 'red' });
   assert.strictEqual(Roof.clean({ type: 'shed', falls: 'up', colour: 'constructor' }).falls, 'bottom');
   assert.strictEqual(Roof.clean({ type: 'shed', colour: 'constructor' }).colour, undefined);
+});
+
+test('a house with a clipped corner is roofed from every wall, and covered once', () => {
+  const clipped = { id: 'c', type: 'room', pts: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 4 }, { x: 8, y: 6 }, { x: 0, y: 6 }] };
+  for (const type of ['hip', 'gable', 'shed', 'flat']) {
+    const got = roof([floor([clipped])], type);
+    assert.ok(got.faces.length >= (type === 'flat' ? 1 : 4), type);
+    assert.ok(got.faces.every((f) => f.kind !== 'gable'));
+    once(got.faces, (x, y) => x + y < 14 + OUT * Math.SQRT2, 10, 6); // the walls, out to their faces
+    if (type === 'gable') assert.match(got.notes.join(' '), /drawn as a hip/);
+  }
+});
+
+test('angled walls on a dented outline are still left unroofed, and said so', () => {
+  const dented = { id: 'd', type: 'room', pts: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 3 }, { x: 4, y: 4 }, { x: 4, y: 9 }, { x: 0, y: 9 }] };
+  const got = roof([floor([dented])], 'hip');
+  assert.strictEqual(got.faces.length, 0);
+  assert.match(got.notes.join(' '), /left without a roof/);
 });

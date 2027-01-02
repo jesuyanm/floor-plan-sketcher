@@ -85,7 +85,7 @@ to be asked. Faults found in daily use go above new features. The rendering trac
    else can serve. Electrical code clauses stay unverified until the code text can be read.
 3. **Terrain phase 3:** porches, balconies and outdoor steps between two levels are done. Still: driveways and ramps that
    meet the garage floor (needs a floor level per room). Then neighbours, streets, sidewalks and alleys as editable pieces.
-4. **Roofs:** angled walls, material, per-wing choices (shed roofs, gable direction and colour are done).
+4. **Roofs:** angled walls on dented outlines, material, per-wing choices (shed roofs, gable direction, colour and angled outlines without dents are done).
 5. **Drawings:** done: room sizes and schedules, fixture legends and schedules, section cuts at markers, DXF out. Dimension chains to openings on outside walls (2027-01-02). Next: chains on set-back walls.
 6. **Quantities and cost:** the materials list covers this floor or the whole house, with drywall, roofing, siding,
    eaves and foundation length. Still to do: measured versus allowance marking, owner-entered prices only.
