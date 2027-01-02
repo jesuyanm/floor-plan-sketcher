@@ -2,6 +2,15 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Porches and balconies
+
+- New in the library, under Decks and ground: **Porch** and **Balcony**.
+- A porch is built level with the ground floor, on posts down to the ground, with steps off its front. The door behind it needs no steps of its own, and you can walk up in the 3D view.
+- A balcony placed on an upper floor is built at that floor.
+- Both get a guard where the drop is over 600 mm, 900 mm or 1,070 mm high by the drop (NBC 2023 Alberta Edition 9.8.8). This is a planning picture, not a structural design.
+- Not yet: porches and balconies on the elevation drawings.
+- Saved plans are unchanged. Roll back with the tag `live-2027-01-02-before-porches`.
+
 ## Doors and drawers that cannot open are marked (rollback: live-2027-01-02-before-frontblocked)
 - A wardrobe, fridge or fitted cabinet with something standing where its doors or drawers go now has an orange mark.
 - Suggested storage is no longer placed where it could not be opened.

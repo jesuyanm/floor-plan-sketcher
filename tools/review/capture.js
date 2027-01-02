@@ -85,12 +85,12 @@ async function shoot(url, data, screen, file, steps = async () => {}, early = nu
     await steps(page);
     await page.screenshot({ path: file, type: 'jpeg', quality: 82 });
   } catch (error) {
-    problems.push(`${path.basename(file)}: ${error.message.split('\n')[0]}`);
+    problems.push(`${path.basename(file)}: ${error.message.split('\n').slice(0, 8).join(' | ')}`);
   } finally {
     await browser.close();
   }
 }
-const inThree = async (page) => { await page.click('#three-open'); await page.waitForTimeout(3500); await page.click('[data-view="house"]'); await page.waitForTimeout(3000); };
+const inThree = async (page) => { await page.click('#three-open'); await page.waitForTimeout(3500); await page.click('[data-view="house"]:visible', { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(3000); };
 // the same drag each time, which brings the camera down so that what stands on the ground is seen from the side
 const low = async (page) => {
   await inThree(page);
@@ -162,6 +162,22 @@ async function site(now) {
     { title: 'Proposed next', status: 'proposed', list: [
       'Contours and point heights on the floor plan; drainage arrows.', 'Wall materials, caps and stepped runs.', 'Porches, balconies and ramps that follow floor levels.'] });
   section('site', { title: 'Terrain and site planning', order: 30, intro: 'A made-up house on sloped ground.', entries });
+}
+
+/* A porch at the front door and a balcony over it. */
+async function porch(now) {
+  const dir = dirOf('porch');
+  const deep = piece('po', 'porch', 2.5, 9.15, 4, 2.1), upper = HOUSE.filter((e) => e.type === 'room' || e.type === 'wall')
+    .concat(opening('ud', 'door', 2, 8, 2.95, 8), piece('ba', 'balcony', 2.5, 8.7, 3, 1.2));
+  const data = { ...plan([deep]), floor: 'g', floors: [{ id: 'g', name: 'Ground floor' }, { id: 'u', name: 'Upper floor', height: 2.5, elements: upper, layers: plan().layers, active: 'l1' }] };
+  await shoot(now, data, 'desktop', path.join(dir, 'front.jpg'), low);
+  await shoot(now, data, 'desktop', path.join(dir, 'side.jpg'), async (page) => { await inThree(page); await page.mouse.move(640, 500); await page.mouse.down(); await page.mouse.move(900, 450, { steps: 12 }); await page.mouse.up(); await page.click('#three-in'); await page.click('#three-in'); await page.waitForTimeout(2000); });
+  await shoot(now, data, 'desktop', path.join(dir, 'plan.jpg'));
+  await shoot(now, data, 'ipad', path.join(dir, 'ipad.jpg'), async (page) => { await inThree(page); await page.click('#three-levels button:has-text("All levels")'); await page.waitForTimeout(3000); });
+  section('porch', { title: 'Porches and balconies', order: 25, intro: 'A made-up two-storey house.', entries: [
+    { title: 'A porch at floor level', status: 'working', note: 'Place "Porch" against a door: it is built level with the ground floor, on posts, with steps down to the ground and a guard where the drop is over 600 mm. The door needs no landing of its own.', images: [{ file: 'front.jpg', label: 'From the front' }, { file: 'side.jpg', label: 'From the side' }, { file: 'plan.jpg', label: 'Plan' }] },
+    { title: 'A balcony upstairs', status: 'working', note: 'Place "Balcony" on an upper floor against the wall. It has a 1,070 mm guard on its open sides and no posts.', images: [{ file: 'ipad.jpg', label: 'iPad size (simulated)' }] },
+    { title: 'Limits', status: 'limitation', list: ['A planning picture only: no structure, footings or ledger are designed.', 'Steps come off the front only.', 'Porches and balconies do not yet show on the elevation drawings.'] }] });
 }
 
 /* The kinds of property the terrain is tested on, each before this milestone, after it, and on the site plan. */
@@ -271,6 +287,7 @@ function status() {
   if (!only) { await site(now); await screens(now); }
   if (!only || only === 'properties') await properties(now);
   if (!only || only === 'electrical') await electrical(now);
+  if (!only || only === 'porch') await porch(now);
   servers.forEach((s) => s.close());
   // the dated copy holds only what this milestone changed
   const built = await build(process.argv[2], (all) => all.filter((s) => s.id === (only || 'electrical')));

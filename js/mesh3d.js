@@ -17,6 +17,7 @@
   const Roof = node ? require('./roof.js') : root.Roof;
   const Grade = node ? require('./grade.js') : root.Grade;
   const Terrain = node ? require('./terrain.js') : root.Terrain;
+  const Porch = node ? require('./porch.js') : root.Porch;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Walk = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.Walk;
   const Site = typeof module !== 'undefined' && module.exports ? require('./site.js') : root.Site;
@@ -1410,7 +1411,7 @@
 
   /* ---------- furniture and other things ---------- */
 
-  const GROUNDS = { lawn: C.lawn, deck: C.deck, paving: C.paving, pavers: C.paving, gravel: C.paving, driveway: C.grey, parking: C.grey };
+  const GROUNDS = { lawn: C.lawn, deck: C.deck, porch: C.deck, balcony: C.deck, paving: C.paving, pavers: C.paving, gravel: C.paving, driveway: C.grey, parking: C.grey };
   // surfaces with a texture of their own
   const SURFACES = { concreteslab: ['#bdbab3', 'slab'], asphalt: ['#63656a', 'asphalt'], mulch: ['#6d4f3b', 'dirt'], soil: ['#7d604a', 'dirt'], turf: ['#6f9d50', 'grass'] };
   const POOLS = /pool$/;
@@ -2752,7 +2753,7 @@
   /* A ground floor set above the yard: the foundation that shows under it, and steps down from each outside door.
      `floor` is the height of its floor, `grade` that of the yard, `under` the windows of the storey below (left
      clear). Returns what to draw, the steps to walk on and the outline of the house. */
-  function raisedUp(elements, floor, grade, usual, under = [], levelAt = () => grade) {
+  function raisedUp(elements, floor, grade, usual, under = [], levelAt = () => grade, covered = []) {
     const b3 = builder();
     const rings = outline(elements, usual);
     const inHouse = (p) => rings.some((r) => within(p, r));
@@ -2797,6 +2798,7 @@
       if (one) out = G.mul(out, -1);
       let face = 0;
       while (face < 0.45 && inHouse(G.add(mid, G.mul(out, face)))) face += 0.01;
+      if (covered.some((r) => within(G.add(mid, G.mul(out, face + 0.3)), r))) continue; // a porch is the landing here
       const half = G.dist(d.a, d.b) / 2 + 0.15, a = G.sub(mid, G.mul(u, half)), b = G.add(mid, G.mul(u, half));
       // the steps reach the ground in front of this door
       const foot = levelAt(mid), high = floor - foot, count = Math.max(1, Math.ceil(high / 0.19)), rise = high / count;
@@ -2812,6 +2814,42 @@
       }
     }
     return { built: { solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed() }, treads, rings };
+  }
+
+  /* A porch or balcony at floor level (porch.js): boards, posts down to the ground, steps and a guard whose
+     pickets are close enough that the gap between them stays under 100 mm. */
+  function porched(plan) {
+    const b3 = builder(), TIMBER = C.darkwood;
+    const along = (a, b, y0, y1, wide, colour) => {
+      const u = G.unit(G.sub(b, a)), n = G.mul({ x: -u.y, y: u.x }, wide / 2);
+      b3.prism([G.add(a, n), G.add(b, n), G.sub(b, n), G.sub(a, n)], y0, y1, colour, { flat: true });
+    };
+    b3.prism(plan.ring, plan.under, plan.top, C.deck, { mat: 'deck' });
+    for (const s of plan.steps) b3.prism(s.ring, Math.min(s.foot, s.top - 0.04), s.top, C.deck, { mat: 'deck' });
+    for (const p of plan.posts) {
+      const h = p.size / 2;
+      along({ x: p.c.x - h, y: p.c.y }, { x: p.c.x + h, y: p.c.y }, p.foot, p.top, p.size, TIMBER);
+    }
+    for (const r of plan.rails) {
+      const long = G.dist(r.a, r.b), u = G.unit(G.sub(r.b, r.a)), top = plan.top + plan.guard;
+      const at = (s) => G.add(r.a, G.mul(u, s));
+      along(r.a, r.b, top - 0.05, top, 0.07, TIMBER);
+      along(r.a, r.b, plan.top + 0.07, plan.top + 0.11, 0.04, TIMBER);
+      const bays = Math.max(1, Math.ceil(long / 1.8));
+      for (let k = 0; k <= bays; k++) {
+        const s = Math.min(long - 0.045, Math.max(0.045, (long * k) / bays));
+        along(at(s - 0.045), at(s + 0.045), plan.top, top - 0.05, 0.09, TIMBER);
+      }
+      const pickets = Math.floor(long / 0.125);
+      for (let k = 1; k <= pickets; k++) {
+        const s = (long * k) / (pickets + 1);
+        along(at(s - 0.016), at(s + 0.016), plan.top + 0.11, top - 0.05, 0.032, TIMBER);
+      }
+    }
+    const solid = b3.solid.packed();
+    for (let i = 9; i < solid.length; i += 10) if (solid[i] >= 1) solid[i] += Site ? Site.OUTDOORS : 0; // lit by the sky
+    const none = new Float32Array(0); // a porch adds nothing to the ceilings
+    return { solid, clear: b3.clear.packed(), lines: b3.lines.packed(), clearLines: none, trimLines: none, ceiling: none, ceilingLines: none };
   }
 
   /* Where the ground rises above the yard's lowest level, it is banked up against the house: at each place on the
@@ -3047,18 +3085,30 @@
     // heights out over the whole lot, where points or level areas have been placed
     const T = Terrain && Terrain.make(floors, terrain, usual, lot);
     const onLot = T && ((p) => T.at(p) - at[here]);
+    const ground0 = Math.max(0, floors.findIndex((f) => f.id === 'g')), porchFloors = [];
     for (const i of shown) {
       const floor = floors[i];
       let elements = seen(floor);
       // on a raised ground floor, what stands out in the yard stays down on the yard
       const outside = floor.id === 'g' && (land || T || at[i] > Fl.slabOf(floor) + 0.05) ? yardTest(elements) : null;
+      // porches and balconies are built to the floor they belong to, not laid on the yard
+      const porches = i >= ground0 ? elements.filter(Porch.is) : [];
+      if (porches.length) elements = elements.filter((e) => !Porch.is(e));
       const yard = outside ? elements.filter(outside) : [];
-      if (yard.length) {
-        elements = elements.filter((e) => !outside(e));
+      if (porches.length || yard.length) {
+        elements = elements.filter((e) => !(outside && outside(e)));
         St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
         // on uneven ground each thing stands at the level where it is
         // the same house outline the banks are laid against
         const lawn = onLot || (land && yardSurface(outline(seen(floor), usual), levelAt, Grade.lowest(land) - at[here]));
+        const house = porches.length ? outline(seen(floor), usual) : [];
+        for (const el of porches) {
+          const level = lawn || (() => -at[here]), upstairs = i > ground0, deck = at[i] - at[here] - 0.02;
+          const plan = Porch.plan(el, { top: upstairs ? deck : Math.max(deck, level(el.c) + 0.025), ground: level,
+            wall: (p) => house.some((r) => within(p, r)), posts: !upstairs });
+          parts.push({ built: porched(plan), rise: 0, i });
+          if (!upstairs) porchFloors.push(plan);
+        }
         if (lawn) for (const e of yard) {
           if (DRAPED.includes(e.style)) {
             parts.push({ built: drape(build([e], { height: floor.height, usual }), (p) => lawn(p) + 0.01), rise: 0, i });
@@ -3067,7 +3117,7 @@
           const { el, rise } = footed(e, lawn);
           parts.push({ built: build([el], { height: floor.height, usual }), rise, i });
         }
-        else parts.push({ built: build(yard, { height: floor.height, usual }), rise: -at[here], i });
+        else if (yard.length) parts.push({ built: build(yard, { height: floor.height, usual }), rise: -at[here], i });
       }
       St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
       // double-height rooms below open this floor; stairs and floor openings cut floors and the ceilings under them
@@ -3169,10 +3219,11 @@
         const off = offFloor(e, floors[base - 1].height) || { low: 0.9, high: 2.1 };
         return { a: e.a, b: e.b, low: rise(base - 1) + off.low, high: rise(base - 1) + off.high };
       }) : [];
-      found = raisedUp(seen(floors[base]), rise(base), grade, usual, below, uneven ? levelAt : undefined);
+      found = raisedUp(seen(floors[base]), rise(base), grade, usual, below, uneven ? levelAt : undefined, porchFloors.map((plan) => plan.ring));
       if (here === base) {
         // the yard is walked at its own height, with the steps up to the doors
         steps.push(...found.treads.map((t) => ({ ...t, yard: true })));
+        for (const plan of porchFloors) steps.push({ ring: plan.ring, y: plan.top, yard: true }, ...plan.steps.map((s) => ({ ring: s.ring, y: s.top, yard: true })));
         const slope = uneven && (onLot || yardSurface(outline(seen(floors[base]), usual), levelAt, grade));
         mine.walk.yard = { y: grade, outside: found.rings, ...(slope ? { at: (x, y) => slope({ x, y }) } : null) };
       }
