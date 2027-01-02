@@ -434,6 +434,7 @@ body.split-stack #stage { margin-bottom: var(--split); }
 .three canvas { flex: 1; min-height: 0; width: 100%; touch-action: none; }
 /* Render photo keeps its place on a tablet held sideways and wider; on narrower screens it is under Settings. */
 @media (max-width: 999px), (max-height: 560px) { .three:not(.at-side, .at-stack, .at-float) .three-bar:not(.more) > #three-render { display: none; } }
+@media (max-width: 1150px) { .three:not(.at-side, .at-stack, .at-float) .three-bar h2 { display: none; } }
 /* On a small screen the bar keeps to what is needed while looking and walking; Settings brings out the rest,
    in a part that scrolls, so the house is never pushed off the screen. */
 @media (max-width: 900px), (max-height: 560px), (pointer: coarse) {
@@ -442,7 +443,7 @@ body.split-stack #stage { margin-bottom: var(--split); }
   .three:not(.at-side, .at-stack, .at-float) .three-bar #three-close { order: -3; }
   .three:not(.at-side, .at-stack, .at-float) .three-bar #three-edit { order: -2; }
   .three:not(.at-side, .at-stack, .at-float) .three-bar #three-settings { order: -1; }
-  .three:not(.at-side, .at-stack, .at-float) .three-bar:not(.more) > :is(.three-layout, .three-site, #three-photo, [aria-label="Style"]),
+  .three:not(.at-side, .at-stack, .at-float) .three-bar:not(.more) > :is(.three-layout, #three-photo, [aria-label="Style"]),
   .three:not(.at-side, .at-stack, .at-float) .three-bar:not(.more) > #three-eye-row { display: none; }
   .three:not(.at-side, .at-stack, .at-float) .three-bar #three-levels { flex-wrap: nowrap; overflow-x: auto; }
   .three:not(.at-side, .at-stack, .at-float) .three-bar.more { max-height: 55dvh; overflow-y: auto; overscroll-behavior: contain; flex: none; }

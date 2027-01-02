@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## A shorter toolbar in 3D (rollback: live-2027-01-02-before-3dbar)
+- **Surroundings** and **Time of year** are now under **Settings** in the 3D view, and the title steps aside on smaller
+  windows, so more of the house shows.
+
 ## Fridges, bookcases and wall cabinets show their room and height (rollback: live-2027-01-02-before-fridgesizes)
 - Select a fridge to see how far its doors swing and the space to leave in front.
 - Wall cabinets and shelves say how high above the floor they hang.
