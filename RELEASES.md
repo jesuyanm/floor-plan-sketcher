@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Doors and drawers that cannot open are marked (rollback: live-2027-01-02-before-frontblocked)
+- A wardrobe, fridge or fitted cabinet with something standing where its doors or drawers go now has an orange mark.
+- Suggested storage is no longer placed where it could not be opened.
+- Try: put a dresser right in front of a wardrobe.
+
 ## A shorter toolbar in 3D (rollback: live-2027-01-02-before-3dbar)
 - **Surroundings** and **Time of year** are now under **Settings** in the 3D view, and the title steps aside on smaller
   windows, so more of the house shows.

@@ -44,3 +44,13 @@ test('easier reach lowers the suggested switches and raises the low outlets, and
   assert.ok(easy.filter((e) => /^(switch|switch3|dimmer)$/.test(e.style)).every((e) => e.lift === 1.05));
   assert.ok(easy.filter((e) => e.style === 'outlet').every((e) => e.lift >= 0.45));
 });
+
+test('a wardrobe with something standing where its doors go is said, and one with room is not', () => {
+  const Checks = require('../js/checks.js');
+  const room = { id: 'r', type: 'room', label: 'Bedroom', pts: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }, { x: 0, y: 4 }] };
+  const wardrobe = { id: 'w', type: 'wardrobe', c: { x: 2, y: 0.4 }, w: 1.2, h: 0.6, angle: 0 };
+  const chest = (y) => ({ id: 'c', type: 'furniture', style: 'dresser', c: { x: 2, y }, w: 1, h: 0.5, angle: Math.PI });
+  const said = (y) => Checks.warnings([room, wardrobe, chest(y)], { describe: (e) => ({ name: e.style || e.type, group: '' }), len: (m) => `${m}` }).filter((w) => w.rule === 'front-blocked');
+  assert.ok(said(1.05).some((w) => w.ids[0] === 'w'), 'the chest is against the wardrobe doors');
+  assert.deepEqual(said(3.5), []);
+});
