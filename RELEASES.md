@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Messages use inches when you do (rollback: live-2027-01-02-before-saidnames)
+- The message after adding a piece now names its size in inches when the plan is in feet, the same as the panel does.
+
 ## Ready-made rooms no longer have cabinets inside each other (rollback: live-2027-01-02-before-roomfits)
 - Kitchen, one wall: the cooktop and its neighbour no longer overlap, and the counter is unbroken from the fridge.
 - The two laundry closets are a little wider, so the machines, counter, shelves and linen tower fit.
