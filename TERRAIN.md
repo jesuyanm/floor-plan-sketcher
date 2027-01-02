@@ -43,7 +43,7 @@ placed, with `at(point)`, `lowest`, `highest` and the grid itself.
 |---|---|
 | Live 3D, photo renderer (same scene) | Yes: the lawn surface, yard pieces, ground surfaces, retaining wall feet |
 | Walkthrough | Yes |
-| Elevations and sections | Yes: the ground line |
+| Elevations and sections | Yes: the ground line, porches and balconies, and the foundation above ground |
 | Site plan | Existing (dashed) and proposed contours, fall arrows, rough cut and fill |
 | Floor plan | Level lines, when switched on under Ground levels (3D shows them too) |
 | Porches and balconies (`porch.js`) | Built to their floor: posts reach the ground under each one, steps come down from the front, guards where the drop is over 600 mm. The door behind a porch gets no steps of its own |
