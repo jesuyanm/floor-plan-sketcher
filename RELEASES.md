@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## A corner closet unit for walk-ins (rollback: live-2027-01-02-before-cornercloset)
+- **Closet corner unit**, 42 in each way: hanging along one wall and lit shelves down the other. Find it under Bedroom, or search for corner closet.
+- It is drawn as a square on the plan, including the small open part at its front.
+
 ## Standard widths for closet units (rollback: live-2027-01-02-before-robewidths)
 - A closet unit now has a **Standard width** list, 12 to 48 in, as kitchen cabinets do.
 
