@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Materials for the whole house (rollback: live-2027-01-02-before-allfloors)
+- **Materials and items** has **All floors of the house**: flooring, paint and trim added up over every floor, with
+  each room and item saying which floor it is on. The spreadsheet and print follow what is shown.
+- Try: on a two-storey plan, open Materials and items and tick the box.
+
 ## Driveways and paths say how they fall (rollback: live-2027-01-02-before-fall)
 - Select a driveway, path or paved area on sloped ground: the panel gives its fall and grade, says when it falls
   toward the house, and when it is steep for a car. From the heights you typed in, so it is only as good as those.
