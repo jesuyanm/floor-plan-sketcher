@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Clearer names (rollback: live-2027-01-01-before-names)
+Six pieces are now named for their design: Geometric lattice partition, Branch motif partition, Wavy slat partition,
+Branching globe chandelier and Fluted barrel armchair. The old names still work in search, typing and handwriting, and
+saved plans are not rewritten. Try: search the library for "lattice".
+
 ## Ceiling plates on lights (rollback: live-2027-01-01-before-canopy)
 - The brass branch chandelier now fits between its height and the ceiling, so its plate shows instead of being buried
   among the globes. Pendants, fans and ceiling lights no longer pass through a low ceiling either; each stays hung

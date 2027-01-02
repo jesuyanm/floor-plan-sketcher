@@ -129,6 +129,31 @@ Original designs are informed by many real references and construction practice;
 photograph, texture or geometry is copied. People's own imported models stay apart from the shipped library.
 Publishing, deleting source assets and rewriting history each need the owner's approval.
 
+### Asset development, in priority order (owner's brief of 2027-01-01)
+
+For houses about 18 to 30 ft wide (Floorplans A to G). Families with choices, not hundreds of near-copies. Standards
+and the review checklist: [ASSETS.md](ASSETS.md). Every size gets door, drawer and use clearances, shared with the
+Design Assistant (keyed by library name and style).
+
+Audit so far: 93 furniture pieces in Floorplan A, 8 still downloaded models (clothes rail, bar stool, barrel chair:
+original versions offered; peace lily: none yet). About 460 of 1,590 furniture names include a colour or material.
+Only 7 items have no 3D picture, all drawing marks. Floorplans B to G are not on this computer, so they are not
+audited.
+
+1. **Kitchen**: door styles and construction (inset or overlay, end panels, fillers, toe styles), glass fronts using
+   the glass kinds, countertop edge and overhang, appliance towers, pantry and corner inserts, clearances.
+2. **Wardrobes and walk-ins**: hanging, drawers, shelves, shoes, corners, doors, lighting.
+3. **Mudroom and laundry**: lockers, bench, shoe and coat storage, hampers, folding, drying, ironing.
+4. **Bathroom**: vanities, medicine cabinets, showers, niches, compact fixtures.
+5. **Sofas and living**: modular seats, arms, chaise, corner, ottoman, legs, fabric; compact widths for narrow rooms.
+6. **Dining**: extending and pedestal tables, benches, banquettes, stools.
+7. **Bedroom**: storage and upholstered beds, narrow nightstands, dressers.
+8. **Architecture**: lattice and fluted panels, wall panelling, mouldings, window seats, shelving, fireplaces.
+9. **Basement suite, office, media, recreation.** 10. **Outdoor and garage.**
+
+Library browsing, alongside: rotatable 3D preview, resizable window, filters (kind, style, size, function),
+favourites and recent, saved custom assemblies, and families marked apart from single pieces and room sets.
+
 ### Materials and environments (owner's scope, added 2026-12-31)
 
 For affordable and luxury homes, commercial and hospitality work. Quality and real variation count, not the number

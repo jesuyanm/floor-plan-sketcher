@@ -10,3 +10,6 @@ lab/out/
 lab/node_modules/
 audit/
 lab/weights/
+
+# private visual review reports
+/review/

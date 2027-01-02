@@ -1,0 +1,47 @@
+{
+ "judged": "2027-01-01, by eye from the three-quarter pictures; dimensions and clearances not yet verified",
+ "styles": {
+  "playpen": { "status": "weak", "note": "a plain box: needs mesh sides, posts and a floor pad" },
+  "sauna": { "status": "weak", "note": "a plain box: needs boards, glass door, benches and heater" },
+  "furniture wardrobe": { "status": "refine", "note": "very plain outside; no plinth, cornice or inside to configure" },
+  "wardrobe": { "status": "refine", "note": "very plain; should be part of the fitted wardrobe family" },
+  "bench": { "status": "refine", "note": "reads as a small table: needs a seat, apron and joinery" },
+  "chest": { "status": "refine", "note": "plain box with a lid" },
+  "windowseat": { "status": "refine", "note": "box and cushion: needs panelled front, toe kick and piping" },
+  "bayseat": { "status": "refine", "note": "looks the same as the straight window seat, with no bay angles" },
+  "banquette": { "status": "refine", "note": "needs panelled base and cushion seams" },
+  "closetshelf": { "status": "refine", "note": "reads as a bookshelf; the walk-in system needs rails, drawers and corners" },
+  "booth": { "status": "weak", "note": "looks like a low sofa, not a booth" },
+  "winerack": { "status": "weak", "note": "looks like a bookshelf: no bottle cradles" },
+  "cabinet": { "status": "refine", "note": "very plain; no plinth or cornice" },
+  "reception": { "status": "refine", "note": "plain blocks" },
+  "pedestal": { "status": "refine", "note": "same drawing as Basin, Round basin and Corner basin" },
+  "cornersink": { "status": "weak", "note": "not shaped to fit a corner; same drawing as the pedestal basin" },
+  "potfiller": { "status": "refine", "note": "joints read as a wooden rail rather than a jointed brass arm" },
+  "kdishtop": { "status": "refine", "note": "boxy" },
+  "sitter": { "status": "weak", "note": "blocky figure, out of keeping with the rest" }
+ },
+ "missing": [
+  "Extending and drop-leaf dining tables.",
+  "Dining benches to sit along a table.",
+  "King storage bed, and upholstered beds with lift or drawer storage.",
+  "Wall panelling, wainscoting, mouldings and shower or wall niches as their own parts.",
+  "Cabinet end panels, fillers, toe-kick styles and inset doors as choices.",
+  "A walk-in and fitted wardrobe system with chosen hanging, drawers, shelves, shoes, corners and lights.",
+  "A modular sofa: chosen arms, seat width, corner, chaise and legs.",
+  "Pull-out hampers and laundry folding units as cabinet fittings.",
+  "Basement kitchenette sets."
+ ],
+ "duplicates": [
+  "Basin, Round basin, Pedestal basin and Corner basin draw much the same pedestal basin.",
+  "Window seat and Bay window seat look the same.",
+  "Several separate Shaker base and wall cabinet items differ mainly by width: one family with a width choice and presets.",
+  "Furniture names repeat a design once per colour or material (about 460 names mention one)."
+ ],
+ "proposals": [
+  "Kitchen first: door styles, construction choices and glass fronts on the existing any-width cabinet, then fold the fixed-width items into it as presets.",
+  "Wardrobe and walk-in system next; it also improves the plainest bedroom pieces.",
+  "Redraw the items marked weak, smallest jobs first: playpen, sauna, booth, wine rack, corner basin.",
+  "Replace the downloaded models in the order the saved plans use them: peace lily first."
+ ]
+}
