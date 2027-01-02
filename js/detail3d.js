@@ -674,19 +674,19 @@
     const behind = (top) => {
       const kind = el.splash;
       if (!kind) return;
-      const head = kind === 'upstand' ? top + 0.102 : 1.3716;
+      const head = kind === 'upstand' ? top + 0.102 : 1.3716, off = 0.036; // stands clear of the wall's mouldings
       if (kind === 'tile') {
-        box(-hw, -front, w, 0.008, top, head, '#c9c4ba', { bare: true, mat: 'stone' });
+        box(-hw, -front, w, off, top, head, '#c9c4ba', { bare: true, mat: 'stone' });
         const high3 = 0.076, long = 0.152, gap = 0.003;
         for (let row = 0; top + row * high3 < head - 0.01; row++) {
           for (let x = -hw - (row % 2 ? long / 2 : 0); x < hw - 0.01; x += long) {
             const x0 = Math.max(-hw, x), x1 = Math.min(hw, x + long - gap);
-            if (x1 - x0 > 0.01) box(x0, -front + 0.008, x1 - x0, 0.004, top + row * high3 + gap, Math.min(head, top + (row + 1) * high3), '#f1eee6', { bare: true, mat: 'glaze' });
+            if (x1 - x0 > 0.01) box(x0, -front + off, x1 - x0, 0.004, top + row * high3 + gap, Math.min(head, top + (row + 1) * high3), '#f1eee6', { bare: true, mat: 'glaze' });
           }
         }
         return;
       }
-      box(-hw, -front, w, 0.018, top, head, TOP_COLOUR, TOP_MAT && { mat: TOP_MAT });
+      box(-hw, -front, w, off + 0.004, top, head, TOP_COLOUR, TOP_MAT && { mat: TOP_MAT });
     };
     /* The countertop, with a hole left for a sink when `bowl` gives its place {x, y, w, d}. `edges` are the sides
        that show a shaped edge: 1 for the +y front, -1 for the other (an island has both). */

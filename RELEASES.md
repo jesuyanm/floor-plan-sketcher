@@ -11,6 +11,7 @@ Newest first. The rollback tag is the version that was live before.
   names are still found by typing.
 - Fixed: the countertop thickness choice had stopped appearing. Dishwashers, freezers, dogs and seats no longer
   offer shelf spacing.
+- Follow-up the same day: the backsplash now stands clear of wall panel mouldings, which showed through it.
 - Try: add "Cabinet, doors", set Fitted inside, tick Show it open, then Backsplash, and look in 3D. Undo.
 
 Limits: corner cabinets still have no toe or end choices or inside fittings; older ready-drawn cabinets have no

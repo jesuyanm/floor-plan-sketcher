@@ -37,7 +37,8 @@ for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
     await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
     await page.click('#three-open');
     await page.waitForTimeout(3000);
-    await page.click(`#three-levels button:has-text("${opt.floor}")`);
+    const level = `#three-levels button:has-text("${opt.floor}")`;
+    if (await page.isVisible(level)) await page.click(level); // a plan of one floor has no level buttons
     await page.waitForTimeout(1500);
     await page.click('[data-view="eye"]');
     await page.waitForTimeout(3000);

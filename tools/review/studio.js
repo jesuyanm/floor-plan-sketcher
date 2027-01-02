@@ -12,7 +12,7 @@ const HOOK = `window.__studio = {
       if (!mesh.solid.length && !mesh.clear.length) return null;
       thumbGl.show(mesh, false, true);
       Object.assign(thumbGl.orbit, view);
-      thumbGl.orbit.far *= 1.08;
+      thumbGl.orbit.far *= 1.08 / (view.zoom || 1); // zoom above 1 for a close-up
       thumbGl.paintNow();
       const out = document.createElement('canvas');
       out.width = out.height = 480;
