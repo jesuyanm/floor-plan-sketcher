@@ -4615,7 +4615,7 @@
 
   /* A small drawing of each item, made with the same code that draws the plan. */
   const LIBVIEW_KEY = 'floorplan.libview.v1';
-  let libraryView = localStorage.getItem(LIBVIEW_KEY) === '3d' ? '3d' : '2d';
+  let libraryView = localStorage.getItem(LIBVIEW_KEY) === '2d' ? '2d' : '3d'; // solid pictures tell cabinets apart; flat ones do not
   let thumbGl = null, thumbGlCanvas = null;
   /* The same item as a small solid shape, from the corner, drawn on one shared hidden canvas. */
   /* Draw some elements as a small solid picture; null when there is nothing solid to show. */
