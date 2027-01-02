@@ -2039,6 +2039,7 @@
   const thinMirror = (k, extra) => { k.rect(k.x, k.y, k.w, k.h, 0.008); glint(k, k.x + k.w * 0.12, k.x + k.w * 0.88, 0); if (extra) extra(k); };
   add('wallmirror', (k) => thinMirror(k));
   add('roundmirror', (k) => thinMirror(k, () => fine(k, () => dot(k, 0, 0, Math.min(k.h * 0.3, 0.012)))));
+  add('strapmirror', (k) => thinMirror(k, () => fine(k, () => dot(k, 0, 0, Math.min(k.h * 0.3, 0.014)))));
   add('ovalmirror', (k) => thinMirror(k, () => fine(k, () => { dot(k, -k.w * 0.1, 0, Math.min(k.h * 0.3, 0.012)); dot(k, k.w * 0.1, 0, Math.min(k.h * 0.3, 0.012)); })));
   add('archmirror', (k) => thinMirror(k, () => fine(k, () => { line(k, 0, k.y, 0, k.y + k.h); })));
   add('sunburst', (k) => thinMirror(k, () => fine(k, () => { for (let i = -2; i <= 2; i++) line(k, i * k.w * 0.14, k.y, i * k.w * 0.17, k.y - k.h * 0.8); })));
