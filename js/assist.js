@@ -247,6 +247,7 @@
       const old = Advice.outdated(found.floors, found.design);
       if (old.length) out.push(el('h3', { textContent: `Check again: ${plural(old.length, 'accepted item')}` }),
         el('ul', {}, ...old.slice(0, 8).map((o) => el('li', {}, button(`${floorName(o.floor)}: something round this item changed after you accepted it.`, () => go(o.floor, o.at))))));
+      const standing = new Map(Rules.register(found.design.jurisdiction).map((r) => [r.id, r]));
       for (const result of ORDER) {
         const list = found.findings.filter((f) => f.result === result);
         if (!list.length) continue;
@@ -254,9 +255,10 @@
         const same = new Map();
         for (const f of list) { const key = QUIET.includes(result) ? f.rule : f.text; (same.get(key) || same.set(key, []).get(key)).push(f); }
         const items = el('ul', {}, ...[...same.values()].map((group) => {
-          const f = group[0], rule = Rules.get(f.rule), one = !QUIET.includes(result);
+          const f = group[0], rule = standing.get(f.rule), one = !QUIET.includes(result);
           const words = [el('span', { textContent: `${f.floor && one && found.floors.length > 1 ? `${floorName(f.floor)}: ` : ''}${sentence(f.text)}${one && group.length > 1 ? ` (${group.length} places)` : ''}` }),
-            el('small', { textContent: `${Rules.CATEGORIES[f.category]}${rule && rule.article ? `, ${rule.status === 'verified' ? 'NBC Alberta ' : ''}article ${rule.article}` : ''}` })];
+            // every line says what it rests on: the article and edition where one was read, and plainly where none was
+            el('small', { textContent: [Rules.CATEGORIES[f.category], rule && rule.article && `${rule.status === 'verified' ? 'NBC Alberta ' : ''}article ${rule.article}`, rule && rule.status === 'verified' && rule.edition, rule && rule.standing].filter(Boolean).join(', ') })];
           return el('li', { className: `assist-${result}` }, f.at ? el('button', { type: 'button', onclick: () => go(f.floor, f.at) }, ...words) : el('div', {}, ...words));
         }));
         const head = `${Rules.RESULTS[result]} (${same.size})`;

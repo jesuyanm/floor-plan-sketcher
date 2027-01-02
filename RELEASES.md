@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Each finding says what it rests on
+
+- In the Design Assistant's review, every line now gives its article and edition where one was read, and says plainly where it is design practice or not verified.
+- A room with no wall for a switch is told what else can serve.
+- Roll back with the tag `live-2027-01-02-before-standing`.
+
 ## More of our own pieces: tables, towel rails, wall taps, computers (rollback: live-2027-01-02-before-ownmore)
 - Seventeen more pieces are now drawn by the app, not downloaded: side and coffee tables, a pouf, glass dome, magazine rack, soap pump, towel rails, wall taps, laundry basket, laptop and desktop computer.
 - They are crisp in photos and take any colour. Pieces already on a plan stay as they were.
