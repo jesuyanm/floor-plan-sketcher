@@ -50,6 +50,22 @@
     return `${len(got.w)} × ${len(got.h)}`;
   }
 
+  /* A dimension line along x or y through `marks`, standing at `at` on the other axis, with each length written on it;
+     a length too short to hold its own words is left unwritten, and the ticks still show it. */
+  function chain(along, marks, at, len, size) {
+    const point = (s, off = 0) => (along === 'x' ? `${n(s)} ${n(at + off)}` : `${n(at + off)} ${n(s)}`);
+    let path = `M${point(marks[0])}L${point(marks[marks.length - 1])}`, words = '';
+    for (const s of marks) path += `M${point(s, -0.08)}L${point(s, 0.08)}`;
+    for (let i = 1; i < marks.length; i++) {
+      const long = marks[i] - marks[i - 1], text = len(long);
+      if (long < text.length * size * 0.5) continue;
+      const middle = (marks[i] + marks[i - 1]) / 2;
+      words += along === 'x' ? `<text x="${n(middle)}" y="${n(at - 0.04)}" font-size="${size}" text-anchor="middle">${esc(text)}</text>`
+        : `<text transform="translate(${n(at - 0.04)} ${n(middle)}) rotate(-90)" font-size="${size}" text-anchor="middle">${esc(text)}</text>`;
+    }
+    return `<path d="${path}" stroke="#000" stroke-width="0.012" fill="none"/>${words}`;
+  }
+
   /* → { svg, legend: [[code, label, count]] } or null when there is nothing of this kind on the floor. */
   function sheet(floors, index, set, { usual, len = (v) => `${v.toFixed(2)} m` } = {}) {
     const floor = floors[index], s = Design.survey(floors, index, usual);
@@ -57,8 +73,8 @@
     if (!s.rooms.length || !pts.length) return null;
     const marked = floor.elements.map((e) => [e, markOf(set, e)]).filter(([, m]) => m);
     if (set !== 'architectural' && !marked.length) return null;
-    const x0 = Math.min(...pts.map((p) => p.x)) - 0.75, y0 = Math.min(...pts.map((p) => p.y)) - 0.75; // room for the dimensions
-    const w = Math.max(...pts.map((p) => p.x)) + 0.5 - x0, h = Math.max(...pts.map((p) => p.y)) + 1 - y0;
+    const x0 = Math.min(...pts.map((p) => p.x)) - 1.05, y0 = Math.min(...pts.map((p) => p.y)) - 1.05; // room for the dimensions
+    const w = Math.max(...pts.map((p) => p.x)) + 0.85 - x0, h = Math.max(...pts.map((p) => p.y)) + 1.3 - y0;
     const at = (e) => `transform="translate(${n(e.c.x)} ${n(e.c.y)}) rotate(${n(((e.angle || 0) * 180) / Math.PI)})"`;
     let g = '';
     // every floor first, then every outline, so a large room never paints over the walls of a small one inside its box
@@ -109,18 +125,24 @@
     if (set === 'architectural') {
       // each door and window by its mark in the schedule, set off to one side of the wall
       for (const o of openings(floor)) {
-        const u = G.unit(G.sub(o.el.b, o.el.a)), p = G.add(o.mid, G.mul({ x: -u.y, y: u.x }, 0.24));
+        const u = G.unit(G.sub(o.el.b, o.el.a)), aside = G.mul({ x: -u.y, y: u.x }, 0.24);
+        // inside the house, where the dimensions outside do not run through it
+        const p = [G.add(o.mid, aside), G.sub(o.mid, aside)].find((q) => s.rooms.some((r) => G.pointInPolygon(q, r.ring))) || G.add(o.mid, aside);
         g += `<text x="${n(p.x)}" y="${n(p.y + 0.05)}" font-size="0.14" font-weight="700" text-anchor="middle" stroke="#fff" stroke-width="0.04" paint-order="stroke">${o.mark}</text>`;
       }
-      // the whole floor, outside face to outside face, along the top and down the left
+      // along each outside wall a chain to every jamb of its doors and windows, and outside that the whole length
       const ends = s.rooms.flatMap((r) => r.el.pts || []);
       if (ends.length) {
         const half = s.usual / 2, ax = Math.min(...ends.map((p) => p.x)) - half, bx2 = Math.max(...ends.map((p) => p.x)) + half;
         const ay = Math.min(...ends.map((p) => p.y)) - half, by2 = Math.max(...ends.map((p) => p.y)) + half;
-        const top = ay - 0.3, side = ax - 0.3;
-        g += `<path d="M${n(ax)} ${n(top)}H${n(bx2)}M${n(ax)} ${n(top - 0.1)}v0.2M${n(bx2)} ${n(top - 0.1)}v0.2M${n(side)} ${n(ay)}V${n(by2)}M${n(side - 0.1)} ${n(ay)}h0.2M${n(side - 0.1)} ${n(by2)}h0.2" stroke="#000" stroke-width="0.015" fill="none"/>`;
-        g += `<text x="${n((ax + bx2) / 2)}" y="${n(top - 0.08)}" font-size="0.18" text-anchor="middle">${esc(len(bx2 - ax))}</text>`;
-        g += `<text transform="translate(${n(side - 0.08)} ${n((ay + by2) / 2)}) rotate(-90)" font-size="0.18" text-anchor="middle">${esc(len(by2 - ay))}</text>`;
+        const doors = openings(floor);
+        // [along, across, the face of that side, which way is out from it]
+        for (const [along, across, face, out, from, to, whole] of [['x', 'y', ay, -1, ax, bx2, true], ['x', 'y', by2, 1, ax, bx2, false], ['y', 'x', ax, -1, ay, by2, true], ['y', 'x', bx2, 1, ay, by2, false]]) {
+          const jambs = doors.filter(({ el }) => Math.abs(el.a[across] - el.b[across]) < 0.05 && Math.abs(el.a[across] - (face - out * half)) < s.usual + 0.05)
+            .flatMap(({ el }) => [el.a[along], el.b[along]]).sort((p, q) => p - q);
+          if (jambs.length) g += chain(along, [from, ...jambs, to], face + out * 0.3, len, 0.12);
+          if (whole || jambs.length) g += chain(along, [from, to], face + out * (jambs.length ? 0.62 : 0.3), len, 0.18);
+        }
       }
     }
     // a bar one metre long, so the sheet can be scaled however it is printed

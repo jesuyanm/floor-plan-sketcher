@@ -75,3 +75,9 @@ test('the room schedule gives each size between the wall faces', () => {
   assert.deepStrictEqual(page.tables[0].heads, ['Room', 'Size inside', 'Floor area inside']);
   assert.strictEqual(page.tables[0].rows[0][1], '3.86 m × 2.86 m');
 });
+
+test('a chain along an outside wall measures to each side of its openings', () => {
+  const [page] = Sheets.build(house(), { sets: ['architectural'], usual: 0.14 });
+  // the door is in the bottom wall, from 1 to 1.9 m along a wall from -0.07 to 4.07 outside
+  for (const text of ['1.07 m', '2.17 m', '4.14 m']) assert.ok(page.svg.includes(`>${text}</text>`), text);
+});

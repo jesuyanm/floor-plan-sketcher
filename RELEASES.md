@@ -2,6 +2,13 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Dimensions to every window and door on the drawing set
+
+- The architectural sheet now carries a chain of dimensions along each outside wall, to both sides of every window and door, with the overall length outside it.
+- Door and window marks sit inside the house, clear of the dimensions.
+- Walls set back from the furthest face of the house do not get a chain yet.
+- Roll back with the tag `live-2027-01-02-before-dimensions`.
+
 ## 2027-01-02 Each finding says what it rests on
 
 - In the Design Assistant's review, every line now gives its article and edition where one was read, and says plainly where it is design practice or not verified.
