@@ -255,6 +255,16 @@
   }
 
   function shaker(place, u, wide, y0, y1, colour, brass, pull, hand) {
+    /* Inset doors sit inside a frame on the face of the cabinet, level with it, with a fine gap all round; usual
+       (overlay) doors cover the cabinet's edges. */
+    if (chosen.doorFit === 'inset' && wide > 0.1 && y1 - y0 > 0.08) {
+      const s = 0.016, gap = 0.003, bare = { bare: true };
+      place(u, wide, 0, 0.024, y0, y0 + s, colour, bare);
+      place(u, wide, 0, 0.024, y1 - s, y1, colour, bare);
+      place(u, s, 0, 0.024, y0 + s, y1 - s, colour, bare);
+      place(u + wide - s, s, 0, 0.024, y0 + s, y1 - s, colour, bare);
+      u += s + gap; wide -= 2 * (s + gap); y0 += s + gap; y1 -= s + gap;
+    }
     const side = hand || pull, leaf = () => front(place, u, wide, y0, y1, colour, brass, pull);
     if (!opener || !['left', 'right', 'drawer'].includes(side)) return leaf();
     const INSIDE = '#5b4a39';
@@ -338,10 +348,28 @@
         pane(u + rail + inner * 0.18, inner * 0.045, y0 + rail + tall * 0.6, y1 - rail - tall * 0.08, 0.001, '#e6eef1');
         pane(u + rail + inner * 0.28, inner * 0.02, y0 + rail + tall * 0.68, y1 - rail - tall * 0.14, 0.001, '#e6eef1');
       }
+    } else if (fronts === 'slat') { // square battens with deep shadow lines between them
+      place(u, wide, 0.012, 0.001, y0, y1, shade(0.62), bare);
+      const count = Math.max(2, Math.round(wide / 0.045)), each = wide / count;
+      for (let i = 0; i < count; i++) place(u + i * each + each * 0.13, each * 0.74, 0.012, 0.012, y0, y1, colour, bare);
+      ring(u, wide, y0, y1, 0.0235);
+      rail = 0.05;
     } else {
+      if (fronts === 'slim') rail = Math.min(0.022, rail);
       frame(u, wide, y0, y1, rail, 0.012, colour);
       ring(u, wide, y0, y1, 0.0235);
-      if (wide > rail * 2 + 0.02 && y1 - y0 > rail * 2 + 0.02) ring(u + rail, wide - 2 * rail, y0 + rail, y1 - rail, 0.0235);
+      const iw = wide - 2 * rail, ih = y1 - y0 - 2 * rail;
+      if (iw > 0.02 && ih > 0.02) {
+        ring(u + rail, iw, y0 + rail, y1 - rail, 0.0235);
+        if (fronts === 'raised' && iw > 0.07 && ih > 0.07) { // a field standing up from the middle, stepped down to the frame
+          place(u + rail + 0.012, iw - 0.024, 0.012, 0.006, y0 + rail + 0.012, y1 - rail - 0.012, shade(0.98), bare);
+          place(u + rail + 0.024, iw - 0.048, 0.012, 0.01, y0 + rail + 0.024, y1 - rail - 0.024, colour, bare);
+          ring(u + rail + 0.024, iw - 0.048, y0 + rail + 0.024, y1 - rail - 0.024, 0.0215);
+        } else if (fronts === 'beaded') { // boards in the panel, a groove and bead between each
+          const boards = Math.max(2, Math.round(iw / 0.05)), each = iw / boards;
+          for (let i = 1; i < boards; i++) place(u + rail + i * each - 0.002, 0.004, 0.012, 0.0012, y0 + rail, y1 - rail, shade(0.66), bare);
+        }
+      }
     }
     pullOn(place, u, wide, y0, y1, rail, brass, pull);
   }
@@ -664,6 +692,21 @@
       box(tx - 0.012, toward > 0 ? ty : ty - 0.17, 0.024, 0.17, top + 0.28, top + 0.304, C.brass);
       pole(tx, ty + toward * 0.158, 0.012, top + 0.23, top + 0.28, C.brass);
     };
+    /* What an any-width cabinet stands on, as chosen: a recessed kick, a plinth flush with its face, or feet; and
+       finished panels down to the floor at either end. `deep` is the usual kick's depth, `high` its height. */
+    const footing = (deep, tall, panel) => {
+      for (const [side, x] of [['left', -hw], ['right', hw - 0.019]]) {
+        if (el.ends === side || el.ends === 'both') box(x, -front, 0.019, h - 0.0005, 0, panel, C.wood);
+      }
+      if (el.toe === 'legs') {
+        for (const x of [-hw + 0.06, hw - 0.06]) for (const y of [-front + 0.07, front - 0.09]) {
+          round(x, y, 0.022, 0.022, 0.018, tall, C.wood);
+          round(x, y, 0.016, 0.016, 0, 0.018, '#55575a');
+        }
+        return;
+      }
+      box(-hw + 0.02, -front + 0.02, w - 0.04, el.toe === 'flush' ? h - 0.045 : deep, 0, tall, C.wood);
+    };
     const unit = () => {
       const s = el.unit || {}, kind = s.kind || 'base', open = !!s.open;
       const rows = s.drawers >= 1 && s.drawers <= 5 ? s.drawers : 3;
@@ -686,7 +729,7 @@
           if (lid < t) hull(-hw, w, -front, h - 0.025, lid, t, open, cols, 1);
           if (s.ovens) box(-hw + column * each, -front, each, h - 0.025, split, lid, C.wood);
         } else hull(-hw, w, -front, h - 0.025, 0.09, t, open, cols, 1);
-        box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.07, 0, 0.09, C.wood);
+        footing(h - 0.07, 0.09, t);
         for (let i = 0; i < cols; i++) {
           const x = -hw + i * each + 0.004, wide = each - 0.008, hinge = i % 2 ? 'right' : 'left';
           if (i === column) {
@@ -716,7 +759,7 @@
       // a base cabinet: toe kick, chosen fronts, marble top and a sink if wanted
       const top = high(0.9144), t = top - 0.04, shown = s.front || 'drawers', farm = s.sink === 'farm';
       const bowl = s.sink ? (() => { const bw = Math.max(0.2, Math.min(w - 0.12, 0.76)); return { x: -bw / 2, y: farm ? front - (h - 0.12) : -front + 0.13, w: bw, d: farm ? h - 0.085 : Math.max(0.2, h - 0.22) }; })() : null;
-      box(-hw + 0.02, -front + 0.02, w - 0.04, h - 0.09, 0, 0.1, C.wood);
+      footing(h - 0.09, 0.1, t);
       hull(-hw, w, -front, h - 0.025, 0.1, bowl ? t - 0.22 : t, open, Math.max(1, Math.round(w / 0.9)), 1);
       if (bowl) for (const x of [-hw, hw - 0.018]) box(x, -front, 0.018, h - 0.025, t - 0.22, t, C.wood);
       run(yf, 1, -hw, w, 0.11, farm ? t - 0.22 : t - 0.008, shown, rows, open, h);
