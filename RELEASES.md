@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Sliders match the app's colours (rollback: live-2027-01-02-before-warmcontrols)
+- Sliders, round choice buttons and the search box's clear button now use the app's warm brown instead of the browser's blue.
+
 ## The library opens with 3D pictures (rollback: live-2027-01-02-before-lib3d)
 - The library now starts with the solid 3D pictures, which tell one cabinet from another. The 2D button still shows the flat ones, and your choice is remembered.
 
