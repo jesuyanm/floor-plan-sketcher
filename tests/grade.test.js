@@ -170,3 +170,13 @@ test('a retaining wall across a slope reaches the lowest ground under it and kee
   assert.equal(footed({ ...wall, style: 'planter' }, slope).rise, 0);
   assert.equal(footed(wall, () => 0.3).el, wall);
 });
+
+test('things in an uneven yard stand on the lawn as it is drawn: banked at the house, flat beyond', () => {
+  const { yardSurface } = require('../js/mesh3d.js');
+  const house = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 8 }, { x: 0, y: 8 }];
+  const at = yardSurface([house], () => 1, 0); // a metre up against every wall, lowest level 0
+  assert.equal(at({ x: 5, y: 8 }), 1);
+  assert.equal(at({ x: 5, y: 9 }), 0.5);
+  assert.equal(at({ x: 5, y: 14 }), 0);
+  assert.equal(at({ x: 14, y: 4 }), 0);
+});

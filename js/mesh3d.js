@@ -2890,6 +2890,21 @@
     return { el: { ...el, tall: (el.tall > 0 ? el.tall : 0.9) + rise - low, sized: true }, rise: low };
   }
 
+  /* The height of the yard as it is drawn: the lawn lies at the lowest level and is banked against the house at one in
+     two, so a thing out in the yard stands on that, not at the level the ground has against the nearest wall. */
+  function yardSurface(rings, levelAt, low) {
+    return (p) => {
+      let near = Infinity, foot = p;
+      for (const ring of rings) ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length], dx = b.x - a.x, dy = b.y - a.y;
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        const q = { x: a.x + dx * t, y: a.y + dy * t }, d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (d < near) { near = d; foot = q; }
+      });
+      return near < Infinity ? Math.max(low, levelAt(foot) - near / 2) : levelAt(p);
+    };
+  }
+
   function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid', roof = null, grade: terrain = null } = {}) {
     pieces.next();
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
@@ -2909,8 +2924,10 @@
         elements = elements.filter((e) => !outside(e));
         St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
         // on uneven ground each thing stands at the level where it is
+        // the same house outline the banks are laid against
+        const lawn = land && yardSurface(seen(floor).filter((e) => e.type === 'room' && !e.zone).map((e) => without(W.ring(W.faces(M.ring(e), usual || W.DEFAULT).outer))).filter((r) => r.length > 2), levelAt, Grade.lowest(land) - at[here]);
         if (land) for (const e of yard) {
-          const { el, rise } = footed(e, levelAt);
+          const { el, rise } = footed(e, lawn);
           parts.push({ built: build([el], { height: floor.height, usual }), rise, i });
         }
         else parts.push({ built: build(yard, { height: floor.height, usual }), rise: -at[here], i });
@@ -3074,7 +3091,7 @@
     return { solid: b3.solid.packed(), clear: none, lines: b3.lines.packed(), clearLines: none, trimLines: none, ceiling: none, ceilingLines: none };
   }
 
-  const Mesh3D = { pieces, forgetFloors, floorBuilds, builder, colourAreas, CASINGS, casingOf, insideMount, stack, footed, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
+  const Mesh3D = { pieces, forgetFloors, floorBuilds, builder, colourAreas, CASINGS, casingOf, insideMount, stack, footed, yardSurface, hasTop, offFloor, cut, build, triangulate, heights, gapsIn, CEILINGS, ceilingOf };
 
   if (node && module.exports) module.exports = Mesh3D;
   else root.Mesh3D = Mesh3D;
