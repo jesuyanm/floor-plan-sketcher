@@ -124,3 +124,33 @@ test('the sample family house, a plain rectangle, gets a plain roof', () => {
   const got = Roof.build(HOUSES.family[1](), { type: 'gable', pitch: 6, overhang: 0.4 }, 0.15);
   assert.strictEqual(got.faces.length, 4, JSON.stringify(got.faces.map((f) => f.kind)));
 });
+
+test('a shed roof is one slope, down to the side chosen, with walls made up under it', () => {
+  for (const [falls, axis, low] of [['bottom', 'y', 6.08], ['top', 'y', -0.08], ['left', 'x', -0.08], ['right', 'x', 10.08]]) {
+    const got = roof([floor([room(0, 0, 10, 6)])], 'shed', { falls });
+    const slopes = got.faces.filter((f) => f.kind === 'slope');
+    assert.strictEqual(slopes.length, 1, falls);
+    const lowest = slopes[0].pts.reduce((a, b) => (b.z < a.z ? b : a));
+    assert.ok(Math.abs(lowest[axis] - low) < 0.001 && Math.abs(lowest.z - EAVE) < 0.001, `${falls}: ${JSON.stringify(lowest)}`);
+    assert.strictEqual(got.faces.filter((f) => f.kind === 'gable').length, 3, 'two sloping sides and the tall wall');
+    once(got.faces, (x, y) => x < 10 && y < 6, 10, 6);
+  }
+});
+
+test('a shed roof over an L-shaped house covers it once', () => {
+  const inside = (x, y) => (y <= 4.08 && x < 10) || (x < 4.08 && y < 8.14);
+  once(roof([floor([room(0, 0, 10, 4), room(0, 4.14, 4, 4)])], 'shed', { falls: 'bottom' }).faces, inside, 10, 8.1);
+});
+
+test('the ridge of a gable can be turned', () => {
+  const ends = (ridge) => roof([floor([room(0, 0, 10, 6)])], 'gable', { ridge }).faces.filter((f) => f.kind === 'gable');
+  assert.ok(ends('across').every((e) => e.pts.every((p) => Math.abs(p.x - e.pts[0].x) < 1e-6)));
+  assert.ok(ends('down').every((e) => e.pts.every((p) => Math.abs(p.y - e.pts[0].y) < 1e-6)));
+});
+
+test('only choices that differ from the usual are kept with the plan', () => {
+  assert.deepStrictEqual(Roof.clean({ type: 'gable', ridge: 'auto', colour: 'weathered', falls: 'left' }), { type: 'gable', pitch: 6, overhang: 0.4 });
+  assert.deepStrictEqual(Roof.clean({ type: 'hip', colour: 'red', ridge: 'down' }), { type: 'hip', pitch: 6, overhang: 0.4, colour: 'red' });
+  assert.strictEqual(Roof.clean({ type: 'shed', falls: 'up', colour: 'constructor' }).falls, 'bottom');
+  assert.strictEqual(Roof.clean({ type: 'shed', colour: 'constructor' }).colour, undefined);
+});

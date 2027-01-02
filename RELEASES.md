@@ -2,6 +2,14 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Shed roofs, ridge direction and roofing colour
+
+- Roof, under the floors menu: a new **Shed** shape, one slope down to whichever side of the plan you choose.
+- A gable roof's ridge can be turned: automatic, left to right, or top to bottom.
+- Roofing colour: weathered grey (as before), charcoal, black, brown, red, green or blue grey, in 3D and on elevations.
+- Saved plans look as they did. A plan saved with a shed roof needs this version to show it.
+- Roll back with the tag `live-2027-01-02-before-roofs`.
+
 ## 2027-01-02 Porches and foundations on elevations
 
 - The elevation drawings now show porches and balconies, with their posts, steps and guards.

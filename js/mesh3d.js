@@ -3172,7 +3172,7 @@
     mine.walk.down = here > 0 ? -rise(here - 1) : 0;
     for (const id of floorBuilds.keys()) if (!shown.some((i) => floors[i].id === id)) floorBuilds.delete(id);
     // a roof would hide what is being looked at, unless the whole house is being looked at
-    if (roof && Roof && (show === 'all' || !many)) parts.push({ built: roofed(Roof.build(floors, roof, usual)), rise: -at[here], i: floors.length });
+    if (roof && Roof && (show === 'all' || !many)) parts.push({ built: roofed(Roof.build(floors, roof, usual), (Roof.COLOURS[roof.colour] || Roof.COLOURS.weathered)[0]), rise: -at[here], i: floors.length });
     const join = (key, list = parts) => {
       const out = new Float32Array(list.reduce((n, p) => n + p.built[key].length, 0));
       let from = 0;
@@ -3270,14 +3270,14 @@
   }
 
   /* The roof's faces, turned so that each is lit from its outer side; heights are above grade. */
-  function roofed({ faces }) {
+  function roofed({ faces }, colour = '#5b5650') {
     const b3 = builder();
     for (const f of faces) {
       const pts = f.pts.map((p) => [p.x, p.z, p.y]), [a, b, c] = pts;
       const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
       if (f.kind === 'gable' && nx * f.facing.x + nz * f.facing.y < 0) pts.reverse();
       const gable = f.kind === 'gable';
-      b3.quad(pts, gable ? C.wall : '#5b5650', 1, true, false, gable ? 'siding' : 'shingle');
+      b3.quad(pts, gable ? C.wall : colour, 1, true, false, gable ? 'siding' : 'shingle');
       for (const [from, to] of f.edges) b3.line3([from.x, from.z, from.y], [to.x, to.z, to.y]);
     }
     const none = new Float32Array(0);

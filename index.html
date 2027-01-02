@@ -382,9 +382,12 @@
   <dialog id="roof-dialog" class="sheet" aria-labelledby="roof-title">
     <form method="dialog">
       <h2 id="roof-title">Roof</h2>
-      <label>Shape <select id="roof-type"><option value="">No roof</option><option value="hip">Hip: slopes on every side</option><option value="gable">Gable: two slopes and end walls</option><option value="flat">Flat</option></select></label>
+      <label>Shape <select id="roof-type"><option value="">No roof</option><option value="hip">Hip: slopes on every side</option><option value="gable">Gable: two slopes and end walls</option><option value="shed">Shed: one slope</option><option value="flat">Flat</option></select></label>
+      <label id="roof-falls-row" hidden>Slopes down to <select id="roof-falls"><option value="bottom">Bottom of the plan</option><option value="top">Top of the plan</option><option value="left">Left of the plan</option><option value="right">Right of the plan</option></select></label>
+      <label id="roof-ridge-row" hidden>Ridge runs <select id="roof-ridge"><option value="auto">Automatically</option><option value="across">Left to right</option><option value="down">Top to bottom</option></select></label>
       <label>Slope <select id="roof-pitch"></select></label>
       <label>Eaves stick out <select id="roof-eave"></select></label>
+      <label>Roofing colour <select id="roof-colour"><option value="weathered">Weathered grey</option><option value="charcoal">Charcoal</option><option value="black">Black</option><option value="brown">Brown</option><option value="red">Red</option><option value="green">Green</option><option value="blue">Blue grey</option></select></label>
       <p id="roof-said" role="status"></p>
       <p class="note">Drawn over the rooms of each storey. In 3D it shows when all floors are shown. It is a shape for planning: framing, snow load, drainage and attic venting need a designer.</p>
       <div class="actions"><button type="submit" class="primary">Done</button></div>
