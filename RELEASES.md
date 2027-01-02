@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Fewer, better chairs and pendants (rollback: live-2027-01-02-before-chairspendants)
+- Nine downloaded dining chairs and five downloaded pendant lamps are no longer offered: the app's own chairs and pendants are sharper. Plans that already have them keep them.
+
 ## Flower vases drawn by the app (rollback: live-2027-01-02-before-ownvases)
 - Six vases of flowers and dried grasses are now drawn by the app instead of downloaded, with new library pictures. Pieces already on a plan now show the new drawing at the same size.
 
