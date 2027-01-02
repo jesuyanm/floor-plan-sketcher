@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## The first 3D look into an empty room shows the room (rollback: live-2027-01-02-before-firstview)
+- Opening 3D for the first time in a room with nothing in it now looks across from a corner, not at one bare wall.
+- A marker you have dragged yourself is left where you put it.
+
 ## Change a switch's type without replacing it (rollback: live-2027-01-02-before-switchtype)
 - The panel for a switch has **Switch type**: Switch, Three-way or Dimmer. What it works stays joined.
 - Data and TV jacks, doorbells, floor and double outlets get the same short panel as other fittings.
