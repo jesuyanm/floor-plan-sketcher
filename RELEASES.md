@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## A basement's own entrance gets its outside light (rollback: live-2027-01-02-before-basemententry)
+- A basement door that comes out past the floor above is now checked for an exterior light (NBC 2023 Alberta Edition
+  9.34.2.1), and the Design Assistant suggests the light, its switch and an outdoor outlet.
+- As on other floors, the check starts once some light or switch is drawn there.
+- Try: draw a side entrance to a basement suite and run the Design Assistant.
+
 ## Fittings in awkward rooms, and a shorter switch panel (rollback: live-2027-01-02-before-awkward)
 - Suggested switches and outdoor fittings are no longer placed past the end of a wall.
 - A suggested wardrobe or pantry no longer stands in front of a suggested outlet.

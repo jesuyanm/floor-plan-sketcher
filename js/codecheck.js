@@ -268,9 +268,14 @@
       const worked = switches.some((e) => S.roomOf(e.c, floor.rooms) === r || ways.some((w) => G.dist(e.c, w.mid) < 1.2));
       if (!worked) say(rule, `${name} has a light and no wall switch in it or by its door.`, centre(r), [r.id], 'missing');
     }
-    if (floor.index !== ground) return;
+    // entrances are at ground level, and also a basement's own door where it comes out past the floor above
+    if (floor.index > ground) return;
+    const over = floor.index < ground ? ((floors.find((f) => f.index === ground) || {}).rooms || []) : null; // the model's floors
+    if (over && !over.length) return;
+    const outFrom = (d) => { const u = G.unit(G.sub(d.b, d.a)), n = { x: -u.y, y: u.x }, k = sides(d, floor.rooms, usual)[0] ? -1 : 1; return G.add(G.mid(d.a, d.b), G.mul(n, k * (usual / 2 + 0.3))); };
     for (const d of floor.elements) {
       if ((d.type !== 'door' && d.type !== 'sliding') || !d.a || d.style === 'garage' || !exterior(d, floor.rooms, usual)) continue;
+      if (over && S.roomOf(outFrom(d), over)) continue; // under the house: a door to a space not drawn
       const at = G.mid(d.a, d.b);
       if (!lights.some((e) => G.dist(e.c, at) < 1.8 && !S.roomOf(e.c, rooms))) say('light-entrance', 'This outside door has no exterior light. Every entrance needs one, switched from inside.', at, [d.id]);
     }
@@ -297,7 +302,7 @@
     bedroomExits(floor, ground, model.usual, say);
     windowGuards(floor, ground, say);
     platforms(floor, say);
-    lighting(floor, floors, ground, model.usual, say);
+    lighting(floor, model.floors, ground, model.usual, say);
     exhaust(floor, say);
     return out;
   }
