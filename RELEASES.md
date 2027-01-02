@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Standard widths for closet units (rollback: live-2027-01-02-before-robewidths)
+- A closet unit now has a **Standard width** list, 12 to 48 in, as kitchen cabinets do.
+
 ## Make your own glass (rollback: live-2027-01-02-before-glassmix)
 - Any piece or window with glass now has **Colour, frosting and texture** under Glass: six colours, smooth, textured or ribbed, frosted or not.
 - The named kinds are still there as shortcuts.
