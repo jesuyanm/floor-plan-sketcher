@@ -2,6 +2,20 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Yard pieces stand on a sloped lawn (rollback: live-2026-12-31-before-yard-surface)
+With different ground levels set, planters, walls, sheds and other yard pieces away from the house no longer float
+above the lawn. Nothing in the plan changes.
+
+## Retaining walls (rollback: live-2026-12-31-before-retaining)
+Library, search "retain": a **Retaining wall** and a **Raised terrace with retaining wall**. Put them in the yard, set
+length and height, and check 3D. On a sloped yard the wall reaches down to the lowest ground under it. Ground levels
+lists any over 1 m high as one to ask about. An older version of the app keeps them in the plan but draws them wrongly
+or not at all.
+
+## More ground height points (rollback: live-2026-12-31-before-ground-points)
+Floors, **Ground levels**, **Add a point on a side**: give a distance and a height. Check the 3D view, an elevation and
+the window warnings. An older version of the app keeps the four corners but drops the extra points if it saves the plan.
+
 ## Photo renderer and materials (rollback: live-2026-12-31-before-renderer)
 Try on laptop and iPad:
 - **Render photo** in 3D: Auto, Draft, Photo, Best and Classic. The photo renderer needs iPadOS 26 or a recent Chrome or

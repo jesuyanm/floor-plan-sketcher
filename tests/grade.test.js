@@ -130,3 +130,53 @@ test('an outside stairwell can be walked down from the yard to the basement door
   const [sx] = up.move(2.5, -0.6, 4.45, -0.6, 0.12, up.yard.y);
   assert.ok(sx < 4);
 });
+
+test('extra points bend one side of the ground and leave the others as they were', () => {
+  const box = { x0: 0, x1: 10, y0: 0, y1: 8 };
+  const plain = { tl: 0, tr: 0, br: -1, bl: -1 };
+  const grade = Grade.clean({ ...plain, points: [{ side: 'top', t: 0.5, z: -2 }] });
+  assert.strictEqual(Grade.at(grade, box, { x: 5, y: 0 }), -2, 'the point itself');
+  assert.strictEqual(Grade.at(grade, box, { x: 2.5, y: 0 }), -1, 'straight from the corner to it');
+  assert.strictEqual(Grade.at(grade, box, { x: 5, y: 8 }), -1, 'the other side is not touched');
+  assert.strictEqual(Grade.at(grade, box, { x: 0, y: 4 }), -0.5, 'nor the end sides');
+  assert.strictEqual(Grade.lowest(grade), -2);
+  assert.strictEqual(Grade.at(Grade.clean(plain), box, { x: 5, y: 0 }), 0, 'without points it is as before');
+  assert.deepStrictEqual(Grade.clean(plain), plain, 'and is saved as before');
+});
+
+test('the ground never goes past the levels given, and bad points are dropped', () => {
+  const box = { x0: 0, x1: 10, y0: 0, y1: 8 };
+  const grade = Grade.clean({ points: ['top', 'bottom', 'left', 'right'].map((side) => ({ side, t: 0.5, z: -2 })).concat([{ side: 'roof', t: 0.5, z: 1 }, { side: 'top', t: 'x', z: 1 }]) });
+  assert.strictEqual(grade.points.length, 4);
+  assert.strictEqual(Grade.at(grade, box, { x: 5, y: 4 }), -2, 'the middle, where all four meet');
+  assert.strictEqual(Grade.clean({ tl: 0, points: [] }), null);
+});
+
+test('a tall retaining wall piece is flagged for engineering, a low one is not', () => {
+  const wall = (tall) => ({ id: `w${tall}`, type: 'item', style: 'retainwall', c: { x: 12, y: 3 }, w: 3, h: 0.3, tall });
+  const floors = [{ id: 'g', name: 'Ground floor', height: 2.4, elements: [wall(0.9), wall(1.5)] }];
+  const said = Grade.check(floors, null).filter((f) => f.kind === 'retaining');
+  assert.deepStrictEqual(said.map((f) => f.id), ['w1.5']);
+});
+
+test('a retaining wall across a slope reaches the lowest ground under it and keeps its top', () => {
+  const { footed } = require('../js/mesh3d.js');
+  const wall = { type: 'furniture', style: 'retainwall', c: { x: 0, y: 0 }, w: 4, h: 0.3, tall: 1, angle: 0 };
+  const slope = (p) => p.x * 0.1; // 0.4 m of fall along its length
+  const { el, rise } = footed(wall, slope);
+  assert.ok(Math.abs(rise + 0.2) < 1e-9);
+  assert.ok(Math.abs(rise + el.tall - (slope(wall.c) + 1)) < 1e-9);
+  assert.equal(wall.tall, 1, 'the plan is not changed');
+  assert.equal(footed({ ...wall, style: 'planter' }, slope).rise, 0);
+  assert.equal(footed(wall, () => 0.3).el, wall);
+});
+
+test('things in an uneven yard stand on the lawn as it is drawn: banked at the house, flat beyond', () => {
+  const { yardSurface } = require('../js/mesh3d.js');
+  const house = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 8 }, { x: 0, y: 8 }];
+  const at = yardSurface([house], () => 1, 0); // a metre up against every wall, lowest level 0
+  assert.equal(at({ x: 5, y: 8 }), 1);
+  assert.equal(at({ x: 5, y: 9 }), 0.5);
+  assert.equal(at({ x: 5, y: 14 }), 0);
+  assert.equal(at({ x: 14, y: 4 }), 0);
+});

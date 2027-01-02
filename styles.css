@@ -316,6 +316,13 @@ body.view-only .tools [data-tool]:not([data-tool="pan"]), body.view-only .tools 
 /* ground levels */
 .grade-corners { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
 .grade-corners input { min-width: 0; width: 100%; box-sizing: border-box; }
+#grade-points { list-style: none; margin: 10px 0 0; padding: 0; }
+#grade-points:empty { display: none; }
+.sheet #grade-points li { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+#grade-points label { display: grid; gap: 4px; min-width: 0; font-size: 13px; }
+#grade-points :is(input, select) { min-width: 0; width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; }
+#grade-points button { min-height: 44px; }
+@media (max-width: 480px) { .sheet #grade-points li { grid-template-columns: 1fr 1fr; } }
 .sheet ul.grade-flags { padding-left: 18px; list-style: disc; }
 .sheet .grade-flags li { display: list-item; }
 

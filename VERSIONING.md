@@ -5,10 +5,13 @@
 - `design-assistant` and `render-lab` are the two development branches, each in its own folder. Neither session
   edits the other's folder. Shared changes are merged, not copied over, and announced before shared files are edited.
 
+There is one repository and one live website: no second repository, preview site or extra hosting. The repository is
+public, so every branch pushed to it is public: audit before pushing (no private data, credentials or unlicensed assets).
+
 ## Every milestone
 1. Tests pass: `node --test tests/*.test.js tests/*.test.mjs`, and `node tools/perf/bench.js --check`.
 2. Commit with a message saying what changed for the person using it.
-3. Push the development branch to the backup remote. No approval needed.
+3. Push the development branch to GitHub. No approval needed.
 
 ## Every release (development branch to `main`)
 1. The milestone checks above, a browser run at desktop, iPad and phone sizes, and the saved-project upgrade and

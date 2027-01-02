@@ -1297,6 +1297,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Flower bed', 'flowerbed', 2.0, 0.8, 'flower bed');
   f('Planter box', 'planter', 1.2, 0.4, 'planter');
   f('Vegetable bed', 'veggiebed', 2.4, 1.2, 'vegetable bed');
+  f('Retaining wall', 'retainwall', 3.0, 0.3, 'retaining wall');
+  f('Raised terrace with retaining wall', 'retainbed', 3.6, 1.8, 'terrace|retained bed');
   f('Pond', 'pond', 2.4, 1.6, 'pond');
   f('Rock', 'rock', 0.9, 0.7, 'rock|boulder');
   f('Stepping stones', 'stones', 2.4, 0.5, 'stepping stones');

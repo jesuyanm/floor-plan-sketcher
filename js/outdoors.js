@@ -77,6 +77,22 @@
     return { k, el, w, h, hw, hd, b3, rod, prism, box, face, line, edges, slab, post, bar, wheel };
   }
 
+  /* ---------- retaining walls ---------- */
+  const BLOCK = '#a89c8c', RETAIN = 0.9; // drawn at this height, then stretched to the height set
+  function courses(t, x0, x1, y0, y1, colour) {
+    const high = 0.15, count = Math.round(RETAIN / high) - 1, along = x1 - x0 >= y1 - y0, long = along ? x1 - x0 : y1 - y0;
+    for (let i = 0; i < count; i++) {
+      // each course in blocks, with the joints staggered
+      for (let from = i % 2 ? -0.2 : 0; from < long - 0.01; from += 0.4) {
+        const a = Math.max(0, from), b = Math.min(long, from + 0.392);
+        if (b - a < 0.03) continue;
+        if (along) t.box(x0 + a, x0 + b, y0 + 0.006, y1 - 0.006, i * high, (i + 1) * high - 0.006, colour, { mat: 'plain' });
+        else t.box(x0 + 0.006, x1 - 0.006, y0 + a, y0 + b, i * high, (i + 1) * high - 0.006, colour, { mat: 'plain' });
+      }
+    }
+    t.box(x0, x1, y0, y1, count * high, RETAIN, '#c3bcae', { mat: 'plain' });
+  }
+
   /* ---------- pools ---------- */
   const basin = (t, outer, inner) => {
     t.prism(outer, 0, 0.07, COPE, { mat: 'plain' });
@@ -113,6 +129,16 @@
       const x = t.hw - r * 0.7, y = t.hd - r * 0.7;
       t.prism(oval(x, y, r, r), 0, 0.3, COPE, { mat: 'plain' });
       t.prism(oval(x, y, r - COPING, r - COPING), 0.3, 0.305, '#b7e0e2', { mat: 'plain' });
+    },
+    // a wall of blocks in courses, with a cap: as long and as high as it is set
+    retainwall: (kit) => { const t = tools(kit); courses(t, -t.hw, t.hw, -t.hd, t.hd, chosen(t.el, BLOCK)); },
+    // soil held up: a wall along the front, returned down both ends, with grass on top
+    retainbed: (kit) => {
+      const t = tools(kit), c = chosen(t.el, BLOCK), wide = Math.min(0.25, t.h / 3, t.w / 6);
+      courses(t, -t.hw, t.hw, t.hd - wide, t.hd, c);
+      courses(t, -t.hw, -t.hw + wide, -t.hd, t.hd - wide, c);
+      courses(t, t.hw - wide, t.hw, -t.hd, t.hd - wide, c);
+      t.box(-t.hw + wide, t.hw - wide, -t.hd, t.hd - wide, 0, RETAIN - 0.05, '#8ea965', { mat: 'plain' });
     },
     pond: (kit) => {
       const t = tools(kit), rim = (i) => 1 + 0.05 * Math.sin(i * 2.3);
