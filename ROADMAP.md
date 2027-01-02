@@ -158,14 +158,26 @@ For houses about 18 to 30 ft wide (Floorplans A to G). Families with choices, no
 and the review checklist: [ASSETS.md](ASSETS.md). Every size gets door, drawer and use clearances, shared with the
 Design Assistant (keyed by library name and style).
 
+**The asset catalogue is the quality backlog** (owner's review, 2027-01-01). For each family: accurate geometry; real
+outside size and usable inside size; closed and open size; mattress size apart from bed frame size; footprint apart
+from the room needed to use it; realistic construction; only the options that make sense for that piece. Priority:
+cabinetry, fitted wardrobes, modular sofas, extending dining tables, storage beds, window seats, architectural
+built-ins, basement kitchenettes. Replace downloaded models with original ones, including plants, decor and people;
+plants as families (leaf shape, size, growth, pot, finish). Keep saved projects and search names.
+
+**Visual reports**: at a milestone, a short PDF of what changed, what improved and what still needs attention, with
+representative configurations of each family, construction close-ups, real photo renders and furnished rooms. The
+full catalogue is a reference, rebuilt only when much has changed.
+
 Audit so far: 93 furniture pieces in Floorplan A, 8 still downloaded models (clothes rail, bar stool, barrel chair:
 original versions offered; peace lily: none yet). About 460 of 1,590 furniture names include a colour or material.
 Only 7 items have no 3D picture, all drawing marks. Floorplans B to G are not on this computer, so they are not
 audited.
 
-1. **Kitchen** (done 2027-01-01: slim, raised, beaded and slatted doors, inset or overlay, toe styles, end panels on
-   any-width, base and sink cabinets). Next: fillers, the same choices on corner cabinets, fold the fixed-width items
-   into presets, glass fronts using the glass kinds, countertop edge and overhang, appliance towers, pantry and corner inserts, clearances.
+1. **Kitchen** (done 2027-01-01: door styles and fit, toe styles, end panels, fillers, appliance garage, pull-out and
+   integrated-fridge tall units, peninsula, countertop material, edge and overhang, backsplash, inside fittings,
+   standard widths, one listing per cabinet). Next: toe, ends and inserts on corner cabinets, countertop choices on
+   the older drawn cabinets, glass fronts using the glass kinds, usable sizes and clearances, basement kitchenette.
 2. **Wardrobes and walk-ins**: hanging, drawers, shelves, shoes, corners, doors, lighting.
 3. **Mudroom and laundry**: lockers, bench, shoe and coat storage, hampers, folding, drying, ironing.
 4. **Bathroom**: vanities, medicine cabinets, showers, niches, compact fixtures.

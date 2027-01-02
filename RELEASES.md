@@ -2,6 +2,20 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Kitchen cabinets: countertops, fillers, insides, tall units (rollback: live-2027-01-01-before-kitchen)
+- New in Library, Kitchen: filler panel, appliance garage, pull-out pantry, integrated fridge cabinet, peninsula.
+- Select a drawn-to-fit cabinet: **Standard width**, **Fitted inside** (pull-out trays, bins, spice racks, dividers),
+  **Countertop material, edge, front overhang, Backsplash**. Islands take material and edge, and can join a run.
+- Wall cabinets can have finished end panels. Corner cabinets can be shown open.
+- Fewer near-copies: one width of each Shaker cabinet and pantry is listed. Saved plans are unchanged and the old
+  names are still found by typing.
+- Fixed: the countertop thickness choice had stopped appearing. Dishwashers, freezers, dogs and seats no longer
+  offer shelf spacing.
+- Try: add "Cabinet, doors", set Fitted inside, tick Show it open, then Backsplash, and look in 3D. Undo.
+
+Limits: corner cabinets still have no toe or end choices or inside fittings; older ready-drawn cabinets have no
+countertop choices; usable inside sizes and clearances are not shown yet. Not tried on a real iPad.
+
 ## Cabinet doors and construction (rollback: live-2027-01-01-before-cabinets)
 - Select a cabinet, **Door and drawer fronts**: now also slim shaker, raised panel, beadboard and slatted.
 - **Door fit**: overlay, or inset inside a frame. Works wherever there are fronts.

@@ -762,9 +762,14 @@
   unit('Wall cabinet, any width', 0.9, 0.35, 'upper cabinet', { kind: 'wall', front: 'doors' }, { lift: 1.45, tall: 0.75 });
   unit('Pantry wall, drawers below, doors above', 2.4, 0.62, 'built in pantry|pantry with drawers', { kind: 'tall', front: 'combo' }, { cab: 'ceiling' });
   const island = (name, words, set, d = 1.1) => f(name, 'kisland', 2.4, d, words, { isle: set });
+  island('Peninsula with seating', 'peninsula|breakfast peninsula|return with stools', { seat: 0.3, ends: 'open', join: 'left' });
   island('Island, waterfall edges', 'waterfall|island with waterfall', { seat: 0.3, ends: 'fall' });
   island('Island with seating overhang', 'breakfast bar island|seating island', { seat: 0.3, ends: 'open' });
   island('Island with seating and closed sides', 'island with side panels', { seat: 0.35, ends: 'panels' }, 1.15);
+  unit('Filler panel, closes a gap', 0.0762, 0.61, 'filler|filler panel|scribe filler|cabinet filler|spacer', { kind: 'base', front: 'filler' });
+  unit('Appliance garage on the countertop', 0.6096, 0.4064, 'appliance garage|appliance cupboard|tambour cupboard|toaster cupboard', { kind: 'wall', front: 'garage' }, { lift: 0.9144, tall: 0.4572 });
+  unit('Pull-out pantry cabinet', 0.4572, 0.61, 'pull out pantry|pantry pull out|slide out pantry|tall pull out', { kind: 'tall', front: 'pullout' }, { tall: 2.13 });
+  unit('Integrated fridge cabinet, matching doors', 0.9144, 0.62, 'integrated fridge|panel ready fridge|built in fridge|hidden fridge|paneled fridge', { kind: 'tall', front: 'fridge' }, { tall: 2.13 });
   unit('Fluted cabinet, doors, any width', 0.9, 0.62, 'fluted cabinet|reeded cabinet', { kind: 'base', front: 'doors' }, { front: 'fluted' });
   unit('Frosted glass wall cabinet', 0.9, 0.35, 'frosted glass cabinet', { kind: 'wall', front: 'doors' }, { lift: 1.45, tall: 0.75, front: 'frosted' });
   f('Fluted island, waterfall edges', 'kisland', 2.4, 1.1, 'fluted island|reeded island', { isle: { seat: 0.3, ends: 'fall' }, front: 'fluted' });
@@ -1805,7 +1810,16 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const retired = (entry) => RETIRED.includes(entry.name) || /^(Seated person|Person) \d+$/.test(entry.name);
 
   // still found by writing their name, but left off the shelves beside the fuller versions
-  const SUPERSEDED = ['Cooker', 'Corner cabinet'];
+  const SUPERSEDED = ['Cooker', 'Corner cabinet',
+    // other widths of a cabinet that is listed once: the width is chosen after it is put down
+    'Shaker base cabinet, 100 cm', 'Shaker base cabinet, 80 cm, wide', 'Shaker base cabinet, 80 cm', 'Shaker base cabinet, 45 cm', 'Shaker base cabinet, 40 cm',
+    'Shaker wall cabinet, 70 cm', 'Shaker wall cabinet, 110 cm',
+    ...['shaker doors', 'glass doors over cupboards', 'reeded glass doors', 'open shelves', 'pull-out baskets', 'drawers under, doors over']
+      .flatMap((type) => [`Pantry, ${type}, 60 cm`, `Pantry, ${type}, 120 cm`]),
+    // the same cabinet drawn open: "Show it open" does this
+    'Pantry, shaker doors, standing open', 'Pantry, glass doors, standing open', 'Pantry, pull-out baskets, standing open', 'Pantry, drawers, standing open',
+    'Corner cabinet, lazy Susan, open', 'Corner cabinet, diagonal front, open', 'Corner drawers, open', 'Blind corner, pull-out baskets, open', 'Blind corner, swing-out trays, open',
+    'Corner wall cabinet, L-shaped, open', 'Corner wall cabinet, diagonal, open'];
   /* ---------- cabinets come in standard sizes ---------- */
   /* Widths, depths and heights as they are sold in North America, in inches: a piece is put down at one of them.
      Any other size can still be typed afterwards. */
@@ -1828,7 +1842,9 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
       if (unit && unit.wall) out = { w: 24 * IN, h: 24 * IN };
       else if (type === 'blind' || type === 'lemans') out = { w: nearest(w, WIDTHS), h: 24 * IN };
       else out = { w: 36 * IN, h: 36 * IN };
-    } else if (upper) out = { w: nearest(w, WIDTHS), h: 12 * IN };
+    } else if ((unit || {}).front === 'filler') out = { w: Math.max(1, Math.round(w / IN)) * IN, h: upper ? 12 * IN : 24 * IN };
+    else if ((unit || {}).front === 'garage') out = { w: nearest(w, WIDTHS), h: 16 * IN };
+    else if (upper) out = { w: nearest(w, WIDTHS), h: 12 * IN };
     else if (TALL.includes(style) && d > 0.7) out = null; // a walk-in's shelving, not a cabinet
     else if (cabinet) out = { w: nearest(w, WIDTHS), h: 24 * IN };
     else if (VANITY.includes(style)) out = { w: nearest(w, WIDTHS), h: 21 * IN };
@@ -1987,6 +2003,10 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Chandelier, brass branches, glass globes': 'Branching globe chandelier',
     'Chandelier, brass branches, clear globes': 'Branching globe chandelier', // what older plans call it
     'Barrel chair, cream seat, dark wood frame': 'Fluted barrel armchair',
+    // one of each is listed now, so the width no longer belongs in the name
+    'Shaker base cabinet, 60 cm': 'Shaker base cabinet',
+    ...Object.fromEntries(['shaker doors', 'glass doors over cupboards', 'reeded glass doors', 'open shelves', 'pull-out baskets', 'drawers under, doors over']
+      .map((type) => [`Pantry, ${type}, 90 cm`, `Pantry, ${type}`])),
   };
   const titled = (name) => TITLES[name] || name;
   for (const e of ITEMS) if (TITLES[e.name]) {
@@ -2144,6 +2164,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     if (s === 'kunit' || s === 'kbase') {
       const u = i.unit || {};
       if (u.type === 'dishwasher') return 'dishwasher';
+      if (u.front === 'filler' || u.front === 'garage') return u.front === 'filler' ? 'filler' : 'appliance garage';
+      if (u.front === 'fridge') return 'fridge';
       if (u.kind === 'wall') return 'wall cabinet';
       if (u.kind === 'tall') return 'tall cabinet';
       return 'base cabinet';
@@ -2627,6 +2649,17 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Palm, small, no pot': 'Palm, small, in a white pot', 'Palm, kentia, no pot': 'Palm, kentia, in a basket',
     'Areca palm, no pot': 'Areca palm in a cream pot', 'Bird of paradise, no pot': 'Bird of paradise in a stone pot' };
   for (const entry of ITEMS) if (POTTED[entry.name]) { entry.was = entry.name; entry.name = POTTED[entry.name]; }
+
+  /* Ready-made sets place the listed cabinet at the width they were drawn with, so each piece can be had on its own. */
+  const TWINS = [[/^Shaker base cabinet/, 'Shaker base cabinet, 60 cm'], [/^Shaker wall cabinet/, 'Wall cabinet']];
+  for (const set of SETS) {
+    for (const part of set.parts) {
+      const twin = SUPERSEDED.includes(part.name) && TWINS.find(([pattern]) => pattern.test(part.name));
+      if (!twin) continue;
+      part.more = { w: ITEMS.find((i) => i.name === part.name).w, ...part.more };
+      part.name = twin[1];
+    }
+  }
 
   const Library = { titled, standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
 
