@@ -1354,6 +1354,9 @@
         <label>Handle colour <select id="sel-pulls"><option value="">Brass</option><option value="black">Matte black</option><option value="chrome">Polished chrome</option><option value="nickel">Brushed nickel</option><option value="bronze">Aged bronze</option><option value="gold">Satin gold</option><option value="copper">Copper</option><option value="white">White</option><option value="oak">Wood</option></select></label>
         <label>Cabinet texture <select id="sel-cab-mat"><option value="">As drawn</option><option value="plain">Smooth paint</option><option value="grain">Wood grain</option><option value="stone">Stone</option><option value="metal">Metal</option><option value="gloss">High gloss</option><option value="leather">Leather</option><option value="limestone">Limestone</option></select></label>
       </div>
+      <div id="sel-level-row" class="choice" hidden>
+        <label>Ground height here <input id="sel-level" inputmode="text" autocomplete="off" title="0 is the usual ground level; minus is lower"></label>
+      </div>
       <div id="sel-canopy-row" class="choice" hidden>
         <label>Ceiling plate <select id="sel-canopy"><option value="">Slim disc</option><option value="stepped">Stepped disc</option><option value="dome">Dome</option><option value="square">Square</option></select></label>
         <label>Plate size <select id="sel-canopy-size"><option value="small">Small</option><option value="">Standard</option><option value="large">Large</option></select></label>
@@ -1632,6 +1635,7 @@
   <script src="js/stairs.js"></script>
   <script src="js/floors.js"></script>
   <script src="js/grade.js"></script>
+  <script src="js/terrain.js"></script>
   <script src="js/floorshape.js"></script>
   <script src="js/square.js"></script>
   <script src="js/stairopt.js"></script>
@@ -1708,7 +1712,6 @@
   <script src="js/design.js"></script>
   <script src="js/services.js"></script>
   <script src="js/mechroom.js"></script>
-  <script src="js/sheets.js"></script>
   <script src="js/checks.js"></script>
   <script src="js/rules-ab.js"></script>
   <script src="js/codecheck.js"></script>

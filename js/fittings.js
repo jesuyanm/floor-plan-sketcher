@@ -1904,6 +1904,14 @@
     k.rect(k.x, k.y, k.w, k.h, 0.05); k.rect(k.x + 0.06, k.y + 0.06, k.w - 0.12, k.h - 0.12, 0.04);
     fine(k, () => { for (let px = k.x + 0.3; px < -k.x - 0.15; px += 0.3) line(k, px, k.y + 0.12, px, -k.y - 0.12); });
   });
+  add('levelpoint', (k) => {
+    k.oval(0, 0, k.w * 0.3, k.h * 0.3);
+    line(k, k.x, 0, -k.x, 0); line(k, 0, k.y, 0, -k.y);
+  });
+  add('terrace', (k) => {
+    dashed(k, () => k.rect(k.x, k.y, k.w, k.h));
+    k.mark('LEVEL', Math.min(k.s * 0.22, 0.25));
+  });
   add('parking', (k) => { k.stroke([k.x, -k.y], [k.x, k.y], [-k.x, k.y], [-k.x, -k.y]); k.mark('P', k.s * 0.3); });
 
   /* ---------- outdoor living and play ---------- */

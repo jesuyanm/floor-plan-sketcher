@@ -53,6 +53,8 @@ const HOUSE = [
 const SLOPE = { tl: 0, tr: 1, br: 1, bl: -0.6 };
 const WALLS = [piece('g1', 'retainwall', 3, 11.5, 4, 0.3, { tall: 1.2 }), piece('g2', 'retainbed', 8.5, 11.5, 3.6, 1.8)];
 const YARD = [piece('g3', 'planter', 3, 13, 2.4, 0.6), piece('g4', 'planter', 8, 12, 2.4, 0.6), piece('g5', 'shed', 12.5, 13, 2.4, 2)];
+const LOT = [piece('t1', 'terrace', 5, -3, 9, 3, { level: -1.2, label: "-4'", showName: true }), piece('t2', 'terrace', 5, -8, 9, 3, { level: -2.2 }),
+  piece('w1', 'retainwall', 5, -5.5, 10, 0.3, { tall: 1 }), piece('p1', 'levelpoint', 14, 11, 0.6, 0.6, { level: 0.9, label: "3'", showName: true }), piece('sh', 'shed', 5, -8.2, 2.4, 2)];
 const SURFACES = [['driveway', 12, 8, 3, 8], ['concreteslab', 2.5, 11, 1, 5], ['mulch', 5, 10.5, 2, 1.2], ['turf', 7, 13.5, 4, 2.5], ['asphalt', 12, 14, 3, 3]]
   .map(([style, x, y, w, h], i) => piece(`s${i}`, style, x, y, w, h));
 const plan = (extra = [], grade = null) => ({ elements: [...HOUSE, ...extra], layers: [{ id: 'l1', name: 'Plan', visible: true, locked: false }], active: 'l1', wallHeight: 2.7, units: 'ft', ...(grade ? { grade } : null) });
@@ -120,6 +122,18 @@ async function site(now) {
     fs.rmSync(old.dir, { recursive: true, force: true });
     entries.push({ title, status: 'working', note: `${note} Same house, camera and picture size.`, images: [{ file: `${id}-before.jpg`, label: 'Before' }, { file: `${id}-after.jpg`, label: 'After' }] });
   }
+  const lot = plan(LOT, { tl: -1.2, tr: -1.2, br: 0, bl: 0 });
+  const before = version('live-2027-01-01-before-terrain');
+  await shoot(await before.url, lot, 'desktop', path.join(dir, 'terrain-before.jpg'), inThree);
+  fs.rmSync(before.dir, { recursive: true, force: true });
+  await shoot(now, lot, 'desktop', path.join(dir, 'terrain-after.jpg'), inThree);
+  await shoot(now, lot, 'desktop', path.join(dir, 'terrain-contours.jpg'), sitePlan);
+  await shoot(now, lot, 'desktop', path.join(dir, 'terrain-plan.jpg'));
+  entries.unshift({ title: 'One terrain for the whole lot', status: 'working', note: 'Level areas behind the house, a retaining wall making a step between them, and a high point at the side. The older version ignores these pieces. Same house and camera.',
+    images: [{ file: 'terrain-before.jpg', label: 'Before' }, { file: 'terrain-after.jpg', label: 'After' }] },
+  { title: 'The same ground on the plan and the site plan', status: 'working', images: [{ file: 'terrain-plan.jpg', label: 'Plan' }, { file: 'terrain-contours.jpg', label: 'Site plan contours, every 0.25 m' }] },
+  { title: 'Terrain: limits', status: 'limitation', list: ['Steps are hard to read in the whole-house view: no shading or lines mark a change of level.',
+    'Streets and neighbours stay at the usual level; where the ground falls they are cleared from one rectangle.', 'Moving the house on the site plan moves the terrain points with it.', 'Drainage notes do not yet look at the lot, only at the house sides.'] });
   const all = plan([...WALLS, ...SURFACES], { ...SLOPE, points: [{ side: 'top', t: 0.5, z: -0.5 }] });
   await shoot(now, all, 'desktop', path.join(dir, 'plan.jpg'));
   await shoot(now, all, 'desktop', path.join(dir, 'levels.jpg'), grading);
@@ -130,12 +144,10 @@ async function site(now) {
       images: [{ file: 'plan.jpg', label: '1. Plan' }, { file: 'levels.jpg', label: '2. Ground levels' }] },
     { title: 'Site plan and eye level', status: 'working', images: [{ file: 'site-plan.jpg', label: 'Site plan' }, { file: 'eye.jpg', label: 'Eye level' }] },
     { title: 'Visual defects and limits seen', status: 'limitation', list: [
-      'The banks against the house are a flat green with no grass texture, and read as a separate sheet laid on the lawn.',
-      'The ground has heights only along the house; the rest of the lot is flat. There are no terraces out in the yard.',
       'Retaining walls have one block pattern and one cap; they cannot step or take a library material.',
       'Elevations and sections do not show yard surfaces.'] },
     { title: 'Proposed next', status: 'proposed', list: [
-      'One terrain for the whole lot, with points anywhere and flat terraces.', 'Wall materials, caps and stepped runs.', 'Porches, balconies and ramps that follow floor levels.'] });
+      'Contours and point heights on the floor plan; drainage arrows.', 'Wall materials, caps and stepped runs.', 'Porches, balconies and ramps that follow floor levels.'] });
   section('site', { title: 'Terrain and site planning', order: 30, intro: 'A made-up house on sloped ground.', entries });
 }
 

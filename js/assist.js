@@ -486,7 +486,8 @@
       window.print();
     }
 
-    const drawingSet = () => el('div', {},
+    const drawingSet = () => (root.Sheets ? sheetChoices() : (host.sheets().then(() => refresh()).catch(() => {}), el('div', {}, el('h3', { textContent: 'Drawing set' }), note('Fetching the drawing tools. This needs a connection the first time.'))));
+    const sheetChoices = () => el('div', {},
       el('h3', { textContent: 'Drawing set' }),
       note('One sheet for each ticked set on each floor, with a legend and schedule. It draws what is on the plan now, so accept suggestions first. To keep a copy, choose “Save as PDF” in the print window.'),
       ...Object.entries({ ...root.Sheets.SETS, ...VIEWS }).map(([id, label]) => el('label', { className: 'row' }, el('input', { type: 'checkbox', checked: view.sheets.has(id), onchange: (e) => { view.sheets[e.target.checked ? 'add' : 'delete'](id); } }), label)),

@@ -99,7 +99,7 @@ plan (any lot shape, setbacks, coverage, driveways, easements).
 To do, roughly in this order:
 1. Retaining walls: choice of material and cap, stepped runs. Materials from the shared asset library (rendering track).
 2. Exterior stairs, ramps with a real rise, porches and balconies as pieces that follow the floor level.
-3. One terrain for the whole lot: points anywhere (not only along the house), flat terraces, driveways meeting the
+3. (First phase built, see TERRAIN.md.) One terrain for the whole lot: points anywhere (not only along the house), flat terraces, driveways meeting the
    garage floor. This replaces the four-corner model underneath, keeping old plans reading the same. Design first.
 4. Terrain in elevations, sections and the site plan from that same model, and photo rendering checked against it.
 5. Drainage: fall arrows and low places over the lot. Always labelled a first look, never a drainage design.

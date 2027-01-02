@@ -2923,6 +2923,14 @@
     const sum = own.reduce((a, b) => a + b, 0);
     return { ...s, gaps: own.map((g) => (g / sum) * s.total) };
   }
+  /* A ground height point or a level area: its height is shown as its name on the plan. */
+  const marksGround = (el) => el.style === 'levelpoint' || el.style === 'terrace';
+  $('sel-level').addEventListener('change', () => {
+    const typed = readSigned($('sel-level').value);
+    if (typed === null) { say('That is not a height. Try something like -4\' or 1.2 m.'); refreshInspector(); return; }
+    const z = Math.max(-window.Grade.LIMIT, Math.min(window.Grade.LIMIT, typed));
+    updateSelected((e) => (marksGround(e) ? { ...e, level: Math.round(z * 1000) / 1000, label: signedLength(z), showName: true } : e));
+  });
   function refreshHardware(chosen) {
     const boxed = chosen.length > 0 && chosen.every((el) => M.BOXED.includes(el.type) && !window.Stairs.is(el));
     const same = (key) => (chosen.every((el) => el[key] === chosen[0][key]) ? chosen[0][key] || '' : '');
@@ -2930,6 +2938,8 @@
     $('sel-hw-row').hidden = !handles;
     if (handles) for (const [id, key] of HW) $(id).value = same(key);
     const hung = chosen.length > 0 && chosen.every((el) => probe(el).plates > 0);
+    $('sel-level-row').hidden = !(chosen.length && chosen.every(marksGround));
+    if (!$('sel-level-row').hidden) $('sel-level').value = chosen.every((el) => el.level === chosen[0].level) ? signedLength(chosen[0].level || 0) : '';
     $('sel-canopy-row').hidden = !hung;
     if (hung) for (const [id, key] of PLATE) $(id).value = same(key);
     const shelves = boxed && chosen.every((el) => probe(el).shelves) ? gapsOf(chosen[0]) : null;
@@ -6359,6 +6369,7 @@
       preset: window.Efficiency.PRESETS[prefs().use] || prefs().custom || window.Efficiency.PRESETS.starter }),
     area: (m2) => U.formatArea(m2, state.units),
     formats: () => ({ units: state.units, precision: state.precision }),
+    sheets: () => fetchScript('js/sheets.js'),
     elevations: async (floors, sets) => {
       for (const src of ['js/lot.js', 'js/elevation.js']) await fetchScript(src);
       return window.Elevation.build(floors, { sets, roof: state.roof, grade: state.grade, front: frontWay(floors), usual: state.wallThickness,

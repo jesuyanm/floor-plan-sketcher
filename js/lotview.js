@@ -12,6 +12,28 @@
   const path = (pts) => `M${pts.map((p) => `${n(p.x)} ${n(p.y)}`).join('L')}Z`;
 
   /* The drawing, as SVG text in metres. `handles` adds what the screen needs to take hold of things. */
+  /* Where the ground is at each whole multiple of `step`, as short lines across the cells of the terrain. */
+  function contours(T, step) {
+    const out = [], named = new Set();
+    for (let j = 0; j < T.ny - 1; j++) {
+      for (let i = 0; i < T.nx - 1; i++) {
+        const at = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ x: T.x0 + a * T.cell, y: T.y0 + b * T.cell, z: T.z[b * T.nx + a] }));
+        const low = Math.min(...at.map((p) => p.z)), high = Math.max(...at.map((p) => p.z));
+        for (let k = Math.floor(low / step) + 1; k * step <= high; k++) {
+          const z = k * step, cut = [];
+          at.forEach((a, s) => {
+            const b = at[(s + 1) % 4];
+            if ((a.z < z) !== (b.z < z)) { const t = (z - a.z) / (b.z - a.z); cut.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }); }
+          });
+          if (cut.length < 2) continue;
+          out.push({ z, line: [cut[0], cut[1]], named: !named.has(k) });
+          named.add(k);
+        }
+      }
+    }
+    return out;
+  }
+
   function draw(lot, got, { len = (m) => `${m.toFixed(2)} m`, floors = [], usual = 0.14, handles = false, picked = '', shade = null, feet = false } = {}) {
     const all = [...lot.pts, ...got.house.flat(), ...lot.items.flatMap((e) => Lot.rect(e))];
     const box = Lot.boxOf(all), span = Math.max(box.x1 - box.x0, box.y1 - box.y0, 5), pad = span * 0.1;
@@ -30,6 +52,15 @@
     const order = (e) => (e.kind === 'easement' ? 2 : Lot.KINDS[e.kind].covers ? 1 : 0);
     if (shade) out.push(...got.house.map((r) => { const s = Lot.shadow(lot, r, got.height, shade); return s.length ? `<path d="${path(s)}" fill="#1c2326" fill-opacity="0.18" pointer-events="none"/>` : ''; }));
     out.push(...lot.items.filter((e) => order(e) === 0).map(item));
+    // contour lines from the terrain the 3D view and elevations read
+    const T = floors.length && window.Terrain ? window.Terrain.make(floors, floors.grade) : null;
+    if (T) {
+      for (const c of contours(T, 0.25)) {
+        const [a, b] = Lot.place(lot.house, c.line);
+        out.push(`<path d="M${n(a.x)} ${n(a.y)}L${n(b.x)} ${n(b.y)}" stroke="#8a6a3a" stroke-width="${c.z % 1 ? 0.5 : 1.2}" stroke-opacity="0.75" pointer-events="none" ${line}/>`);
+        if (c.named) out.push(text(a.x, a.y, `${c.z < 0 ? '-' : ''}${len(Math.abs(c.z))}`, 'fill="#7a4b12" pointer-events="none"'));
+      }
+    }
     const house = got.house.map((r) => `<path d="${path(r)}" fill="#f7f3ea" stroke="#111" stroke-width="2.5" ${line}/>`).join('')
       + got.garages.map((r) => `<path d="${path(r)}" fill="#c9b79c" stroke="#111" stroke-width="1" ${line}/>`).join('')
       + Lot.wells(floors, usual).map((w) => `<path d="${path(Lot.place(lot.house, w.pts))}" fill="${w.drawn ? '#d9d6cf' : '#fff'}" stroke="#111" stroke-width="${w.drawn ? 1.5 : 1}" ${w.drawn ? '' : 'stroke-dasharray="3 2"'} ${line}/>`

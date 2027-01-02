@@ -1,0 +1,60 @@
+# Terrain architecture
+
+One model of the ground, read by everything that shows or walks on it. Heights are metres above or below the usual
+ground level (0), at places in plan coordinates.
+
+## What is stored (in the plan, never computed results)
+
+| Data | Where | Meaning |
+|---|---|---|
+| `grade` | plan | Heights at the four corners of the house, and points along its sides: the ground **against the house** |
+| `levelpoint` | ground floor piece | A spot height anywhere on the lot (`level`) |
+| `terrace` | ground floor piece | A rectangle held flat at `level` |
+| `retainwall` | ground floor piece | A break: the ground may stand at a different height on each side |
+| door `stairwell`, window `well` | on the opening | Holes dug beside the house |
+
+Terrain pieces are ordinary library pieces on the drawing, so selecting, moving, undo, saving, sync, sharing and
+merging need nothing new, and an older version of the app keeps them (it drops element types it does not know, but
+keeps pieces of unknown style).
+
+## The model (`js/terrain.js`)
+
+`Terrain.make(floors, grade)` returns nothing unless there is a ground height point or a level area: plans without
+them are drawn exactly as before. Otherwise it returns a height field on a square grid over the house and everything
+placed, with `at(point)`, `lowest`, `highest` and the grid itself.
+
+- Against the house the heights are those of `grade`. Points and level areas hold their own heights.
+- The edge of the model lies at the usual level (0), where the surrounding streets and lots are drawn. Ground below
+  it is shown by opening the flat surroundings over one rectangle; beyond what is placed, the ground returns to 0.
+- Everywhere else each place settles to the average of its neighbours, which gives smooth slopes that never rise
+  above or fall below what was given.
+- A retaining wall stops that averaging across its line, which makes a step. Several walls make terraces.
+
+## Who reads it
+
+| Reader | State |
+|---|---|
+| Live 3D, photo renderer (same scene) | Yes: the lawn surface, yard pieces, ground surfaces, retaining wall feet |
+| Walkthrough | Yes |
+| Elevations and sections | Yes: the ground line |
+| Site plan | Yes: contour lines every 0.25 m |
+| Window and door checks, wells, stairwells | Use `grade` against the house, which the model keeps |
+| Drainage notes | `grade` only |
+
+## Phases
+
+1. **Done:** the model, ground height points, level areas, steps at retaining walls, the readers above.
+2. Draw contours and the level of each point on the floor plan; drainage arrows and low places; checks that a
+   retaining wall is as high as the step it holds.
+3. Driveways and ramps with a stated fall, meeting the garage floor; exterior stairs between two levels; porches and
+   balconies (floors at their own level, standing on or above this ground).
+4. Neighbouring buildings, streets, sidewalks and alleys as editable pieces standing on the same ground.
+5. Large sites: finer cells only where something is, and terrain built in the assistant's worker.
+
+## Limits
+
+- A planning picture from the heights given, not a survey, grading plan or drainage design.
+- Cells are at least 0.35 m; very large lots use larger ones.
+- Points are kept with the house drawing. Moving the house on the site plan moves them with it.
+- The surroundings (street, neighbours, paths) are flat at the usual level: hidden where ground rises, and cleared
+  from the rectangle where it falls.

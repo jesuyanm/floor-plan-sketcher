@@ -10,6 +10,15 @@ Newest first. The rollback tag is the version that was live before.
 
 Limits: corner cabinets and the fixed-width Shaker items do not have the toe and end choices yet.
 
+## Terrain over the whole lot (rollback: live-2027-01-01-before-terrain)
+- Library: **Ground height point** and **Level ground area**. Put them in the yard, select one and type **Ground height
+  here** (0 is the usual level, minus is lower). The ground then slopes smoothly between them and the house.
+- A **Retaining wall** across a slope makes a step, so several make terraces.
+- The same ground is used in 3D, photos, walking, elevations, sections and the site plan, which draws contour lines.
+- Flat banks against a sloped house are now textured and lit like the lawn around them.
+- Plans without these pieces look as before. An older version of the app shows the two new pieces as small blocks.
+- The drawing-sheet tools are now fetched when first shown, so the app needs to be online for that.
+
 ## Design Assistant overview (rollback: live-2027-01-01-before-overview)
 The By system table listed Plumbing and mechanical, and networking, a second time as "not built yet". Those two rows
 are gone.

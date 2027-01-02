@@ -16,6 +16,7 @@
   const St = node ? require('./stairs.js') : root.Stairs;
   const Roof = node ? require('./roof.js') : root.Roof;
   const Grade = node ? require('./grade.js') : root.Grade;
+  const Terrain = node ? require('./terrain.js') : root.Terrain;
   const Kitchen = typeof module !== 'undefined' && module.exports ? require('./kitchen.js') : root.Kitchen;
   const Walk = typeof module !== 'undefined' && module.exports ? require('./walk.js') : root.Walk;
   const Site = typeof module !== 'undefined' && module.exports ? require('./site.js') : root.Site;
@@ -1409,7 +1410,7 @@
   // surfaces with a texture of their own
   const SURFACES = { concreteslab: ['#bdbab3', 'slab'], asphalt: ['#63656a', 'asphalt'], mulch: ['#6d4f3b', 'dirt'], soil: ['#7d604a', 'dirt'], turf: ['#6f9d50', 'grass'] };
   const POOLS = /pool$/;
-  const FLAT = ['north', 'arrow', 'turning', 'section', 'elevmark', 'exit', 'drain'];
+  const FLAT = ['north', 'arrow', 'turning', 'section', 'elevmark', 'exit', 'drain', 'levelpoint', 'terrace'];
   const OVERHEAD = ['ceilingfan', 'ceilinglight', 'recessed', 'pendant', 'chandelier', 'track', 'tube', 'panellight', 'skylight', 'hatch', 'smoke', 'codetector', 'accesspoint', 'beam'];
   /* Usual heights in metres for things drawn by style. */
   const TALL = {
@@ -2922,7 +2923,7 @@
         }
       });
     }
-    return { solid: b3.solid.packed(), clear: b3.clear.packed(), lines: b3.lines.packed() };
+    return { solid: underSky(b3.solid.packed()), clear: b3.clear.packed(), lines: b3.lines.packed() };
   }
 
   /* The outline of the house, taken generously (round every wall and room), and whether a piece stands clear of
@@ -2984,6 +2985,36 @@
     };
   }
 
+  /* Ground drawn here is lit by the sky, as the ground around it is, not as the inside of a room. */
+  const underSky = (solid) => { for (let i = 9; i < solid.length; i += 10) if (solid[i] >= 1) solid[i] += Site ? Site.OUTDOORS : 0; return solid; };
+
+  /* The lawn over a terrain: its grid, drawn where it stands above the usual level, and all over the rectangle cut
+     out of the flat surroundings for ground that lies below it. Where it meets the house its corners are drawn back to the outer face of the wall. */
+  function turfed(terrain, floor, low, colour, gaps = [], all = false) {
+    const b3 = builder(), { nx, ny, cell, x0, y0, rings, z, dug } = terrain;
+    for (let j = 0; j < ny - 1; j++) {
+      for (let i = 0; i < nx - 1; i++) {
+        const at = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+        const heights = at.map(([a, b]) => z[b * nx + a]);
+        const cx = x0 + (i + 0.5) * cell, cy = y0 + (j + 0.5) * cell;
+        const open = dug && cx > dug.x0 && cx < dug.x1 && cy > dug.y0 && cy < dug.y1;
+        if (!open && !all && Math.max(...heights) < 0.005) continue; // plain ground has nothing else to meet, so all of it is drawn there
+        let inside = 0;
+        const points = at.map(([a, b], k) => {
+          const p = { x: x0 + a * cell, y: y0 + b * cell };
+          const within = rings.some((r) => Terrain.within(p, r));
+          if (within) inside++;
+          const q = within ? Terrain.nearest(p, rings).q : p;
+          return [q.x, heights[k] - floor, q.y];
+        });
+        const mid = { x: cx, y: cy };
+        if (inside === 4 || gaps.some((g) => within(mid, g))) continue; // under the house, or dug out for a well
+        b3.quad(points.map((p) => [p[0], Math.max(low, p[1]), p[2]]), colour, 1, true, false, 'lawn');
+      }
+    }
+    return { solid: underSky(b3.solid.packed()), clear: b3.clear.packed(), lines: b3.lines.packed() };
+  }
+
   function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid', roof = null, grade: terrain = null } = {}) {
     pieces.next();
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
@@ -2993,19 +3024,22 @@
     // the ground's own levels, when some have been given: world height at a place on the plan
     const land = Grade && Grade.clean(terrain), around0 = land ? Grade.box(floors) : null;
     const levelAt = (p) => Grade.at(land, around0, p) - at[here];
+    // heights out over the whole lot, where points or level areas have been placed
+    const T = Terrain && Terrain.make(floors, terrain, usual);
+    const onLot = T && ((p) => T.at(p) - at[here]);
     for (const i of shown) {
       const floor = floors[i];
       let elements = seen(floor);
       // on a raised ground floor, what stands out in the yard stays down on the yard
-      const outside = floor.id === 'g' && (land || at[i] > Fl.slabOf(floor) + 0.05) ? yardTest(elements) : null;
+      const outside = floor.id === 'g' && (land || T || at[i] > Fl.slabOf(floor) + 0.05) ? yardTest(elements) : null;
       const yard = outside ? elements.filter(outside) : [];
       if (yard.length) {
         elements = elements.filter((e) => !outside(e));
         St.setCeiling(Fl.climbIn(floors, floor.id), Fl.dropIn(floors, floor.id));
         // on uneven ground each thing stands at the level where it is
         // the same house outline the banks are laid against
-        const lawn = land && yardSurface(outline(seen(floor), usual), levelAt, Grade.lowest(land) - at[here]);
-        if (land) for (const e of yard) {
+        const lawn = onLot || (land && yardSurface(outline(seen(floor), usual), levelAt, Grade.lowest(land) - at[here]));
+        if (lawn) for (const e of yard) {
           if (DRAPED.includes(e.style)) {
             parts.push({ built: drape(build([e], { height: floor.height, usual }), (p) => lawn(p) + 0.01), rise: 0, i });
             continue;
@@ -3097,12 +3131,13 @@
     const rooms0 = seen(floors[base]).some((e) => e.type === 'room' && !e.zone);
     const lifted = at[base] > slabDown + 0.05 && shown.includes(base) && rooms0 ? at[base] : 0; // how far the ground floor stands above the yard
     // with levels given, the yard is laid at the lowest of them and banked up where it is higher
-    const uneven = !!land && here >= base && shown.includes(base) && rooms0;
-    const grade = uneven ? Grade.lowest(land) - at[here] : rise(base) - (lifted || slabDown);
+    const uneven = !!(land || T) && here >= base && shown.includes(base) && rooms0;
+    const grade = uneven ? (T ? T.lowest : Grade.lowest(land)) - at[here] : rise(base) - (lifted || slabDown);
     // the wells of the floors in view; the lawn and banks are opened where they are
     const dug = Grade ? Grade.wells(floors.map((f) => ({ ...f, elements: seen(f) })), land, usual || W.DEFAULT).filter((w) => w.dug && shown.includes(floors.findIndex((f) => f.id === w.floor.id))) : [];
     const around = here >= base && shown.includes(base) && Site
-      ? Site.make(seen(floors[base]), site, grade, { builder, cut, holes: dug.map((w) => w.ring) })
+      // with a terrain the streets and lots around stay at the usual level, opened where the ground goes below it
+      ? Site.make(seen(floors[base]), site, T && uneven ? -at[here] : grade, { builder, cut, holes: [...dug.map((w) => w.ring), ...(T && uneven && T.dug ? [[{ x: T.dug.x0, y: T.dug.y0 }, { x: T.dug.x1, y: T.dug.y0 }, { x: T.dug.x1, y: T.dug.y1 }, { x: T.dug.x0, y: T.dug.y1 }]] : [])] })
       : null;
     let found = null;
     if (uneven) min[1] = Math.min(min[1], grade);
@@ -3116,7 +3151,7 @@
       if (here === base) {
         // the yard is walked at its own height, with the steps up to the doors
         steps.push(...found.treads.map((t) => ({ ...t, yard: true })));
-        const slope = uneven && yardSurface(outline(seen(floors[base]), usual), levelAt, grade);
+        const slope = uneven && (onLot || yardSurface(outline(seen(floors[base]), usual), levelAt, grade));
         mine.walk.yard = { y: grade, outside: found.rings, ...(slope ? { at: (x, y) => slope({ x, y }) } : null) };
       }
     }
@@ -3130,7 +3165,8 @@
         (mine.walk.portals = mine.walk.portals || []).push({ ring: w.entry, way: -1, y: low });
       } else if (here === base - 1) (mine.walk.portals = mine.walk.portals || []).push({ ring: w.exit, way: 1, y: low });
     }
-    const banked = uneven ? banks(seen(floors[base]), usual, levelAt, grade, /winter/.test(site) ? '#e6eaf0' : '#8ea965', dug.map((w) => w.ring)) : null;
+    const green = /winter/.test(site) ? '#e6eaf0' : '#8ea965';
+    const banked = !uneven ? null : T ? turfed(T, at[here], grade, green, dug.map((w) => w.ring), !around) : banks(seen(floors[base]), usual, levelAt, grade, green, dug.map((w) => w.ring));
     const pits = dug.length ? welled(dug, at[here]) : null;
     const add = (key, mine2) => {
       const more = [around && around[key], found && found.built[key], banked && banked[key], pits && pits[key]].filter((list) => list && list.length);

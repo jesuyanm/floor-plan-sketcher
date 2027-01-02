@@ -155,7 +155,7 @@
 
   /* Surfaces that other things stand on: drawn underneath, and picked last. */
   const GROUND = ['rug', 'roundrug', 'yogamat', 'wovenrunner', 'deck', 'paving', 'pavers', 'gravel', 'lawn', 'driveway', 'parking',
-    'concreteslab', 'asphalt', 'mulch', 'soil', 'turf'];
+    'concreteslab', 'asphalt', 'mulch', 'soil', 'turf', 'levelpoint', 'terrace'];
   const isGround = (el) => el.type === 'furniture' && GROUND.includes(el.style);
 
   /* How far a door can stand open, or null for one that does not vary. Hinged

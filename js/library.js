@@ -1292,6 +1292,8 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   f('Mulch bed', 'mulch', 2.4, 1.2, 'mulch|bark');
   f('Bare soil', 'soil', 2.4, 1.8, 'soil|dirt');
   f('Artificial turf', 'turf', 4.0, 3.0, 'artificial turf|synthetic grass|astroturf');
+  f('Ground height point', 'levelpoint', 0.6, 0.6, 'ground height|spot height|spot level|elevation point');
+  f('Level ground area', 'terrace', 4.0, 3.0, 'level area|level ground|flat area|terrace area');
 
   group = 'Garden';
   f('Tree', 'tree', 3.0, 3.0, 'tree');
