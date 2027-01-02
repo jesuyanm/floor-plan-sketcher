@@ -369,13 +369,15 @@
         }
       }
 
-      // by the outside doors of the floor that is walked into
-      if (floor.id === 'g' && (wanted('lighting') || wanted('outlets') || wanted('controls'))) {
+      // by the outside doors of the floor that is walked into, and a basement's own entrance
+      const ground = floors.findIndex((f) => f.id === 'g'), over = index < ground ? survey(floors, ground, usual).rooms : null;
+      if ((floor.id === 'g' || (over && over.length)) && (wanted('lighting') || wanted('outlets') || wanted('controls'))) {
         const outside = S.openingsOf(s.elements).filter((d) => d.type !== 'opening').flatMap((d) => {
           const u = G.unit(G.sub(d.b, d.a)), n = { x: -u.y, y: u.x }, mid = G.mid(d.a, d.b);
           const sides = [1, -1].map((k) => S.roomOf(G.add(mid, G.mul(n, k * (s.usual / 2 + 0.2))), s.rooms));
           const k = sides[0] && !sides[1] ? -1 : sides[1] && !sides[0] ? 1 : 0;
-          return k ? [{ d, u, n: G.mul(n, k), room: sides[k > 0 ? 1 : 0] }] : [];
+          // below ground, only a door that comes out past the floor above: others open to a space not drawn
+          return k && !(over && S.roomOf(G.add(mid, G.mul(n, k * (s.usual / 2 + 0.3))), over)) ? [{ d, u, n: G.mul(n, k), room: sides[k > 0 ? 1 : 0] }] : [];
         });
         const lit = [], powered = [];
         for (const { d, u, n } of outside) {

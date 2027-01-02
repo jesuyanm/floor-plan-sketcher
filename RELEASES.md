@@ -5,6 +5,12 @@ Newest first. The rollback tag is the version that was live before.
 ## A basement kitchenette set (rollback: live-2027-01-02-before-kitchenette)
 - **Basement kitchenette wall, 90 in** under Kitchen sets: compact fridge, bar sink, drawers, microwave drawer and wall cabinets.
 
+## A basement's own entrance gets its outside light (rollback: live-2027-01-02-before-basemententry)
+- A basement door that comes out past the floor above is now checked for an exterior light (NBC 2023 Alberta Edition
+  9.34.2.1), and the Design Assistant suggests the light, its switch and an outdoor outlet.
+- As on other floors, the check starts once some light or switch is drawn there.
+- Try: draw a side entrance to a basement suite and run the Design Assistant.
+
 ## Ready-made kitchens close up properly (rollback: live-2027-01-02-before-kitchensets)
 - **Sink wall with open shelves** had a 14 cm hole in the counter between the sink and the drawers. It now runs unbroken.
 - The 24 in appliance set, the range wall and the fridge surround in the island kitchen now sit flush.
