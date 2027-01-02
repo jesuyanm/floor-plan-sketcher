@@ -23,3 +23,12 @@ test('a saved set survives being stored as text', () => {
   const set = JSON.parse(JSON.stringify(L.ownSet('s', [cab('a', 1)])));
   assert.strictEqual(L.build(set, { x: 0, y: 0 })[0].style, 'kunit');
 });
+
+test('a backup file carries your own sets, and an older one without any still opens', () => {
+  const Backup = require('../js/backup.js');
+  const set = L.ownSet('s', [cab('a', 1)]);
+  const plan = { name: 'P', data: JSON.stringify({ elements: [], layers: [] }) };
+  assert.strictEqual(Backup.setsIn(JSON.parse(Backup.pack([plan], 0, [set])))[0].name, 's');
+  assert.deepStrictEqual(Backup.setsIn(JSON.parse(Backup.pack([plan], 0))), []);
+  assert.strictEqual(Backup.unpack(JSON.parse(Backup.pack([plan], 0, [set]))).length, 1);
+});

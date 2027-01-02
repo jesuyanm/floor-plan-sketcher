@@ -7227,7 +7227,7 @@
       if (file.size > 3e7) throw new Error('too large');
       const data = JSON.parse(await file.text());
       const every = window.Backup.unpack(data);
-      if (every) { addProjects(every); return; }
+      if (every) { addSets(data); addProjects(every); return; }
       const plan = readPlan(data);
       if (!plan.elements.length && data.elements.length) throw new Error('nothing readable');
       closePopups();
@@ -7663,6 +7663,7 @@
       if (file.size > 3e7) throw new Error('too large');
       const data = JSON.parse(await file.text());
       const every = window.Backup.unpack(data) || [{ name: file.name.replace(/\.json$/i, ''), plan: data }];
+      addSets(data);
       for (const { name, plan } of every) {
         const clean = readPlan(plan);
         if (!clean.elements.length && (plan.elements || []).length) throw new Error('nothing readable');
@@ -7841,7 +7842,7 @@
   async function saveEverything() {
     save();
     const { current, items } = projects.list();
-    const text = window.Backup.pack(items.map((p) => ({ name: p.name, data: p.id === current ? JSON.stringify(stored()) : p.data })));
+    const text = window.Backup.pack(items.map((p) => ({ name: p.name, data: p.id === current ? JSON.stringify(stored()) : p.data })), Date.now(), mySets());
     const day = new Date().toISOString().slice(0, 10);
     const file = new File([text], `floor-plans-backup-${day}.json`, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -7853,6 +7854,12 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     noteCopied();
     showBackupStatus();
+  }
+
+  /* Sets from a backup join the ones here; a set of the same name already here is left as it is. */
+  function addSets(data) {
+    const here = mySets(), more = window.Backup.setsIn(data).filter((s) => !here.some((h) => h.name === s.name));
+    if (more.length) keepSets([...here, ...more]);
   }
 
   function addProjects(list) {

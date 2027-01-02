@@ -21,8 +21,11 @@
   }
 
   /* One file holding every project. `projects` is [{name, data}] with data the saved JSON text. */
-  const pack = (projects, time = Date.now()) => JSON.stringify({ kind: KIND, time,
-    projects: projects.filter((p) => p.data).map((p) => ({ name: p.name, plan: JSON.parse(p.data) })) });
+  const pack = (projects, time = Date.now(), sets = []) => JSON.stringify({ kind: KIND, time,
+    projects: projects.filter((p) => p.data).map((p) => ({ name: p.name, plan: JSON.parse(p.data) })), ...(sets.length ? { sets } : {}) });
+
+  /* The person's own library sets in such a file. */
+  const setsIn = (data) => (data && data.kind === KIND && Array.isArray(data.sets) ? data.sets.filter((s) => s && s.type === 'set' && typeof s.name === 'string' && Array.isArray(s.own)) : []);
 
   /* The projects in such a file, or null when the file is something else. */
   function unpack(data) {
@@ -97,7 +100,7 @@
     return { add, list, plan };
   }
 
-  const Backup = { create, surplus, pack, unpack };
+  const Backup = { create, surplus, pack, unpack, setsIn };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Backup;
   else root.Backup = Backup;

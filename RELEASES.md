@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Your saved sets are in the backup (rollback: live-2027-01-02-before-setsbackup)
+- **Save a copy of everything** now includes My sets, and opening that file brings them back. Sets still do not
+  synchronise between devices.
+
 ## Phone: new pieces land on screen, notes clear while drawing (rollback: live-2027-01-02-before-phone)
 - Fixed: on a phone, a piece added from the library could land off the right edge of the screen.
 - The first-drawing notes now disappear as soon as you start a stroke.
