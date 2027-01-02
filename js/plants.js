@@ -394,6 +394,13 @@
     'furn-rm_plant_small_grey_stone_pot': P('broad', { ...calathea, n: 11, colour: '#8cae58', under: '#749549' }, ['belly', 'stone']),
     'furn-rm_dried_grass_fern_black_bottle': P('grasses', {}, ['bottle', 'black']),
     'furn-rm_flower_bed_mixed': P('bed', {}, ['bed']),
+    // vases of flowers and dried grass
+    'furn-rm_vases_white_flowers': P('flowers', { colours: ['#f6f2ea', '#efe9dd'], n: 11, leaves: 50 }, ['belly', 'white']),
+    'furn-rm_vase_blossom_branch': P('flowers', { colours: ['#e8a9b8', '#f3cdd6'], n: 14, leaves: 26 }, ['tall', 'white']),
+    'furn-rm_blossom_vase_candles': P('flowers', { colours: ['#f6f2ea', '#f0dde2'], n: 18, leaves: 60 }, ['belly', 'white']),
+    'furn-rm_vase_wild_flowers': P('flowers', { colours: ['#d8778c', '#f1ece0', '#e4a23f', '#8f86c4'], n: 16, leaves: 80 }, ['tall', 'glass']),
+    'furn-rm_dried_flowers_vase': P('flowers', { colours: ['#d9c29a', '#c9a97c', '#e7d9bb'], n: 16, leaves: 24 }, ['belly', 'stone']),
+    'furn-rm_dried_grass_black_stand': P('grasses', {}, ['tall', 'black']),
     'real-planter_box_01': P('herbs', {}, ['box', '#8a6a4c']),
     'built-tree': P('tree', { n: 620, long: 0.13, wide: 0.66, low: 0.34, ink: false, colour: '#5c8448', under: '#466a3a' }, ['none']),
     'built-tree_small': P('tree', { n: 380, long: 0.15, wide: 0.66, low: 0.3, ink: false, colour: '#6a9150', under: '#507540' }, ['none']),
