@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Porches turn to fit the house
+
+- Drag a porch or balcony near any outside wall and it sets its back against it, with the steps facing away.
+- Roll back with the tag `live-2027-01-02-before-porch-snap`.
+
 ## 2027-01-02 A porch says how high it stands
 
 - Selecting a porch or balcony shows its height above the ground, the number of steps and the guard it gets.

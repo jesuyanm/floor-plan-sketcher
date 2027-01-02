@@ -4351,6 +4351,8 @@
   // against the walls first, then into a corner if it is a corner piece, then flush with the cabinets beside it
   const settle = (el, walls, extra = 0, back = false) => {
     if (!(snapFeel().wall && M.BOXED.includes(el.type))) return el;
+    // a porch goes on the outside of the house, its back to the wall
+    if (window.Porch.is(el)) return window.Porch.snap(el, walls.filter((e) => e.type === 'room' && !e.zone).map((r) => M.ring(r)), state.wallThickness, catchReach() + extra + 0.3);
     const fixed = M.wallBacked(el); // back to the wall however it was turned, and from a little further off
     const K = window.Kitchen, placed = E.snapToWall(el, walls, catchReach() + extra + (fixed ? 0.3 : 0), state.wallThickness, back || fixed);
     return K.run(K.nook(placed, walls, M.wallSegments, state.wallThickness, catchReach() + 0.2), walls, Math.min(0.2, catchReach() + 0.08) + extra);

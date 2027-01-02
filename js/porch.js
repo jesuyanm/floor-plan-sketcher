@@ -73,7 +73,37 @@
     return { ring: ring(el), top, under: top - Math.min(DECK, Math.max(0.02, most)), steps, rails, posts: legs, guard: most > GUARD.until ? GUARD.high : GUARD.low };
   }
 
-  const Porch = { is, ring, plan, GUARD, RISE, RUN };
+  /* Set against the outside of the house: the back flat on the wall face and the front, with its steps, away from it.
+     `rooms` are the rings of the rooms; a porch more than `reach` from every outside wall is left where it is. */
+  function snap(el, rooms, thickness = 0.14, reach = 0.6) {
+    if (!is(el)) return el;
+    const inside = (p) => rooms.some((r) => r.reduce((odd, a, i) => {
+      const b = r[(i + 1) % r.length];
+      return (a.y > p.y) !== (b.y > p.y) && p.x < a.x + ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) ? !odd : odd;
+    }, false));
+    let best = null;
+    for (const r of rooms) {
+      r.forEach((a, i) => {
+        const b = r[(i + 1) % r.length], long = Math.hypot(b.x - a.x, b.y - a.y);
+        if (long < 0.3) return;
+        const u = { x: (b.x - a.x) / long, y: (b.y - a.y) / long };
+        let n = { x: -u.y, y: u.x };
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        if (inside({ x: mid.x + n.x * 0.05, y: mid.y + n.y * 0.05 })) n = { x: -n.x, y: -n.y };
+        const along = (el.c.x - a.x) * u.x + (el.c.y - a.y) * u.y, out = (el.c.x - a.x) * n.x + (el.c.y - a.y) * n.y - thickness / 2;
+        if (along < 0 || along > long || inside({ x: a.x + u.x * along + n.x * (thickness + 0.05), y: a.y + u.y * along + n.y * (thickness + 0.05) })) return; // a wall between rooms
+        const gap = out - el.h / 2;
+        if (gap > reach || out < -el.h) return; // too far off, or well inside the house
+        if (!best || Math.abs(gap) < Math.abs(best.gap)) best = { gap, n };
+      });
+    }
+    if (!best) return el;
+    const { n, gap } = best;
+    const angle = Math.round(Math.atan2(-n.x, n.y) * 1e6) / 1e6;
+    return { ...el, angle: Object.is(angle, -0) ? 0 : angle, c: { x: el.c.x - n.x * gap, y: el.c.y - n.y * gap } };
+  }
+
+  const Porch = { snap, is, ring, plan, GUARD, RISE, RUN };
   if (typeof module !== 'undefined' && module.exports) module.exports = Porch;
   else root.Porch = Porch;
 })(this);

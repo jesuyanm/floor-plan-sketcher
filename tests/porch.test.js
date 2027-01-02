@@ -41,3 +41,16 @@ test('a turned porch turns with its steps', () => {
   const got = Porch.plan(piece({ angle: Math.PI / 2, c: { x: -1, y: 0 } }), { top: 0, ground: flat, wall: (p) => p.x > 0 });
   assert.ok(got.steps.length && got.steps.every((s) => s.ring.every((p) => p.x < -1.9)), 'steps come off the far side');
 });
+
+test('dropped near any outside wall, a porch backs onto it with its steps facing away', () => {
+  const rooms = [[{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 8 }, { x: 0, y: 8 }], [{ x: 6, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 8 }, { x: 6, y: 8 }]];
+  const drop = (x, y) => Porch.snap(piece({ c: { x, y }, w: 3.6, h: 1.8 }), rooms, 0.14);
+  for (const [x, y, cx, cy, turn] of [[3, 9.3, 3, 8.97, 0], [3, -1.2, 3, -0.97, 180], [-0.8, 4, -0.97, 4, 90], [10.8, 4, 10.97, 4, -90], [3, 8.3, 3, 8.97, 0]]) {
+    const got = drop(x, y);
+    assert.ok(Math.abs(got.c.x - cx) < 1e-6 && Math.abs(got.c.y - cy) < 1e-6, `${x},${y} to ${got.c.x},${got.c.y}`);
+    assert.strictEqual(Math.abs(Math.round((got.angle * 180) / Math.PI)), Math.abs(turn), `${x},${y}`);
+    assert.strictEqual(Porch.plan(got, { top: 0, ground: () => -0.9, wall: (p) => p.x > 0 && p.x < 10 && p.y > 0 && p.y < 8 }).steps.length > 0, true);
+  }
+  assert.deepStrictEqual(drop(3, 12).c, { x: 3, y: 12 }, 'away from the house it is left alone');
+  assert.deepStrictEqual(drop(6, 4).c, { x: 6, y: 4 }, 'and a wall between rooms is not outside');
+});
