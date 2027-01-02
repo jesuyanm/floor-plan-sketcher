@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Phone: new pieces land on screen, notes clear while drawing (rollback: live-2027-01-02-before-phone)
+- Fixed: on a phone, a piece added from the library could land off the right edge of the screen.
+- The first-drawing notes now disappear as soon as you start a stroke.
+
 ## Doors for closet units (rollback: live-2027-01-02-before-closetdoors)
 - The lit closet units can now have doors: choose **With doors** under How it's built. They open with the
   **How far open** slider, and the panel gives the inside size.

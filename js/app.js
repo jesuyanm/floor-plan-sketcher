@@ -5054,10 +5054,12 @@
     const box = canvas.getBoundingClientRect();
     let left = box.left, right = box.right;
     const lib = $('library');
-    // on a tablet the library closes and the panel for the new piece opens on the right: aim at what stays clear
-    if (stage.clientWidth < 1100 && box.width > 600) right = box.right - 290;
-    else if (!lib.hidden) { const r = lib.getBoundingClientRect(); if (r.left < box.left + box.width / 2) left = Math.max(left, r.right); else right = Math.min(right, r.left); }
-    const at = toWorld({ x: (left + right) / 2 - box.left, y: box.height / 2 });
+    // on a tablet the library closes and the panel for the new piece opens on the right: aim at what stays clear;
+    // on a phone both are sheets across the bottom, so aim higher up instead
+    const phone = box.width <= 600;
+    if (stage.clientWidth < 1100 && !phone) right = box.right - 290;
+    else if (!phone && !lib.hidden) { const r = lib.getBoundingClientRect(); if (r.left < box.left + box.width / 2) left = Math.max(left, r.right); else right = Math.min(right, r.left); }
+    const at = toWorld({ x: (left + right) / 2 - box.left, y: box.height * (phone ? 0.28 : 0.5) });
     let n = 0;
     while (n < 12 && state.elements.some((e) => e.c && G.dist(e.c, { x: at.x + 0.35 * n, y: at.y + 0.35 * n }) < 0.2)) n++;
     return { x: at.x + 0.35 * n, y: at.y + 0.35 * n };
@@ -5688,6 +5690,7 @@
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const p = local(e), world = toWorld(p);
+    if (tool === 'draw' || tool === 'ink') $('empty').hidden = true; // the first-drawing notes get out of the way of the pen
     if (e.pointerType === 'pen' && fingerMoves) { penSeen = true; dropHand(e.timeStamp); }
     if (e.pointerType === 'touch') resting.set(e.pointerId, { time: e.timeStamp, view: { ...view } });
     // only a lone finger can be a tap; a second one means the page is being pinched
