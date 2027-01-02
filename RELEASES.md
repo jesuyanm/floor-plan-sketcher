@@ -7,6 +7,13 @@ Six pieces are now named for their design: Geometric lattice partition, Branch m
 Branching globe chandelier and Fluted barrel armchair. The old names still work in search, typing and handwriting, and
 saved plans are not rewritten. Try: search the library for "lattice".
 
+## Ground surfaces, slopes and drainage notes (rollback: live-2027-01-01-before-surfaces)
+- Library: concrete walk, garden path, asphalt, mulch bed, bare soil and artificial turf.
+- With ground levels set, driveways, paths and other ground surfaces lie on the slope in 3D. Decks stay level.
+- Floors, **Ground levels** notes where one side dips between higher ground, as somewhere water would collect. It is a
+  first look, not a drainage design.
+- The DXF reader is now fetched when a DXF is first imported, so the app needs to be online for that.
+
 ## Ceiling plates on lights (rollback: live-2027-01-01-before-canopy)
 - The brass branch chandelier now fits between its height and the ceiling, so its plate shows instead of being buried
   among the globes. Pendants, fans and ceiling lights no longer pass through a low ceiling either; each stays hung

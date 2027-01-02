@@ -190,3 +190,25 @@ test('walking a sloped yard follows the banked lawn', () => {
   const [, y, foot] = walk.move(5, 12, 5, 8.4, 0.12, -1); // up the bank to the wall
   assert.ok(Math.abs(y - 8.4) < 0.05 && Math.abs(foot + 0.4) < 0.05);
 });
+
+test('a flat surface out in a sloped yard is cut up and laid on the ground, with no gaps', () => {
+  const { drape } = require('../js/mesh3d.js');
+  const v = (x, z) => [x, 0.01, z, 0, 1, 0, 0.5, 0.5, 0.5, 1];
+  const built = { solid: new Float32Array([...v(0, 0), ...v(3, 0), ...v(3, 6), ...v(0, 0), ...v(3, 6), ...v(0, 6)]), lines: new Float32Array([...v(0, 0), ...v(0, 6)]) };
+  const slope = (p) => Math.max(0, 1 - p.y / 2);
+  const laid = drape(built, slope);
+  const area = (list) => { let sum = 0; for (let i = 0; i < list.length; i += 30) { const [ax, az, bx, bz, cx, cz] = [0, 2, 10, 12, 20, 22].map((k) => list[i + k]); sum += Math.abs((bx - ax) * (cz - az) - (cx - ax) * (bz - az)) / 2; } return sum; };
+  assert.ok(Math.abs(area(laid.solid) - 18) < 1e-5);
+  for (const list of [laid.solid, laid.lines]) for (let i = 0; i < list.length; i += 10) assert.ok(Math.abs(list[i + 1] - 0.01 - slope({ x: list[i], y: list[i + 2] })) < 1e-5);
+  assert.ok(laid.lines.length > built.lines.length);
+  assert.equal(built.solid.length, 60, 'what was built is not changed');
+});
+
+test('a dip along one side is noted as a place water would collect, and an even slope is not', () => {
+  const floors = [{ id: 'g', name: 'Ground floor', elements: [{ id: 'r', type: 'room', pts: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 8 }, { x: 0, y: 8 }] }] }];
+  const notes = (grade) => Grade.check(floors, grade).filter((f) => f.kind === 'drainage');
+  assert.equal(notes({ tl: 0, tr: 0, br: -1, bl: -1 }).length, 0);
+  const [note] = notes({ tl: 0, tr: 0, br: 0, bl: 0, points: [{ side: 'top', t: 0.5, z: -0.6 }] });
+  assert.ok(/top side/.test(note.text) && /not a drainage design/.test(note.text));
+  assert.equal(notes({ tl: 0, tr: -1, br: -1, bl: 0, points: [{ side: 'top', t: 0.5, z: -0.5 }] }).length, 0);
+});
