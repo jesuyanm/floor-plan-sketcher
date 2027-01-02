@@ -2993,7 +2993,7 @@
 
   /* The lawn over a terrain: its grid, drawn where it stands above the usual level, and all over the rectangle cut
      out of the flat surroundings for ground that lies below it. Where it meets the house its corners are drawn back to the outer face of the wall. */
-  function turfed(terrain, floor, low, colour, gaps = [], all = false) {
+  function turfed(terrain, floor, low, colour, gaps = [], all = false, levels = false) {
     const b3 = builder(), { nx, ny, cell, x0, y0, rings, z, dug } = terrain;
     for (let j = 0; j < ny - 1; j++) {
       for (let i = 0; i < nx - 1; i++) {
@@ -3016,10 +3016,17 @@
         b3.quad(points.map((p) => [p[0], Math.max(low, p[1]) + 0.008, p[2]]), colour, 1, true, false, 'lawn');
       }
     }
+    // level lines every 0.25 m, laid on the lawn, where they are asked for
+    for (const c of levels ? Terrain.contours(terrain, 0.25) : []) {
+      const mid = { x: (c.line[0].x + c.line[1].x) / 2, y: (c.line[0].y + c.line[1].y) / 2 };
+      if (rings.some((r) => Terrain.within(mid, r)) || gaps.some((g) => within(mid, g))) continue;
+      const [a, b] = c.line.map((p) => [p.x, c.z - floor + 0.03, p.y]);
+      b3.line3(a, b);
+    }
     return { solid: underSky(b3.solid.packed()), clear: b3.clear.packed(), lines: b3.lines.packed() };
   }
 
-  function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid', roof = null, grade: terrain = null } = {}) {
+  function stack(floors, { current, show = 'up', usual, peek = false, site = 'none', seen = (f) => f.elements, lights = 'hybrid', roof = null, grade: terrain = null, lot = floors.lot, levels = false } = {}) {
     pieces.next();
     const at = Fl.levels(floors), here = Math.max(0, floors.findIndex((f) => f.id === current));
     const shown = floors.map((_, i) => i).filter((i) => show === 'all' || i === here || (show === 'up' && i < here) || (peek && Math.abs(i - here) === 1));
@@ -3029,7 +3036,7 @@
     const land = Grade && Grade.clean(terrain), around0 = land ? Grade.box(floors) : null;
     const levelAt = (p) => Grade.at(land, around0, p) - at[here];
     // heights out over the whole lot, where points or level areas have been placed
-    const T = Terrain && Terrain.make(floors, terrain, usual);
+    const T = Terrain && Terrain.make(floors, terrain, usual, lot);
     const onLot = T && ((p) => T.at(p) - at[here]);
     for (const i of shown) {
       const floor = floors[i];
@@ -3172,7 +3179,7 @@
       } else if (here === base - 1) (mine.walk.portals = mine.walk.portals || []).push({ ring: w.exit, way: 1, y: low });
     }
     const green = /winter/.test(site) ? '#e6eaf0' : '#8ea965';
-    const banked = !uneven ? null : T ? turfed(T, at[here], grade, green, dug.map((w) => w.ring), !around) : banks(seen(floors[base]), usual, levelAt, grade, green, dug.map((w) => w.ring));
+    const banked = !uneven ? null : T ? turfed(T, at[here], grade, green, dug.map((w) => w.ring), !around, levels) : banks(seen(floors[base]), usual, levelAt, grade, green, dug.map((w) => w.ring));
     const pits = dug.length ? welled(dug, at[here]) : null;
     const add = (key, mine2) => {
       const more = [around && around[key], found && found.built[key], banked && banked[key], pits && pits[key]].filter((list) => list && list.length);

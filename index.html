@@ -395,18 +395,21 @@
     <form method="dialog">
       <h2 id="grade-title">Ground around the house</h2>
       <p class="note">Height of the ground at each corner of the house, as the plan is drawn. 0 is the usual ground level; minus is lower. Each side runs straight from corner to corner, or through any points you add along it.</p>
+      <p class="note" id="grade-follows" hidden>These follow the spot levels on the site plan, so they change if the house is moved. Type a level to set it on the house instead.</p>
       <div class="grade-corners">
         <label>Top left <input type="text" id="grade-tl" inputmode="text" autocomplete="off"></label>
         <label>Top right <input type="text" id="grade-tr" inputmode="text" autocomplete="off"></label>
         <label>Bottom left <input type="text" id="grade-bl" inputmode="text" autocomplete="off"></label>
         <label>Bottom right <input type="text" id="grade-br" inputmode="text" autocomplete="off"></label>
       </div>
+      <label class="row"><input type="checkbox" id="grade-lines"> Show level lines on the plan and in 3D</label>
       <ul id="grade-points" aria-label="Extra ground points"></ul>
       <button type="button" id="grade-add">Add a point on a side</button>
       <p class="note">Floor levels: <span id="grade-floors"></span></p>
       <div class="actions">
         <button type="button" id="grade-walkout">Walkout along the top</button>
         <button type="button" id="grade-level">Make level</button>
+        <button type="button" id="grade-follow" hidden>Follow the property</button>
       </div>
       <p id="grade-said" role="status"></p>
       <ul id="grade-flags" class="grade-flags"></ul>
@@ -1359,6 +1362,9 @@
       </div>
       <div id="sel-level-row" class="choice" hidden>
         <label>Ground height here <input id="sel-level" inputmode="text" autocomplete="off" title="0 is the usual ground level; minus is lower"></label>
+      </div>
+      <div id="sel-tied-row" class="choice" hidden>
+        <label>If the house moves on the lot <select id="sel-tied"><option value="">Stays on the land</option><option value="house">Moves with the house</option></select></label>
       </div>
       <div id="sel-canopy-row" class="choice" hidden>
         <label>Ceiling plate <select id="sel-canopy"><option value="">Slim disc</option><option value="stepped">Stepped disc</option><option value="dome">Dome</option><option value="square">Square</option></select></label>

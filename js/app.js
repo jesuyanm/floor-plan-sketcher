@@ -361,6 +361,7 @@
     R.drawScene(ctx, state, view, stage.clientWidth, stage.clientHeight, { under: floorBelow() });
     updateScrollbars();
     ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.x, view.dpr * view.y);
+    if (levelLines) paintLevels();
     paintOverlay();
     paintPreview();
     paintDrawing();
@@ -419,6 +420,42 @@
       else { ink(ghost.pts, R.ACCENT, (1 - t) * 0.6); draw(); }
     }
   }
+
+  /* ---------- level lines ---------- */
+
+  /* Lines of equal ground height over the ground floor plan, from the same terrain as 3D and the site plan. */
+  let levelLines = !!JSON.parse(localStorage.getItem('floorplan.prefs.v1') || '{}').levelLines;
+  let linesFor = [], linesDrawn = [];
+  function paintLevels() {
+    if ((state.floor || Fl.GROUND) !== Fl.GROUND || !window.Terrain) return;
+    const from = [state.elements, state.lot, state.grade, state.wallThickness];
+    if (from.some((v, i) => v !== linesFor[i])) {
+      const T = window.Terrain.make(floorsNow(), groundNow(), state.wallThickness);
+      linesDrawn = T ? window.Terrain.contours(T, 0.25).filter((c) => !T.rings.some((r) => window.Terrain.within(c.line[0], r))) : [];
+      linesFor = from;
+    }
+    const px = 1 / view.scale;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(122, 75, 18, 0.55)';
+    ctx.fillStyle = '#7a4b12';
+    ctx.font = `${11 * px}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    for (const c of linesDrawn) {
+      ctx.lineWidth = px * (Math.abs(c.z % 1) > 0.01 ? 0.8 : 1.6);
+      ctx.beginPath();
+      ctx.moveTo(c.line[0].x, c.line[0].y);
+      ctx.lineTo(c.line[1].x, c.line[1].y);
+      ctx.stroke();
+      if (c.named) ctx.fillText(signedLength(c.z), c.line[0].x, c.line[0].y);
+    }
+    ctx.restore();
+  }
+  $('grade-lines').addEventListener('change', () => {
+    levelLines = $('grade-lines').checked;
+    savePrefs({ levelLines });
+    linesFor = [];
+    draw();
+  });
 
   /* ---------- the person: where the 3D view starts ---------- */
 
@@ -2944,6 +2981,11 @@
     const z = Math.max(-window.Grade.LIMIT, Math.min(window.Grade.LIMIT, typed));
     updateSelected((e) => (marksGround(e) ? { ...e, level: Math.round(z * 1000) / 1000, label: signedLength(z), showName: true } : e));
   });
+  $('sel-tied').addEventListener('change', () => {
+    const tied = $('sel-tied').value;
+    updateSelected((e) => { if (!ofLand(e)) return e; const { tied: had, ...rest } = e; return tied ? { ...rest, tied } : rest; });
+  });
+  const ofLand = (el) => el.type === 'furniture' && !!window.Terrain && window.Terrain.OF_LAND.includes(el.style);
   function refreshHardware(chosen) {
     const boxed = chosen.length > 0 && chosen.every((el) => M.BOXED.includes(el.type) && !window.Stairs.is(el));
     const same = (key) => (chosen.every((el) => el[key] === chosen[0][key]) ? chosen[0][key] || '' : '');
@@ -2953,6 +2995,8 @@
     const hung = chosen.length > 0 && chosen.every((el) => probe(el).plates > 0);
     $('sel-level-row').hidden = !(chosen.length && chosen.every(marksGround));
     if (!$('sel-level-row').hidden) $('sel-level').value = chosen.every((el) => el.level === chosen[0].level) ? signedLength(chosen[0].level || 0) : '';
+    $('sel-tied-row').hidden = !(state.lot && chosen.length && chosen.every(ofLand));
+    if (!$('sel-tied-row').hidden) $('sel-tied').value = chosen.every((el) => el.tied === 'house') ? 'house' : '';
     $('sel-canopy-row').hidden = !hung;
     if (hung) for (const [id, key] of PLATE) $(id).value = same(key);
     const shelves = boxed && chosen.every((el) => probe(el).shelves) ? gapsOf(chosen[0]) : null;
@@ -6403,7 +6447,9 @@
       sheets: () => fetchScript('js/sheets.js'),
       elevations: async (floors, sets) => {
         for (const src of ['js/lot.js', 'js/elevation.js']) await fetchScript(src);
-        return window.Elevation.build(floors, { sets, roof: state.roof, grade: state.grade, front: frontWay(floors), usual: state.wallThickness,
+        await window.Loader.file('js/terrain.js');
+        const set = Object.assign(floors.slice(), { lot: state.lot || null });
+        return window.Elevation.build(set, { sets, roof: state.roof, grade: groundNow(set), front: frontWay(floors), usual: state.wallThickness,
           len: (m) => (m > 0 ? U.formatLength(m, state.units, state.units === 'ft' ? 1 : state.precision) : '0'), name: itemName });
       },
       apply: takeFloors,
@@ -6448,11 +6494,19 @@
   async function openSite() {
     closePopups();
     try {
+      await window.Loader.file('js/terrain.js');
       for (const src of ['js/lot.js', 'js/lotview.js']) await fetchScript(src);
     } catch { say('The site plan could not be loaded. Check your connection and try again.'); return; }
     window.LotView.open({
       lot: () => state.lot,
-      save: (lot) => commit(state.elements, state.layers, { lot }),
+      // setting the house elsewhere moves the house, not the land: terrain pieces keep their place on the property
+      save: (lot) => {
+        const old = state.lot;
+        if (!old || !old.house || !lot || !lot.house) { commit(state.elements, state.layers, { lot }); return; }
+        const keep = (elements) => window.Terrain.keepOnLand(elements, old.house, lot.house);
+        if ((state.floor || Fl.GROUND) === Fl.GROUND) commit(keep(state.elements), state.layers, { lot });
+        else commit(state.elements, state.layers, { lot, floors: state.floors.map((f) => (f.id === Fl.GROUND ? { ...f, elements: keep(f.elements) } : f)) });
+      },
       floors: () => floorsNow(),
       usual: () => state.wallThickness,
       // nothing on a site is set out finer than an inch
@@ -6511,10 +6565,14 @@
     return value >= 0 ? (down ? -value : value) : null;
   }
   function fillGrade() {
-    const grade = window.Grade.clean(state.grade);
+    const grade = window.Grade.clean(groundNow());
+    const sloped = !!(window.Terrain && window.Terrain.land(state.lot)), own = !!window.Grade.clean(state.grade);
+    $('grade-follows').hidden = !sloped || own;
+    $('grade-follow').hidden = !sloped || !own;
     for (const k of window.Grade.CORNERS) $(`grade-${k}`).value = signedLength(grade ? grade[k] : 0);
     const floors = floorsNow(), levels = Fl.levels(floors);
     gradePoints(grade, floors);
+    $('grade-lines').checked = levelLines;
     $('grade-floors').textContent = floors.map((f, i) => `${f.name} at ${signedLength(levels[i])}`).join(', ');
     const flags = window.Grade.check(floors, grade, signedLength);
     $('grade-flags').replaceChildren(...flags.slice(0, 12).map((f) => control('li', { textContent: f.text })));
@@ -6546,13 +6604,15 @@
   }
   // a new point starts halfway along the top, at the height the ground already has there, so nothing moves until it is typed
   $('grade-add').addEventListener('click', () => {
-    const grade = window.Grade.clean(state.grade) || { tl: 0, tr: 0, br: 0, bl: 0 }, around = window.Grade.box(floorsNow());
+    const grade = window.Grade.clean(groundNow()) || { tl: 0, tr: 0, br: 0, bl: 0 }, around = window.Grade.box(floorsNow());
     if (!around) return;
     const z = window.Grade.at(grade, around, { x: (around.x0 + around.x1) / 2, y: around.y0 });
     setGrade({ ...grade, points: [...(grade.points || []), { side: 'top', t: 0.5, z }] });
   });
   function setGrade(next) {
-    commit(state.elements, state.layers, { grade: window.Grade.clean(next) });
+    // on a property with its own levels, what is typed here is set on the house and no longer follows the land
+    const own = next && window.Terrain && window.Terrain.land(state.lot);
+    commit(state.elements, state.layers, { grade: window.Grade.clean(own ? { ...next, own: true } : next) });
     fillGrade();
   }
   $('grade-open').addEventListener('click', () => {
@@ -6566,13 +6626,14 @@
     if (!window.Grade.CORNERS.includes(key)) return;
     const value = readSigned(e.target.value);
     if (value === null) { say('That is not a length. Try something like -4\' or 1.2 m.'); fillGrade(); return; }
-    setGrade({ ...(window.Grade.clean(state.grade) || { tl: 0, tr: 0, br: 0, bl: 0 }), [key]: value });
+    setGrade({ ...(window.Grade.clean(groundNow()) || { tl: 0, tr: 0, br: 0, bl: 0 }), [key]: value });
   });
-  $('grade-level').addEventListener('click', () => setGrade(null));
+  $('grade-level').addEventListener('click', () => setGrade({ tl: 0, tr: 0, br: 0, bl: 0 }));
+  $('grade-follow').addEventListener('click', () => setGrade(null));
   // the back of the plan (its top) dropped to just above the basement floor
   $('grade-walkout').addEventListener('click', () => {
     const floors = floorsNow(), below = Math.min(0, ...Fl.levels(floors));
-    const now = window.Grade.clean(state.grade) || { tl: 0, tr: 0, br: 0, bl: 0 };
+    const now = window.Grade.clean(groundNow()) || { tl: 0, tr: 0, br: 0, bl: 0 };
     setGrade({ ...now, tl: below + 0.05, tr: below + 0.05, points: (now.points || []).filter((p) => p.side !== 'top') });
   });
   $('warnings-close').addEventListener('click', () => $('warnings').close());
@@ -8351,7 +8412,12 @@
   const HEIGHTS = { ft: [['7 ft', 2.1336], ['8 ft', 2.4384], ['9 ft', 2.7432], ['10 ft', 3.048], ['12 ft', 3.6576]],
     m: [['2.1 m', 2.1], ['2.4 m', 2.4], ['2.7 m', 2.7], ['3 m', 3], ['3.6 m', 3.6]] };
   const wallHeight = () => (state.wallHeight >= 1.5 && state.wallHeight <= 8 ? state.wallHeight : HEIGHTS[state.units][1][1]);
-  const floorsNow = () => Object.assign(Fl.all(state, wallHeight()), { roof: state.roof || null, grade: state.grade || null });
+  /* The ground against the house: as set on the house, or else as the property's spot levels put it there. */
+  const groundNow = (floors) => (window.Terrain ? window.Terrain.against(floors || Fl.all(state, wallHeight()), state.lot, state.grade) : state.grade || null);
+  const floorsNow = () => {
+    const floors = Object.assign(Fl.all(state, wallHeight()), { roof: state.roof || null, lot: state.lot || null });
+    return Object.defineProperty(floors, 'grade', { get: () => groundNow(floors) }); // worked out only if asked for
+  };
   const climb = () => Fl.climb(state, wallHeight()); // how far a staircase here has to go
   const drop = () => Fl.drop(state, wallHeight()); // and how far one going down has to drop
   const SHOW_KEY = 'floorplan.floorshow.v1';
@@ -8434,7 +8500,7 @@
   function model3d() {
     const options = { current: state.floor, show: $('three-show').value, usual: state.wallThickness, peek: inEye, lights: (state.design || {}).lights, site: `${siteKind().kind}:${siteKind().season}`,
       roof: $('three-roof').checked && !overhead ? state.roof || null : null, // from above is for looking into the rooms
-      grade: state.grade || null };
+      grade: groundNow(), lot: state.lot || null, levels: levelLines };
     $('three-roof-row').hidden = !state.roof;
     const floors = proposed || (preview ? previewFloors() : floorsNow()), key = JSON.stringify([floors, state.layers, options]);
     if (lastBuilt.key !== key) lastBuilt = { key, mesh: window.Mesh3D.stack(floors, { ...options, seen: (f) => M.visibleElements(f) }) };

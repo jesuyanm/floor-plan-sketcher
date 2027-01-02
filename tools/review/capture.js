@@ -8,6 +8,7 @@
 const fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
 const { execFileSync, spawnSync } = require('child_process');
 const { build, SOURCE, playwright } = require('./build.js');
+const { SITES } = require('../../tests/scenes/sites.js');
 
 const HERE = path.resolve(__dirname, '../..');
 const { chromium, webkit, devices } = playwright();
@@ -161,6 +162,35 @@ async function site(now) {
   section('site', { title: 'Terrain and site planning', order: 30, intro: 'A made-up house on sloped ground.', entries });
 }
 
+/* The kinds of property the terrain is tested on, each before this milestone, after it, and on the site plan. */
+const openSitePlan = async (page) => { await page.evaluate(() => document.querySelector('#site-open').click()); await page.waitForTimeout(3000); };
+// level lines switched on in Ground levels, as a person would
+const linesOn = async (page) => {
+  await grading(page);
+  await page.check('#grade-lines');
+  await page.evaluate(() => document.querySelector('#grade-dialog').close());
+};
+async function properties(now) {
+  const dir = dirOf('properties'), entries = [];
+  const before = version('live-2027-01-02-before-property');
+  for (const [id, scene] of Object.entries(SITES)) {
+    const data = scene.data();
+    await shoot(await before.url, data, 'desktop', path.join(dir, `${id}-before.jpg`), behind);
+    await shoot(now, data, 'desktop', path.join(dir, `${id}-after.jpg`), async (page) => { await linesOn(page); await behind(page); });
+    await shoot(now, data, 'desktop', path.join(dir, `${id}-plan.jpg`), linesOn);
+    await shoot(now, data, 'desktop', path.join(dir, `${id}-site.jpg`), openSitePlan);
+    entries.push({ title: scene.title, status: 'working', note: scene.about,
+      images: [{ file: `${id}-before.jpg`, label: 'Before' }, { file: `${id}-after.jpg`, label: 'After' }, { file: `${id}-plan.jpg`, label: 'Floor plan with level lines' }, { file: `${id}-site.jpg`, label: 'Site plan: existing dashed, proposed solid, arrows downhill' }] });
+  }
+  fs.rmSync(before.dir, { recursive: true, force: true });
+  entries.push({ title: 'Property terrain: limits', status: 'limitation', list: [
+    'Conceptual only: not a survey, a grading plan, a drainage design or an engineering check of any wall.',
+    'Between spot levels the ground is a smooth estimate; it is only as good as the levels typed in.',
+    'Changes of level are still hard to see in the whole-house 3D view.', 'Streets and neighbouring buildings stay flat at level 0.',
+    'Cut and fill leave out the house excavation, topsoil and slab bases.'] });
+  section('properties', { title: 'Property types', order: 31, intro: 'Made-up houses on made-up lots.', entries });
+}
+
 async function screens(now) {
   const dir = dirOf('interface'), data = plan(), entries = [];
   const views = [['editor', 'Drawing the plan', async () => {}], ['library', 'Library', library], ['three', '3D view', inThree], ['assistant', 'Design Assistant', assistant]];
@@ -197,13 +227,14 @@ function status() {
 }
 
 (async () => {
-  status(); // first, so that the pictures being taken do not slow its timings
+  const only = process.argv[3]; // one section alone, when only it has changed
+  if (!only) status(); // first, so that the pictures being taken do not slow its timings
   const now = await serve(HERE);
-  await site(now);
-  await screens(now);
+  if (!only) { await site(now); await screens(now); }
+  await properties(now);
   servers.forEach((s) => s.close());
   // the dated copy holds only what this milestone changed
-  const built = await build(process.argv[2], (all) => all.filter((s) => s.id === 'site').map((s) => ({ ...s, entries: s.entries.slice(0, 3) })));
+  const built = await build(process.argv[2], (all) => all.filter((s) => s.id === 'properties'));
   console.log(`${built.master}: ${built.sections} sections`);
   if (problems.length) console.log(`Look into these:\n${problems.join('\n')}`);
 })().catch((error) => { console.error(error); process.exit(1); });
