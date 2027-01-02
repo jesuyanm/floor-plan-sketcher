@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Warning marks no longer cover room names (rollback: live-2027-01-02-before-marks)
+- A mark about a whole room now sits just above its name and area, which also uncovers a light in the middle of it.
+
 ## A basement kitchenette set (rollback: live-2027-01-02-before-kitchenette)
 - **Basement kitchenette wall, 90 in** under Kitchen sets: compact fridge, bar sink, drawers, microwave drawer and wall cabinets.
 
