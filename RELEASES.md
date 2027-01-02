@@ -8,6 +8,9 @@ Newest first. The rollback tag is the version that was live before.
 - The architectural sheet of the drawing set gives each room's width and depth between its walls, in the room and in the room table.
 - Roll back with the tag `live-2027-01-02-before-sections`.
 
+## Cushions take only the room they use (rollback: live-2027-01-02-before-cushions)
+- The two scatter cushions now have footprints that match the cushion drawn.
+
 ## 2027-01-02 Shed roofs, ridge direction and roofing colour
 
 - Roof, under the floors menu: a new **Shed** shape, one slope down to whichever side of the plan you choose.
@@ -15,6 +18,10 @@ Newest first. The rollback tag is the version that was live before.
 - Roofing colour: weathered grey (as before), charcoal, black, brown, red, green or blue grey, in 3D and on elevations.
 - Saved plans look as they did. A plan saved with a shed roof needs this version to show it.
 - Roll back with the tag `live-2027-01-02-before-roofs`.
+
+## Our own kitchen and decor pieces, in any colour (rollback: live-2027-01-02-before-owndecor)
+- Eighteen pieces that used downloaded models are now drawn by the app: casserole, saucepan, bottles, glasses, chopping board, oil and vinegar, rosemary, canisters, jar, mug tray, vases, storage box, cushions, basket and reed diffuser.
+- They are crisper in photos and take any colour you choose. Pieces already on a plan stay as they were.
 
 ## Chairs and cushions no longer act as lights (rollback: live-2027-01-02-before-notlamps)
 - Chairs, dining sets, rugs, cushions, the chest freezer and a dozen other pieces were being counted as ceiling lights or wall lights, because of how their names were matched. They no longer light the 3D view or count towards a room's light.
