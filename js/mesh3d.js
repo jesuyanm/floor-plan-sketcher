@@ -3012,7 +3012,8 @@
         });
         const mid = { x: cx, y: cy };
         if (inside === 4 || gaps.some((g) => within(mid, g))) continue; // under the house, or dug out for a well
-        b3.quad(points.map((p) => [p[0], Math.max(low, p[1]), p[2]]), colour, 1, true, false, 'lawn');
+        // a few millimetres up, so that level ground does not share a plane with the flat ground beneath or around it
+        b3.quad(points.map((p) => [p[0], Math.max(low, p[1]) + 0.008, p[2]]), colour, 1, true, false, 'lawn');
       }
     }
     return { solid: underSky(b3.solid.packed()), clear: b3.clear.packed(), lines: b3.lines.packed() };
@@ -3144,6 +3145,8 @@
       : null;
     let found = null;
     if (uneven) min[1] = Math.min(min[1], grade);
+    // plain ground is laid just under the lowest thing; over a terrain it goes further down, or it shows through
+    if (uneven && T && !around) min[1] = Math.min(min[1], grade - 0.3);
     if (uneven ? rise(base) - grade > slabDown + 0.05 : lifted) {
       min[1] = Math.min(min[1], grade); // so that plain ground is laid at the yard's height
       const below = base > 0 ? seen(floors[base - 1]).filter((e) => e.type === 'window' && e.a).map((e) => {

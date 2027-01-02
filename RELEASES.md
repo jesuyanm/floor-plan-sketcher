@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Terrain follow-up: lawn patch around a shed (rollback: live-2027-01-01-before-lawn-lift)
+- Fixed: with Plain ground, a pale rectangle showed through the lawn around sheds where the yard had been given heights.
+
 ## Kitchen cabinets: countertops, fillers, insides, tall units (rollback: live-2027-01-01-before-kitchen)
 - New in Library, Kitchen: filler panel, appliance garage, pull-out pantry, integrated fridge cabinet, peninsula.
 - Select a drawn-to-fit cabinet: **Standard width**, **Fitted inside** (pull-out trays, bins, spice racks, dividers),
