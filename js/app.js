@@ -6453,6 +6453,7 @@
     const grade = window.Grade.clean(state.grade);
     for (const k of window.Grade.CORNERS) $(`grade-${k}`).value = signedLength(grade ? grade[k] : 0);
     const floors = floorsNow(), levels = Fl.levels(floors);
+    gradePoints(grade, floors);
     $('grade-floors').textContent = floors.map((f, i) => `${f.name} at ${signedLength(levels[i])}`).join(', ');
     const flags = window.Grade.check(floors, grade, signedLength);
     $('grade-flags').replaceChildren(...flags.slice(0, 12).map((f) => control('li', { textContent: f.text })));
@@ -6460,6 +6461,35 @@
     $('grade-walkout').hidden = below < 0;
     $('grade-said').textContent = flags.length ? 'To look at:' : 'No door or window disagrees with these levels.';
   }
+  const holding = (tag, ...inside) => { const node = document.createElement(tag); node.append(...inside); return node; };
+  /* One row for each extra point: its side, how far along it from the left or the top, and the ground there. */
+  function gradePoints(grade, floors) {
+    const around = window.Grade.box(floors), long = (side) => (around ? (side === 'top' || side === 'bottom' ? around.x1 - around.x0 : around.y1 - around.y0) : 0);
+    $('grade-add').hidden = !around || (grade?.points?.length || 0) >= window.Grade.MOST;
+    const row = (p, i) => {
+      const along = p.side === 'top' || p.side === 'bottom' ? 'From the left' : 'From the top';
+      const change = (more) => setGrade({ ...grade, points: grade.points.map((q, j) => (j === i ? { ...q, ...more } : q)) });
+      const refuse = () => { say('That is not a length. Try something like -4\' or 1.2 m.'); fillGrade(); };
+      const side = holding('select', ...[['top', 'Top'], ['bottom', 'Bottom'], ['left', 'Left'], ['right', 'Right']]
+        .map(([value, text]) => control('option', { value, textContent: text, selected: value === p.side })));
+      side.addEventListener('change', () => change({ side: side.value }));
+      const from = control('input', { type: 'text', autocomplete: 'off', value: signedLength(p.t * long(p.side)) });
+      from.addEventListener('change', () => { const v = readSigned(from.value); if (v === null || !long(p.side)) return refuse(); return change({ t: v / long(p.side) }); });
+      const height = control('input', { type: 'text', autocomplete: 'off', value: signedLength(p.z) });
+      height.addEventListener('change', () => { const v = readSigned(height.value); if (v === null) return refuse(); return change({ z: v }); });
+      const remove = control('button', { type: 'button', textContent: 'Remove' });
+      remove.addEventListener('click', () => setGrade({ ...grade, points: grade.points.filter((_, j) => j !== i) }));
+      return holding('li', holding('label', 'Side', side), holding('label', along, from), holding('label', 'Ground there', height), remove);
+    };
+    $('grade-points').replaceChildren(...(grade?.points || []).map(row));
+  }
+  // a new point starts halfway along the top, at the height the ground already has there, so nothing moves until it is typed
+  $('grade-add').addEventListener('click', () => {
+    const grade = window.Grade.clean(state.grade) || { tl: 0, tr: 0, br: 0, bl: 0 }, around = window.Grade.box(floorsNow());
+    if (!around) return;
+    const z = window.Grade.at(grade, around, { x: (around.x0 + around.x1) / 2, y: around.y0 });
+    setGrade({ ...grade, points: [...(grade.points || []), { side: 'top', t: 0.5, z }] });
+  });
   function setGrade(next) {
     commit(state.elements, state.layers, { grade: window.Grade.clean(next) });
     fillGrade();
@@ -6482,7 +6512,7 @@
   $('grade-walkout').addEventListener('click', () => {
     const floors = floorsNow(), below = Math.min(0, ...Fl.levels(floors));
     const now = window.Grade.clean(state.grade) || { tl: 0, tr: 0, br: 0, bl: 0 };
-    setGrade({ ...now, tl: below + 0.05, tr: below + 0.05 });
+    setGrade({ ...now, tl: below + 0.05, tr: below + 0.05, points: (now.points || []).filter((p) => p.side !== 'top') });
   });
   $('warnings-close').addEventListener('click', () => $('warnings').close());
 

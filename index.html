@@ -393,13 +393,15 @@
   <dialog id="grade-dialog" class="sheet" aria-labelledby="grade-title">
     <form method="dialog">
       <h2 id="grade-title">Ground around the house</h2>
-      <p class="note">Height of the ground at each corner of the house, as the plan is drawn. 0 is the usual ground level; minus is lower. Each side runs straight between its two corners.</p>
+      <p class="note">Height of the ground at each corner of the house, as the plan is drawn. 0 is the usual ground level; minus is lower. Each side runs straight from corner to corner, or through any points you add along it.</p>
       <div class="grade-corners">
         <label>Top left <input type="text" id="grade-tl" inputmode="text" autocomplete="off"></label>
         <label>Top right <input type="text" id="grade-tr" inputmode="text" autocomplete="off"></label>
         <label>Bottom left <input type="text" id="grade-bl" inputmode="text" autocomplete="off"></label>
         <label>Bottom right <input type="text" id="grade-br" inputmode="text" autocomplete="off"></label>
       </div>
+      <ul id="grade-points" aria-label="Extra ground points"></ul>
+      <button type="button" id="grade-add">Add a point on a side</button>
       <p class="note">Floor levels: <span id="grade-floors"></span></p>
       <div class="actions">
         <button type="button" id="grade-walkout">Walkout along the top</button>

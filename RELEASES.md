@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## More ground height points (rollback: live-2026-12-31-before-ground-points)
+Floors, **Ground levels**, **Add a point on a side**: give a distance and a height. Check the 3D view, an elevation and
+the window warnings. An older version of the app keeps the four corners but drops the extra points if it saves the plan.
+
 ## Photo renderer and materials (rollback: live-2026-12-31-before-renderer)
 Try on laptop and iPad:
 - **Render photo** in 3D: Auto, Draft, Photo, Best and Classic. The photo renderer needs iPadOS 26 or a recent Chrome or

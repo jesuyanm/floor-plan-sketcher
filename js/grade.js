@@ -1,6 +1,7 @@
 /* The ground around the house, as one set of levels that elevations, sections, the site plan, the checks and the
    3D view all read. A level is given at each corner of the house (top left, top right, bottom right and bottom
-   left of the plan) and runs straight between them, so each side can slope on its own. Levels are measured from
+   left of the plan), and at any number of extra places along its four sides; the ground runs straight from one to
+   the next, so each side can rise and fall on its own. Levels are measured from
    the usual ground level, which is 0: the height the ground floor's own level is counted from. Nothing here moves
    a window or adds a well; where the ground and the drawing disagree, it says so. */
 (function (root) {
@@ -13,12 +14,36 @@
   const CORNERS = ['tl', 'tr', 'br', 'bl'];
   const LIMIT = 8; // metres above or below the usual level
 
-  /* Levels read from any file, or null when the ground is level at 0. */
+  /* The four sides, each running from one corner to another: left to right, or top to bottom. */
+  const SIDES = { top: ['tl', 'tr'], right: ['tr', 'br'], bottom: ['bl', 'br'], left: ['tl', 'bl'] };
+  const MOST = 24; // extra points in all
+
+  /* Levels read from any file, or null when the ground is level at 0 and no points have been put in. An extra
+     point is { side, t, z }: how far along its side, 0 to 1, so it stays in proportion if the house changes size. */
   function clean(data) {
     if (!data || typeof data !== 'object') return null;
-    const out = Object.fromEntries(CORNERS.map((k) => [k, Number.isFinite(data[k]) ? Math.round(Math.max(-LIMIT, Math.min(LIMIT, data[k])) * 1000) / 1000 : 0]));
-    return CORNERS.some((k) => out[k] !== 0) ? out : null;
+    const level = (v) => (Number.isFinite(v) ? Math.round(Math.max(-LIMIT, Math.min(LIMIT, v)) * 1000) / 1000 : 0);
+    const out = Object.fromEntries(CORNERS.map((k) => [k, level(data[k])]));
+    const points = (Array.isArray(data.points) ? data.points : [])
+      .filter((p) => p && Object.prototype.hasOwnProperty.call(SIDES, p.side) && Number.isFinite(p.t))
+      .slice(0, MOST)
+      .map((p) => ({ side: p.side, t: Math.round(Math.max(0.01, Math.min(0.99, p.t)) * 10000) / 10000, z: level(p.z) }));
+    if (points.length) out.points = points;
+    return points.length || CORNERS.some((k) => out[k] !== 0) ? out : null;
   }
+
+  /* How far a side stands above or below the straight line between its corners, at `t` along it. */
+  function bend(grade, side, t) {
+    const [a, b] = SIDES[side];
+    const knots = [[0, 0], ...grade.points.filter((p) => p.side === side).sort((p, q) => p.t - q.t)
+      .map((p) => [p.t, p.z - (grade[a] + (grade[b] - grade[a]) * p.t)]), [1, 0]];
+    const i = Math.max(1, knots.findIndex(([at0]) => at0 >= t));
+    const [t0, d0] = knots[i - 1], [t1, d1] = knots[i];
+    return t1 - t0 > 1e-9 ? d0 + ((d1 - d0) * (t - t0)) / (t1 - t0) : d1;
+  }
+
+  /* Every level given, corners and points. */
+  const levelsOf = (grade) => [...CORNERS.map((k) => grade[k]), ...(grade.points || []).map((p) => p.z)];
 
   const ringsOf = (floors) => floors.flatMap((f) => f.elements.filter((e) => e.type === 'room' && !e.zone).map((e) => M.ring(e)).filter((r) => r.length > 2));
 
@@ -36,11 +61,15 @@
     if (!grade || !around) return 0;
     const part = (v, lo, hi) => (hi - lo > 1e-6 ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0.5);
     const u = part(p.x, around.x0, around.x1), v = part(p.y, around.y0, around.y1);
-    return (grade.tl * (1 - u) + grade.tr * u) * (1 - v) + (grade.bl * (1 - u) + grade.br * u) * v;
+    const flat = (grade.tl * (1 - u) + grade.tr * u) * (1 - v) + (grade.bl * (1 - u) + grade.br * u) * v;
+    if (!grade.points) return flat;
+    // each side's own rises and falls, fading across to the side opposite (a Coons patch)
+    const z = flat + (1 - v) * bend(grade, 'top', u) + v * bend(grade, 'bottom', u) + (1 - u) * bend(grade, 'left', v) + u * bend(grade, 'right', v);
+    return Math.max(lowest(grade), Math.min(highest(grade), z)); // never past what was given
   }
 
-  const lowest = (grade) => (grade ? Math.min(...CORNERS.map((k) => grade[k])) : 0);
-  const highest = (grade) => (grade ? Math.max(...CORNERS.map((k) => grade[k])) : 0);
+  const lowest = (grade) => (grade ? Math.min(...levelsOf(grade)) : 0);
+  const highest = (grade) => (grade ? Math.max(...levelsOf(grade)) : 0);
 
   const OPENING = /^(door|sliding|window)$/;
   /* Where an opening starts and ends above its own floor. */
@@ -194,7 +223,7 @@
     return flags;
   }
 
-  const Grade = { CORNERS, LIMIT, SHAPES, MATERIALS, COVERS, WELL, TURNS, STAIR, stairOf, stairwell, clean, box, at, lowest, highest, openings, wellOf, wellRing, wells, check };
+  const Grade = { CORNERS, SIDES, MOST, LIMIT, SHAPES, MATERIALS, COVERS, WELL, TURNS, STAIR, stairOf, stairwell, clean, box, at, lowest, highest, openings, wellOf, wellRing, wells, check };
   if (typeof module !== 'undefined' && module.exports) module.exports = Grade;
   else root.Grade = Grade;
 })(this);

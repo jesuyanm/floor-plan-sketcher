@@ -81,10 +81,10 @@
 
   /* The ground line: across the whole of an elevation, only outside the walls of a section. `height(u)` is the
      ground's level along the drawing. */
-  function ground(out, left, right, size, height, cut = false) {
+  function ground(out, left, right, size, height, cut = false, fine = 12) {
     const line = (a, b) => {
-      for (let i = 0; i < 12; i++) {
-        const u = a + ((b - a) * i) / 12, v = a + ((b - a) * (i + 1)) / 12;
+      for (let i = 0; i < fine; i++) {
+        const u = a + ((b - a) * i) / fine, v = a + ((b - a) * (i + 1)) / fine;
         out.line(u, height(u), v, height(v), '#111', 2.5);
       }
     };
@@ -94,9 +94,9 @@
   }
 
   /* The earth under the ground line, down to `floor`. */
-  function earth(out, left, right, height, floor, fill, opacity) {
+  function earth(out, left, right, height, floor, fill, opacity, fine = 24) {
     const top = [];
-    for (let i = 0; i <= 24; i++) { const u = left + ((right - left) * i) / 24; top.push([u, height(u)]); }
+    for (let i = 0; i <= fine; i++) { const u = left + ((right - left) * i) / fine; top.push([u, height(u)]); }
     if (top.every(([, z]) => z <= floor + 0.001)) return;
     out.shape([...top, [right, floor], [left, floor]], fill, 'none', 0);
   }
@@ -152,7 +152,7 @@
     // what is below the ground is shown through it, faintly, or hidden by it
     const low = Math.min(...floors.map((f, i) => at[i] - Fl.slabOf(f)));
     const deep = Math.min(low, Grade.lowest(grade));
-    earth(out, left - size * 2, far + size * 0.5, level, deep - size, below ? 'rgba(141,133,119,0.28)' : '#cfc8bb');
+    earth(out, left - size * 2, far + size * 0.5, level, deep - size, below ? 'rgba(141,133,119,0.28)' : '#cfc8bb', undefined, grade?.points ? 96 : 24);
     // window wells on the side looked at: below the ground in broken lines, their rim drawn above it
     for (const w of Grade.wells(floors, grade, usual)) {
       if (!w.dug || G.dot(w.way, towards) < 0.5) continue;
@@ -160,7 +160,7 @@
       out.rect(a, w.floorY, b, w.ground, below ? 'none' : colour, below ? '#111' : 'none', below ? 1 : 0, below ? 'stroke-dasharray="4 3"' : '');
       out.rect(a, w.ground, b, w.ground + 0.1, colour, '#111', 1);
     }
-    ground(out, left, far, size, level);
+    ground(out, left, far, size, level, false, grade?.points ? 48 : 12); // finer where the ground has points to turn at
     levelsBeside(out, floors, at, far, size, len);
     const dim = Math.min(low, deep, 0) - size * 2.5;
     out.line(left, dim, far, dim, '#111', 1);
@@ -252,7 +252,7 @@
       });
       if (hits.length === 2) out.line(hits[0][0], hits[0][1], hits[1][0], hits[1][1], '#111', face.kind === 'gable' ? 1 : 3);
     }
-    ground(out, left, far, size, level, true);
+    ground(out, left, far, size, level, true, grade?.points ? 48 : 12);
     levelsBeside(out, floors, at, far, size, len);
     return { svg: out.svg() };
   }

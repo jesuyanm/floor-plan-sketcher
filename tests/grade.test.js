@@ -130,3 +130,24 @@ test('an outside stairwell can be walked down from the yard to the basement door
   const [sx] = up.move(2.5, -0.6, 4.45, -0.6, 0.12, up.yard.y);
   assert.ok(sx < 4);
 });
+
+test('extra points bend one side of the ground and leave the others as they were', () => {
+  const box = { x0: 0, x1: 10, y0: 0, y1: 8 };
+  const plain = { tl: 0, tr: 0, br: -1, bl: -1 };
+  const grade = Grade.clean({ ...plain, points: [{ side: 'top', t: 0.5, z: -2 }] });
+  assert.strictEqual(Grade.at(grade, box, { x: 5, y: 0 }), -2, 'the point itself');
+  assert.strictEqual(Grade.at(grade, box, { x: 2.5, y: 0 }), -1, 'straight from the corner to it');
+  assert.strictEqual(Grade.at(grade, box, { x: 5, y: 8 }), -1, 'the other side is not touched');
+  assert.strictEqual(Grade.at(grade, box, { x: 0, y: 4 }), -0.5, 'nor the end sides');
+  assert.strictEqual(Grade.lowest(grade), -2);
+  assert.strictEqual(Grade.at(Grade.clean(plain), box, { x: 5, y: 0 }), 0, 'without points it is as before');
+  assert.deepStrictEqual(Grade.clean(plain), plain, 'and is saved as before');
+});
+
+test('the ground never goes past the levels given, and bad points are dropped', () => {
+  const box = { x0: 0, x1: 10, y0: 0, y1: 8 };
+  const grade = Grade.clean({ points: ['top', 'bottom', 'left', 'right'].map((side) => ({ side, t: 0.5, z: -2 })).concat([{ side: 'roof', t: 0.5, z: 1 }, { side: 'top', t: 'x', z: 1 }]) });
+  assert.strictEqual(grade.points.length, 4);
+  assert.strictEqual(Grade.at(grade, box, { x: 5, y: 4 }), -2, 'the middle, where all four meet');
+  assert.strictEqual(Grade.clean({ tl: 0, points: [] }), null);
+});
