@@ -365,10 +365,19 @@
     if (sets.includes('sections')) {
       const rooms = floors.flatMap((f) => roomsOf(f).flatMap((r) => M.ring(r)));
       const stairs = floors.flatMap((f) => f.elements.filter(stairLike));
-      // one cut each way, through the stair where there is one, else a little off the middle so it misses the walls there
-      for (const [title, axis] of [['Section A, side to side', front], ['Section B, front to back', { x: front.y, y: -front.x }]]) {
-        if (!rooms.length) break;
-        const d = rooms.map((p) => G.dot(p, axis)), s = stairs.length ? G.dot(stairs[0].c, axis) : Math.min(...d) + (Math.max(...d) - Math.min(...d)) * 0.47;
+      // where Section markers are placed, the house is cut there, looking the way each arrow points; otherwise one cut
+      // each way, through the stair where there is one, else a little off the middle so it misses the walls there
+      const cuts = floors.flatMap((f) => f.elements.filter((e) => e.c && e.style === 'section')).slice(0, 6).map((m, i) => {
+        const turn = m.angle || 0, axis = { x: Math.round(Math.sin(turn) * 1e6) / 1e6, y: -Math.round(Math.cos(turn) * 1e6) / 1e6 };
+        return { title: `Section ${'ABCDEF'[i]}, at its marker`, axis, s: G.dot(m.c, axis) };
+      });
+      if (!cuts.length && rooms.length) {
+        for (const [title, axis] of [['Section A, side to side', front], ['Section B, front to back', { x: front.y, y: -front.x }]]) {
+          const d = rooms.map((p) => G.dot(p, axis));
+          cuts.push({ title, axis, s: stairs.length ? G.dot(stairs[0].c, axis) : Math.min(...d) + (Math.max(...d) - Math.min(...d)) * 0.47 });
+        }
+      }
+      for (const { title, axis, s } of cuts) {
         const got = section(floors, axis, s, opts);
         if (got) out.push(page(title, got, [about, 'Floor and ceiling thicknesses are those set on each floor. Foundations, framing and insulation are not drawn.']));
       }

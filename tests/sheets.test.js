@@ -69,3 +69,9 @@ test('revisions read from a file are kept only when well formed', () => {
   assert.strictEqual(got.revisions.length, 1);
   assert.strictEqual(got.revisions[0].note.length, 200);
 });
+
+test('the room schedule gives each size between the wall faces', () => {
+  const [page] = Sheets.build(house(), { sets: ['architectural'], usual: 0.14 });
+  assert.deepStrictEqual(page.tables[0].heads, ['Room', 'Size inside', 'Floor area inside']);
+  assert.strictEqual(page.tables[0].rows[0][1], '3.86 m × 2.86 m');
+});

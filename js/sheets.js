@@ -4,6 +4,7 @@
   'use strict';
   const need = (file, name) => (typeof require === 'function' && typeof module !== 'undefined' ? require(file) : root[name]);
   const G = need('./geometry.js', 'Geo');
+  const W = need('./walls.js', 'Walls');
   const M = need('./model.js', 'Model');
   const Design = need('./design.js', 'Design');
   const Lighting = need('./lighting.js', 'Lighting');
@@ -42,6 +43,12 @@
   const markOf = (set, e) => (e.c ? MARKS[set].find(([, , test]) => test(e)) : null);
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const n = (v) => Math.round(v * 1000) / 1000;
+
+  /* A room's width and depth between its wall faces, squared to its own walls. */
+  function inside(room, usual, len) {
+    const got = W.roomSizes(room.el.pts || room.ring, usual || W.DEFAULT).inside;
+    return `${len(got.w)} × ${len(got.h)}`;
+  }
 
   /* → { svg, legend: [[code, label, count]] } or null when there is nothing of this kind on the floor. */
   function sheet(floors, index, set, { usual, len = (v) => `${v.toFixed(2)} m` } = {}) {
@@ -96,8 +103,7 @@
       const c = G.centroid(r.ring), label = r.name || (s.spaces.find((x) => x.room === r) || {}).name || '';
       if (label) g += `<text x="${n(c.x)}" y="${n(c.y - 0.2)}" font-size="0.2" text-anchor="middle" fill="#333">${esc(label)}</text>`;
       if (set === 'architectural') {
-        const xs = r.ring.map((p) => p.x), ys = r.ring.map((p) => p.y);
-        g += `<text x="${n(c.x)}" y="${n(c.y + 0.08)}" font-size="0.15" text-anchor="middle" fill="#555">${esc(len(Math.max(...xs) - Math.min(...xs)))} × ${esc(len(Math.max(...ys) - Math.min(...ys)))}</text>`;
+        g += `<text x="${n(c.x)}" y="${n(c.y + 0.08)}" font-size="0.15" text-anchor="middle" fill="#555">${esc(inside(r, s.usual, len))}</text>`;
       }
     }
     if (set === 'architectural') {
@@ -144,7 +150,8 @@
         }
         if (set === 'architectural') {
           const s = Design.survey(floors, index, usual);
-          tables.push({ heads: ['Room', 'Floor area inside'], rows: s.rooms.map((r) => [r.name || (s.spaces.find((x) => x.room === r) || {}).name || 'Room', area(r.area)]) });
+          tables.push({ heads: ['Room', 'Size inside', 'Floor area inside'], rows: s.rooms.map((r) => [r.name || (s.spaces.find((x) => x.room === r) || {}).name || 'Room', inside(r, usual, len), area(r.area)]) });
+          notes.push('Room sizes are between the wall faces; for a room that is not a rectangle they are its greatest width and depth.');
           const list = openings(floor), height = (e) => (e.tall > 0 ? len(e.tall) : 'Not set');
           const doors = list.filter((o) => o.el.type !== 'window'), windows = list.filter((o) => o.el.type === 'window');
           if (doors.length) tables.push({ heads: ['Door', 'Type', 'Width', 'Height'], rows: doors.map((o) => [o.mark, o.type, len(o.width), height(o.el)]) });
