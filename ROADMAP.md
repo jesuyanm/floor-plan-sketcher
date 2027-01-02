@@ -80,9 +80,9 @@ Standing authority from the owner (2027-01-02): work down this list and publish 
 to be asked. Faults found in daily use go above new features. The rendering track keeps its own list below.
 
 1. **Journey audit** (PRODUCT.md 3): empty canvas to export on desktop, iPad and phone; fix what stalls or misleads.
-2. **Electrical, finishing the owner's brief:** a switch for rooms with almost no bare wall; a record of rule, edition,
-   scope and status for each electrical finding. (Done 2027-01-02: easier reach option; switch type and what it works
-   chosen on the plan; awkward test plans.)
+2. **Electrical, the owner's brief:** done 2027-01-02: easier reach; switch type and what it works chosen on the plan;
+   awkward test plans; each finding says its article, edition and standing; a room with no wall for a switch is told what
+   else can serve. Electrical code clauses stay unverified until the code text can be read.
 3. **Terrain phase 3:** driveways and ramps with a stated fall that meet the garage floor; exterior stairs between two
    levels (porches and balconies at floor level are done). Then neighbours, streets, sidewalks and alleys on the same ground.
 4. **Roofs:** angled walls, material, per-wing choices (shed roofs, gable direction and colour are done).

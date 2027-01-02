@@ -165,7 +165,7 @@
       const p = runs.flatMap((r) => r.pts.slice(4)).find((q) => dry(G.add(q, G.mul(q.n, 0.1))) && !troubles(q, q.n, rooms, elements, usual).length && !hidden(G.add(q, G.mul(q.n, 0.1)), ways, usual) && !taken.some((t) => G.dist(t, q) < 0.2));
       if (p) { places.push({ p, n: p.n, way: null }); notes.push('No doorway here has a good place for a switch, so check it is where you would reach for it.'); }
     }
-    if (!places.length) { notes.push('No wall was found for a switch. Place one by hand.'); return { add, why, notes }; }
+    if (!places.length) { notes.push('No wall was found for a switch. A motion sensor, or a wireless switch on a cabinet side or a door frame, can serve: place one by hand.'); return { add, why, notes }; }
 
     for (const group of groups) {
       // the walkway of an open room, or a room's main lights, from every way in; the rest from the nearest one

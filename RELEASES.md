@@ -2,6 +2,12 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## 2027-01-02 Each finding says what it rests on
+
+- In the Design Assistant's review, every line now gives its article and edition where one was read, and says plainly where it is design practice or not verified.
+- A room with no wall for a switch is told what else can serve.
+- Roll back with the tag `live-2027-01-02-before-standing`.
+
 ## 2027-01-02 Roofing, siding and drywall on the materials list
 
 - Materials and items now lists drywall for walls and ceilings, and for the outside of the whole house: roofing (when a roof is chosen), siding or cladding with gables, gutter along the eaves and the length of foundation.
