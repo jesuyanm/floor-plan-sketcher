@@ -192,7 +192,6 @@
         const open = found.list.filter((p) => p.module === id).length;
         return el('tr', {}, el('th', { textContent: SHORT[id] }), el('td', { textContent: !view.systems.has(id) ? 'Not included' : open ? `${plural(open, 'suggestion')} waiting` : 'Nothing to add' }));
       });
-      rows.push(...['Networking', 'Plumbing and mechanical'].map((name) => el('tr', {}, el('th', { textContent: name }), el('td', { textContent: 'Not assessed: not built yet' }))));
       out.push(el('table', {}, el('tbody', {}, ...rows)));
 
       out.push(el('h3', { textContent: 'Room by room' }));

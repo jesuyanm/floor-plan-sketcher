@@ -10,6 +10,10 @@ Newest first. The rollback tag is the version that was live before.
 
 Limits: corner cabinets and the fixed-width Shaker items do not have the toe and end choices yet.
 
+## Design Assistant overview (rollback: live-2027-01-01-before-overview)
+The By system table listed Plumbing and mechanical, and networking, a second time as "not built yet". Those two rows
+are gone.
+
 ## Clearer names (rollback: live-2027-01-01-before-names)
 Six pieces are now named for their design: Geometric lattice partition, Branch motif partition, Wavy slat partition,
 Branching globe chandelier and Fluted barrel armchair. The old names still work in search, typing and handwriting, and

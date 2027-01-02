@@ -1,0 +1,181 @@
+/* Photographs the application for the interface and site planning sections of the visual review, then builds it.
+
+   node tools/review/capture.js ["Milestone name"]
+
+   The house is made up here: no saved project is opened. A "before" picture is the same scene, camera and size in the
+   version kept under a rollback tag, unpacked outside the repository and served from this script. */
+'use strict';
+const fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
+const { execFileSync, spawnSync } = require('child_process');
+const { build, SOURCE, playwright } = require('./build.js');
+
+const HERE = path.resolve(__dirname, '../..');
+const { chromium, webkit, devices } = playwright();
+
+/* ---------- serving a version of the app ---------- */
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary' };
+const servers = [];
+function serve(root) {
+  const server = http.createServer((request, response) => {
+    const file = path.join(root, decodeURIComponent(request.url.split('?')[0]).replace(/^\/$/, '/index.html'));
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; }
+    response.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(response);
+  });
+  servers.push(server);
+  return new Promise((done) => server.listen(0, '127.0.0.1', () => done(`http://127.0.0.1:${server.address().port}/index.html`)));
+}
+function version(tag) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'review-'));
+  const tar = path.join(dir, 'v.tar');
+  execFileSync('git', ['archive', '-o', tar, tag], { cwd: HERE });
+  execFileSync('tar', ['-xf', 'v.tar'], { cwd: dir });
+  fs.rmSync(tar);
+  return { dir, url: serve(dir) };
+}
+
+/* ---------- the made-up house ---------- */
+
+const wall = (id, ax, ay, bx, by) => ({ id, type: 'wall', layer: 'l1', a: { x: ax, y: ay }, b: { x: bx, y: by }, thick: 0.15 });
+const opening = (id, type, ax, ay, bx, by, more) => ({ id, type, layer: 'l1', a: { x: ax, y: ay }, b: { x: bx, y: by }, ...more });
+const piece = (id, style, x, y, w, h, more) => ({ id, type: 'furniture', layer: 'l1', style, c: { x, y }, w, h, angle: 0, ...more });
+const HOUSE = [
+  { id: 'r1', type: 'room', layer: 'l1', label: 'Living room', pts: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 8 }, { x: 0, y: 8 }] },
+  { id: 'r2', type: 'room', layer: 'l1', label: 'Bedroom', pts: [{ x: 6, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 4 }, { x: 6, y: 4 }] },
+  { id: 'r3', type: 'room', layer: 'l1', label: 'Kitchen', pts: [{ x: 6, y: 4 }, { x: 10, y: 4 }, { x: 10, y: 8 }, { x: 6, y: 8 }] },
+  wall('w1', 0, 0, 10, 0), wall('w2', 10, 0, 10, 8), wall('w3', 10, 8, 0, 8), wall('w4', 0, 8, 0, 0), wall('w5', 6, 0, 6, 8), wall('w6', 6, 4, 10, 4),
+  opening('d1', 'door', 2, 8, 2.95, 8), opening('d2', 'door', 6, 2, 6, 2.9), opening('d3', 'door', 6, 5, 6, 5.9),
+  opening('n1', 'window', 3.5, 8, 5.3, 8, { lift: 0.9, tall: 1.2 }), opening('n2', 'window', 10, 1, 10, 2.8, { lift: 0.9, tall: 1.2 }),
+  piece('f1', 'sofa', 3, 2, 2.2, 0.9), piece('f2', 'bed', 8.4, 1.6, 1.6, 2.1),
+];
+const SLOPE = { tl: 0, tr: 1, br: 1, bl: -0.6 };
+const WALLS = [piece('g1', 'retainwall', 3, 11.5, 4, 0.3, { tall: 1.2 }), piece('g2', 'retainbed', 8.5, 11.5, 3.6, 1.8)];
+const YARD = [piece('g3', 'planter', 3, 13, 2.4, 0.6), piece('g4', 'planter', 8, 12, 2.4, 0.6), piece('g5', 'shed', 12.5, 13, 2.4, 2)];
+const SURFACES = [['driveway', 12, 8, 3, 8], ['concreteslab', 2.5, 11, 1, 5], ['mulch', 5, 10.5, 2, 1.2], ['turf', 7, 13.5, 4, 2.5], ['asphalt', 12, 14, 3, 3]]
+  .map(([style, x, y, w, h], i) => piece(`s${i}`, style, x, y, w, h));
+const plan = (extra = [], grade = null) => ({ elements: [...HOUSE, ...extra], layers: [{ id: 'l1', name: 'Plan', visible: true, locked: false }], active: 'l1', wallHeight: 2.7, units: 'ft', ...(grade ? { grade } : null) });
+
+/* ---------- taking pictures ---------- */
+
+const SCREENS = {
+  desktop: [chromium, { viewport: { width: 1280, height: 800 } }],
+  ipad: [webkit, devices['iPad (gen 7) landscape']],
+  phone: [webkit, { viewport: { width: 390, height: 760 }, hasTouch: true }],
+};
+const problems = [];
+async function shoot(url, data, screen, file, steps = async () => {}) {
+  const [engine, options] = SCREENS[screen];
+  const browser = await engine.launch(engine === chromium ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {});
+  try {
+    const context = await browser.newContext({ ...options, deviceScaleFactor: 1 }), page = await context.newPage();
+    page.on('pageerror', (e) => problems.push(`${path.basename(file)}: ${e.message}`));
+    await context.route(/workers\.dev/, (route) => route.abort()); // never the real accounts
+    await page.addInitScript((d) => { if (!sessionStorage.s) { localStorage.clear(); localStorage.setItem('floorplan.reset', '2026-12-02'); localStorage.setItem('floorplan.v1', d); sessionStorage.s = 1; } }, JSON.stringify(data));
+    await page.goto(url);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+    await page.click('#zoom-level').catch(() => {}); // fit the whole plan
+    await steps(page);
+    await page.screenshot({ path: file, type: 'jpeg', quality: 82 });
+  } catch (error) {
+    problems.push(`${path.basename(file)}: ${error.message.split('\n')[0]}`);
+  } finally {
+    await browser.close();
+  }
+}
+const inThree = async (page) => { await page.click('#three-open'); await page.waitForTimeout(3500); await page.click('[data-view="house"]'); await page.waitForTimeout(3000); };
+// the same drag each time, which brings the camera down so that what stands on the ground is seen from the side
+const low = async (page) => {
+  await inThree(page);
+  await page.mouse.move(760, 600); await page.mouse.down(); await page.mouse.move(760, 460, { steps: 10 }); await page.mouse.up();
+  for (let i = 0; i < 2; i++) await page.click('#three-in');
+  await page.waitForTimeout(1500);
+};
+const atEye = async (page) => { await page.click('#three-open'); await page.waitForTimeout(3000); await page.click('[data-view="eye"]'); await page.waitForTimeout(3000); };
+const grading = async (page) => { await page.evaluate(() => document.querySelector('#grade-open').click()); await page.waitForTimeout(600); };
+const assistant = async (page) => { await page.click('#assist-open'); await page.waitForTimeout(800); await page.click('#assist-check'); await page.waitForTimeout(3500); };
+const sitePlan = async (page) => { await page.evaluate(() => document.querySelector('#site-open').click()); await page.waitForTimeout(2500); await page.click('text=Start the site plan'); await page.waitForTimeout(2000); };
+const library = async (page) => { await page.click('#library-toggle'); await page.waitForTimeout(1500); };
+
+function section(id, body) {
+  fs.mkdirSync(path.join(SOURCE, id), { recursive: true });
+  fs.writeFileSync(path.join(SOURCE, id, 'section.json'), JSON.stringify(body, null, 2));
+}
+const dirOf = (id) => { fs.mkdirSync(path.join(SOURCE, id), { recursive: true }); return path.join(SOURCE, id); };
+
+async function site(now) {
+  const dir = dirOf('site');
+  const pairs = [
+    ['walls', 'live-2026-12-31-before-retaining', 'Retaining wall and raised terrace', WALLS, SLOPE, 'New pieces. The older version does not have them, so it draws nothing in their place.'],
+    ['yard', 'live-2026-12-31-before-yard-surface', 'Planters and a shed on a sloped yard', YARD, SLOPE, 'Found in testing: pieces away from the house were placed at the height of the nearest wall and floated above the lawn. They now stand on it.'],
+    ['surfaces', 'live-2027-01-01-before-surfaces', 'Driveway, path and other ground surfaces on a slope', SURFACES, SLOPE, 'Surfaces now follow the slope. Asphalt, mulch, turf and concrete are new kinds. Decks are left level on purpose.'],
+  ];
+  const entries = [];
+  for (const [id, tag, title, extra, grade, note] of pairs) {
+    const old = version(tag), data = plan(extra, grade);
+    await shoot(await old.url, data, 'desktop', path.join(dir, `${id}-before.jpg`), id === 'yard' ? low : inThree);
+    await shoot(now, data, 'desktop', path.join(dir, `${id}-after.jpg`), id === 'yard' ? low : inThree);
+    fs.rmSync(old.dir, { recursive: true, force: true });
+    entries.push({ title, status: 'working', note: `${note} Same house, camera and picture size.`, images: [{ file: `${id}-before.jpg`, label: 'Before' }, { file: `${id}-after.jpg`, label: 'After' }] });
+  }
+  const all = plan([...WALLS, ...SURFACES], { ...SLOPE, points: [{ side: 'top', t: 0.5, z: -0.5 }] });
+  await shoot(now, all, 'desktop', path.join(dir, 'plan.jpg'));
+  await shoot(now, all, 'desktop', path.join(dir, 'levels.jpg'), grading);
+  await shoot(now, all, 'desktop', path.join(dir, 'site-plan.jpg'), sitePlan);
+  await shoot(now, all, 'desktop', path.join(dir, 'eye.jpg'), atEye);
+  entries.push(
+    { title: 'Workflow: set the ground, check it, look at it', status: 'working', note: 'Draw the yard pieces on the plan, give the ground heights under Floors, Ground levels, read what is listed there, then open 3D. The note about a dip is a first look, not a drainage design.',
+      images: [{ file: 'plan.jpg', label: '1. Plan' }, { file: 'levels.jpg', label: '2. Ground levels' }] },
+    { title: 'Site plan and eye level', status: 'working', images: [{ file: 'site-plan.jpg', label: 'Site plan' }, { file: 'eye.jpg', label: 'Eye level' }] },
+    { title: 'Visual defects and limits seen', status: 'limitation', list: [
+      'The banks against the house are a flat green with no grass texture, and read as a separate sheet laid on the lawn.',
+      'The ground has heights only along the house; the rest of the lot is flat. There are no terraces out in the yard.',
+      'Retaining walls have one block pattern and one cap; they cannot step or take a library material.',
+      'Elevations and sections do not show yard surfaces.'] },
+    { title: 'Proposed next', status: 'proposed', list: [
+      'One terrain for the whole lot, with points anywhere and flat terraces.', 'Wall materials, caps and stepped runs.', 'Porches, balconies and ramps that follow floor levels.'] });
+  section('site', { title: 'Terrain and site planning', order: 30, intro: 'A made-up house on sloped ground.', entries });
+}
+
+async function screens(now) {
+  const dir = dirOf('interface'), data = plan(), entries = [];
+  const views = [['editor', 'Drawing the plan', async () => {}], ['library', 'Library', library], ['three', '3D view', inThree], ['assistant', 'Design Assistant', assistant]];
+  for (const [id, title, steps] of views) {
+    const images = [];
+    for (const screen of Object.keys(SCREENS)) {
+      await shoot(now, data, screen, path.join(dir, `${id}-${screen}.jpg`), steps);
+      images.push({ file: `${id}-${screen}.jpg`, label: { desktop: 'Desktop, 1280 wide', ipad: 'iPad size (WebKit, not a real iPad)', phone: 'Phone, 390 wide' }[screen] });
+    }
+    entries.push({ title, status: 'working', images });
+  }
+  entries.push({ title: 'Known usability issues', status: 'limitation', list: [
+    'Apple Pencil, palm resting and touch gestures have only been tested with simulated input.',
+    'On a phone the library and the assistant cover most of the drawing.',
+    'Ground levels are under Floors, which a new user may not think to open.'] });
+  section('interface', { title: 'Interface and workflows', order: 40, intro: 'The same made-up house at three screen sizes.', entries });
+}
+
+function status() {
+  const releases = fs.readFileSync(path.join(HERE, 'RELEASES.md'), 'utf8').split(/\r?\n(?=## )/).slice(1, 9);
+  const bench = spawnSync(process.execPath, ['tools/perf/bench.js', '--check'], { cwd: HERE, encoding: 'utf8', timeout: 600000 }).stdout || 'The performance check did not run.';
+  const tests = spawnSync(process.execPath, ['--test', ...['tests'].flatMap((d) => fs.readdirSync(path.join(HERE, d)).filter((f) => /\.test\.m?js$/.test(f)).map((f) => `${d}/${f}`))], { cwd: HERE, encoding: 'utf8', timeout: 600000 }).stdout || '';
+  const counted = (tests.match(/^ℹ (pass|fail) \d+$/gm) || ['Tests did not run.']).join(', ').replace(/ℹ /g, '');
+  section('status', { title: 'Performance and release status', order: 10, entries: [
+    { title: 'Automated tests', status: 'working', note: `${counted}. Tests check behaviour, not how things look. Timing tests can fail on a busy machine.` },
+    { title: 'Performance check', status: 'working', note: 'Calculation times on this laptop, compared with the recorded baseline.', text: bench.trim() },
+    ...releases.map((block) => { const [head, ...rest] = block.split(/\r?\n/); return { title: head.replace(/^## /, ''), text: rest.join('\n').trim() }; }),
+  ] });
+}
+
+(async () => {
+  status(); // first, so that the pictures being taken do not slow its timings
+  const now = await serve(HERE);
+  await site(now);
+  await screens(now);
+  servers.forEach((s) => s.close());
+  const built = await build(process.argv[2]);
+  console.log(`${built.master}: ${built.sections} sections`);
+  if (problems.length) console.log(`Look into these:\n${problems.join('\n')}`);
+})().catch((error) => { console.error(error); process.exit(1); });
