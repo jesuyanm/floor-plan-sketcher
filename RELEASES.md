@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Ready-made rooms no longer have cabinets inside each other (rollback: live-2027-01-02-before-roomfits)
+- Kitchen, one wall: the cooktop and its neighbour no longer overlap, and the counter is unbroken from the fridge.
+- The two laundry closets are a little wider, so the machines, counter, shelves and linen tower fit.
+- Walk-in closet with pouf: the two units on the left no longer cross.
+
 ## A kettle, a coffee maker, a clock and a toilet roll holder (rollback: live-2027-01-02-before-smallpieces)
 - New pieces: electric kettle, drip coffee maker, round wall clock and a toilet roll holder with its roll. Search finds them by everyday names.
 
