@@ -6,6 +6,11 @@ Newest first. The rollback tag is the version that was live before.
 The By system table listed Plumbing and mechanical, and networking, a second time as "not built yet". Those two rows
 are gone.
 
+## Clearer names (rollback: live-2027-01-01-before-names)
+Six pieces are now named for their design: Geometric lattice partition, Branch motif partition, Wavy slat partition,
+Branching globe chandelier and Fluted barrel armchair. The old names still work in search, typing and handwriting, and
+saved plans are not rewritten. Try: search the library for "lattice".
+
 ## Ground surfaces, slopes and drainage notes (rollback: live-2027-01-01-before-surfaces)
 - Library: concrete walk, garden path, asphalt, mulch bed, bare soil and artificial turf.
 - With ground levels set, driveways, paths and other ground surfaces lie on the slope in 3D. Decks stay level.

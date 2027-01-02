@@ -1977,6 +1977,23 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   piece('Ceramic vase with dried flowers', 'dryvase', 10, 10, 'vase|dried flowers|pampas', { lift: inch(34), tall: inch(20) });
   ITEMS.forEach(standardise);
 
+  /* Better names for what is on show, by design rather than by colour or material (ASSETS.md). The first name stays
+     the item's key, so saved plans, sets, pictures and models are untouched, and it still works when searched or
+     typed. Add to this list; never rename a key. */
+  const TITLES = {
+    'Carved lattice screen, oak': 'Geometric lattice partition',
+    'Branch screen, teak': 'Branch motif partition',
+    'Wavy slat divider, oak': 'Wavy slat partition',
+    'Chandelier, brass branches, glass globes': 'Branching globe chandelier',
+    'Chandelier, brass branches, clear globes': 'Branching globe chandelier', // what older plans call it
+    'Barrel chair, cream seat, dark wood frame': 'Fluted barrel armchair',
+  };
+  const titled = (name) => TITLES[name] || name;
+  for (const e of ITEMS) if (TITLES[e.name]) {
+    e.title = TITLES[e.name];
+    e.words = [...new Set([...(e.words || []), e.title.toLowerCase(), e.name.toLowerCase()])];
+  }
+
   const listed = (entry) => !retired(entry) && !SUPERSEDED.includes(entry.name);
 
   /* The item a typed word asks for: "door", "a king bed", "add a window". */
@@ -2611,7 +2628,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     'Areca palm, no pot': 'Areca palm in a cream pot', 'Bird of paradise, no pot': 'Bird of paradise in a stone pot' };
   for (const entry of ITEMS) if (POTTED[entry.name]) { entry.was = entry.name; entry.name = POTTED[entry.name]; }
 
-  const Library = { standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
+  const Library = { titled, standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Library;
   else root.Library = Library;

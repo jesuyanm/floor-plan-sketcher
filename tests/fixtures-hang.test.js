@@ -30,3 +30,13 @@ test('a ceiling plate takes the shape, size and finish asked for', () => {
     assert.notStrictEqual(drawn(more), plain, JSON.stringify(more));
   assert.strictEqual(drawn({}), plain, 'and the choice does not carry to the next piece');
 });
+
+test('a renamed item keeps its first name as its key, and answers to both', () => {
+  const entry = Library.find('geometric lattice partition');
+  assert.strictEqual(entry.name, 'Carved lattice screen, oak');
+  assert.strictEqual(entry.title, 'Geometric lattice partition');
+  assert.strictEqual(Library.find('carved lattice screen, oak'), entry);
+  assert.strictEqual(Library.find('lattice screen'), entry);
+  assert.strictEqual(Library.make(entry, { x: 0, y: 0 }).item, entry.name);
+  assert.strictEqual(Library.titled('Chandelier, brass branches, clear globes'), 'Branching globe chandelier');
+});

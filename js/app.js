@@ -2071,7 +2071,7 @@
     $('sel-parts-reset').onclick = () => updateSelected((e) => P.reset(e));
     $('sel-style').replaceChildren(...styles.map((entry) => {
       const pick = control('button', { type: 'button', 'aria-pressed': String(entry === current) });
-      pick.append(control('span', { textContent: said(entry.name) }), thumbnailCopy(entry));
+      pick.append(control('span', { textContent: said(entry.title || entry.name) }), thumbnailCopy(entry));
       pick.addEventListener('click', () => updateSelected((el) => { const next = L.restyle(el, entry); if (next.stair) delete next.stair.free; return keepStair(next); }));
       return pick;
     }));
@@ -2126,7 +2126,7 @@
   const said = (name) => (state.units === 'ft' ? String(name).replace(/(\d+(?:\.\d+)?) cm\b/g, (_, cm) => `${[9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 48, 54, 60, 66, 72, 96].reduce((a, b) => (Math.abs(b - cm / 2.54) < Math.abs(a - cm / 2.54) ? b : a))}"`)
     .replace(/(\d+(?:\.\d+)?) m\b/g, (_, m) => `${Math.round(m / 0.3048)}'`) : name);
   const nameOf = (el) => said(el.type === 'furniture' || (M.BOXED.includes(el.type) && el.item)
-    ? (typeof el.item === 'string' && el.item) || (L.match(el) || {}).name || M.TYPE_NAMES[el.type] : M.TYPE_NAMES[el.type]);
+    ? L.titled((typeof el.item === 'string' && el.item) || (L.match(el) || {}).name || M.TYPE_NAMES[el.type]) : M.TYPE_NAMES[el.type]);
 
   /* ---------- arc extent ---------- */
 
@@ -3755,7 +3755,7 @@
       let element = shaped(onActive({ id: M.uid(), ...L.make(entry, G.snapPoint(centre, 0.05)) }), drawn);
       element = M.BOXED.includes(element.type) ? settle(element, visible(), 0, true) : E.snapToWall(element, visible(), 0.8);
       commit(state.elements.concat(element));
-      say(`${entry.name} added. Use Select to move it.`);
+      say(`${entry.title || entry.name} added. Use Select to move it.`);
       return;
     }
     if (rooms[0] && editable().includes(rooms[0])) {
@@ -4333,7 +4333,7 @@
     select([element]);
     standBy(element.c || at);
     commit(state.elements.concat(element));
-    say(element.sits ? `${entry.name} added on top of ${nameOf(byId(element.sits)).toLowerCase()}.` : `${entry.name} added. Drag it to move it.`);
+    say(element.sits ? `${entry.title || entry.name} added on top of ${nameOf(byId(element.sits)).toLowerCase()}.` : `${entry.title || entry.name} added. Drag it to move it.`);
     // found and shown, never applied by themselves: a stair just chosen should stay the stair chosen
     if (window.Stairs.is(element) && autoLayouts) {
       $('sec-stairs').open = true;
@@ -4855,7 +4855,7 @@
   function itemButton(entry) {
     const button = control('button', { type: 'button' });
     button.entry = entry;
-    button.append(control('i', { className: 'blank' }), control('span', { textContent: said(entry.name) }));
+    button.append(control('i', { className: 'blank' }), control('span', { textContent: said(entry.title || entry.name) }));
     button.addEventListener('click', () => {
       const layer = activeLayer();
       if (!layer.visible || layer.locked) { say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`); return; }
@@ -4895,7 +4895,7 @@
         const ghost = control('div', { className: 'drag-ghost' });
         const picture = button.querySelector('canvas');
         if (picture) { const copy = document.createElement('canvas'); copy.width = picture.width; copy.height = picture.height; copy.getContext('2d').drawImage(picture, 0, 0); ghost.append(copy); }
-        ghost.append(control('span', { textContent: said(entry.name) }));
+        ghost.append(control('span', { textContent: said(entry.title || entry.name) }));
         document.body.append(ghost);
         dragged.ghost = ghost;
         $('library').classList.add('dragging');
@@ -5010,7 +5010,7 @@
       const button = control('button', { type: 'button' });
       const picture = thumbnail3d(entry);
       if (picture) button.append(framed(picture));
-      button.append(control('span', { textContent: entry.name }));
+      button.append(control('span', { textContent: entry.title || entry.name }));
       button.addEventListener('click', () => {
         const layer = activeLayer();
         if (!layer.visible || layer.locked) { say(`The layer "${layer.name}" cannot be drawn on. Change it under Layers.`); return; }
@@ -5219,7 +5219,7 @@
       let any = false;
       for (const button of part.querySelectorAll('button')) {
         const entry = button.entry;
-        const text = `${entry.name} ${entry.group} ${L.KITCHEN_GROUPS.includes(entry.group) ? 'kitchen' : ''} ${(entry.words || []).join(' ')}`.toLowerCase();
+        const text = `${entry.name} ${entry.title || ''} ${entry.group} ${L.KITCHEN_GROUPS.includes(entry.group) ? 'kitchen' : ''} ${(entry.words || []).join(' ')}`.toLowerCase();
         button.hidden = !wanted || !text.includes(words);
         any = any || !button.hidden;
         if (!button.hidden) found++;
