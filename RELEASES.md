@@ -10,6 +10,9 @@ Newest first. The rollback tag is the version that was live before.
 - Saved plans look as they did. A plan saved with a shed roof needs this version to show it.
 - Roll back with the tag `live-2027-01-02-before-roofs`.
 
+## Chairs and cushions no longer act as lights (rollback: live-2027-01-02-before-notlamps)
+- Chairs, dining sets, rugs, cushions, the chest freezer and a dozen other pieces were being counted as ceiling lights or wall lights, because of how their names were matched. They no longer light the 3D view or count towards a room's light.
+
 ## 2027-01-02 Porches and foundations on elevations
 
 - The elevation drawings now show porches and balconies, with their posts, steps and guards.

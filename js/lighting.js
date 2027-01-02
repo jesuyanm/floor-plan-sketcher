@@ -24,8 +24,8 @@
     flood: { lumens: 1500, watts: 18, beam: 100, group: 'accent' },
   };
   const WORDS = [['under', /under-cabinet|underlight|under cabinet/i], ['vanity', /vanity light|vanitybar/i], ['island', /island (light|pendants)|linear pendant/i],
-    ['chandelier', /chandelier|branchlight|^ch[a-z]+$/i], ['tablelamp', /table lamp|desk lamp|tablelamp|domelamp|bedside lamp/i], ['lamp', /floor lamp|arc lamp|\blamp\b|jointlamp/i],
-    ['pendant', /pendant|^pd[a-z]+$/i], ['recessed', /recessed|pot light/i], ['flush', /flush mount|ceiling light|ceilinglight|^fm[a-z]+$/i], ['sconce', /sconce|wall light|wall lamp|picture light|^sc[a-z]+$/i],
+    ['chandelier', /chandelier|branchlight|^ch(halo|mobile|bubbles|ribbon)$/i], ['tablelamp', /table lamp|desk lamp|tablelamp|domelamp|bedside lamp/i], ['lamp', /floor lamp|arc lamp|\blamp\b|jointlamp/i],
+    ['pendant', /pendant|^pd[a-z]+$/i], ['recessed', /recessed|pot light/i], ['flush', /flush mount|ceiling light|ceilinglight|^fm[a-z]+$/i], ['sconce', /sconce|wall light|wall lamp|picture light|^sc(bell|globe|updown|plaster)$/i],
     ['panel', /fluorescent|light panel|panellight|^tube$/i], ['track', /track light|^track$/i], ['flood', /flood light|^flood$/i]];
 
   // which kind a name stands for, worked out once: it is asked many thousands of times while rooms are laid out
