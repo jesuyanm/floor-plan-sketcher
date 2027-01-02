@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Our own kitchen and decor pieces, in any colour (rollback: live-2027-01-02-before-owndecor)
+- Eighteen pieces that used downloaded models are now drawn by the app: casserole, saucepan, bottles, glasses, chopping board, oil and vinegar, rosemary, canisters, jar, mug tray, vases, storage box, cushions, basket and reed diffuser.
+- They are crisper in photos and take any colour you choose. Pieces already on a plan stay as they were.
+
 ## Chairs and cushions no longer act as lights (rollback: live-2027-01-02-before-notlamps)
 - Chairs, dining sets, rugs, cushions, the chest freezer and a dozen other pieces were being counted as ceiling lights or wall lights, because of how their names were matched. They no longer light the 3D view or count towards a room's light.
 
