@@ -2,6 +2,10 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Menu buttons no longer run into each other (rollback: live-2027-01-02-before-menuwrap)
+
+- In the Options menu, long names such as Code and clearance check now wrap inside their own button on iPad.
+
 ## Your saved sets are in the backup (rollback: live-2027-01-02-before-setsbackup)
 - **Save a copy of everything** now includes My sets, and opening that file brings them back. Sets still do not
   synchronise between devices.

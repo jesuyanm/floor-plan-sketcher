@@ -775,8 +775,10 @@ h1 #home-button { display: block; }
 .pane .shows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6px; padding-bottom: 8px; }
 .pane .shows legend { grid-column: 1 / -1; }
 .pane .row { min-height: 40px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .menu-panel .tiles button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; border-color: var(--line); line-height: 1.25; }
+.menu-panel .tiles button .ic { flex: none; }
+.menu-panel .tiles button span { min-width: 0; white-space: normal; text-align: left; }
 .menu-panel .tiles button:only-child { grid-column: 1 / -1; }
 .tiles button.danger { color: var(--danger); }
 
