@@ -339,8 +339,9 @@
         const low = y0 - set.base, high = y1 - set.base;
         if (String(colour).toLowerCase() === C.marble && Math.abs(high - 0.9144) < 0.012 && high - low > 0.015 && high - low < 0.085) {
           api.sawTop = true;
-          y0 = y1 - set.th;
-        } else if (high > 0.85 && high < 0.883) y1 = set.base + 0.9144 - set.th;
+          if (set.th) y0 = y1 - set.th;
+          if (set.colour) { colour = set.colour; top = set.colour; mat = set.mat; } // the chosen countertop, however it was drawn
+        } else if (set.th && high > 0.85 && high < 0.883) y1 = set.base + 0.9144 - set.th;
       }
       if (!(y1 - y0 > 1e-4) || polygon.length < 3) return;
       if (api.face && !mat && api.face.colours.has(colour)) mat = api.face.mat; // the texture chosen for the cabinet
@@ -2530,7 +2531,10 @@
       } else if (M.BOXED.includes(el.type)) {
         // a blind hung inside a window follows that window wherever it goes
         if (el.style === 'curtain' && el.unit && el.unit.curtain && el.unit.curtain.mount === 'inside') el = insideMount(el, elements, usual, height).el || el;
-        if (el.topThick >= 0.01 && el.topThick <= 0.15) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: el.topThick };
+        const run = met.get(el.id);
+        if (run && run.top) el = { ...run.top, ...el }; // a cabinet added to a run takes that run's countertop
+        const thick = el.topThick >= 0.01 && el.topThick <= 0.15 ? el.topThick : 0, stone = D.TOPS[el.counter];
+        if (thick || stone) b3.worktop = { base: el.lift > 0 ? el.lift : 0, th: thick, colour: stone && stone[0], mat: stone && stone[1] };
         const from = [b3.lines.length, b3.trimLines.length];
         const room = St && St.is(el) && roomAt(el.c);
         b3.room = room ? trimOf(room) : null;

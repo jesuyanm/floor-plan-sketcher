@@ -69,6 +69,11 @@ Hosting (owner's decision, 2026-12-31): stays as it is (GitHub Pages and the exi
 are public; accounts and projects are protected by the server. Making the whole app invite-only stays a future option,
 only after discussing it with the owner.
 
+## Usability audit (ongoing, PRODUCT.md section 3)
+
+Runs alongside everything below. Each round: walk a whole journey from an empty canvas on desktop, iPad and phone,
+write down where it stuck or looked inconsistent, fix the worst first and check saved projects still open.
+
 ## Next, in order
 
 0. Roofs: angled walls, shed roofs, a chosen direction for gables, roof colour and material, per-wing choices.
