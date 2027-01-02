@@ -2246,15 +2246,15 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const put = (name, x, y, turn = 0, lift = 0, more = null) => ({ name, x, y, turn, lift, more });
   const kitchenSet = (name, w, h, parts) => SETS.push({ group: 'Kitchen sets', name, type: 'set', w, h, walls: false, grouped: true, parts });
   // the sink under a window: full-height marble, and open shelves to each side of where the window goes
-  kitchenSet('24 in appliances: fridge, range and dishwasher', 1.9, 0.66, [
-    put('24 in top freezer fridge, stainless', 0.31, 0.33), put('Electric range, 24 in, glass top', 0.95, 0.33), put('24 in dishwasher, black control strip', 1.59, 0.3),
+  kitchenSet('24 in appliances: fridge, range and dishwasher', 1.84, 0.66, [
+    put('24 in top freezer fridge, stainless', 0.31, 0.33), put('Electric range, 24 in, glass top', 0.92, 0.33), put('24 in dishwasher, black control strip', 1.53, 0.3),
   ]);
   kitchenSet('Sink wall with open shelves each side', 2.7, 0.62, [
-    put('Full-height backsplash, marble slab, 2.7 m', 1.35, 0.01), put('Three-drawer base, 90 cm', 0.45, 0.31), put('Sink cabinet, white farmhouse', 1.35, 0.31), put('Cabinet, drawers, any width', 2.25, 0.31),
+    put('Full-height backsplash, marble slab, 2.7 m', 1.35, 0.01), put('Three-drawer base, 90 cm', 0.44, 0.31), put('Sink cabinet, white farmhouse', 1.35, 0.31), put('Three-drawer base, 90 cm', 2.26, 0.31),
     put('Three oak shelves on oak corbels, 45 cm', 0.3, 0.14), put('Three oak shelves on oak corbels, 45 cm', 2.4, 0.14),
   ]);
   kitchenSet('Range wall with floating shelves and plaster hood', 2.7, 0.65, [
-    put('Full-height backsplash, vertical ivory tile, 2.7 m', 1.35, 0.01), put('Three-drawer base, 90 cm', 0.45, 0.33), put('Three-drawer base, 90 cm', 2.25, 0.33),
+    put('Full-height backsplash, vertical ivory tile, 2.7 m', 1.35, 0.01), put('Three-drawer base, 90 cm', 0.44, 0.33), put('Three-drawer base, 90 cm', 2.26, 0.33),
     put('Range, six burners', 1.35, 0.33), put('Plaster hood, tapered, oak band', 1.35, 0.26), put('Pot filler, brass', 1.35, 0.09),
     put('Three pale oak floating shelves, 60 cm', 0.34, 0.15), put('Three pale oak floating shelves, 60 cm', 2.36, 0.15)]);
   const room = (name, w, h, label, parts, ceiling) => SETS.push({ group: 'Ready-made rooms', name, type: 'set', w, h, walls: true, label, parts, ...(ceiling ? { ceiling } : {}) });
@@ -2572,7 +2572,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
   const AWAY = { top: 0, right: 90, bottom: 180, left: -90 };
 
   /* The elements of a ready-made set, centred on c, without ids. */
-  kitchenSet('Kitchen wall with island and stools', 4.5, 3.15, [put('Fridge in an oak surround', 0.5, 0.36), put('Shaker drawer base, 60 cm', 1.3, 0.3), put('Shaker sink cabinet with farmhouse sink', 2.05, 0.31),
+  kitchenSet('Kitchen wall with island and stools', 4.5, 3.15, [put('Fridge in an oak surround', 0.46, 0.36), put('Shaker drawer base, 60 cm', 1.3, 0.3), put('Shaker sink cabinet with farmhouse sink', 2.05, 0.31),
     put('Shaker base cabinet, 60 cm', 2.8, 0.3), put('Shaker cooktop cabinet', 3.55, 0.31), put('Shaker base cabinet, 45 cm', 4.22, 0.3), put('Oak and plaster range hood', 3.55, 0.25, 0, 1.6),
     put('Shaker glass wall cabinet', 1.4, 0.17, 0, 1.45), put('Waterfall island, marble and oak', 2.5, 2.25), put('Counter stool, cream and brass', 1.8, 2.9), put('Counter stool, cream and brass', 2.5, 2.9), put('Counter stool, cream and brass', 3.2, 2.9)]);
   kitchenSet("Kitchen island with breakfast bar and two bar stools", 1.15, 3.68, [put("Kitchen island with breakfast bar, 3.7 m, with hob", 0.58, 1.84, 0, 0.00), put('Counter stool, cream and brass', 0.40, 1.05, 0, 0.00), put('Counter stool, cream and brass', 0.40, 0.42, 0, 0.00)]);

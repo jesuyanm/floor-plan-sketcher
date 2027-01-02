@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Ready-made kitchens close up properly (rollback: live-2027-01-02-before-kitchensets)
+- **Sink wall with open shelves** had a 14 cm hole in the counter between the sink and the drawers. It now runs unbroken.
+- The 24 in appliance set, the range wall and the fridge surround in the island kitchen now sit flush.
+- Kitchens already placed on a plan are not changed.
+
 ## Menu buttons no longer run into each other (rollback: live-2027-01-02-before-menuwrap)
 
 - In the Options menu, long names such as Code and clearance check now wrap inside their own button on iPad.
