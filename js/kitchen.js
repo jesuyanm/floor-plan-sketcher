@@ -971,6 +971,12 @@
     const slab = diagonal
       ? [[L, B], [hw, B], [hw, iy + over], [ix + over, hd], [L, hd]]
       : [[L, B], [hw, B], [hw, iy + over], [ix + over, iy + over], [ix + over, hd], [L, hd]];
+    // the run's backsplash carries round the corner, along both walls
+    if (el.splash) {
+      const [colour, mat] = D().TOPS[el.counter] || [C.marble];
+      for (const p of D().splashParts(el.splash, w, TOP, colour, mat)) box(-hw + p.u, B + p.v, -hw + p.u + p.len, B + p.v + p.thick, p.z0, p.z1, p.colour, p.o);
+      for (const p of D().splashParts(el.splash, h - 0.04, TOP, colour, mat)) box(L + p.v, -hd + 0.04 + p.u, L + p.v + p.thick, -hd + 0.04 + p.u + p.len, p.z0, p.z1, p.colour, p.o);
+    }
     // edges that carry on into a neighbour: the end of the back arm and the end of the left arm
     counter(slab, [join.r ? 1 : -1, join.f ? slab.length - 2 : -1]);
   }

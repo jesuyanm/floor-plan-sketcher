@@ -286,6 +286,25 @@
   const activeLayer = () => state.layers.find((l) => l.id === state.active);
   const onActive = (el) => ({ ...el, layer: state.active });
   const only = () => (selected.size === 1 ? byId([...selected][0]) : undefined);
+  /* What fits inside a piece, how far it opens and the room to leave (assetinfo.js). */
+  function showSizes(el) {
+    const list = $('sel-info'), lines = [];
+    if (el && el.c && window.AssetInfo) {
+      const info = window.AssetInfo.of(el), step = state.units === 'm' ? 0.01 : 0.0127; // working sizes: to the half inch or centimetre
+      const long = (m) => U.formatLength(Math.round(m / step) * step, state.units, state.precision);
+      if (info.usable) lines.push(`Inside: ${long(info.usable.w)} wide, ${long(info.usable.d)} deep, ${long(info.usable.h)} high`);
+      if (info.sleep) lines.push(`Mattress ${long(info.sleep.w)} by ${long(info.sleep.d)}. A real bed frame is usually 3 to 6 in (8 to 15 cm) wider and longer.`);
+      const out = (kinds) => Math.max(0, ...info.moves.filter((m) => kinds.includes(m.kind)).map((m) => m.depth));
+      if (out(['door'])) lines.push(`Doors swing out ${long(out(['door']))}`);
+      if (out(['drawer', 'pullout'])) lines.push(`Drawers pull out ${long(out(['drawer', 'pullout']))}`);
+      const sides = info.clear.map((c) => c.side);
+      if (sides.includes('left')) lines.push(`Leave ${long(info.clear[0].depth)} each side and at the foot to get in`);
+      else if (sides.includes('back')) lines.push(`Leave ${long(info.clear[0].depth)} on both long sides`);
+      else if (sides.includes('front')) lines.push(`Leave ${long(info.clear[0].depth)} clear in front`);
+    }
+    list.replaceChildren(...lines.map((line) => control('li', { textContent: line })));
+    list.hidden = !lines.length;
+  }
   function select(elements) {
     selected.clear();
     for (const el of elements) selected.add(el.id);
@@ -1124,6 +1143,7 @@
     $('stair-depth').value = turns ? '' : small(depth);
     // the general height box says the same thing as "Height it climbs"
     $('sel-tall-row').hidden = true;
+    $('sel-info').hidden = true;
     const turn = St.turning(el);
     $('stair-split-row').hidden = !turn;
     if (turn) $('stair-split').value = turn.before;
@@ -2395,6 +2415,7 @@
     const shared = new Set(colourable.map((e) => e.fill || ''));
     press($('sel-fills'), shared.size === 1 ? [...shared][0] : null);
     $('sel-tall-row').hidden = !boxed;
+    showSizes(only());
     $('sel-lift-row').hidden = !boxed;
     $('sel-rest-row').hidden = !boxed || !one || M.isGround(el);
     $('sel-fit-row').hidden = !boxed || window.Stairs.is(el);
@@ -2885,6 +2906,9 @@
   });
 
   function refreshOpening(items) {
+    const robes = chosen().length > 0 && chosen().every((el) => el.style === 'closetlit');
+    $('sel-robe-row').hidden = !robes;
+    if (robes) $('robe-doors').value = (chosen()[0].unit || {}).doors || '';
     const tables = chairable();
     $('sel-chairs-row').hidden = !tables.length;
     $('sel-chairs').checked = tables.some((el) => !el.noChairs);
@@ -3291,7 +3315,7 @@
     if (value === undefined || value === '' || value === false) delete set[key]; else set[key] = value;
     return { ...el, [field]: set };
   }));
-  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['unit-inside', 'unit', 'inside'], ['isle-ends', 'isle', 'ends'], ['isle-join', 'isle', 'join'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['fridge-grip', 'unit', 'grip'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket']]) {
+  for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['unit-inside', 'unit', 'inside'], ['isle-ends', 'isle', 'ends'], ['isle-join', 'isle', 'join'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['fridge-grip', 'unit', 'grip'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket'], ['robe-doors', 'unit', 'doors']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
   $('unit-width').addEventListener('change', (e) => {
@@ -5034,10 +5058,12 @@
     const box = canvas.getBoundingClientRect();
     let left = box.left, right = box.right;
     const lib = $('library');
-    // on a tablet the library closes and the panel for the new piece opens on the right: aim at what stays clear
-    if (stage.clientWidth < 1100 && box.width > 600) right = box.right - 290;
-    else if (!lib.hidden) { const r = lib.getBoundingClientRect(); if (r.left < box.left + box.width / 2) left = Math.max(left, r.right); else right = Math.min(right, r.left); }
-    const at = toWorld({ x: (left + right) / 2 - box.left, y: box.height / 2 });
+    // on a tablet the library closes and the panel for the new piece opens on the right: aim at what stays clear;
+    // on a phone both are sheets across the bottom, so aim higher up instead
+    const phone = box.width <= 600;
+    if (stage.clientWidth < 1100 && !phone) right = box.right - 290;
+    else if (!phone && !lib.hidden) { const r = lib.getBoundingClientRect(); if (r.left < box.left + box.width / 2) left = Math.max(left, r.right); else right = Math.min(right, r.left); }
+    const at = toWorld({ x: (left + right) / 2 - box.left, y: box.height * (phone ? 0.28 : 0.5) });
     let n = 0;
     while (n < 12 && state.elements.some((e) => e.c && G.dist(e.c, { x: at.x + 0.35 * n, y: at.y + 0.35 * n }) < 0.2)) n++;
     return { x: at.x + 0.35 * n, y: at.y + 0.35 * n };
@@ -5668,6 +5694,7 @@
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const p = local(e), world = toWorld(p);
+    if (tool === 'draw' || tool === 'ink') $('empty').hidden = true; // the first-drawing notes get out of the way of the pen
     if (e.pointerType === 'pen' && fingerMoves) { penSeen = true; dropHand(e.timeStamp); }
     if (e.pointerType === 'touch') resting.set(e.pointerId, { time: e.timeStamp, view: { ...view } });
     // only a lone finger can be a tap; a second one means the page is being pinched
@@ -7204,7 +7231,7 @@
       if (file.size > 3e7) throw new Error('too large');
       const data = JSON.parse(await file.text());
       const every = window.Backup.unpack(data);
-      if (every) { addProjects(every); return; }
+      if (every) { addSets(data); addProjects(every); return; }
       const plan = readPlan(data);
       if (!plan.elements.length && data.elements.length) throw new Error('nothing readable');
       closePopups();
@@ -7640,6 +7667,7 @@
       if (file.size > 3e7) throw new Error('too large');
       const data = JSON.parse(await file.text());
       const every = window.Backup.unpack(data) || [{ name: file.name.replace(/\.json$/i, ''), plan: data }];
+      addSets(data);
       for (const { name, plan } of every) {
         const clean = readPlan(plan);
         if (!clean.elements.length && (plan.elements || []).length) throw new Error('nothing readable');
@@ -7818,7 +7846,7 @@
   async function saveEverything() {
     save();
     const { current, items } = projects.list();
-    const text = window.Backup.pack(items.map((p) => ({ name: p.name, data: p.id === current ? JSON.stringify(stored()) : p.data })));
+    const text = window.Backup.pack(items.map((p) => ({ name: p.name, data: p.id === current ? JSON.stringify(stored()) : p.data })), Date.now(), mySets());
     const day = new Date().toISOString().slice(0, 10);
     const file = new File([text], `floor-plans-backup-${day}.json`, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -7830,6 +7858,12 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     noteCopied();
     showBackupStatus();
+  }
+
+  /* Sets from a backup join the ones here; a set of the same name already here is left as it is. */
+  function addSets(data) {
+    const here = mySets(), more = window.Backup.setsIn(data).filter((s) => !here.some((h) => h.name === s.name));
+    if (more.length) keepSets([...here, ...more]);
   }
 
   function addProjects(list) {

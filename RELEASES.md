@@ -9,6 +9,29 @@ Newest first. The rollback tag is the version that was live before.
 - The panel for a switch, outlet or alarm drops **Type** and **Fill colour**, and its finishes start folded.
 - Try: run the Design Assistant on a room with little bare wall.
 
+## Your saved sets are in the backup (rollback: live-2027-01-02-before-setsbackup)
+- **Save a copy of everything** now includes My sets, and opening that file brings them back. Sets still do not
+  synchronise between devices.
+
+## Phone: new pieces land on screen, notes clear while drawing (rollback: live-2027-01-02-before-phone)
+- Fixed: on a phone, a piece added from the library could land off the right edge of the screen.
+- The first-drawing notes now disappear as soon as you start a stroke.
+
+## Doors for closet units (rollback: live-2027-01-02-before-closetdoors)
+- The lit closet units can now have doors: choose **With doors** under How it's built. They open with the
+  **How far open** slider, and the panel gives the inside size.
+- Try: add a long hanging closet unit, give it doors, and view it in 3D.
+
+## Inside sizes and room to use (rollback: live-2027-01-02-before-sizes)
+- Select a drawn-to-fit cabinet, wardrobe or bed: the panel says what fits inside, how far doors and drawers come out
+  and how much space to leave. Beds say their mattress size.
+- Try: select a wall cabinet and change its width.
+
+Limits: comfortable working room, not building-code figures. Other furniture does not have these yet.
+
+## Backsplash round the corner (rollback: live-2027-01-02-before-cornersplash)
+- A corner cabinet now carries the run's backsplash along both walls.
+
 ## 3D opens again with tiled walls and backsplashes (rollback: live-2027-01-02-before-underlight)
 - Fixed: since the faster start, the 3D view did not open on a plan with a tile backsplash, tiled wall or a surface
   chosen from the material library, unless a photo had been taken first. A test now loads the app in the same stages.

@@ -7,6 +7,7 @@
      { title, changed: [], improved: [], attention: [],
        families: [{ name, note, shots: [{ label, name, more, view }] }],   name: a library item; view.zoom for close-ups
        rooms:    [{ label, parts: [{ name, x, y, more } or a plain element], views: [] }],
+       screens:  [{ label, file }]                                         screenshots of the app, saved beside the spec
        renders:  [{ label, file }] }                                        photo renders already saved, beside the spec */
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
@@ -40,12 +41,14 @@ const ROOT = path.dirname(path.resolve(S.repo, git('rev-parse', '--git-common-di
     rooms += `<div class="wide">${shots}</div>`;
   }
   const renders = (spec.renders || []).map((r) => figure(`data:image/png;base64,${fs.readFileSync(path.resolve(path.dirname(file), r.file)).toString('base64')}`, r.label)).join('');
+  const saved = (list) => (list || []).map((r) => figure(`data:image/png;base64,${fs.readFileSync(path.resolve(path.dirname(file), r.file)).toString('base64')}`, r.label)).join('');
+  const screens = saved(spec.screens); // screenshots of the app itself
   await studio.close();
   const date = new Date().toISOString().slice(0, 10);
   const html = `<!doctype html><meta charset="utf-8"><title>${S.escape(spec.title)}</title><style>${S.CSS}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}figure{margin:0 0 8px;break-inside:avoid}figure img{width:100%;display:block;border:1px solid #e4e1da}.wide{display:grid;grid-template-columns:1fr 1fr;gap:6px}</style>
     <h1>${S.escape(spec.title)}</h1><p class="meta">Floor Plan Sketcher, commit ${git('rev-parse', '--short', 'HEAD')}, ${date}. ${S.escape(spec.status || '')} Pictures are drawn by the app's live 3D engine unless marked as a photo render.</p>
     ${list('What changed', spec.changed)}${list('What is better', spec.improved)}${list('Still needs attention', spec.attention)}
-    ${rooms ? `<section><h2>Furnished room</h2>${rooms}</section>` : ''}${renders ? `<section><h2>Photo renders</h2>${renders}</section>` : ''}${families ? `<section><h2>Configurations and details</h2>${families}</section>` : ''}`;
+    ${screens ? `<section><h2>In the app</h2><div class="wide">${screens}</div></section>` : ''}${rooms ? `<section><h2>Furnished room</h2>${rooms}</section>` : ''}${renders ? `<section><h2>Photo renders</h2>${renders}</section>` : ''}${families ? `<section><h2>Configurations and details</h2>${families}</section>` : ''}`;
   const out = path.join(ROOT, 'review', 'milestones', `${date} ${spec.title}.pdf`);
   await S.pdf(html, out);
   console.log({ out, errors: studio.errors });

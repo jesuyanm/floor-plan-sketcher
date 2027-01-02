@@ -667,23 +667,8 @@
     /* A rounded or bevelled front edge, built up in slices: [from, to (parts of the thickness), how far out]. */
     const EDGES = { bevel: [[0, 0.7, 0.012], [0.7, 0.85, 0.008], [0.85, 1, 0.003]],
       round: [[0, 0.18, 0.004], [0.18, 0.34, 0.009], [0.34, 0.66, 0.012], [0.66, 0.82, 0.009], [0.82, 1, 0.004]] };
-    /* Tile, an upstand or a full slab up the wall behind a run of base cabinets, from the countertop at `top`. */
     const behind = (top) => {
-      const kind = el.splash;
-      if (!kind) return;
-      const head = kind === 'upstand' ? top + 0.102 : 1.3716, off = 0.036; // stands clear of the wall's mouldings
-      if (kind === 'tile') {
-        box(-hw, -front, w, off, top, head, '#c9c4ba', { bare: true, mat: 'stone' });
-        const high3 = 0.076, long = 0.152, gap = 0.003;
-        for (let row = 0; top + row * high3 < head - 0.01; row++) {
-          for (let x = -hw - (row % 2 ? long / 2 : 0); x < hw - 0.01; x += long) {
-            const x0 = Math.max(-hw, x), x1 = Math.min(hw, x + long - gap);
-            if (x1 - x0 > 0.01) box(x0, -front + off, x1 - x0, 0.004, top + row * high3 + gap, Math.min(head, top + (row + 1) * high3), '#f1eee6', { bare: true, mat: 'glaze' });
-          }
-        }
-        return;
-      }
-      box(-hw, -front, w, off + 0.004, top, head, TOP_COLOUR, TOP_MAT && { mat: TOP_MAT });
+      for (const p of splashParts(el.splash, w, top, TOP_COLOUR, TOP_MAT)) box(-hw + p.u, -front + p.v, p.len, p.thick, p.z0, p.z1, p.colour, p.o);
     };
     /* The countertop, with a hole left for a sink when `bowl` gives its place {x, y, w, d}. `edges` are the sides
        that show a shaped edge: 1 for the +y front, -1 for the other (an island has both). */
@@ -2293,7 +2278,25 @@
   const TOPS = { quartz: ['#e4e1da', 'plain'], granite: ['#3b3a39', 'stone'], blackmarble: ['#2c2b2b', 'veined'], butcher: ['#b98a56', 'grain'],
     walnut: ['#6e4b33', 'grain'], concrete: ['#a9a8a3', 'limestone'], stainless: ['#c4c9cd', 'metal'], laminate: ['#cfc6b6', 'plain'] };
 
-  const Detail3D = { TOPS, cased, hollow, detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
+  /* Tile, an upstand or a full slab up the wall behind base cabinets with their countertop at `top`, as pieces
+     { u, len: along the wall, v, thick: out from it, z0, z1 }. */
+  function splashParts(kind, long, top, colour, mat) {
+    const out = [];
+    if (!kind) return out;
+    const head = kind === 'upstand' ? top + 0.102 : 1.3716, off = 0.036; // stands clear of the wall's mouldings
+    if (kind !== 'tile') return [{ u: 0, len: long, v: 0, thick: off + 0.004, z0: top, z1: head, colour, o: mat && { mat } }];
+    out.push({ u: 0, len: long, v: 0, thick: off, z0: top, z1: head, colour: '#c9c4ba', o: { bare: true, mat: 'stone' } });
+    const high = 0.076, wide = 0.152, gap = 0.003;
+    for (let row = 0; top + row * high < head - 0.01; row++) {
+      for (let u = row % 2 ? -wide / 2 : 0; u < long - 0.01; u += wide) {
+        const from = Math.max(0, u), to = Math.min(long, u + wide - gap);
+        if (to - from > 0.01) out.push({ u: from, len: to - from, v: off, thick: 0.004, z0: top + row * high + gap, z1: Math.min(head, top + (row + 1) * high), colour: '#f1eee6', o: { bare: true, mat: 'glaze' } });
+      }
+    }
+    return out;
+  }
+
+  const Detail3D = { splashParts, TOPS, cased, hollow, detail, shaker, swung, setOpening, opening, setFronts, setHardware, hwColour, spread, used };
   if (typeof module !== 'undefined' && module.exports) module.exports = Detail3D;
   else root.Detail3D = Detail3D;
 })(this);
