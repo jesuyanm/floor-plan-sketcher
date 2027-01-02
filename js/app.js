@@ -2456,7 +2456,8 @@
     // glass is offered for whatever has some: the piece is built once, and asked
     const panes = items.filter(hasGlass);
     $('sel-glass-row').hidden = !panes.length;
-    if (panes.length) $('sel-glass').value = panes[0].glass || '';
+    $('sel-glass-mix').hidden = !panes.length;
+    if (panes.length) showGlass(panes[0].glass || '');
     const shared = new Set(colourable.map((e) => e.fill || ''));
     press($('sel-fills'), shared.size === 1 ? [...shared][0] : null);
     $('sel-tall-row').hidden = !boxed;
@@ -2954,6 +2955,13 @@
     const robes = chosen().length > 0 && chosen().every((el) => el.style === 'closetlit');
     $('sel-robe-row').hidden = !robes;
     if (robes) $('robe-doors').value = (chosen()[0].unit || {}).doors || '';
+    $('sel-robe-width-row').hidden = !robes;
+    if (robes) { // the usual widths of closet units, with this one's own where it is something else
+      const now = Math.round((chosen()[0].w / U.INCH) * 10) / 10, sold = [12, 18, 24, 30, 36, 48];
+      const named = (n) => (state.units === 'ft' ? `${n}\u2033` : `${+(n * U.INCH * 100).toFixed(1)} cm (${n}\u2033)`);
+      $('robe-width').replaceChildren(...(sold.includes(now) ? sold : [...sold, now].sort((a, b) => a - b)).map((n) => new Option(named(n), n)));
+      $('robe-width').value = String(now);
+    }
     const tables = chairable();
     $('sel-chairs-row').hidden = !tables.length;
     $('sel-chairs').checked = tables.some((el) => !el.noChairs);
@@ -3363,6 +3371,11 @@
   for (const [id, field, key] of [['unit-front', 'unit', 'front'], ['unit-sink', 'unit', 'sink'], ['unit-inside', 'unit', 'inside'], ['isle-ends', 'isle', 'ends'], ['isle-join', 'isle', 'join'], ['isle-front', 'isle', 'front'], ['isle-appliance', 'isle', 'appliance'], ['isle-applianceAt', 'isle', 'applianceAt'], ['isle-finish', 'isle', 'finish'], ['fridge-finish', 'unit', 'finish'], ['fridge-grip', 'unit', 'grip'], ['sink-type', 'unit', 'type'], ['sink-corner', 'unit', 'corner'], ['sink-bowl', 'unit', 'bowl'], ['sink-faucet', 'unit', 'faucet'], ['sink-tap', 'unit', 'tap'], ['dish-look', 'unit', 'look'], ['dish-finish', 'unit', 'finish'], ['shelf-bracket', 'unit', 'bracket'], ['robe-doors', 'unit', 'doors']]) {
     $(id).addEventListener('change', (e) => { setPiece(field, key, e.target.value); refreshInspector(); });
   }
+  $('robe-width').addEventListener('change', (e) => {
+    const w = Number(e.target.value) * U.INCH;
+    commit(state.elements.map((el) => (selected.has(el.id) ? { ...el, w } : el)));
+    refreshInspector();
+  });
   $('unit-width').addEventListener('change', (e) => {
     const w = Number(e.target.value) * U.INCH;
     commit(state.elements.map((el) => (selected.has(el.id) ? { ...el, w } : el)));
@@ -9161,6 +9174,24 @@
   }
   $('sel-look').addEventListener('change', () => updateSelected((e) => (hasNewLook(e) ? withLook(e, Number($('sel-look').value)) : e)));
 
+  /* The named kind in its list, and the colour, frosting and surface it is made of. */
+  function showGlass(id) {
+    const list = $('sel-glass');
+    list.value = id;
+    if (list.value !== id) list.value = 'own';
+    const made = window.Glass.parts(id) || { tint: 'clear', frosted: false, surface: 'smooth' };
+    $('sel-glass-tint').value = made.tint;
+    $('sel-glass-surface').value = made.surface;
+    $('sel-glass-frost').checked = made.frosted;
+  }
+  $('sel-glass-tint').replaceChildren(...Object.entries(window.Glass.TINTS).map(([id, t]) => new Option(t.name, id)));
+  $('sel-glass-surface').replaceChildren(...Object.entries(window.Glass.SURFACES).map(([id, name]) => new Option(name, id)));
+  for (const control of ['sel-glass-tint', 'sel-glass-surface', 'sel-glass-frost']) {
+    $(control).addEventListener('change', () => {
+      const glass = window.Glass.compose($('sel-glass-tint').value, $('sel-glass-frost').checked, $('sel-glass-surface').value);
+      updateSelected((e) => (hasGlass(e) ? { ...e, glass } : e));
+    });
+  }
   $('sel-glass').addEventListener('change', () => updateSelected((e) => {
     const { glass, ...rest } = e;
     return $('sel-glass').value ? { ...rest, glass: $('sel-glass').value } : rest;

@@ -182,7 +182,7 @@ renderers and 3D pieces, stairs as objects, library browsing and the furniture p
 3. Wardrobes and walk-ins: corner unit, standard widths, materials; then the same cabinets for mudroom, laundry and
    vanities.
 4. Sizes and clearances for the other families (bookcases, fridges, wall units first: asked for by the assistant).
-5. Glass: colour, frosting and texture chosen separately, with presets.
+5. Done: glass colour, frosting and surface chosen separately, with the named kinds as presets.
 6. Library browsing: filters, favourites and recent, larger preview.
 7. Original models in place of the downloaded ones, starting with those in saved plans; plants as families.
 8. Photo renderer: memory growth, abandoned jobs, 50 renders in a row, large houses, colour regression.
