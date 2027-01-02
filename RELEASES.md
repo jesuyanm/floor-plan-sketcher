@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Cushions take only the room they use (rollback: live-2027-01-02-before-cushions)
+- The two scatter cushions now have footprints that match the cushion drawn.
+
 ## 2027-01-02 Shed roofs, ridge direction and roofing colour
 
 - Roof, under the floors menu: a new **Shed** shape, one slope down to whichever side of the plan you choose.
