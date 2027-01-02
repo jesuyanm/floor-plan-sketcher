@@ -2,9 +2,21 @@
 
 Newest first. The rollback tag is the version that was live before.
 
-## Walking a sloped yard (rollback: live-2026-12-31-before-yard-walk)
+## Walking a sloped yard (rollback: live-2027-01-01-before-yard-walk)
 3D, **Eye level**, walk out into a yard with different ground levels: going up to the house you should climb the banks
 instead of passing through them.
+
+## Frosted chandelier, kinds of glass, furniture updates (rollback: live-2027-01-01-before-glass)
+- A saved brass branch chandelier is now our own drawing with frosted globes. Nothing in the plan is rewritten.
+- Select it, **Glass**: clear, textured clear, frosted, textured frosted, ribbed, opal white, smoked, amber, stained or
+  mirror. The same choice works on anything with glass.
+- New drawings of the bar stool, barrel chair and clothes rail are offered, not applied.
+- A notice offers **Show me**; later it is under Options, **Furniture updates**. One piece can be switched with **Look**.
+  Rules: [ASSETS.md](ASSETS.md).
+- Try: open your project, check the notice, render the dining room, change the glass, then Undo.
+
+Limits: not yet run on a real iPad. The live 3D view shows the kinds of glass more simply than a rendered photo, and
+clear kinds are subtle against a pale wall. Floor and wall textures have no versions yet.
 
 ## Yard pieces stand on a sloped lawn (rollback: live-2026-12-31-before-yard-surface)
 With different ground levels set, planters, walls, sheds and other yard pieces away from the house no longer float

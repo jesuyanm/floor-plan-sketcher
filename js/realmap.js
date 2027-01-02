@@ -2856,7 +2856,7 @@ window.RealMap = {
   "d": 0.45,
   "h": 0.75
  },
- "Chandelier, brass branches, clear globes": {
+ "Chandelier, brass branches, glass globes": {
   "model": "furn-rm_chandelier_brass_branch_globes",
   "picture": "models/furniture/rm_chandelier_brass_branch_globes.png",
   "w": 1.303,

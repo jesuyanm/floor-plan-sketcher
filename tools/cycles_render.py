@@ -39,7 +39,7 @@ spent['import'] = time.time() - started
 about = {m['name']: m for m in side['materials']}
 
 
-def thin_glass(m):
+def thin_glass(m, tint=None):
     """A single sheet of glass: see straight through it, with the reflection rising toward grazing angles."""
     nodes, links = m.node_tree.nodes, m.node_tree.links
     output = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
@@ -51,7 +51,7 @@ def thin_glass(m):
     links.new(power.outputs[0], scale.inputs['Value'])
     scale.inputs['To Min'].default_value, scale.inputs['To Max'].default_value = 0.05, 0.9
     clear, shine, mix = nodes.new('ShaderNodeBsdfTransparent'), nodes.new('ShaderNodeBsdfGlossy'), nodes.new('ShaderNodeMixShader')
-    clear.inputs['Color'].default_value = (0.95, 0.97, 0.96, 1)
+    clear.inputs['Color'].default_value = (*(tint or (0.95, 0.97, 0.96)), 1)
     shine.inputs['Roughness'].default_value = 0.0
     path, shadow = nodes.new('ShaderNodeLightPath'), nodes.new('ShaderNodeMath')
     shadow.operation = 'MULTIPLY'
@@ -107,11 +107,11 @@ for m in bpy.data.materials:
     spec = about.get(m.name.split('.0')[0]) or about.get(m.name)
     if not spec:
         continue
-    if spec['name'] == 'glass.frosted':
+    if spec['name'] in ('glass.frosted', 'glass.textfrost', 'glass.opal'):
         frosted_glass(m)
         continue
     if spec['name'].startswith('glass'):
-        thin_glass(m)
+        thin_glass(m, spec.get('tint'))
         continue
     nodes, links = m.node_tree.nodes, m.node_tree.links
     bsdf = next((n for n in nodes if n.type == 'BSDF_PRINCIPLED'), None)

@@ -403,7 +403,14 @@
       vec3 fe = f0 + (1.0 - f0) * pow(1.0 - ndv, 5.0) * (1.0 - rough);
       colour += env * fe * (1.0 - rough) * (1.0 - rough) * 0.9 * open;
       if (pot > 0.5 && n.y < -0.7) colour = vec3(3.2, 2.7, 2.0);
-      else if (glowing > 0.5 && (glass || dot(albedo, vec3(0.333)) > 0.58) && abs(n.y) < 0.97) colour = mix(colour, vec3(2.6, 2.1, 1.45), 0.85);
+      // glass chosen as clear, textured clear or ribbed (js/glass.js) stays see-through with its bulb lit
+      bool limpid = glass && min(distance(shade.rgb, vec3(0.812, 0.886, 0.902)), min(distance(shade.rgb, vec3(0.804, 0.890, 0.898)), distance(shade.rgb, vec3(0.827, 0.902, 0.906)))) < 0.004;
+      if (!(pot > 0.5 && n.y < -0.7) && glowing > 0.5 && (glass || dot(albedo, vec3(0.333)) > 0.58) && abs(n.y) < 0.97) {
+        // coloured glass colours its own glow, and dark glass lets less of it out
+        float most = max(shade.r, max(shade.g, shade.b));
+        vec3 through = glass ? shade.rgb / most * clamp(most * most * 1.25, 0.0, 1.0) : vec3(1.0);
+        colour = mix(colour, vec3(2.6, 2.1, 1.45) * through, limpid ? 0.18 : 0.85);
+      }
       colour *= outdoor ? 0.88 : (sketch > 0.5 ? 0.72 : mix(0.64, 0.82, standing)); // standing indoors the eye opens up; white rooms keep their shading rather than glaring
       colour = (colour * (2.51 * colour + 0.03)) / (colour * (2.43 * colour + 0.59) + 0.14);
       colour = pow(clamp(colour, 0.0, 1.0), vec3(1.0 / 2.2));
@@ -432,7 +439,7 @@
           alpha = water ? clamp(alpha + F * 0.5, 0.0, 1.0) : 1.0;
         }
       }
-      if (glass && glowing > 0.5) alpha = max(alpha, 0.9); // a clear globe with its bulb lit
+      if (glass && glowing > 0.5 && !limpid) alpha = max(alpha, 0.9); // a globe with its bulb lit
       if ((m == 11.0 || m == 23.0) && shade.a >= 0.999) alpha = 0.98;
       if ((outdoor || m == 44.0) && !glass) alpha = 0.965; // and nothing outside is inked // leaves: the finishing pass draws a lighter outline
       gl_FragColor = vec4(colour, alpha);

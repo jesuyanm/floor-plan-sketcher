@@ -11152,18 +11152,18 @@
    ]
   },
   {
-   "id": "thumbs/chandelier-brass-branches-clear-globes-furn-rm-chandelier-brass-branch-globes",
+   "id": "thumbs/chandelier-brass-branches-glass-globes-furn-rm-chandelier-brass-branch-globes",
    "kind": "picture",
-   "source": "drawn from furniture/rm_chandelier_brass_branch_globes",
-   "author": "not recorded",
-   "licence": "not recorded",
+   "source": "drawn by the app (js/redrawn.js)",
+   "author": "this project",
+   "licence": "project's own work",
    "attribution": null,
-   "redistribution": "unknown",
-   "status": "unverified",
+   "redistribution": "allowed",
+   "status": "verified",
    "evidence": "tools/make_thumbs.js",
    "files": [
-    "models/thumbs/chandelier-brass-branches-clear-globes-furn-rm-chandelier-brass-branch-globes-3d.webp",
-    "models/thumbs/chandelier-brass-branches-clear-globes-furn-rm-chandelier-brass-branch-globes-top.webp"
+    "models/thumbs/chandelier-brass-branches-glass-globes-furn-rm-chandelier-brass-branch-globes-3d.webp",
+    "models/thumbs/chandelier-brass-branches-glass-globes-furn-rm-chandelier-brass-branch-globes-top.webp"
    ]
   },
   {

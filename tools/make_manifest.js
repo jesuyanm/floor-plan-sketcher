@@ -66,7 +66,7 @@ function build() {
     models.push({ key: `${pack}/${id}`, slug: `${pack === 'furniture' ? 'furn' : pack}-${id}`.toLowerCase().replace(/[^a-z0-9]+/g, '-') });
   }
   models.sort((a, b) => b.slug.length - a.slug.length);
-  const replaced = new Set(Object.keys(require('../js/redrawn.js').OWN).map((id) => id.toLowerCase().replace(/[^a-z0-9]+/g, '-')));
+  const replaced = new Set(Object.keys(require('../js/redrawn.js').OWN).filter((id) => !require('../js/versions.js').OFFERED.includes(id)).map((id) => id.toLowerCase().replace(/[^a-z0-9]+/g, '-')));
   const sets = read('assets/pbr/sets.json');
   for (const file of files) {
     const [top, second, third] = file.split('/');

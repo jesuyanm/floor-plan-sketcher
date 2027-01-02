@@ -88,6 +88,8 @@
     const ids = new Set(layers.map((l) => l.id));
     const elements = (Array.isArray(data.elements) ? data.elements : []).filter(isElement)
       .map((e) => (ids.has(e.layer) ? e : { ...e, layer: layers[0].id }))
+      // a library name that no longer fits what is drawn
+      .map((e) => (e.item === 'Chandelier, brass branches, clear globes' ? { ...e, item: 'Chandelier, brass branches, glass globes' } : e))
       // floors over stairs were once kept as furniture
       .map((e) => (e.style === 'floorfill' && e.type === 'furniture' ? { ...e, type: 'floorover' } : e))
       .map(M.folded);
@@ -174,6 +176,10 @@
     if (history.past.length > 200) history.past.shift();
     history.future.length = 0;
     if (floors) Object.assign(state, floors); // another floor, or other floors, come with it
+    if (window.Versions.LAUNCHED) { // a piece newly placed notes its look, so later drawings leave it alone
+      const had = new Set(state.elements.map((e) => e.id));
+      next = next.map((e) => (e.style === 'model' && !had.has(e.id) ? window.Versions.stamp(e, window.Redrawn.looks(e.model)) : e));
+    }
     // walls drawn inside a room close off spaces that can be named on their own
     state.elements = window.Spaces.sync(fallen(next.map(M.folded)), state.wallThickness);
     state.layers = layers;
@@ -2247,6 +2253,9 @@
     const boxed = !!el && M.BOXED.includes(el.type);
     const colourable = items.filter((e) => M.BOXED.includes(e.type) || e.type === 'room');
     $('sel-fill-row').hidden = !colourable.length;
+    const redrawable = items.filter(hasNewLook);
+    $('sel-look-row').hidden = !redrawable.length;
+    if (redrawable.length) $('sel-look').value = redrawable.every((e) => !window.Redrawn.own(e)) ? '1' : '';
     // glass is offered for whatever has some: the piece is built once, and asked
     const panes = items.filter(hasGlass);
     $('sel-glass-row').hidden = !panes.length;
@@ -7431,6 +7440,83 @@
   $('project-scale').addEventListener('click', () => openSetup('edit'));
   $('opt-scale').addEventListener('click', () => { $('menu').open = false; openSetup('edit'); });
 
+  /* ---------- pieces that have been redrawn (js/versions.js) ---------- */
+
+  const redrawnHere = (seen) => window.Versions.news(Fl.everything(state), seen, hasNewLook);
+
+  /* Give every piece of these models a look, on all floors. Undo takes it back. */
+  function setLooks(models, look) {
+    const over = (list) => list.map((e) => (e.style === 'model' && models.includes(e.model) && hasNewLook(e) ? withLook(e, look) : e));
+    commit(over(state.elements), state.layers, { floors: state.floors.map((f) => (f.elements ? { ...f, elements: over(f.elements) } : f)) });
+    listLooks();
+  }
+
+  /* A small picture of one piece as it would be drawn with a look. */
+  function lookPicture(el, look) {
+    const canvas = control('canvas', { width: 192, height: 192 });
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', look === 1 ? 'The original' : 'The new drawing');
+    const piece = { ...withLook(el, look), id: 't', layer: 't', c: { x: 0, y: 0 }, angle: 0, lift: 0, label: '' };
+    const paint = () => {
+      const picture = solidThumb([piece], undefined, /chandelier/.test(el.model) ? 0.3 : 0);
+      if (picture) canvas.getContext('2d').drawImage(framed(picture), 0, 0, 192, 192);
+    };
+    const usable = () => { try { if (thumbnail3d({ type: 'furniture', w: 1, h: 1 })) paint(); } catch { /* the words still say what changed */ } };
+    if (look === 1) Mo.ensure(el.model).then(usable, () => {});
+    else usable();
+    return canvas;
+  }
+
+  function listLooks() {
+    const rows = redrawnHere(0).map(({ model, what, pieces }) => {
+      const kept = pieces.every((e) => !window.Redrawn.own(e)), row = control('li', {});
+      const words = control('div', {});
+      words.append(control('strong', { textContent: `${nameOf(pieces[0])}${pieces.length > 1 ? `, ${pieces.length} of them` : ''}` }),
+        control('p', { className: 'note', textContent: what }));
+      const both = control('div', { className: 'looks-pair' });
+      for (const [look, label] of [[1, 'Original'], [0, 'New']]) {
+        const button = control('button', { type: 'button' });
+        button.setAttribute('aria-pressed', String(look === 1 ? kept : !kept));
+        button.append(lookPicture(pieces[0], look), control('span', { textContent: label }));
+        button.addEventListener('click', () => setLooks([model], look));
+        both.append(button);
+      }
+      row.append(words, both);
+      return row;
+    });
+    $('looks-list').replaceChildren(...rows);
+  }
+
+  function seenLooks() {
+    $('looks-note').hidden = true;
+    if (state.seenLooks === window.Versions.REVISION) return;
+    state.seenLooks = window.Versions.REVISION;
+    save();
+  }
+  function openLooks() {
+    $('menu').open = false;
+    closePopups();
+    seenLooks();
+    listLooks();
+    $('looks').showModal();
+  }
+  $('opt-looks').addEventListener('click', openLooks);
+  $('looks-see').addEventListener('click', openLooks);
+  $('looks-ok').addEventListener('click', seenLooks);
+  $('looks-close').addEventListener('click', () => $('looks').close());
+  $('looks-all-old').addEventListener('click', () => setLooks(redrawnHere(0).map((n) => n.model), 1));
+  $('looks-all-new').addEventListener('click', () => setLooks(redrawnHere(0).map((n) => n.model), 0));
+
+  /* On opening a plan: if pieces in it look different from before, keep a copy of it as it was and say so. */
+  async function checkLooks() {
+    const news = redrawnHere(state.seenLooks);
+    if (!news.length) { state.seenLooks = window.Versions.REVISION; return; }
+    await backupNow();
+    const count = news.reduce((n, x) => n + x.pieces.length, 0);
+    $('looks-words').textContent = `There are new drawings for ${count === 1 ? 'one piece' : `${count} pieces`} in this plan.`;
+    $('looks-note').hidden = false;
+  }
+
   /* ---------- backups ---------- */
 
   const COPIED = 'floorplan.copied.v1', CHANGED = 'floorplan.changed.v1', LATER = 'floorplan.later.v1';
@@ -8655,6 +8741,17 @@
     return { panes, handles, shelves };
   }
   const hasGlass = (el) => !!el.glass || probe(el).panes > 0;
+  /* Whether we have drawn a piece ourselves, so that there is a look to choose. */
+  const hasNewLook = (el) => el.style === 'model' && window.Redrawn.own({ ...el, look: window.Redrawn.looks(el.model) }) !== null;
+  /* The piece with a look chosen for it: 1 for the download it was placed as, 0 for the newest of ours. */
+  function withLook(e, look) {
+    const { look: _, ...rest } = e;
+    if (look) return { ...rest, look };
+    // noted on the piece where leaving it off would not give the newest
+    return window.Versions.LAUNCHED || window.Versions.OFFERED.includes(e.model) ? { ...rest, look: window.Redrawn.looks(e.model) } : rest;
+  }
+  $('sel-look').addEventListener('change', () => updateSelected((e) => (hasNewLook(e) ? withLook(e, Number($('sel-look').value)) : e)));
+
   $('sel-glass').addEventListener('change', () => updateSelected((e) => {
     const { glass, ...rest } = e;
     return $('sel-glass').value ? { ...rest, glass: $('sel-glass').value } : rest;
@@ -9121,4 +9218,5 @@
   // once for each plan saved before this, now that everything is set up
   if (!state.squared) squareWalls(false);
   if (!state.depths) evenDepths();
+  checkLooks();
 })();

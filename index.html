@@ -201,6 +201,7 @@
           <div class="tiles">
             <button type="button" id="opt-start"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>Start screen</span></button>
             <button type="button" id="opt-backups"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>Backups</span></button>
+            <button type="button" id="opt-looks" hidden><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><span>Furniture updates</span></button>
             <button type="button" id="opt-account" hidden><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Account</span></button>
             <button type="button" id="clear" class="danger"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>Clear the page</span></button>
           </div>
@@ -485,6 +486,17 @@
         <button type="button" id="pages-cancel" class="quiet">Cancel</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="looks" class="sheet" aria-labelledby="looks-title">
+    <h2 id="looks-title">Furniture updates</h2>
+    <p class="note">Where a new drawing is a close match it is already in use. Where it changes a piece's shape or what is on it, your original stays until you choose the new one. Place, size and colours are as you left them.</p>
+    <ul id="looks-list"></ul>
+    <div class="actions">
+      <button type="button" id="looks-close" class="primary">Done</button>
+      <button type="button" id="looks-all-old">Keep all the originals</button>
+      <button type="button" id="looks-all-new">Use all the new ones</button>
+    </div>
   </dialog>
 
   <dialog id="backups" class="sheet" aria-labelledby="backups-title">
@@ -1009,6 +1021,11 @@
       <button type="button" id="preview-3d">See in 3D</button><button type="button" id="preview-cancel">Cancel</button></div>
     <div id="draw-bar" class="plan-bar" hidden><p>Tap the corners of the floor you want.</p>
       <button type="button" id="draw-done" class="primary">Done</button><button type="button" id="draw-back">Remove last corner</button><button type="button" id="draw-cancel">Cancel</button></div>
+    <div id="looks-note" class="remind" role="status" hidden>
+      <span id="looks-words"></span>
+      <button type="button" id="looks-see" class="primary">Show me</button>
+      <button type="button" id="looks-ok">OK</button>
+    </div>
     <div id="remind" class="remind" role="status" hidden>
       <span>Your newest work has no copy outside this browser.</span>
       <button type="button" id="remind-save" class="primary">Save a copy</button>
@@ -1389,8 +1406,9 @@
         <span id="sel-colours-name">Colours of each part</span>
         <div id="sel-colours" class="pieces" role="group" aria-labelledby="sel-colours-name"></div>
       </div>
+      <label id="sel-look-row" hidden>Look <select id="sel-look"><option value="">Newest</option><option value="1">Original</option></select></label>
       <label id="sel-glass-row" hidden>Glass <select id="sel-glass">
-        <option value="">As designed</option><option value="clear">Clear</option><option value="fluted">Fluted</option><option value="frosted">Frosted</option><option value="stained">Stained glass</option><option value="mirror">Mirror instead of glass</option></select></label>
+        <option value="">As designed</option><option value="clear">Clear</option><option value="seeded">Textured clear</option><option value="frosted">Frosted</option><option value="textfrost">Textured frosted</option><option value="fluted">Ribbed</option><option value="opal">Opal white</option><option value="smoked">Smoked</option><option value="amber">Amber</option><option value="stained">Stained glass</option><option value="mirror">Mirror instead of glass</option></select></label>
       <div id="sel-fill-row" class="choice">
         <span>Fill colour</span>
         <div id="sel-fills"></div>
@@ -1611,6 +1629,8 @@
   <script src="js/efficiency.js"></script>
   <script src="js/parts.js"></script>
   <script src="js/matsets.js"></script>
+  <script src="js/glass.js"></script>
+  <script src="js/versions.js"></script>
   <script src="js/matlib.js"></script>
   <script src="js/flooring.js"></script>
   <script src="js/floorpick.js"></script>

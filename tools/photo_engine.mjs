@@ -41,7 +41,7 @@ function openGround(data, w, h) {
 /* Clear glass throws no shadow worth the name, as the Blender script also has it. Traced as a solid thing in the
    light's way, a lamp's globe would ring the walls with dark circles. */
 function clearGlass(root) {
-  root.traverse((o) => { if (o.material && /^glass(\.window|\.curved)?$/.test(o.material.name)) o.visibleToShadowRays = false; });
+  root.traverse((o) => { if (o.material && /^glass(\.|$)/.test(o.material.name)) o.visibleToShadowRays = false; });
 }
 
 /* Window panes are single thin sheets. Drawn as glass that bends light they stand in the way of every straight
