@@ -2027,6 +2027,32 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     return exact(word) || (word.endsWith('s') && exact(word.slice(0, -1))) || null;
   }
 
+  /* Searching the library as people type: each word of the query must begin (or end) a word of the entry, in any
+     order, so "oven" finds no woven rug and "tv stand" finds the TV unit. */
+  const SAID = [ // what people call things, and what the library calls them
+    [/\bmud room/g, 'mudroom'], [/\barm chair/g, 'armchair'], [/\bside board/g, 'sideboard'], [/\bbook (shelf|case)/g, 'book$1'],
+    [/\btv stand/g, 'tv unit'], [/\b(king|queen) size(d)?\b/g, '$1'], [/\bcooker\b/g, 'stove'], [/\b(loo|wc)\b/g, 'toilet'], [/\bcouch(es)?\b/g, 'sofa'],
+    [/\bair condition(er|ing)\b/g, 'ac'], [/\bfridge freezer\b/g, 'fridge'],
+  ];
+  const WHOLE = ['ac', 'art', 'car', 'tap', 'bed', 'tub', 'cat', 'dog', 'pot', 'pan']; // too many words start with these
+  const wordsOf = (text) => String(text).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const indexed = new WeakMap();
+  function matches(entry, query, extra = '') {
+    let asked = String(query).toLowerCase().trim().replace(/^add\s+(an?\s+)?/, '');
+    for (const [from, to] of SAID) asked = asked.replace(from, to);
+    let have = indexed.get(entry);
+    if (!have) {
+      have = [...new Set(wordsOf(`${entry.name} ${entry.title || ''} ${entry.group} ${(entry.words || []).join(' ')}`))];
+      indexed.set(entry, have);
+    }
+    const also = extra ? wordsOf(extra) : [];
+    return wordsOf(asked).every((w) => {
+      const one = w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w;
+      const fits = (t) => (WHOLE.includes(one) ? t === one || t === `${one}s` : t.startsWith(one) || (one.length >= 4 && t.length - one.length >= 3 && (t.endsWith(one) || t.endsWith(`${one}s`))));
+      return have.some(fits) || also.some(fits);
+    });
+  }
+
   /* A new element of this kind centred on c. */
   function make(entry, c) {
     const base = { type: entry.type, label: '' };
@@ -2684,7 +2710,7 @@ f("Kitchen sink, double bowl, with spring tap", 'appliance', 0.46, 1.27, "kitche
     }
   }
 
-  const Library = { ownSet, titled, standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
+  const Library = { matches, ownSet, titled, standardSize, ITEMS, SETS, KITCHEN_GROUPS, retired, listed, find, make, build, variants, match, restyle };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Library;
   else root.Library = Library;

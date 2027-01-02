@@ -5519,7 +5519,7 @@
 
   function filterLibrary() {
     markCategory();
-    const words = $('library-search').value.toLowerCase().trim().replace(/^add\s+(an?\s+)?/, '');
+    const words = $('library-search').value.trim();
     let found = 0;
     for (const part of $('library-list').querySelectorAll('section')) {
       const group = part.dataset.group;
@@ -5528,8 +5528,7 @@
       let any = false;
       for (const button of part.querySelectorAll('button')) {
         const entry = button.entry;
-        const text = `${entry.name} ${entry.title || ''} ${entry.group} ${L.KITCHEN_GROUPS.includes(entry.group) ? 'kitchen' : ''} ${(entry.words || []).join(' ')}`.toLowerCase();
-        button.hidden = !wanted || !text.includes(words);
+        button.hidden = !wanted || (!!words && !L.matches(entry, words, L.KITCHEN_GROUPS.includes(entry.group) ? 'kitchen' : ''));
         any = any || !button.hidden;
         if (!button.hidden) found++;
       }
