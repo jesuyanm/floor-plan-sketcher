@@ -2,6 +2,11 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## Change a switch's type without replacing it (rollback: live-2027-01-02-before-switchtype)
+- The panel for a switch has **Switch type**: Switch, Three-way or Dimmer. What it works stays joined.
+- Data and TV jacks, doorbells, floor and double outlets get the same short panel as other fittings.
+- Try: select a switch and choose **Dimmer**.
+
 ## An easier reach for switches and outlets (rollback: live-2027-01-02-before-reach)
 - Design Assistant, Settings, My preferences, **Reach of switches and outlets**: suggest switches at 1.05 m and low
   outlets at 0.45 m. A design choice for comfort; the building code we check sets no height for a house.

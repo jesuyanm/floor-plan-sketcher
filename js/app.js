@@ -448,7 +448,7 @@
   const SWITCHES = /^(switch|switch3|dimmer)$/;
   const isSwitchPiece = (e) => !!e && !!e.c && SWITCHES.test(e.style || '');
   // small electrical fittings: the panel leaves out what means nothing for them
-  const isFitting = (e) => !!e && /^(outlet|gfci|outlet240|switch|switch3|dimmer|smoke|codetector|thermostat)$/.test(e.style || '');
+  const isFitting = (e) => !!e && /^(outlet|outlet2|gfci|outlet240|flooroutlet|switch|switch3|dimmer|datajack|tvjack|smoke|codetector|doorbell|thermostat)$/.test(e.style || '');
   let linking = '', askedForLinks = false;
   function switchLinks() {
     const chosen = state.elements.filter((e) => selected.has(e.id) && e.c);
@@ -493,9 +493,17 @@
       ? (linking ? `Tap a light to join or unjoin it. ${count} joined.` : `Works ${count} light${count === 1 ? '' : 's'}.`)
       : (count ? `Worked by ${count} switch${count === 1 ? '' : 'es'}.` : 'No switch works this light.');
     $('sel-link').hidden = !isSwitchPiece(one);
+    $('sel-switch-kind-row').hidden = !isSwitchPiece(one);
+    if (isSwitchPiece(one)) $('sel-switch-kind').value = one.style;
     $('sel-link').textContent = linking ? 'Done' : 'Choose lights';
     $('sel-link').setAttribute('aria-pressed', String(!!linking));
   }
+  // the same switch in the same place, as another type: what it works is kept
+  $('sel-switch-kind').addEventListener('change', (e) => {
+    const style = e.target.value, item = { switch: 'Switch', switch3: 'Three-way switch', dimmer: 'Dimmer switch' }[style];
+    updateSelected((el) => (isSwitchPiece(el) ? { ...el, style, ...(el.item ? { item } : {}) } : el));
+    refreshSwitchRow();
+  });
   $('sel-link').addEventListener('click', () => { linking = linking ? '' : [...selected][0]; refreshSwitchRow(); draw(); });
   /* A tap while choosing: join or unjoin the light nearest the tap. The switch stays selected. */
   function linkAt(world) {
