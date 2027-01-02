@@ -6,6 +6,11 @@ Newest first. The rollback tag is the version that was live before.
 - **Surroundings** and **Time of year** are now under **Settings** in the 3D view, and the title steps aside on smaller
   windows, so more of the house shows.
 
+## Fridges, bookcases and wall cabinets show their room and height (rollback: live-2027-01-02-before-fridgesizes)
+- Select a fridge to see how far its doors swing and the space to leave in front.
+- Wall cabinets and shelves say how high above the floor they hang.
+- These are comfortable working sizes, not building-code figures.
+
 ## Shaped countertop edges turn the corner (rollback: live-2027-01-02-before-corneredge)
 - A bevelled or rounded edge, and a chosen thickness, now carry round a corner cabinet as they do on the straight ones.
 
