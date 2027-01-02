@@ -2,6 +2,9 @@
 
 Newest first. The rollback tag is the version that was live before.
 
+## The 3D starting marker stays off room names (rollback: live-2027-01-02-before-markername)
+- After you touch something on a wall, the marker no longer lands on top of the room's name, where the room is big enough.
+
 ## Warning marks no longer cover room names (rollback: live-2027-01-02-before-marks)
 - A mark about a whole room now sits just above its name and area, which also uncovers a light in the middle of it.
 

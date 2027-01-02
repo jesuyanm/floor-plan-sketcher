@@ -560,15 +560,18 @@
   const clearIn = (ring, q) => [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].every(([x, y]) => G.pointInPolygon({ x: q.x + x, y: q.y + y }, ring));
   /* Stand a few steps from what was last touched, in the same room, looking at it. */
   function standBy(p) {
-    const rooms = visible().filter((e) => e.type === 'room' && !e.zone).map((e) => M.outline(e));
+    const shown = visible(), rooms = shown.filter((e) => e.type === 'room' && !e.zone).map((e) => ({ e, ring: M.outline(e) }));
     // touched on a wall counts as the room beside it, so that they never stand in the wall
     const holds = (r, q) => G.pointInPolygon(q, r) || G.pointInPolygon(G.add(q, G.mul(G.unit(G.sub(G.centroid(r), q)), 0.4)), r);
-    const room = rooms.filter((r) => holds(r, p)).sort((a, b) => G.polygonArea(a) - G.polygonArea(b))[0];
+    const room = rooms.filter((r) => holds(r.ring, p)).sort((a, b) => G.polygonArea(a.ring) - G.polygonArea(b.ring))[0];
     let at = { x: p.x, y: p.y + 1.6 };
     if (room) {
-      const middle = G.centroid(room), away = G.dist(p, middle) > 0.3 ? G.unit(G.sub(middle, p)) : { x: 0, y: 1 };
-      const spots = [1.8, 1.4, 1, 0.6].flatMap((d) => [away, { x: -away.x, y: -away.y }].map((u) => G.add(p, G.mul(u, d))));
-      at = spots.find((q) => clearIn(room, q)) || middle;
+      const middle = G.centroid(room.ring), away = G.dist(p, middle) > 0.3 ? G.unit(G.sub(middle, p)) : { x: 0, y: 1 };
+      const ways = [away, { x: -away.x, y: -away.y }, { x: -away.y, y: away.x }, { x: away.y, y: -away.x }];
+      const spots = [1.8, 1.4, 1, 0.6].flatMap((d) => ways.map((u) => G.add(p, G.mul(u, d))));
+      const name = R.nameSpot(room.e, shown), offName = (q) => Math.abs(q.x - name.x) > 0.9 || Math.abs(q.y - name.y) > 0.7;
+      // clear of the walls and of the room's name; in a small room, clear of the walls is enough
+      at = spots.find((q) => clearIn(room.ring, q) && offName(q)) || spots.find((q) => clearIn(room.ring, q)) || middle;
     }
     state.person = { x: at.x, y: at.y, yaw: yawTo(at, p) };
   }
